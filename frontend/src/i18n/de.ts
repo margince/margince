@@ -3793,7 +3793,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "rollup.period.quarter": "Quartal",
   "rollup.period.month": "Monat",
   "rollup.period.show": "{period} anzeigen",
-  "rollup.period.nextNotBegun": "Der nächste Zeitraum hat noch nicht begonnen",
+  "rollup.period.next": "Nächster Zeitraum",
+  "rollup.period.nextNotBegun": "Er hat noch nicht begonnen.",
 
   "nav.partners": "Partner",
   "deal.partnerAttribution": "Partner-Attribution",
@@ -3854,8 +3855,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "partner.marginTier": "Margenstaffel",
   "partner.marginTierHint":
     "Der Anteil, den der Partner an jedem gewonnenen Deal erhält, den er gebracht hat. Intro: Er hat den Kunden nur vorgestellt. Aktive Zusammenarbeit: Der Deal wurde gemeinsam bearbeitet. Abschluss durch Partner: Er hat ihn selbst verkauft. Leer lassen, wenn die Vereinbarung mit ihm anders vergütet.",
-  "partner.writeRefused":
-    "Deine Rolle darf das Partnerprogramm dieses Unternehmens nicht ändern. Frage einen Admin.",
   "partner.marginTierRefused":
     "Deine Rolle darf die Margenstaffel nicht festlegen. Frage einen Admin.",
   "partner.stage": "Beziehungsphase",
@@ -5657,6 +5656,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "co.suggest.byline": "Margince schlägt vor",
   "co.suggest.dismissFailed": "Vorschlag ließ sich nicht ausblenden.",
   "co.suggest.addTaskFailed": "Nächster Schritt nicht gespeichert.",
+  "co.suggest.refused":
+    "Deine Rolle darf keine nächsten Schritte hinzufügen und keine Entwürfe erstellen. Frage einen Admin.",
   "co.suggest.commitment.overdueCount": "{count} überfällig",
   "co.suggest.commitment.openCount": "{count} offen",
   "co.suggest.commitment.overdueAtLeast": "{count}+ überfällig",
@@ -6443,6 +6444,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "signal.kind.technical_change": "Technologiewechsel",
   "co.factField.quantified_outcome": "Ergebnis",
   "co.facts.title": "Fakten zum Unternehmen",
+  "co.facts.empty": "Noch keine Fakten zu diesem Unternehmen.",
   "co.facts.add": "Fakt hinzufügen",
   "co.facts.addField": "Typ des Fakts",
   "co.facts.addValue": "Wert",
@@ -13540,6 +13542,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "pipeline.new": "Neue Pipeline",
   "pipeline.createRefused":
     "Deine Rolle darf keine Pipelines erstellen. Frage einen Admin.",
+  "pipeline.createAllRefused":
+    "Deine Rolle darf weder Pipelines erstellen noch Phasen hinzufügen. Frage einen Admin.",
   "pipeline.defaultTaken":
     "Eine andere Pipeline ist schon der Standard. Erstelle diese mit „Kein Standard“ und nutze danach „Zum Standard machen“.",
   "pipeline.nameTaken": "Eine Pipeline mit diesem Namen gibt es schon.",
@@ -20846,6 +20850,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "captureExclusions.title": "Capture-Ausschlüsse",
   "captureExclusions.sub":
     "Adressen und Domains, deren Nachrichten nie ins CRM gelangen. Deine Regeln gelten nur für Postfächer, die du verbunden hast. Unternehmensregeln gelten für alle.",
+  "captureExclusions.companyRulesAdminOnly":
+    "Nur Admins und Operations können Unternehmensregeln ändern.",
   "captureExclusions.notRetroactive":
     "Gilt ab der nächsten Nachricht. Bereits erfasste Nachrichten bleiben erhalten.",
   "captureExclusions.empty": "Keine Ausschlüsse.",
@@ -22167,6 +22173,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Diese Verbindungsanfrage konnte nicht abgeschlossen werden",
   "consent.invalidBody":
     "Diese Verbindungsanfrage ist ungültig. Starte sie in der anderen App neu.",
+  "consent.reproveTitle": "Bestätige, dass du es bist",
+  "consent.reproveBody":
+    "Deine Anmeldung ist eine Weile her. Bestätige, dass du es bist, und autorisiere dann erneut.",
+  "consent.reproveAction": "Bestätigen und fortfahren",
   "consent.methodOffTitle": "Dieses KI-Tool kann sich nicht verbinden",
   "consent.methodOffTool": "Tool: {client}",
   "consent.methodOffReturn": "Würde zurückkehren zu: {host}",
@@ -22585,6 +22595,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Buche einen Termin oder sende deinen Buchungslink, damit der Kontakt selbst eine Zeit wählt.",
   "contact.meetings.emptyNote.contactNoLink":
     "Buche einen Termin, dann erscheint er hier.",
+  "contact.meetings.bookRefused":
+    "Deine Rolle darf keine Termine buchen. Frage einen Admin.",
   "contact.meetings.emptyNote.company":
     "Termine mit den Kontakten dieses Unternehmens erscheinen hier, sobald sie gebucht oder erfasst sind.",
   "contact.meetings.rhythm.title": "Terminrhythmus",

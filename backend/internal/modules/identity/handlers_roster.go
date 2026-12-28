@@ -8,9 +8,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
-	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 )
 
@@ -58,7 +56,7 @@ func (h Handlers) ListUsers(w http.ResponseWriter, r *http.Request, params ident
 		data = append(data, user)
 	}
 	httperr.WriteJSON(w, http.StatusOK,
-		identityapi.UserListResponse{Data: data, Page: pageInfo(roster.Page)})
+		identityapi.UserListResponse{Data: data, Page: roster.Page.PageInfo()})
 }
 
 // ListTeams serves one keyset page of the workspace teams with their
@@ -78,18 +76,7 @@ func (h Handlers) ListTeams(w http.ResponseWriter, r *http.Request, params ident
 	for _, tm := range rows {
 		data = append(data, wireTeam(tm))
 	}
-	httperr.WriteJSON(w, http.StatusOK, identityapi.TeamListResponse{Data: data, Page: pageInfo(page)})
-}
-
-// pageInfo renders the store's keyset page onto the contract's PageInfo
-// envelope — this module's own copy of the one-per-module spelling
-// (contacts/deals/activities/signals each carry their own).
-func pageInfo(p storekit.Page) commonapi.PageInfo {
-	info := commonapi.PageInfo{HasMore: p.HasMore}
-	if p.NextCursor != "" {
-		info.NextCursor = &p.NextCursor
-	}
-	return info
+	httperr.WriteJSON(w, http.StatusOK, identityapi.TeamListResponse{Data: data, Page: page.PageInfo()})
 }
 
 // wireUser maps a roster row to the contract User. workspace_id is

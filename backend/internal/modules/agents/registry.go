@@ -354,26 +354,33 @@ func (r *Registry) runClaimed(ctx context.Context, t mcp.Tool, spec mcp.ToolSpec
 		// visibility re-check.
 		return answered, records, err
 	}
-	redeemed, err := r.redeemPresented(ctx, spec, res)
+	// Held before redemption, so a refusal spends no approval.
+	hold, err := r.HoldEgress(ctx, spec)
 	if err != nil {
 		r.releaseUnrunKey(ctx, spec, res, attempt)
 		return nil, 0, err
 	}
-	return r.handle(redeemed, t, spec, res, attempt)
+	redeemed, err := r.redeemPresented(ctx, spec, res)
+	if err != nil {
+		hold.Settle(ctx, false)
+		r.releaseUnrunKey(ctx, spec, res, attempt)
+		return nil, 0, err
+	}
+	return r.handle(redeemed, t, spec, res, attempt, hold)
 }
 
 // handle runs an admitted call, seals its answer, and records what a claimed
 // retry key produced. Only here is it known that the tool ran and what it said.
-func (r *Registry) handle(ctx context.Context, t mcp.Tool, spec mcp.ToolSpec, res reserved, attempt string) (json.RawMessage, int, error) {
+func (r *Registry) handle(ctx context.Context, t mcp.Tool, spec mcp.ToolSpec, res reserved, attempt string, hold EgressHold) (json.RawMessage, int, error) {
 	work, committed := database.WatchCommits(ctx)
-	sealed, records, err := r.runAndSeal(work, t, spec, res.Args)
+	sealed, records, err := r.runAndSeal(work, t, spec, res.Args, hold)
 	r.settleRun(ctx, spec, res, attempt, sealed, records, err, committed)
 	return sealed, records, err
 }
 
 // runAndSeal is the call itself: run, seal, charge. It answers the record count
 // too, because what an answer cost is what its replay costs.
-func (r *Registry) runAndSeal(ctx context.Context, t mcp.Tool, spec mcp.ToolSpec, args json.RawMessage) (json.RawMessage, int, error) {
+func (r *Registry) runAndSeal(ctx context.Context, t mcp.Tool, spec mcp.ToolSpec, args json.RawMessage, hold EgressHold) (json.RawMessage, int, error) {
 	ctx, trace := withTrace(ctx)
 	ctx, facts := withEnvelopeFacts(ctx, spec)
 	ctx = agentvolume.WithEffectTally(ctx)
@@ -391,6 +398,7 @@ func (r *Registry) runAndSeal(ctx context.Context, t mcp.Tool, spec mcp.ToolSpec
 		ctx = storekit.WithStatedReason(ctx, why)
 	}
 	out, err := t.Handle(ctx, args)
+	hold.Settle(ctx, err == nil)
 	if err != nil {
 		return nil, 0, sealShown(err, func(answer json.RawMessage) (json.RawMessage, error) {
 			return sealEnvelope(spec, trace, RecordLinkOrigin(ctx), facts, answer)

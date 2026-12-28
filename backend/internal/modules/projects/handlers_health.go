@@ -26,7 +26,7 @@ func (h Handlers) ListProjectHealthAssessments(
 	}
 	httperr.WriteJSON(w, http.StatusOK, projectsapi.ProjectHealthAssessmentListResponse{
 		Data: out,
-		Page: pageInfo(page),
+		Page: page.PageInfo(),
 	})
 }
 

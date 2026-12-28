@@ -9,6 +9,7 @@ import { Callout } from "../../design-system/callout";
 import { ErrorLine } from "../../design-system/errorline";
 import { useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
+import { useCanWriteRecord } from "../../lib/capability";
 import { unwrap } from "../../lib/problem";
 
 type Contact = components["schemas"]["Contact"];
@@ -32,17 +33,14 @@ function reasonKey(reason: string | undefined): MessageKey {
 /**
  * The warning on a contact whose first mail showed a sign of impersonation,
  * with the answer that clears it. It draws from the contact the page already
- * read, so a failed read is the page's own state and nothing shows here.
+ * read, so a failed read is the page's own state and nothing shows here. A
+ * reader who may not edit the contact gets the warning without the answer.
  */
 export function ContactImpersonationWarning({
   contact,
-  refusedReasonId,
-}: Readonly<{
-  contact: Contact;
-  // The id of the page's sentence on why this reader may not edit the contact.
-  refusedReasonId?: string;
-}>) {
+}: Readonly<{ contact: Contact }>) {
   const t = useT();
+  const mayClear = useCanWriteRecord("contact", contact);
   const queryClient = useQueryClient();
   const clear = useMutation({
     // The clear names the warning this reader was shown. The server refuses
@@ -73,15 +71,16 @@ export function ContactImpersonationWarning({
       tone="warning"
       title={t("contact.impersonation.title")}
       actions={
-        <Button
-          pending={clear.isPending}
-          reasonId={refusedReasonId}
-          onClick={() =>
-            clear.mutate({ id: contact.id, detectedAt: warning.detected_at })
-          }
-        >
-          {t("contact.impersonation.clear")}
-        </Button>
+        mayClear ? (
+          <Button
+            pending={clear.isPending}
+            onClick={() =>
+              clear.mutate({ id: contact.id, detectedAt: warning.detected_at })
+            }
+          >
+            {t("contact.impersonation.clear")}
+          </Button>
+        ) : undefined
       }
     >
       {t(reasonKey(warning.reason))}

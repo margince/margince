@@ -313,3 +313,67 @@ describe("the row dialogs", () => {
     },
   );
 });
+
+describe("the panel's verbs", () => {
+  function showTab(
+    props: Pick<
+      Parameters<typeof RelationshipsTab>[0],
+      "offered" | "refusedReasonId"
+    >,
+    canArchive = true,
+  ) {
+    stubWithSession(
+      {
+        "GET /relationships": () =>
+          jsonResponse({
+            data: [{ ...seat("cto", "employment"), can_archive: canArchive }],
+            page: { next_cursor: null },
+          }),
+        [`GET /contacts/${CONTACT}`]: () =>
+          jsonResponse({ id: CONTACT, full_name: "Mai Trần" }),
+      },
+      canArchive
+        ? { relationship: ["read", "create", "update", "delete"] }
+        : { relationship: ["read"] },
+    );
+    renderWithQueryClient(
+      <LocaleProvider initial="en">
+        <p id="archived">This company is archived.</p>
+        <RelationshipsTab scope={{ company_id: COMPANY }} {...props} />
+      </LocaleProvider>,
+    );
+  }
+  const VERBS = ["add-relationship", "edit-record", "remove-relationship"];
+  const actionsHead = { name: translate("en", "table.actions") };
+
+  it("offers Add, Edit and Remove to a reader who may change the record", async () => {
+    showTab({});
+    for (const verb of VERBS)
+      expect((await screen.findByTestId(verb)).hasAttribute("disabled")).toBe(
+        false,
+      );
+    expect(screen.getByRole("columnheader", actionsHead)).toBeTruthy();
+  });
+
+  it("draws the edges alone, with no actions column, for a reader who may not", async () => {
+    showTab({ offered: false });
+    await screen.findByRole("table");
+    expect(screen.queryByRole("columnheader", actionsHead)).toBeNull();
+    for (const verb of VERBS) expect(screen.queryByTestId(verb)).toBeNull();
+  });
+
+  it("draws no actions column when no edge has a verb for the role", async () => {
+    showTab({}, false);
+    await screen.findByRole("table");
+    expect(screen.queryByRole("columnheader", actionsHead)).toBeNull();
+  });
+
+  it("keeps the verbs on an archived record, refused by its sentence", async () => {
+    showTab({ refusedReasonId: "archived" });
+    for (const verb of VERBS) {
+      const button = await screen.findByTestId(verb);
+      expect(button.hasAttribute("disabled")).toBe(true);
+      expect(button.getAttribute("aria-describedby")).toBe("archived");
+    }
+  });
+});

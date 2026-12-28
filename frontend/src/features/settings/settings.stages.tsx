@@ -27,9 +27,7 @@ import { dealOutcomeKind } from "../../format/dealstatus";
 import { formatNumber, formatPercent } from "../../format/format";
 import { type PluralTranslator, useLocale, usePlural, useT } from "../../i18n";
 import type { Locale } from "../../i18n/locale";
-import { useCanWrite, useWriteRefusal } from "../../lib/capability";
-import { useMe } from "../../lib/session";
-import { WRITE_BLOCK_REFUSAL } from "../../lib/writerefusal";
+import { useCanWrite } from "../../lib/capability";
 import {
   CriterionCreateDialog,
   StageExitCriteria,
@@ -259,13 +257,6 @@ export function StageLadderEditor({
   const order = useStageOrder();
   const writable = canEdit && !pipeline.archived_at;
   const canRemove = useCanWrite("pipeline", "delete") && !pipeline.archived_at;
-  const refusal = useWriteRefusal("pipeline", "update", {
-    license: t(WRITE_BLOCK_REFUSAL.license),
-    seat: t("settings.seatRefused"),
-    grant: t("stage.createRefused"),
-  });
-  // A /me still loading denies every verb without refusing any of them.
-  const answered = useMe().isSuccess;
   const ladder = ladderOf(pipeline);
   const open = ladder.filter((stage) => stage.semantic === "open");
   const languages = useTeamLanguages();
@@ -275,8 +266,8 @@ export function StageLadderEditor({
     ladder,
     () =>
       document.querySelector<HTMLElement>(
-        // A refused New stage cannot take focus, so the heading does.
-        `[data-testid="new-stage-${pipeline.id}"]:not(:disabled)`,
+        // Absent for a reader who may only remove, so the heading takes focus.
+        `[data-testid="new-stage-${pipeline.id}"]`,
       ) ?? head.current,
   );
   const [adding, setAdding] = useState<Stage | null>(null);
@@ -307,16 +298,9 @@ export function StageLadderEditor({
           </span>
         }
         action={
-          // A retired ladder takes no stage from anyone and says so above; a
-          // live one keeps its verb, refused with why. One element in both
-          // states, so a refusal landing mid-edit reaches the open dialog.
-          !pipeline.archived_at &&
-          (writable || answered) && (
+          writable && (
             <>
-              <StageCreate
-                pipeline={pipeline}
-                reason={writable ? undefined : refusal}
-              />
+              <StageCreate pipeline={pipeline} />
               {orders && (
                 <span id={hintId} className="sr-only">
                   {t("stage.orderHint")}

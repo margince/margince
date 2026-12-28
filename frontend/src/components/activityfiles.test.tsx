@@ -215,12 +215,12 @@ describe("ActivityFiles", () => {
   it("says why a seat that may not change activities cannot upload", async () => {
     stubApi([], { activity: ["read"] });
     renderWithQueryClient(<ActivityFiles activityId="act-kickoff" writable />);
-    const reason = await screen.findByText(englishCopy["docs.add.errRefused"]);
-    const add = screen.getByRole("button", {
-      name: englishCopy["docs.add.action"],
-    });
-    expect(add.getAttribute("aria-describedby")).toBe(reason.id);
-    expect(add.hasAttribute("disabled")).toBe(true);
+    expect(
+      await screen.findByText(englishCopy["docs.add.errRefused"]),
+    ).toBeTruthy();
+    expect(
+      screen.queryByRole("button", { name: englishCopy["docs.add.action"] }),
+    ).toBeNull();
   });
 
   it("says why a rep cannot upload to a colleague's activity", async () => {
@@ -228,12 +228,12 @@ describe("ActivityFiles", () => {
     renderWithQueryClient(
       <ActivityFiles activityId="act-kickoff" writable={false} />,
     );
-    const reason = await screen.findByText(englishCopy["docs.add.errRefused"]);
-    const add = screen.getByRole("button", {
-      name: englishCopy["docs.add.action"],
-    });
-    expect(add.getAttribute("aria-describedby")).toBe(reason.id);
-    expect(add.hasAttribute("disabled")).toBe(true);
+    expect(
+      await screen.findByText(englishCopy["docs.add.errRefused"]),
+    ).toBeTruthy();
+    expect(
+      screen.queryByRole("button", { name: englishCopy["docs.add.action"] }),
+    ).toBeNull();
   });
 
   it("offers no upload on an archived activity", async () => {

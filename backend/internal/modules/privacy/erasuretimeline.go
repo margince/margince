@@ -224,22 +224,20 @@ var subjectActivityEmbeddingsDelete = `
 		WHERE e.entity_type = 'activity' AND l.contact_id = $1 AND e.entity_id = l.activity_id` +
 	notTransitivelyHeld("l.activity_id")
 
-// purgeDerivedTraces removes what the system DERIVED from the subject and
-// arms the suppression list. Raw capture is purged two ways: by email here
-// (crude on purpose — over-deleting evidence is recoverable, under-deleting
-// PII is not) and by channel identity in purgeChannelRawCapture
-// (erasure_channels.go, kept apart for file length). Embeddings of
-// activities on the subject's timeline embed text ABOUT them; the vector
-// store must not keep what a similarity probe could partially reconstruct.
+// purgeDerivedTraces removes what the system derived from the subject and
+// arms the suppression list. Raw capture is purged two ways, sparing held
+// originals: by whole address here, and by channel identity in
+// purgeChannelRawCapture. Embeddings of activities on the timeline embed text
+// about the subject. A similarity probe must not reconstruct any of it.
 func purgeDerivedTraces(ctx context.Context, tx pgx.Tx, contactID ids.ContactID, displayName string, emails []string, identities []channelIdentity, erased erasedCitations) (rawPurged, aiPayloadsPurged int64, err error) {
 	rawPurged, err = deleteSubjectOriginalsTx(ctx, tx, contactID)
 	if err != nil {
 		return 0, 0, err
 	}
-	for _, email := range emails {
+	for _, pattern := range rawAddressPatterns(emails) {
 		erased, execErr := deleteRawOriginalsTx(ctx, tx,
-			rawEmailMatchSQL("r.payload", "@email::text"),
-			pgx.NamedArgs{sqlArgEmail: email})
+			rawEmailMatchSQL("r.payload", "@email::text")+" AND "+unheldOriginalSQL(),
+			pgx.NamedArgs{sqlArgEmail: pattern})
 		if execErr != nil {
 			return 0, 0, execErr
 		}
@@ -250,19 +248,10 @@ func purgeDerivedTraces(ctx context.Context, tx pgx.Tx, contactID ids.ContactID,
 	// inside that day, and a request honoured everywhere except one diagnostic
 	// table is not honoured.
 	//
-	// Exact equality rather than the ILIKE the lanes around it use: this column
-	// is written normalized (lower-cased, trimmed) and indexed, so the crude
-	// content match those need — they search whole payloads — buys nothing here
-	// and would scan.
-	// TWO lanes, because two columns can name the subject. The address column is
-	// exact equality — it is written normalized and indexed. The SUBJECT is free
-	// text from the provider's header, and it routinely carries somebody's
-	// address or name ("Re: intro — alice@acme.test"): a message FROM another
-	// sender can name the subject in its own subject line, so an address-only
-	// purge leaves that behind, and a trace written after the erasure would even
-	// add it back. Same ILIKE shape as the raw_capture lane above, and crude for
-	// the same stated reason — over-deleting a diagnostic row is recoverable,
-	// under-deleting personal data is not.
+	// Two columns can name the subject. The address column is exact equality,
+	// since it is written normalized and indexed. The subject column is free
+	// text from the header, and another sender can name this contact in it.
+	// So it takes a substring match, and over-deleting a diagnostic row is safe.
 	for _, email := range emails {
 		if _, execErr := tx.Exec(ctx, `
 			DELETE FROM capture_trace

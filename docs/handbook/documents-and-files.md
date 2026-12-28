@@ -35,7 +35,7 @@ To attach or upload a file to a contact in Margince, open the contact, choose it
 2. Choose the **Documents** tab, then **Add document**.
 3. Pick a **Category** (**SOW/Contract**, **Proposal/Offer**, **NDA/Legal** or **Other**); **Title** is optional.
 4. Drop the file on **File**, or click to choose one, and click **Upload**.
-The file then shows under **Documents**; click its title to download it. On an archived contact, or one you may not edit, **Add document** is turned off.
+The file then shows under **Documents**; click its title to download it. An archived contact, or one you may not edit, shows no **Add document**.
 Also called: upload a file to a contact, add an attachment to a contact, store a CV.
 
 ### Which email did a file come from?
@@ -79,6 +79,8 @@ Margince takes these kinds of file as a document on a record, or as a file on an
 - Images: `.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.heic`, `.heif`, `.tif`, `.tiff`
 - Archives and saved emails: `.zip`, `.eml`, `.msg`
 Any other kind is refused, and the message names the kinds Margince takes. An `.svg` image and a program such as an `.exe` are refused. The file's content must also match its kind, so a program renamed to `.pdf` is refused too.
+
+If a file name ends in something not listed above, Margince adds the ending of the file's kind to the name.
 Files that arrive with a captured email are kept even when they are of another kind.
 A document set takes fewer kinds; see [Which files can a document set take?](#which-files-can-a-document-set-take).
 Also called: supported file types, file formats, can I upload an archive.

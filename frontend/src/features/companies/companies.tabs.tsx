@@ -56,7 +56,7 @@ export function CompanyDealsAndTasksTabs({
   // The verbs the Tasks tab's finds perform: the meeting brief, the
   // composer, and a suggestion's own action.
   onPrepareMeeting: (activityId: string) => void;
-  onDraftTo: (contactId: string) => void;
+  onDraftTo?: (contactId: string) => void;
   onPerform: (action: SuggestionAction) => void;
   taskUpdate: ReturnType<typeof useTaskUpdate>;
 }>) {

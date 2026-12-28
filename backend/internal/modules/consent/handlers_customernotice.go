@@ -13,6 +13,7 @@ import (
 	complianceapi "github.com/margince/margince/backend/internal/contracts/compliance"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 )
 
 // ListExistingCustomerNotices serves GET /existing-customer-notices.
@@ -46,7 +47,7 @@ func (h Handlers) DeclareExistingCustomerNotice(w http.ResponseWriter, r *http.R
 		NoticeText:        req.NoticeText,
 		EffectiveFrom:     req.EffectiveFrom,
 		EffectiveUntil:    req.EffectiveUntil,
-		EvidenceReference: deref(req.EvidenceReference),
+		EvidenceReference: optional.OrEmpty(req.EvidenceReference),
 		EvidenceDatedAt:   req.EvidenceDatedAt,
 		PurposeIDs:        purposes,
 		Now:               time.Now(),
@@ -93,11 +94,4 @@ func wireCustomerNotice(n CustomerNotice) complianceapi.ExistingCustomerNotice {
 		WithdrawnAt:       n.WithdrawnAt,
 		WithdrawnReason:   n.WithdrawnReason,
 	}
-}
-
-func deref(s *string) string {
-	if s == nil {
-		return ""
-	}
-	return *s
 }

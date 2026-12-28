@@ -49,7 +49,7 @@ export function CallingSettingsRows({
   settings: InstallationSettings;
   canManage: boolean;
   /** The panel's sentence that refuses every change to a reader who may not. */
-  denialId: string;
+  denialId?: string;
   update: CallingUpdate;
 }>) {
   const t = useT();
@@ -77,7 +77,7 @@ export function CallingSettingsRows({
                 <Switch
                   describedBy={describedByIds(
                     control["aria-describedby"],
-                    !canManage && denialId,
+                    denialId,
                     update.isError && refusalId,
                   )}
                   label={name}

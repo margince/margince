@@ -10,7 +10,6 @@ package identity
 import (
 	"context"
 	"errors"
-	"log/slog"
 	"net/http"
 
 	"github.com/jackc/pgx/v5"
@@ -31,7 +30,7 @@ func (s *Service) Reauthenticate(ctx context.Context, rawToken, currentPassword,
 		return err
 	}
 	human := ids.From[ids.UserKind](self)
-	err = s.db.Tx(ctx, func(tx pgx.Tx) error {
+	return s.attemptTx(ctx, func(ctx context.Context, tx pgx.Tx) error {
 		method, err := s.proveMember(ctx, tx, human, currentPassword, code)
 		if err != nil {
 			return err
@@ -47,27 +46,25 @@ func (s *Service) Reauthenticate(ctx context.Context, rawToken, currentPassword,
 		}
 		return logAuthEvent(ctx, tx, human, "reauthenticated", "proved again with the "+method+" for an admin act")
 	})
-	if errors.Is(err, ErrCurrentPasswordWrong) {
-		if recErr := s.recordFailedPasswordProof(ctx, human, "reauthentication_failed"); recErr != nil {
-			slog.ErrorContext(ctx, "recording a failed reauthentication", "user_id", human.String(), "err", recErr)
-		}
-	}
-	return err
 }
 
 // proveMember checks the current password, or else a second-factor code, and
 // names the proof it took.
 func (s *Service) proveMember(ctx context.Context, tx pgx.Tx, human ids.UserID, currentPassword, code string) (string, error) {
 	if currentPassword != "" {
-		return "password", s.proveCurrentPassword(ctx, tx, human, currentPassword)
+		return "password", s.proveCurrentPassword(ctx, tx, human, currentPassword, "reauthentication_failed")
 	}
 	// Resolved only here: a password proof needs no vault.
 	_, wsID, err := s.selfWorkspace(ctx)
 	if err != nil {
 		return "", err
 	}
-	verified, err := s.verifyMFA(ctx, tx, wsID, human, code)
-	if errors.Is(err, errMFANotEnrolled) || (err == nil && !verified) {
+	lock, err := lockSecondFactorStreak(ctx, tx, human)
+	if err != nil {
+		return "", err
+	}
+	err = s.proveSecondFactor(ctx, tx, wsID, human, lock, code)
+	if errors.Is(err, errMFANotEnrolled) {
 		return "", errBadMFACode
 	}
 	return "second factor", err

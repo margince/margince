@@ -1,7 +1,7 @@
 /** @vitest-environment happy-dom */
 import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, expect, it, vi } from "vitest";
@@ -99,6 +99,11 @@ it("keeps the chosen receiver after refusal and retries with the current version
     });
   expect(confirm()).toBeDisabled();
   await waitFor(() => expect(screen.getByRole("combobox")).not.toBeDisabled());
+  await waitFor(() =>
+    expect(confirm()).toHaveAccessibleDescription(
+      englishCopy["users.handover.choose"],
+    ),
+  );
   await user.click(screen.getByRole("combobox"));
   await user.click(await screen.findByRole("option", { name: "Dana Example" }));
   await waitFor(() => expect(confirm()).not.toBeDisabled());
@@ -141,6 +146,11 @@ it("prevents reassignment once the server says the handoff was answered", async 
       name: englishCopy["analytics.handoffReassign"],
     }),
   ).toBeDisabled();
+  await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
+  await act(() => Promise.all(fetch.mock.results.map(({ value }) => value)));
+  expect(
+    screen.getAllByText(englishCopy["analytics.handoffReassignUnavailable"]),
+  ).toHaveLength(1);
   expect(
     fetch.mock.calls.every(
       ([input]) => input instanceof Request && input.method === "GET",

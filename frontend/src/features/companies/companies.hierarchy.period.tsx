@@ -97,7 +97,7 @@ export function RollupPeriodControl({
         label={
           next
             ? t("rollup.period.show", { period: periodWords(next, t) })
-            : t("rollup.period.nextNotBegun")
+            : t("rollup.period.next")
         }
         icon={<ChevronRight aria-hidden />}
         pending={loading}

@@ -288,14 +288,6 @@ func readNextSteps(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID, now 
 	return steps, page, filed, sources, nil
 }
 
-func uuidPtr(id *ids.UUID) *openapi_types.UUID {
-	if id == nil {
-		return nil
-	}
-	v := openapi_types.UUID(*id)
-	return &v
-}
-
 // scanNextStep reads one task row of the account's next steps: the row the wire
 // carries, when it was filed, and where its promise came from.
 func scanNextStep(row pgx.CollectableRow, reader textlang.Lang) (companiesapi.Company360NextStep, time.Time, taskSource, error) {
@@ -323,10 +315,10 @@ func scanNextStep(row pgx.CollectableRow, reader textlang.Lang) (companiesapi.Co
 	step.ActivityId = openapi_types.UUID(id)
 	step.DueHasTime = new(dueHasTime && step.DueAt != nil)
 	step.Version = &version
-	step.AssigneeId = uuidPtr(assignee)
+	step.AssigneeId = (*openapi_types.UUID)(assignee)
 	step.AssigneeName = namedOrNobody(assigneeName)
-	step.LinkedDealId = uuidPtr(dealID)
-	step.LinkedContactId = uuidPtr(contactID)
+	step.LinkedDealId = (*openapi_types.UUID)(dealID)
+	step.LinkedContactId = (*openapi_types.UUID)(contactID)
 	step.TaskType = new(commonapi.TaskType(taskType))
 	return step, occurredAt, source, nil
 }

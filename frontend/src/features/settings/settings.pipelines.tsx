@@ -18,20 +18,20 @@ import { CreateAction, type CreateField } from "../../components/create";
 import { EditAction } from "../../components/edit";
 import { useArrivalFocus } from "../../design-system/arrivalfocus";
 import { Badge, Disclosure, EmptyState } from "../../design-system/atoms";
+import { Callout } from "../../design-system/callout";
 import { Panel, PanelBody, PanelIntro } from "../../design-system/panel";
 import { QueryStates } from "../../design-system/querystates";
 import { SettingList, SettingRow } from "../../design-system/settingrow";
 import { SortableList } from "../../design-system/sortablelist";
 import { formatNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
-import { useCanWrite, useWriteRefusal } from "../../lib/capability";
+import { useCanWrite } from "../../lib/capability";
 import { unwrap } from "../../lib/problem";
-import { useMe } from "../../lib/session";
 import { TEXT_LIMITS } from "../../lib/textlimits_gen";
 import { useUrlParams } from "../../lib/urlstate";
-import { WRITE_BLOCK_REFUSAL } from "../../lib/writerefusal";
 import { PipelineDealSettings } from "./settings.pipelinedraft";
 import { SETTINGS_PIPELINES, usePipelineOrder } from "./settings.pipelineorder";
+import { useCreateRefusal } from "./settings.pipelinerefusal";
 import { MakeDefault, PipelineRetirement } from "./settings.pipelineverbs";
 import { StageLadderEditor } from "./settings.stages";
 import { ladderOf, str } from "./settings.stageverbs";
@@ -218,8 +218,7 @@ function RetiredPipelines({
 }
 
 // "New pipeline": in the catalog's head, or in the one pipeline's head while
-// there is no catalog to hold it. A reader who may not create still sees it,
-// refused with the reason, or a lone pipeline reads as the only one possible.
+// there is no catalog to hold it.
 function NewPipeline({
   pipelines,
   onOpen,
@@ -228,15 +227,8 @@ function NewPipeline({
   onOpen: (id: string) => void;
 }>) {
   const t = useT();
-  const refusal = useWriteRefusal("pipeline", "create", {
-    license: t(WRITE_BLOCK_REFUSAL.license),
-    seat: t("settings.seatRefused"),
-    grant: t("pipeline.createRefused"),
-  });
-  // Every capability hook denies while /me is still loading, and that is no
-  // refusal yet: the verb waits for the answer instead of flashing refused.
-  const answered = useMe().isSuccess;
-  if (!answered) return null;
+  const mayCreate = useCanWrite("pipeline", "create");
+  if (!mayCreate) return null;
   const inUse = pipelines.filter((each) => !each.archived_at);
   const lastPosition = Math.max(0, ...inUse.map((each) => each.position));
   return (
@@ -246,7 +238,6 @@ function NewPipeline({
       screen="settings"
       stay
       requires={{ object: "pipeline", action: "create" }}
-      refusedReason={refusal}
       onCreated={(created) => onOpen(created.id)}
       conflict={{
         field: "name",
@@ -452,6 +443,7 @@ export function PipelinesCard() {
       return data.data;
     },
   });
+  const refusal = useCreateRefusal();
   const [created, setCreated] = useState<string>();
   const open = (id: string) => {
     const next = new Map(params);
@@ -469,6 +461,7 @@ export function PipelinesCard() {
   const alone = query.isSuccess && pipelines.length === 1;
   return (
     <div className="settings-pipelines">
+      {refusal && <Callout kind="standing" title={refusal} />}
       {!alone && (
         <PipelineCatalog
           query={query}

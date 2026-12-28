@@ -104,18 +104,39 @@ function stubServer(
 }
 
 function show(writable: boolean | undefined = true) {
-  return render(
-    <QueryClientProvider
-      client={
-        new QueryClient({ defaultOptions: { queries: { retry: false } } })
-      }
-    >
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  render(
+    <QueryClientProvider client={client}>
       <LocaleProvider initial="en">
         <CompanyDocumentsCard companyId="o-1" writable={writable} />
       </LocaleProvider>
     </QueryClientProvider>,
   );
+  return client;
 }
+
+it("offers Add document to a reader who may write the company", async () => {
+  stubServer([UPLOAD]);
+  show();
+  expect(
+    await screen.findByRole("button", { name: en["docs.add.action"] }),
+  ).toBeTruthy();
+});
+
+it("leaves Add document out for a reader who may not write the company", async () => {
+  stubServer([UPLOAD]);
+  const client = show(false);
+  await screen.findByText("scan.pdf");
+  // Until /me answers, the verb is absent for every reader.
+  await waitFor(() =>
+    expect(client.getQueryState(["me"])?.status).toBe("success"),
+  );
+  expect(
+    screen.queryByRole("button", { name: en["docs.add.action"] }),
+  ).toBeNull();
+});
 
 it("deletes an uploaded document after a confirm", async () => {
   const writes = stubServer([UPLOAD]);

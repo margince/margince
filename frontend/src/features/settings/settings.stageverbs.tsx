@@ -161,10 +161,7 @@ async function createStage(
   );
 }
 
-export function StageCreate({
-  pipeline,
-  reason,
-}: Readonly<{ pipeline: Pipeline; reason?: string }>) {
+export function StageCreate({ pipeline }: Readonly<{ pipeline: Pipeline }>) {
   const t = useT();
   const { locale } = useLocale();
   const toast = useToast();
@@ -190,14 +187,12 @@ export function StageCreate({
     <>
       <Button
         data-testid={`new-stage-${pipeline.id}`}
-        reason={reason}
         onClick={() => setOpen(true)}
       >
         {t("stage.new")}
       </Button>
       <CreateRecordModal
-        // Closes when a refusal lands mid-edit, as CreateAction's does.
-        open={open && reason === undefined}
+        open={open}
         onClose={() => setOpen(false)}
         title={t("stage.new")}
         fields={fields}

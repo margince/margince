@@ -43,11 +43,12 @@ var errOriginalReferenceChanged error = httperr.WriteContention("a stored origin
 func externalOriginalsTx(ctx context.Context, tx pgx.Tx, scope rawSubjectScope, lock bool) ([]externalOriginal, error) {
 	providers, accounts := channelIdentityPairs(scope.channels)
 	args := pgx.NamedArgs{
-		sqlArgEmails:      scope.emails,
-		"providers":       providers,
-		"accounts":        accounts,
-		sqlArgSubject:     scope.contact.String(),
-		sqlArgSubjectKeys: subjectKeysOf(scope.channels),
+		sqlArgEmails:        scope.emails,
+		sqlArgEmailPatterns: rawAddressPatterns(scope.emails),
+		"providers":         providers,
+		"accounts":          accounts,
+		sqlArgSubject:       scope.contact.String(),
+		sqlArgSubjectKeys:   subjectKeysOf(scope.channels),
 	}
 	inline := ""
 	if lock {
@@ -103,7 +104,7 @@ func matchingExternalOriginalsTx(ctx context.Context, tx pgx.Tx, scope rawSubjec
 	}
 	out := originalMatches{refs: make(map[ids.UUID]originalstore.Reference, len(originals))}
 	providers, accounts := channelIdentityPairs(scope.channels)
-	args := pgx.NamedArgs{sqlArgEmails: scope.emails, "providers": providers, "accounts": accounts}
+	args := pgx.NamedArgs{sqlArgEmailPatterns: rawAddressPatterns(scope.emails), "providers": providers, "accounts": accounts}
 	for _, original := range originals {
 		out.refs[original.id] = original.ref
 		if !original.namedSubject && !originalCouldMatch(original, scope) {

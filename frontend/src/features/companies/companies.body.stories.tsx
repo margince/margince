@@ -43,6 +43,7 @@ function OverviewBody() {
       receipt={receipt}
       composing={null}
       onCompose={() => {}}
+      onDraftTo={() => {}}
       onPerform={() => {}}
       openTaskId={openTaskId}
       onOpenTask={setOpenTaskId}
