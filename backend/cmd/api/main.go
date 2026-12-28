@@ -39,6 +39,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/httpserver"
 	"github.com/margince/margince/backend/internal/platform/keyvault"
 	"github.com/margince/margince/backend/internal/platform/licensecheck"
+	"github.com/margince/margince/backend/internal/platform/releasefeed"
 	"github.com/margince/margince/backend/internal/shared/buildinfo"
 	"github.com/margince/margince/backend/pkg/extension"
 )
@@ -95,6 +96,7 @@ func run(ctx context.Context, args []string, stdout io.Writer) error {
 		return err
 	}
 	loaded.Report(logger)
+	releasefeed.Start(ctx, logger, config.Val(loaded, programsettings.SecurityFeed))
 
 	pool, vault, err := openBoundInstallation(ctx, cfg, composed)
 	if err != nil {

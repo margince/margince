@@ -68,21 +68,13 @@ const (
 var assessmentActivities = ` FROM activity_link l JOIN activity a ON a.id=l.activity_id
    WHERE l.lead_id=lead.id AND a.archived_at IS NULL AND a.restricted_at IS NULL` + auth.AudienceWorkspaceOnly("a")
 
-// Only human mail and form receipts establish who wrote first or last.
-var leadExchanges = assessmentActivities + ` AND NOT starts_with(coalesce(a.source_system,''),'` + provenance.ReservedSourceSystemPrefix + `')
- AND (` + auth.WebFormInquirySQL("a") + ` OR (a.kind='email' AND ` + relstrength.WrittenByHumanSQL("a") + `
- AND NOT ` + relstrength.AutomaticReplySQL("a") + ` AND NOT ` + relstrength.DeliveryFailureSQL("a") + `
- AND (` + auth.UnattributedMailSQL("a") + ` OR CASE WHEN ` + relstrength.WeWroteSQL("a") + ` THEN ` + leadAddressedSQL("lead.id") + `
- ELSE ` + correspondence.LeadPartySQL("lead", "a") + ` END)))
-`
-
 // Explicit acquisition wins. A reply to our outreach never changes its direction.
 func leadFlowSQL(ctx context.Context) string {
 	const unknown = "'unclassified'"
 	first := unknown
 	if auth.ReadGranted(ctx, "activity") {
-		first = `COALESCE((SELECT CASE WHEN ` + relstrength.WeWroteSQL("a") + ` THEN 'outbound' ELSE 'inbound' END` + leadExchanges + `
- ORDER BY a.occurred_at, a.id LIMIT 1),` + unknown + `)`
+		first = `COALESCE((SELECT mark FROM (SELECT a.occurred_at,a.id,` + leadTouchMark("TRUE", "NULL") + ` AS mark` + assessmentActivities + ` OFFSET 0) contacts
+ WHERE mark IN ('inbound','outbound') ORDER BY occurred_at,id LIMIT 1),` + unknown + `)`
 	}
 	return `CASE
  WHEN lead.colleague_test_at IS NOT NULL THEN ` + unknown + `
@@ -108,10 +100,10 @@ func leadWroteAgainSQL(ctx context.Context, arg func(any) int) string {
  lead.first_response_at - interval '26 hours')`
 	return `(CASE WHEN ` + workableLead + ` AND first_response_at IS NOT NULL AND colleague_test_at IS NULL
  THEN COALESCE((SELECT wrote > COALESCE(replied,'-infinity') AND (wrote >= lead.first_response_at OR ` + floored + ` AND replied IS NOT NULL)
- FROM (SELECT max(begins) FILTER (WHERE theirs) AS wrote, max(ends) FILTER (WHERE NOT theirs) AS replied
- FROM (SELECT NOT ` + relstrength.WeWroteSQL("a") + ` OR ` + auth.WebFormInquirySQL("a") + ` AS theirs, ` +
-		occurredday.StartSQL("a") + ` AS begins, ` + leadReplyOverSQL("a") + ` AS ends` + leadExchanges + `
- AND ` + recent + ` AND ` + begun + `) said) exchange),FALSE) ELSE FALSE END)`
+ FROM (SELECT max(begins) FILTER (WHERE mark='inbound') AS wrote, max(ends) FILTER (WHERE mark='outbound') AS replied
+ FROM (SELECT ` + leadTouchMark("TRUE", "NULL") + ` AS mark, ` +
+		occurredday.StartSQL("a") + ` AS begins, ` + leadReplyOverSQL("a") + ` AS ends` + assessmentActivities + `
+ AND ` + recent + ` AND ` + begun + ` OFFSET 0) said) exchange),FALSE) ELSE FALSE END)`
 }
 
 // leadReplyOverSQL is the last instant our message under alias can have been
@@ -191,16 +183,18 @@ func leadAssessmentSQL(ctx context.Context, home bool, arg func(any) int) string
 }
 
 func leadTouchMark(begun, shared string) string {
+	manual := "(a.kind='email' AND " + auth.UnattributedMailSQL("a") + ")"
 	return `CASE
+        WHEN starts_with(coalesce(a.source_system,''),'` + provenance.ReservedSourceSystemPrefix + `') THEN NULL
         WHEN NOT ` + begun + ` THEN NULL
         WHEN ` + auth.WebFormInquirySQL("a") + ` THEN 'inbound'
         WHEN NOT ` + relstrength.LeadMessageSQL("a") + ` THEN NULL
         WHEN ` + relstrength.DeliveryFailureSQL("a") + ` THEN 'failed'
-        WHEN ` + relstrength.InboundMessageSQL("a") + ` AND NOT ` + leadTookPartSQL("lead.id", "a") + ` THEN ` + shared + `
+        WHEN ` + relstrength.InboundMessageSQL("a") + ` AND NOT (` + manual + ` OR ` + correspondence.LeadPartySQL("lead", "a") + `) THEN ` + shared + `
         WHEN ` + relstrength.AutomaticReplySQL("a") + ` THEN 'automatic'
         WHEN NOT (` + relstrength.WrittenByHumanSQL("a") + `) THEN NULL
         WHEN ` + relstrength.InboundMessageSQL("a") + ` THEN 'inbound'
-        WHEN ` + relstrength.WeWroteSQL("a") + ` AND ` + leadAddressedSQL("lead.id") + ` THEN
+        WHEN ` + relstrength.WeWroteSQL("a") + ` AND (` + manual + ` OR ` + leadAddressedSQL("lead.id") + `) THEN
           COALESCE((SELECT CASE WHEN sent.status='parked' OR sent.bounced_at IS NOT NULL THEN 'failed'
                    WHEN sent.status='sent' THEN 'outbound' ELSE 'pending' END
                  FROM comms_outbound sent WHERE sent.activity_id=a.id ORDER BY sent.id DESC LIMIT 1),'outbound')

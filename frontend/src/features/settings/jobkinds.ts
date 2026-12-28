@@ -6,6 +6,8 @@ import type { MessageKey } from "../../i18n/en";
 // Every core kind in backend/api/jobs.yaml, held equal by backend/gates/frontendjobkinds_test.go.
 // A kind run as its namesake principal reuses its systemJob label; a principal is not a kind.
 const JOB_KIND_NAME: Readonly<Record<string, MessageKey>> = {
+  deal_room_updates: "jobs.kind.deal_room_updates",
+  task_comparison: "jobs.kind.task_comparison",
   account_scan: "jobs.kind.account_scan",
   address_country_check: "systemJob.address_country_check",
   agent_scheduler: "systemJob.agent_scheduler",

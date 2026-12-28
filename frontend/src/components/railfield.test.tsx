@@ -30,12 +30,17 @@ describe("a record's rail field", () => {
     ).toHaveAttribute("href", "https://brandt.example/");
   });
 
-  it("shows a reader who may not edit the values plain, the link still a link", async () => {
+  it("lets a reader copy values and follow links without offering edits", async () => {
     render(<Rail canEdit={false} />);
     expect(
       await screen.findByRole("link", { name: /brandt\.example/ }),
     ).toBeInTheDocument();
-    expect(screen.queryByRole("button")).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "Copy Name" }),
+    ).toBeInTheDocument();
+    for (const button of screen.getAllByRole("button")) {
+      expect(button).toHaveAccessibleName(/^Copy /);
+    }
   });
 
   it("holds a choice's pick until Save", async () => {

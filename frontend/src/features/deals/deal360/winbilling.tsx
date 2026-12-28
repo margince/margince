@@ -84,8 +84,9 @@ function useBillingDraft(id: string) {
   const [monthsEdit, setMonths] = useState<string>();
   const [modelEdit, setModel] = useState<"one_time" | "recurring">();
   const start = startEdit ?? proposal.start ?? "";
-  const months = monthsEdit ?? proposal.months ?? "1";
   const model = modelEdit ?? proposal.model ?? "one_time";
+  const months =
+    model === "one_time" ? "1" : (monthsEdit ?? proposal.months ?? "1");
   return {
     proposal,
     start,
@@ -288,19 +289,21 @@ function WinBillingFields({
       )}
       {needsLines && (
         <>
-          <Field label={t("deals.winBillingMonths")} required>
-            {(control) => (
-              <TextInput
-                {...control}
-                type="number"
-                min={1}
-                max={1200}
-                step={1}
-                value={months}
-                onChange={(event) => setMonths(event.target.value)}
-              />
-            )}
-          </Field>
+          {model === "recurring" && (
+            <Field label={t("deals.winBillingMonths")} required>
+              {(control) => (
+                <TextInput
+                  {...control}
+                  type="number"
+                  min={1}
+                  max={1200}
+                  step={1}
+                  value={months}
+                  onChange={(event) => setMonths(event.target.value)}
+                />
+              )}
+            </Field>
+          )}
           <Field label={t("deals.winBillingModel")} required>
             {(control) => (
               <Select
@@ -361,7 +364,9 @@ function winAnswer(
     ...(input.missingStart ? { workStartsOn: input.start } : {}),
     ...(input.needsLines
       ? {
-          billingMonths: input.months,
+          ...(input.model === "recurring"
+            ? { billingMonths: input.months }
+            : {}),
           billingModel: input.model,
           confirmedBillingTotalMinor: input.total,
         }

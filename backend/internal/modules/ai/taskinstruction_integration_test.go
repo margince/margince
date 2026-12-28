@@ -178,3 +178,34 @@ func TestWritingTasksTakeTextAloneAndNeedNoMailGrant(t *testing.T) {
 		})
 	}
 }
+
+func TestAConnectedAssistantUsesDraftNotesOnlyForItsMember(t *testing.T) {
+	t.Parallel()
+	env := setupRateStore(t)
+	ws, base := env.seedWorkspace(context.Background(), t)
+	store := NewInstructionStore(env.dbFor(ws))
+	alice := (&sendOutcomeEnv{owner: env.owner}).seedUser(t, "alice")
+	a := principal.WithCorrelationID(memberCtx(base, alice, principal.PrincipalHuman), ids.NewV7())
+	if _, err := store.SaveMine(a, TaskDraftReply, Instruction{Text: "sign off with Best"}); err != nil {
+		t.Fatal(err)
+	}
+	bob := (&sendOutcomeEnv{owner: env.owner}).seedUser(t, "bob")
+	agent := principal.Principal{Type: principal.PrincipalAgent, ID: "agent:drafts", UserID: bob, OnBehalfOf: alice, PassportID: ids.NewV7(), Permissions: principal.Permissions{RoleKeys: []string{"fixture"}, Objects: map[string]principal.ObjectGrant{"activity": {Read: true}}}}
+	connected := principal.WithActor(base, agent)
+	if _, err := store.SaveMine(connected, TaskDraftReply, Instruction{}); !errors.Is(err, apperrors.ErrPermissionDenied) {
+		t.Fatalf("agent clear: %v", err)
+	}
+	if _, err := store.GetMine(connected, TaskDraftReply); !errors.Is(err, apperrors.ErrPermissionDenied) {
+		t.Fatalf("human route: %v", err)
+	}
+	if _, err := store.Layers(connected, TaskMailAssessment); !errors.Is(err, apperrors.ErrPermissionDenied) {
+		t.Fatalf("mail rules: %v", err)
+	}
+	if notes, err := store.Layers(connected, TaskDraftReply); err != nil || len(notes) != 1 || notes[0].Instruction != "sign off with Best" {
+		t.Fatalf("passport layers: %+v %v", notes, err)
+	}
+	agent.PassportID = ids.Nil
+	if _, err := store.Layers(principal.WithActor(base, agent), TaskDraftReply); !errors.Is(err, apperrors.ErrPermissionDenied) {
+		t.Fatalf("missing passport: %v", err)
+	}
+}

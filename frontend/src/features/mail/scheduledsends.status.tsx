@@ -15,6 +15,9 @@ type Said = Readonly<{ kind: StatusKind; label: MessageKey; live?: true }>;
  * for what waits on the sender; red only for a delivery that broke.
  */
 export function statusOf(send: ScheduledSend): Said | null {
+  if (send.delivery_status === "privacy_stopped") {
+    return { kind: "neutral", label: "sched.status.privacyStopped" };
+  }
   if (isUndelivered(send)) {
     return { kind: "attention", label: "sched.status.notSentYet" };
   }

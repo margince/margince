@@ -48,7 +48,7 @@ type answerCandidate struct {
 
 // Rechecking a canceled meeting considers the closed task alongside its open
 // competitors. The caller already holds that task, so take no further locks.
-func uniqueAnswerTx(ctx context.Context, tx pgx.Tx, evidence, from, veto string, args schedulingArgs, recheck *ids.UUID) (ids.UUID, error) {
+func uniqueAnswerTx(ctx context.Context, tx pgx.Tx, evidence, from, veto string, args schedulingArgs, recheck *ids.UUID, tie ...*[]ids.UUID) (ids.UUID, error) {
 	eligible := openAnswerTaskSQL("task")
 	lock := " ORDER BY task.id FOR UPDATE OF task"
 	if recheck != nil {
@@ -66,8 +66,12 @@ func uniqueAnswerTx(ctx context.Context, tx pgx.Tx, evidence, from, veto string,
 		return ids.UUID{}, err
 	}
 	defer rows.Close()
+	return chooseAnswer(rows, tie)
+}
+
+func chooseAnswer(rows pgx.Rows, tie []*[]ids.UUID) (ids.UUID, error) {
 	var best answerCandidate
-	var tied bool
+	var tied []ids.UUID
 	for rows.Next() {
 		var next answerCandidate
 		var spent bool
@@ -78,15 +82,23 @@ func uniqueAnswerTx(ctx context.Context, tx pgx.Tx, evidence, from, veto string,
 			return ids.UUID{}, nil
 		}
 		if next.rank > best.rank {
-			best, tied = next, false
+			best, tied = next, nil
 		} else if next.rank == best.rank && next.id != best.id {
-			tied = true
+			if len(tied) == 0 {
+				tied = append(tied, best.id)
+			}
+			if tied[len(tied)-1] != next.id {
+				tied = append(tied, next.id)
+			}
 		}
 	}
 	if err := rows.Err(); err != nil {
 		return ids.UUID{}, err
 	}
-	if tied || best.rank == 0 {
+	if len(tied) > 0 || best.rank == 0 {
+		if best.rank > 0 && len(tie) > 0 {
+			*tie[0] = tied
+		}
 		return ids.UUID{}, nil
 	}
 	return best.id, nil

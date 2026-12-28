@@ -295,6 +295,12 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "analytics.share.liveHelp",
   ],
   vi: [
+    "settings.displayNameHelp",
+    "notifications.class.lead_sla.help",
+    "notifications.class.capture.help",
+    "notifications.class.system.help",
+    "captureReview.verdictCap.label",
+    "notifications.class.website_lead.help",
     // The one who asks for a talk or an answer is whoever wrote the mail.
     "aiInstructions.example.newsletters",
     // Reviewed work names its human author, never a contact record.

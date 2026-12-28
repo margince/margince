@@ -129,7 +129,7 @@ func TestARehomedPairCannotArchiveTheColleaguesRecord(t *testing.T) {
 	}
 	mine := newContact("Ada Rehome", c.e.Rep1, "+493055599002")
 	retired := newContact("Ada Rehome", c.e.Rep2, "+493055599003", "+493055599002")
-	theirs := newContact("Zoltan Third", c.e.Rep2, "+493055599003")
+	theirs := newContact("Ada", c.e.Rep2, "+493055599003")
 	if n := c.e.WsCount(t, `SELECT count(*) FROM dedupe_candidate WHERE $1 IN (left_contact_id, right_contact_id)
 		AND $2 IN (left_contact_id, right_contact_id)`, mine, theirs); n != 0 {
 		t.Fatalf("the two ends were filed against each other %d time(s) before any merge", n)

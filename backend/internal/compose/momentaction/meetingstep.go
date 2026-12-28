@@ -41,7 +41,7 @@ var meetingWords = struct {
 }{
 	Meeting:    langcopy.Phrase{En: "Meeting", De: "die Besprechung", Vi: "Cuộc họp"},
 	Prepare:    langcopy.Phrase{En: "Prepare for %s", De: "Auf %s vorbereiten", Vi: "Chuẩn bị cho %s"},
-	PrepareWhy: langcopy.Phrase{En: "Prepare before the meeting, not after.", De: "Vor der Besprechung vorbereiten, nicht danach.", Vi: "Chuẩn bị trước cuộc họp, không phải sau đó."},
+	PrepareWhy: langcopy.Phrase{En: "You meet %s.", De: "Der Termin ist %s.", Vi: "Bạn có cuộc họp %s."},
 	Brief:      langcopy.Phrase{En: "Open meeting brief", De: "Besprechungsvorbereitung öffnen", Vi: "Mở bản tóm tắt trước cuộc họp"},
 	Agenda:     langcopy.Phrase{En: "Draft agenda", De: "Tagesordnung entwerfen", Vi: "Soạn chương trình họp"},
 	Named: langcopy.Phrase{
@@ -84,7 +84,6 @@ func MeetingPrepStep(said langcopy.Spoken, ruleVersion string, meeting activitie
 		RuleVersion:         &ruleVersion,
 		EvidenceFingerprint: owedwork.Fingerprint([]owedwork.Mark{{Kind: string(evidence[0].Type), ID: id.String(), At: &startsAt}}),
 		Headline:            fmt.Sprintf(said.Say(meetingWords.Prepare), label),
-		WhyNow:              said.Say(meetingWords.PrepareWhy),
 		Confidence:          commonapi.ContactMomentConfidenceObservedFact,
 		Evidence:            evidence,
 		FreshnessAt:         &startsAt,
@@ -165,4 +164,9 @@ func meetingDay(said langcopy.Spoken, zone *time.Location, now time.Time, meetin
 	default:
 		return fmt.Sprintf(said.Say(meetingWords.InDays), days)
 	}
+}
+
+// MeetingPrepReason ties the reminder to the booked meeting.
+func MeetingPrepReason(said langcopy.Spoken, zone *time.Location, now time.Time, meeting activities.BookedMeeting) string {
+	return fmt.Sprintf(said.Say(meetingWords.PrepareWhy), meetingDay(said, zone, now, meeting))
 }

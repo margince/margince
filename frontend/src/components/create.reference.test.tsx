@@ -44,10 +44,10 @@ it("names a pick by its candidate, and a restored value by the options", async (
   await user.click(
     await screen.findByRole("option", { name: "Name from the search" }),
   );
-  expect(screen.getByText("Name from the search")).toBeTruthy();
+  expect(screen.getByDisplayValue("Name from the search")).toBeTruthy();
 
   await user.click(screen.getByRole("button", { name: "Not set" }));
   await user.click(screen.getByRole("button", { name: "Restore" }));
-  expect(screen.getByText("Name from the options")).toBeTruthy();
-  expect(screen.queryByText("Name from the search")).toBeNull();
+  expect(screen.getByDisplayValue("Name from the options")).toBeTruthy();
+  expect(screen.queryByDisplayValue("Name from the search")).toBeNull();
 });

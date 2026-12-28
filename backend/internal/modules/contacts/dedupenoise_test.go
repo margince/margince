@@ -72,8 +72,8 @@ func TestRefusesNameOnlyPair(t *testing.T) {
 
 func TestFirstKeptNumber(t *testing.T) {
 	a, b, c := ids.New[ids.ContactKind]().UUID, ids.New[ids.ContactKind]().UUID, ids.New[ids.ContactKind]().UUID
-	line := []phoneHolder{{a, "a@acme.test"}, {b, "b@acme.test"}, {c, "c@acme.test"}}
-	pair := []phoneHolder{{a, "a@acme.test"}, {b, "b@acme.test"}}
+	line := []phoneHolder{{id: a, name: "Zoe", email: "a@acme.test"}, {id: b, name: "Zoe Berg", email: "b@acme.test"}, {id: c, email: "c@acme.test"}}
+	pair := []phoneHolder{{id: a, name: "Zoe", email: "a@acme.test"}, {id: b, name: "Zoe Berg", email: "b@acme.test"}}
 	holders := func(number string) ([]phoneHolder, error) {
 		if number == "boom" {
 			return nil, errors.New("read failed")
@@ -148,7 +148,7 @@ func TestIsCompanyLine(t *testing.T) {
 
 func TestPreviewLineStands(t *testing.T) {
 	a, b, n := ids.New[ids.ContactKind]().UUID, ids.New[ids.ContactKind]().UUID, ids.New[ids.ContactKind]().UUID
-	pair := []phoneHolder{{a, "a@acme.test"}, {b, "b@acme.test"}}
+	pair := []phoneHolder{{id: a, name: "Zoe", email: "a@acme.test"}, {id: b, name: "Zoe Berg", email: "b@acme.test"}}
 	if previewLineStands(pair, n, []string{"n@acme.test"}, a, nil) {
 		t.Error("a third colleague on one domain makes the number a company line")
 	}
@@ -182,7 +182,7 @@ func TestARoleLabelOnEitherSideIsNoLineName(t *testing.T) {
 
 func TestLineHolderIDsAreDistinctAndExcludeTheCreated(t *testing.T) {
 	a, b, c := ids.New[ids.ContactKind]().UUID, ids.New[ids.ContactKind]().UUID, ids.New[ids.ContactKind]().UUID
-	holders := []phoneHolder{{id: a}, {id: b, email: "b@acme.test"}, {id: b, email: "b2@acme.test"}, {id: c}}
+	holders := []phoneHolder{{id: a}, {id: b, name: "Zoe Berg", email: "b@acme.test"}, {id: b, email: "b2@acme.test"}, {id: c}}
 	got := lineHolderIDs(holders, a)
 	if len(got) != 2 || got[0] != b || got[1] != c {
 		t.Errorf("lineHolderIDs = %v, want [%s %s]", got, b, c)
@@ -196,5 +196,27 @@ func TestLineHolderIDsAreDistinctAndExcludeTheCreated(t *testing.T) {
 	holdsOnlyAPhone := []phoneHolder{{id: a}, {id: b}, {id: c, email: "c@acme.test"}}
 	if !heldBy(holdsOnlyAPhone, a) {
 		t.Error("a holder with no address is still a holder")
+	}
+}
+
+func TestPhoneOnlyPairsPlausibleNames(t *testing.T) {
+	for _, tc := range []struct {
+		left, right string
+		ok          bool
+	}{
+		{"Anna Berg", "Tom Keller", false},
+		{"Anna Berg", "Tom Berg", false},
+		{"Stephanie Berg", "S. Berg", true},
+		{"Anna", "Anna Berg", true},
+		{"Ola", "Kim Lund", false},
+		{"Ola", "Kim", false},
+		{"Lund", "Kim Lund", true},
+		{"Anna Berg", "Berg, Anna", true},
+		{"Info", "Anna Berg", false},
+		{"Sales", "Sales", false},
+	} {
+		if phoneNamesAgree(tc.left, tc.right) != tc.ok || phoneNamesAgree(tc.right, tc.left) != tc.ok {
+			t.Errorf("%q and %q want %v", tc.left, tc.right, tc.ok)
+		}
 	}
 }

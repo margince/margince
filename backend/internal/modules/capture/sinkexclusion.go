@@ -171,14 +171,7 @@ func excludedForTx(ctx context.Context, tx pgx.Tx, rec connector.NormalizedRecor
 	if len(rec.Addresses) == 0 && len(rec.Containers) == 0 {
 		return "", nil
 	}
-	addresses := make([]string, 0, len(rec.Addresses))
-	domains := make([]string, 0, len(rec.Addresses))
-	for _, a := range rec.Addresses {
-		addresses = append(addresses, correspondence.Fold(a))
-		if d := owndomain.OfAddress(a); d != "" {
-			domains = append(domains, d)
-		}
-	}
+	addresses, domains := exclusionAddresses(rec.Addresses)
 	// A domain rule covers its subdomains: an exclusion of acme.com keeps out
 	// mail.acme.com, the way the own-domain matcher reads a domain.
 	//
@@ -191,17 +184,10 @@ func excludedForTx(ctx context.Context, tx pgx.Tx, rec connector.NormalizedRecor
 		return "", err
 	}
 	var kind string
-	err = tx.QueryRow(ctx, `
-		SELECT kind FROM capture_exclusion e
-		 WHERE (e.scope = 'workspace' OR e.user_id = $3)
-		   AND ((e.kind = 'address' AND e.value = ANY($1::text[]))
-		     OR (e.kind = 'domain' AND EXISTS (
-		           SELECT 1 FROM unnest($2::text[]) d
-		            WHERE d = e.value OR d LIKE '%.' || `+storekit.EscapeLikeSQL("e.value")+`))
-		     OR (e.kind = 'container' AND e.value = ANY($4::text[])
-		         AND (e.connection_id IS NULL OR e.connection_id = ANY($5::uuid[]))))
-		 ORDER BY e.kind LIMIT 1`,
-		addresses, domains, nilToNull(owner), rec.Containers, mailboxes).Scan(&kind)
+	err = tx.QueryRow(ctx, `SELECT kind FROM capture_exclusion e CROSS JOIN
+ (SELECT @addresses::text[] addresses,@domains::text[] domains,@owner::uuid owner_id,@containers::text[] containers,@mailboxes::uuid[] mailboxes) m
+ WHERE (e.scope='workspace' OR e.user_id=m.owner_id) AND `+exclusionMatchSQL()+` ORDER BY e.kind LIMIT 1`,
+		pgx.StrictNamedArgs{"addresses": addresses, "domains": domains, notesOwnerArg: nilToNull(owner), "containers": rec.Containers, "mailboxes": mailboxes}).Scan(&kind)
 	if err != nil {
 		if err == pgx.ErrNoRows {
 			return "", nil
@@ -263,4 +249,26 @@ func withoutParties(rec connector.NormalizedRecord) connector.NormalizedRecord {
 	// evidence for its own suppression.
 	rec.Containers = nil
 	return rec
+}
+
+func exclusionAddresses(raw []string) ([]string, []string) {
+	addresses := make([]string, 0, len(raw))
+	domains := make([]string, 0, len(raw))
+	for _, a := range raw {
+		addresses = append(addresses, correspondence.Fold(a))
+		if d := owndomain.OfAddress(a); d != "" {
+			domains = append(domains, d)
+		}
+	}
+	return addresses, domains
+}
+
+func exclusionMatchSQL() string {
+	return `((e.kind = 'address' AND e.value = ANY(m.addresses::text[]))
+		     OR (e.kind = 'domain' AND EXISTS (
+		           SELECT 1 FROM unnest(m.domains::text[]) d
+		            WHERE d = e.value OR d LIKE '%.' || ` + storekit.EscapeLikeSQL("e.value") + `))
+		     OR (e.kind = 'container' AND e.value = ANY(m.containers::text[])
+		         AND (e.connection_id IS NULL OR e.connection_id = ANY(m.mailboxes::uuid[]))))
+		`
 }

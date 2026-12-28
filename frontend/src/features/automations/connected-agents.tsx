@@ -152,6 +152,10 @@ function useConnectionDates() {
   const readerZone = useViewerZone();
   const t = useT();
   const { locale } = useLocale();
+  const lastUsed = (connection: Connection) =>
+    connection.last_used_at
+      ? formatDate(connection.last_used_at, locale, readerZone)
+      : t("settings.passportNeverUsed");
   const connected = (connection: Connection) =>
     formatDate(connection.connection.connected_at, locale, readerZone);
   // A renewable connection outlives its credential, so its date is when the
@@ -180,12 +184,15 @@ function useConnectionDates() {
     const due = deadline(connection, state);
     return [
       t("agents.connectedOn", { date: connected(connection) }),
+      connection.last_used_at
+        ? t("settings.passportLastUsedOn", { date: lastUsed(connection) })
+        : t("settings.passportNeverUsedCaption"),
       due && t(due.phrase, { date: due.date }),
     ]
       .filter(Boolean)
       .join(" · ");
   };
-  return { connected, expires, caption };
+  return { connected, lastUsed, expires, caption };
 }
 
 function ConnectionTable({
@@ -255,6 +262,12 @@ function ConnectionTable({
       header: t("agents.colConnected"),
       fold: "hide",
       render: (connection) => dates.connected(connection),
+    },
+    {
+      key: "used",
+      header: t("settings.passportColLastUsed"),
+      fold: "hide",
+      render: dates.lastUsed,
     },
     {
       key: "expires",

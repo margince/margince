@@ -27,7 +27,7 @@ import (
 func stampLeadsWritable(ctx context.Context, tx pgx.Tx, leads []commonapi.Lead) error {
 	_, err := auth.StampWritable(ctx, tx, "lead", leads,
 		func(l commonapi.Lead) ids.UUID { return ids.UUID(l.Id) },
-		func(l *commonapi.Lead, may bool) { l.Writable = &may })
+		func(l *commonapi.Lead, may bool) { l.Writable = &may }, func(row *commonapi.Lead, reason *string) { row.WriteRefusal = reason })
 	return err
 }
 

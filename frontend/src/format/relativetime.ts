@@ -1,4 +1,4 @@
-import type { Locale } from "../i18n";
+import { type Locale, translate } from "../i18n";
 import type { AgeParts } from "./format";
 import { relativeTimeFormat } from "./formatters";
 
@@ -12,7 +12,11 @@ export function formatRelativeTime(
   locale: Locale,
   now: Date = new Date(),
 ): string {
-  const seconds = Math.round((new Date(at).getTime() - now.getTime()) / 1000);
+  const delta = new Date(at).getTime() - now.getTime();
+  if (locale === "vi" && delta <= 0 && delta > -60_000) {
+    return translate(locale, "elapsed.justNow");
+  }
+  const seconds = Math.round(delta / 1000);
   const abs = Math.abs(seconds);
   const [unit, size] =
     abs >= 86_400

@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
+import { useAccountAttention } from "../../components/accountattention";
 import { Button } from "../../design-system/atoms";
 import { ConfirmModal } from "../../design-system/confirmmodal";
 import { usePanelFocusAfterWrite } from "../../design-system/panel";
@@ -47,7 +48,10 @@ import {
 } from "./connectors.channelrows";
 import { RetryEventsOutcome, useRetryEvents } from "./connectors.retryevents";
 import { MessagingRowMenu } from "./connectors.rowmenu";
-import { TelegramSetupDialog } from "./connectors.telegramsetup";
+import {
+  TelegramSetupDialog,
+  useRunTelegramSetupCheck,
+} from "./connectors.telegramsetup";
 import { BotConnectForm } from "./telegram-connect-form";
 
 // The workspace's messaging bots: one per provider for the whole company, read
@@ -166,6 +170,12 @@ function BotConnectionRow({
   );
   const tone = attention ? "warning" : statusTone(connection.status);
   const account = `@${connection.channelLabel}`;
+  const check = useRunTelegramSetupCheck(connection.id);
+  const anchor = useAccountAttention(
+    account,
+    tone === "warning" || tone === "danger",
+    onCheck ? check : undefined,
+  );
   const tokenFirst = onEdit && connection.status === "reauth_required";
   const writing = useConnectionWriting(connection.id);
   const row = useRef<HTMLDivElement>(null);
@@ -186,6 +196,8 @@ function BotConnectionRow({
     // The wrapper names the row for its tests; the hairline between rows is
     // the list's, drawn between any two children.
     <div
+      id={anchor}
+      tabIndex={-1}
       data-testid={`${provider}-connection`}
       ref={row}
       {...namedRowProps(named)}

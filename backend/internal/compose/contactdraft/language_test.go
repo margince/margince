@@ -28,11 +28,11 @@ func TestAContactDraftIsWrittenInTheChosenLanguage(t *testing.T) {
 		want     commonapi.CompanyEmailDraftLanguage
 		greeting string
 	}{
-		"Vietnamese chosen":   {`{"language":"vi"}`, commonapi.CompanyEmailDraftLanguageVi, "Chào Ada,"},
+		"Vietnamese chosen":   {`{"language":"vi"}`, commonapi.CompanyEmailDraftLanguageVi, "Chào anh/chị Ada,"},
 		"German chosen":       {`{"language":"de"}`, commonapi.CompanyEmailDraftLanguageDe, "Guten Tag Ada"},
 		"nothing chosen":      {`{}`, commonapi.CompanyEmailDraftLanguageEn, "Hi Ada,"},
 		"an empty request":    {``, commonapi.CompanyEmailDraftLanguageEn, "Hi Ada,"},
-		"intent and language": {`{"intent":"Ask about the pilot in May","language":"vi"}`, commonapi.CompanyEmailDraftLanguageVi, "Chào Ada,"},
+		"intent and language": {`{"intent":"Ask about the pilot in May","language":"vi"}`, commonapi.CompanyEmailDraftLanguageVi, "Chào anh/chị Ada,"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()

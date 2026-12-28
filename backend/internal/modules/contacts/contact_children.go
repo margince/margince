@@ -396,7 +396,7 @@ func attachContactChildren(ctx context.Context, tx pgx.Tx, contacts []commonapi.
 	if _, err := auth.StampRecordAffordances(ctx, tx, auth.ContactArchive, contacts,
 		func(p commonapi.Contact) ids.UUID { return ids.UUID(p.Id) },
 		func(p *commonapi.Contact, may bool) { p.Writable = &may },
-		func(p *commonapi.Contact, may bool) { p.Archivable = &may }); err != nil {
+		func(p *commonapi.Contact, may bool) { p.Archivable = &may }, func(row *commonapi.Contact, reason *string) { row.WriteRefusal = reason }); err != nil {
 		return err
 	}
 	if err := stampContactAttachable(ctx, tx, contacts); err != nil {

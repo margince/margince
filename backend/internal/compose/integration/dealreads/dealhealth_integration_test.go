@@ -334,3 +334,31 @@ func expectedDaysIn(t *testing.T, e *recordfixture.Env, pipeline ids.PipelineID,
 	}
 	return got.Evidence.ExpectedDaysInStage
 }
+
+func TestStageMedianNeedsTenRecentWins(t *testing.T) {
+	t.Parallel()
+	e := recordfixture.Setup(t)
+	owner := testworkspace.OwnerConn(t)
+	pipeline, open, won := recordfixture.DealFixture(t, e)
+	subject := ids.From[ids.DealKind](e.SeedDeal(t, "Paced", pipeline, open, nil))
+	read := func() *float64 {
+		row, err := e.Deals.GetDeal(e.Admin(), subject, storekit.LiveOnly)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return row.StageMedianDays
+	}
+	if read() != nil {
+		t.Fatal("empty stage has a norm")
+	}
+	seedFourDayWins(t, e, owner, pipeline, open, won)
+	if median := read(); median == nil || *median != 4 {
+		t.Fatalf("median = %v, want four days", median)
+	}
+	if _, err := owner.Exec(context.Background(), `UPDATE deal SET closed_at=now()-interval '13 months' WHERE id=(SELECT id FROM deal WHERE pipeline_id=@pipeline AND status='won' LIMIT 1)`, pgx.StrictNamedArgs{"pipeline": pipeline}); err != nil {
+		t.Fatal(err)
+	}
+	if read() != nil {
+		t.Fatal("an old win met the floor")
+	}
+}

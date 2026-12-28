@@ -276,3 +276,54 @@ func TestMailWithAConflictingDealDoesNotResolveTheContactTask(t *testing.T) {
 		t.Fatal("single contact match was lost without an explicit deal")
 	}
 }
+
+func TestOneMailCanSettleSeveralTiedTasksOnlyOnce(t *testing.T) {
+	t.Parallel()
+	for _, scenario := range []string{"both", "one", "neither", "edited"} {
+		t.Run(scenario, func(t *testing.T) {
+			e := setupResolve(t)
+			var stamp string
+			store := NewStore(database.BindTo(e.pool, ids.From[ids.WorkspaceKind](e.ws))).WithTieEnqueue(func(_ context.Context, _ pgx.Tx, _ ids.ActivityID, s string) error { stamp = s; return nil })
+			f := storedAnswerFixture{e: e, store: store}
+			f.rep = f.seat(e.rep)
+			buyer := e.seedContact(t)
+			const address = "buyer@compare.test"
+			e.exec(t, `INSERT INTO contact_email (contact_id,email,email_type,source,captured_by) VALUES (@buyer,@address,'work','manual','human:test')`, pgx.StrictNamedArgs{"buyer": buyer, "address": address})
+			task := func(title string) commonapi.Activity {
+				row, _, err := store.LogActivity(f.rep, LogActivityInput{Kind: "task", Subject: &title, Source: "manual", AssigneeID: new(ids.From[ids.UserKind](e.rep)), Links: []ActivityLinkInput{{EntityType: "contact", EntityID: buyer}}})
+				if err != nil {
+					t.Fatal(err)
+				}
+				return row
+			}
+			first := ids.UUID(task("Send a quote").Id)
+			next := task("Send the terms")
+			second := ids.UUID(next.Id)
+			mail := ids.From[ids.ActivityKind](f.mail(f.rep, t, address, next.CreatedAt.Add(time.Hour)))
+			if n, err := store.completeContactTasksAnsweredBy(e.systemCtx(), mail); err != nil || n != 0 || stamp == "" {
+				t.Fatalf("completed=%d stamp=%q err=%v", n, stamp, err)
+			}
+			calls := 0
+			judge := func(rows []ComparisonRow) (map[ids.UUID]bool, error) {
+				calls++
+				if len(rows) != 3 || rows[0].ID != mail.UUID {
+					t.Fatal("missing comparison evidence")
+				}
+				if scenario == "edited" {
+					if _, err := store.UpdateActivity(f.rep, ids.From[ids.ActivityKind](first), UpdateActivityInput{Subject: new("Changed")}); err != nil {
+						t.Fatal(err)
+					}
+				}
+				return map[ids.UUID]bool{first: scenario != "neither", second: scenario == "both"}, nil
+			}
+			for range 2 {
+				if err := store.CompareAnswers(e.systemCtx(), mail, stamp, judge); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if calls == 0 || e.isDone(t, first) != (scenario == "one" || scenario == "both") || e.isDone(t, second) != (scenario == "both") {
+				t.Fatal("unexpected task completion")
+			}
+		})
+	}
+}

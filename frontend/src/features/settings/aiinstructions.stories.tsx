@@ -96,7 +96,7 @@ export const NoRoomForExamples: Story = {
 export const WithOwnInstructions: Story = {
   render: render({
     task: "mail_assessment",
-    instruction: "Mail from the shared admin inbox is not work for me.",
+    instruction: "Weekly vendor bulletins are not work for me.",
     count_as_business: ["schedule"],
     count_as_not_business: ["marketing", "cold"],
     configuration: "3f9a1c0d5be2",

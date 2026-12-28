@@ -21,6 +21,8 @@ import (
 	"github.com/margince/margince/backend/internal/shared/ports/recordkinds"
 )
 
+const liveSearchTarget = "t.archived_at IS NULL"
+
 // Embedder is the embed lane this module consumes; compose injects the
 // ai router (or the offline fake) — search never picks a model.
 type Embedder interface {
@@ -311,7 +313,7 @@ func similarBranchSQL(ctx context.Context, q similarQuery, arg func(any) int) ([
 		if !admitted {
 			continue
 		}
-		filter := fmt.Sprintf("e.entity_type = '%s' AND t.archived_at IS NULL AND e.model = $%d", branch.entity, q.identityPos)
+		filter := liveSearchTarget
 		if narrowing := branch.narrowing("t"); narrowing != "" {
 			filter += " AND " + narrowing
 		}
@@ -323,12 +325,25 @@ func similarBranchSQL(ctx context.Context, q similarQuery, arg func(any) int) ([
 			continue
 		}
 		branches = append(branches, fmt.Sprintf(
-			`SELECT '%s'::text AS rtype, e.entity_id AS id, %s AS title, %s AS sim, %s AS whole
-			 FROM embedding e JOIN %s t ON t.id = e.entity_id WHERE %s`,
-			branch.entity, branch.title, similaritySQL("e", q.vecPos), admitsEveryRow, branch.table, filter,
+			`(SELECT '%s'::text AS rtype, t.id, %s AS title, 1-e.distance AS sim, %s AS whole
+ FROM %s ORDER BY e.distance,e.entity_id LIMIT $%d)`,
+			branch.entity, branch.title, admitsEveryRow, rankedVisible(branch, q, filter, arg), arg(q.limit),
 		))
 	}
 	return branches, nil
+}
+
+// The lateral lookup checks access in distance order. A narrow reader
+// can keep walking past invisible rows until the visible page is full.
+func rankedVisible(branch searchBranch, q similarQuery, filter string, arg func(any) int) string {
+	bound := ""
+	if q.within != nil {
+		bound = fmt.Sprintf(" AND e.entity_id = ANY($%d)", arg(q.within))
+	}
+	return fmt.Sprintf(`(SELECT e.entity_id,%s <=> $%d::halfvec AS distance FROM embedding e
+ WHERE e.entity_type='%s' AND e.model=$%d%s ORDER BY distance,e.entity_id) e
+ CROSS JOIN LATERAL (SELECT t.* FROM %s t WHERE t.id=e.entity_id AND %s OFFSET 0) t`,
+		storedVectorSQL("e"), q.vecPos, branch.entity, q.identityPos, bound, branch.table, filter)
 }
 
 // similarMailSQL ranks activities so that mail several mailboxes captured is
@@ -338,9 +353,6 @@ func similarBranchSQL(ctx context.Context, q similarQuery, arg func(any) int) ([
 // it held a page of distinct mail, because a mail it cut is farther than those. The bound joins
 // the sample, or a retrieval bounded to a few records could find none in it.
 func similarMailSQL(ctx context.Context, branch searchBranch, q similarQuery, filter string, arg func(any) int) string {
-	if q.within != nil {
-		filter += fmt.Sprintf(" AND t.id = ANY($%d)", arg(q.within))
-	}
 	limit, whole := "", admitsEveryRow
 	if q.sample > 0 {
 		pos := arg(q.sample)
@@ -349,13 +361,12 @@ func similarMailSQL(ctx context.Context, branch searchBranch, q similarQuery, fi
 	}
 	// The copy shown may have no vector of its own yet, so the hit scores as
 	// the nearest of the copies it stands for.
-	return fmt.Sprintf(`(WITH nearest AS MATERIALIZED (SELECT t.* FROM embedding e JOIN %s t ON t.id = e.entity_id
-	  WHERE %s ORDER BY %s <=> $%d::halfvec, t.id%s)
+	return fmt.Sprintf(`(WITH nearest AS MATERIALIZED (SELECT t.* FROM %s ORDER BY e.distance,e.entity_id%s)
 	 SELECT '%s'::text AS rtype, t.id AS id, %s AS title, near.sim, %s AS whole
 	 FROM %s
 	 CROSS JOIN LATERAL (SELECT max(%s) AS sim FROM embedding e
 	   WHERE e.entity_type = '%s' AND e.model = $%d AND e.entity_id = ANY(copies.copy_ids)) near)`,
-		branch.table, filter, storedVectorSQL("e"), q.vecPos, limit,
+		rankedVisible(branch, q, filter, arg), limit,
 		branch.entity, branch.title, whole, connector.MailCopyGroupFrom(ctx, "nearest", "t", sqlTrue, sqlTrue, arg),
 		similaritySQL("e", q.vecPos), branch.entity, q.identityPos)
 }

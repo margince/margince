@@ -16,6 +16,7 @@ import { AppLink } from "../../design-system/applink";
 import { OffsiteLink } from "../../design-system/offsitelink";
 import { ProbabilityRing } from "../../design-system/probabilityring";
 import { FieldGuard } from "../../design-system/rbac";
+import { RecordedDate } from "../../design-system/readonlyvalue";
 import {
   type DetailRow,
   type DetailSection,
@@ -26,6 +27,7 @@ import {
   formatDateAbbrev,
   formatDayMonthNearYear,
   formatMoneyWhole,
+  formatNumber,
 } from "../../format/format";
 import { relativeTimeFormat } from "../../format/formatters";
 import { type Locale, type Translator, useLocale, useT } from "../../i18n";
@@ -159,6 +161,9 @@ function useSectionEdits(
       "commercial_motion",
       "wait_until",
       "work_starts_on",
+      "billing_months",
+      "billing_model",
+      "confirmed_billing_total_minor",
     ],
     readOnly: locks,
   });
@@ -289,6 +294,37 @@ function closeReading({ deal, locale, zone }: Facts): string | null {
   return `${when} · ${formatDayMonthNearYear(closeDay, locale, zone, now)}`;
 }
 
+function billingRows({ deal, t, row, locale }: Facts): DetailRow[] {
+  return [
+    row(
+      "billing",
+      "deals.winBillingModel",
+      deal.billing_model === "mixed"
+        ? t("deals.billingVaries")
+        : deal.billing_model === "recurring"
+          ? t("deals.winBillingMonthly")
+          : deal.billing_model === "one_time"
+            ? t("deals.winBillingOneTime")
+            : null,
+      "amount_minor",
+    ),
+    ...(deal.billing_model === "one_time"
+      ? []
+      : [
+          row(
+            "term",
+            "deals.winBillingMonths",
+            deal.billing_months != null
+              ? formatNumber(deal.billing_months, locale)
+              : deal.billing_model
+                ? t("deals.billingVaries")
+                : null,
+            "amount_minor",
+          ),
+        ]),
+  ];
+}
+
 function keyFactRows(facts: Facts, stages: readonly Stage[]): DetailRow[] {
   const { deal, t, locale, row } = facts;
   const stageName = stages.find((stage) => stage.id === deal.stage_id)?.name;
@@ -312,6 +348,7 @@ function keyFactRows(facts: Facts, stages: readonly Stage[]): DetailRow[] {
         : null,
       "work_starts_on",
     ),
+    ...billingRows(facts),
     row(
       "value",
       "deals.amount",
@@ -375,7 +412,13 @@ function moreRows(
   const source = deal.acquisition_source;
   return [
     row("source", "trust.addedBy", <AddedBy record={deal} />),
-    row("created", "list.created", day(deal.created_at, facts)),
+    row(
+      "created",
+      "list.created",
+      deal.created_at && (
+        <RecordedDate>{day(deal.created_at, facts)}</RecordedDate>
+      ),
+    ),
     row(
       "acquisition",
       "deal.acquisitionSource",

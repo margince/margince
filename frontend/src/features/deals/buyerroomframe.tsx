@@ -24,7 +24,7 @@ import { browserZone } from "../../format/timezone";
 import { useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { emailFault } from "../../lib/emailshape";
-import { blankRequired, unwrap } from "../../lib/problem";
+import { blankRequired, throwProblem, unwrap } from "../../lib/problem";
 
 // The buyer's page around its documents: the ground and the product's mark,
 // the screens a dead or lapsed link lands on, the hero the seller wrote, and
@@ -265,4 +265,41 @@ export function stewardLabel(
   t: ReturnType<typeof useT>,
 ): string {
   return name ?? t("buyer.stewardUnknown");
+}
+
+export function StopRoomUpdates({ token }: Readonly<{ token: string }>) {
+  const t = useT();
+  const stop = useMutation({
+    mutationKey: ["buyer-room-stop-updates"],
+    mutationFn: async () => {
+      const { error } = await api.POST("/public/rooms/stop-updates", {
+        body: { credential: token },
+      });
+      if (error) throwProblem(error, t);
+    },
+  });
+  return (
+    <BuyerFrame>
+      <Panel>
+        <PanelBody>
+          {stop.isSuccess ? (
+            <Callout
+              kind="outcome"
+              tone="success"
+              title={t("buyerRoom.stoppedUpdates")}
+            />
+          ) : (
+            <Button
+              variant="primary"
+              pending={stop.isPending}
+              onClick={() => stop.mutate()}
+            >
+              {t("buyerRoom.stopUpdates")}
+            </Button>
+          )}
+          <ErrorLine error={stop.error} />
+        </PanelBody>
+      </Panel>
+    </BuyerFrame>
+  );
 }

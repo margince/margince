@@ -10,6 +10,8 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/draftfloor"
 )
 
+var neutralVietnamesePair = regexp.MustCompile(`(?i)\banh/chị`)
+
 var addressedTitle = regexp.MustCompile(`(?i)(?:^|[^\p{L}])(mr|mrs|ms|miss|herr|frau|hr\.|fr\.|ông|bà|anh|chị|cô|chú)\.?\s+\p{L}`)
 
 var genderedOpening = regexp.MustCompile(`(?i)^(?:sehr\s+geehrte[r]?|liebe[r]?)(?:$|[^\p{L}])`)
@@ -35,7 +37,7 @@ func greetingSalutation(opening string) string {
 			choice = "mr"
 		}
 	}
-	for _, found := range addressedTitle.FindAllStringSubmatch(opening, -1) {
+	for _, found := range addressedTitle.FindAllStringSubmatch(neutralVietnamesePair.ReplaceAllString(opening, " "), -1) {
 		value := strings.TrimSuffix(strings.ToLower(found[1]), ".")
 		switch value {
 		case "herr", "hr", "ông", "anh", "chú":

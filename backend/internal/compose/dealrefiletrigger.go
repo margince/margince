@@ -100,6 +100,13 @@ func dealRefileScope(ctx context.Context, tx pgx.Tx, pool *pgxpool.Pool, env eve
 			scope.Projects = []ids.UUID{env.Entity.ID}
 		}
 	case string(recordTypeActivity):
+		if env.Type == eventActivityCaptured {
+			candidate, err := capture.EnvelopeCandidateTx(ctx, tx, env.Entity.ID)
+			if candidate {
+				scope.Activities = []ids.UUID{env.Entity.ID}
+			}
+			return scope, err
+		}
 		return activityRefileScope(env)
 	}
 	return scope, nil

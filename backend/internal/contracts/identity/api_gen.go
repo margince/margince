@@ -2198,6 +2198,7 @@ const (
 	NotificationClassCapture         NotificationClass = "capture"
 	NotificationClassCoach           NotificationClass = "coach"
 	NotificationClassCustomerChat    NotificationClass = "customer_chat"
+	NotificationClassDealRoom        NotificationClass = "deal_room"
 	NotificationClassLeadSla         NotificationClass = "lead_sla"
 	NotificationClassMeetingBooking  NotificationClass = "meeting_booking"
 	NotificationClassProjectHealth   NotificationClass = "project_health"
@@ -2217,6 +2218,8 @@ func (e NotificationClass) Valid() bool {
 	case NotificationClassCoach:
 		return true
 	case NotificationClassCustomerChat:
+		return true
+	case NotificationClassDealRoom:
 		return true
 	case NotificationClassLeadSla:
 		return true
@@ -2267,7 +2270,7 @@ func (e NotificationDelivery) Valid() bool {
 //
 // `in_app` is the notification center, the Worklist's lane and the unread badge. `email`
 // sends a message as each one lands for `approval_pending`, `website_lead` and
-// `meeting_booking`.
+// `meeting_booking` and `deal_room`.
 // A `meeting_booking` notice is mailed only while its reader may open the guest it names,
 // checked when it is written and again when it is sent; one written for a reader who may
 // not is kept in the app without the guest and is never mailed on its own.
@@ -4085,6 +4088,13 @@ type ConnectorAppRedirectUri struct {
 	Url string `json:"url"`
 }
 
+// ConsentConnection defines model for ConsentConnection.
+type ConsentConnection struct {
+	ConnectedAt time.Time          `json:"connected_at"`
+	GrantId     openapi_types.UUID `json:"grant_id"`
+	LastUsedAt  *time.Time         `json:"last_used_at,omitempty"`
+}
+
 // ConsentRequest What the consent screen renders. The client name is resolved from the database, never
 // from the request URL, so no caller can put words on a consent screen. `scopes` is the
 // closed verb vocabulary the human chooses from (the ceiling, not a selection): every
@@ -4096,8 +4106,9 @@ type ConsentRequest struct {
 	// Areas The work areas the human's role reaches, which the screen offers to choose from. The
 	// screen posts the choice back as `areas`: `all`, or the chosen areas separated by spaces.
 	// The screen shows no choice when this holds one area or none, and posts `all`.
-	Areas      []WorkArea `json:"areas"`
-	ClientName string     `json:"client_name"`
+	Areas       []WorkArea           `json:"areas"`
+	ClientName  string               `json:"client_name"`
+	Connections *[]ConsentConnection `json:"connections,omitempty"`
 
 	// Offline The client asked to stay connected without asking again (offline_access).
 	Offline bool                   `json:"offline"`
@@ -4732,6 +4743,9 @@ type InstallationSettings struct {
 	// PaymentLongOverdueDays Days overdue after which Home folds invoices into Long overdue. Default 365. Company totals do not change.
 	PaymentLongOverdueDays *int `json:"payment_long_overdue_days,omitempty" maximum:"3650" minimum:"1"`
 
+	// SecurityMonitoring Record sign-ins, session addresses and browsers, and HTTP access lines. Defaults to true.
+	SecurityMonitoring *bool `json:"security_monitoring,omitempty"`
+
 	// SignInProviders Every external sign-in provider this deployment holds credentials for, and whether
 	// the installation currently offers it on the login screen. The list is what the
 	// DEPLOYMENT makes possible: an admin can turn one off, but cannot add one, because
@@ -5207,7 +5221,8 @@ type MeResponse struct {
 	RoleNames *map[string]string `json:"role_names,omitempty"`
 
 	// Roles Effective role keys for this principal, and the one authority for them: `user.roles` is deliberately left unset here rather than repeating the same fact.
-	Roles []string `json:"roles"`
+	Roles           []string         `json:"roles"`
+	SecurityRelease *SecurityRelease `json:"security_release,omitempty"`
 
 	// SettingsAvailability Which settings surfaces EXIST in this installation, independently of whether this caller may read them. A surface can be absent for two unrelated reasons (the installation never enabled it, or this caller holds no grant on it), and settings navigation has to tell them apart: the first is not a destination at all, the second is a destination that explains itself.
 	// Deployment facts only, never per-caller ones. Nothing here narrows with a role, so it discloses no more than the deployment file already tells every seat. A caller capability belongs beside `admin_password_link` instead, which folds the caller's role into its answer for exactly that reason.
@@ -5412,7 +5427,7 @@ type NotificationPreference struct {
 	//
 	// `in_app` is the notification center, the Worklist's lane and the unread badge. `email`
 	// sends a message as each one lands for `approval_pending`, `website_lead` and
-	// `meeting_booking`.
+	// `meeting_booking` and `deal_room`.
 	// A `meeting_booking` notice is mailed only while its reader may open the guest it names,
 	// checked when it is written and again when it is sent; one written for a reader who may
 	// not is kept in the app without the guest and is never mailed on its own.
@@ -5889,6 +5904,13 @@ type SeatUsage struct {
 	SeatsUsed int `json:"seats_used" minimum:"0"`
 }
 
+// SecurityRelease defines model for SecurityRelease.
+type SecurityRelease struct {
+	Advisory string `json:"advisory"`
+	Severity string `json:"severity"`
+	Version  string `json:"version"`
+}
+
 // ServiceMemberRequest A member for an extension's unattended feed. No password and no way in.
 type ServiceMemberRequest struct {
 	DisplayName string `json:"display_name" singleline:"true"`
@@ -6195,6 +6217,9 @@ type UpdateInstallationSettingsRequest struct {
 
 	// RetentionSweepIntervalSeconds Set the value `OperationSettings.retention_sweep_interval_seconds` describes.
 	RetentionSweepIntervalSeconds *int `json:"retention_sweep_interval_seconds,omitempty" maximum:"604800" minimum:"3600"`
+
+	// SecurityMonitoring Record sign-ins, session addresses and browsers, and HTTP access lines. Defaults to true.
+	SecurityMonitoring *bool `json:"security_monitoring,omitempty"`
 
 	// SendMaxAgeHours Set the value `OperationSettings.send_max_age_hours` describes.
 	SendMaxAgeHours *int `json:"send_max_age_hours,omitempty" maximum:"168" minimum:"1"`
@@ -6605,7 +6630,7 @@ type SaveNotificationPreferenceJSONBody struct {
 	//
 	// `in_app` is the notification center, the Worklist's lane and the unread badge. `email`
 	// sends a message as each one lands for `approval_pending`, `website_lead` and
-	// `meeting_booking`.
+	// `meeting_booking` and `deal_room`.
 	// A `meeting_booking` notice is mailed only while its reader may open the guest it names,
 	// checked when it is written and again when it is sent; one written for a reader who may
 	// not is kept in the app without the guest and is never mailed on its own.

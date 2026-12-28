@@ -46,7 +46,7 @@ func (s *Store) ClaimApprovalBurst(ctx context.Context, first EmailAttempt, wind
 			   SET email_attempted_at = now()
 			 WHERE id IN (SELECT id FROM picked)
 			 RETURNING `+claimedNoticeColumns, pgx.StrictNamedArgs{
-			"recipient": first.Recipient, noticeKindArg: KindApprovalPending, "first": first.Notice.ID,
+			"recipient": first.Recipient, noticeKindArg: first.Notice.Kind, "first": first.Notice.ID,
 			"since": first.Notice.CreatedAt.Add(-window), "until": first.Notice.CreatedAt.Add(window),
 			"limit": MaxApprovalBurst,
 		})
