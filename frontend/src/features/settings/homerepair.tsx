@@ -293,9 +293,9 @@ export function HomeRepairControls({
           },
         }),
       ),
-    onSuccess: async () => {
+    onSuccess: () => {
       preview.reset();
-      await client.invalidateQueries({ queryKey: ["admin", "data-tasks"] });
+      void client.invalidateQueries({ queryKey: ["admin", "data-tasks"] });
     },
   });
   const review =

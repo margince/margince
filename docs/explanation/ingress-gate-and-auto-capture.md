@@ -474,23 +474,20 @@ is full" and "one domain is filling it" are never read as the same thing.
 
 Every decision above can be read, per user, in **Settings → Connections → Activity**.
 
-The tab holds two things. First, **Keep out of capture**: the addresses and domains whose mail never
-comes into the CRM. Blocking a sender is how the reader answers what this page reports. It is no
-setting for the whole installation, so the admin's **Mail capture** settings do not hold it.
+The tab holds two things. First, **Keep out of capture**: the addresses and domains whose mail never comes into
+the CRM. Blocking a sender is how the reader answers what this page reports. It is no setting for the whole
+installation, so the admin's **Mail capture** settings do not hold it.
 
-Then the last 24 hours of the connections the reader owns: a count per result, and a section titled
-**Messages** that the reader opens. In it is a row per message that says when it reached the CRM, which
-connector carried it and what the pipeline decided. Where the decision needs it, the row adds the
-reason that changes what the decision means. A deferred message shows what later happened to its
-sender, read from the ledger of decisions.
+Then the last 24 hours of the connections the reader owns: a count per result, and a section titled **Messages**
+that the reader opens. In it is a row per message that says when it reached the CRM, which connector carried it
+and what the pipeline decided. Where the decision needs it, the row adds the reason that changes what the
+decision means. A deferred message shows what later happened to its sender, read from the ledger of decisions.
 
-The log is closed by default, because it answers a question about one message. Every seat can reach it
-without the `capture_trace` grant. A user's own trace rows answer to their owner, and no grant opens
-them to more users.
+The log is closed by default: it answers a question about one message. Every seat can reach it without the
+`capture_trace` grant. A user's own trace rows answer to their owner alone.
 
-That last column is **for mail rows only**. The ledger belongs to the mail ladder and keys on an
-address. A direct message has no ladder verdict, so it never shows one that is open for the same
-human's mail.
+That last column is **for mail rows only**. The ledger keys on an address, so a direct message never shows a
+verdict that is open for the same human's mail.
 
 | | |
 |---|---|
@@ -508,13 +505,11 @@ This is on by default: a trace that names nobody cannot tell a user what was dro
 - the hourly sweep deletes it with its row inside a day;
 - a user reads only rows from their own connections, so this is their own mail, returned to them.
 
-`capture.trace_payloads: false` in `margince.yaml` turns it off, for an installation whose works
-agreement requires that. The trace then keeps a record of every decision and names nobody. One note
-above the list says so, once, about the installation.
+`capture.trace_payloads: false` in `margince.yaml` turns it off, for an installation whose works agreement
+requires that. The trace then records every decision and names nobody, and one note above the list says so.
 
-You can **set it only in that file**, with no API and no switch in the app. The address of an erased
-subject is never written, whatever the setting says. A request to erase that comes inside the window
-reaches what is already there.
+You can **set it only in that file**, not in the app or the API. The address of an erased subject is never
+written, whatever the setting says. A request to erase inside the window reaches what is already there.
 
 Operators also get `margince_capture_outcomes_total` on `/metrics`, counted per result since the
 process started. A mailbox whose mail is all dropped as internal shows up as a turn in the line.
@@ -598,14 +593,19 @@ held for its owner to review. Capture does not record whether a stored image was
 A reopened thread keeps the message that caused the new question, even while its mailbox is shared
 or held. It stays pending without a model call until the mailbox is classified again.
 
-The thread check never reads hidden mail. While every mail of a thread is hidden, the question waits with no
-model call. If the same mailbox has visible mail there that needs an answer, the next check asks about the first
-one. An answer that holds the thread also holds the hidden mail. After any other answer, hidden mail gets its
-own check when it returns.
+The thread check reads neither hidden mail nor mail about a contact with a processing restriction. While a
+thread holds only such mail, its question waits with no model call. If the same mailbox has other mail there
+that needs an answer, the next check asks about the first one. An answer that holds the thread also holds the
+mail that waits. After any other answer, hidden mail gets its own check when it returns. An owner who shares the
+thread shares its hidden mail too.
 
 Mail that came in after the question last changed starts with all its tries. Other mail shares the tries already
 spent, so hiding mails in turn buys no more model calls. Once every try is spent, the question stays and the
 thread is held as `unsure`. A question about a chat does not move.
+
+With `capture.check_mail_revisions` off, a reply that is hidden as it comes in takes the answer of an open
+thread. A hidden mail that waits keeps the question open until it returns. So later mail of that thread gets its
+own check instead of the thread's answer.
 
 Capture counts invited members and members who cannot sign in, so imported mail still belongs to the company.
 It does not match new mail to retired members. A revoked invite still counts as a member who cannot sign in.

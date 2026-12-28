@@ -326,8 +326,10 @@ returns the reservation even if a thread refresh has replaced the lease.
 Deleting an import
 removes that reader’s assessment with it. Reconnecting cannot restore that choice.
 A settled privacy decision can change which earlier messages explain a reply.
-Once no visible sibling needs another verdict, the queue revisits that reader's machine
-assessments and unfinished claims in the thread. Hidden mail that still waits does not delay this. A late checkpoint cannot cancel
+Once no sibling still needs a verdict, the queue revisits that reader's machine assessments and
+unfinished claims in the thread. A verdict does not count mail that is hidden at that time, or mail
+about a contact with a processing restriction. If the last sibling is hidden only after that
+verdict, the queue waits until that mail returns and gets its own. A late checkpoint cannot cancel
 the new pass. Imports that never entered the queue stay out.
 Individual failures log an error and leave other messages running. A checkpoint error stops the pass.
 A completed assessment survives a lost acknowledgement. The next pass reuses it while its

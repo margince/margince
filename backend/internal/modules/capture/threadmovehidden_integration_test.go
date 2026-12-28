@@ -265,6 +265,20 @@ func TestAQuestionSkipsMailAboutARestrictedContact(t *testing.T) {
 	h.wantAsked("a later mail is about nobody restricted", h.mail(hiddenThread, "Third", h.seat))
 }
 
+func TestAQuestionLeavesMailWhoseContactIsRestrictedLater(t *testing.T) {
+	t.Parallel()
+	h := newHiddenQuestions(t)
+	first := h.mail(hiddenThread, "First", h.seat)
+	h.ask(hiddenThread, first)
+	h.restrictContactOf(first)
+
+	h.wantNoneAsked("the only mail is about a restricted contact")
+	if about, attempts := h.question(hiddenThread); about != first || attempts != 0 {
+		t.Fatalf("the question is about %s with %d tries, want %s with none", about, attempts, first)
+	}
+	h.wantAsked("the thread also holds eligible mail", h.mail(hiddenThread, "Second", h.seat))
+}
+
 func TestAFailedMoveLeavesTheOtherQuestionsToBeAsked(t *testing.T) {
 	t.Parallel()
 	h := newHiddenQuestions(t)
@@ -317,7 +331,7 @@ func TestALiveClaimKeepsItsMailAndAStaleAnswerIsRefused(t *testing.T) {
 	}
 
 	h.at = h.at.Add(threadVerdictLease + time.Minute)
-	if err := h.store.moveHiddenQuestions(context.Background(), h.at, 10); err != nil {
+	if err := h.store.moveBarredQuestions(context.Background(), h.at, 10); err != nil {
 		t.Fatal(err)
 	}
 	if about, _ := h.question(hiddenThread); about != second {

@@ -24,6 +24,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/threadverdict"
 )
@@ -44,8 +45,8 @@ type ThreadOutcome struct {
 	// else's mail; the thread goes back to pending pointing at it, and the
 	// classifier reads it next.
 	Reopened ids.UUID
-	// onlyHiddenLeft says that Reopened is hidden and no visible mail waits.
-	onlyHiddenLeft bool
+	// onlyBarredLeft says that Reopened is barred and no askable mail is undecided.
+	onlyBarredLeft bool
 }
 
 // Touched lists the messages whose audience the outcome may have changed.
@@ -104,7 +105,7 @@ func (s *ThreadVerdictStore) RecordOutcomeOnThreadTx(
 			continue
 		}
 		if out.Reopened == ids.Nil {
-			out.Reopened, out.onlyHiddenLeft = sib.id, sib.hidden
+			out.Reopened, out.onlyBarredLeft = sib.id, sib.barred
 		}
 	}
 	if len(out.Stamped) > 0 {
@@ -137,7 +138,7 @@ func (s *ThreadVerdictStore) RecordOutcomeOnWholeThreadTx(
 		}
 		whole.Stamped = append(whole.Stamped, pass.Stamped...)
 		if whole.Reopened == ids.Nil {
-			whole.Reopened, whole.onlyHiddenLeft = pass.Reopened, pass.onlyHiddenLeft
+			whole.Reopened, whole.onlyBarredLeft = pass.Reopened, pass.onlyBarredLeft
 		}
 		if len(pass.Stamped) < threadSiblingBatch {
 			if MailQueueEnabled(ctx) && whole.refreshesReader(status) && threadKey != "" && user != ids.Nil {
@@ -149,14 +150,14 @@ func (s *ThreadVerdictStore) RecordOutcomeOnWholeThreadTx(
 }
 
 // refreshesReader reports whether the reader's mail in the thread is assessed
-// again. Undecided visible mail holds that back; hidden mail does not.
+// again. Undecided mail holds that back, unless it is barred from a check.
 func (o ThreadOutcome) refreshesReader(status string) bool {
 	if o.Reopened == ids.Nil {
 		return true
 	}
-	// An owner's decision is never reopened, so each settled-thread pass meets
-	// it again. Without a stamp, that pass would wake the queue every time.
-	return o.onlyHiddenLeft && (status == VerdictCleared || len(o.Stamped) > 0)
+	// An owner's decision is never reopened, so settled-thread passes can meet it
+	// again. Without a stamp, each of them would wake the queue.
+	return o.onlyBarredLeft && (status == VerdictCleared || len(o.Stamped) > 0)
 }
 
 // openedVerdicts are the import statuses a closing verdict overwrites besides
@@ -185,13 +186,15 @@ func siblingStatusesTaken(status string) []string {
 // the selector finds the thread again while any of its messages is undecided.
 const threadSiblingBatch = 500
 
-// sibling is one already-imported message of the thread, who wrote it, and
-// whether it is hidden or carries a document an opening verdict has not read.
+// sibling is one already-imported message of the thread and who wrote it.
+// An opening verdict never read its documents, nor the mail while it is hidden.
 type sibling struct {
 	id              ids.UUID
 	from            string
 	carriesDocument bool
 	hidden          bool
+	// barred mail cannot be asked about now (barredMailSQL).
+	barred bool
 }
 
 // undecidedMailSQL is the messages of a thread that one seat imported and whose
@@ -205,6 +208,12 @@ func undecidedMailSQL(threadKey, user, taken string) string {
 		   AND (i.verdict_status IS NULL OR i.verdict_status = ANY(` + taken + `))`
 }
 
+// barredMailSQL is true for mail no check may read now: it is hidden, or it is
+// about a contact whose processing is restricted. ClaimDue skips such mail.
+func barredMailSQL(activity string) string {
+	return `(` + activity + `.hidden_at IS NOT NULL OR ` + auth.ActivityRestrictedSQL(activity+".id") + `)`
+}
+
 // siblingsTx reads one page of undecidedMailSQL.
 //
 // `pending` counts as undecided alongside NULL: a message that inherited a
@@ -213,8 +222,8 @@ func undecidedMailSQL(threadKey, user, taken string) string {
 //
 // byID orders a closing verdict's page by activity id. The thread-hold data
 // task pages the same rows by activity id, so each page it hands over is the
-// front of this one. An opening verdict's page has visible mail first, so a
-// question reopens at hidden mail only when no visible mail waits.
+// front of this one. An opening verdict's page has barred mail last, so a
+// question reopens there only when no other mail is undecided.
 //
 // Archived and restricted rows are excluded, matching the writer below and the
 // owner's own decision path. A selector that reached rows its writer refuses
@@ -223,9 +232,10 @@ func siblingsTx(
 	ctx context.Context, tx pgx.Tx, threadKey string, user ids.UUID, taken []string, byID bool,
 ) ([]sibling, error) {
 	rows, err := tx.Query(ctx, `
-		SELECT a.id, lower(btrim(coalesce(a.counterparty_email, ''))), a.hidden_at IS NOT NULL, `+storedFilesSQL("a.id", "$5")+
+		SELECT a.id, lower(btrim(coalesce(a.counterparty_email, ''))), a.hidden_at IS NOT NULL,
+		       `+barredMailSQL("a")+` AS barred, `+storedFilesSQL("a.id", "$5")+
 		undecidedMailSQL("$1", "$2", "$3")+`
-		 ORDER BY CASE WHEN $6 THEN a.id END, a.hidden_at IS NOT NULL, a.occurred_at, a.id
+		 ORDER BY CASE WHEN $6 THEN a.id END, barred, a.occurred_at, a.id
 		 LIMIT $4`, threadKey, user, taken, threadSiblingBatch, maxStoredFiles+1, byID)
 	if err != nil {
 		return nil, fmt.Errorf("capture: reading a thread's undecided messages: %w", err)
@@ -235,7 +245,7 @@ func siblingsTx(
 	for rows.Next() {
 		var s sibling
 		var files []ThreadDocument
-		if err := rows.Scan(&s.id, &s.from, &s.hidden, &files); err != nil {
+		if err := rows.Scan(&s.id, &s.from, &s.hidden, &s.barred, &files); err != nil {
 			return nil, fmt.Errorf("capture: reading a thread's undecided messages: %w", err)
 		}
 		s.carriesDocument = hasThreadDocument(files)

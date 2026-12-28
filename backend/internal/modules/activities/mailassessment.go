@@ -54,7 +54,7 @@ type MailAssessment struct {
 	Suggestions          MailSuggestions
 	Fresh                bool
 	// Layers names what the model read, and Configuration what was in force for the mail.
-	// Neither holds text. Both are empty for a human choice or an older decision.
+	// Neither holds text. Both are empty for a human choice, a local decision or an older one.
 	Configuration string
 	Layers        []string
 	// InstructionsChanged marks a machine decision made under other instructions than the

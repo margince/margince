@@ -170,7 +170,7 @@ func (s *ThreadVerdictStore) ClaimDue(ctx context.Context, limit int) ([]Pending
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	p := func(v any) string { return "$" + strconv.Itoa(arg(v)) }
 	var out []PendingThread
-	if err := s.moveHiddenQuestions(ctx, at, limit); err != nil {
+	if err := s.moveBarredQuestions(ctx, at, limit); err != nil {
 		return nil, err
 	}
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {

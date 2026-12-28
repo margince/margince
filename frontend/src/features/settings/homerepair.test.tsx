@@ -3,6 +3,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import "@testing-library/jest-dom/vitest";
+import { useQuery } from "@tanstack/react-query";
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
@@ -590,4 +591,36 @@ it("holds the kind and the day while an activation runs, and frees them after", 
   ).toBeInTheDocument();
   expect(other).toBeEnabled();
   expect(day).toBeEnabled();
+});
+
+it("frees the controls once the activation is stored, though the task list never reloads", async () => {
+  const user = userEvent.setup();
+  let reads = 0;
+  function TaskList() {
+    const list = useQuery({
+      queryKey: ["admin", "data-tasks"],
+      queryFn: () => {
+        reads += 1;
+        return reads === 1 ? "loaded" : new Promise<string>(() => {});
+      },
+    });
+    return <p>{list.data}</p>;
+  }
+  serve();
+  render(
+    <>
+      <TaskList />
+      <HomeRepairControls version={7} canActivate />
+    </>,
+  );
+  await screen.findByText("loaded");
+  press(englishCopy["homeRepair.preview"]);
+  await user.click(await screen.findByRole("button", { name: /^Apply/ }));
+  await waitFor(() => expect(reads).toBe(2));
+  expect(
+    await screen.findByText(englishCopy["homeRepair.started"]),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByRole("button", { name: englishCopy["homeRepair.labels"] }),
+  ).toBeEnabled();
 });
