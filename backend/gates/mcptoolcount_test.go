@@ -143,8 +143,8 @@ const publishedToolCeiling = 48
 // take back a member's own standing basis for one-to-one mail.
 // Raised by 100 bytes for the undo_mark_all_notices_read action of
 // change_attention, which takes back what one mark_all_notices_read settled.
-// Raised by 200 bytes for read_details open and activity_id, which let a client
-// ask for the unfinished scheduled messages, or for the one behind a sent mail.
+// Raised by 200 bytes for read_details open and activity_id. A client can ask for
+// the unfinished scheduled messages, or for the one behind a sent mail.
 const publishedCatalogByteCeiling = 253_600
 
 type mcpInfoFile struct {
