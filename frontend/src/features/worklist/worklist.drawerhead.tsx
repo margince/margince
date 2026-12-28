@@ -15,7 +15,12 @@ import { floorFigure } from "../../format/figure";
 import { formatNumber } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
 import { UNKNOWN_VALUE_LABEL, valueFor } from "../../lib/labelfor";
-import { WORKLIST_VIEWS, type WorklistView } from "../../lib/worklistviews";
+import {
+  VIEW_PILLS,
+  type ViewPill,
+  WORKLIST_VIEWS,
+  type WorklistView,
+} from "../../lib/worklistviews";
 import { loadedFigure } from "./worklist.completeness";
 import { OwnerPicker, useViewingName } from "./worklist.manager";
 import type {
@@ -24,12 +29,7 @@ import type {
   WorklistItem,
   WorklistScope,
 } from "./worklist.queries";
-import {
-  VIEW_PILLS,
-  type ViewPill,
-  viewFigures,
-  viewHeadline,
-} from "./worklist.views";
+import { viewFigures, viewHeadline } from "./worklist.views";
 
 type DrawerHeadProps = Readonly<{
   day: Worklist;

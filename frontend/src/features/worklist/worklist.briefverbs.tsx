@@ -18,8 +18,7 @@ import { problemMessageOf } from "../../lib/problem";
 import { useSeatUndo } from "../../lib/seatundo";
 import { calendarSnooze } from "../../lib/snoozetime";
 import { useViewerZone } from "../../lib/viewerzone";
-import type { BriefMarkRequest } from "../brief/brief.queries";
-import { useBriefItemMark } from "../brief/brief.queries";
+import { type BriefMarkRequest, useBriefItemMark } from "./worklist.briefmark";
 import type { WorklistItem } from "./worklist.queries";
 
 /**

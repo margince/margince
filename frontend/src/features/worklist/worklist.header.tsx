@@ -4,11 +4,7 @@
 // The head of the Worklist: what the day holds, whose day it is, and which cut
 // of it is in view.
 //
-// Its own file because it owns the LANE VOCABULARY as well as the markup —
-// the cuts, the dial's name in the address, and the reading of an address that
-// names a lane this build has not learnt. Those three and the strip that draws
-// them are one thing: a lane the strip offers and the address cannot spell, or
-// the reverse, is a link somebody pastes that opens the wrong day.
+// `lib/worklistaddress.ts` holds which filters an address can name.
 
 import {
   type ReactNode,
@@ -20,8 +16,12 @@ import {
 import { SegmentedControl } from "../../design-system/atoms";
 import { FilterPills } from "../../design-system/filterpills";
 import { useLocale, useT } from "../../i18n";
-import { WORKLIST_FILTER_PARAM } from "../../lib/worklistrouting";
-import type { WorklistView } from "../../lib/worklistviews";
+import { isLinkedOnlyFilter } from "../../lib/worklistaddress";
+import {
+  VIEW_PILLS,
+  type ViewPill,
+  type WorklistView,
+} from "../../lib/worklistviews";
 import { completenessText, loadedFigure } from "./worklist.completeness";
 import { DrawerTypeBar, DrawerViewTabs } from "./worklist.drawerhead";
 import { OwnerPicker } from "./worklist.manager";
@@ -31,84 +31,8 @@ import type {
   WorklistItem,
   WorklistScope,
 } from "./worklist.queries";
-import {
-  VIEW_PILLS,
-  type ViewPill,
-  viewHeadline,
-  WorklistViewPicker,
-} from "./worklist.views";
+import { viewHeadline, WorklistViewPicker } from "./worklist.views";
 import "./worklist.css";
-
-// The cuts through the queue, as one view draws them (`VIEW_PILLS`). The two
-// old category values `decisions` and `system` stay addressable: a link naming
-// one opens that view.
-const FILTERS = [
-  ...VIEW_PILLS.today,
-  "decisions",
-  "system",
-] as const satisfies readonly WorklistFilter[];
-
-// The narrowings that are reachable by ADDRESS but are not pills.
-//
-// Each is the destination of a count on another screen — Brief's urgent
-// reading, its feed footer, its overnight notice — and each exists so that
-// count and its link read ONE filter. None is a lane a reader picks:
-// `urgent` is a level rather than a kind of work and already has a figure that
-// sends them here, `except_decisions` is a complement that only means something
-// on a screen already drawing its own decisions, and `changed_since_brief`
-// describes a moment. Offered as pills they would be three cuts nobody asked
-// for, so the row stays the eight kinds plus `all` and these arrive by link.
-const LINKED_ONLY = [
-  "prospecting",
-  "urgent",
-  "except_decisions",
-  "changed_since_brief",
-] as const satisfies readonly WorklistFilter[];
-
-/** A narrowing that only a link can ask for. */
-type LinkedOnlyFilter = (typeof LINKED_ONLY)[number];
-
-/** Every filter this build can be addressed with — the pills and the links. */
-const ADDRESSABLE: readonly WorklistFilter[] = [...FILTERS, ...LINKED_ONLY];
-
-export {
-  WORKLIST_VIEW_PARAM,
-  worklistLaneHref,
-} from "../../lib/worklistrouting";
-
-export { WORKLIST_FILTER_PARAM };
-
-/**
- * The lane the address asks for, or the default.
- *
- * An unknown value reads as `all` rather than as an error: the vocabulary grows
- * on the server, and a pasted link naming a lane this build has not learnt
- * should show the day rather than an empty screen or a crash.
- *
- * Read against ADDRESSABLE, not the pill row. A link-only narrowing checked
- * against the pills would fall through to `all` — the door would open the whole
- * queue while the count that sent the reader named a part of it, which is the
- * exact defect these two values were added to fix.
- */
-export function worklistFilterFrom(
-  params: ReadonlyMap<string, string>,
-): WorklistFilter {
-  const asked = params.get(WORKLIST_FILTER_PARAM);
-  return ADDRESSABLE.find((value) => value === asked) ?? "all";
-}
-
-/**
- * Whether this narrowing arrived by link rather than off the pill row.
- *
- * A type guard, so the caption below can spell `worklist.filter.linked.<value>`
- * and have the compiler check that both link-only values have copy — the same
- * protection the pill row gets from FILTERS being `as const`.
- */
-export function isLinkedOnlyFilter(
-  filter: WorklistFilter,
-): filter is LinkedOnlyFilter {
-  return (LINKED_ONLY as readonly WorklistFilter[]).includes(filter);
-}
 
 /**
  * Whether this head stands in the LANES COLUMN beside the day, or across the
