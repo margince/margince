@@ -17,8 +17,8 @@ import (
 	"github.com/margince/margince/backend/internal/shared/ports/mcp"
 )
 
-// settleBudget bounds the counter write that settles a finished send.
-const settleBudget = 5 * time.Second
+// settleWait bounds the counter write that settles a finished send.
+const settleWait = 5 * time.Second
 
 // EgressHold is one send's reserved allowance. The zero value holds nothing.
 type EgressHold struct {
@@ -67,7 +67,7 @@ func (h EgressHold) Settle(ctx context.Context, ran bool) {
 	if ran {
 		acts = agentvolume.ActsCharged(ctx)
 	}
-	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), settleBudget)
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), settleWait)
 	defer cancel()
 	var err error
 	switch {
