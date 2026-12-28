@@ -30,16 +30,32 @@ const COMPANY = {
   archived_at: null,
 };
 
-function Offer({ colleague }: Readonly<{ colleague: string }>) {
+const COLLEAGUE_ID = "01a05500-0000-7000-8000-0000000000e2";
+
+function Offer({
+  colleague,
+  standing = false,
+}: Readonly<{ colleague: string; standing?: boolean }>) {
   installFetchStub({
     "GET /me": meRoute({ company: ["read", "update"] }),
+    "GET /users/names": () =>
+      jsonResponse({ data: [{ id: COLLEAGUE_ID, display_name: colleague }] }),
     [`GET /records/company/${COMPANY.id}/ownership-offer`]: () =>
-      new Response(null, { status: 204 }),
+      standing
+        ? jsonResponse({
+            approval_id: "01a05500-0000-7000-8000-0000000000a1",
+            record_type: "company",
+            record_id: COMPANY.id,
+            to_id: COLLEAGUE_ID,
+            status: "pending",
+            expires_at: "2026-11-07T09:00:00Z",
+          })
+        : new Response(null, { status: 204 }),
     [`GET /records/company/${COMPANY.id}/ownership-offer/candidates`]: () =>
       jsonResponse({
         data: [
           {
-            id: "01a05500-0000-7000-8000-0000000000e2",
+            id: COLLEAGUE_ID,
             display_name: colleague,
           },
         ],
@@ -79,4 +95,9 @@ export const LongColleagueName: Story = {
     <Offer colleague="Maximiliane-Oberhauser-Wittgenstein-Papadopoulos-Brandt" />
   ),
   play: openForm,
+};
+
+/** An offer the colleague has not answered: who has it, until when, and the way back. */
+export const Standing: Story = {
+  render: () => <Offer colleague="Mira Voss" standing />,
 };
