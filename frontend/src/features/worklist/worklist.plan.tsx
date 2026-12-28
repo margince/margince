@@ -7,8 +7,8 @@ import { useT } from "../../i18n";
 import { useCanWrite } from "../../lib/capability";
 import { navigate } from "../../lib/router";
 import { useMe } from "../../lib/session";
+import { useSetCommitmentState } from "../../lib/weeklyplan.queries";
 import { TeamPlanReview } from "./brief.teamplan";
-import { useSetCommitmentState } from "./weeklyplan.queries";
 import type { WorklistItem } from "./worklist.queries";
 
 /** Whether the reader may tick this commitment done: it is theirs to write. */

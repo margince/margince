@@ -14,7 +14,7 @@ import { isUnprepared } from "../../lib/meetingreadiness";
 import { routeHash } from "../../lib/router";
 import { useViewerZone } from "../../lib/viewerzone";
 import { itemTitle, moveHref, rowHref } from "../../lib/worklistcopy";
-import type { Worklist, WorklistItem } from "../worklist/worklist.queries";
+import type { Worklist, WorklistItem } from "../../lib/worklisttypes";
 import "./brief.css";
 
 type MeetingRoom = components["schemas"]["WorklistMeetingRoom"];
