@@ -64,7 +64,7 @@ export function QueueView({
     "movingIds" | "moveWithUndo" | "failedMove" | "arrivedId"
   >;
   checkOf: CheckOf;
-  history: ScheduledHistory["query"];
+  history: ScheduledHistory;
   onEdit: (send: ScheduledSend) => void;
   onDelete: (send: ScheduledSend) => void;
 }>) {
@@ -128,7 +128,7 @@ export function QueueView({
         rowMoving={rowMoving}
       />
       {view === "history" ? (
-        <HistoryPages query={history}>{rows}</HistoryPages>
+        <HistoryPages history={history}>{rows}</HistoryPages>
       ) : (
         rows
       )}

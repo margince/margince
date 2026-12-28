@@ -6,7 +6,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, FIRST_PAGE } from "../../api/client";
 import type { components } from "../../api/schema";
 import { type Translator, useT } from "../../i18n";
@@ -96,24 +96,39 @@ export function useScheduledHistory(wanted: boolean) {
     staleTime: 0,
     refetchOnWindowFocus: "always",
   });
-  return { query, sends: query.data?.pages.flatMap((page) => page.data) ?? [] };
+  // The query forgets that an error came from Load more once it reads again.
+  const [nextPageError, setNextPageError] = useState<Error | null>(null);
+  const { error, isFetching, isFetchNextPageError } = query;
+  if (isFetchNextPageError && !isFetching && error !== nextPageError) {
+    setNextPageError(error);
+  }
+  return {
+    query,
+    sends: query.data?.pages.flatMap((page) => page.data) ?? [],
+    refreshFailed: query.isError && error !== nextPageError,
+  };
 }
 
 /** A message that left the open list has closed, so a History on screen misses it. */
 export function useHistoryFollowsList(
   open: readonly ScheduledSend[] | undefined,
   historyShown: boolean,
+  historyReading: boolean,
 ) {
   const client = useQueryClient();
   const before = useRef(open);
+  const missed = useRef(false);
   useEffect(() => {
     const ids = new Set(open?.map(({ id }) => id));
     const left = open && before.current?.some(({ id }) => !ids.has(id));
     before.current = open;
-    if (left && historyShown) {
+    missed.current = historyShown && (missed.current || left === true);
+    // A read started now would cancel the one running, a pressed Load more too.
+    if (missed.current && !historyReading) {
+      missed.current = false;
       void client.invalidateQueries({ queryKey: HISTORY_KEY });
     }
-  }, [client, open, historyShown]);
+  }, [client, open, historyShown, historyReading]);
 }
 
 export type ScheduledHistory = ReturnType<typeof useScheduledHistory>;

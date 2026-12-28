@@ -12,6 +12,7 @@ import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { en } from "../i18n/en";
+import { checksAnswer, historyAnswer } from "../testing/scheduledsends.answers";
 import {
   type Call,
   keepingMoves,
@@ -26,8 +27,8 @@ import {
 } from "../testing/sendpermission.testkit";
 import { createQueryClient } from "./queryclient";
 
-// The page's reads under the app's own query client: when History and the one
-// send check are asked again, and what a row says of each check.
+// When the page asks History and its one send check again, under the app's own
+// query client. Also what a row says of each check.
 
 const REFUSED = en["sendPermission.refused"];
 const UNANSWERED = en["sendPermission.unanswered"];
@@ -253,6 +254,37 @@ it("asks a failed check again on focus or a write, never on a poll, and keeps it
   await waitFor(() => expect(checks(calls)).toBeGreaterThan(2));
 });
 
+it("keeps the note while a check that failed after a changed queue is asked again", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => undefined);
+  const rows: Send[] = [waiting(1)];
+  let fails = false;
+  const check = heldRoute(() =>
+    fails
+      ? Response.json({ title: "Forbidden", status: 403 }, { status: 403 })
+      : Response.json(checksAnswer(rows, refuseAll)),
+  );
+  mountQueue(
+    rows,
+    undefined,
+    [],
+    { "GET /scheduled-sends/send-checks": check.route },
+    client,
+  );
+  await check.release();
+  await screen.findByRole("button", { name: REFUSED });
+
+  fails = true;
+  rows.push(waiting(2));
+  await poll();
+  await check.release();
+  expect(await screen.findAllByText(UNANSWERED)).toHaveLength(2);
+
+  returnToPage();
+  await quiet();
+  expect(screen.getAllByText(UNANSWERED)).toHaveLength(2);
+  expect(screen.queryByRole("button", { name: REFUSED })).toBeNull();
+});
+
 it("makes one request in a poll of an unchanged queue, with History open", async () => {
   const user = userEvent.setup();
   const { calls } = mountQueue(
@@ -284,6 +316,44 @@ it("reads the open History again when a poll shows a message has closed", async 
   await poll();
   expect(await screen.findByText("Quote 1")).toBeTruthy();
   expect(count(calls, "/history")).toBe(2);
+});
+
+it("finishes a Load more pressed before a message closed, then reads History again", async () => {
+  const user = userEvent.setup();
+  const closed = Array.from({ length: 60 }, (_, n) =>
+    waiting(n + 10, { status: "sent" }),
+  );
+  const rows: Send[] = [waiting(1), waiting(2), ...closed];
+  const next = heldRoute(({ query }) =>
+    Response.json(historyAnswer(rows, query)),
+  );
+  let pages = 0;
+  mountQueue(
+    rows,
+    undefined,
+    [],
+    {
+      "GET /scheduled-sends/history": (call) => {
+        pages += 1;
+        return pages === 2
+          ? next.route(call)
+          : Response.json(historyAnswer(rows, call.query));
+      },
+    },
+    client,
+  );
+  await user.click(await screen.findByRole("button", { name: /^History/ }));
+  await user.click(
+    await screen.findByRole("button", { name: en["list.loadMore"] }),
+  );
+  await waitFor(() => expect(pages).toBe(2));
+  rows[0] = waiting(1, { status: "sent" });
+  await poll();
+  await next.release();
+  expect(await screen.findByText("Quote 1")).toBeTruthy();
+  await waitFor(() =>
+    expect(document.querySelectorAll("li[data-send]")).toHaveLength(61),
+  );
 });
 
 it("reads the open History again when the reader returns to the page", async () => {

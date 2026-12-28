@@ -299,7 +299,11 @@ export function ScheduledSendsScreen() {
     query.data && queue.counts.upcoming + queue.counts.attention;
   // With nothing open, History alone tells a first visit from a finished queue.
   const history = useScheduledHistory(view === "history" || openCount === 0);
-  useHistoryFollowsList(query.data, view === "history");
+  useHistoryFollowsList(
+    query.data,
+    view === "history",
+    history.query.isFetching,
+  );
   const face = useFace(openCount, history);
   const checkOf = useSendChecks(queue.upcoming, query.isFetching);
   const shown = view === "history" ? history.sends : queue[view];
@@ -391,7 +395,7 @@ export function ScheduledSendsScreen() {
                 picks={picks}
                 writes={writes}
                 checkOf={checkOf}
-                history={history.query}
+                history={history}
                 onEdit={setEditing}
                 onDelete={setDeleting}
               />

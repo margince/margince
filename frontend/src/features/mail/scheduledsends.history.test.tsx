@@ -103,6 +103,45 @@ it("keeps the rows when the next page fails, and loads it on a second press", as
   expect(screen.queryByText(en["scrollSentinel.failed"])).toBeNull();
 });
 
+it.each([503, 403])(
+  "keeps the rows and claims no failed refresh while History opens again after a next page answered %s",
+  async (status) => {
+    const user = userEvent.setup();
+    const rows = Array.from({ length: 60 }, (_, n) => sent(n, 0));
+    let failed = false;
+    let answer: () => void = () => {};
+    mountQueue([WAITING, ...rows], undefined, [], {
+      [HISTORY]: ({ query }) => {
+        if (query.has("cursor") && !failed) {
+          failed = true;
+          return Response.json({ title: "Refused", status }, { status });
+        }
+        const page = () => Response.json(historyAnswer(rows, query));
+        if (!failed) return page();
+        return new Promise<Response>((resolve) => {
+          answer = () => resolve(page());
+        });
+      },
+    });
+    await openHistory(user);
+    await user.click(await loadMore());
+    await screen.findByText(en["scrollSentinel.failed"]);
+
+    await user.click(screen.getByRole("button", { name: /^Upcoming/ }));
+    await openHistory(user);
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: en["list.loadMore"] }),
+      ).toHaveAttribute("aria-busy", "true"),
+    );
+    expect(drawn()).toBe(50);
+    expect(screen.queryByRole("alert")).toBeNull();
+    act(answer);
+    expect(await loadMore()).toBeTruthy();
+    expect(drawn()).toBe(50);
+  },
+);
+
 it("says History did not load, beside the other tabs, and Retry reads it again", async () => {
   const user = userEvent.setup();
   let fails = true;

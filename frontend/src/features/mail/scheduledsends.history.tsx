@@ -11,9 +11,9 @@ import { GhostDay } from "./scheduledsends.days";
 
 /** History's rows once the first page is in, and the way to the next page. */
 export function HistoryPages({
-  query,
+  history: { query, refreshFailed },
   children,
-}: Readonly<{ query: ScheduledHistory["query"]; children: ReactNode }>) {
+}: Readonly<{ history: ScheduledHistory; children: ReactNode }>) {
   const t = useT();
   if (query.isPending) {
     return (
@@ -28,7 +28,7 @@ export function HistoryPages({
       keep
       query={{
         isPending: false,
-        isError: query.isError && !query.isFetchNextPageError,
+        isError: refreshFailed,
         error: query.error,
         data: query.data,
         refetch: query.refetch,
@@ -36,7 +36,7 @@ export function HistoryPages({
       pendingLabel={t("sched.loading")}
     >
       {children}
-      {query.isFetchNextPageError && !query.isFetching && (
+      {query.isError && !refreshFailed && !query.isFetching && (
         <ErrorLine>{t("scrollSentinel.failed")}</ErrorLine>
       )}
       {/* A press during a refresh would cancel it and append to the old pages. */}

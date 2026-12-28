@@ -63,9 +63,9 @@ export function useSendChecks(
     refetchOnWindowFocus: "always",
     placeholderData: keepPreviousData,
   });
-  // A check asked again after a failure has no error until it ends.
+  // A check with no answer of its own forgets its error while it is asked again.
   const failed =
-    query.isError || (query.isLoading && query.errorUpdateCount > 0);
+    query.isError || (query.dataUpdatedAt === 0 && query.errorUpdateCount > 0);
   return (send) => {
     if (!awaitsCheck(send)) return undefined;
     if (failed) return "unanswered";

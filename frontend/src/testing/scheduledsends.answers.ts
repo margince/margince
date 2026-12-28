@@ -56,12 +56,14 @@ export function historyAnswer<R extends Row>(
         (row.timed !== false || row.delivery_status === "parked"),
     )
     .sort((a, b) => closedAt(b) - closedAt(a));
-  const from = Number(query.get("cursor") ?? 0);
-  const to = from + Number(query.get("limit") ?? 50);
-  const more = to < closed.length;
+  // As on the server, a cursor names a row, so a page repeats none when one closes.
+  const cursor = query.get("cursor");
+  const from = closed.findIndex(({ id }) => id === cursor) + 1;
+  const data = closed.slice(from, from + Number(query.get("limit") ?? 50));
+  const more = from + data.length < closed.length;
   return {
-    data: closed.slice(from, to),
-    page: { has_more: more, next_cursor: more ? String(to) : null },
+    data,
+    page: { has_more: more, next_cursor: more ? data.at(-1)?.id : null },
   };
 }
 

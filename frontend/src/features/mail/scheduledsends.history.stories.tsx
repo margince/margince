@@ -24,10 +24,10 @@ export default meta;
 type Story = StoryObj;
 
 function Pages() {
-  const { query } = useScheduledHistory(true);
+  const history = useScheduledHistory(true);
   return (
     <div className="scheduledsends-view">
-      <HistoryPages query={query}>
+      <HistoryPages history={history}>
         <p>The rows read so far.</p>
       </HistoryPages>
     </div>

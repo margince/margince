@@ -90,7 +90,7 @@ function Tab({ sends, view, failed }: TabProps) {
       picks={picks}
       writes={{ ...writes, failedMove }}
       checkOf={() => undefined}
-      history={history.query}
+      history={history}
       onEdit={() => {}}
       onDelete={() => {}}
     />
