@@ -1,7 +1,7 @@
 import type { components } from "../../api/schema";
 import type { Approval } from "../../lib/approvals.queries";
 import { isRecord } from "../../lib/problembody";
-import { RELINK_KINDS, type RelinkKind } from "../mail/compose";
+import { RELINK_KINDS, type RelinkKind } from "../../lib/recordtargets";
 
 // The message a staged proposal would send, read back out of the proposal.
 //

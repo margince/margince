@@ -9,6 +9,10 @@ import { formatDateTime } from "../../format/format";
 import { browserZone, wallClockIntent } from "../../format/timezone";
 import { type Locale, LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
+import {
+  ChannelReplyProvider,
+  type HostedComposer,
+} from "../../lib/channelreply";
 import { watchAddress } from "../../lib/router";
 import {
   bookingConnection,
@@ -21,20 +25,17 @@ import {
 import { meFixture } from "../../testing/mefixture";
 import { BookingInviteScreen } from "./booking-invite";
 
-vi.mock("../mail/compose", () => ({
-  ComposeModal: ({
+// The composer is the boundary: the screen owes it what the message opens with.
+const COMPOSER: HostedComposer = {
+  reply: () => null,
+  relink: () => null,
+  compose: ({
     initialMessage,
     initialReason,
     entityType,
     entityId,
     initialDealId,
-  }: Readonly<{
-    initialMessage?: { subject: string; body: string };
-    initialReason?: string;
-    entityType?: string;
-    entityId?: string;
-    initialDealId?: string;
-  }>) => (
+  }) => (
     <div
       role="dialog"
       aria-label="Compose"
@@ -46,7 +47,7 @@ vi.mock("../mail/compose", () => ({
       {initialMessage?.body}
     </div>
   ),
-}));
+};
 
 function mount(
   configured = true,
@@ -198,7 +199,9 @@ function mount(
       }
     >
       <LocaleProvider initial={context.locale ?? "en"}>
-        <BookingInviteScreen contactId={bookingContact.id} />
+        <ChannelReplyProvider composer={COMPOSER}>
+          <BookingInviteScreen contactId={bookingContact.id} />
+        </ChannelReplyProvider>
       </LocaleProvider>
     </QueryClientProvider>,
   );

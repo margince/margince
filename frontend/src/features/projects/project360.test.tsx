@@ -19,6 +19,7 @@ import { meFixture } from "../../testing/mefixture";
 import { project, project360 } from "../../testing/projects.fixtures";
 import { ProjectScreen } from "./project360";
 import { projectsBackend } from "./projects.testing";
+import "../../testing/shellwindows.preload";
 
 const NOT_YOURS = /You cannot edit this project/;
 
