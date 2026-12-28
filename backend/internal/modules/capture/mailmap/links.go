@@ -8,8 +8,6 @@ package mailmap
 // own website.
 
 import (
-	"errors"
-	"io"
 	"net/url"
 	"regexp"
 	"strings"
@@ -18,20 +16,24 @@ import (
 	"golang.org/x/net/html"
 
 	"github.com/margince/margince/backend/internal/modules/capture"
+	"github.com/margince/margince/backend/internal/platform/htmltext"
 )
 
 // maxLinkHosts bounds how many distinct hosts one message reports. Past it the
 // list is marked cut short, so capture still decides.
 const maxLinkHosts = 200
 
-// The link walk's bounds. The body is a stranger's text, and the HTML5 parser
-// spends time per tag in proportion to how deeply it nests. The parser itself
-// refuses more than 512 open elements; the walk counts tags first, and a body
-// past either bound is not parsed at all.
+// The link walk's bounds. The body is a stranger's text. The HTML5 parser
+// spends time by how deeply tags nest and memory by what is left open. It
+// refuses more than 512 open elements itself. The rest is measured first, and a
+// body past a bound is not parsed.
 const (
 	maxLinkHTMLBytes = 1 << 20
 	maxLinkTokens    = 20000
 )
+
+// linkTree leaves room for a newsletter with hundreds of links around whole blocks.
+var linkTree = htmltext.TreeBudget{Tokens: maxLinkTokens, Copies: 4_000_000}
 
 // maxRedirectDepth bounds how many redirect wrappers one link may nest.
 const maxRedirectDepth = 5
@@ -125,7 +127,7 @@ type anchor struct{ href, text string }
 // reads <svg><style>, script escapes and <noscript> differently, and a sender
 // can hide a link in that gap.
 func anchorLinks(src string) ([]anchor, bool) {
-	if len(src) > maxLinkHTMLBytes || !withinTagBound(src) {
+	if len(src) > maxLinkHTMLBytes || !linkTree.Admits(src, false) {
 		return nil, false
 	}
 	doc, err := html.ParseWithOptions(strings.NewReader(src), html.ParseOptionEnableScripting(false))
@@ -167,18 +169,6 @@ func anchorText(node *html.Node) string {
 		runes = runes[:maxAnchorRunes]
 	}
 	return string(runes)
-}
-
-// withinTagBound reports whether a linear token walk of src ends within
-// maxLinkTokens.
-func withinTagBound(src string) bool {
-	z := html.NewTokenizer(strings.NewReader(src))
-	for range maxLinkTokens {
-		if z.Next() == html.ErrorToken {
-			return errors.Is(z.Err(), io.EOF)
-		}
-	}
-	return false
 }
 
 // linkTarget is the host a web link really leads to, or "" for anything that
