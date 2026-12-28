@@ -106,7 +106,8 @@ const macToggle = () =>
   screen.findByRole("button", { name: "Sign-ins: Chrome on macOS" });
 
 /** The table of devices; each open group holds a table of its own. */
-const devices = () => screen.getByRole("table", { name: "Signed-in devices" });
+const devices = () =>
+  screen.getByRole("table", { name: englishCopy["account.devicesCard"] });
 
 /** The cell naming each device, in order; a detail's own rows are left out. */
 function deviceCells(): Element[] {
