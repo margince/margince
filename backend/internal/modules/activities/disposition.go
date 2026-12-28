@@ -74,15 +74,7 @@ func readerOrNobody(ctx context.Context) ids.UUID {
 	return actor.UserID
 }
 
-// SetThreadNotSales records that a conversation is not sales work.
-//
-// The judgement is written against the THREAD the message belongs to, so the
-// next reply on it arrives already judged. Keyed on one activity id it would be
-// undone by that reply: the newer inbound is a different row and becomes the
-// thread's waiting candidate.
-//
-// Saying it twice is the same statement. The row's presence is the judgement,
-// so clearing it is a delete rather than a flag.
+// Repeating a dismissal starts its protection window again for the whole thread.
 func (s *Store) SetThreadNotSales(ctx context.Context, id ids.ActivityID) error {
 	return s.judgeMessage(ctx, id, func(ctx context.Context, tx pgx.Tx, _ string) error {
 		thread, err := threadOf(ctx, tx, id)

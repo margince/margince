@@ -6,7 +6,7 @@ ALTER TABLE standing_line ADD COLUMN retry_after timestamptz;
 
 -- The locked batch supplies the domains it actually read, even if an
 -- administrator verified another domain while the worker was running.
-CREATE FUNCTION keep_reply_settled(messages uuid[], settled timestamptz[], basis bytea)
+CREATE FUNCTION keep_reply_settled_with_basis(messages uuid[], settled timestamptz[], basis bytea)
 RETURNS bigint LANGUAGE plpgsql AS $$
 DECLARE
   moving text := current_setting('margince.last_activity_move', true);

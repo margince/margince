@@ -70,7 +70,7 @@ func TestInlineAnswersRequireMatchingVisibleOutbound(t *testing.T) {
 	const intro = "See my answers below."
 	const ask = "100 seats. Can you send an updated quote?"
 	msg := OwedCandidate{Kind: kindEmail, Body: intro + "\n\nFrom: Sales <sales@example.test>\nSent: Monday\nSubject: Quote\n\nWhat volume?\n" + ask}
-	if got := msg.classifierBody(1500, 400); got != intro {
+	if got := msg.classifierBody(1500, 400); got != "" {
 		t.Fatalf("unverified quote leaked: %q", got)
 	}
 	msg.PriorOutbound = &PriorOutbound{Body: "What volume?"}
@@ -87,7 +87,7 @@ func TestOnlyInterleavedAnswersSurviveACompleteOutlookQuote(t *testing.T) {
 		t.Fatalf("inline answers: %q", got)
 	}
 	msg.PriorOutbound.Body = "What volume?"
-	if got := msg.classifierBody(1500, 12); got != "See below." {
+	if got := msg.classifierBody(1500, 12); got != "" {
 		t.Fatalf("truncated quote: %q", got)
 	}
 }

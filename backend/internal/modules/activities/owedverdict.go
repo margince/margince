@@ -352,14 +352,6 @@ func (s *Store) OwedRestale(ctx context.Context, ruleset string, limit, bodyLimi
 			   -- Declined by every rung under THESE rules (MarkOwedVerdictDeclined):
 			   -- its verdict stands. A decline under older rules is re-offered.
 			   AND `+owedVerdictDecline.offeredSQL("a.", "$%[2]d")+`
-			   -- A human saying "this is not sales work" is the one rule from the
-			   -- waiting query this read keeps, and it is kept because it is a
-			   -- DECISION rather than a derivation. The clauses left behind are
-			   -- derived from the verdict and would exclude the rows this exists
-			   -- to correct; this one is set by a rep, about their dentist or
-			   -- their lawyer, and nothing about re-judging can feed back into
-			   -- it. Dropping it would ship a thread somebody dismissed back to
-			   -- the model every time the prompt moved.
 			   AND `+notDismissedSQL+`
 			 GROUP BY `+candidateGroupBy+`
 			 ORDER BY a.occurred_at DESC

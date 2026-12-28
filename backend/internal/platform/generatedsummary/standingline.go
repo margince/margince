@@ -94,6 +94,13 @@ func saveStandingLineTx(ctx context.Context, tx pgx.Tx, record StandingRecord, l
 	return nil
 }
 
+// RetireExpiredLineTx removes only the stale copy. A newer publication
+// can win while the worker is waiting for an answer.
+func RetireExpiredLineTx(ctx context.Context, tx pgx.Tx, record StandingRecord) error {
+	_, err := tx.Exec(ctx, `DELETE FROM standing_line WHERE entity_type=$1 AND entity_id=$2 AND `+expiredLineSQL, record.EntityType, record.EntityID)
+	return err
+}
+
 // TouchStandingLineTx keeps the line and records that it was read against a
 // newer input, so the same input is not asked about twice.
 func TouchStandingLineTx(ctx context.Context, tx pgx.Tx, record StandingRecord, fingerprint string) error {

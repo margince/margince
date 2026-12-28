@@ -104,12 +104,14 @@ func inboundOnThreadSQL(asOf string) string {
 	           AND newer.kind IN ('email', 'message')
 	           AND newer.channel_provider IS NOT DISTINCT FROM a.channel_provider
 	           AND newer.direction = 'inbound'
- AND NOT ` + colleagueInboundSQL + `
+ AND NOT ` + colleagueInboundSQL("newer") + `
 	           AND newer.archived_at IS NULL
 	           AND ` + occurredday.BegunSQL("newer", asOf)
 }
 
-var colleagueInboundSQL = ownDomainSenderAtSQL("newer", "ARRAY("+auth.TrustedOwnDomainsFoldedSQL+")")
+func colleagueInboundSQL(alias string) string {
+	return ownDomainSenderAtSQL(alias, "ARRAY("+auth.TrustedOwnDomainsFoldedSQL+")")
+}
 
 // notSettledBySQL keeps the inbound row under alias a unless its kept stamp
 // says a same-thread fact settled it by asOf. Only the stamping job writes the

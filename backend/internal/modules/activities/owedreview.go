@@ -121,13 +121,14 @@ func owedReviewReadTx(ctx context.Context, tx pgx.Tx, after ids.UUID, exact *ids
 		var item OwedReviewCandidate
 		candidate, err := scanOwedCandidate(row, &item.PriorID, &item.Version, &item.Verdict, &item.Ruleset, &item.JudgedAt, &item.Snapshot, &item.Pristine, &item.ContextReadable, &item.EvidenceComplete)
 		candidate.Body = candidate.classifierBody(bodyLimit, priorBodyLimit)
+		item.EvidenceComplete = item.EvidenceComplete && candidate.Body != ""
 		item.Candidate = candidate
 		return item, err
 	})
 }
 
 // owedReviewWhere keeps a review to judged, live, readable and undismissed mail.
-const owedReviewWhere = `a.direction='inbound' AND a.kind IN ('email','message') AND a.owed_verdict IS NOT NULL
+var owedReviewWhere = `a.direction='inbound' AND a.kind IN ('email','message') AND a.owed_verdict IS NOT NULL
  AND a.owed_verdict_at IS NOT NULL AND a.archived_at IS NULL AND owed_thread.source_readable
  AND ` + notDismissedSQL
 

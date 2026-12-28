@@ -52,10 +52,10 @@ func (s Scheduler) includeDeals(ctx context.Context, tx pgx.Tx, reader ids.UUID,
 	if err != nil {
 		return err
 	}
-	for deal, people := range seats {
-		for _, person := range people {
-			depend(in, "deal:"+deal.String(), "contact", person.ContactID)
-			in.Subjects.Contacts = append(in.Subjects.Contacts, person.ContactID)
+	for _, deal := range keys {
+		for _, seat := range seats[deal] {
+			depend(in, "deal:"+deal.String(), "contact", seat.ContactID)
+			in.Subjects.Contacts = append(in.Subjects.Contacts, seat.ContactID)
 		}
 	}
 	notRight := map[ids.UUID]Dismissal{}

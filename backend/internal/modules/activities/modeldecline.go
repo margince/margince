@@ -3,33 +3,8 @@
 
 package activities
 
-// A message every rung of a sweep's ladder declined — a safety filter
-// withholding the answer, a validator refusing every reply — is recorded as
-// declined, one stamp per question, and that sweep's backlog leaves it out. Left
-// unstamped it would be the oldest row in the backlog forever, so every tick
-// would re-send it and split the batch it rode in into single calls.
-//
-// A DECLINE IS FINAL ONLY FOR THE PROMPT THAT WAS DECLINED. The stamp names the
-// digest of that prompt, and a sweep asking under any other digest offers the
-// row again: a reworded prompt may get an answer from the same models, and a
-// decline recorded against wording that no longer ships says nothing about the
-// wording that does. The price is one more call per declined row each time the
-// prompt moves, which is the same price a stale verdict pays in OwedRestale.
-// The digest names the prompt alone: a loosened validator or response schema
-// does not re-offer what the old one refused (see capturelabel.Ruleset).
-// While two builds with different prompts serve side by side in a rolling
-// deploy, each reads the other's stamp as stale: the row costs one call per tick
-// of each build, never more within one, and settles the first tick after one
-// prompt is left. Held by: TestTwoPromptsServedSideBySideOfferADeclinedRowOncePerTickEach
-// (backend/internal/modules/activities/declineruleset_integration_test.go).
-//
-// A solo answer below the confidence floor takes the same stamp. It is kept
-// as neither a label nor a verdict. The same prompt would be unsure again, so
-// the row waits for a new prompt as a decline does.
-//
-// The stamp is bookkeeping about the sweep, not a judgement of the message: it
-// states no verdict, so it mints no audit entry and no event, the posture
-// SetCaptureLabel takes for the label beside it.
+// Declines are sweep bookkeeping. The Worklist can expose uncertainty
+// without turning a rejected answer into a verdict or an automatic task.
 
 import (
 	"context"
@@ -92,12 +67,8 @@ const patchChangesTextSQL = `(($%[2]d::text IS NOT NULL AND $%[2]d::text IS DIST
 // re-offered on the very next tick.
 var errRulesetUnnamed = errors.New("no prompt digest was named")
 
-// offeredSQL is "this question is still to be asked of the row under the prompt
-// named by param": never declined, or declined under another prompt. Shared by
-// every backlog that leaves declined rows out and by the write that stamps
-// them, because the two must agree on what "declined" means — a backlog wider
-// than the write's CAS re-sends a row the write then refuses to stamp, which
-// is the per-tick loop the stamp exists to end.
+// Both backlog and writer use this condition so concurrent passes cannot
+// spend the same retry twice. New wording gets its own retry.
 func (d declineStamp) offeredSQL(qualifier, param string) string {
 	offer := qualifier + d.at + " IS NULL OR " + rulesetStaleSQL(qualifier+d.ruleset, param)
 	if d == owedVerdictDecline {

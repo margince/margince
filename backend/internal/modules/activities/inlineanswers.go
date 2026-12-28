@@ -25,12 +25,16 @@ func (m OwedCandidate) classifierBody(limit, priorLimit int) string {
 			continue
 		}
 		_, tail, ok := strings.Cut(strings.Join(lines[i:], "\n"), "\n\n")
-		if !ok {
-			break
-		}
-		if m.PriorOutbound != nil && utf8.RuneCountInString(m.PriorOutbound.Body) < priorLimit {
+		if ok && m.PriorOutbound != nil && utf8.RuneCountInString(m.PriorOutbound.Body) < priorLimit {
 			if additions := inlineAdditions(tail, m.PriorOutbound.Body); additions != "" {
 				return ClassifyBody(m.Kind, current+"\n"+additions, limit)
+			}
+		}
+		// An explicit pointer to missing evidence goes to unconfirmed mail.
+		intro := strings.ToLower(current)
+		for _, cue := range []string{"see below", "answers below", "replies below", "answers inline", "siehe unten", "antworten unten", "xem bên dưới", "trả lời bên dưới"} {
+			if strings.Contains(intro, cue) {
+				return ""
 			}
 		}
 		break
@@ -46,7 +50,7 @@ func inlineAdditions(tail, prior string) string {
 	}
 	initial := len(original)
 	var added []string
-	for _, line := range strings.Split(textlang.CurrentMessage(tail), "\n") {
+	for line := range strings.SplitSeq(textlang.CurrentMessage(tail), "\n") {
 		line = strings.TrimSpace(line)
 		if line == "" {
 			continue

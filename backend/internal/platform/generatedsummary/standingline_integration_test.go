@@ -89,6 +89,7 @@ func (e env) line(t *testing.T, record generatedsummary.StandingRecord) *generat
 }
 
 func TestExpiredStatusLineIsClaimedOnceWithoutNewActivity(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	record := generatedsummary.StandingRecord{EntityType: "contact", EntityID: e.contact(t).UUID}
 	e.saveLine(t, record, "Follow up Friday.", e.note(t))
@@ -110,4 +111,20 @@ func TestExpiredStatusLineIsClaimedOnceWithoutNewActivity(t *testing.T) {
 		}
 		return err
 	})
+}
+
+func TestAnExpiredLineWithNoReplacementLeavesTheRetryQueue(t *testing.T) {
+	t.Parallel()
+	e := setup(t)
+	record := generatedsummary.StandingRecord{EntityType: "contact", EntityID: e.contact(t).UUID}
+	e.saveLine(t, record, "Follow up Friday.", e.note(t))
+	e.inTx(t, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(e.ctx, `UPDATE standing_line SET written_at=now()-interval '8 days' WHERE entity_id=$1`, record.EntityID); err != nil {
+			return err
+		}
+		return generatedsummary.RetireExpiredLineTx(e.ctx, tx, record)
+	})
+	if e.line(t, record) != nil {
+		t.Fatal("expired line still scheduled")
+	}
 }

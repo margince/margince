@@ -323,6 +323,7 @@ func TestOneParticipantStatementClearsEachThreadFromItsOwnEarliestMessage(t *tes
 	}
 }
 func TestLateBounceReopensASettledReply(t *testing.T) {
+	t.Parallel()
 	e := setupLoad(t)
 	now := clocktest.Now(t)
 	buyer := "buyer@customer.test"

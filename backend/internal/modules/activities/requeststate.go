@@ -8,6 +8,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/calendarmethod"
+	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 )
 
 // requestUnsettledSQL uses the activity alias a. Classification records intent;
@@ -25,7 +26,7 @@ import (
 // outranks what the pass decided about it, and without that inner clause a
 // reopened reminder would sit on a request this predicate reports as settled —
 // the queue and the task list disagreeing about the same obligation.
-const requestUnsettledSQL = requestOpenSQL + `
+var requestUnsettledSQL = requestOpenSQL + `
  AND ` + notDismissedSQL
 
 // requestOpenSQL is requestUnsettledSQL without the not-sales judgement, which
@@ -60,10 +61,10 @@ var requestSettleableSQL = requestOpenAnyChannelSQL + `
  AND ` + notDismissedSQL + ` AND (` + confirmedRequestSQL + `)`
 
 // A later conversation can reopen sales work without reviving old messages.
-const notDismissedSQL = `NOT EXISTS (SELECT 1 FROM activity_sales_state dismissed
+var notDismissedSQL = `NOT EXISTS (SELECT 1 FROM activity_sales_state dismissed
    WHERE dismissed.thread_key = a.thread_key AND dismissed.kind = a.kind
      AND dismissed.channel_provider = coalesce(a.channel_provider, '')
- AND a.occurred_at < dismissed.set_at + interval '14 days')`
+     AND ` + occurredday.BeforeSQL("a", "dismissed.set_at + interval '14 days'") + `)`
 
 // Taking a request records intent in the audited source-linked task. It does
 // not overwrite the classifier's verdict on somebody else's correspondence.

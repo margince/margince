@@ -96,7 +96,10 @@ func (r *Refresher) RefreshDue(ctx context.Context) error {
 // model says the shown line no longer holds.
 func (r *Refresher) check(ctx context.Context, record generatedsummary.StandingRecord, lang string) error {
 	read, err := r.read(ctx, record, lang)
-	if err != nil || read.fingerprint == "" || (read.found && read.shown == read.fingerprint) {
+	if err == nil && read.fingerprint == "" {
+		return r.retire(ctx, record)
+	}
+	if err != nil || (read.found && read.shown == read.fingerprint) {
 		return err
 	}
 	answer, err := Write(ai.WithSubject(ctx, ids.Ref{Type: record.EntityType, ID: record.EntityID}, ""), r.lane, read.input, lang)
@@ -104,7 +107,9 @@ func (r *Refresher) check(ctx context.Context, record generatedsummary.StandingR
 		return fmt.Errorf("check the status line of a %s: %w", record.EntityType, err)
 	}
 	if answer.Text == "" {
-		// Kept, or too little to say: the line stands and this input is read.
+		if !read.found {
+			return r.retire(ctx, record)
+		}
 		return database.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
 			return generatedsummary.TouchStandingLineTx(ctx, tx, record, read.fingerprint)
 		})
@@ -127,6 +132,12 @@ func (r *Refresher) check(ctx context.Context, record generatedsummary.StandingR
 }
 
 // reading is a record's newest activities beside the line it shows now. Its
+func (r *Refresher) retire(ctx context.Context, record generatedsummary.StandingRecord) error {
+	return database.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
+		return generatedsummary.RetireExpiredLineTx(ctx, tx, record)
+	})
+}
+
 // fingerprint is empty when there is nothing recent to write a line from.
 type reading struct {
 	input       Input

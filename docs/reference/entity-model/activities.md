@@ -212,6 +212,7 @@ The 34 tables owned by `activities`, as the migrations build them. [Back to the 
 - `idx_activity_raw_capture`: `btree (raw_capture_id) WHERE (raw_capture_id IS NOT NULL)`
 - `idx_activity_receipt_order`: `btree (created_at, id) WHERE (archived_at IS NULL)`
 - `idx_activity_reminders`: `btree (remind_at) WHERE ((kind = 'task') AND (remind_at IS NOT NULL) AND (is_done = false) AND (archived_at IS NULL))`
+- `idx_activity_reply_basis`: `btree (reply_settled_basis, occurred_at DESC, id) WHERE ((direction = 'inbound') AND (kind = ANY (ARRAY['email', 'message'])) AND (restricted_at IS NULL) AND (hidden_at IS NULL))`
 - `idx_activity_reply_unstamped`: `btree (occurred_at DESC, id) WHERE ((reply_settled_at IS NULL) AND (direction = 'inbound') AND (kind = ANY (ARRAY['email', 'message'])))`
 - `idx_activity_restricted_until`: `btree (restricted_until) WHERE (restricted_at IS NOT NULL)`
 - `idx_activity_search`: `gin (search_tsv)`

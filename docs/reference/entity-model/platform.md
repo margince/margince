@@ -398,6 +398,7 @@ The 17 tables owned by `platform`, as the migrations build them. [Back to the en
 
 **Indexes**
 
+- `idx_standing_line_due`: `btree (written_at, entity_type, entity_id)`
 - `standing_line_evidence_ix`: `gin (evidence)`
 - `standing_line_pkey`: `unique, btree (entity_type, entity_id)`
 

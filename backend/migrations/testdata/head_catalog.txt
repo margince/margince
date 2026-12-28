@@ -7913,6 +7913,7 @@ public.idx_activity_participants_by_reason CREATE INDEX idx_activity_participant
 public.idx_activity_raw_capture CREATE INDEX idx_activity_raw_capture ON public.activity USING btree (raw_capture_id) WHERE (raw_capture_id IS NOT NULL)
 public.idx_activity_receipt_order CREATE INDEX idx_activity_receipt_order ON public.activity USING btree (created_at, id) WHERE (archived_at IS NULL)
 public.idx_activity_reminders CREATE INDEX idx_activity_reminders ON public.activity USING btree (remind_at) WHERE ((kind = 'task'::text) AND (remind_at IS NOT NULL) AND (is_done = false) AND (archived_at IS NULL))
+public.idx_activity_reply_basis CREATE INDEX idx_activity_reply_basis ON public.activity USING btree (reply_settled_basis, occurred_at DESC, id) WHERE ((direction = 'inbound'::text) AND (kind = ANY (ARRAY['email'::text, 'message'::text])) AND (restricted_at IS NULL) AND (hidden_at IS NULL))
 public.idx_activity_reply_unstamped CREATE INDEX idx_activity_reply_unstamped ON public.activity USING btree (occurred_at DESC, id) WHERE ((reply_settled_at IS NULL) AND (direction = 'inbound'::text) AND (kind = ANY (ARRAY['email'::text, 'message'::text])))
 public.idx_activity_reply_verdict_history_activity CREATE INDEX idx_activity_reply_verdict_history_activity ON public.activity_reply_verdict_history USING btree (activity_id, decided_at DESC)
 public.idx_activity_request_settlement_judged_through_activity CREATE INDEX idx_activity_request_settlement_judged_through_activity ON public.activity_request_settlement USING btree (judged_through_activity_id)
@@ -8322,6 +8323,7 @@ public.idx_sigres_signal CREATE INDEX idx_sigres_signal ON public.signal_resolut
 public.idx_site_read_company CREATE INDEX idx_site_read_company ON public.site_read USING btree (company_id, created_at DESC)
 public.idx_site_read_retry_due CREATE INDEX idx_site_read_retry_due ON public.site_read USING btree (next_attempt_at, id) WHERE ((status = ANY (ARRAY['deferred'::text, 'failed'::text])) AND (next_attempt_at IS NOT NULL))
 public.idx_stage_pipeline CREATE INDEX idx_stage_pipeline ON public.stage USING btree (pipeline_id)
+public.idx_standing_line_due CREATE INDEX idx_standing_line_due ON public.standing_line USING btree (written_at, entity_type, entity_id)
 public.idx_system_log_action CREATE INDEX idx_system_log_action ON public.system_log USING btree (action, occurred_at DESC)
 public.idx_system_log_time CREATE INDEX idx_system_log_time ON public.system_log USING btree (occurred_at DESC)
 public.idx_system_log_unkeyed_email CREATE INDEX idx_system_log_unkeyed_email ON public.system_log USING btree (id) WHERE ((action = 'login'::text) AND (detail ? 'email_hash'::text) AND (NOT (detail ? 'email_key_id'::text)))
@@ -8559,7 +8561,7 @@ BEGIN
   RETURN kept;
 END;
 
-public.keep_reply_settled(messages uuid[], settled timestamp with time zone[], basis bytea) secdef=false cfg=- acl=- 
+public.keep_reply_settled_with_basis(messages uuid[], settled timestamp with time zone[], basis bytea) secdef=false cfg=- acl=- 
 DECLARE
   moving text := current_setting('margince.last_activity_move', true);
   kept bigint;

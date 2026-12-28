@@ -261,3 +261,32 @@ func TestDailyCopiesNeverRenewAQuietDeal(t *testing.T) {
 		}
 	}
 }
+
+func TestSharedQuietMailBindsBothDealBriefs(t *testing.T) {
+	in, now := reviewedDeal(t)
+	second := ids.NewV7()
+	sibling := in.Facts[0]
+	sibling.ID, sibling.Record = "deal:b", second.String()
+	in.Subjects.Deals = append(in.Subjects.Deals, second)
+	in.Facts = append(in.Facts, sibling)
+	in.QuietDeals[sibling.ID] = "other"
+	in.Prior = nil
+	r, err := Prepare(in, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	saved, err := r.Accept(json.RawMessage(`{"first":"","decisions":[{"id":"f1","action":"routine","why":"Buyer paused spending.","evidence":"r2"},{"id":"f2","action":"routine","why":"Buyer paused spending.","evidence":"r2"}]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	in.Prior = &saved
+	next, err := Prepare(in, now)
+	if err != nil || next.NeedsModel() {
+		t.Fatalf("unchanged shared mail needed another read: %v", err)
+	}
+	in.Facts[1].Summary = "Budget approved"
+	changed, err := Prepare(in, now)
+	if err != nil || len(changed.reused) != 0 {
+		t.Fatalf("reused advice across a linked change: %v", err)
+	}
+}
