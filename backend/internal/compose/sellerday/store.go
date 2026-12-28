@@ -49,7 +49,6 @@ const (
 )
 
 type reviewStamp struct {
-	readAt                     time.Time
 	attempt                    reviewAttempt
 	proof                      savedReview
 	reader, passport, revision ids.UUID
@@ -132,9 +131,11 @@ func (s Scheduler) dueReviews(ctx context.Context, now time.Time, spec string) (
 }
 
 // Read holds the grant and publication from the same snapshot.
+// The read time stays off the stamp: stamps from two reads must compare equal.
 type Read struct {
 	stamp reviewStamp
 	body  []byte
+	at    time.Time
 }
 
 // Queue lets Home check the review in the same round trip as the rest of the page.
@@ -148,7 +149,7 @@ func (r *Read) Queue(ctx context.Context, batch *pgx.Batch, now time.Time, withR
 		if err := r.scan(row); err != nil {
 			return err
 		}
-		r.stamp.readAt = now
+		r.at = now
 		r.stamp.canQualify = auth.Allows(ctx, "lead", principal.ActionUpdate) && auth.Allows(ctx, "contact", principal.ActionCreate) && auth.Allows(ctx, "deal", principal.ActionCreate)
 		return nil
 	})
@@ -237,7 +238,7 @@ func (r Read) Result() (homereview.Result, bool, error) {
 	if !ok || saved.Access != r.stamp.proof.Access {
 		return homereview.Result{}, false, err
 	}
-	if !r.Current() && !r.stamp.readAt.Before(saved.At.Add(72*time.Hour)) {
+	if !r.Current() && !r.at.Before(saved.At.Add(72*time.Hour)) {
 		return homereview.Result{}, false, nil
 	}
 	if !r.stamp.canQualify {
@@ -251,7 +252,7 @@ func (r Read) Result() (homereview.Result, bool, error) {
 // HomeReviewTx reads the review under the caller’s transaction and authority.
 func HomeReviewTx(ctx context.Context, tx pgx.Tx, now time.Time) (Read, error) {
 	stamp, body, err := readReviewStamp(ctx, tx, now, true)
-	return Read{stamp, body}, err
+	return Read{stamp: stamp, body: body, at: now}, err
 }
 
 func (s reviewStamp) check(ctx context.Context, tx pgx.Tx, now time.Time) error {

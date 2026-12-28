@@ -11,7 +11,16 @@
 import { useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import type { components } from "../../../api/schema";
+import { RecordHistoryTab } from "../../../components/history";
 import { type JustIn, JustInScope } from "../../../components/latestinbound";
+import {
+  ChronologyFilter,
+  ChronologyFooter,
+  chronologyNotice,
+  hasChronologyFooter,
+  useChronologyFilter,
+  useRecordChronology,
+} from "../../../components/recordchronology";
 import { Panel, PanelBody } from "../../../design-system/panel";
 import {
   useRecordTimeline,
@@ -30,15 +39,6 @@ import { useDealChangesWhere } from "../../../lib/marginchanges";
 import type { OpenEmail } from "../../../lib/openemail";
 import { invalidateRecord } from "../../../lib/recordwritekeys";
 import { useViewerZone } from "../../../lib/viewerzone";
-import { RecordHistoryTab } from "../../records/history";
-import {
-  ChronologyFilter,
-  ChronologyFooter,
-  chronologyNotice,
-  hasChronologyFooter,
-  useChronologyFilter,
-  useRecordChronology,
-} from "../../records/recordchronology";
 import {
   RowAnswerActions,
   TimelineActions,

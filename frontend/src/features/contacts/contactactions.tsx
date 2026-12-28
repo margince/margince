@@ -9,6 +9,7 @@ import {
 import { AddToShortlistAction } from "../../components/addtoshortlist";
 import { CopyRecordLink } from "../../components/copyrecordlink";
 import { ExtensionEntries } from "../../components/extensionentries";
+import { ShareAction } from "../../components/share";
 import { Button } from "../../design-system/atoms";
 import { IconAction } from "../../design-system/iconaction";
 import { MenuGroup, OverflowMenu } from "../../design-system/overflowmenu";
@@ -24,7 +25,6 @@ import { navigate } from "../../lib/router";
 import { useShortcut } from "../../lib/shortcuts";
 import { openContactTab } from "../../lib/worklist.return";
 import { EmailVerb } from "../records/recordemail";
-import { ShareAction } from "../records/share";
 import { ImportActivitiesAction } from "./contactimportaction";
 import { ContactRecordActions } from "./contactrecordactions";
 

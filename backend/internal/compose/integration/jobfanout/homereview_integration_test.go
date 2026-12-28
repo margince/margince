@@ -208,6 +208,18 @@ func setReviewZone(t *testing.T, re *runnerEnv, zone string) {
 	}
 }
 
+// recentKolkataMidnight is the last one at least age ago. The app reads on the
+// real clock and drops a review's words three days after it was made.
+func recentKolkataMidnight(t *testing.T, age time.Duration) time.Time {
+	t.Helper()
+	latest := clocktest.Now(t).Add(-age)
+	midnight := time.Date(latest.Year(), latest.Month(), latest.Day(), 18, 30, 0, 0, time.UTC)
+	if midnight.After(latest) {
+		midnight = midnight.AddDate(0, 0, -1)
+	}
+	return midnight
+}
+
 func setReviewHours(t *testing.T, re *runnerEnv) {
 	t.Helper()
 	setReviewZone(t, re, "Asia/Kolkata")
@@ -286,14 +298,16 @@ func checkSharedLeadAdvice(t *testing.T, opened bool) {
 	re := setupRunner(t)
 	re.svc = re.newService(re.scriptedPath, compose.WithHomeReviewer(re.scriptedPath.HomeReview))
 	owner := re.sessionUser(t)
-	setReviewHours(t, re)
-	now := time.Date(2026, time.January, 4, 18, 30, 0, 0, time.UTC)
+	setReviewZone(t, re, "Asia/Kolkata")
+	now := recentKolkataMidnight(t, 30*time.Hour)
 	call := func(method, path string, body, out any, want int) {
 		t.Helper()
 		if status := re.Call(t, method, "/v1/"+path, body, nil, out); status != want {
 			t.Fatalf("%s %s returned %d", method, path, status)
 		}
 	}
+	// The last review falls at 06:00 the next day, which can be any weekday.
+	call(http.MethodPut, "me/working-hours", integration.AnyMap{"start_time": "05:30", "end_time": "21:30", "days": []int{1, 2, 3, 4, 5, 6, 7}}, nil, http.StatusOK)
 	var lead struct{ ID string }
 	call(http.MethodPost, "leads", integration.AnyMap{"owner_id": owner.String(), "source": "manual", "email": "buyer@acre.test", "full_name": "Casey Lane"}, &lead, http.StatusCreated)
 	note := func(subject string) string {
