@@ -92,6 +92,22 @@ git -C "$TMP/detached" remote add upstream "file://$ORIGIN"
 expect_refusal detached upstream/main "git fetch --unshallow origin" "git fetch upstream +refs/heads/main:"
 expect_repair detached upstream/main
 
+git clone --quiet --depth=1 --branch feature --origin mine "file://$FORK" "$TMP/noorigin"
+git -C "$TMP/noorigin" checkout --quiet --detach
+git -C "$TMP/noorigin" remote add up "file://$ORIGIN"
+expect_refusal noorigin up/main "git fetch --unshallow <remote>" "git fetch up +refs/heads/main:"
+OUT="${OUT//<remote>/mine}"
+expect_repair noorigin up/main
+
+# A local branch records no remote, so the guard's guess can name the wrong one.
+git clone --quiet --depth=1 --branch feature --origin mine "file://$FORK" "$TMP/untracked"
+git -C "$TMP/untracked" remote add origin "file://$ORIGIN"
+git -C "$TMP/untracked" checkout --quiet --no-track -b local
+expect_refusal untracked origin/main "git fetch --unshallow origin +refs/heads/main:" "run this next: git fetch --unshallow <remote>"
+OUT="${OUT/run this next: /$'\n'}"
+OUT="${OUT//<remote>/mine}"
+expect_repair untracked origin/main
+
 # The shipped recipe, over a scripts/ folder where every other step leaves a trace.
 RECIPE="$TMP/onerecipe"
 git clone --quiet --branch feature "file://$ORIGIN" "$RECIPE"
