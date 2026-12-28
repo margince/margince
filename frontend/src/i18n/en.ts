@@ -19772,30 +19772,32 @@ export const en = {
   "account.pictureEdit": "Edit profile picture",
   "account.pictureSaved": "Picture saved",
   "account.pictureRemoved": "Picture removed",
-  "account.chatWhatsapp": "Your WhatsApp account",
-  "account.chatTelegram": "Your Telegram account",
-  "account.chatZalo": "Your Zalo account",
-  "account.chatGroup": "Verify your chat accounts for forwarding",
+  "account.chatWhatsapp": "WhatsApp",
+  "account.chatTelegram": "Telegram",
+  "account.chatZalo": "Zalo",
+  "account.chatGroup": "Chat accounts for forwarding",
   "account.chatGroupHelp":
-    "When you forward a customer message to a company WhatsApp, Telegram or Zalo account, Margince needs to know the forward came from you. Confirm each of your own accounts once with a code. Margince then files the forwarded message for the customer. Confirming an account does not connect it to Margince or sync its chats.",
-  "account.chatAdminLink":
-    "Administrators set up the company accounts (WhatsApp Business, Telegram Business and Zalo Official Account) under Settings → Integrations → Messaging accounts.",
-  "account.chatAdminOpen": "Open Messaging accounts",
-  "account.chatZaloSubmissionHelp":
-    "Messages you send to the company OA are treated as customer submissions. Answer the author question with a customer contact card.",
-  "account.chatHelp":
-    "Confirm that you forward from your own {network} account. A customer message you forward from it to a company {network} account is then filed for that customer, never for you.",
+    "Customer messages forwarded from a confirmed account are filed under the customer, not you. Confirming an account does not sync its chats.",
+  "account.chatAdminOpen": "Messaging accounts",
+  "account.chatGetCode": "Get code",
+  "account.chatGetNewCode": "Get new code",
+  "account.chatStatusWaiting": "Waiting for code",
+  "account.chatStatusConfirmed": "Confirmed",
   "account.chatCode":
-    "Send this code as a message from your {network} account to a company {network} account within 10 minutes.",
+    "Send this code from your {network} to a company {network} account. It works until {time}.",
   "account.chatCodeLabel": "Code",
   "account.chatCodeCopy": "Copy code",
   "account.chatCodeCopied": "Code copied",
   "account.chatCodeCopyFailed":
     "The browser did not allow copying. Select the code and copy it by hand.",
   "account.chatWaiting":
-    "A code is waiting. Send it from your {network} account to a company {network} account, or start again for a new one.",
-  "account.chatConfirmed": "Confirmed for forwarding: {account}",
-  "account.chatConfirm": "Confirm with a code",
+    "Send the code from your {network} by {time}, or get a new one.",
+  "account.chatExpired": "The code expired. Get a new one.",
+  "account.chatZaloSubmissionHelp":
+    "When Margince asks who wrote a message, reply with the customer’s contact card.",
+  "account.chatConfirmedToast": "{network} confirmed",
+  "account.chatCancel": "Cancel",
+  "account.chatCanceled": "Code canceled",
   "account.chatRemove": "Remove",
   "account.chatRemoved": "Account removed",
   "aiInstructions.title": "Your notes for mail decisions",

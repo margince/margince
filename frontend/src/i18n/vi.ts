@@ -19489,30 +19489,32 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "account.pictureEdit": "Sửa ảnh đại diện",
   "account.pictureSaved": "Đã lưu ảnh",
   "account.pictureRemoved": "Đã gỡ ảnh",
-  "account.chatWhatsapp": "Tài khoản WhatsApp của bạn",
-  "account.chatTelegram": "Tài khoản Telegram của bạn",
-  "account.chatZalo": "Tài khoản Zalo của bạn",
-  "account.chatGroup": "Xác minh tài khoản chat của bạn để chuyển tiếp",
+  "account.chatWhatsapp": "WhatsApp",
+  "account.chatTelegram": "Telegram",
+  "account.chatZalo": "Zalo",
+  "account.chatGroup": "Tài khoản chat dùng để chuyển tiếp tin nhắn",
   "account.chatGroupHelp":
-    "Khi bạn chuyển tiếp tin nhắn của khách đến tài khoản WhatsApp, Telegram hoặc Zalo của công ty, Margince cần biết tin chuyển tiếp đó đến từ bạn. Hãy xác nhận từng tài khoản của chính bạn một lần bằng mã. Sau đó Margince lưu tin đã chuyển tiếp cho khách. Việc xác nhận không kết nối tài khoản với Margince và không đồng bộ các cuộc chat của tài khoản đó.",
-  "account.chatAdminLink":
-    "Quản trị viên thiết lập các tài khoản của công ty (WhatsApp Business, Telegram Business và Zalo Official Account) tại Cài đặt, mục Tích hợp, phần Tài khoản nhắn tin.",
-  "account.chatAdminOpen": "Mở Tài khoản nhắn tin",
-  "account.chatZaloSubmissionHelp":
-    "Tin nhắn bạn gửi đến OA công ty được xem là nội dung gửi về khách hàng. Trả lời câu hỏi về tác giả bằng thẻ liên hệ của khách hàng.",
-  "account.chatHelp":
-    "Xác nhận rằng bạn chuyển tiếp từ tài khoản {network} của chính bạn. Tin nhắn của khách mà bạn chuyển tiếp từ đó đến tài khoản {network} của công ty sẽ được lưu cho khách đó, không bao giờ cho bạn.",
+    "Tin nhắn của khách mà bạn chuyển tiếp từ tài khoản đã xác minh sẽ được lưu vào hồ sơ của khách, không lưu vào hồ sơ của bạn. Việc xác minh không đồng bộ các cuộc chat của tài khoản.",
+  "account.chatAdminOpen": "Tài khoản nhắn tin",
+  "account.chatGetCode": "Lấy mã",
+  "account.chatGetNewCode": "Lấy mã mới",
+  "account.chatStatusWaiting": "Đang chờ mã",
+  "account.chatStatusConfirmed": "Đã xác minh",
   "account.chatCode":
-    "Trong 10 phút, hãy gửi mã này bằng tin nhắn từ tài khoản {network} của bạn đến tài khoản {network} của công ty.",
+    "Gửi mã này từ {network} của bạn đến tài khoản {network} của công ty. Mã có hiệu lực đến {time}.",
   "account.chatCodeLabel": "Mã",
   "account.chatCodeCopy": "Sao chép mã",
   "account.chatCodeCopied": "Đã sao chép mã",
   "account.chatCodeCopyFailed":
     "Trình duyệt không cho phép sao chép. Hãy chọn mã và sao chép thủ công.",
   "account.chatWaiting":
-    "Đang chờ mã. Hãy gửi mã từ tài khoản {network} của bạn đến tài khoản {network} của công ty, hoặc bắt đầu lại để nhận mã mới.",
-  "account.chatConfirmed": "Đã xác nhận để chuyển tiếp: {account}",
-  "account.chatConfirm": "Xác nhận bằng mã",
+    "Gửi mã từ {network} của bạn trước {time}, hoặc lấy mã mới.",
+  "account.chatExpired": "Mã đã hết hiệu lực. Hãy lấy mã mới.",
+  "account.chatZaloSubmissionHelp":
+    "Khi Margince hỏi ai đã viết tin nhắn, hãy trả lời bằng thẻ liên hệ của khách.",
+  "account.chatConfirmedToast": "Đã xác minh {network}",
+  "account.chatCancel": "Hủy",
+  "account.chatCanceled": "Đã hủy mã",
   "account.chatRemove": "Gỡ",
   "account.chatRemoved": "Đã gỡ tài khoản",
   "aiInstructions.title": "Hướng dẫn của bạn cho quyết định về thư",
