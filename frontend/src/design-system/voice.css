@@ -51,12 +51,12 @@ span.voice {
   flex: 1;
 }
 
-/* The mark is a word of the first line, as the chip is, and starts where the
-   chip's own mark does. With its margins it is one line high, so it adds nothing
-   to the bubble's height. */
+/* The mark is a word of the first line, and starts on the edge the wrapped lines
+   keep. With its margins it is one line high, so it adds nothing to the bubble's
+   height. */
 .voice[data-inline] .voice-mark {
   display: inline-block;
-  margin: 4px 5px 4px 3px;
+  margin: 4px 5px 4px 0;
   vertical-align: top;
 }
 /* A holder that keeps its text on one line keeps the bubble on it too, and the

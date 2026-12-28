@@ -6,6 +6,7 @@ import {
   SentenceList,
   WrittenBy,
 } from "../../components/citations";
+import { PlainFacts } from "../../components/meetingbrief/plainfacts";
 import { Badge, Button, EmptyState } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
 import { Panel, PanelBody } from "../../design-system/panel";
@@ -103,6 +104,15 @@ export function DossierPanel({
       : undefined;
 
   const ruled = writtenByRule(readable?.generated_by);
+  // One reading, not five labelled ones: the sections order the prose but do
+  // not announce themselves.
+  const said = {
+    sentences: readable?.sections.flatMap((section) => section.sentences) ?? [],
+    onOpenRecord,
+    onOpenReceipt,
+    onOpenEmail,
+    nameOf,
+  };
   const footer = readable && (
     <div className="co-brief-foot">
       <span className="co-brief-meta">
@@ -151,27 +161,17 @@ export function DossierPanel({
           {!dossier.isPending && !readable && (
             <EmptyState>{t("co.dossier.unavailable")}</EmptyState>
           )}
-          {readable && readable.sections.length > 0 && (
-            // One reading, not five labelled ones. The sections order the
-            // prose but no longer announce themselves, and the sources gather
-            // once under all of it. The block's own read opens it as a
-            // sentence, not as a heading.
-            <SentenceList
-              kind="summary"
-              quiet={ruled}
-              nameOf={nameOf}
-              sentences={readable.sections.flatMap(
-                (section) => section.sentences,
-              )}
-              onOpenRecord={onOpenRecord}
-              onOpenReceipt={onOpenReceipt}
-              onOpenEmail={onOpenEmail}
-              citations="collected"
-              // The block's own read leads it. A dossier the fallback
-              // assembled judges nothing and leads with its first line.
-              leadWithJudgement
-            />
-          )}
+          {said.sentences.length > 0 &&
+            (ruled ? (
+              <PlainFacts {...said} sources="collected" />
+            ) : (
+              <SentenceList
+                {...said}
+                kind="summary"
+                citations="collected"
+                leadWithJudgement
+              />
+            ))}
           <ErrorLine error={rewrite.error} />
         </PanelBody>
       )}

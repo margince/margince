@@ -113,22 +113,6 @@
   color: var(--warningText);
 }
 
-/* What the record says, as plain lines. */
-.mb-facts {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.mb-fact {
-  margin: 0;
-  color: var(--textPrimary);
-  overflow-wrap: break-word;
-}
-
 /* What they asked for, its caveat and the glance line, spaced by one gap. */
 .mb-about {
   display: flex;

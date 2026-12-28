@@ -154,8 +154,8 @@ export const Inline: Story = {
     const { voice, mark, words } = boxes(line);
     await expect(voice.height).toBeCloseTo(29, 1);
     await expect(mark.width).toBeCloseTo(10, 1);
-    await expect(mark.left - voice.left).toBeCloseTo(13, 1);
-    await expect(words.left - voice.left).toBeCloseTo(28, 1);
+    await expect(mark.left - voice.left).toBeCloseTo(10, 1);
+    await expect(words.left - voice.left).toBeCloseTo(25, 1);
     await expect(mark.top + mark.height / 2).toBeCloseTo(
       words.top + words.height / 2,
       1,
@@ -193,7 +193,7 @@ export const InlineWrapped: Story = {
       },
     );
     await expect(chipped?.[1]).toBeCloseTo(10, 1);
-    await expect(inline?.[0]).toBeCloseTo(28, 1);
+    await expect(inline?.[0]).toBeCloseTo(25, 1);
     await expect(inline?.[1]).toBeCloseTo(10, 1);
   },
 };
@@ -217,7 +217,7 @@ export const InlineInALink: Story = {
       first.top + first.height / 2,
       1,
     );
-    await expect(second.left).toBeLessThan(mark.left);
+    await expect(second.left).toBeCloseTo(mark.left, 1);
     await expect(voice.right).toBeLessThanOrEqual(
       column.getBoundingClientRect().right + 0.5,
     );
@@ -258,7 +258,7 @@ export const InlineInAButton: Story = {
     const { voice, mark, words } = boxes(canvasElement);
     await expect(voice.height).toBeCloseTo(29, 1);
     await expect(mark.width).toBeCloseTo(10, 1);
-    await expect(words.left - voice.left).toBeCloseTo(28, 1);
+    await expect(words.left - voice.left).toBeCloseTo(25, 1);
   },
 };
 
@@ -445,8 +445,8 @@ export const InATableCell: Story = {
 const LONG_LINE =
   "Mareike has not answered the proposal you sent last week, so check with Tomas before you follow up with Ines about the depot.";
 
-// On a wide page a line stays short enough to read, and the mark starts at one
-// place with a chip or without.
+// On a wide page a line stays short enough to read. An inline mark starts where
+// the wrapped lines do, and a chip's mark 3px further in.
 export const LongLine: Story = {
   render: () => (
     <div
@@ -460,7 +460,7 @@ export const LongLine: Story = {
     </div>
   ),
   play: async ({ canvasElement }) => {
-    // browser: layout, 544px at most, both marks 13px in
+    // browser: layout, 544px at most, the marks 13px and 10px in
     const column = await within(canvasElement).findByTestId("column");
     const [chipped, inline] = [...column.querySelectorAll(".voice-bubble")].map(
       (bubble) => {
@@ -471,7 +471,8 @@ export const LongLine: Story = {
     );
     await expect(chipped?.width).toBeLessThanOrEqual(544);
     await expect(inline?.width).toBeLessThanOrEqual(544);
-    await expect(inline?.mark).toBeCloseTo(chipped?.mark ?? 0, 1);
+    await expect(chipped?.mark).toBeCloseTo(13, 1);
+    await expect(inline?.mark).toBeCloseTo(10, 1);
   },
 };
 
@@ -529,19 +530,32 @@ function Level({
   );
 }
 
-// A bubble is a pane one level deeper than its host, and level 4 is the last.
+// A bubble is a pane one level deeper than its host, from level 3 to level 4, so
+// it looks the same on the page, in a dialog and in the panels near them.
 export const OnEachLevel: Story = {
   render: () => (
-    <Level name="Level 1">
-      <Level name="Level 2">
-        <Level name="Level 3">
-          <Level name="Level 4" />
+    <div style={{ display: "grid", gap: "var(--space-4)" }}>
+      <div data-testid="page">
+        <Voice kind="insight">Tomas leads procurement.</Voice>
+      </div>
+      <Level name="Level 1">
+        <Level name="Level 2">
+          <Level name="Level 3">
+            <Level name="Level 4" />
+          </Level>
         </Level>
       </Level>
-    </Level>
+      <div
+        className="modal"
+        data-testid="dialog"
+        style={{ padding: "var(--space-4)" }}
+      >
+        <Voice kind="insight">Tomas leads procurement.</Voice>
+      </div>
+    </div>
   ),
   play: async ({ canvasElement }) => {
-    // browser: resolved-value, a bubble takes the ground, edge and corner of the pane beside it
+    // browser: resolved-value, a bubble takes the ground, edge and corner of a level 3 or 4 pane
     const look = (element: Element | null) => {
       if (!element) throw new Error("no bubble drawn");
       const style = getComputedStyle(element);
@@ -554,10 +568,18 @@ export const OnEachLevel: Story = {
     };
     const panes = [...canvasElement.querySelectorAll("section.panel")];
     await expect(panes).toHaveLength(4);
-    for (const [at, pane] of panes.entries()) {
-      await expect(look(pane.querySelector(".voice-bubble"))).toEqual(
-        look(panes[at + 1] ?? pane),
-      );
+    const level = (at: number) => panes[at - 1] ?? null;
+    const canvas = within(canvasElement);
+    for (const [host, drawnAs] of [
+      [canvas.getByTestId("page"), 3],
+      [canvas.getByTestId("dialog"), 3],
+      [level(1), 3],
+      [level(2), 3],
+      [level(3), 4],
+      [level(4), 4],
+    ] as const) {
+      const bubble = host?.querySelector(".voice-bubble") ?? null;
+      await expect(look(bubble)).toEqual(look(level(drawnAs)));
     }
   },
 };

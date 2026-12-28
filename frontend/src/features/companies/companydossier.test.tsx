@@ -1,6 +1,13 @@
 /** @vitest-environment happy-dom */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CACHE_ANSWER_GRACE_MS } from "../../api/client";
 import type { components } from "../../api/schema";
@@ -81,17 +88,19 @@ it("claims no model in its head before the writer is known", async () => {
 });
 
 function show() {
-  return render(
+  const onOpenReceipt = vi.fn();
+  const shown = render(
     <QueryClientProvider
       client={
         new QueryClient({ defaultOptions: { queries: { retry: false } } })
       }
     >
       <LocaleProvider initial="en">
-        <DossierPanel companyId="o-1" onOpenReceipt={() => {}} />
+        <DossierPanel companyId="o-1" onOpenReceipt={onOpenReceipt} />
       </LocaleProvider>
     </QueryClientProvider>,
   );
+  return { ...shown, onOpenReceipt };
 }
 
 describe("what this company is", () => {
@@ -117,25 +126,41 @@ describe("what this company is", () => {
     serving(DESCRIBED);
     show();
 
-    // The block's leading claim is pulled out of the list and set as the
-    // block's own opening line; the rest follow underneath in written order.
+    await screen.findByText(/What they offer: load-shifting software/);
+    // The last row is a receipt for the lines over it rather than a claim.
+    expect(
+      screen.getAllByRole("listitem").map((item) => item.textContent?.trim()),
+    ).toEqual([
+      "What they offer: load-shifting software.",
+      "Ideal customer: energy-intensive manufacturers.",
+      "2 profile fields",
+    ]);
+  });
+
+  it("sets facts put together from the records as plain text, with no speaker", async () => {
+    serving(DESCRIBED);
+    const { container, onOpenReceipt } = show();
+
+    await screen.findByText(/What they offer: load-shifting software/);
+    expect(screen.getByText(en["co.brief.by.deterministic"])).toBeTruthy();
+    expect(container.querySelector(".voice")).toBeNull();
+    expect(screen.queryByRole("note")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "2 profile fields" }));
+    expect(onOpenReceipt).toHaveBeenCalledOnce();
+  });
+
+  it("sets a model's own words in the voice, its first claim leading", async () => {
+    serving({ ...DESCRIBED, generated_by: "model" });
+    const { container } = show();
+
     const lead = await screen.findByText(
       /What they offer: load-shifting software/,
     );
-    expect(lead.closest(".co-brief-lead [data-voice]")).not.toBeNull();
-    // A rule wrote them, so no chip names a kind.
-    expect(document.querySelector(".voice-name")).toBeNull();
-    // The sentences, not every row: the card renders one collected sources row
-    // underneath them, which is a receipt rather than a claim.
-    const sentences = screen
-      .getAllByRole("listitem")
-      .filter((item) => !item.classList.contains("co-brief-sources"))
-      .map((item) => item.textContent?.trim());
-    expect(sentences).toEqual([
-      expect.stringContaining(
-        "Ideal customer: energy-intensive manufacturers.",
-      ),
-    ]);
+    expect(lead.closest(".co-brief-lead .voice")).not.toBeNull();
+    expect(container.querySelectorAll(".voice")).toHaveLength(2);
+    expect(screen.getByRole("note").textContent).toContain(
+      en["voiceKind.summary"],
+    );
   });
 
   it("says a dossier is stale beside the content, never instead of it", async () => {

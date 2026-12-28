@@ -269,6 +269,22 @@
   );
   background-color: var(--ladder2);
 }
+:where(.voice:not([data-paper]) > .voice-bubble) {
+  --ground: var(--ladder3);
+  --groundEdge: var(--ladder3Edge);
+  --groundSeam: var(--ladder3Edge);
+  --groundHover: color-mix(
+    in srgb,
+    var(--hoverShade) var(--hoverShare),
+    var(--ground)
+  );
+  --groundStrip: color-mix(
+    in srgb,
+    var(--stripShade) var(--stripShare),
+    var(--ground)
+  );
+  background-color: var(--ladder3);
+}
 :where(
     .panel-plate,
     .card,
@@ -980,6 +996,44 @@
     var(--ground)
   );
   background-color: var(--ladder2);
+}
+:where(
+    .modal,
+    .docked,
+    .popover-panel,
+    .select-popup,
+    .suggest-popup,
+    .date-popup,
+    .overflow-menu-items,
+    .lt-menu,
+    .evmark-panel,
+    .save-bar,
+    .palette,
+    .settingssearch-list,
+    .accountmenu,
+    .accountsub,
+    .arpanel,
+    .mw-aistat-pop,
+    .ddeck-tray:not(.panel-foot > .ddeck-tray),
+    .notifbell-loose,
+    .overflow-menu-labelled,
+    .trajectory-chart-readout
+  )
+  :where(.voice:not([data-paper]) > .voice-bubble) {
+  --ground: var(--ladder3);
+  --groundEdge: var(--ladder3Edge);
+  --groundSeam: var(--ladder3Edge);
+  --groundHover: color-mix(
+    in srgb,
+    var(--hoverShade) var(--hoverShare),
+    var(--ground)
+  );
+  --groundStrip: color-mix(
+    in srgb,
+    var(--stripShade) var(--stripShare),
+    var(--ground)
+  );
+  background-color: var(--ladder3);
 }
 :where(
     .modal,
