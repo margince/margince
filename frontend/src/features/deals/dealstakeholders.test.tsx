@@ -32,6 +32,7 @@ const stakeholder = {
   contact_id: CONTACT,
   role: "champion",
   can_archive: true,
+  can_update: true,
   is_current_primary: false,
   source: "manual",
   captured_by: "human:u-1",
@@ -63,7 +64,10 @@ function stubFetch(
       if (url.endsWith("/v1/me")) {
         return json(
           meFixture({
-            allow: { relationship: ["read", "create", "update", "delete"] },
+            allow: {
+              relationship: ["read", "create", "update", "delete"],
+              deal: ["read", "update"],
+            },
           }),
         );
       }

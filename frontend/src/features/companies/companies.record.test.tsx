@@ -131,7 +131,7 @@ describe("CompanyScreen — Relationships tab (P-5)", () => {
       }
       if (url.includes("/contacts?") && url.includes("q=anna")) {
         return jsonResponse({
-          data: [{ id: "p-1", full_name: "Anna Weber" }],
+          data: [{ id: "p-1", full_name: "Anna Weber", writable: true }],
           page: { next_cursor: null, has_more: false },
         });
       }

@@ -25,3 +25,21 @@ export const KIND_LABELS: Record<RelationshipKind, MessageKey> = {
   // company's finance tab, which has the control this one has not.
   billing_contact: "rel.kind.billingContact",
 };
+
+// The record each kind hangs on: whoever may change it may write the edge. A
+// mirror of the server's relationshipAnchor, held by
+// backend/internal/modules/contacts/relationshipanchormirror_test.go.
+export const EDGE_ANCHOR: Record<
+  RelationshipKind,
+  "contact" | "company" | "deal" | "project"
+> = {
+  employment: "contact",
+  works_with: "contact",
+  deal_stakeholder: "deal",
+  project_stakeholder: "project",
+  project_company: "project",
+  partner_of: "company",
+  referred_by: "company",
+  co_sell_with: "company",
+  billing_contact: "company",
+};

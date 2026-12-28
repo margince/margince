@@ -8,6 +8,7 @@
 // relationship with those contacts the way a captured calendar meeting does.
 
 import { useCallback } from "react";
+import { api } from "../api/client";
 import { Field } from "../design-system/atoms";
 import {
   RecordPicker,
@@ -19,6 +20,7 @@ import { useT } from "../i18n";
 import type { MeetingAttendees } from "../lib/activitybody";
 import type { EntityKind } from "../lib/entity";
 import { useMemberNames } from "../lib/membernames";
+import { unwrap } from "../lib/problem";
 import { useMe } from "../lib/session";
 import { useAssignableUserOptions } from "./assigneepicker";
 import {
@@ -35,12 +37,42 @@ export const MAX_MEETING_NAMES = 25;
 
 import { searchContactCandidates as searchContacts } from "../lib/relationshipcandidates";
 
-// The company's own contacts, for a verb that acts on one of them.
-export function searchCompanyContacts(
+/**
+ * The company's contacts this reader may book a meeting with. Booking files an
+ * activity under the contact, so `attachable` is the booking screen's own
+ * question. It reads on past contacts the reader may only view, so an empty
+ * answer means there is none.
+ */
+export async function searchBookableContacts(
   companyID: string,
   q: string,
 ): Promise<RecordPickerCandidate[]> {
-  return searchContacts(q, companyID);
+  const term = q.trim() || undefined;
+  const bookable: RecordPickerCandidate[] = [];
+  let cursor: string | undefined;
+  do {
+    const { data, page } = unwrap(
+      await api.GET("/contacts", {
+        params: {
+          query: {
+            q: term,
+            // A term may mix the contact's words with the employer's.
+            with_employees: term ? true : undefined,
+            company_id: companyID,
+            limit: 200,
+            cursor,
+          },
+        },
+      }),
+    );
+    for (const contact of data) {
+      if (contact.attachable === true) {
+        bookable.push({ id: contact.id, name: contact.full_name });
+      }
+    }
+    cursor = page.has_more ? (page.next_cursor ?? undefined) : undefined;
+  } while (cursor && bookable.length < SEARCH_LIMIT);
+  return bookable.slice(0, SEARCH_LIMIT);
 }
 
 // Every contact the reader may see, with the open company's own contacts first:

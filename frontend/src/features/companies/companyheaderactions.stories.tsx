@@ -2,11 +2,14 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import type { components } from "../../api/schema";
 import { useActivityGate, writableTarget } from "../../components/activitygate";
+import { en } from "../../i18n/en";
 import type { GrantSpec } from "../../testing/mefixture";
 import {
   installFetchStub,
+  jsonResponse,
   meRoute,
   StoryProviders,
 } from "../../testing/story-utils";
@@ -25,6 +28,10 @@ export default meta;
 
 type Story = StoryObj;
 type Company = components["schemas"]["Company"];
+type Contact = Pick<
+  components["schemas"]["Contact"],
+  "id" | "full_name" | "attachable"
+>;
 
 const company: Company = {
   id: "o-1",
@@ -46,8 +53,18 @@ function Row({
   record = company,
   grants = WRITES,
   seat = "full",
-}: Readonly<{ record?: Company; grants?: GrantSpec; seat?: "full" | "read" }>) {
-  installFetchStub({ "GET /me": meRoute(grants, { seat }) });
+  contacts = [],
+}: Readonly<{
+  record?: Company;
+  grants?: GrantSpec;
+  seat?: "full" | "read";
+  contacts?: readonly Contact[];
+}>) {
+  installFetchStub({
+    "GET /me": meRoute(grants, { seat }),
+    "GET /contacts": () =>
+      jsonResponse({ data: contacts, page: { has_more: false } }),
+  });
   return (
     <StoryProviders>
       {/* The head's own bar class, so the verbs and any caption sit at the
@@ -77,6 +94,51 @@ function GatedActions({ record }: Readonly<{ record: Company }>) {
 }
 
 export const Live: Story = { render: () => <Row /> };
+
+// Until `/me` answers, a disabled stand-in holds the picker's place.
+async function openMeet(canvasElement: HTMLElement) {
+  const meet = () =>
+    within(canvasElement).getByRole("button", {
+      name: `${en["record.verb.meet"]}, ${en["scheduling.bookContact"]}`,
+    });
+  await waitFor(() => expect(meet()).toBeEnabled());
+  await userEvent.click(meet());
+}
+
+// Meet lists the contacts this reader may book with; Jonas, a colleague's
+// contact they may only view, is left out.
+export const MeetOpen: Story = {
+  render: () => (
+    <Row
+      contacts={[
+        { id: "c-1", full_name: "Mara Lenz", attachable: true },
+        { id: "c-2", full_name: "Jonas Keller", attachable: false },
+        { id: "c-3", full_name: "Ines Brandt", attachable: true },
+      ]}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    // state: the picker opens only on a press
+    await openMeet(canvasElement);
+    await screen.findByRole("option", { name: "Mara Lenz" });
+  },
+};
+
+// Every contact of the account is a colleague's to book with.
+export const MeetNobody: Story = {
+  render: () => (
+    <Row
+      contacts={[{ id: "c-2", full_name: "Jonas Keller", attachable: false }]}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    // state: the picker opens only on a press
+    await openMeet(canvasElement);
+    await screen.findByText(en["scheduling.bookNobody"]);
+  },
+};
+
+export const MeetNobodyPhone: Story = { ...MeetNobody, tags: ["uat-phone"] };
 
 // A role that may change neither the account nor an activity: the role only reads.
 export const LogRefused: Story = {

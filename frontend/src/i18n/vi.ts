@@ -2158,6 +2158,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "scheduling.provider": "Nhà cung cấp lịch",
   "scheduling.bookContact": "Đặt lịch họp",
   "scheduling.bookPickContact": "Tìm liên hệ của công ty này",
+  "scheduling.bookNobody": "Không có liên hệ nào để bạn đặt lịch họp",
+  "scheduling.bookNoMatch": "Không có liên hệ phù hợp để bạn đặt lịch họp",
   "scheduling.setupCalendar": "Chọn lịch đặt cuộc họp",
 
   "scheduling.chooseProvider": "Chọn nhà cung cấp lịch",
