@@ -26,7 +26,7 @@ function Panels({
 }
 
 const meta: Meta<typeof Panels> = {
-  title: "Records/Search/Panels",
+  title: "Records/Search hit panels",
   component: Panels,
   render: (args) => {
     installFetchStub({
