@@ -31,7 +31,7 @@ func (h Handlers) ListDealRoomParticipants(w http.ResponseWriter, r *http.Reques
 	}
 	httperr.WriteJSON(w, http.StatusOK, dealsapi.DealRoomParticipantListResponse{
 		Data: contacts,
-		Page: pageInfo(page),
+		Page: page.PageInfo(),
 	})
 }
 

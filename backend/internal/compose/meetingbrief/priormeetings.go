@@ -27,6 +27,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/meetingoutcome"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 )
 
 // priorMeetingCap bounds how far back the section looks. Two is the reader's
@@ -120,7 +121,7 @@ func (s *Service) readPriorMeetings(ctx context.Context, tx pgx.Tx, room meeting
 		if err := rows.Scan(&prior.ID, &subject, &prior.StartsAt.At, &prior.StartsAt.DateOnly); err != nil {
 			return nil, fmt.Errorf("read an earlier meeting: %w", err)
 		}
-		prior.Subject = deref(subject)
+		prior.Subject = optional.OrEmpty(subject)
 		out = append(out, prior)
 	}
 	if err := rows.Err(); err != nil {

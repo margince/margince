@@ -12,7 +12,6 @@ import (
 	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	projectsapi "github.com/margince/margince/backend/internal/contracts/projects"
 	"github.com/margince/margince/backend/internal/modules/activities"
-	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
 )
 
@@ -43,7 +42,7 @@ func (a *assembly) readDocuments() error {
 	a.out.Documents = &struct {
 		Data []commonapi.Attachment `json:"data"`
 		Page commonapi.PageInfo     `json:"page"`
-	}{Data: rows, Page: pageInfo(page)}
+	}{Data: rows, Page: page.PageInfo()}
 	return nil
 }
 
@@ -67,7 +66,7 @@ func (a *assembly) readCommitments() error {
 			DueAt:      t.DueAt,
 			DueHasTime: t.DueHasTime,
 			DueIntent:  t.DueIntent,
-			AssigneeId: uuidPtr(t.AssigneeID),
+			AssigneeId: (*openapi_types.UUID)(t.AssigneeID),
 			Overdue:    t.Overdue,
 			Version:    t.Version,
 		}
@@ -96,7 +95,7 @@ func (a *assembly) readTimeline() error {
 	if err != nil {
 		return err
 	}
-	a.out.Activities = &commonapi.ActivityListResponse{Data: rows, Page: pageInfo(page)}
+	a.out.Activities = &commonapi.ActivityListResponse{Data: rows, Page: page.PageInfo()}
 	return nil
 }
 
@@ -137,12 +136,4 @@ func (a *assembly) readRollups() error {
 		ActivityCount:         facts.Attributed,
 	}
 	return nil
-}
-
-func uuidPtr(id *ids.UUID) *openapi_types.UUID {
-	if id == nil {
-		return nil
-	}
-	v := openapi_types.UUID(*id)
-	return &v
 }

@@ -91,7 +91,7 @@ func (h Handlers) ListCompanies(w http.ResponseWriter, r *http.Request, params c
 		writeStoreErr(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, companiesapi.CompanyListResponse{Data: companies, Page: pageInfo(page)})
+	httperr.WriteJSON(w, http.StatusOK, companiesapi.CompanyListResponse{Data: companies, Page: page.PageInfo()})
 }
 
 // CreateCompany serves POST /companies and answers with the record it wrote.

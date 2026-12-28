@@ -77,15 +77,6 @@ func edgeBound(ctx context.Context, alias string, arg func(any) int) (string, er
 	return clause, nil
 }
 
-// uuidPtr carries an optional typed id onto the wire.
-func uuidPtr(id *ids.UUID) *openapi_types.UUID {
-	if id == nil {
-		return nil
-	}
-	converted := openapi_types.UUID(*id)
-	return &converted
-}
-
 // RequiredFieldError names a field the body left empty that the record cannot
 // be written without. It carries the field so every surface reports the same
 // one.
@@ -117,14 +108,6 @@ func idArg[K ids.EntityKind](u *openapi_types.UUID) *ids.ID[K] {
 	}
 	v := ids.From[K](ids.UUID(*u))
 	return &v
-}
-
-func pageInfo(p storekit.Page) commonapi.PageInfo {
-	info := commonapi.PageInfo{HasMore: p.HasMore, Total: p.Total}
-	if p.NextCursor != "" {
-		info.NextCursor = &p.NextCursor
-	}
-	return info
 }
 
 // writeStoreErr maps a store error onto the wire the same way for every handler

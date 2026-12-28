@@ -10,7 +10,6 @@ import (
 
 	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
-	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/correspondence"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -261,12 +260,4 @@ func cursorArg(c *commonapi.Cursor) *string {
 	}
 	v := string(*c)
 	return &v
-}
-
-func pageInfo(p storekit.Page) commonapi.PageInfo {
-	out := commonapi.PageInfo{HasMore: p.HasMore}
-	if p.NextCursor != "" {
-		out.NextCursor = &p.NextCursor
-	}
-	return out
 }

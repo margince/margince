@@ -41,11 +41,7 @@ func (h Handlers) ListRecordGrants(w http.ResponseWriter, r *http.Request, param
 	for _, g := range grants {
 		data = append(data, wireGrant(g))
 	}
-	wire := commonapi.PageInfo{HasMore: page.HasMore}
-	if page.NextCursor != "" {
-		wire.NextCursor = &page.NextCursor
-	}
-	httperr.WriteJSON(w, http.StatusOK, map[string]any{"data": data, "page": wire})
+	httperr.WriteJSON(w, http.StatusOK, map[string]any{"data": data, "page": page.PageInfo()})
 }
 
 // CreateRecordGrant implements POST /record-grants.

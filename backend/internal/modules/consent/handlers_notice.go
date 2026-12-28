@@ -338,9 +338,5 @@ func (h Handlers) writeNoticeCasePage(w http.ResponseWriter, r *http.Request, ca
 	for _, c := range cases {
 		data = append(data, wireNoticeCase(c, names))
 	}
-	info := commonapi.PageInfo{HasMore: page.HasMore}
-	if page.NextCursor != "" {
-		info.NextCursor = &page.NextCursor
-	}
-	httperr.WriteJSON(w, http.StatusOK, map[string]any{keyData: data, keyPage: info})
+	httperr.WriteJSON(w, http.StatusOK, map[string]any{keyData: data, keyPage: page.PageInfo()})
 }

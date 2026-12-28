@@ -24,6 +24,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/correspondence"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/relstrength"
 )
 
@@ -68,7 +69,7 @@ func latestQualifyingEvent(ctx context.Context, tx pgx.Tx, contactID string, sin
 	if found {
 		return event, sourceRecorded, nil
 	}
-	event, found, err = inboundQualifyingEvent(ctx, tx, subjectRef{Kind: entityContact, ID: contactID, Address: deref(address)}, since, entity)
+	event, found, err = inboundQualifyingEvent(ctx, tx, subjectRef{Kind: entityContact, ID: contactID, Address: optional.OrEmpty(address)}, since, entity)
 	if err != nil {
 		return QualifyingEvent{}, sourceNone, err
 	}

@@ -50,7 +50,7 @@ func (h Handlers) ListAgentClients(w http.ResponseWriter, r *http.Request, param
 	w.Header().Set("Cache-Control", "private, no-store")
 	httperr.WriteJSON(w, http.StatusOK, identityapi.AgentClientListResponse{
 		Data:        data,
-		Page:        pageInfo(page),
+		Page:        page.PageInfo(),
 		ClientCheck: clientCheck,
 		Registration: identityapi.AgentClientRegistration{
 			Dynamic: identityapi.AgentClientMethod{
