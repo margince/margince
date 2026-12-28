@@ -59,7 +59,7 @@ var unitRulesByName = map[string]unitRule{
 		// amortized across the batch; one short verdict out.
 		floor: ai.Usage{
 			TokensIn:  classifyBodyLimit/charsPerToken + classifySystemTokens/classifyBatchSize,
-			TokensOut: classifyVerdictTokens,
+			TokensOut: ClassifyVerdictTokens,
 		},
 	},
 	"per_contact": {
@@ -109,7 +109,7 @@ var unitRulesByName = map[string]unitRule{
 		},
 		observedDenom: func(slices []ai.ServedTaskTotal, _ int64) int64 { return sumCompletedCalls(slices) },
 		denomIsCalls:  true, // one verdict call per sender
-		floor:         ai.Usage{TokensIn: senderVerdictInTokens, TokensOut: verdictOutTokens},
+		floor:         ai.Usage{TokensIn: senderVerdictInTokens, TokensOut: VerdictOutTokens},
 	},
 	"per_thread": {
 		// Upper bound: a thread holds one or more captured messages, so counting
@@ -119,7 +119,7 @@ var unitRulesByName = map[string]unitRule{
 		},
 		observedDenom: func(slices []ai.ServedTaskTotal, _ int64) int64 { return sumCompletedCalls(slices) },
 		denomIsCalls:  true, // one verdict call per thread
-		floor:         ai.Usage{TokensIn: threadVerdictInTokens, TokensOut: verdictOutTokens},
+		floor:         ai.Usage{TokensIn: threadVerdictInTokens, TokensOut: VerdictOutTokens},
 	},
 }
 

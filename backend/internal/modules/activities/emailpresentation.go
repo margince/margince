@@ -60,7 +60,7 @@ func (s *Store) GetEmailPresentation(ctx context.Context, id ids.ActivityID, thr
 		asOf := s.now()
 		out, err = readEmailPresentation(ctx, tx, id, threadCursor, asOf)
 		if err == nil && out.Access.ContentState == activitiesapi.EmailAccessContentStateAvailable {
-			err = privateMailAttention(ctx, tx, id.UUID, asOf, &out)
+			err = s.privateMailAttention(ctx, tx, id.UUID, asOf, &out)
 		}
 		return err
 	})

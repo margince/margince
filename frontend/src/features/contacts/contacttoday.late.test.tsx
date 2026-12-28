@@ -1,4 +1,5 @@
 /** @vitest-environment happy-dom */
+
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -7,6 +8,7 @@ import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
 import { CompanyZoneProvider } from "../../lib/companyzone";
 import { ViewerZoneProvider } from "../../lib/viewerzone";
+import { ShellWindows } from "../../testing/shellwindows";
 import { installFetchStub, meRoute } from "../../testing/story-utils";
 import { ContactFocusCard } from "./contactfocus";
 
@@ -86,14 +88,16 @@ function show(moment: ContactMoment) {
   render(
     <QueryClientProvider client={new QueryClient()}>
       <LocaleProvider initial="en">
-        <ViewerZoneProvider zone="Europe/Berlin">
-          <ContactFocusCard
-            view={{ ...VIEW, moment }}
-            onOpenTab={() => {}}
-            onAction={() => {}}
-            onOpenTasks={() => {}}
-          />
-        </ViewerZoneProvider>
+        <ShellWindows>
+          <ViewerZoneProvider zone="Europe/Berlin">
+            <ContactFocusCard
+              view={{ ...VIEW, moment }}
+              onOpenTab={() => {}}
+              onAction={() => {}}
+              onOpenTasks={() => {}}
+            />
+          </ViewerZoneProvider>
+        </ShellWindows>
       </LocaleProvider>
     </QueryClientProvider>,
   );
@@ -164,16 +168,18 @@ describe("the contact's Next bar for a task with only a date", () => {
     render(
       <QueryClientProvider client={new QueryClient()}>
         <LocaleProvider initial="en">
-          <ViewerZoneProvider zone="Asia/Ho_Chi_Minh">
-            <CompanyZoneProvider zone="Europe/Berlin">
-              <ContactFocusCard
-                view={dueThirdInBerlin}
-                onOpenTab={() => {}}
-                onAction={() => {}}
-                onOpenTasks={() => {}}
-              />
-            </CompanyZoneProvider>
-          </ViewerZoneProvider>
+          <ShellWindows>
+            <ViewerZoneProvider zone="Asia/Ho_Chi_Minh">
+              <CompanyZoneProvider zone="Europe/Berlin">
+                <ContactFocusCard
+                  view={dueThirdInBerlin}
+                  onOpenTab={() => {}}
+                  onAction={() => {}}
+                  onOpenTasks={() => {}}
+                />
+              </CompanyZoneProvider>
+            </ViewerZoneProvider>
+          </ShellWindows>
         </LocaleProvider>
       </QueryClientProvider>,
     );

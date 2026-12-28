@@ -648,9 +648,21 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "homeRepair.apply_one": "{count} geprüfte Änderung anwenden",
   "homeRepair.apply_other": "{count} geprüfte Änderungen anwenden",
   "homeRepair.settlements": "Beantwortete Anfragen",
+  "homeRepair.replies": "Antwortergebnisse",
+  "homeRepair.reply.positive": "Positiv",
+  "homeRepair.reply.negative": "Negativ",
+  "homeRepair.reply.neutral": "Neutral",
+  "homeRepair.labels": "Aufmerksamkeitslabels",
+  "homeRepair.label.commitment": "Zusage",
+  "homeRepair.label.meeting": "Termin",
+  "homeRepair.label.other": "Sonstiges",
+  "homeRepair.replySinceHint":
+    "Die Prüfung liest ab diesem Tag empfangene E-Mails, die bereits ein Antwortergebnis haben.",
+  "homeRepair.labelSinceHint":
+    "Die Prüfung liest ab diesem Tag E-Mails, die bereits ein Aufmerksamkeitslabel haben.",
   "homeRepair.correctDeal": "Deal korrigieren",
   "homeRepair.deals": "Deal-Termine",
-  "homeRepair.dealSince": "E-Mails empfangen ab (UTC)",
+  "homeRepair.mailSince": "E-Mails seit (UTC)",
   "homeRepair.dealSinceHint":
     "Die Prüfung liest deine eigenen E-Mails zu deinen offenen Deals ab diesem Tag.",
   "homeRepair.configuration":
@@ -6052,6 +6064,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "mailAttention.cleared": "Deine Auswahl wurde zurückgenommen.",
   "mailAttention.stale":
     "Die Nachricht oder ihr Kontext hat sich geändert. Prüfe die Kategorie.",
+  "mailAttention.instructionsChanged":
+    "Diese Kategorie beruht auf früheren Anweisungen. Die Kategorie bleibt, bis Margince die E-Mail erneut liest.",
   "mailAttention.request":
     "Eine Anfrage wartet möglicherweise auf deine Antwort.",
   "mailAttention.promise": "Eine Zusage von dir ist möglicherweise noch offen.",
@@ -19229,6 +19243,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "aicalls.fact.cached": "Gecachte Tokens",
   "aicalls.fact.source": "Modell gemeldet von",
   "aicalls.fact.context": "Unternehmenskontext",
+  "aicalls.fact.override": "Anpassung durch Erweiterung",
   "aicalls.fact.none": "Keiner",
   "aicalls.fact.exactTime": "Genauer Zeitpunkt (UTC)",
   "aicalls.fact.taskKey": "Aufgabenschlüssel",
@@ -19236,6 +19251,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "aicalls.fact.logicalId": "Logische Aufruf-ID",
   "aicalls.fact.correlationId": "Korrelations-ID",
   "aicalls.fact.configHash": "Konfigurations-Hash",
+  "aicalls.fact.overrideHash": "Hash der Anpassung",
   "aicalls.fact.errorCode": "Fehlercode",
   "aicalls.badge.cacheHit": "Cache-Treffer",
   "aicalls.badge.degraded": "Vom Budget herabgestuft",
@@ -20085,6 +20101,25 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Ergänze den Standard-Antwortentwurf um eigene Worte. Diese gelten nur für die Entwürfe, die für dich entstehen. Diese ändern nie das Antwortformat, die Sprachregeln oder eine Sicherheitsregel.",
   "aiInstructions.draftHint":
     "Bis zu 600 Zeichen. Schreibe, wie deine Entwürfe klingen sollen, zum Beispiel Anrede oder Grußformel.",
+  "aiInstructions.rewriteTitle": "Deine Anweisungen für das Umschreiben",
+  "aiInstructions.rewriteHelp":
+    "Ergänze das Standard-Umschreiben um eigene Worte. Diese prägen die Formulierung, wenn du auf „Glätten“, „Kürzer“, „Wärmer“, „Förmlicher“ oder „Frist ergänzen“ klickst. Diese fügen nie Inhalte hinzu, etwa eine Anrede oder Grußformel.",
+  "aiInstructions.rewriteHint":
+    "Bis zu 600 Zeichen. Schreibe, wie die Formulierung klingen soll, zum Beispiel kurze Sätze und einfache Worte.",
+  "aiInstructions.examples": "Beispiele für den Anfang",
+  "aiInstructions.example.newsletters":
+    "Newsletter und Einladungen zu Veranstaltungen sind für mich keine Arbeit, außer jemand bittet mich um einen Vortrag oder eine Zusage.",
+  "aiInstructions.example.recruiting":
+    "Angebote von Personalvermittlungen für Kandidaten sind für mich keine Arbeit.",
+  "aiInstructions.example.reports":
+    "Automatische Berichte und Statusmeldungen sind für mich keine Arbeit, außer etwas ist fehlgeschlagen.",
+  "aiInstructions.example.invoices":
+    "Rechnungen und Zahlungserinnerungen sind für mich Arbeit.",
+  "aiInstructions.exampleAdd": "Hinzufügen",
+  "aiInstructions.exampleAddNamed": "Hinzufügen, Beispiel: {example}",
+  "aiInstructions.exampleAdded": "Zu deinen Anweisungen hinzugefügt: {example}",
+  "aiInstructions.exampleInNotes": "Bereits in deinen Anweisungen",
+  "aiInstructions.exampleNoRoom": "Passt nicht in die 600 Zeichen",
   "aiInstructions.kind.business": "Geschäftlich",
   "aiInstructions.kind.schedule": "Termin",
   "aiInstructions.kind.delivered": "Gelieferte Ergebnisse",

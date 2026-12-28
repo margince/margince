@@ -19468,7 +19468,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description The AI task the workspace instructions are for. Only `mail_assessment` and `draft_reply` take them. */
+                /** @description The AI task the workspace instructions are for. Only `mail_assessment`, `draft_reply` and `rewrite` take them. */
                 task: string;
             };
             cookie?: never;
@@ -28259,7 +28259,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description The AI task the instructions are for. Only `mail_assessment` and `draft_reply` take them. */
+                /** @description The AI task the instructions are for. Only `mail_assessment`, `draft_reply` and `rewrite` take them. */
                 task: string;
             };
             cookie?: never;
@@ -34710,10 +34710,12 @@ export interface components {
             can_correct: boolean;
             requests: number;
             promises: number;
-            /** @description The instruction layers a machine decision ran under, core first. Names only, never their text. Absent for a choice made by hand and for a decision stored before this was recorded. */
+            /** @description The instruction layers the model really read for a machine decision, core first. A layer that was offered and left out of the request is not named. Names only, never their text. Absent for a choice made by hand and for a decision stored before this was recorded. */
             layers?: ("core" | "workspace" | "member")[];
-            /** @description Opaque name of the layer content behind `layers`. Core rules are not part of it, so compare it only between decisions of one kind of mail. Present with `layers`. */
+            /** @description Opaque name of the instructions in force for this mail when the decision was made. That can be more than `layers` names, because a request can leave instructions out. Core rules are not part of it, so compare it only between decisions of one kind of mail. Present with `layers`. */
             configuration?: string;
+            /** @description True when a machine decision was made under instructions other than the ones in force for this mail now. The decision stays in force until the mail is read again. Present only when true, so an absent field means no known difference. */
+            instructions_changed?: boolean;
         };
         /**
          * @description One email, composed for reading. The message and its parties come from the activity's
@@ -73213,7 +73215,7 @@ export interface operations {
                     occurred_from?: string;
                     /**
                      * Format: date-time
-                     * @description Review only mail that occurred before this time. Only for sources `verdict`, `reply`, `label` and `deal`. Sources `reply`, `label` and `deal` need one of the three bounds.
+                     * @description Review only mail that occurred before this time. Only for sources `verdict`, `reply`, `label` and `deal`. Sources `reply` and `label` need `activity_ids`, `occurred_from`, `occurred_to` or `reader_id`. Source `deal` needs one of the first three.
                      */
                     occurred_to?: string;
                     /**
@@ -73222,7 +73224,7 @@ export interface operations {
                      */
                     reader_id?: string;
                     /**
-                     * @description Count the mail the review would read and price the model calls, then stop. No model is asked and no preview token is issued. Only for source `verdict`.
+                     * @description Count the mail the review would read and price the model calls, then stop. No model is asked and no preview token is issued. Only for sources `verdict` and `reply`. Source `reply` still needs a bound or a `reader_id`.
                      * @default false
                      */
                     estimate_only?: boolean;
@@ -103457,7 +103459,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description The AI task the workspace instructions are for. Only `mail_assessment` and `draft_reply` take them. */
+                /** @description The AI task the workspace instructions are for. Only `mail_assessment`, `draft_reply` and `rewrite` take them. */
                 task: string;
             };
             cookie?: never;
@@ -103483,7 +103485,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description The AI task the workspace instructions are for. Only `mail_assessment` and `draft_reply` take them. */
+                /** @description The AI task the workspace instructions are for. Only `mail_assessment`, `draft_reply` and `rewrite` take them. */
                 task: string;
             };
             cookie?: never;
@@ -116821,7 +116823,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description The AI task the instructions are for. Only `mail_assessment` and `draft_reply` take them. */
+                /** @description The AI task the instructions are for. Only `mail_assessment`, `draft_reply` and `rewrite` take them. */
                 task: string;
             };
             cookie?: never;
@@ -116847,7 +116849,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description The AI task the instructions are for. Only `mail_assessment` and `draft_reply` take them. */
+                /** @description The AI task the instructions are for. Only `mail_assessment`, `draft_reply` and `rewrite` take them. */
                 task: string;
             };
             cookie?: never;

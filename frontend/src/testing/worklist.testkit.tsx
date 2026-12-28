@@ -23,11 +23,11 @@ import {
 } from "@testing-library/react";
 import { vi } from "vitest";
 import type { components } from "../api/schema";
-import { ChannelReplyHost } from "../app/channelreplyhost";
 import { WorklistScreen } from "../features/worklist/worklist";
 import { type Locale, LocaleProvider } from "../i18n";
 import { en } from "../i18n/en";
 import { WORKLIST_VIEWS } from "../lib/worklistviews";
+import { ShellWindows } from "./shellwindows";
 import "./composewindow.preload";
 
 export { row } from "../features/worklist/worklist.fixtures";
@@ -236,9 +236,9 @@ export function renderWorklist(
   return render(
     <QueryClientProvider client={client}>
       <LocaleProvider initial={locale}>
-        <ChannelReplyHost>
+        <ShellWindows>
           <WorklistScreen opensOn={opensOn} />
-        </ChannelReplyHost>
+        </ShellWindows>
       </LocaleProvider>
     </QueryClientProvider>,
   );

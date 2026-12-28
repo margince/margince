@@ -103,6 +103,7 @@ func newActivitiesHandlers(pool *pgxpool.Pool) activitiesHandlers {
 		WithTeamRequestNotice(teamRequestNotice{}).WithGuestBookingNotice(bookingnotice.Notice{StageMail: stageNoticeMailTx}).WithTaskTaken(tasktaken.Hook(installedRbacObjects())).WithTaskWork(tasktaken.WorkHook()).
 		WithFieldCatalog(customfields.NewService(pool, nil)).
 		WithRecordZone(installationZoneTx).
+		WithMailInstructions(presentMailInstructions(InstallationDB(pool))).
 		WithSettings(StoredConfig(pool)).
 		WithLocks(loadedLocks).
 		WithConsent(gate).

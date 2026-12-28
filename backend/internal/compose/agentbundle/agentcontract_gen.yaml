@@ -235,9 +235,9 @@ paths:
                   description: Review only these captured messages, one to 25. An empty list is refused. Only for sources `verdict`, `reply`, `label` and `deal`.
                   items: {type: string, format: uuid}
                 occurred_from: {type: string, format: date-time, description: "Review only mail that occurred at or after this time. Only for sources `verdict`, `reply`, `label` and `deal`."}
-                occurred_to: {type: string, format: date-time, description: "Review only mail that occurred before this time. Only for sources `verdict`, `reply`, `label` and `deal`. Sources `reply`, `label` and `deal` need one of the three bounds."}
+                occurred_to: {type: string, format: date-time, description: "Review only mail that occurred before this time. Only for sources `verdict`, `reply`, `label` and `deal`. Sources `reply` and `label` need `activity_ids`, `occurred_from`, `occurred_to` or `reader_id`. Source `deal` needs one of the first three."}
                 reader_id: {type: string, format: uuid, description: "Review only mail that this colleague's mailbox imported. Only for sources `verdict`, `reply` and `label`."}
-                estimate_only: {type: boolean, default: false, description: "Count the mail the review would read and price the model calls, then stop. No model is asked and no preview token is issued. Only for source `verdict`."}
+                estimate_only: {type: boolean, default: false, description: "Count the mail the review would read and price the model calls, then stop. No model is asked and no preview token is issued. Only for sources `verdict` and `reply`. Source `reply` still needs a bound or a `reader_id`."}
       responses:
         '200':
           description: Exact reviewed identities, dispositions and rule version. Use the last identity to read the next page.
@@ -31004,8 +31004,9 @@ components:
         layers:
           type: array
           items: {type: string, enum: [core, workspace, member]}
-          description: The instruction layers a machine decision ran under, core first. Names only, never their text. Absent for a choice made by hand and for a decision stored before this was recorded.
-        configuration: {type: string, maxLength: 64, description: 'Opaque name of the layer content behind `layers`. Core rules are not part of it, so compare it only between decisions of one kind of mail. Present with `layers`.'}
+          description: The instruction layers the model really read for a machine decision, core first. A layer that was offered and left out of the request is not named. Names only, never their text. Absent for a choice made by hand and for a decision stored before this was recorded.
+        configuration: {type: string, maxLength: 64, description: 'Opaque name of the instructions in force for this mail when the decision was made. That can be more than `layers` names, because a request can leave instructions out. Core rules are not part of it, so compare it only between decisions of one kind of mail. Present with `layers`.'}
+        instructions_changed: {type: boolean, description: 'True when a machine decision was made under instructions other than the ones in force for this mail now. The decision stays in force until the mail is read again. Present only when true, so an absent field means no known difference.'}
     EmailPresentation:
       type: object
       description: |-

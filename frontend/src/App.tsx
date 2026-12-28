@@ -31,6 +31,7 @@ import { RaillessFrame } from "./app/railless";
 import { Shell, useRoute } from "./app/shell";
 import { SourceHost } from "./app/sourcehost";
 import { UnavailableOrClaimable } from "./app/unavailableorclaimable";
+import { WindowHost } from "./app/windowhost";
 import { CallLogHost } from "./components/calllog.host";
 import { UnsavedExits } from "./components/unsaved";
 import { useJourneyProgress } from "./features/onboarding/onboarding-journey";
@@ -433,26 +434,28 @@ function AuthedApp({
           the product's, not the reader's mail client's. */}
           <WriteToHost>
             <ChannelReplyHost>
-              <CallLogHost>
-                <SourceHost>
-                  <ApprovalHost>
-                    {/* Sign out in the shell's account menu asks the page's guard. */}
-                    <UnsavedExits>
-                      <ScreenFrame
-                        embedded={embedded}
-                        hold={hold}
-                        onOpenSearch={(seed) => palette.show("all", seed)}
-                      >
-                        <ScreenView
-                          screen={route.screen}
-                          id={route.id}
-                          id2={route.id2}
-                        />
-                      </ScreenFrame>
-                    </UnsavedExits>
-                  </ApprovalHost>
-                </SourceHost>
-              </CallLogHost>
+              <WindowHost>
+                <CallLogHost>
+                  <SourceHost>
+                    <ApprovalHost>
+                      {/* Sign out in the shell's account menu asks the page's guard. */}
+                      <UnsavedExits>
+                        <ScreenFrame
+                          embedded={embedded}
+                          hold={hold}
+                          onOpenSearch={(seed) => palette.show("all", seed)}
+                        >
+                          <ScreenView
+                            screen={route.screen}
+                            id={route.id}
+                            id2={route.id2}
+                          />
+                        </ScreenFrame>
+                      </UnsavedExits>
+                    </ApprovalHost>
+                  </SourceHost>
+                </CallLogHost>
+              </WindowHost>
             </ChannelReplyHost>
           </WriteToHost>
           <CoreOverlays embedded={embedded} palette={palette} />

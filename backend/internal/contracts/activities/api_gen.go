@@ -3839,14 +3839,17 @@ type MailAttention struct {
 	CanCorrect bool                  `json:"can_correct"`
 	Category   MailAttentionCategory `json:"category"`
 
-	// Configuration Opaque name of the layer content behind `layers`. Core rules are not part of it, so compare it only between decisions of one kind of mail. Present with `layers`.
+	// Configuration Opaque name of the instructions in force for this mail when the decision was made. That can be more than `layers` names, because a request can leave instructions out. Core rules are not part of it, so compare it only between decisions of one kind of mail. Present with `layers`.
 	Configuration *string `json:"configuration,omitempty"`
 
 	// Digest Opaque evidence revision for this reader.
 	Digest string `json:"digest"`
 	Fresh  bool   `json:"fresh"`
 
-	// Layers The instruction layers a machine decision ran under, core first. Names only, never their text. Absent for a choice made by hand and for a decision stored before this was recorded.
+	// InstructionsChanged True when a machine decision was made under instructions other than the ones in force for this mail now. The decision stays in force until the mail is read again. Present only when true, so an absent field means no known difference.
+	InstructionsChanged *bool `json:"instructions_changed,omitempty"`
+
+	// Layers The instruction layers the model really read for a machine decision, core first. A layer that was offered and left out of the request is not named. Names only, never their text. Absent for a choice made by hand and for a decision stored before this was recorded.
 	Layers   *[]MailAttentionLayers `json:"layers,omitempty"`
 	Origin   MailAttentionOrigin    `json:"origin"`
 	Promises int                    `json:"promises" maximum:"16" minimum:"0"`

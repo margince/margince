@@ -719,6 +719,42 @@ it("shows the request settings the attempts were sent with, and the host that se
   ).toBeTruthy();
 });
 
+it("names the extension that changed the call, why, and the hash of its text", async () => {
+  const user = userEvent.setup();
+  const hash = `0123456789ab${"c".repeat(52)}`;
+  mount(true, true, OPERATOR, {
+    call: {
+      ...summary,
+      site_override: {
+        unit: "acme",
+        hash,
+        reason: "Our deals are named by project code.",
+      },
+    },
+    attempts: RETRIED.attempts,
+  });
+  const drawer = await openCall(user);
+  const term = await within(drawer).findByText(en["aicalls.fact.override"]);
+  expect(term.nextElementSibling?.textContent).toBe(
+    "acmeOur deals are named by project code.",
+  );
+  await user.click(within(drawer).getByText(en["aicalls.detail.technical"]));
+  expect(within(drawer).getByText("0123456789ab")).toBeTruthy();
+  expect(within(drawer).getByText(hash)).toBeTruthy();
+});
+
+it("shows no override facts for a call no extension changed", async () => {
+  const user = userEvent.setup();
+  mount();
+  const drawer = await openCall(user);
+  await user.click(within(drawer).getByText(en["aicalls.detail.technical"]));
+  await within(drawer).findByText("#1");
+  expect(within(drawer).queryByText(en["aicalls.fact.override"])).toBeNull();
+  expect(
+    within(drawer).queryByText(en["aicalls.fact.overrideHash"]),
+  ).toBeNull();
+});
+
 it("says why the ladder answered after the decision model, and where it went", async () => {
   const user = userEvent.setup();
   mount(true, true, OPERATOR, DECIDED_THEN_FELL_BACK);
