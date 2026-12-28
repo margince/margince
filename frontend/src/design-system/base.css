@@ -424,8 +424,7 @@
 .btn[data-refused] {
   --btnInkUnder: var(--ground);
 }
-.btn-federated[data-refused],
-.btn-ghost[data-refused][aria-pressed="true"] {
+.btn-federated[data-refused] {
   border-color: color-mix(
     in srgb,
     var(--borderControl) var(--btnFade),
