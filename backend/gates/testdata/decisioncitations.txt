@@ -444,7 +444,6 @@ backend/internal/modules/ai/callstore.go 3
 backend/internal/modules/ai/doc.go 1
 backend/internal/modules/ai/feedback.go 1
 backend/internal/modules/ai/gemini.go 1
-backend/internal/modules/ai/handlers_providerkeys.go 1
 backend/internal/modules/ai/handlers_usage.go 2
 backend/internal/modules/ai/handlers_voice.go 2
 backend/internal/modules/ai/meter.go 1

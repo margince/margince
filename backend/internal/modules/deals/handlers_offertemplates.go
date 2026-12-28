@@ -43,7 +43,7 @@ func (h Handlers) ListOfferTemplates(w http.ResponseWriter, r *http.Request, par
 		writeStoreErr(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, offersapi.OfferTemplateListResponse{Data: templates, Page: pageInfo(page)})
+	httperr.WriteJSON(w, http.StatusOK, offersapi.OfferTemplateListResponse{Data: templates, Page: page.PageInfo()})
 }
 
 // CreateOfferTemplate creates a new offer template, staging validation

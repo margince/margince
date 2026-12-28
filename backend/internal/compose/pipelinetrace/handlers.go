@@ -23,6 +23,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	trace "github.com/margince/margince/backend/internal/shared/kernel/pipelinetrace"
 )
 
@@ -148,15 +149,8 @@ func wireRung(rung Rung, payloads bool) commonapi.PipelineStageRung {
 	}
 	out.At = rung.At
 	if payloads {
-		out.Counterparty = optional(rung.Counterparty)
-		out.Subject = optional(rung.Subject)
+		out.Counterparty = optional.NonEmpty(rung.Counterparty)
+		out.Subject = optional.NonEmpty(rung.Subject)
 	}
 	return out
-}
-
-func optional(s string) *string {
-	if s == "" {
-		return nil
-	}
-	return &s
 }

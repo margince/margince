@@ -394,8 +394,8 @@ func (e *leadConsentEnv) inboundFromTheLead(ctx context.Context, t *testing.T) i
 	t.Helper()
 	anchor := ids.NewV7()
 	if _, err := e.owner.Exec(ctx, `
-		INSERT INTO activity (id, kind, direction, thread_key, occurred_at, source, captured_by)
-		VALUES ($1, 'email', 'inbound', $2, now(), 'gmail', 'human:x')`,
+		INSERT INTO activity (id, kind, direction, thread_key, occurred_at, source, captured_by, inbound_sender_authenticated)
+		VALUES ($1, 'email', 'inbound', $2, now(), 'gmail', 'connector:gmail', true)`,
 		anchor, "lead-thread-"+e.lead.String()); err != nil {
 		t.Fatalf("planting the lead's inbound message: %v", err)
 	}

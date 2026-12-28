@@ -38,11 +38,7 @@ func (h Handlers) ListDataSubjectRequests(w http.ResponseWriter, r *http.Request
 	for _, d := range requests {
 		data = append(data, wireDSR(d, subjects))
 	}
-	info := commonapi.PageInfo{HasMore: page.HasMore}
-	if page.NextCursor != "" {
-		info.NextCursor = &page.NextCursor
-	}
-	httperr.WriteJSON(w, http.StatusOK, map[string]any{keyData: data, keyPage: info})
+	httperr.WriteJSON(w, http.StatusOK, map[string]any{keyData: data, keyPage: page.PageInfo()})
 }
 
 // CreateDataSubjectRequest implements POST /data-subject-requests.

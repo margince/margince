@@ -36,9 +36,9 @@ var doneOnActivity = map[briefapi.WorklistItemSource]func(context.Context, pgx.T
 	briefapi.WorklistItemSourceMeetingFollowUp: ensureMeeting,
 }
 
-// maxDoneRows bounds one press. Bulk Mark done sends what the reader ticked on
+// MaxDoneRows bounds one press. Bulk Mark done sends what the reader ticked on
 // the loaded pages, and two hundred is far past what those pages hold.
-const maxDoneRows = 200
+const MaxDoneRows = 200
 
 // The two acts, as the audit trail spells them.
 const (
@@ -244,8 +244,8 @@ func (s *Store) judgeRows(
 		}
 	}
 	rows = distinctRows(rows)
-	if len(rows) == 0 || len(rows) > maxDoneRows {
-		return httperr.Validation("rows", "out_of_range", fmt.Sprintf("a Done names 1 to %d rows", maxDoneRows))
+	if len(rows) == 0 || len(rows) > MaxDoneRows {
+		return httperr.Validation("rows", "out_of_range", fmt.Sprintf("a Done names 1 to %d rows", MaxDoneRows))
 	}
 	onActivity := false
 	for _, row := range rows {

@@ -19,8 +19,8 @@ import (
 // ListDealSuggestions answers the open suggestions the caller may see.
 func (h Handlers) ListDealSuggestions(w http.ResponseWriter, r *http.Request, params dealsapi.ListDealSuggestionsParams) {
 	in := SuggestionQuery{
-		CompanyID: optionalUUID(params.CompanyId), PipelineID: optionalUUID(params.PipelineId),
-		StageID: optionalUUID(params.StageId), OwnerID: idArg[ids.UserKind](params.OwnerId),
+		CompanyID: (*ids.UUID)(params.CompanyId), PipelineID: (*ids.UUID)(params.PipelineId),
+		StageID: (*ids.UUID)(params.StageId), OwnerID: idArg[ids.UserKind](params.OwnerId),
 		OwnerTeamID: idArg[ids.TeamKind](params.OwnerTeamId), Unassigned: params.Unassigned,
 	}
 	if params.Cursor != nil {
@@ -64,10 +64,10 @@ func (h Handlers) AcceptDealSuggestion(w http.ResponseWriter, r *http.Request, i
 		return
 	}
 	in := AcceptSuggestionInput{
-		ExistingDealID: optionalUUID(req.ExistingDealId),
+		ExistingDealID: (*ids.UUID)(req.ExistingDealId),
 		Name:           req.Name, AmountMinor: req.AmountMinor, Currency: req.Currency,
 		NoAmount: req.NoAmount != nil && *req.NoAmount,
-		StageID:  optionalUUID(req.StageId), OwnerID: optionalUUID(req.OwnerId),
+		StageID:  (*ids.UUID)(req.StageId), OwnerID: (*ids.UUID)(req.OwnerId),
 	}
 	if req.CloseDate != nil {
 		in.CloseDate = &req.CloseDate.Time
@@ -104,14 +104,6 @@ func (h Handlers) DismissDealSuggestion(w http.ResponseWriter, r *http.Request, 
 		return
 	}
 	httperr.WriteJSON(w, http.StatusOK, SuggestionWire(out))
-}
-
-func optionalUUID(id *openapi_types.UUID) *ids.UUID {
-	if id == nil {
-		return nil
-	}
-	converted := ids.UUID(*id)
-	return &converted
 }
 
 // SuggestionWire is a suggestion as the contract spells it, for every surface

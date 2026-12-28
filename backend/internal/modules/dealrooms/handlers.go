@@ -79,7 +79,7 @@ func (h Handlers) ListDealRooms(w http.ResponseWriter, r *http.Request, params d
 	}
 	httperr.WriteJSON(w, http.StatusOK, dealsapi.DealRoomListResponse{
 		Data: rooms,
-		Page: pageInfo(page),
+		Page: page.PageInfo(),
 	})
 }
 

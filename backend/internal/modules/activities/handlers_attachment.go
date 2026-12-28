@@ -219,7 +219,7 @@ func (h Handlers) ListAttachments(w http.ResponseWriter, r *http.Request, params
 		writeStoreErr(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, attachmentsapi.AttachmentListResponse{Data: atts, Page: pageInfo(page)})
+	httperr.WriteJSON(w, http.StatusOK, attachmentsapi.AttachmentListResponse{Data: atts, Page: page.PageInfo()})
 }
 
 // DownloadAttachment streams an attachment's bytes; Content-Disposition
@@ -289,7 +289,7 @@ func (h Handlers) ListCompanyDocuments(w http.ResponseWriter, r *http.Request,
 		return
 	}
 	httperr.WriteJSON(w, http.StatusOK,
-		attachmentsapi.AttachmentListResponse{Data: docs, Page: pageInfo(page)})
+		attachmentsapi.AttachmentListResponse{Data: docs, Page: page.PageInfo()})
 }
 
 // UpdateAttachmentMetadata sets what a document means: its category, its display

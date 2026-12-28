@@ -77,6 +77,9 @@ func refuseNonActivityPreset(m migration.RunMapping) error {
 // record may be read. A record the caller cannot see answers not-found like one
 // that does not exist, so a preset discloses nothing.
 func (h importHandlers) presetsAreVisible(ctx context.Context, links []migration.PresetLink) error {
+	if len(links) > 1 {
+		return httperr.Validation("preset_links", "out_of_range", "A run takes at most one preset link.")
+	}
 	for _, link := range links {
 		id, err := ids.Parse(link.ID)
 		if err != nil {

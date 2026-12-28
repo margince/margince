@@ -149,6 +149,9 @@ func (s *Store) PrepareSend(ctx context.Context, origin SendOrigin, in SendEmail
 }
 
 func (s *Store) prepareRenderedSend(ctx context.Context, origin SendOrigin, in SendEmailInput, gate ConsentGate, checkDelivery func() error) (PreparedSend, error) {
+	if err := refuseTooManyRecipients(in.Recipients); err != nil {
+		return PreparedSend{}, err
+	}
 	links, err := origin.Resolve(ctx, s)
 	if err != nil {
 		return PreparedSend{}, err

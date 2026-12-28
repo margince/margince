@@ -44,7 +44,7 @@ func (h Handlers) RequestLegalReview(w http.ResponseWriter, r *http.Request, id 
 		return
 	}
 	out, err := h.store.RequestLegalReview(r.Context(), pathID[ids.DealKind](id), RequestLegalReviewInput{
-		Note: req.Note, PreviousReviewID: optionalUUID(req.PreviousReviewId),
+		Note: req.Note, PreviousReviewID: (*ids.UUID)(req.PreviousReviewId),
 	})
 	if err != nil {
 		writeStoreErr(w, r, err)
@@ -67,11 +67,7 @@ func (h Handlers) ListLegalReviews(w http.ResponseWriter, r *http.Request, param
 	if list == nil {
 		list = []dealsapi.LegalReviewQueueItem{}
 	}
-	wire := commonapi.PageInfo{HasMore: page.HasMore}
-	if page.NextCursor != "" {
-		wire.NextCursor = &page.NextCursor
-	}
-	httperr.WriteJSON(w, http.StatusOK, dealsapi.LegalReviewListResponse{Data: list, Page: wire})
+	httperr.WriteJSON(w, http.StatusOK, dealsapi.LegalReviewListResponse{Data: list, Page: page.PageInfo()})
 }
 
 // GetLegalReview answers one review with its pack.

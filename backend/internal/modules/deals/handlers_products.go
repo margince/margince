@@ -30,7 +30,7 @@ func (h Handlers) ListProducts(w http.ResponseWriter, r *http.Request, params of
 		writeStoreErr(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, offersapi.ProductListResponse{Data: products, Page: pageInfo(page)})
+	httperr.WriteJSON(w, http.StatusOK, offersapi.ProductListResponse{Data: products, Page: page.PageInfo()})
 }
 
 // CreateProduct implements POST /products.

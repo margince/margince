@@ -156,10 +156,10 @@ func (s *Service) ConfirmTOTP(ctx context.Context, currentPassword, code, keepTo
 		return nil, err
 	}
 	var recovery []string
-	err = s.db.Tx(ctx, func(tx pgx.Tx) error {
+	err = s.attemptTx(ctx, func(ctx context.Context, tx pgx.Tx) error {
 		// Every later password sign-in demands the confirmed factor, so a session
 		// alone must not install one: the current password authorizes it.
-		if err := s.proveCurrentPassword(ctx, tx, human, currentPassword); err != nil {
+		if err := s.proveCurrentPassword(ctx, tx, human, currentPassword, "mfa_enrol_failed"); err != nil {
 			return err
 		}
 		secret, confirmedAt, lastUsedStep, err := lockEnrolment(ctx, tx, human)
@@ -194,12 +194,6 @@ func (s *Service) ConfirmTOTP(ctx context.Context, currentPassword, code, keepTo
 		}
 		return logAuthEvent(ctx, tx, human, "mfa_enrolled", "authenticator confirmed and recovery codes issued")
 	})
-	if errors.Is(err, ErrCurrentPasswordWrong) {
-		if recErr := s.recordFailedPasswordProof(ctx, human, "mfa_enrol_failed"); recErr != nil {
-			slog.ErrorContext(ctx, "recording a failed authenticator confirmation",
-				"user_id", human.String(), "err", recErr)
-		}
-	}
 	if err != nil {
 		return nil, err
 	}
@@ -271,10 +265,7 @@ func (s *Service) DisableMFA(ctx context.Context, code string) error {
 		return err
 	}
 	var ref string
-	// A wrong code is a refusal the transaction must commit, because the
-	// failure it counts into the account lockout has to land.
-	var wrongCode error
-	err = s.db.Tx(ctx, func(tx pgx.Tx) error {
+	err = s.attemptTx(ctx, func(ctx context.Context, tx pgx.Tx) error {
 		// The member row before the factor row, the order every second-factor
 		// attempt takes, so concurrent guesses queue instead of deadlocking.
 		lock, lockErr := lockSecondFactorStreak(ctx, tx, human)
@@ -289,16 +280,8 @@ func (s *Service) DisableMFA(ctx context.Context, code string) error {
 			return lockErr
 		}
 		if confirmedAt != nil {
-			if lock.locked(s.now()) {
-				return errAccountLocked
-			}
-			verified, verifyErr := s.verifyMFA(ctx, tx, wsID, human, code)
-			if verifyErr != nil {
-				return verifyErr
-			}
-			if !verified {
-				wrongCode = errBadMFACode
-				return s.recordFailedSecondFactor(ctx, tx, human, lock)
+			if proofErr := s.proveSecondFactor(ctx, tx, wsID, human, lock, code); proofErr != nil {
+				return proofErr
 			}
 		}
 		if scanErr := tx.QueryRow(ctx,
@@ -310,9 +293,6 @@ func (s *Service) DisableMFA(ctx context.Context, code string) error {
 		}
 		return logAuthEvent(ctx, tx, human, "mfa_disabled", "authenticator and recovery codes removed")
 	})
-	if err == nil {
-		err = wrongCode
-	}
 	if err != nil {
 		return err
 	}

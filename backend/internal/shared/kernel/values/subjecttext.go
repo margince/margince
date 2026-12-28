@@ -14,13 +14,22 @@ func EmailTextPattern(email string) string {
 	return buildEmailTextPattern(email, `[[:alnum:]._%+-]`)
 }
 
+// JSONEmailTextPattern is EmailTextPattern for JSON source text, where an escape such as \n precedes a line.
+func JSONEmailTextPattern(email string) string {
+	return `(?:(?<![[:alnum:]._%+-])|(?<=\\[bfnrt]))` + emailTail(email)
+}
+
 // MarkdownEmailTextPattern keeps the voice-corpus policy that underscores can delimit formatting.
 func MarkdownEmailTextPattern(email string) string {
 	return buildEmailTextPattern(email, `[[:alnum:].+-]`)
 }
 
 func buildEmailTextPattern(email, preceding string) string {
-	return `(?<!` + preceding + `)` + regexp.QuoteMeta(strings.TrimSpace(email)) + `(?=$|[^[:alnum:].-]|\.(?:$|[^[:alnum:]]))`
+	return `(?<!` + preceding + `)` + emailTail(email)
+}
+
+func emailTail(email string) string {
+	return regexp.QuoteMeta(strings.TrimSpace(email)) + `(?=$|[^[:alnum:].-]|\.(?:$|[^[:alnum:]]))`
 }
 
 // FullNameTextPattern matches whole words with flexible spacing. Callers choose

@@ -8,20 +8,9 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/contacts"
-	"github.com/margince/margince/backend/internal/platform/database/storekit"
 )
-
-// pageInfo carries a store page onto the wire shape.
-func pageInfo(p storekit.Page) commonapi.PageInfo {
-	info := commonapi.PageInfo{HasMore: p.HasMore}
-	if p.NextCursor != "" {
-		info.NextCursor = &p.NextCursor
-	}
-	return info
-}
 
 // accountStrengthToWire adds the two account-only facts to the shared
 // shape: whose relationship carries the score, and how many contacts it

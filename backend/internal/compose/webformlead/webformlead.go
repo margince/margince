@@ -25,6 +25,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/textbounds"
 	"github.com/margince/margince/backend/internal/platform/mailcopy"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
 	"github.com/margince/margince/backend/internal/shared/kernel/textcut"
@@ -207,12 +208,12 @@ func LeadInput(landing webforms.Landing) contacts.CreateLeadInput {
 	system, key := provenance.WebFormSource, landing.SourceKey
 	in := contacts.CreateLeadInput{
 		Email:        &e.Email,
-		FullName:     optional(textbounds.Fit("public.lead.full_name", e.FullName)),
-		Title:        optional(textbounds.Fit("public.lead.title", e.Title)),
+		FullName:     optional.NonEmpty(textbounds.Fit("public.lead.full_name", e.FullName)),
+		Title:        optional.NonEmpty(textbounds.Fit("public.lead.title", e.Title)),
 		Salutation:   submittedSalutation(e.Salutation),
-		CompanyName:  optional(textbounds.Fit("public.lead.company_name", e.Company)),
+		CompanyName:  optional.NonEmpty(textbounds.Fit("public.lead.company_name", e.Company)),
 		SourceSystem: &system, SourceID: &key,
-		Source: webFormLeadSource, Origin: landing.LeadOrigin, OriginDetail: optional(originDetail(e)),
+		Source: webFormLeadSource, Origin: landing.LeadOrigin, OriginDetail: optional.NonEmpty(originDetail(e)),
 	}
 	if landing.OwnerID != nil && landing.HandlingAutomationID == nil {
 		owner := ids.From[ids.UserKind](*landing.OwnerID)
@@ -325,9 +326,9 @@ func webFormNote(landing webforms.Landing) string {
 func webFormRaw(landing webforms.Landing, validated []string) (map[string]any, error) {
 	e := landing.Enquiry
 	sent := commonapi.WebFormSubmission{
-		Message: optional(e.Message), FullName: optional(e.FullName), Email: e.Email,
-		Phone: optional(e.Phone), Company: optional(e.Company), Title: optional(e.Title),
-		Extra: webFormValues(e.Extra), PageUrl: optional(e.PageURL), Referrer: optional(e.Referrer),
+		Message: optional.NonEmpty(e.Message), FullName: optional.NonEmpty(e.FullName), Email: e.Email,
+		Phone: optional.NonEmpty(e.Phone), Company: optional.NonEmpty(e.Company), Title: optional.NonEmpty(e.Title),
+		Extra: webFormValues(e.Extra), PageUrl: optional.NonEmpty(e.PageURL), Referrer: optional.NonEmpty(e.Referrer),
 		Campaign: webFormValues(e.UTM),
 	}
 	if len(validated) != 0 {
@@ -340,7 +341,7 @@ func webFormRaw(landing webforms.Landing, validated []string) (map[string]any, e
 		formID := openapi_types.UUID(landing.FormID)
 		sent.Consent = &commonapi.WebFormConsent{
 			Ticked: e.Consent, Wording: *landing.ConsentWording, PolicyVersion: landing.ConsentPolicyVersion,
-			FormId: &formID, FormName: optional(landing.FormName), PageUrl: optional(e.PageURL),
+			FormId: &formID, FormName: optional.NonEmpty(landing.FormName), PageUrl: optional.NonEmpty(e.PageURL),
 		}
 	}
 	encoded, err := json.Marshal(sent)
@@ -437,13 +438,6 @@ func (l Lander) legacyOwnsInquiry(ctx context.Context, id ids.UUID, key string) 
 		return false, errors.New("compose: legacy inquiry ownership reader is not configured")
 	}
 	return l.legacy.LegacyLeadOccurrenceOwned(ctx, id)
-}
-
-func optional(s string) *string {
-	if s == "" {
-		return nil
-	}
-	return &s
 }
 
 // submittedSalutation keeps the same explicit-choice mapping as CSV import.

@@ -15,6 +15,6 @@ func (a *assembly) readLeads() error {
 	if err != nil {
 		return err
 	}
-	a.out.Leads = &commonapi.LeadListResponse{Data: data, Page: pageInfo(page)}
+	a.out.Leads = &commonapi.LeadListResponse{Data: data, Page: page.PageInfo()}
 	return nil
 }

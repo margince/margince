@@ -13,6 +13,7 @@ import (
 	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 )
 
 // listCap bounds the history one contact's page returns. An ask is a rare
@@ -102,7 +103,7 @@ func (h Handlers) DecideIntroRequest(w http.ResponseWriter, r *http.Request, id 
 		return
 	}
 	if err := h.store.Decide(r.Context(), ids.UUID(id), Status(body.Decision),
-		deref(body.Reason), optionalID(body.SuggestedUserId), body.Version); err != nil {
+		optional.OrEmpty(body.Reason), (*ids.UUID)(body.SuggestedUserId), body.Version); err != nil {
 		httperr.Write(w, r, err)
 		return
 	}
@@ -117,7 +118,7 @@ func (h Handlers) CompleteIntroRequest(w http.ResponseWriter, r *http.Request, i
 		return
 	}
 	if err := h.store.Complete(
-		r.Context(), ids.UUID(id), optionalID(body.SourceActivityId), body.Version); err != nil {
+		r.Context(), ids.UUID(id), (*ids.UUID)(body.SourceActivityId), body.Version); err != nil {
 		httperr.Write(w, r, err)
 		return
 	}
@@ -131,7 +132,7 @@ func (h Handlers) CancelIntroRequest(w http.ResponseWriter, r *http.Request, id 
 		return
 	}
 	if err := h.store.Cancel(
-		r.Context(), ids.UUID(id), deref(body.Reason), body.Version); err != nil {
+		r.Context(), ids.UUID(id), optional.OrEmpty(body.Reason), body.Version); err != nil {
 		httperr.Write(w, r, err)
 		return
 	}
@@ -185,34 +186,11 @@ func wire(r *Request) contactsapi.IntroRequest {
 		channel := contactsapi.IntroRecordedChannel(*r.RecordedChannel)
 		out.RecordedChannel = &channel
 	}
-	out.ThroughContactId = wireID(r.ThroughContactID)
-	out.SuggestedUserId = wireID(r.SuggestedUserID)
-	out.SourceActivityId = wireID(r.SourceActivityID)
+	out.ThroughContactId = (*openapi_types.UUID)(r.ThroughContactID)
+	out.SuggestedUserId = (*openapi_types.UUID)(r.SuggestedUserID)
+	out.SourceActivityId = (*openapi_types.UUID)(r.SourceActivityID)
 	out.DecisionReason = r.DecisionReason
 	return out
-}
-
-func wireID(id *ids.UUID) *openapi_types.UUID {
-	if id == nil {
-		return nil
-	}
-	u := openapi_types.UUID(*id)
-	return &u
-}
-
-func optionalID(id *openapi_types.UUID) *ids.UUID {
-	if id == nil {
-		return nil
-	}
-	u := ids.UUID(*id)
-	return &u
-}
-
-func deref(s *string) string {
-	if s == nil {
-		return ""
-	}
-	return *s
 }
 
 // enumOf spells an optional enum as the string the store judges: unstated is
@@ -249,10 +227,10 @@ func (h Handlers) requestInput(body contactsapi.IntroRequestInput, contactID ids
 		ContactID:        contactID,
 		IntroducerUser:   ids.UUID(body.IntroducerUserId),
 		RouteType:        string(body.RouteType),
-		ThroughContactID: optionalID(body.ThroughContactId),
+		ThroughContactID: (*ids.UUID)(body.ThroughContactId),
 		InternalReason:   body.InternalReason,
-		ValueForTarget:   deref(body.ValueForTarget),
-		ForwardableNote:  deref(body.ForwardableNote),
+		ValueForTarget:   optional.OrEmpty(body.ValueForTarget),
+		ForwardableNote:  optional.OrEmpty(body.ForwardableNote),
 		NoteGeneratedBy:  origin,
 		NoteAIGenerated:  body.NoteAiGenerated != nil && *body.NoteAiGenerated,
 		FallbackPolicy:   fallback,
