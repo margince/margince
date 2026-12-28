@@ -37,6 +37,23 @@ function CopyTheLink({ text = LINK }: Readonly<{ text?: string }>) {
   );
 }
 
+function CompactCode() {
+  const copy = useClipboardCopy("K7M2QX9A", {
+    copy: "Copy code",
+    copied: "Code copied",
+    remedy: "Select the code and copy it by hand.",
+  });
+  return (
+    <CopyableRow
+      compact
+      text="K7M2QX9A"
+      label="Code"
+      copy={copy}
+      action={<Button variant="ghost">Cancel</Button>}
+    />
+  );
+}
+
 const meta: Meta<typeof CopyTheLink> = {
   title: "Components/Forms and input/Clipboard copy",
   component: CopyTheLink,
@@ -60,6 +77,15 @@ export const Narrow: Story = {
       <div style={{ maxWidth: "18rem" }}>
         <CopyTheLink />
       </div>
+    </StoryProviders>
+  ),
+};
+
+/** A value of a few letters keeps its own width, with a second verb after Copy. */
+export const Compact: Story = {
+  render: () => (
+    <StoryProviders>
+      <CompactCode />
     </StoryProviders>
   ),
 };

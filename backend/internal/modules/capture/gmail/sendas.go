@@ -41,16 +41,16 @@ type sendAsLister interface {
 }
 
 type sendAsEntry struct {
-	SendAsEmail string `json:"sendAsEmail"` //nolint:tagliatelle // Google's wire format (camelCase); must match to decode
+	SendAsEmail string `json:"sendAsEmail"`
 	Signature   string `json:"signature"`
-	IsPrimary   bool   `json:"isPrimary"` //nolint:tagliatelle // Google's wire format (camelCase); must match to decode
-	IsDefault   bool   `json:"isDefault"` //nolint:tagliatelle // Google's wire format (camelCase); must match to decode
+	IsPrimary   bool   `json:"isPrimary"`
+	IsDefault   bool   `json:"isDefault"`
 }
 
 // SendAs lists the mailbox's send-as addresses with their signatures.
 func (a *httpAPI) SendAs(ctx context.Context, accessToken string) ([]sendAsEntry, error) {
 	var out struct {
-		SendAs []sendAsEntry `json:"sendAs"` //nolint:tagliatelle // Google's wire format (camelCase); must match to decode
+		SendAs []sendAsEntry `json:"sendAs"`
 	}
 	if _, err := a.get(ctx, accessToken, "/settings/sendAs", nil, &out, maxJSONResponseBytes); err != nil {
 		return nil, err

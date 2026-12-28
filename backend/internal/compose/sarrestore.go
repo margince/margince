@@ -33,6 +33,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/capture/partslim"
 	"github.com/margince/margince/backend/internal/modules/privacy"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
+	"github.com/margince/margince/backend/internal/shared/kernel/closing"
 )
 
 // restoreSAROriginals rewrites every raw_capture payload in pkg that carries a
@@ -118,7 +119,6 @@ func readStoredPart(ctx context.Context, blob blobstore.Store, ref partslim.Part
 	if err != nil {
 		return nil, err
 	}
-	//craft:ignore swallowed-errors best-effort close of an object read to completion — the stanza's digest decides whether these were the right bytes
-	defer func() { _ = body.Close() }()
+	defer closing.Logged(body)
 	return io.ReadAll(io.LimitReader(body, ref.Bytes+1))
 }

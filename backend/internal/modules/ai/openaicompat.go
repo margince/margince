@@ -22,6 +22,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/margince/margince/backend/internal/shared/kernel/closing"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
 
@@ -145,8 +146,7 @@ func (c *openAICompatClient) completeChat(ctx context.Context, req model.Request
 	if err != nil {
 		return model.Response{}, err
 	}
-	//craft:ignore swallowed-errors best-effort close of a response body already read to completion — the decode result decides the outcome
-	defer func() { _ = body.Close() }()
+	defer closing.Logged(body)
 	var out openAICompatChatResponse
 	if err := json.NewDecoder(body).Decode(&out); err != nil {
 		return model.Response{}, fmt.Errorf("ai: openai-compat: decode response: %w", err)
@@ -480,8 +480,7 @@ func (c *openAICompatClient) postFor(ctx context.Context, deployment, path strin
 		return nil, fmt.Errorf("ai: openai-compat: %w", err)
 	}
 	if resp.StatusCode != http.StatusOK {
-		//craft:ignore swallowed-errors best-effort close on the error path — the API status error is the answer
-		defer func() { _ = resp.Body.Close() }()
+		defer func() { closing.Logged(resp.Body) }()
 		return nil, openAICompatError(ctx, resp)
 	}
 	return resp.Body, nil

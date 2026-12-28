@@ -34,6 +34,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/originalstore"
 	"github.com/margince/margince/backend/internal/platform/providerhealthstore"
 	"github.com/margince/margince/backend/internal/platform/ratelimit"
+	"github.com/margince/margince/backend/internal/shared/kernel/closing"
 	kevents "github.com/margince/margince/backend/internal/shared/kernel/events"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -107,8 +108,7 @@ func openBus(ctx context.Context, cfg workerConfig) (bus, coordination *redis.Cl
 	}
 	coordination, err = events.NewClient(ctx, cfg.redisAddr, cfg.redisPassword)
 	if err != nil {
-		//craft:ignore swallowed-errors best-effort close of the bus client after the coordination client failed — the open error is the one to report
-		_ = bus.Close()
+		closing.Logged(bus)
 		return nil, nil, err
 	}
 	ratelimit.ShareProcess(coordination)

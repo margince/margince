@@ -5,7 +5,6 @@ package historyfile
 
 import (
 	"bytes"
-	"errors"
 	"testing"
 	"time"
 
@@ -85,17 +84,4 @@ func TestAFileInUseIsDroppedOnlyWhenItsLastPageLetsGo(t *testing.T) {
 func TestFoldersOfTheFileReaderAreTheImportsFolders(t *testing.T) {
 	got := pstFolders([]pstfile.Folder{{ID: 7, Path: "Top/Inbox", Messages: 3}})
 	eq(t, []pstimport.Folder{{ID: 7, Path: "Top/Inbox", Messages: 3}}, got)
-}
-
-type failingCloser struct{ closed *bool }
-
-func (f failingCloser) Close() error {
-	*f.closed = true
-	return errors.New("close failed")
-}
-
-func TestAFailedCloseOfAReadStreamIsNotAnError(t *testing.T) {
-	closed := false
-	closeQuietly(failingCloser{&closed})
-	isTrue(t, closed, "the stream must still be closed")
 }

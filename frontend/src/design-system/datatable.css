@@ -85,6 +85,11 @@
   /* Zero intrinsic width: an opened detail spans every column, so its content must not re-divide them. */
   contain: inline-size;
 }
+/* Its outer cells pay the table's own padding, so the text and the last control
+   stand on the row's edges, and a focus ring there is not clipped. */
+.datatable-detail-body > .table-scroll {
+  margin-inline: calc(-1 * var(--space-3));
+}
 .table
   > tbody
   > tr.datatable-open:is(:hover, [data-detail-hover])

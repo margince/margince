@@ -103,7 +103,7 @@ func geminiTakesThinkingLevel(model string) bool {
 }
 
 type geminiThinking struct {
-	ThinkingLevel string `json:"thinkingLevel"` //nolint:tagliatelle // Google's wire format (camelCase)
+	ThinkingLevel string `json:"thinkingLevel"`
 }
 
 // geminiThinkingLevels is the thinkingLevel vocabulary generateContent takes,

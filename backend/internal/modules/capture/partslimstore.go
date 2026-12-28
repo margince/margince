@@ -39,6 +39,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/originalstore"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
+	"github.com/margince/margince/backend/internal/shared/kernel/closing"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -463,8 +464,7 @@ func (s *PartSlimStore) readObject(ctx context.Context, part CandidatePart) ([]b
 	if err != nil {
 		return nil, fmt.Errorf("capture: reading the object behind part:%d: %w", part.Ordinal, err)
 	}
-	//craft:ignore swallowed-errors best-effort close of an object read to completion — the digest check below decides whether these were the right bytes
-	defer func() { _ = reader.Close() }()
+	defer closing.Logged(reader)
 	if object.Size != part.ByteSize {
 		return nil, fmt.Errorf("capture: part:%d is %d bytes in the store, %d in its row",
 			part.Ordinal, object.Size, part.ByteSize)

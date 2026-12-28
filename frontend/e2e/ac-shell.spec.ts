@@ -546,3 +546,31 @@ test("Tab closes the language list and carries on", async ({ page }) => {
   await expect(trigger).not.toBeFocused();
   await expect(page.locator("body")).not.toBeFocused();
 });
+
+test("a chat account's code on Settings → Account meets AA", async ({
+  page,
+}) => {
+  const waiting = {
+    network: "whatsapp",
+    expires_at: new Date(Date.now() + 8 * 60_000).toISOString(),
+  };
+  let listed: (typeof waiting)[] = [];
+  await page.route("**/v1/me/chat-identities", (route) =>
+    route.fulfill({ json: { data: listed } }),
+  );
+  await page.route("**/v1/me/chat-identities/whatsapp", (route) => {
+    listed = [waiting];
+    return route.fulfill({ json: { ...waiting, code: "K7M2QX9A" } });
+  });
+  await page.goto("/#/settings/account");
+  const card = page.getByRole("region", { name: de["account.chatGroup"] });
+  // The first row, WhatsApp: each row offers the same verb.
+  await card
+    .getByRole("button", { name: de["account.chatGetCode"] })
+    .first()
+    .click();
+  await expect(card.getByText("K7M2QX9A")).toBeVisible();
+  await expect(card.getByText(de["account.chatStatusWaiting"])).toBeVisible();
+  expect(await pageOverflow(page)).toEqual([]);
+  await expectNoAaViolations(page, "settings/account: a chat code shown");
+});

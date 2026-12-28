@@ -29,6 +29,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/margince/margince/backend/internal/shared/kernel/closing"
 	"github.com/margince/margince/backend/internal/shared/kernel/retryafter"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
@@ -120,8 +121,7 @@ func (a *httpAPI) get(ctx context.Context, accessToken, fullURL string, hdr http
 	if err != nil {
 		return 0, fmt.Errorf("graph: request: %w", ErrUnreachable)
 	}
-	//craft:ignore swallowed-errors best-effort close of the response body — the decoded result/status is what matters
-	defer func() { _ = resp.Body.Close() }()
+	defer func() { closing.Logged(resp.Body) }()
 	body, readErr := readBounded(resp)
 	// Classify on status/headers first: a 429/401 must be honored even if the
 	// body read failed. Only on an otherwise-OK response does a read failure
@@ -170,8 +170,7 @@ func (a *httpAPI) writeJSON(ctx context.Context, method, fullURL, accessToken st
 	if err != nil {
 		return 0, fmt.Errorf("graph: request: %w", ErrUnreachable)
 	}
-	//craft:ignore swallowed-errors best-effort close of the response body — the decoded result/status is what matters
-	defer func() { _ = resp.Body.Close() }()
+	defer func() { closing.Logged(resp.Body) }()
 	// The same budget the read path uses, not the error-body one: a write here
 	// decodes a real response — a subscription listing, say — and the smaller
 	// bound would truncate it into a decode failure that reads as the provider

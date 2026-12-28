@@ -56,9 +56,9 @@ func (a *httpAPI) ListDeletions(ctx context.Context, accessToken string) ([]Mess
 		var out struct {
 			Value []struct {
 				ID                string `json:"id"`
-				InternetMessageID string `json:"internetMessageId"` //nolint:tagliatelle // Microsoft's wire format; must match to decode
+				InternetMessageID string `json:"internetMessageId"`
 			} `json:"value"`
-			NextLink string `json:"@odata.nextLink"` //nolint:tagliatelle // Microsoft's wire format; must match to decode
+			NextLink string `json:"@odata.nextLink"`
 		}
 		if _, err := a.get(ctx, accessToken, next, nil, &out); err != nil {
 			return nil, err
@@ -84,7 +84,7 @@ func (a *httpAPI) ListDeletions(ctx context.Context, accessToken string) ([]Mess
 // asks FindMessage before it reads a 404 as a deletion.
 func (a *httpAPI) MessageFolder(ctx context.Context, accessToken, msgID string) (string, bool, error) {
 	var out struct {
-		ParentFolderID string `json:"parentFolderId"` //nolint:tagliatelle // Microsoft's wire format; must match to decode
+		ParentFolderID string `json:"parentFolderId"`
 	}
 	q := url.Values{paramSelect: {fieldParent}}
 	status, err := a.get(ctx, accessToken, a.root()+"/messages/"+url.PathEscape(msgID)+"?"+q.Encode(), nil, &out)
@@ -111,7 +111,7 @@ func (a *httpAPI) FindMessage(ctx context.Context, accessToken, internetMessageI
 	}
 	var out struct {
 		Value []struct {
-			ParentFolderID string `json:"parentFolderId"` //nolint:tagliatelle // Microsoft's wire format; must match to decode
+			ParentFolderID string `json:"parentFolderId"`
 		} `json:"value"`
 	}
 	if _, err := a.get(ctx, accessToken, a.root()+"/messages?"+q.Encode(), nil, &out); err != nil {

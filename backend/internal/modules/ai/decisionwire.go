@@ -19,6 +19,7 @@ import (
 	"io"
 	"net/http"
 
+	"github.com/margince/margince/backend/internal/shared/kernel/closing"
 	"github.com/margince/margince/backend/internal/shared/ports/decision"
 )
 
@@ -108,8 +109,7 @@ func (c *decisionClient) Decide(ctx context.Context, req decision.Request) (deci
 	if err != nil {
 		return decision.Response{}, fmt.Errorf("ai: decision: %w", err)
 	}
-	//craft:ignore swallowed-errors best-effort close of a response body already read — the decode result or the status error is the answer
-	defer func() { _ = resp.Body.Close() }()
+	defer func() { closing.Logged(resp.Body) }()
 	if resp.StatusCode != http.StatusOK {
 		return decision.Response{}, decisionError(ctx, resp)
 	}

@@ -249,6 +249,8 @@ describe("settingsSearch over the settings a page draws", () => {
     ["date format", "company", "installationSettings.dateFormat"],
     ["sync interval", "capture", "captureMailSync.interval.label"],
     ["two-step", "account", "mfa.title"],
+    ["forward", "account", "account.chatGroup"],
+    ["whatsapp", "account", "account.chatWhatsapp"],
   ] as const)("sends %p to %s and names the setting", (query, page, key) => {
     const hit = settingsSearch(query, ALL, t).find(
       (candidate) => candidate.page.id === page,

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-//nolint:tagliatelle // Calendar provider field names are an external wire contract.
 package gcal
 
 import (
