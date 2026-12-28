@@ -104,8 +104,8 @@ func report(stdout, stderr io.Writer, tag string, result apideprecation.Recordin
 	}{
 		{stdout, result.Dated, "recorded " + tag},
 		{stdout, result.MarkedLater, "no notice: not yet deprecated in " + tag + "; announce it in the next release"},
-		{stderr, result.Unannounced, "no notice: the notes of " + tag + " do not list it with its operationId under \"" +
-			apideprecation.AnnouncementHeading + "\"; announce it in the next release"},
+		{stderr, result.Unannounced, "no notice: the notes of " + tag + " do not list it under \"" +
+			apideprecation.AnnouncementHeading + "\" as `make api-deprecations` prints it; announce it in the next release"},
 	} {
 		for _, op := range group.ops {
 			if _, err := fmt.Fprintf(group.out, "%s (%s): %s\n", op, op.ID, group.reason); err != nil {

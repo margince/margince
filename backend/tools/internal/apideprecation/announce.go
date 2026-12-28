@@ -118,6 +118,11 @@ func supported(item *openapi3.PathItem, method string) bool {
 	return false
 }
 
+// announcedLine starts the line that announces op, and Record looks for the same text.
+func announcedLine(op Operation) string {
+	return fmt.Sprintf("- `%s` (`%s`)", op, op.ID)
+}
+
 // Announcement is the Markdown that announces the operations in the release notes.
 func Announcement(pending []Operation) string {
 	if len(pending) == 0 {
@@ -127,7 +132,7 @@ func Announcement(pending []Operation) string {
 	fmt.Fprintf(&out, "### %s\n\nEach operation below may be removed at the earliest %d calendar months after this release ([policy](%s)).\n\n",
 		AnnouncementHeading, policy.WindowMonths, policyPage)
 	for _, op := range pending {
-		fmt.Fprintf(&out, "- `%s` (`%s`) %s.", op, op.ID, op.Behaviour)
+		out.WriteString(announcedLine(op) + " " + op.Behaviour + ".")
 		if op.Replacement != "" {
 			out.WriteString(" " + op.Replacement)
 		}

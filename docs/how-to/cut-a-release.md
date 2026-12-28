@@ -52,10 +52,14 @@ tag, create a draft release for the tag, by hand, with the part no tool can writ
 make api-deprecations
 ```
 
-Keep the heading **Deprecated API operations** that it prints, and keep each printed line one line. The step
-[Record the API notices](#record-the-api-notices) reads only the lines under that heading, down to the next heading
-of the same level or above. The command also warns when the operation to use instead is `deprecated` too, or
-when the contract has its path without its method. Then save the draft:
+Keep the heading **Deprecated API operations** as printed, and use it once. Keep the start of each printed line as it
+is, up to the `)` after the id; text may follow on the same line. The step
+[Record the API notices](#record-the-api-notices) reads only the lines under that heading. It stops at the next
+heading of the same level or above, or at a line of only `-` or only `=`.
+
+Put no code block and no HTML comment under the heading, because the step then refuses the release.
+`make api-deprecations` also warns when the operation to use instead is `deprecated` too, or when the contract has
+its path without its method. Then save the draft:
 
 ```sh
 gh release create v1.1.0 --draft --title "Margince v1.1.0" --notes-file notes.md
@@ -214,6 +218,9 @@ The command dates an operation only if the contract marked it `deprecated` at th
 that heading. A line in some other part of the notes, such as a bug fix, dates nothing. The command names each
 operation it leaves out. Put those in the notes of the next release. Do not add them to the notes of a release that
 is already public: no client was told on that date.
+
+The command can refuse the notes for a code block, a comment or a second heading, and names the line. Take that
+out of the notes, and run it again.
 
 ## Two release kinds
 

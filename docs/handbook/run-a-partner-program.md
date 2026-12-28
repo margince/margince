@@ -157,9 +157,9 @@ Opening a won deal again does not delete the commission. Margince adds a
 page. Win it again and a new line appears. So a deal that was won, opened again
 and won again shows three lines, and that is correct.
 
-The rate is fixed at the moment a deal is won. Move a partner to a different
-tier and it changes what their *next* deals earn. It never changes what an
-old one earned.
+The rate is fixed when Margince adds the commission line, a second or two after
+the win. Move a partner to a different tier and it changes the lines that come
+after. It never changes a line that is already there.
 
 ## What this cannot do
 

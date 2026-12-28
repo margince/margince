@@ -4,111 +4,80 @@
 package apideprecation
 
 import (
+	"fmt"
 	"regexp"
-	"slices"
 	"strings"
 )
 
 // generatedMarker is the line release-tag.yml writes above the changes it generates.
 const generatedMarker = "<!-- release-tag: generated below -->"
 
-var (
-	markdownHeading = regexp.MustCompile(`^ {0,3}(#{1,6})[ \t]+(.*?)[ \t#]*$`)
-	setextUnderline = regexp.MustCompile(`^ {0,3}(=+|-+)[ \t]*$`)
-	notASetextTitle = regexp.MustCompile(`^\s*(?:$|[-*+>|]|\d+[.)]|#{1,6}(?:\s|$))`)
-	// The rest of an opening line may hold a backtick only after tildes.
-	codeFence     = regexp.MustCompile("^ {0,3}(?:(`{3,})([^`]*)|(~{3,})(.*))$")
-	codeOrComment = regexp.MustCompile("`+[^`]*`+|<!--.*?-->|<!--.*$")
-)
+var announcementStart = regexp.MustCompile(`^(#{1,6}) ` + regexp.QuoteMeta(AnnouncementHeading) + `$`)
 
-// announcement is what the notes hold under AnnouncementHeading. A line elsewhere,
-// such as a bug fix, can name the same route and operationId and announces nothing.
-func (r Release) announcement() (lines []string, found bool) {
-	level, above := 0, ""
-	for _, line := range writtenLines(r.Notes) {
-		depth, title := headingOf(line, above)
-		above = line
-		if depth == 0 {
-			if level > 0 {
-				lines = append(lines, line)
-			}
-			continue
-		}
-		if title == "" && level > 0 {
-			// An underline makes a title of the line above it, which is no part of the section.
-			lines = lines[:max(0, len(lines)-1)]
-		}
-		if depth <= level {
-			level = 0
-		}
-		if level == 0 && title == AnnouncementHeading {
-			level, found = depth, true
-		}
-	}
-	return lines, found
-}
+// hidingMark opens or closes a code block or an HTML comment.
+var hidingMark = regexp.MustCompile("```|~~~|<!--|-->")
 
-// headingOf answers depth 0 for a line that is no heading, and no title for an underline.
-func headingOf(line, above string) (depth int, title string) {
-	if heading := markdownHeading.FindStringSubmatch(line); heading != nil {
-		return len(heading[1]), heading[2]
-	}
-	underline := setextUnderline.FindStringSubmatch(line)
-	if underline == nil || notASetextTitle.MatchString(above) {
-		return 0, ""
-	}
-	if underline[1][0] == '=' {
-		return 1, ""
-	}
-	return 2, ""
-}
-
-// writtenLines is the hand-written part of the notes, above the generated half.
-// It leaves out code blocks and HTML comments.
-func writtenLines(notes string) []string {
-	var written []string
-	inComment, fence := false, ""
-	for line := range strings.Lines(notes) {
-		line = strings.TrimRight(line, "\r\n")
+// announcement is the lines of the hand-written notes under AnnouncementHeading.
+// It reads no Markdown: notes that could show a reader something else are refused.
+func (r Release) announcement() (lines []string, found bool, err error) {
+	level, closer, openedAt := 0, "", 0
+	for i, line := range strings.Split(r.Notes, "\n") {
+		line, number := strings.TrimSuffix(line, "\r"), i+1
 		if line == generatedMarker {
 			break
 		}
-		if inComment {
-			_, after, closed := strings.Cut(line, "-->")
-			if !closed {
-				continue
+		if start := announcementStart.FindStringSubmatch(line); start != nil {
+			if found {
+				return nil, true, fmt.Errorf("line %d of the notes of %s repeats the heading %q; keep one, then run this again", number, r.Tag, AnnouncementHeading)
 			}
-			line, inComment = after, false
-		}
-		if mark := codeFence.FindStringSubmatch(line); fence == "" && mark != nil {
-			fence = mark[1] + mark[3]
-			written = append(written, "")
-			continue
-		} else if fence != "" {
-			if mark != nil && strings.HasPrefix(mark[1]+mark[3], fence) && strings.TrimSpace(mark[2]+mark[4]) == "" {
-				fence = ""
+			if closer != "" {
+				return nil, true, r.hidden(openedAt)
 			}
+			level, found = len(start[1]), true
 			continue
 		}
-		written = append(written, codeOrComment.ReplaceAllStringFunc(line, func(span string) string {
-			if span[0] == '`' {
-				return span
+		if endsSection(line, level) {
+			level = 0
+		}
+		if level > 0 {
+			if hidingMark.MatchString(line) {
+				return nil, true, r.hidden(number)
 			}
-			inComment = !strings.HasSuffix(span, "-->")
-			return ""
-		}))
+			lines = append(lines, line)
+			continue
+		}
+		wasOpen := closer != ""
+		if closer = closerAfter(line, closer); closer != "" && !wasOpen {
+			openedAt = number
+		}
 	}
-	return written
+	return lines, found, nil
 }
 
-// announces needs the route and the operationId on one line: a note such as
-// "`GET /v1/digest` answers 501" names a route and announces no deprecation.
-func announces(lines []string, op Operation) bool {
-	// A dot or a colon goes on with a name, as in `/old.csv` and `/old:preview`, or ends the sentence.
-	const end = `(?:$|[^\w/{}.:-]|[.:](?:$|\W))`
-	route := regexp.MustCompile(`(?:^|\W)` + regexp.QuoteMeta(op.String()) + end)
-	id := regexp.MustCompile(`(?:^|[^\w.:/-])` + regexp.QuoteMeta(op.ID) + end)
-	return slices.ContainsFunc(lines, func(line string) bool {
-		return route.MatchString(line) && id.MatchString(line)
-	})
+// closerAfter is the mark that closes what is still open at the end of line, and empty when nothing is.
+func closerAfter(line, closer string) string {
+	for _, mark := range hidingMark.FindAllString(line, -1) {
+		switch {
+		case mark == closer:
+			closer = ""
+		case closer != "" || mark == "-->":
+		case mark == "<!--":
+			closer = "-->"
+		default:
+			closer = mark
+		}
+	}
+	return closer
+}
+
+func (r Release) hidden(number int) error {
+	return fmt.Errorf("line %d of the notes of %s holds the mark of a code block or an HTML comment, which can hide lines under %q; "+
+		"take the block or the comment out of that section, then run this again", number, r.Tag, AnnouncementHeading)
+}
+
+// endsSection holds for a heading of the level or above, an empty one included, and for an underline.
+func endsSection(line string, level int) bool {
+	line = strings.TrimSpace(line)
+	hashes := len(line) - len(strings.TrimLeft(line, "#"))
+	return hashes > 0 && hashes <= level || line != "" && (strings.Trim(line, "=") == "" || strings.Trim(line, "-") == "")
 }

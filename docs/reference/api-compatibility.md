@@ -84,19 +84,24 @@ of a publication date gives no permission to remove the operation.
 `make api-deprecations` prints each deprecated operation without a notice as Markdown for
 the release notes: its route, its operationId, whether it still works and the replacement
 the description names. Whoever [cuts the release](../how-to/cut-a-release.md#write-the-notes)
-pastes that list into the notes, with its heading, and keeps each printed line as one line.
+pastes that list into the notes, with its heading, and keeps the start of each line as printed.
 
 After publication, `make api-notice RELEASE=v1.1.0` records the announcing release and its
 publication time in `x-deprecation`. It dates an operation when both hold:
 
 - The contract at the release's tag already marked the operation `deprecated`.
-- One line under the heading "Deprecated API operations" in the release notes names its method,
-  its path with `/v1` and its operationId. The heading has one to six `#`. What it covers ends at
-  the next heading of the same or a higher level, or where the generated half of the notes starts.
-  Text in an HTML comment or a fenced code block does not count.
+- A line under the heading "Deprecated API operations" in the release notes starts as
+  `make api-deprecations` prints it, character for character:
+  ``- `METHOD /v1/path` (`operationId`)``. Text may follow.
+
+The heading has one to six `#`. Its section ends at the next heading of the same or a higher level,
+at a line of only `-` or only `=`, or where the generated half of the notes starts. The command does
+not read Markdown, so it refuses the release and changes nothing when the section holds the mark of a
+fenced code block or an HTML comment. It also refuses a heading that stands inside one, and a second
+heading with the same text.
 
 The command names every other pending operation and leaves it without a notice. Notes without
-that heading date nothing. The command refuses a draft and a pre-release. A pre-release page
+that heading date nothing. The command also refuses a draft and a pre-release. A pre-release page
 holds only the generated list of changes, so it announces no deprecation. Run `make gen` after
 any change to a notice, to regenerate the contract outputs.
 

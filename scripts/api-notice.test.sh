@@ -83,7 +83,7 @@ git -C "$repo" config user.name Fixture
 git -C "$repo" config user.email fixture@example.test
 git -C "$repo" add .
 git -C "$repo" commit -qm fixture
-for tag in v1.1.0 v1.2.0-rc.1 v1.3.0 v1.4.0 v1.6.0 v1.7.0; do
+for tag in v1.1.0 v1.2.0-rc.1 v1.3.0 v1.4.0 v1.6.0 v1.7.0 v1.8.0; do
 	git -C "$repo" tag -a "$tag" -m "$tag"
 done
 awk '{ print } /operationId: getLater/ { print "      deprecated: true" }' "$contract" >"$fixture/marked.yaml"
@@ -98,6 +98,7 @@ release v1.3.0 true false '### Deprecated API operations\r\n\r\n- `GET /v1/old` 
 release v1.4.0 false false 'Nothing about the API.'
 release v1.6.0 false false '## Fixes\n\n- `GET /v1/old` (`getOld`) no longer fails on an empty list.'
 release v1.7.0 false false '- `GET /v1/old` (`getOld`) is not deprecated any more.\n\n### Deprecated API operations\r\n\r\nNone.'
+release v1.8.0 false false '### Deprecated API operations\r\n\r\n- `GET /v1/old` (`getOld`) still works.\r\n```sh\r\n```'
 release v1.5.0 false false '### Deprecated API operations\r\n\r\n- `GET /v1/old` (`getOld`) still works.'
 
 refuses 'no command' 'usage:'
@@ -109,6 +110,7 @@ refuses 'a draft' 'publish it first' record v1.3.0
 refuses 'notes that announce nothing' 'GET /v1/old (getOld)' record v1.4.0
 refuses 'a bug fix that names an operation' 'have no heading "Deprecated API operations"' record v1.6.0
 refuses 'a withdrawn deprecation' 'under "Deprecated API operations"' record v1.7.0
+refuses 'a code block in the section' 'line 4 of the notes of v1.8.0' record v1.8.0
 refuses 'a tag that is not fetched' 'git fetch origin tag v1.5.0' record v1.5.0
 
 cp "$contract" "$fixture/copy.yaml"

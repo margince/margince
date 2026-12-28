@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"slices"
 	"strings"
 	"time"
 
@@ -69,21 +70,24 @@ func Record(contract, atTag []byte, release Release, now time.Time) (Recording, 
 	if err != nil {
 		return Recording{}, err
 	}
-	announced, _ := release.announcement()
 	result := Recording{Contract: contract}
+	announced, found, err := release.announcement()
+	if err != nil {
+		return result, err
+	}
 	for _, op := range pending {
 		item := tagged.Paths.Value(op.Path)
 		switch {
 		case item == nil || item.GetOperation(op.Method) == nil || !item.GetOperation(op.Method).Deprecated:
 			result.MarkedLater = append(result.MarkedLater, op)
-		case !announces(announced, op):
+		case !slices.ContainsFunc(announced, func(line string) bool { return strings.HasPrefix(line, announcedLine(op)) }):
 			result.Unannounced = append(result.Unannounced, op)
 		default:
 			result.Dated = append(result.Dated, op)
 		}
 	}
 	if len(result.Dated) == 0 {
-		return result, refuseSilentRelease(before, result, release)
+		return result, refuseSilentRelease(before, result, release, found)
 	}
 	if result.Contract, err = insertNotices(contract, result.Dated, release); err != nil {
 		return Recording{}, err
@@ -91,7 +95,7 @@ func Record(contract, atTag []byte, release Release, now time.Time) (Recording, 
 	return result, checkRecording(before, result, release, now)
 }
 
-func refuseSilentRelease(contract *openapi3.T, result Recording, release Release) error {
+func refuseSilentRelease(contract *openapi3.T, result Recording, release Release, headingFound bool) error {
 	notices, err := Notices(contract)
 	if err != nil || len(result.Unannounced) == 0 {
 		return err
@@ -106,8 +110,8 @@ func refuseSilentRelease(contract *openapi3.T, result Recording, release Release
 		names = append(names, fmt.Sprintf("  %s (%s)", op, op.ID))
 	}
 	missing := fmt.Sprintf("have no heading %q", AnnouncementHeading)
-	if _, found := release.announcement(); found {
-		missing = fmt.Sprintf("list no deprecated operation with its route and operationId under %q", AnnouncementHeading)
+	if headingFound {
+		missing = fmt.Sprintf("list no deprecated operation under %q as `make api-deprecations` prints it", AnnouncementHeading)
 	}
 	return fmt.Errorf("the notes of %s %s, so it started no notice window; announce these in the next release:\n%s",
 		release.Tag, missing, strings.Join(names, "\n"))
