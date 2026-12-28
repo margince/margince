@@ -12,6 +12,7 @@ import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { components } from "../../api/schema";
+import { RecordAccess } from "../../components/recordaccess";
 import { ToastProvider, ToastRegion } from "../../design-system/toast";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
@@ -24,7 +25,6 @@ import { stubFetch } from "../../testing/company.testkit";
 import { meFixture } from "../../testing/mefixture";
 import { CompanyScreen } from "../companies/companies";
 import { useContact360 } from "../contacts/contact360";
-import { RecordAccess } from "./recordaccess";
 
 type Contact = components["schemas"]["Contact"];
 type Company = components["schemas"]["Company"];
