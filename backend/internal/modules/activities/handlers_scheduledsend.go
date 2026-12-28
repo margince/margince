@@ -83,7 +83,7 @@ func (h Handlers) ListScheduledSendHistory(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	httperr.WriteJSON(w, http.StatusOK, activitiesapi.ScheduledSendHistoryResponse{
-		Data: scheduledSendResponses(rows), Page: pageInfo(page),
+		Data: scheduledSendResponses(rows), Page: page.PageInfo(),
 	})
 }
 
