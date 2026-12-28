@@ -178,6 +178,17 @@ type sibling struct {
 	carriesDocument bool
 }
 
+// undecidedMailSQL is the messages of a thread that one seat imported and whose
+// import status is NULL or one of taken. Each argument is a SQL expression.
+func undecidedMailSQL(threadKey, user, taken string) string {
+	return `
+		  FROM activity a
+		  JOIN capture_import i ON i.activity_id = a.id AND i.user_id = ` + user + `
+		 WHERE a.thread_key = ` + threadKey + `
+		   AND a.archived_at IS NULL AND a.restricted_at IS NULL
+		   AND (i.verdict_status IS NULL OR i.verdict_status = ANY(` + taken + `))`
+}
+
 // siblingsTx reads the messages of this thread that this seat imported and
 // whose import status is NULL or one of taken.
 //
@@ -196,12 +207,8 @@ func siblingsTx(
 	ctx context.Context, tx pgx.Tx, threadKey string, user ids.UUID, taken []string, byID bool,
 ) ([]sibling, error) {
 	rows, err := tx.Query(ctx, `
-		SELECT a.id, lower(btrim(coalesce(a.counterparty_email, ''))), `+storedFilesSQL("a.id", "$5")+`
-		  FROM activity a
-		  JOIN capture_import i ON i.activity_id = a.id AND i.user_id = $2
-		 WHERE a.thread_key = $1
-		   AND a.archived_at IS NULL AND a.restricted_at IS NULL
-		   AND (i.verdict_status IS NULL OR i.verdict_status = ANY($3))
+		SELECT a.id, lower(btrim(coalesce(a.counterparty_email, ''))), `+storedFilesSQL("a.id", "$5")+
+		undecidedMailSQL("$1", "$2", "$3")+`
 		 ORDER BY CASE WHEN $6 THEN a.id END, a.occurred_at, a.id
 		 LIMIT $4`, threadKey, user, taken, threadSiblingBatch, maxStoredFiles+1, byID)
 	if err != nil {

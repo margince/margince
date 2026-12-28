@@ -158,14 +158,11 @@ func (s *ThreadVerdictStore) bindTriggerTx(
 // promise the posture makes — held to the contacts on it, whatever any classifier
 // concludes — is kept here rather than at each of the places a row is written.
 //
-// A row belonging to a mailbox that is no longer classified is left pending
-// rather than retired: the seat may switch back, and the question is still the
-// right one to ask if they do.
+// A row of a mailbox that is no longer classified is left pending rather than
+// retired: the seat may switch back.
 //
-// The attempt is charged AT CLAIM, not at answer, which is what makes a worker
-// that dies mid-call cost one attempt rather than nothing: the bound is a
-// property of the row, so a thread whose content reliably kills the verdict
-// step retires instead of being re-claimed at every lease expiry forever.
+// The attempt is charged AT CLAIM, so a worker that dies mid-call costs one. A
+// thread that reliably kills the verdict step then retires.
 func (s *ThreadVerdictStore) ClaimDue(ctx context.Context, limit int) ([]PendingThread, error) {
 	claim := ids.NewV7()
 	at := s.clock()
@@ -173,6 +170,9 @@ func (s *ThreadVerdictStore) ClaimDue(ctx context.Context, limit int) ([]Pending
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	p := func(v any) string { return "$" + strconv.Itoa(arg(v)) }
 	var out []PendingThread
+	if err := s.moveHiddenQuestions(ctx, at, limit); err != nil {
+		return nil, err
+	}
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
 		// The pick is MATERIALIZED so it runs once. An IN over a LIMITed subquery can be
 		// re-run per row, and one statement then claims more rows than its limit.
@@ -183,7 +183,7 @@ func (s *ThreadVerdictStore) ClaimDue(ctx context.Context, limit int) ([]Pending
 			      AND next_attempt_at <= `+p(at)+`
 			      AND (capture_thread_verdict.first_activity_id IS NULL
 			           OR NOT `+auth.ActivityRestrictedSQL("capture_thread_verdict.first_activity_id")+`)
-			      -- A hidden question waits unclaimed, and spends no attempt, until the mail returns.
+			      -- A thread with only hidden mail waits unclaimed, and spends no attempt, until mail returns.
 			      AND NOT EXISTS (SELECT 1 FROM activity hid
 			                       WHERE hid.id = capture_thread_verdict.first_activity_id AND hid.hidden_at IS NOT NULL)
 			      AND (claimed_until IS NULL OR claimed_until <= `+p(at)+`)

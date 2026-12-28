@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: backend/pkg/extension/ingress.go backend/internal/compose/extingress.go backend/internal/modules/capture/birthdecision.go backend/internal/modules/capture/verdictinherit.go backend/internal/modules/capture/privatedocumentmarkers.go backend/internal/modules/capture/threadverdictdocuments.go backend/internal/modules/capture/sink.go backend/internal/modules/capture/sinkensure.go backend/internal/modules/capture/sinkchannel.go backend/internal/modules/capture/pending.go backend/internal/modules/capture/transactional.go backend/internal/compose/captureverdict.go backend/internal/compose/capturejobs.go backend/internal/compose/heldcontactrelease.go -->
+<!-- describes: backend/pkg/extension/ingress.go backend/internal/compose/extingress.go backend/internal/modules/capture/birthdecision.go backend/internal/modules/capture/verdictinherit.go backend/internal/modules/capture/privatedocumentmarkers.go backend/internal/modules/capture/threadverdictdocuments.go backend/internal/modules/capture/threadmovehidden.go backend/internal/modules/capture/sink.go backend/internal/modules/capture/sinkensure.go backend/internal/modules/capture/sinkchannel.go backend/internal/modules/capture/pending.go backend/internal/modules/capture/transactional.go backend/internal/compose/captureverdict.go backend/internal/compose/capturejobs.go backend/internal/compose/heldcontactrelease.go -->
 # The ingress gate, auto-capture, and the verdict engine
 
 What happens to a message **after** a connector pulled it from an outside provider, and before it
@@ -605,6 +605,16 @@ held for its owner to review. Capture does not record whether a stored image was
 
 A reopened thread keeps the message that caused the new question, even while its mailbox is shared
 or held. It stays pending without a model call until the mailbox is classified again.
+
+The thread check never reads hidden mail. While every mail of a thread is hidden, the question waits, with
+no model call. When the same mailbox also has a visible mail there that needs an answer, the next
+check asks about the oldest one instead. An answer that holds the thread
+also holds the hidden mail. After any other answer the hidden mail gets its own check when it
+returns. With `capture.check_mail_revisions` off, an answer that opens the thread also covers hidden
+mail from the same sender without a document.
+
+Mail that arrived after the last try starts with all its tries. Any other mail shares the tries
+already spent, so hiding mails in turn does not buy more model calls. A question about a chat does not move.
 
 Capture counts invited members and members who cannot sign in, so imported mail still belongs to the company.
 It does not match new mail to retired members. A revoked invite still counts as a member who cannot sign in.
