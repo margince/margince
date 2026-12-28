@@ -45488,7 +45488,7 @@ components:
             Someone gave this message a send time. False for a refused message that was held so
             "Send anyway" could resume it, until someone picks a time for it. The Scheduled messages
             screen lists timed messages. Of the untimed ones it lists only those still held and those
-            whose delivery gave up, both under Needs attention.
+            whose delivery gave up, both under Needs attention. A failed one moves to History once discarded.
         delivery_status:
           type: [string, 'null']
           enum: [in_progress, sent, parked, null]

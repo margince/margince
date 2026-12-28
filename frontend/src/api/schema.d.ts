@@ -8060,7 +8060,8 @@ export interface paths {
          * The caller's sent and deleted scheduled messages, one page at a time.
          * @description The messages with status `sent` or `cancelled`, the ones closed last first. A sent message
          *     closed when the provider confirmed it (`sent_at`), a deleted one when it was deleted
-         *     (`updated_at`). A message nobody gave a send time (`timed` false) is not listed.
+         *     (`updated_at`). A message nobody gave a send time (`timed` false) is listed only when its
+         *     delivery gave up (`delivery_status` `parked`) and the sender discarded it.
          */
         get: operations["listScheduledSendHistory"];
         put?: never;
@@ -51589,7 +51590,7 @@ export interface components {
              * @description Someone gave this message a send time. False for a refused message that was held so
              *     "Send anyway" could resume it, until someone picks a time for it. The Scheduled messages
              *     screen lists timed messages. Of the untimed ones it lists only those still held and those
-             *     whose delivery gave up, both under Needs attention.
+             *     whose delivery gave up, both under Needs attention. A failed one moves to History once discarded.
              */
             timed?: boolean;
             /**

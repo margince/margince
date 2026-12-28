@@ -18588,7 +18588,7 @@ type ScheduledSend struct {
 	// Timed Someone gave this message a send time. False for a refused message that was held so
 	// "Send anyway" could resume it, until someone picks a time for it. The Scheduled messages
 	// screen lists timed messages. Of the untimed ones it lists only those still held and those
-	// whose delivery gave up, both under Needs attention.
+	// whose delivery gave up, both under Needs attention. A failed one moves to History once discarded.
 	Timed     *bool                 `json:"timed,omitempty"`
 	To        []openapi_types.Email `json:"to"`
 	UpdatedAt time.Time             `json:"updated_at"`

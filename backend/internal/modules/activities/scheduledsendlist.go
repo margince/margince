@@ -62,7 +62,7 @@ func (s *Store) ListScheduledSends(ctx context.Context, filter ScheduledSendFilt
 const scheduledHistoryScope = "scheduled_send_history"
 
 // ScheduledSendHistory returns one page of the caller's finished messages, the
-// last closed first. One that was never given a send time is not listed.
+// last closed first. An untimed one counts only when its delivery gave up.
 func (s *Store) ScheduledSendHistory(ctx context.Context, cursor *string, limit *int) ([]ScheduledSend, storekit.Page, error) {
 	var after *storekit.Cursor
 	if cursor != nil && *cursor != "" {
@@ -74,7 +74,7 @@ func (s *Store) ScheduledSendHistory(ctx context.Context, cursor *string, limit 
 	}
 	size := storekit.ClampLimit(limit)
 	rows, err := s.readScheduledSends(ctx, func(arg func(any) int) ([]string, string) {
-		where := []string{"NOT born_held", scheduledSendFinishedSQL}
+		where := []string{"(NOT born_held OR " + deliveryGaveUpSQL + ")", scheduledSendFinishedSQL}
 		if after != nil {
 			where = append(where, fmt.Sprintf("(%s, id) < ($%d, $%d)", scheduledSendClosedSQL, arg(after.CreatedAt), arg(after.ID)))
 		}

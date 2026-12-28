@@ -274,6 +274,38 @@ func TestTheScheduledHistoryPagesFinishedMessagesLastClosedFirst(t *testing.T) {
 	}
 }
 
+// A message sent anyway was never given a time. Its sender still finds it in
+// the history when its delivery gave up and they discarded it.
+func TestTheHistoryListsAnUntimedMessageOnlyWhenItsDeliveryGaveUp(t *testing.T) {
+	t.Parallel()
+	p := setupPreflight(t)
+	p.connect(t, apptest.GmailReadonlyScope, apptest.GmailSendScope)
+	gaveUp := p.scheduleFor(t, clocktest.Now(t).Add(2*time.Hour))
+	sent := p.scheduleFor(t, clocktest.Now(t).Add(3*time.Hour))
+	p.cloneScheduled(t, gaveUp, 1, activities.ScheduledStatusCancelled, p.user, true)
+	for id, outcome := range map[ids.UUID]string{
+		gaveUp: `status = 'parked', parked_at = now(), reason = 'consent_withdrawn'`,
+		sent:   `status = 'sent', sent_at = now()`,
+	} {
+		p.makeDue(t, id)
+		p.fire(t, id)
+		if _, err := p.Owner.Exec(t.Context(), `UPDATE comms_outbound SET `+outcome+` WHERE activity_id = $1`, p.releasedActivity(t, id)); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := p.Owner.Exec(t.Context(), `UPDATE scheduled_send SET born_held = true WHERE id = $1`, id); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if rows := p.scheduledHistory(t, "").Data; len(rows) != 0 {
+		t.Fatalf("the history lists %+v before the failed message is discarded, want nothing", rows)
+	}
+	mustCall(t, p.AppEnv, http.MethodPost, "/v1/scheduled-sends/"+gaveUp.String()+"/cancel", nil, http.StatusNoContent, nil)
+	rows := p.scheduledHistory(t, "").Data
+	if len(rows) != 1 || rows[0].ID != gaveUp.String() || rows[0].Status != activities.ScheduledStatusCancelled {
+		t.Fatalf("the history lists %+v, want the discarded message whose delivery gave up and neither other untimed one", rows)
+	}
+}
+
 func (p *preflightEnv) assertScheduledFilters(t *testing.T, waiting, fired ids.UUID, sentCopy string) {
 	t.Helper()
 	idsOf := func(query string) []string {

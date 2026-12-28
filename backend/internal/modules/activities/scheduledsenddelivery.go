@@ -49,10 +49,13 @@ const deliveryFaultExpr = `(SELECT o.reason FROM comms_outbound o
 const deliveryActivitySQL = `COALESCE((SELECT o.activity_id FROM comms_outbound o
 	WHERE o.id = ` + currentDeliverySQL + `), scheduled_send.activity_id)`
 
+// deliveryGaveUpSQL is true when the message's current delivery was given up on.
+const deliveryGaveUpSQL = `EXISTS (SELECT 1 FROM comms_outbound o
+	WHERE o.id = ` + currentDeliverySQL + ` AND o.status = 'parked' AND o.parked_at IS NOT NULL)`
+
 // deliveryParkedSQL is true for a fired message whose current delivery was
 // given up on. Nothing is left in flight, so it may be discarded.
-const deliveryParkedSQL = `status = 'released' AND EXISTS (SELECT 1 FROM comms_outbound o
-	WHERE o.id = ` + currentDeliverySQL + ` AND o.status = 'parked' AND o.parked_at IS NOT NULL)`
+const deliveryParkedSQL = `status = 'released' AND ` + deliveryGaveUpSQL
 
 func derefString(s *string) string {
 	if s == nil {
