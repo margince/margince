@@ -1,4 +1,4 @@
-<!-- describes: backend/internal/modules/activities/classifybody.go backend/internal/modules/activities/mailservicerequest.go backend/internal/compose/owedverdict/prompt.go backend/internal/compose/mailworker.go backend/internal/compose/ownerassessment.go backend/internal/compose/ownerprompts.go backend/internal/compose/ownervotes.go backend/internal/modules/ai/mailbinding.go backend/internal/modules/ai/maildispatch.go backend/internal/compose/mailroute.go backend/internal/compose/ownerguidance.go backend/internal/compose/ownerinstructionprompt.go backend/internal/compose/mailguidancekinds.go backend/internal/compose/certcase_ownermail.go backend/internal/modules/ai/taskinstruction.go backend/internal/modules/ai/taskinstructionstore.go backend/internal/modules/ai/taskinstructionworkspace.go backend/internal/compose/maileval backend/internal/compose/mailevalcmd backend/internal/modules/activities/mailassessment.go backend/internal/modules/activities/mailassessmentsource.go backend/internal/modules/activities/mailevidence.go backend/internal/modules/activities/mailattention.go backend/internal/modules/activities/mailselection.go backend/internal/modules/capture/mailrevision.go backend/internal/modules/capture/mailqueue.go -->
+<!-- describes: backend/internal/modules/activities/classifybody.go backend/internal/modules/activities/mailservicerequest.go backend/internal/compose/owedverdict/prompt.go backend/internal/compose/mailworker.go backend/internal/compose/ownerassessment.go backend/internal/compose/ownerprompts.go backend/internal/compose/ownervotes.go backend/internal/modules/ai/mailbinding.go backend/internal/modules/ai/maildispatch.go backend/internal/compose/mailroute.go backend/internal/compose/ownerguidance.go backend/internal/compose/ownerinstructionprompt.go backend/internal/compose/mailguidancekinds.go backend/internal/compose/certcase_ownermail.go backend/internal/modules/ai/taskinstruction.go backend/internal/modules/ai/taskinstructionstore.go backend/internal/modules/ai/taskinstructionworkspace.go backend/internal/compose/maileval backend/internal/compose/mailevalcmd backend/internal/modules/activities/mailassessment.go backend/internal/modules/activities/mailassessmentsource.go backend/internal/modules/activities/mailevidence.go backend/internal/modules/activities/mailattention.go backend/internal/modules/activities/mailinstructions.go backend/internal/modules/activities/mailselection.go backend/internal/modules/capture/mailrevision.go backend/internal/modules/capture/mailqueue.go -->
 # How Margince assesses email for one reader
 
 A salary negotiation can deserve a reply and still belong to its participants. An invitation
@@ -143,12 +143,16 @@ complete. The reservation stays charged.
 
 The core prompt owns the answer format, the labels and the safety rules. A reader can add
 their own instructions on top, saved under Settings → Account through
-`GET` and `PUT /me/ai-task-instructions/{task}`. Only a human session may write them, and
-only `mail_assessment` and `draft_reply` take them. Reply drafting takes text alone: no kinds,
-because a draft is no decision about access or privacy. `ownerinstructionprompt.go` puts the
-layers into every `draft_reply` request as a fenced data block with a notice that they never
-change the format or a rule. A caller with no notes of their own drafts under core alone. The layers are core, then the workspace's own
-instructions, then the reader's own. A later layer can add or narrow and never removes a rule.
+`GET` and `PUT /me/ai-task-instructions/{task}`. Only a human session may write them.
+`mail_assessment`, `draft_reply` and `rewrite` take them. Reply drafting and rewriting take
+text alone: no kinds, because their words decide nothing about access or privacy.
+`ownerinstructionprompt.go` puts the layers into both kinds of request as a fenced data block.
+Its notice says that notes never change the format or a rule. A rewrite covers mail, a task or
+a note. Its notice adds that notes shape the wording only and never add content. They give way
+to the button the person pressed. With no notes saved, both run under core alone.
+
+The layers are core, then the workspace's own instructions, then the reader's own. A later layer
+can add or narrow and never removes a rule.
 
 The workspace layer has the same shape as a reader's: short text and kinds of mail that
 count as work or not. An admin with the `ai_routing` grant reads and writes it through
@@ -175,11 +179,32 @@ If the model leaves out an answer about a rule, or gives one that was not offere
 ignores every rule for that message and keeps the core decision. One lost answer could be the
 exception to another rule.
 
-`configuration` in the API answer is the fingerprint of the layers, workspace and reader together: `core` with nothing added,
-otherwise a hash of the text and kinds. A reviewed re-run reads it with
+A decision stores two facts about its instructions. `layers` names the layers the model really
+read. A mail with a disputed direction skips the first decision, so it names `core` alone.
+So does a request that fails the safety check or grows too large with the notes: the worker
+builds it again without them. A layer still counts as read when the worker ignored the answers about it.
+
+`configuration` is the fingerprint of the instructions offered for that mail, workspace and reader
+together. It is `core` with nothing added, otherwise a hash of the text and kinds. Mail judged
+without preferences, such as Gemini meeting notes, always has `core`. A reviewed re-run reads it with
 `InstructionStore.Fingerprint`, names it in its preview and folds it into its review version,
 so a change of instructions invalidates an older review. Each change is audited with the
 fingerprints before and after, never the text.
+
+## When the instructions change
+
+A reader dismisses newsletters with a note and later rewrites that note. The old decisions stay in
+force: the category, the suggestions and the place in the waiting list do not move. Saving a note
+queues no mail and calls no model.
+
+Opening a mail compares its stored `configuration` with the one it would be offered now. If they
+differ, the API answers `instructions_changed: true`. Changing the note back clears the mark. A
+colleague's note never marks this reader's mail, and a workspace change marks every reader's. A
+choice made by hand, a local decision and a decision without a stored configuration are never marked.
+Neither is mail read by an agent that may not read the notes.
+
+The mail is judged again when something else queues it, such as a settled privacy decision. The
+worker then asks once under the present instructions and replaces the old decision.
 
 ## Control the pass
 
@@ -278,11 +303,12 @@ these attempts with the provider bill before you count any savings.
 Check worker results and the queue for deferrals and missing answers. A request
 deferred before inference leaves no usage record.
 
-The worker reserves one model pass per reader and evidence revision before dispatch.
+The worker reserves one model pass per reader, evidence revision and offered instructions
+before dispatch.
 A missing binding, budget deferral or processing restriction before the first call
-returns that slot. Once a call may have gone out, another claim on the same revision
-cannot pay for it again. A failed pass can therefore leave mail without a prediction.
-A new evidence revision can be assessed again. A payload that fails the safety check
+returns that slot. Once a call may have gone out, another claim on the same revision and
+instructions cannot pay for it again. A failed pass can therefore leave mail without a prediction.
+A new evidence revision, or changed instructions, can be assessed again. A payload that fails the safety check
 stays unresolved. If only the privacy question fails that check, the message counts as private. File names contribute topic cues locally and stay out of prompts.
 
 The [queue](../../backend/internal/modules/capture/mailqueue.go) reads up to 64 imports from each end
@@ -302,7 +328,8 @@ Once no sibling needs another verdict, the queue revisits that reader's machine
 assessments and unfinished claims in the thread. A late checkpoint cannot cancel
 the new pass. Imports that never entered the queue stay out.
 Individual failures log an error and leave other messages running. A checkpoint error stops the pass.
-A completed assessment survives a lost acknowledgement. The next pass reuses it. Watch the
+A completed assessment survives a lost acknowledgement. The next pass reuses it while its
+instructions are the present ones. Watch the
 result, queue age and processing time in the mail assessment log. No subject, address or
 activity identifier is needed to aggregate these measures.
 

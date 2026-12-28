@@ -57,6 +57,9 @@ type MailAssessment struct {
 	// never their text. Both are empty for a human choice or a decision stored before.
 	Configuration string
 	Layers        []string
+	// InstructionsChanged marks a machine decision made under other instructions than the
+	// present ones. It stays in force, and only the next queued pass judges the mail again.
+	InstructionsChanged bool
 }
 
 func readMailDecisionTx(ctx context.Context, tx pgx.Tx, args pgx.StrictNamedArgs, s *MailSnapshot) error {
@@ -97,7 +100,7 @@ func (s *Store) MailSnapshot(ctx context.Context, id ids.UUID) (MailSnapshot, er
 	var out MailSnapshot
 	err = s.db.Tx(ctx, func(tx pgx.Tx) error {
 		var readErr error
-		out, readErr = mailSnapshotTx(ctx, tx, id, reader, false)
+		out, readErr = s.assessedMailTx(ctx, tx, id, reader, false)
 		return readErr
 	})
 	if err != nil {
@@ -160,7 +163,7 @@ func (s *Store) storeMailWork(ctx context.Context, id ids.UUID, key MailDecision
 		if _, err := lockActivityForWrite(ctx, tx, id); err != nil {
 			return err
 		}
-		current, err := mailSnapshotTx(ctx, tx, id, reader, true)
+		current, err := s.assessedMailTx(ctx, tx, id, reader, true)
 		if err != nil {
 			return err
 		}
@@ -186,7 +189,7 @@ func (s MailSnapshot) admit(key MailDecisionKey, next MailAssessment) (bool, err
 		if s.Decision.Origin != mailMachine {
 			return false, apperrors.ErrConflict
 		}
-		if s.Decision.Fresh {
+		if s.Decision.Fresh && !s.Decision.InstructionsChanged {
 			return false, nil
 		}
 	}
