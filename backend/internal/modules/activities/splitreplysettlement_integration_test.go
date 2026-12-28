@@ -91,8 +91,12 @@ func TestLateBounceOfSplitReplyReopensOriginalThread(t *testing.T) {
 	if stamp, _ := e.stampOf(t, request); stamp == nil {
 		t.Fatal("split reply did not settle the request")
 	}
+	settleThroughPass(t, e, request, bindingReadAt, RequestSettled)
 	e.exec(t, `UPDATE comms_outbound SET bounced_at=now(), bounce_kind='hard',bounce_reason='unknown',bounce_recipient=$2 WHERE answers_activity_id=$1`, request, requestCounterparty)
 	if stamp, _ := e.stampOf(t, request); stamp != nil {
 		t.Fatal("split reply still settles the request after a bounce")
+	}
+	if withdrawn, err := storeKnowing(e).WithdrawLostSettlements(asSettler(e), bindingReadAt, 10); err != nil || withdrawn != 1 {
+		t.Fatalf("settlement based on a bounced reply not withdrawn: %d, %v", withdrawn, err)
 	}
 }
