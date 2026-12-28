@@ -70,24 +70,19 @@ minutes, and to reach that limit is not a finding.
 
 It reports two things:
 
-- a commit no pull request names. GitHub can write the link from a commit to its pull request late.
-  So [`scripts/merge-pull-request.sh`](../../scripts/merge-pull-request.sh) also reads the pull request
-  the commit subject names, and accepts it only if it merged as that commit;
-- a required check that reported a failing result, which means the tree on `main` fails its own
-  required check.
+- a commit no pull request names, by its link on GitHub or by its subject ([`scripts/merge-pull-request.sh`](../../scripts/merge-pull-request.sh));
+- a required check that reported a failing result, which means the tree on `main` fails its own required check.
 
 It says nothing about a result that was only *missing* at merge time. A repository role that merges
 past `ci` is a standing decision here, so a missing result is expected. A warning on the expected
 state gets turned off, and would hide the two findings above.
 
-It runs after the merge, so it cannot stop one. It shows a bad result at once, at push time, and
-names who caused it. Then the cost does not show up two hours later on the pull request of another.
-To stop such merges is a decision about branch rules ([#2496](https://github.com/margince/margince/issues/2496)).
-[`scripts/check-merge-verdict.sh`](../../scripts/check-merge-verdict.sh) makes the call. It reads its
-evidence from the environment, so a fixture can drive every case (`make test-merge-verdict`). Each
-finding goes in one issue per pull request that caused it, through the reporter the health check uses.
-The next `main-health.yml` run with every lane green closes the issue of each red merge its commit
-contains. Nothing closes the issue of a commit with no pull request but a person.
+It runs after the merge, so it cannot stop one. It shows a bad result at once, at push time, and names
+who caused it. To stop such merges is a decision about branch rules ([#2496](https://github.com/margince/margince/issues/2496)).
+[`scripts/check-merge-verdict.sh`](../../scripts/check-merge-verdict.sh) makes the call. It reads its evidence from the
+environment, so a fixture can drive every case (`make test-merge-verdict`). Each finding goes in one issue per pull
+request, which the next all-green `main-health.yml` run over that merge closes. An issue about a commit with no
+pull request is closed by hand.
 
 ## `review-coverage.yml`
 
@@ -259,7 +254,7 @@ Notes on the jobs:
 - No rule a scan can apply finds the next test that needs the clock. "A fixed date in a file that never pins the clock" matches 129 files, and nearly all of them do no harm. So the gate is a second run.
 - Many backend test files read the wall clock, and `backend/gates/testdata/wallclockfixtures.txt` holds the count. Many more compare against the `now()` of Postgres, so the change must reach both clocks. Moving the clock of the runner is the only change that does, and `scripts/clock-drift-host.sh` says why.
 - Downloads, the migrated test template and the integration compile finish before the clock moves. `scripts/clock-drift-host.sh` then keeps Go from removing that compile as old. Each suite slice is its own job: the unit passes and the integration shards, listed by `scripts/backend-clock-drift.sh slices`. A job moves the clock once, runs its slice for at most 10 minutes, and puts the clock back, on failure too. The integration suite runs as the slices that [`INTEGRATION_SLICES`](../../scripts/backend-clock-drift.sh) declares, and each job stops at 45 minutes, setup included.
-- A runner is sometimes lost during a slice, and that slice then has no verdict. The slices with none run once more (`scripts/backend-clock-drift.sh retry-matrix`). When more than a quarter have none, nothing runs again, because the same cause would most likely stop the second run too.
+- A slice whose runner is lost has no verdict. The slices with none run once more (`scripts/backend-clock-drift.sh retry-matrix`). When more than one in four have none, nothing runs again, because the same cause would most likely stop the second run too.
 - Each slice keeps a verdict file, and the job `backend clock drift (main, +200 days)` reads them all (`scripts/backend-clock-drift.sh verdict`). Only a suite that failed at the moved clock files the calendar issue. A slice with no verdict after both rounds files "the backend clock-drift lane could not complete". A `calendar` verdict from another slice wins over that, so a missing slice does not hide it. On a laptop, `BACKEND_CLOCK_SKEW=database:200 make backend-clock-drift` runs the lane with the weaker database applier. `backend/internal/shared/clockskew` says what each applier reaches.
 
 The two weekly speed jobs record what they measure, and neither writes to `main`:

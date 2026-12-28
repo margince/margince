@@ -19,8 +19,8 @@ trap 'rm -rf "$stub_dir"' EXIT
 failures=0
 
 # The stub answers the open-issue read from OPEN_TITLES — one `number<TAB>title`
-# per line, with a third field when a person opened it — as the paginated API answers it: a stream of JSON arrays, newest
-# first, one per page. Everything the reporter then does to the tracker is
+# per line, with a third field when someone else opened it — as the paginated API
+# answers it: a stream of JSON arrays, newest first, one per page. Everything the reporter then does to the tracker is
 # recorded rather than performed, so a case asserts on the action taken.
 cat >"$stub_dir/gh" <<'STUB'
 #!/usr/bin/env bash
@@ -639,7 +639,7 @@ expect_actions "a merge newer than the measured commit stays open" \
 	"close 70" "$red_merges" "${green[@]}" NEWER=710
 expect_actions "a pull request that did not merge keeps its issue open" \
 	"close 70" "$red_merges" "${green[@]}" NOT_MERGED=710
-expect_actions "a red merge a person filed stays open" \
+expect_actions "a red merge filed by hand stays open" \
 	"" "$(printf '70\t%s\tsomeone\n' "$(red_merge ci 700)")" "${green[@]}"
 expect_actions "a merge with no pull request behind it is never closed" \
 	"" "$(printf '72\t%s\n' "$NO_PR_TITLE")" "${green[@]}"

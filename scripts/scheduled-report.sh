@@ -158,7 +158,7 @@ measured_merge() {
 }
 
 # resolve_red_merges — close each red-merge issue whose merge this run measured.
-# Only the bot's own: a person can write the same title.
+# Only the bot's own: someone can write the same title by hand.
 resolve_red_merges() {
   local number title lane pr
   while IFS=$'\t' read -r number title; do

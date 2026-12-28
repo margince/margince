@@ -419,7 +419,7 @@ jobs:
         run: ./scripts/clock-drift-host.sh renewals
 
   # A lost job ends as cancelled, and `!cancelled()` asks about the whole run:
-  # this still runs after one, and not after a person cancels the workflow.
+  # this still runs after one, and not after someone cancels the workflow.
   backend-clock-drift-missing:
     needs: [backend-clock-drift-slices, backend-clock-drift-slice]
     if: >-
