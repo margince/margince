@@ -9,6 +9,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -64,5 +65,49 @@ func TestReadingManyHostsKeepsABoundedNumberOfConnections(t *testing.T) {
 func TestAnIdleConnectionExpires(t *testing.T) {
 	if got := pageTransport(nil).IdleConnTimeout; got <= 0 || got > time.Minute {
 		t.Errorf("an unused connection is kept for %s, want a limit of at most a minute", got)
+	}
+}
+
+func TestAnAnswerWithOversizedHeadersIsRefused(t *testing.T) {
+	for name, padding := range map[string]int{"ordinary": 16 << 10, "oversized": 2 * maxResponseHeaderBytes} {
+		t.Run(name, func(t *testing.T) {
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if r.URL.Path == "/robots.txt" {
+					w.WriteHeader(http.StatusNotFound)
+					return
+				}
+				w.Header().Set("X-Padding", strings.Repeat("p", padding))
+				w.Header().Set("Content-Type", "text/html")
+				_, _ = w.Write([]byte("<p>Acme</p>"))
+			}))
+			t.Cleanup(server.Close)
+			var open atomic.Int64
+			transport := pageTransport(everyHostIs(server, &open))
+			t.Cleanup(transport.CloseIdleConnections)
+
+			page, err := newFetcher(transport).FetchPage(context.Background(), "http://acme.example.test/")
+			if padding > maxResponseHeaderBytes {
+				if err == nil || !strings.Contains(err.Error(), "server response headers exceeded") {
+					t.Errorf("read a page with %d bytes of headers: %v", padding, err)
+				}
+				return
+			}
+			if err != nil || page.Text != "Acme" {
+				t.Errorf("an ordinary page read as (%q, %v)", page.Text, err)
+			}
+		})
+	}
+}
+
+func TestAFingerprintCarriesABoundedNumberOfHeaders(t *testing.T) {
+	header := http.Header{"X-Powered-By": {"PHP"}, "Set-Cookie": {"shop=1"}}
+	if kept := withoutCookies(header); kept.Get("X-Powered-By") != "PHP" || len(kept) != 1 {
+		t.Errorf("an ordinary answer kept %v", kept)
+	}
+	for i := range maxKeptHeaders {
+		header[fmt.Sprintf("X-%d", i)] = []string{""}
+	}
+	if kept := withoutCookies(header); len(kept) != 0 {
+		t.Errorf("an answer with %d header names kept %d of them", len(header), len(kept))
 	}
 }

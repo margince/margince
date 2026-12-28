@@ -131,15 +131,19 @@ const (
 	// maxIdleConns bounds the kept connections over every host together. A page
 	// names the hosts, so an unbounded pool would be sized by the sites read.
 	maxIdleConns = 32
+	// maxResponseHeaderBytes bounds one answer's status line and headers. It is
+	// what the large CDNs forward, and net/http allows 10 MiB when it is unset.
+	maxResponseHeaderBytes = 128 << 10
 )
 
 // pageTransport is the production transport over dial. net/http leaves a
 // transport it did not build without any of these bounds.
 func pageTransport(dial func(ctx context.Context, network, addr string) (net.Conn, error)) *http.Transport {
 	return &http.Transport{
-		DialContext:     dial,
-		IdleConnTimeout: idleConnTimeout,
-		MaxIdleConns:    maxIdleConns,
+		DialContext:            dial,
+		IdleConnTimeout:        idleConnTimeout,
+		MaxIdleConns:           maxIdleConns,
+		MaxResponseHeaderBytes: maxResponseHeaderBytes,
 	}
 }
 
