@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: frontend/src/app/nav.ts frontend/src/app/shell.tsx frontend/src/app/palette.tsx frontend/src/app/palettesearch.ts frontend/src/app/paletterecents.ts frontend/src/app/paletterecents.reader.ts frontend/src/lib/paletterecents.storage.ts frontend/src/lib/searchkinds.ts frontend/src/lib/searchcommands.ts frontend/src/features/voice-knowledge/searchpanel.tsx frontend/src/features/voice-knowledge/search.tsx backend/internal/modules/search frontend/src/lib/keymap.ts frontend/src/lib/keyguard.ts frontend/src/app/palettehotkey.ts frontend/src/components/rowsignal.tsx frontend/src/design-system/listgrid.phone.tsx -->
+<!-- describes: frontend/src/app/nav.ts frontend/src/app/shell.tsx frontend/src/app/palette.tsx frontend/src/app/palettesearch.ts frontend/src/app/paletterecents.ts frontend/src/app/paletterecents.reader.ts frontend/src/lib/paletterecents.storage.ts frontend/src/lib/searchkinds.ts frontend/src/lib/searchcommands.ts frontend/src/features/voice-knowledge/searchpanel.tsx frontend/src/features/voice-knowledge/search.tsx backend/internal/modules/search frontend/src/lib/keymap.ts frontend/src/lib/keyguard.ts frontend/src/app/palettehotkey.ts frontend/src/components/rowsignal.tsx frontend/src/design-system/listgrid.phone.tsx frontend/src/design-system/button.tsx frontend/src/design-system/tooltip.tsx -->
 # What Margince is
 
 Margince is a CRM. It is one place for the contacts you sell to, the companies
@@ -123,6 +123,10 @@ Each Margince screen sits in one place in the sidebar, and you reach a few anoth
 ### Why is a part of Margince, such as Leads or Deals, missing?
 A part of Margince missing from the sidebar for everyone was turned off by whoever runs your Margince. They can turn off **Home**, **Contacts**, **Companies**, **Leads**, **Deals**, **Projects**, **Filters** or **Analytics** in the configuration file. A part that is off leaves the sidebar, the API and your AI tools. Its records and role grants stay, and come back when it is turned on again.
 Also called: leads page gone, deals menu missing, feature turned off.
+
+### Why can I not press a button?
+A button you cannot press at the moment looks pale, and Margince says why. Point at the button, tap it, or move to it with the Tab key, and a small box shows the reason, such as "This deal is archived and takes no changes." In a dialog or a menu the reason is a line of text instead. Most actions that your role never allows are not shown at all.
+Also called: greyed out button, button does nothing, disabled button, action turned off.
 
 ### How do I see the last message on a contact, company or deal?
 To see the last word on a record in Margince, open it and look at the card at the top of its **Overview**. Under the next step it shows what that step rests on. Else it shows the last call, meeting, mail or message, or the newest note, with who wrote it and when. Its link opens it.

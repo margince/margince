@@ -5,6 +5,7 @@
 # getting started
 what is Margince
 how do I get around the app
+why can I not press a button that looks pale
 how do I search for something
 what is the command palette
 # records
