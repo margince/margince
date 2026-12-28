@@ -8,6 +8,7 @@ package integration
 import (
 	"context"
 	"errors"
+	"maps"
 	"net/http"
 	"reflect"
 	"testing"
@@ -51,9 +52,7 @@ func (p *preflightEnv) scheduleBothOrigins(t *testing.T) (previews map[string]fu
 		"links": []AnyMap{{"entity_type": "contact", "entity_id": p.contactID}, {"entity_type": "deal", "entity_id": p.dealID}},
 	}
 	scheduled := AnyMap{"scheduled_at": clocktest.Now(t).Add(3 * time.Hour).UTC().Format(time.RFC3339), "scheduled_tz": "Europe/Berlin"}
-	for key, value := range account {
-		scheduled[key] = value
-	}
+	maps.Copy(scheduled, account)
 	var created struct {
 		ID string `json:"id"`
 	}
