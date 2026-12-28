@@ -81,3 +81,18 @@ func splitReplyTo(t *testing.T, e *loadEnv, request ids.UUID, at time.Time) {
 		VALUES ($1, $2, $3, 'gmail', $4, '[]'::jsonb, '[]'::jsonb, $5, $6, 'transactional', '[]'::jsonb, 'sent', $7)`,
 		ids.NewV7(), ids.UUID(reply.Id), e.rep, key, subject, body, request)
 }
+
+func TestLateBounceOfSplitReplyReopensOriginalThread(t *testing.T) {
+	t.Parallel()
+	e := setupLoad(t)
+	request := seedEmailRequest(t, e, "Send prices", "commitment", OwedVerdictAsksUs)
+	splitReplyTo(t, e, request, requestInstant.Add(time.Hour))
+	e.stampSettled(t)
+	if stamp, _ := e.stampOf(t, request); stamp == nil {
+		t.Fatal("split reply did not settle the request")
+	}
+	e.exec(t, `UPDATE comms_outbound SET bounced_at=now(), bounce_kind='hard',bounce_reason='unknown',bounce_recipient=$2 WHERE answers_activity_id=$1`, request, requestCounterparty)
+	if stamp, _ := e.stampOf(t, request); stamp != nil {
+		t.Fatal("split reply still settles the request after a bounce")
+	}
+}
