@@ -668,10 +668,10 @@ describe("OAuthConsent after a stale sign-in refusal", () => {
       }),
     );
     await user.type(
-      await screen.findByLabelText(
-        englishCopy["password.current"],
-        { exact: false, selector: "input" },
-      ),
+      await screen.findByLabelText(englishCopy["password.current"], {
+        exact: false,
+        selector: "input",
+      }),
       "a password",
     );
     await user.click(
