@@ -17,12 +17,15 @@ describe("the company-page-style rule", () => {
     const findings = plantedFindings(rule, [
       { path: join(companies, "panel.tsx"), area: "src", text },
       { path: join(components, "historyentries.tsx"), area: "src", text },
+      { path: join(components, "handoveroffer.tsx"), area: "src", text },
     ]);
     expect(findings).toEqual([
       "src/features/companies/panel.tsx: formatDateTime (use formatDateTimeAbbrev)",
       "src/features/companies/panel.tsx: formatMoney (use formatMoneyWhole)",
       "src/components/historyentries.tsx: formatDateTime (use formatDateTimeAbbrev)",
       "src/components/historyentries.tsx: formatMoney (use formatMoneyWhole)",
+      "src/components/handoveroffer.tsx: formatDateTime (use formatDateTimeAbbrev)",
+      "src/components/handoveroffer.tsx: formatMoney (use formatMoneyWhole)",
     ]);
   });
 

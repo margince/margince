@@ -65,6 +65,8 @@ function Dossier({ body }: Readonly<{ body: unknown }>) {
   );
 }
 
+// Put together from the records: plain lines, their sources once underneath, and
+// the foot names the writer.
 export const Described: Story = { render: () => <Dossier body={described} /> };
 
 export const DescribedDark: Story = {
@@ -72,7 +74,7 @@ export const DescribedDark: Story = {
   globals: { theme: "dark" },
 };
 
-// The same prose from a model: the violet head and the bubble's chip say so. Both
+// The same prose from a model: the indigo head and the bubbles say so. Both
 // themes, because the band and its ink are color-mix() of tokens that lift on
 // dark while the tint behind them does not.
 export const ModelWritten: Story = {

@@ -71,6 +71,18 @@ describe("the generated icons", () => {
   });
 });
 
+describe("the loupe", () => {
+  it("tilts about the end of its handle, without scale or drift", () => {
+    expect(motion).toMatch(
+      /\.icon-search-1 \{\s*transform-box: view-box;\s*transform-origin: 20\.75px 20\.75px;/,
+    );
+    const frames = /@keyframes icon-search-tilt \{([\s\S]*?)\n\}/.exec(motion)?.[1];
+    expect(frames?.match(/transform: [^;]+/g)).toEqual([
+      "transform: rotate(-8deg)",
+    ]);
+  });
+});
+
 describe("the licence of what is made from a copied file", () => {
   const recorded = readFileSync(
     join(ICONS, "../../../../third-party-files.txt"),

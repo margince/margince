@@ -188,7 +188,7 @@ export function InstallationSetup() {
     <OnboardingStage
       flow={t("ob.stage.flow")}
       // The room lights the moment the binding lands, a beat before the server
-      // is asked again. The violet makes the same claim either way. Here the
+      // is asked again. The indigo makes the same claim either way. Here the
       // client that watched the write succeed makes it, before the read confirms it.
       lit={ignition || modelBound(setup.data)}
       coreState={core}

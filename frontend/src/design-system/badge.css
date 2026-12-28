@@ -154,7 +154,7 @@
 
 /* AI is a claim about the source, so it is one chip whatever the job, and the
  * only badge in capitals. The Voice draws this same badge before its words. A
- * holder that is violet itself sets --aiChipGround for what stands in it. */
+ * holder that is indigo itself sets --aiChipGround for what stands in it. */
 .badge.badge-ai {
   /* Capitals sit half a pixel high in their line, so the word moves down by it
      and the mark, centred already, moves back. */
@@ -162,14 +162,14 @@
   border: 0;
   border-radius: var(--r-aichip);
   background: var(--aiChipGround);
-  color: var(--ai);
+  color: var(--aiText);
   font: var(--fontAiChip);
   letter-spacing: 0.02em;
   text-transform: uppercase;
 }
 .badge-primary.badge-ai {
   background: var(--ai);
-  color: var(--textOnAi);
+  color: var(--textOnAccent);
 }
 /* Three classes, to outrank what a button or a row head gives every svg in it. */
 .badge.badge-ai > .sparks-mark {

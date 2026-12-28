@@ -3,9 +3,6 @@
 
 /** @vitest-environment happy-dom */
 
-import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
 import { runCoreLoop, type Wanted } from "./margince-core-engine";
 import type { CoreFrame, CoreRenderer } from "./margince-core-gl";
@@ -15,7 +12,7 @@ import {
   CORE_POINTS_FRAG,
   CORE_POINTS_VERT,
 } from "./margince-core-shader";
-import { linearOf, linearToOklab, themes } from "./tokens-testing";
+import { blocks, themes } from "./tokens-testing";
 
 // The regression this guards: a shader that holds its palette as GLSL
 // literals cannot be repainted by tokens.css at all, and the shader alone
@@ -24,8 +21,6 @@ import { linearOf, linearToOklab, themes } from "./tokens-testing";
 // reaching the ball: the uniforms not declared, a literal still standing
 // where a read should be, a token missing from tokens.css, or the engine
 // never handing the read palette down to a frame.
-
-const here = dirname(fileURLToPath(import.meta.url));
 
 describe("the Core's palette, as uniforms", () => {
   it("declares uWork and uBody rather than holding the palette as literals", () => {
@@ -56,7 +51,6 @@ describe("the Core's palette, as uniforms", () => {
 });
 
 describe("the tokens the palette reads", () => {
-  const tokensCss = readFileSync(join(here, "tokens.css"), "utf8");
   const tokens = [
     "--orbBody",
     "--orbGlow",
@@ -67,23 +61,16 @@ describe("the tokens the palette reads", () => {
     "--orbInk",
   ];
 
-  it.each(tokens)(
-    "%s exists in tokens.css with a 6-digit hex value",
-    (name) => {
-      const declared = new RegExp(`${name}:\\s*#[0-9a-f]{6}\\b`, "i");
-      expect(tokensCss).toMatch(declared);
-    },
-  );
+  it.each(tokens)("%s resolves to a 6-digit hex value", (name) => {
+    expect(themes.light[name]).toMatch(/^#[0-9a-f]{6}$/i);
+  });
 });
 
 describe("the orb in both themes", () => {
-  it("draws its body in the hue of the light theme's --ai", () => {
-    const hue = (name: string) => {
-      const [, a, b] = linearToOklab(linearOf(themes.light[name]));
-      return (Math.atan2(b, a) * 180) / Math.PI;
-    };
-    const apart = Math.abs(hue("--orbBody") - hue("--ai")) % 360;
-    expect(Math.min(apart, 360 - apart)).toBeLessThanOrEqual(10);
+  it("draws its body in --ai itself, so the two cannot drift", () => {
+    for (const palette of Object.values(blocks)) {
+      expect(palette["--orbBody"]).toBe("var(--ai)");
+    }
   });
 
   it("keeps every tone of its own when the theme turns dark", () => {
@@ -94,7 +81,6 @@ describe("the orb in both themes", () => {
     for (const name of orb) {
       expect(themes.dark[name], name).toBe(themes.light[name]);
     }
-    expect(themes.dark["--ai"]).not.toBe(themes.light["--ai"]);
   });
 });
 

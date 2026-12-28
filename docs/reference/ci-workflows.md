@@ -9,7 +9,7 @@ workflow is outside the gate:
 
 | Workflow | What starts it | Blocks a merge? |
 |---|---|---|
-| `cla.yml` | `pull_request_target` (`opened`, `reopened`, `synchronize`, `closed`); a PR comment that contains `recheck` or `Contributor License Agreement`; `merge_group` | Yes, for an author outside the Margince team |
+| `cla.yml` | `pull_request_target` (`opened`, `reopened`, `synchronize`, `closed`); a PR comment that contains `recheck` or `Contributor License Agreement`; `merge_group`, which starts nothing while the merge queue is off | Yes, for an author outside the Margince team |
 | `cache-warm.yml` | `pace.yml` on `main` and `develop`, `main` every three hours, manual dispatch | No |
 | `merge-attest.yml` | every push to `main` | No (runs after the merge) |
 | `review-coverage.yml` | pull request events, a sent review | No |
@@ -29,25 +29,25 @@ workflow is outside the gate:
 | `release-tag.yml` | `v*` tag push | No (runs on a tag, after every merge) |
 | `_release-sbom.yml`, `_release-dist.yml` | called by `release-tag.yml` and `release.yml` | No |
 
-`ci.yml` and `cla.yml` run on `merge_group` too, because the queue asks for each required check again.
-`main-health.yml` is the only workflow that publishes the SonarCloud analysis of `main`.
+`ci.yml` and `cla.yml` also name `merge_group`, for a merge queue that is off:
+[what they hold for it](../explanation/ci-pipeline.md#if-the-merge-queue-is-turned-on).
+`main-health.yml` publishes the SonarCloud analysis of `main`. `ci.yml` can too, when it is started by hand on `main` and its integration lane runs.
 
 ## `cla.yml`
 
 Asks every commit author outside the Margince team to accept [CLA.md](../../CLA.md), and records each
 acceptance in a separate signatures repository. Team members and tool accounts are on an allowlist, read
 from GitHub on every run, so the check passes for them at once. It runs on `pull_request_target`, because
-recording needs a secret a fork run never gets, and so it never checks out the pull request's code. On
-`merge_group` its job skips, which passes: each entry passed `cla` before it could join the queue.
+recording needs a secret a fork run never gets, and so it never checks out the pull request's code. With a
+merge queue on, its job would skip on `merge_group`, which passes: each entry passed `cla` before it joined.
 `backend/gates/cla_test.go` holds every version of the agreement the workflow names to the one in `CLA.md`.
 
 ## `cache-warm.yml`
 
 The writer of the `plain`, `unit-cover` and `integration` Go build caches and of the frontend cache. It is also one
 of the writers of the golangci analysis cache and of the gate binaries. A red or cancelled run makes
-the next lane slower, and costs nothing else. It is a separate workflow because a merge queue build
-cannot fill the cache. `actions/cache` scopes a write to the branch that writes, and a queue ref does
-not last. See [The shared Go build cache](../explanation/ci-pipeline.md#the-shared-go-build-cache)
+the next lane slower, and costs nothing else. It is a separate workflow because a pull request run
+cannot fill the cache for others. `actions/cache` scopes a write to the ref that writes. See [The shared Go build cache](../explanation/ci-pipeline.md#the-shared-go-build-cache)
 for why it does not run on each push.
 
 It writes on `main` and on `develop`, so a pull request reads the entry of the branch it merges into.
@@ -218,8 +218,8 @@ health check was last green, with their authors ([`scripts/main-health-range.sh`
 That range names more commits than the real cause, by design. A list of 12 commits that may have
 caused it helps, and a guess at one sends the wrong colleague looking.
 
-As the only workflow that publishes the SonarCloud analysis of `main`, the scan job `needs` every
-coverage lane (backend, real-Postgres, SPA). It runs only when all three pass, because a scan missing
+The scan job publishes the SonarCloud analysis of `main`, so it `needs` every coverage lane
+(backend, real-Postgres, SPA). It runs only when all three pass, because a scan missing
 a report would publish 0% for that tree. A stored analysis stays as it was while the nightly quality
 gate job keeps reporting it as current. So a red lane leaves the analysis old for two hours, and the
 report job files an issue about it. The report job also files an issue when the scan itself fails,
@@ -239,7 +239,7 @@ asks "is this diff good?", and runs because a diff exists.
 | `govulncheck` | daily | Go packages against the vulnerability database | The database changes daily, so a scan per PR proves only the day it merged. |
 | SonarCloud quality gate | daily | The stored gate of `main`, read through the API (no new scan) | It is not a required PR check, so nothing else reads it. `main-health.yml` publishes the analysis. |
 | frontend clock drift | daily | The Vitest tests run as if it were 200 days from now, with the same result | A fixture whose fixed date a page part compares to `now` breaks on a calendar date, with no diff. |
-| every story renders | daily | `make fe-uat ARGS=--all-stories`, split into shards that each run on a runner of their own (`--shard 2/6` is the second of six): every story the Storybook build registers renders clean, and the shards render each one once and only once. Each shard builds Storybook and the MCP App documents some stories read, but not the app bundle | `make fe-uat` on a branch renders only the stories the diff reaches, unless the diff changes `frontend/.storybook/`, which makes it render every story. The `story-plays` job of `ci.yml` (`make fe-plays`) passes `--diff-only`. It always runs on the merge queue, which sets the `frontend` scope true. On a ready pull request whose base is not `develop`, or on a dispatch of `ci.yml`, it runs only when the diff touches that scope. It renders only the stories the diff reaches. Either way a story that fails on `main` stays hidden until a change reaches it. The `stories_only` input of a dispatch runs this job and skips every other check. On `main` the report job still runs, and it files or closes an issue for this job alone. |
+| every story renders | daily | `make fe-uat ARGS=--all-stories`, split into shards that each run on a runner of their own (`--shard 2/6` is the second of six): every story the Storybook build registers renders clean, and the shards render each one once and only once. Each shard builds Storybook and the MCP App documents some stories read, but not the app bundle | `make fe-uat` on a branch renders only the stories the diff reaches, unless the diff changes `frontend/.storybook/`, which makes it render every story. The `story-plays` job of `ci.yml` (`make fe-plays`) passes `--diff-only`. On a ready pull request whose base is not `develop`, or on a dispatch of `ci.yml`, it runs only when the diff touches that scope. It renders only the stories the diff reaches. Either way a story that fails on `main` stays hidden until a change reaches it. The `stories_only` input of a dispatch runs this job and skips every other check. On `main` the report job still runs, and it files or closes an issue for this job alone. |
 | backend clock drift | daily | The Go tests, unit and real-Postgres, run on a runner whose clock is 200 days later, with the same result | The same calendar break on the backend, where a test can read the clock of Go or the `now()` of Postgres. |
 | PERF-3/PERF-7 budgets | weekly | `make bench-perf BENCH_PERF_TIER=smb`: the budgets on the SMB tier (10,000 test contacts), writing a record | Weekly is enough for a budget that no merge needs. |
 | PERF-3/PERF-7, mid-market | weekly | `make bench-perf-check BENCH_PERF_CHECK_TIER=mid_market`: the same queries on the tier the `PERF-7` speed target is set for (250,000 test contacts), writing no record and failing when a `p95` goes over the same budgets as SMB | The speed target is set for this tier and no other job watches it. The `perf_measure` input of a dispatch measures the spread on five runners without enforcing, and the reporter then skips every PERF issue. |

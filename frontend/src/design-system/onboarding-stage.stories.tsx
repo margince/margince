@@ -25,7 +25,7 @@ export default meta;
 type Story = StoryObj<typeof OnboardingStage>;
 
 // The one screen in the product whose room is dark. Nothing has been bound, so an
-// agent has done nothing for the violet to be about.
+// agent has done nothing for the indigo to be about.
 export const Unlit: Story = {
   args: {
     lit: false,

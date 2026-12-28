@@ -36,7 +36,7 @@ import { HomeForecast } from "./home.forecast";
 
 // The parts Home's two views of a deal share: one to work on, one to read.
 
-/** The state as a pill. Act now is filled, and a suggestion is plain, never violet. */
+/** The state as a pill. Act now is filled, and a suggestion is plain, never indigo. */
 function StatePill({
   deal,
   check,

@@ -190,7 +190,7 @@ func measure(ctx context.Context, dsn string, s *statement) (err error) {
 		return errors.New("EXPLAIN returned no plan")
 	}
 	var plans []struct {
-		PlanningTime float64 `json:"Planning Time"` //nolint:tagliatelle // fixed by the server's plan format
+		PlanningTime float64 `json:"Planning Time"`
 	}
 	if err := json.Unmarshal(results[0].Rows[0][0], &plans); err != nil || len(plans) != 1 {
 		return fmt.Errorf("reading the plan: %w", err)
