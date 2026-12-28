@@ -75,7 +75,7 @@ func TestASendInFlightHoldsItsAllowanceAgainstTheNextOne(t *testing.T) {
 }
 
 func TestASendThatDidNotRunReturnsItsAllowance(t *testing.T) {
-	r, charger, ctx := cappedSendRegistry(t, &sendingTool{servingTool: servingTool{fail: true}}, 1)
+	r, charger, ctx := cappedSendRegistry(t, &sendingTool{fail: true}, 1)
 
 	if _, err := r.Invoke(ctx, "send_email", json.RawMessage(`{}`)); err == nil {
 		t.Fatal("the failing handler reported success")

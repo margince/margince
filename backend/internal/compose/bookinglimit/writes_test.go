@@ -9,7 +9,6 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/margince/margince/backend/internal/platform/ratelimit"
 )
 
 func from(method, address string) *http.Request {
@@ -47,7 +46,7 @@ func TestManyCallersTogetherStillMeetThePagesCeiling(t *testing.T) {
 	for i := range perPagePerMinute / perCallerPerMinute {
 		spend(t, writes, "198.51.100."+strconv.Itoa(i+1), perCallerPerMinute)
 	}
-	var want *ratelimit.Limiter = writes.perPage
+	want := writes.perPage
 	if got := writes.Refusing(from(http.MethodPost, "203.0.113.9"), "page"); got != want {
 		t.Fatalf("the write past the page's ceiling was answered by %v, want the page's budget", got)
 	}

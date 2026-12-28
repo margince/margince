@@ -48,7 +48,7 @@ func runAutoExecuted(w http.ResponseWriter, r *http.Request, next http.Handler, 
 		return
 	}
 	ran := false
-	defer func() { hold.Settle(r.Context(), ran) }()
+	defer func(ctx context.Context) { hold.Settle(ctx, ran) }(r.Context())
 	redemption, redeemed, ok := consumePresentedToken(w, r, outcome.staging, outcome.pol, outcome.body)
 	if redeemed && !ok {
 		return
