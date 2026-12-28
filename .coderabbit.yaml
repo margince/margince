@@ -68,7 +68,7 @@ reviews:
         - Self-consistency: a lead-in count against its list, a table against
           the prose beside it, one rule stated two ways on one page.
         - Job: a how-to gives steps, reference gives facts, explanation gives
-          specific reasons. Handbook and user-guide pages use the words on the
+          specific reasons. Handbook pages use the words on the
           screen, not developer terms.
         - Density: a sentence whose deletion loses no fact, a recap that
           repeats its section, a reason that names no mechanism.

@@ -74,7 +74,7 @@ func assertWaiversAlreadyHeld(t *testing.T, folder string, lines map[string]stri
 		t.Fatal(err)
 	}
 	list := path.Join(filepath.ToSlash(rel), messagingpolicy.UnsourcedWaiverFile)
-	if raw, found := showAtBase(t, base, list); found {
+	if raw, found := showAtBase(t, repoRoot, base, list); found {
 		held, err := messagingpolicy.UnsourcedWaivers(fstest.MapFS{messagingpolicy.UnsourcedWaiverFile: {Data: raw}})
 		if err != nil {
 			t.Fatalf("%s at %s: %v", list, base, err)
@@ -89,7 +89,7 @@ func assertWaiversAlreadyHeld(t *testing.T, folder string, lines map[string]stri
 	for line := range lines {
 		layer, instrument, _ := strings.Cut(line, " | ")
 		var unsourced []string
-		if raw, found := showAtBase(t, base, path.Join(filepath.ToSlash(rel), layer)); found {
+		if raw, found := showAtBase(t, repoRoot, base, path.Join(filepath.ToSlash(rel), layer)); found {
 			if unsourced, err = messagingpolicy.UnsourcedIn(fstest.MapFS{layer: {Data: raw}}, layer); err != nil {
 				t.Fatalf("%s at %s: %v", layer, base, err)
 			}
@@ -103,14 +103,14 @@ func assertWaiversAlreadyHeld(t *testing.T, folder string, lines map[string]stri
 
 // showAtBase reads one file of the base branch, and reports false when the
 // base does not have it. A base ref that cannot be read fails the test.
-func showAtBase(t *testing.T, base, rel string) ([]byte, bool) {
+func showAtBase(t *testing.T, root, base, rel string) ([]byte, bool) {
 	t.Helper()
-	raw, err := exec.Command("git", "-C", repoRoot, "show", base+":"+rel).Output()
+	raw, err := exec.Command("git", "-C", root, "show", base+":"+rel).Output()
 	if err == nil {
 		return raw, true
 	}
-	if exec.Command("git", "-C", repoRoot, "rev-parse", "--verify", "--quiet", base).Run() != nil {
-		t.Fatalf("cannot read %s to compare the unsourced waivers against it: fetch it, or set CHECK_BASE_REF", base)
+	if exec.Command("git", "-C", root, "rev-parse", "--verify", "--quiet", base).Run() != nil {
+		t.Fatalf("cannot read %s to compare this branch against it: fetch it, or set CHECK_BASE_REF", base)
 	}
 	return nil, false
 }

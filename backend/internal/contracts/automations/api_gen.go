@@ -139,7 +139,7 @@ func (e AutomationRunOutcome) Valid() bool {
 	}
 }
 
-// AutomationRunOutcome Maps 1:1 to automation_run.status; `blocked` added by ADR-0035 Am.1.
+// AutomationRunOutcome Maps 1:1 to automation_run.status.
 type AutomationRunOutcome string
 
 // Defines values for AutomationRunTier.
@@ -214,7 +214,7 @@ func (e ListAutomationRunsParamsOutcome) Valid() bool {
 // ListAutomationRunsParamsOutcome defines parameters for ListAutomationRuns.
 type ListAutomationRunsParamsOutcome string
 
-// AutomationCatalogEntry An automation *type* in the closed starter library (E15/ADR-0035, feedback/14).
+// AutomationCatalogEntry An automation *type* in the closed starter library.
 type AutomationCatalogEntry struct {
 	// Action What it does (e.g. create_task or send_email).
 	Action      string  `json:"action"`
@@ -269,7 +269,7 @@ type AutomationPreview struct {
 
 // AutomationPreviewRequest Optional body for POST /automations/{id}/preview. Omit to preview the stored automation as-is; supply
 // an inline draft recipe (key + params) to preview a not-yet-created or edited automation from the
-// designer before saving (ADR-0035 Am.1). Never causes a write or send: preview is a 🟢 read.
+// designer before saving. Never causes a write or send: preview is a 🟢 read.
 type AutomationPreviewRequest struct {
 	// Key Catalog type for a draft preview (defaults to the stored instance's key).
 	Key *string `json:"key,omitempty"`
@@ -315,7 +315,7 @@ type AutomationRetryResult struct {
 
 // AutomationRun One firing of an automation, reconstructed from audit_log/automation_run (data-model §12.5). Runs of
 // EVERY outcome are first-class (including errored/blocked/skipped), so the designer's run history is
-// honest, not success-only (ADR-0035 Am.1). Read-only: produced by the engine, never created via API.
+// honest, not success-only. Read-only: produced by the engine, never created via API.
 type AutomationRun struct {
 	// ActionKinds The action kinds the run applied, or for a run queued for approval the kinds it queued, in order. A create another rule had already made is left out. Empty when the run did nothing.
 	ActionKinds *[]string `json:"action_kinds,omitempty"`
@@ -338,7 +338,7 @@ type AutomationRun struct {
 	// OccurredAt Maps to automation_run.ran_at.
 	OccurredAt time.Time `json:"occurred_at"`
 
-	// Outcome Maps 1:1 to automation_run.status; `blocked` added by ADR-0035 Am.1.
+	// Outcome Maps 1:1 to automation_run.status.
 	Outcome AutomationRunOutcome `json:"outcome"`
 
 	// Reason For failed/blocked/skipped: why (e.g. "provider error", "approval expired", "Passport no longer permits send"), from automation_run.detail.

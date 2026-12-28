@@ -61,11 +61,11 @@ What each directory owns, and the rule that goes with it:
   - Every edge between modules is put in here (identity's workspace seed ← deals; agents' staging ←
     approvals). Groups that work across modules each sit in a subpackage under the same rule
     (`compose/briefs`). A compose subpackage never owns a business record for good.
-  - The root package may not grow past its recorded limits, because every lint and test run reads all of it.
-    `backend/gates/composeroot_test.go` holds its file and line counts. A branch that grows a count raises
-    its limit by that growth and ends the reason on the line directly above it. Two such branches then meet
-    in a merge conflict and not on `main`. A change that moves code out should lower them. New feature code
-    goes in a subpackage.
+  - New feature code goes in a subpackage, because every lint and test run reads all of the root package.
+    `backend/gates/testdata/composerootfiles.txt` names each hand-written file the root package holds, and
+    `backend/gates/composeroot_test.go` fails when the two differ. A new file that must bind private state of
+    the root package adds its line there, and the pull request says why. A change that moves a file out
+    removes its line.
   - How it boots, and where every edge is wired: [composition-layer.md](composition-layer.md).
 - `cmd/{api,worker,migrate}`: small process roles (see below).
 - `internal/contracts/`: generated from `backend/api/crm.yaml`. Never edit.

@@ -8,6 +8,13 @@ sign-in and the app.
 Start at [What Margince is](what-margince-is.md) and read on. Each page stands on
 its own, so you can also come straight to the one you need.
 
+To learn by doing, follow one of these two pages from start to end:
+
+- [Run your first project](run-your-first-project.md): one project, from the
+  first talk to the day it closes.
+- [Partner programs](run-a-partner-program.md): one deal, from the partner who
+  brought it to the money they earn.
+
 To ask this handbook a question inside Margince, type it into the top bar's
 **Search or ask Margince** field and press Enter. The answer comes from the
 **Margince handbook** first, then from your company's default document set. The
@@ -59,6 +66,8 @@ Records, deals and mail in Margince, by page:
 - How do I create and send an offer (a quote)? → [Offers and the rate card](offers-and-products.md)
 - How do I ask legal to review a deal, or make a stage wait for legal? → [Legal review](legal-review.md)
 - How do I set up a partner, or credit and pay a partner's commission? → [Partners and commission](partners.md)
+- How do I run my first project from start to end? → [Run your first project](run-your-first-project.md)
+- How does a partner program work, step by step? → [Partner programs](run-a-partner-program.md)
 - Which companies have gone quiet, and who is asked to follow up? → [Companies that have gone quiet](quiet-companies.md)
 - What is on a project page, and how do I start delivery? → [Leads, deals and projects](leads-deals-and-projects.md)
 - How do I send or schedule an email? → [Writing and sending mail](sending-mail.md)
@@ -97,6 +106,9 @@ Records, deals and mail in Margince, by page:
   currency, close date, company, project, owner). How to create, edit, reassign
   and close a project, and what a project page shows. Starting delivery, and
   choosing a name that gives a key you can read.
+- [Run your first project](run-your-first-project.md): one project followed
+  from the first talk, through the deal, into delivery and close. It covers the
+  key that files email to it, the phases, a partner company and AI assistants.
 - [Lists, filters and views](lists-filters-and-views.md): searching, and
   filtering by owner, company, stage or tag. Sorting, table and board, showing
   archived records, and saving and opening views. Picking many records and
@@ -111,6 +123,8 @@ Records, deals and mail in Margince, by page:
 - [Partners and commission](partners.md): making a company a partner, what each
   partner field means, and the partner list. Crediting a partner on a deal, and
   approving, paying and reversing commission.
+- [Partner programs](run-a-partner-program.md): what a partner program is, and
+  one deal followed from the start to the money it earns.
 - [Connecting your mailbox and calendar](connecting-mail-and-calendars.md):
   connecting Gmail, Outlook, an IMAP mailbox or a calendar. What to do when a
   mailbox stops syncing, and reconnecting and disconnecting. Importing your

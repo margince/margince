@@ -1,0 +1,14 @@
+# Shell scripts over the cap of scripts/check-sh-file-length.sh, as "<lines> <path>".
+# No script may pass its count. A change that cuts a script writes its new count here.
+# Remove the line of a script that is within its cap or gone. The total only falls:
+# a count may rise or a script may join only by the lines another listed script lost.
+1572 e2e/llm/seed-llm-fixtures.sh
+527 scripts/check-migration-versions.sh
+1745 scripts/dev.sh
+1067 scripts/e2e-llm.sh
+600 scripts/lib-testdb.sh
+967 scripts/scheduled-report.sh
+510 scripts/seed-analytics.sh
+764 scripts/seed-dev.sh
+1617 scripts/test-e2e-llm-check.sh
+1204 scripts/test-scheduled-report.sh
