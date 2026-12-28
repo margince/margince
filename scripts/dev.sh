@@ -1693,9 +1693,12 @@ snapshot)
   # failed inside CREATE DATABASE, which is precisely the confusing failure the
   # check exists to prevent. The precondition is "nothing is connected", so that
   # is what is asked, of the one authority on it.
+  #
+  # An autovacuum worker does not count: CREATE DATABASE ends one by itself. Not
+  # client backends only: a WAL sender still makes the copy fail.
   ensure_infra
   sessions="$(psql_owner postgres -tAc \
-    "SELECT count(*) FROM pg_stat_activity WHERE datname = '${db}' AND pid <> pg_backend_pid()" \
+    "SELECT count(*) FROM pg_stat_activity WHERE datname = '${db}' AND pid <> pg_backend_pid() AND backend_type <> 'autovacuum worker'" \
     </dev/null | tr -d '[:space:]')"
   if [[ "${sessions:-0}" != "0" ]]; then
     echo "FAIL: ${sessions} session(s) are still connected to ${db}, and Postgres cannot copy a" >&2

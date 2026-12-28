@@ -224,9 +224,9 @@ func AwaitQueuedBehind(t *testing.T, conn Prober, holder int32, n int, racerRetu
 
 // QueuedAnywhere counts the sessions in this database waiting on any lock.
 //
-// Weaker than QueuedBehind, which names the holder: a wait belonging to another
-// test satisfies this one. The integration lane gives each package its own
-// database, which is what keeps the answer about the caller's own race.
+// Weaker than QueuedBehind, which names the holder: any lock wait in the
+// database satisfies this one. Each test has a database of its own, which is
+// what keeps the answer about the caller's own race.
 func QueuedAnywhere(ctx context.Context, conn Prober) (int, error) {
 	if _, err := conn.Exec(ctx, `SELECT pg_stat_clear_snapshot()`); err != nil {
 		return 0, fmt.Errorf("clearing the stats snapshot before counting lock waits: %w", err)
@@ -276,10 +276,12 @@ type LongRunning struct {
 	Blockers int
 }
 
-// LongestRunning answers the oldest active statement of this database, other
-// than the caller's, that has run longer than after. pgx.ErrNoRows means none.
-// The age is read against statement_timestamp(), because now() stays at the
-// start of a transaction the caller may have open.
+// LongestRunning answers the oldest statement a client session of this database,
+// other than the caller's, has been running for longer than after. pgx.ErrNoRows
+// means none. A parallel worker is left out, because its leader is a client
+// session that shows the same statement and blockers. The age is read against
+// statement_timestamp(), because now() stays at the start of a transaction the
+// caller may have open.
 func LongestRunning(ctx context.Context, conn Prober, after time.Duration) (LongRunning, error) {
 	if _, err := conn.Exec(ctx, `SELECT pg_stat_clear_snapshot()`); err != nil {
 		return LongRunning{}, fmt.Errorf("clearing the stats snapshot before looking for a long statement: %w", err)
@@ -289,7 +291,8 @@ func LongestRunning(ctx context.Context, conn Prober, after time.Duration) (Long
 		  octet_length(query) >= pg_size_bytes(current_setting('track_activity_query_size')) - 1,
 		  COALESCE(wait_event_type || ':' || wait_event, ''), cardinality(pg_blocking_pids(pid))
 		  FROM pg_stat_activity WHERE datname = current_database() AND state = 'active'
-		  AND pid <> pg_backend_pid() AND statement_timestamp() - query_start > make_interval(secs => $1)
+		  AND backend_type = 'client backend' AND pid <> pg_backend_pid()
+		  AND statement_timestamp() - query_start > make_interval(secs => $1)
 		  ORDER BY query_start LIMIT 1`, after.Seconds()).Scan(&out.Query, &out.Seconds, &out.Cut, &out.WaitsOn, &out.Blockers)
 	return out, err
 }
