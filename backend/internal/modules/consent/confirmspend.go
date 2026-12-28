@@ -38,7 +38,8 @@ func (s *Store) subjectOfConfirmTokenTx(ctx context.Context, tx pgx.Tx, token st
 		       coalesce(ct.lead_id, '00000000-0000-0000-0000-000000000000'), ct.kind, ct.asks_news
 		  FROM confirm_token ct
 		 WHERE ct.token_hash = $1 AND ct.consumed_at IS NULL AND ct.expires_at > $2
-		   AND `+liveLinkSubjectSQL, hashPublicToken(token), s.now().UTC()).Scan(&contactID, &leadID, &kind, &asksNews)
+		   AND `+liveLinkSubjectSQL+`
+		   AND `+linkAddressHeldSQL, hashPublicToken(token), s.now().UTC()).Scan(&contactID, &leadID, &kind, &asksNews)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return subject{}, "", false, fmt.Errorf("confirm token: %w", apperrors.ErrNotFound)
 	}
@@ -50,6 +51,11 @@ func (s *Store) subjectOfConfirmTokenTx(ctx context.Context, tx pgx.Tx, token st
 const liveLinkSubjectSQL = `(EXISTS (SELECT 1 FROM contact p WHERE p.id = ct.contact_id AND p.archived_at IS NULL)
 		    OR (ct.kind = '` + LinkConsentConfirmation + `'
 		        AND EXISTS (SELECT 1 FROM lead l WHERE l.id = ct.lead_id AND l.archived_at IS NULL)))`
+
+// linkAddressHeldSQL says the subject still holds the address the link was mailed to.
+const linkAddressHeldSQL = `(EXISTS (SELECT 1 FROM contact_email e WHERE e.contact_id = ct.contact_id
+		    AND e.archived_at IS NULL AND e.email = lower(ct.delivered_to))
+		 OR EXISTS (SELECT 1 FROM lead l WHERE l.id = ct.lead_id AND l.email = lower(ct.delivered_to)))`
 
 // spendConfirmTokenTx marks the link used, in the caller's transaction, so the
 // submit it authorizes and the spend commit together. A token no longer live
@@ -67,6 +73,7 @@ func (s *Store) spendConfirmTokenTx(ctx context.Context, tx pgx.Tx, token string
 		UPDATE confirm_token ct SET consumed_at = $2
 		WHERE ct.token_hash = $1 AND ct.consumed_at IS NULL AND ct.expires_at > $2
 		  AND `+liveLinkSubjectSQL+`
+		  AND `+linkAddressHeldSQL+`
 		RETURNING coalesce(ct.contact_id, '00000000-0000-0000-0000-000000000000'),
 		          coalesce(ct.lead_id, '00000000-0000-0000-0000-000000000000'), ct.id, ct.delivered_to, ct.kind, ct.purpose_id,
 		          ct.question_key, ct.question_locale, ct.question_version, ct.asks_news,
