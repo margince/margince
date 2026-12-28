@@ -134,10 +134,15 @@ func TestConversationSuggestionsBoundStatementCountAcrossTheWindow(t *testing.T)
 			"identity_key": "r.identity_key || '-' || n.ord",
 		})
 	}
+	// A periodic recheck can add a statement to the first read. The second is the plain cost.
+	warmCost := func() int64 {
+		cost()
+		return cost()
+	}
 	clone(10)
-	small := cost()
+	small := warmCost()
 	clone(190)
-	if large := cost(); small == 0 || large != small {
+	if large := warmCost(); small == 0 || large != small {
 		t.Fatalf("statements for ten messages: %d, for two hundred: %d", small, large)
 	}
 }
