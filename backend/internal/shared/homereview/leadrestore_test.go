@@ -37,13 +37,13 @@ func TestReusedLeadAdviceStaysHiddenOnceTheMailItReadIsNarrowed(t *testing.T) {
 	if err := run1.Include("activity", mail.String()); err != nil {
 		t.Fatal(err)
 	}
-	run1.Observation(json.RawMessage(fmt.Sprintf(`{"record_type":"activity","id":%q}`, mail)), json.RawMessage(`{"body":"Casey needs 40 seats by Friday."}`))
+	run1.Observation(json.RawMessage(fmt.Sprintf(`{"record_type":"activity","id":%q}`, mail)), json.RawMessage(`{"body":"Casey needs 40 seats by June 19."}`))
 	if len(run1.Reads) != 1 {
 		t.Fatalf("the tool read of the mail left no proof: %+v", run1.Reads)
 	}
 	leadRef, mailRef := factLabel(t, run1, leadKind), factLabel(t, run1, sentKind)
 	written, err := run1.Accept(json.RawMessage(fmt.Sprintf(`{"first":%q,"decisions":[
-		{"id":%q,"action":"check","why":"Confirm the 40 seats Casey needs by Friday.","review":"","lead_intent":"prospect"},
+		{"id":%q,"action":"check","why":"Confirm the 40 seats Casey needs by June 19.","review":"","lead_intent":"prospect"},
 		{"id":%q,"action":"routine","why":"Wait for the reply.","review":""}]}`, leadRef, leadRef, mailRef)))
 	if err != nil {
 		t.Fatal(err)
@@ -76,7 +76,7 @@ func TestReusedLeadAdviceStaysHiddenOnceTheMailItReadIsNarrowed(t *testing.T) {
 		t.Fatalf("the unchanged lead was not reused: %v", err)
 	}
 	reused, err := run2.Accept(json.RawMessage(`{"first":"","decisions":[]}`))
-	if err != nil || len(reused.Decisions) != 1 || reused.Decisions[0].Why != "Confirm the 40 seats Casey needs by Friday." {
+	if err != nil || len(reused.Decisions) != 1 || reused.Decisions[0].Why != "Confirm the 40 seats Casey needs by June 19." {
 		t.Fatalf("lead advice not reused: %+v, %v", reused, err)
 	}
 	if !reused.ActivitySources[mail.String()] {

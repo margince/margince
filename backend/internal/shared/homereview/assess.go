@@ -36,6 +36,7 @@ const (
 
 // Review holds the temporary aliases for one private assessment.
 type Review struct {
+	dependencies   map[string][]string
 	fillingHistory bool
 	leadOffset     int
 	dealEvidence   map[string]string
@@ -268,6 +269,7 @@ func (r *Review) resolveDecisions(out *Result, first string, decisions []modelDe
 				out.First = id
 			}
 		}
+		d.JudgedDay = r.input.Day
 		d.ID, seen[id] = id, true
 		out.Decisions = append(out.Decisions, d)
 	}

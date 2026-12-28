@@ -372,7 +372,7 @@ The 17 tables owned by `platform`, as the migrations build them. [Back to the en
 
 ## standing_line
 
-7 columns · primary key `(entity_type, entity_id)` · referenced by 0 foreign keys
+8 columns · primary key `(entity_type, entity_id)` · referenced by 0 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
@@ -381,6 +381,7 @@ The 17 tables owned by `platform`, as the migrations build them. [Back to the en
 | `evidence` | `uuid[]` | yes |  |
 | `fingerprint` | `text` | yes |  |
 | `language` | `text` | yes | Points at `language.code`. |
+| `retry_after` | `timestamp with time zone` |  |  |
 | `text` | `text` | yes |  |
 | `written_at` | `timestamp with time zone`, default `now()` | yes |  |
 

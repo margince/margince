@@ -120,7 +120,7 @@ func owedReviewReadTx(ctx context.Context, tx pgx.Tx, after ids.UUID, exact *ids
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (OwedReviewCandidate, error) {
 		var item OwedReviewCandidate
 		candidate, err := scanOwedCandidate(row, &item.PriorID, &item.Version, &item.Verdict, &item.Ruleset, &item.JudgedAt, &item.Snapshot, &item.Pristine, &item.ContextReadable, &item.EvidenceComplete)
-		candidate.Body = ClassifyBody(candidate.Kind, candidate.Body, bodyLimit)
+		candidate.Body = candidate.classifierBody(bodyLimit, priorBodyLimit)
 		item.Candidate = candidate
 		return item, err
 	})
@@ -129,8 +129,7 @@ func owedReviewReadTx(ctx context.Context, tx pgx.Tx, after ids.UUID, exact *ids
 // owedReviewWhere keeps a review to judged, live, readable and undismissed mail.
 const owedReviewWhere = `a.direction='inbound' AND a.kind IN ('email','message') AND a.owed_verdict IS NOT NULL
  AND a.owed_verdict_at IS NOT NULL AND a.archived_at IS NULL AND owed_thread.source_readable
- AND NOT EXISTS(SELECT 1 FROM activity_sales_state dismissed WHERE dismissed.thread_key=a.thread_key
- AND dismissed.kind=a.kind AND dismissed.channel_provider=coalesce(a.channel_provider,''))`
+ AND ` + notDismissedSQL
 
 // OwedReviewCountTx counts the mail a review of scope may read, under the same
 // content gate as the page. It is an upper bound: it does not test whether a

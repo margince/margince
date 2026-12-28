@@ -242,3 +242,22 @@ func TestQuietDealKeepsItsCitedReasonWithoutCreatingWork(t *testing.T) {
 		t.Fatalf("quiet deal: %+v %v", out, err)
 	}
 }
+
+func TestDailyCopiesNeverRenewAQuietDeal(t *testing.T) {
+	in, start := reviewedDeal(t)
+	for day := 1; day <= 7; day++ {
+		at := start.AddDate(0, 0, day)
+		in.Day = at.Format(time.DateOnly)
+		r, err := Prepare(in, at)
+		if err != nil || r.NeedsModel() != (day == 7) {
+			t.Fatalf("day %d: review %v, error %v", day, r, err)
+		}
+		if day < 7 {
+			saved, err := r.Accept(json.RawMessage(`{"first":"","decisions":[]}`))
+			if err != nil {
+				t.Fatal(err)
+			}
+			in.Prior = &saved
+		}
+	}
+}

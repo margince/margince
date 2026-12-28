@@ -6,7 +6,7 @@ The 34 tables owned by `activities`, as the migrations build them. [Back to the 
 
 ## activity
 
-102 columns · primary key `(id)` · referenced by 56 foreign keys
+104 columns · primary key `(id)` · referenced by 56 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
@@ -75,6 +75,7 @@ The 34 tables owned by `activities`, as the migrations build them. [Back to the 
 | `owed_verdict_at` | `timestamp with time zone` |  |  |
 | `owed_verdict_declined_at` | `timestamp with time zone` |  |  |
 | `owed_verdict_declined_ruleset` | `text` |  |  |
+| `owed_verdict_retried_at` | `timestamp with time zone` |  |  |
 | `owed_verdict_ruleset` | `text` |  |  |
 | `raw_capture_id` | `uuid` |  | Points at `raw_capture.id`. |
 | `redacted_fields` | `text[]`, default `'{}'::text[]` | yes |  |
@@ -82,6 +83,7 @@ The 34 tables owned by `activities`, as the migrations build them. [Back to the 
 | `remind_wall` | `timestamp without time zone` |  |  |
 | `remind_zone` | `text` |  |  |
 | `reply_settled_at` | `timestamp with time zone` |  |  |
+| `reply_settled_basis` | `bytea` |  |  |
 | `reply_verdict` | `text` |  | One of `positive`, `negative`, `neutral`. |
 | `reply_verdict_at` | `timestamp with time zone` |  |  |
 | `reply_verdict_by` | `text` |  |  |
@@ -1024,12 +1026,13 @@ The 34 tables owned by `activities`, as the migrations build them. [Back to the 
 
 ## activity_sales_state
 
-3 columns · primary key `(thread_key, kind, channel_provider)` · referenced by 0 foreign keys
+4 columns · primary key `(thread_key, kind, channel_provider)` · referenced by 0 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
 | `channel_provider` | `text`, default `''::text` | yes |  |
 | `kind` | `text` | yes |  |
+| `set_at` | `timestamp with time zone`, default `now()` | yes |  |
 | `thread_key` | `text` | yes |  |
 
 **Indexes**

@@ -87,3 +87,27 @@ func (e env) line(t *testing.T, record generatedsummary.StandingRecord) *generat
 	})
 	return out
 }
+
+func TestExpiredStatusLineIsClaimedOnceWithoutNewActivity(t *testing.T) {
+	e := setup(t)
+	record := generatedsummary.StandingRecord{EntityType: "contact", EntityID: e.contact(t).UUID}
+	e.saveLine(t, record, "Follow up Friday.", e.note(t))
+	e.inTx(t, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(e.ctx, `UPDATE standing_line SET written_at=now()-interval '7 days' WHERE entity_id=$1`, record.EntityID); err != nil {
+			return err
+		}
+		line, found, err := generatedsummary.ReadStandingLineTx(e.ctx, tx, record)
+		if err != nil || !found || !line.Expired {
+			t.Fatalf("expected expired line: %+v %v", line, err)
+		}
+		got, found, err := generatedsummary.ClaimStandingLineTx(e.ctx, tx)
+		if err != nil || !found || got != record {
+			t.Fatalf("claim: %+v %v", got, err)
+		}
+		_, found, err = generatedsummary.ClaimStandingLineTx(e.ctx, tx)
+		if found {
+			t.Fatal("claimed again before retry")
+		}
+		return err
+	})
+}

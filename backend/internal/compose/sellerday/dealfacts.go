@@ -48,6 +48,16 @@ func (s Scheduler) includeDeals(ctx context.Context, tx pgx.Tx, reader ids.UUID,
 			owners = append(owners, ids.From[ids.UserKind](*d.OwnerID))
 		}
 	}
+	seats, err := deals.StakeholderSeats(ctx, tx, keys)
+	if err != nil {
+		return err
+	}
+	for deal, people := range seats {
+		for _, person := range people {
+			depend(in, "deal:"+deal.String(), "contact", person.ContactID)
+			in.Subjects.Contacts = append(in.Subjects.Contacts, person.ContactID)
+		}
+	}
 	notRight := map[ids.UUID]Dismissal{}
 	if s.NotRight != nil {
 		if notRight, err = s.NotRight(ctx, tx, reader, now, keys); err != nil {
@@ -245,7 +255,7 @@ func quietDeal(d deals.HomeDeal, reader ids.UUID, now time.Time, touches []commo
 	cutoff := time.Date(now.Year(), now.Month(), now.Day()-recapDays, 0, 0, 0, 0, now.Location())
 	for _, a := range touches {
 		if a.OccurredAt.IsZero() || !a.OccurredAt.Before(cutoff) || a.Kind == commonapi.ActivityKindTask ||
-			filings[ids.UUID(a.Id)].count != 1 || a.ContentState != nil && *a.ContentState == commonapi.ActivityContentStateWithheld {
+			(filings[ids.UUID(a.Id)].count != 1 && (a.Kind != commonapi.ActivityKindEmail || a.EmailSummary == nil)) || a.ContentState != nil && *a.ContentState == commonapi.ActivityContentStateWithheld {
 			return false
 		}
 		if !quietSource(a) {

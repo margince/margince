@@ -408,7 +408,7 @@ func wireJobs(pool *pgxpool.Pool, log *slog.Logger, cfg JobRunnerConfig) (*jobRe
 	// helper registers its own and states what an absent dependency costs
 	// them. The schedules that drive them are the list below, because a
 	// cadence is the declaration's and not the group's.
-	addDeclaredWorker[RoutineDueArgs](reg, &routineDueWorker{pool: pool})
+	addDeclaredWorker[RoutineDueArgs](reg, &routineDueWorker{pool: pool, standing: cfg.StandingLineBrain != nil})
 	addDeclaredWorker[ImportRunSweepArgs](reg, &importRunSweepWorker{identity: IdentityService(pool), pool: pool, log: log})
 	addModelLaneJobs(reg, pool, cfg, log)
 	addDatabaseOnlySweepJobs(reg, pool, log, cfg.BriefMail, cfg.DealVerdictBrain, cfg.ClassifyBrain, cfg.DisabledCoreFeatures)

@@ -77,6 +77,21 @@ func (r *Refresher) Refresh(ctx context.Context, activityID ids.ActivityID) erro
 	return nil
 }
 
+// RefreshDue revisits one record even when no new activity arrived.
+func (r *Refresher) RefreshDue(ctx context.Context) error {
+	var record generatedsummary.StandingRecord
+	var found bool
+	err := database.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
+		var err error
+		record, found, err = generatedsummary.ClaimStandingLineTx(ctx, tx)
+		return err
+	})
+	if err != nil || !found {
+		return err
+	}
+	return r.check(ctx, record, identity.BaseLanguageForPrompt(ctx, r.pool))
+}
+
 // check rewrites one record's line when its newest activities moved and the
 // model says the shown line no longer holds.
 func (r *Refresher) check(ctx context.Context, record generatedsummary.StandingRecord, lang string) error {
@@ -137,6 +152,9 @@ func (r *Refresher) read(ctx context.Context, record generatedsummary.StandingRe
 		return err
 	}); err != nil {
 		return reading{}, err
+	}
+	if shown.Expired {
+		shown, found = generatedsummary.StandingLine{}, false
 	}
 	in := FromActivities(record.EntityType, shown.Text, rows)
 	if len(in.Recent) == 0 {

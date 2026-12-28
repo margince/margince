@@ -92,7 +92,7 @@ func (s *Store) SetThreadNotSales(ctx context.Context, id ids.ActivityID) error 
 		if _, err := tx.Exec(ctx, `
 			INSERT INTO activity_sales_state (thread_key, kind, channel_provider)
 			VALUES ($1, $2, $3)
-			ON CONFLICT (thread_key, kind, channel_provider) DO NOTHING`,
+			ON CONFLICT (thread_key, kind, channel_provider) DO UPDATE SET set_at=EXCLUDED.set_at`,
 			thread.key, thread.kind, thread.provider); err != nil {
 			return fmt.Errorf("activities: recording the thread as not sales: %w", err)
 		}

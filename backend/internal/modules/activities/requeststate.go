@@ -59,10 +59,11 @@ const requestOpenTailSQL = ` AND a.archived_at IS NULL AND a.restricted_at IS NU
 var requestSettleableSQL = requestOpenAnyChannelSQL + `
  AND ` + notDismissedSQL + ` AND (` + confirmedRequestSQL + `)`
 
-// notDismissedSQL is false once anybody judged the thread not sales.
+// A later conversation can reopen sales work without reviving old messages.
 const notDismissedSQL = `NOT EXISTS (SELECT 1 FROM activity_sales_state dismissed
    WHERE dismissed.thread_key = a.thread_key AND dismissed.kind = a.kind
-     AND dismissed.channel_provider = coalesce(a.channel_provider, ''))`
+     AND dismissed.channel_provider = coalesce(a.channel_provider, '')
+ AND a.occurred_at < dismissed.set_at + interval '14 days')`
 
 // Taking a request records intent in the audited source-linked task. It does
 // not overwrite the classifier's verdict on somebody else's correspondence.

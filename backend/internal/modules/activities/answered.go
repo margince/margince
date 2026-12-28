@@ -10,6 +10,7 @@ package activities
 // (backend/gates/answerwalk_test.go)
 
 import (
+	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/capturekind"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
@@ -24,6 +25,9 @@ func offThreadAnswersSQL(inbound, until string) string {
 
 func firstAnswerAtSQL(inbound, until string) string { return storekit.FirstAnswerAtSQL(inbound, until) }
 func normalisedSubject(column string) string        { return storekit.NormalisedSubjectSQL(column) }
+
+// The Worklist can show uncertainty without a needs-reply badge or automatic task.
+const reviewDeclines = "(a.owed_verdict IS NULL AND a.owed_verdict_declined_at IS NOT NULL)"
 
 // owedSQL is whether a reply is still owed on the message under alias a, as
 // of asOf. The "needs reply" badge is exactly this; the waiting lane is this
@@ -100,9 +104,12 @@ func inboundOnThreadSQL(asOf string) string {
 	           AND newer.kind IN ('email', 'message')
 	           AND newer.channel_provider IS NOT DISTINCT FROM a.channel_provider
 	           AND newer.direction = 'inbound'
+ AND NOT ` + colleagueInboundSQL + `
 	           AND newer.archived_at IS NULL
 	           AND ` + occurredday.BegunSQL("newer", asOf)
 }
+
+var colleagueInboundSQL = ownDomainSenderAtSQL("newer", "ARRAY("+auth.TrustedOwnDomainsFoldedSQL+")")
 
 // notSettledBySQL keeps the inbound row under alias a unless its kept stamp
 // says a same-thread fact settled it by asOf. Only the stamping job writes the
@@ -110,7 +117,8 @@ func inboundOnThreadSQL(asOf string) string {
 // full clause would. A restricted row may not be written, so its stamp is not
 // read.
 func notSettledBySQL(asOf string) string {
-	return `(a.reply_settled_at IS NULL OR a.reply_settled_at > ` + asOf + ` OR a.restricted_at IS NOT NULL)`
+	return `(a.reply_settled_at IS NULL OR a.reply_settled_at > ` + asOf + ` OR a.restricted_at IS NOT NULL
+ OR a.reply_settled_basis IS DISTINCT FROM ` + replyBasisSQL + `)`
 }
 
 // machineSenderSQL is true when the message came from an address no human

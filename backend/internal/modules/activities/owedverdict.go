@@ -142,7 +142,7 @@ const candidateGroupBy = `a.id, a.kind, a.subject, a.body, a.has_calendar_part, 
 
 // scanCandidates reads the rows both candidate queries return, each body cut
 // to the sender's current message of at most bodyLimit runes.
-func scanCandidates(rows pgx.Rows, bodyLimit int) ([]OwedCandidate, error) {
+func scanCandidates(rows pgx.Rows, bodyLimit, priorBodyLimit int) ([]OwedCandidate, error) {
 	defer rows.Close()
 	var out []OwedCandidate
 	for rows.Next() {
@@ -150,7 +150,7 @@ func scanCandidates(rows pgx.Rows, bodyLimit int) ([]OwedCandidate, error) {
 		if err != nil {
 			return nil, err
 		}
-		m.Body = ClassifyBody(m.Kind, m.Body, bodyLimit)
+		m.Body = m.classifierBody(bodyLimit, priorBodyLimit)
 		out = append(out, m)
 	}
 	return out, rows.Err()
@@ -273,7 +273,7 @@ func (s *Store) OwedBacklog(ctx context.Context, ruleset string, asOf time.Time,
 		if err != nil {
 			return err
 		}
-		out, err = scanCandidates(rows, bodyLimit)
+		out, err = scanCandidates(rows, bodyLimit, priorBodyLimit)
 		return err
 	})
 	if err != nil {
@@ -360,10 +360,7 @@ func (s *Store) OwedRestale(ctx context.Context, ruleset string, limit, bodyLimi
 			   -- their lawyer, and nothing about re-judging can feed back into
 			   -- it. Dropping it would ship a thread somebody dismissed back to
 			   -- the model every time the prompt moved.
-			   AND NOT EXISTS (SELECT 1 FROM activity_sales_state judged
-			         WHERE judged.thread_key = a.thread_key
-			           AND judged.kind = a.kind
-			           AND judged.channel_provider = coalesce(a.channel_provider, ''))
+			   AND `+notDismissedSQL+`
 			 GROUP BY `+candidateGroupBy+`
 			 ORDER BY a.occurred_at DESC
 			 LIMIT $%[3]d`, body, arg(ruleset), arg(limit), prior)
@@ -371,7 +368,7 @@ func (s *Store) OwedRestale(ctx context.Context, ruleset string, limit, bodyLimi
 		if err != nil {
 			return err
 		}
-		out, err = scanCandidates(rows, bodyLimit)
+		out, err = scanCandidates(rows, bodyLimit, priorBodyLimit)
 		return err
 	})
 	if err != nil {

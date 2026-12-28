@@ -65,7 +65,7 @@ const captureLabelRetryAt = "capture_label_retry_at"
 // again when changed holds. Every write that changes text a model reads uses
 // it. A stamp or a wait answered for the old text says nothing about the new.
 func declineStampsClearedWhen(changed string) string {
-	columns := []string{captureLabelRetryAt}
+	columns := []string{captureLabelRetryAt, "owed_verdict_retried_at"}
 	for _, stamp := range []declineStamp{captureLabelDecline, owedVerdictDecline} {
 		columns = append(columns, stamp.at, stamp.ruleset)
 	}
@@ -99,7 +99,11 @@ var errRulesetUnnamed = errors.New("no prompt digest was named")
 // than the write's CAS re-sends a row the write then refuses to stamp, which
 // is the per-tick loop the stamp exists to end.
 func (d declineStamp) offeredSQL(qualifier, param string) string {
-	return "(" + qualifier + d.at + " IS NULL OR " + rulesetStaleSQL(qualifier+d.ruleset, param) + ")"
+	offer := qualifier + d.at + " IS NULL OR " + rulesetStaleSQL(qualifier+d.ruleset, param)
+	if d == owedVerdictDecline {
+		offer += " OR (" + qualifier + "owed_verdict_retried_at IS NULL AND " + qualifier + d.at + " <= now() - interval '3 days')"
+	}
+	return "(" + offer + ")"
 }
 
 // MarkCaptureLabelDeclined takes one message out of the classify backlog because
@@ -159,6 +163,10 @@ func (s *Store) markDeclined(ctx context.Context, id ids.UUID, stamp declineStam
 		return false, fmt.Errorf("activities: recording a declined %s needs the prompt that was declined: %w", stamp.question, errRulesetUnnamed)
 	}
 	args := []any{id, ruleset}
+	retry := ""
+	if stamp == owedVerdictDecline {
+		retry = ", owed_verdict_retried_at = CASE WHEN owed_verdict_declined_ruleset = $2 AND owed_verdict_declined_at IS NOT NULL THEN now() END"
+	}
 	versionClause := ""
 	if readVersion != nil {
 		args = append(args, *readVersion)
@@ -167,7 +175,7 @@ func (s *Store) markDeclined(ctx context.Context, id ids.UUID, stamp declineStam
 	err = s.db.Tx(ctx, func(tx pgx.Tx) error {
 		at, rulesetCol := pgx.Identifier{stamp.at}.Sanitize(), pgx.Identifier{stamp.ruleset}.Sanitize()
 		tag, err := tx.Exec(ctx, `
-			UPDATE activity SET `+at+` = now(), `+rulesetCol+` = $2
+			UPDATE activity SET `+at+` = now(), `+rulesetCol+` = $2`+retry+`
 			WHERE id = $1 AND `+stamp.offeredSQL("", "$2")+versionClause+`
 			  AND restricted_at IS NULL AND hidden_at IS NULL AND archived_at IS NULL`, args...)
 		if err != nil {

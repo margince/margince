@@ -210,7 +210,7 @@ The 50 tables owned by `contacts`, as the migrations build them. [Back to the en
 
 ## company_domain_disposition
 
-23 columns · primary key `(id)` · referenced by 0 foreign keys
+24 columns · primary key `(id)` · referenced by 0 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
@@ -225,6 +225,7 @@ The 50 tables owned by `contacts`, as the migrations build them. [Back to the en
 | `attempts` | `integer`, default `0` | yes |  |
 | `candidate_company_id` | `uuid` |  | Points at `company.id`. |
 | `company_id` | `uuid` |  | Points at `company.id`. |
+| `decided_at` | `timestamp with time zone` |  |  |
 | `domain` | `text` | yes |  |
 | `evidence` | `text` |  |  |
 | `last_evidence_at` | `timestamp with time zone` |  |  |
