@@ -38,7 +38,7 @@ ROOT_SCRIPT_GATES := demo-check check-craft-doc test-dev-isolation test-dev-dsn 
   test-review-coverage test-home-budget-compare test-repeat-changed-tests \
   test-laneorder test-fetch-integration-timing test-shardqueue test-lane-binaries test-integration-artifacts test-merge-go-coverage check-image-pins check-early-pipe-readers check-host-ports ci-doc-parity \
   make-target-parity test-make-target-parity contract-breaking-check \
-  test-contract-frontend-drift migration-versions test-migration-versions \
+  test-contract-frontend-drift test-api-notice migration-versions test-migration-versions \
   test-lanes test-census-changed-packages env-reads gofmt go-file-length test-go-file-length fe-file-length test-fe-file-length sh-file-length test-sh-file-length test-test-budget rls-store-path \
   comment-budget test-comment-budget comment-density test-keep-unchanged-mtimes test-phase-timer test-check-lane-end test-slow-statements \
   check-extension-modules go-work-sum \
@@ -56,7 +56,7 @@ ROOT_SCRIPT_GATES := demo-check check-craft-doc test-dev-isolation test-dev-dsn 
 RELEASE_SCRIPT_GATES := test-release-version-stamped test-release-patch-base test-release-changelog \
   test-release-tag-version test-release-dist-version test-release-license-stamped \
   test-release-policy-sources-fresh test-release-version-file test-release-tag-on-main \
-  test-release-tag-go-proxy test-release-notes test-api-notice test-release-bundle test-release-compose
+  test-release-tag-go-proxy test-release-notes test-release-bundle test-release-compose
 
 # How wide the gate fan-out runs: the machine's online core count, so a 4-core
 # CI runner and an 18-core laptop each get the width they have without anybody

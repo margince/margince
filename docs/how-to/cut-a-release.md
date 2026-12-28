@@ -45,6 +45,16 @@ tag, create a draft release for the tag, by hand, with the part no tool can writ
   OAuth redirect address, or a Google or Microsoft API, that the provider app must allow. Name the address and
   the API, because users see a provider error until an operator adds them. The pull request that adds one carries `!`
   in its title.
+- **Deprecated API operations**: each operation the contract marks `deprecated` that no release has listed yet.
+  Paste what this command prints:
+
+```sh
+make api-deprecations
+```
+
+Keep the route and the id of an operation together on one line, as printed. The step
+[Record the API notices](#record-the-api-notices) looks for that line. The command also warns when the operation
+to use instead is marked `deprecated` too. Then save the draft:
 
 ```sh
 gh release create v1.1.0 --draft --title "Margince v1.1.0" --notes-file notes.md
@@ -188,6 +198,20 @@ version to name anything after. It refuses, and says so.
 
 All jobs include the test dist release. If the first run published it, the service refuses that version a
 second time, and the dist jobs fail. The GitHub release does not wait for them, so it still goes out.
+
+## Record the API notices
+
+Do this when the release is public and its notes list an operation under **Deprecated API operations**. The clock of
+[the notice window](../reference/api-compatibility.md#the-notice-window) starts when the release is published, but
+the check that lets an operation be removed reads only what the contract records.
+
+1. Fetch the tag with `git fetch origin tag v1.1.0`, and make a new branch from `main`.
+2. Run `make api-notice RELEASE=v1.1.0`. It writes the release and its time into `backend/api/crm.yaml`.
+3. Run `make gen`, and merge the changes as a normal pull request.
+
+The command dates an operation only if the contract marked it `deprecated` at the tag and the notes list it. It
+names each one it leaves out. Put those in the notes of the next release. Do not add them to the notes of a release that
+is already public: no client was told on that date.
 
 ## Two release kinds
 

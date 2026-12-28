@@ -1,0 +1,194 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package apideprecation
+
+import (
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/getkin/kin-openapi/openapi3"
+)
+
+const (
+	announcedAt = "2026-06-30T12:00:00Z"
+	noticeBlock = "      x-deprecation:\n        release: v1.1.0\n        announced_at: '" + announcedAt + "'\n"
+	recordable  = `openapi: 3.1.0
+info: {title: Test, version: 1.0.0}   # odd   spacing stays
+paths:
+  /old:
+    get:
+      operationId: getOld
+      # why it is old
+      deprecated: true   # a trailing comment
+      summary: "Quoted"
+      responses: {'200': {description: OK}}
+    post:
+      operationId: postOld
+      responses: {'200': {description: OK}}
+      deprecated: true
+  /old/{id}:
+    get:
+      deprecated: true
+      operationId: getOldOne
+      parameters: [{name: id, in: path, required: true, schema: {type: string}}]
+      responses: {'200': {description: OK}}
+`
+)
+
+var dayAfter = time.Date(2026, 7, 1, 12, 0, 0, 0, time.UTC)
+
+func release(notes string) Release {
+	return Release{Tag: "v1.1.0", PublishedAt: announcedAt, Notes: notes}
+}
+
+func names(ops []Operation) string {
+	var ids []string
+	for _, op := range ops {
+		ids = append(ids, op.ID)
+	}
+	return strings.Join(ids, " ")
+}
+
+func TestRecordDatesWhatTheAnnouncementListedAndLeavesEveryOtherByte(t *testing.T) {
+	want := strings.Replace(recordable, "# a trailing comment\n", "# a trailing comment\n"+noticeBlock, 1)
+	want = strings.Replace(want, "      deprecated: true\n  /old/{id}:", "      deprecated: true\n"+noticeBlock+"  /old/{id}:", 1)
+	want = strings.Replace(want, "      deprecated: true\n      operationId: getOldOne", "      deprecated: true\n"+noticeBlock+"      operationId: getOldOne", 1)
+	notes := Announcement(pendingIn(t, recordable))
+
+	for name, eol := range map[string]string{"unix newlines": "\n", "windows newlines": "\r\n"} {
+		t.Run(name, func(t *testing.T) {
+			contract := strings.ReplaceAll(recordable, "\n", eol)
+			got, err := Record([]byte(contract), []byte(contract), release(strings.ReplaceAll(notes, "\n", eol)), dayAfter)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if string(got.Contract) != strings.ReplaceAll(want, "\n", eol) {
+				t.Fatalf("got\n%s", got.Contract)
+			}
+			again, err := Record(got.Contract, []byte(contract), release(notes), dayAfter)
+			if err != nil || len(again.Dated) != 0 || string(again.Contract) != string(got.Contract) {
+				t.Fatalf("a second run changed the contract: dated=%v err=%v", again.Dated, err)
+			}
+		})
+	}
+}
+
+func TestARecordedContractPassesTheNoticeChecksAndStartsTheWindow(t *testing.T) {
+	got, err := Record([]byte(recordable), []byte(recordable), release(Announcement(pendingIn(t, recordable))), dayAfter)
+	if err != nil {
+		t.Fatal(err)
+	}
+	load := func(text string) *openapi3.T {
+		doc, err := openapi3.NewLoader().LoadFromData([]byte(text))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return doc
+	}
+	before, after := load(recordable), load(string(got.Contract))
+	if err := CheckChanges(before, after, "", dayAfter); err != nil {
+		t.Fatal(err)
+	}
+	notices, err := Notices(after)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(notices) != 3 {
+		t.Fatalf("got %d notices, want 3", len(notices))
+	}
+	for key, notice := range notices {
+		if notice.Release != "v1.1.0" || notice.AnnouncedAt != announcedAt || notice.SunsetAt != "" {
+			t.Errorf("%s: %+v", key, notice)
+		}
+		if err := notice.CheckRemoval("v1.2.0", time.Date(2026, 9, 30, 12, 0, 0, 0, time.UTC)); err != nil {
+			t.Errorf("%s: %v", key, err)
+		}
+	}
+}
+
+func TestADeprecatedLineAtTheEndOfTheFileKeepsItsMissingNewline(t *testing.T) {
+	head, _, _ := strings.Cut(recordable, "\n  /old/{id}:")
+	got, err := Record([]byte(head), []byte(head), release("`POST /v1/old` (`postOld`)"), dayAfter)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := head + "\n" + strings.TrimSuffix(noticeBlock, "\n"); string(got.Contract) != want {
+		t.Fatalf("got\n%s", got.Contract)
+	}
+}
+
+func TestAnOperationTheReleaseDidNotAnnounceStaysPending(t *testing.T) {
+	atTag := strings.Replace(recordable, "      deprecated: true\n      operationId: getOldOne", "      operationId: getOldOne", 1)
+	notes := "- `GET /v1/old` (`getOld`) still works.\n- `GET /v1/old/{id}` (`getOldOne`) still works.\n"
+	got, err := Record([]byte(recordable), []byte(atTag), release(notes), dayAfter)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if names(got.Dated) != "getOld" || names(got.Unannounced) != "postOld" || names(got.MarkedLater) != "getOldOne" {
+		t.Fatalf("dated=%q unannounced=%q marked later=%q", names(got.Dated), names(got.Unannounced), names(got.MarkedLater))
+	}
+	if strings.Count(string(got.Contract), "x-deprecation:") != 1 {
+		t.Fatalf("got\n%s", got.Contract)
+	}
+	again, err := Record(got.Contract, []byte(atTag), release(notes), dayAfter)
+	if err != nil || string(again.Contract) != string(got.Contract) {
+		t.Fatalf("a second run did not hold: %v", err)
+	}
+}
+
+func TestNotesThatOnlyMentionAnOperationAnnounceNothing(t *testing.T) {
+	for _, notes := range []string{
+		"",
+		"`GET /v1/old` answers faster.",
+		"`getOld` answers faster.",
+		"`GET /v1/old/{id}` replaces `getOld`.",
+		"`GET /v1/old` is faster.\n`getOld` too.",
+	} {
+		got, err := Record([]byte(recordable), []byte(recordable), release(notes), dayAfter)
+		if err == nil || !strings.Contains(err.Error(), "GET /v1/old (getOld)") {
+			t.Errorf("%q: error %v does not name the operation", notes, err)
+		}
+		if string(got.Contract) != recordable {
+			t.Errorf("%q: the contract changed", notes)
+		}
+	}
+}
+
+func TestAFuturePublicationIsRefused(t *testing.T) {
+	notes := Announcement(pendingIn(t, recordable))
+	if _, err := Record([]byte(recordable), []byte(recordable), release(notes), dayAfter.AddDate(0, 0, -2)); err == nil {
+		t.Fatal("a release published after now was recorded")
+	}
+}
+
+func TestAnInlineOperationIsRefusedByName(t *testing.T) {
+	inline := "openapi: 3.1.0\ninfo: {title: Test, version: 1.0.0}\npaths:\n  /old:\n    get: {operationId: getOld, deprecated: true, responses: {'200': {description: OK}}}\n"
+	_, err := Record([]byte(inline), []byte(inline), release("`GET /v1/old` (`getOld`)"), dayAfter)
+	if err == nil || !strings.Contains(err.Error(), "GET /v1/old: write the operation as an indented block") {
+		t.Fatalf("error %v", err)
+	}
+}
+
+func TestOnlyAPublishedStableReleaseIsRead(t *testing.T) {
+	const stable = `{"tag_name":"v1.1.0","published_at":"2026-06-30T12:00:00Z","body":"notes"}`
+	got, err := ReadRelease(strings.NewReader(stable), "v1.1.0")
+	if err != nil || got != release("notes") {
+		t.Fatalf("release=%+v err=%v", got, err)
+	}
+	for _, tc := range []struct{ name, tag, answer, want string }{
+		{"draft", "v1.1.0", `{"tag_name":"v1.1.0","draft":true,"published_at":null}`, "publish it first"},
+		{"pre-release", "v1.1.0", `{"tag_name":"v1.1.0","prerelease":true,"published_at":"2026-06-30T12:00:00Z"}`, "next stable release"},
+		{"candidate tag", "v1.1.0-rc.1", `{"tag_name":"v1.1.0-rc.1","published_at":"2026-06-30T12:00:00Z"}`, "next stable release"},
+		{"another release", "v1.2.0", stable, "pass the tag"},
+		{"no JSON", "v1.1.0", "", "read the GitHub release"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := ReadRelease(strings.NewReader(tc.answer), tc.tag)
+			if err == nil || !strings.Contains(err.Error(), tc.want) {
+				t.Fatalf("error %v, want %q", err, tc.want)
+			}
+		})
+	}
+}

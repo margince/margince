@@ -264,7 +264,7 @@ Every other Go package replays from the test cache when nothing it reads has cha
 | `migrate-up` / `migrate-down` | Alias for `migrate` / roll back the last migrations (`STEPS=n`) |
 | `api-deprecations` (root) | List the `deprecated` API operations that no release has named |
 | `api-notice` (root) | `make api-notice RELEASE=<tag>`: after that release is out, write its date on those operations in `backend/api/crm.yaml` |
-| `test-api-notice` (root) | The own test of `scripts/api-notice.sh`. `check-release` runs it |
+| `test-api-notice` (root) | The own test of `scripts/api-notice.sh`. `make check` runs it |
 | `docs-describing` (root) | List the explanation and handbook pages whose `describes:` line names code this branch changes, against `origin/main`. Answer each one in the pull request body |
 | `migrate-create` | `make migrate-create NAME=add_renewal_risk`: scaffold a core `.up.sql`/`.down.sql` pair named for the current unix second. A sequence number would let two open branches pick the same number, and `main` would stop loading once both merge. The four-digit `0001`–`0292` sequence is closed; ten-digit stamps sort above it |
 | `run` | `go run ./cmd/api` on `:8080`, with no `db-up`/`migrate` first |
