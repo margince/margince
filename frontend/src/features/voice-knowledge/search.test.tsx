@@ -15,7 +15,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LocaleProvider } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
 import { meFixture } from "../../testing/mefixture";
+import { ShellWindows } from "../../testing/shellwindows";
 import { SearchScreen } from "./search";
+import "../../testing/shellwindows.preload";
 
 afterEach(() => {
   cleanup();
@@ -35,7 +37,9 @@ const render = (ui: ReactNode) => {
   client.setQueryData(["me"], meFixture({ rowScope: "all" }));
   return rtlRender(
     <QueryClientProvider client={client}>
-      <LocaleProvider initial="en">{ui}</LocaleProvider>
+      <LocaleProvider initial="en">
+        <ShellWindows>{ui}</ShellWindows>
+      </LocaleProvider>
     </QueryClientProvider>,
   );
 };
