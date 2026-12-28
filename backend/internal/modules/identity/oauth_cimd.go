@@ -283,7 +283,6 @@ var processCIMDClient = func() *http.Client {
 // fetchCIMD reads and validates the document at clientID through client, and
 // answers how long it may be believed.
 func fetchCIMD(ctx context.Context, client *http.Client, clientID string) (cimdDocument, time.Duration, error) {
-	//nolint:gosec // G704: dereferencing a caller-named URL IS what a metadata document is; the egress is guarded beneath — the dialer's netguard.RefusePrivate control on the resolved address, no redirect following, a 64 KiB body ceiling and a 5s timeout — not at request construction
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, clientID, nil)
 	if err != nil {
 		return cimdDocument{}, 0, fmt.Errorf("identity: building the metadata request: %w", err)
@@ -292,7 +291,6 @@ func fetchCIMD(ctx context.Context, client *http.Client, clientID string) (cimdD
 	// This GET goes to a URL the CALLER supplied, so it is the one outbound
 	// request whose operator has no other way to learn who is asking.
 	req.Header.Set("User-Agent", outbound.ClientMetadataHeader)
-	//nolint:gosec // G704: see the guards named on the request above
 	resp, err := client.Do(req)
 	if err != nil {
 		return cimdDocument{}, 0, fmt.Errorf("identity: fetching the client's metadata document: %w", err)

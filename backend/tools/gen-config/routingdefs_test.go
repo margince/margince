@@ -18,7 +18,6 @@ func TestTheTierEnumIsDerivedFromTheContractsTiers(t *testing.T) {
 		AiRouting struct {
 			Properties struct {
 				Tiers struct {
-					//nolint:tagliatelle // "propertyNames" is JSON Schema's own keyword, camelCase by spec
 					PropertyNames struct{ Enum []string } `json:"propertyNames"`
 				} `json:"tiers"`
 			} `json:"properties"`
