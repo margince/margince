@@ -20,6 +20,7 @@ var timelineDefinitions = map[string]Definition{
 	"room.seller":           {Words: langcopy.Phrase{En: "The seller", De: "Die Anbieterseite", Vi: "Bên bán"}, Arguments: []string{}},
 	"room.buyer":            {Words: langcopy.Phrase{En: "The buyer", De: "Die Käuferseite", Vi: "Bên mua"}, Arguments: []string{}},
 	"room.reply":            {Words: langcopy.Phrase{En: "%s replied in the Deal Room", De: "%s hat im Deal Room geantwortet", Vi: "%s đã trả lời trong Deal Room"}, Arguments: []string{argumentText}},
+	"room.notice":           {Words: langcopy.Phrase{En: "Deal Room · %s", De: "Deal Room · %s", Vi: "Phòng giao dịch · %s"}, Arguments: []string{argumentText}},
 	"room.question":         {Words: langcopy.Phrase{En: "%s asked a question in the Deal Room", De: "%s hat im Deal Room eine Frage gestellt", Vi: "%s đã đặt câu hỏi trong Deal Room"}, Arguments: []string{argumentText}},
 	"room.whole":            {Words: langcopy.Phrase{En: "About the room as a whole.", De: "Zum gesamten Raum.", Vi: "Về toàn bộ Deal Room này."}, Arguments: []string{}},
 	"room.document":         {Words: langcopy.Phrase{En: "About a document in the room.", De: "Zu einem Dokument im Raum.", Vi: "Về một tài liệu trong Deal Room này."}, Arguments: []string{}},

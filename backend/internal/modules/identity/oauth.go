@@ -377,7 +377,7 @@ func (h Handlers) oauthAuthorize(w http.ResponseWriter, r *http.Request) {
 	var code string
 	if err == nil {
 		code, err = h.svc.mintConsentedAuthorizationCode(
-			r.Context(), id, currentSessionHash(r), consentChoice{scopes: r.PostForm.Get("scopes"), areas: areas}, req,
+			r.Context(), id, currentSessionHash(r), consentChoice{replace: r.PostForm.Get("replace_grant"), scopes: r.PostForm.Get("scopes"), areas: areas}, req,
 		)
 	}
 	if errors.Is(err, errConsentingSessionEnded) {

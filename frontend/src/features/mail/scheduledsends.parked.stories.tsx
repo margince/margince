@@ -124,3 +124,17 @@ export const BotTokenRefusedRow: Story = {
     />
   ),
 };
+
+export const PrivacyStopped: Story = {
+  render: () => (
+    <StoryProviders>
+      <SendStatusBadge
+        send={{
+          ...parked,
+          delivery_status: "privacy_stopped",
+          can_send_again: false,
+        }}
+      />
+    </StoryProviders>
+  ),
+};

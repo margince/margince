@@ -6,9 +6,10 @@ import { useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { Button } from "../../design-system/button";
-import { Checkbox, Field, Textarea } from "../../design-system/field";
+import { Field, Textarea } from "../../design-system/field";
 import { Panel, PanelBody, PanelIntro } from "../../design-system/panel";
 import { QueryStates, WriteRefused } from "../../design-system/querystates";
+import { Select } from "../../design-system/select";
 import type { Toast } from "../../design-system/toast";
 import { formatDateTime } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
@@ -63,8 +64,12 @@ function useSave(toast: Toast, task: string) {
             saved.count_as_business.length +
               saved.count_as_not_business.length ===
               0
-            ? "aiInstructions.cleared"
-            : "aiInstructions.saved",
+            ? task !== MAIL_TASK
+              ? "aiInstructions.draftCleared"
+              : "aiInstructions.cleared"
+            : task !== MAIL_TASK
+              ? "aiInstructions.draftSaved"
+              : "aiInstructions.saved",
         ),
       );
       await client.invalidateQueries({ queryKey: queryKey(task) });
@@ -74,34 +79,6 @@ function useSave(toast: Toast, task: string) {
 
 function toggled(list: string[], kind: string, on: boolean): string[] {
   return on ? [...list, kind] : list.filter((k) => k !== kind);
-}
-
-function KindList({
-  legend,
-  chosen,
-  blocked,
-  onChange,
-}: Readonly<{
-  legend: MessageKey;
-  chosen: string[];
-  blocked: string[];
-  onChange: (kind: string, on: boolean) => void;
-}>) {
-  const t = useT();
-  return (
-    <fieldset className="form-stack">
-      <legend>{t(legend)}</legend>
-      {KINDS.map(({ kind, label }) => (
-        <Checkbox
-          key={kind}
-          label={t(label)}
-          checked={chosen.includes(kind)}
-          disabled={blocked.includes(kind)}
-          onChange={(e) => onChange(kind, e.target.checked)}
-        />
-      ))}
-    </fieldset>
-  );
 }
 
 function InstructionForm({
@@ -125,7 +102,14 @@ function InstructionForm({
   const [notBusiness, setNotBusiness] = useState(saved.count_as_not_business);
   return (
     <form className="form-stack" onSubmit={(e) => e.preventDefault()}>
-      <Field label={t("aiInstructions.textLabel")} hint={t(hintKey)}>
+      <Field
+        label={t(
+          withKinds
+            ? "aiInstructions.textLabel"
+            : "aiInstructions.draftTextLabel",
+        )}
+        hint={t(hintKey)}
+      >
         {(control) => (
           <Textarea
             {...control}
@@ -144,29 +128,42 @@ function InstructionForm({
               setText((current) => withExample(current, example))
             }
           />
-          <KindList
-            legend="aiInstructions.businessLegend"
-            chosen={business}
-            blocked={notBusiness}
-            onChange={(kind, on) =>
-              setBusiness((list) => toggled(list, kind, on))
-            }
-          />
-          <KindList
-            legend="aiInstructions.notBusinessLegend"
-            chosen={notBusiness}
-            blocked={business}
-            onChange={(kind, on) =>
-              setNotBusiness((list) => toggled(list, kind, on))
-            }
-          />
+          <p>{t("aiInstructions.sender")}</p>
+          <p>{t("aiInstructions.choices")}</p>
+          {KINDS.map(({ kind, label }) => (
+            <Field key={kind} label={t(label)}>
+              {(control) => (
+                <Select
+                  {...control}
+                  value={
+                    business.includes(kind)
+                      ? "business"
+                      : notBusiness.includes(kind)
+                        ? "notBusiness"
+                        : "decides"
+                  }
+                  options={[
+                    { value: "decides", label: t("aiInstructions.decides") },
+                    { value: "business", label: t("aiInstructions.business") },
+                    {
+                      value: "notBusiness",
+                      label: t("aiInstructions.notBusiness"),
+                    },
+                  ]}
+                  onChange={(choice) => {
+                    setBusiness((list) =>
+                      toggled(list, kind, choice === "business"),
+                    );
+                    setNotBusiness((list) =>
+                      toggled(list, kind, choice === "notBusiness"),
+                    );
+                  }}
+                />
+              )}
+            </Field>
+          ))}
         </>
       )}
-      <p>
-        {t("aiInstructions.configuration", {
-          configuration: saved.configuration,
-        })}
-      </p>
       <p>
         {saved.updated_at
           ? t("aiInstructions.changed", {
@@ -192,10 +189,15 @@ function InstructionForm({
           pending={save.isPending}
           onClick={() => save.mutate({ instruction: "" })}
         >
-          {t("aiInstructions.clear")}
+          {t(withKinds ? "aiInstructions.clear" : "aiInstructions.draftClear")}
         </Button>
       </div>
-      <WriteRefused titleKey="aiInstructions.failed" error={save.error} />
+      <WriteRefused
+        titleKey={
+          withKinds ? "aiInstructions.failed" : "aiInstructions.draftFailed"
+        }
+        error={save.error}
+      />
     </form>
   );
 }

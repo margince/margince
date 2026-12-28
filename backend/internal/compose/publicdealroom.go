@@ -42,6 +42,7 @@ var publicDealRoomAnonymous = map[string]bool{
 	"peek":         true,
 	"exchange":     true,
 	"link-request": true,
+	"stop-updates": true,
 }
 
 // publicDealRoomLimiters: per-IP is the brake on everything; the link request

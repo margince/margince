@@ -231,7 +231,8 @@ export function mapDealUpdate(
     () => str(values.work_starts_on) || null,
   );
   const billingModel = str(values.billing_model);
-  const billingMonths = Number(str(values.billing_months));
+  const billingMonths =
+    billingModel === "one_time" ? 1 : Number(str(values.billing_months));
   if (
     (moved("billing_months") || moved("billing_model")) &&
     (billingModel === "one_time" || billingModel === "recurring") &&
@@ -239,7 +240,7 @@ export function mapDealUpdate(
     billingMonths >= 1 &&
     billingMonths <= 1200
   ) {
-    patch.billing_months = billingMonths;
+    if (billingModel === "recurring") patch.billing_months = billingMonths;
     patch.billing_model = billingModel;
     const confirmed = str(values.confirmed_billing_total_minor);
     if (

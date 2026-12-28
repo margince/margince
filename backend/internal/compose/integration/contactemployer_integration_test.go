@@ -109,6 +109,9 @@ func TestTheEmployerNeedsBothTheEdgeAndTheCompanyGrant(t *testing.T) {
 			Objects:  grants,
 			RowScope: principal.RowScopeAll,
 		})
+		if rows, _, err := e.Contacts.ListContacts(partial, contacts.ListContactsInput{Query: new("Acme"), WithEmployees: true}); err != nil || len(rows) != 0 {
+			t.Errorf("without %s: %v %v", missing, rows, err)
+		}
 		if got := listedContact(partial, t, e, contact).Employer; got != nil {
 			t.Errorf("without the %s grant the row still names %s", missing, got.CompanyName)
 		}
@@ -144,5 +147,26 @@ func TestTheEmployerCarriesTheCompanyRecordsLogo(t *testing.T) {
 	}
 	if got := listedContact(ctx, t, e, unlogged).Employer; got == nil || got.LogoUrl != nil {
 		t.Errorf("a company with no logo gives its employer %+v, want a logo-less employer", got)
+	}
+}
+
+func TestContactPickerMatchesOnlyVisibleCurrentEmployers(t *testing.T) {
+	t.Parallel()
+	e := Setup(t)
+	employer := e.SeedCompany(t, "Demo GmbH", nil)
+	alice := e.SeedContact(t, "Alice Müller", nil)
+	former := e.SeedContact(t, "Alice Smith", nil)
+	ended := time.Date(2021, 6, 30, 0, 0, 0, 0, time.UTC)
+	EmployContact(t, e, alice, employer, nil)
+	EmployContact(t, e, former, employer, &ended)
+	for _, q := range []string{"alice demo", "demo alice", "alice dem", "gmbh"} {
+		rows, _, err := e.Contacts.ListContacts(e.Admin(), contacts.ListContactsInput{Query: &q, WithEmployees: true})
+		if err != nil || len(rows) != 1 || ids.UUID(rows[0].Id) != alice || rows[0].Employer == nil {
+			t.Fatalf("%q: %+v %v", q, rows, err)
+		}
+		rows, _, err = e.Contacts.ListContacts(e.Admin(), contacts.ListContactsInput{Query: &q})
+		if err != nil || len(rows) != 0 {
+			t.Fatalf("default list matched %q: %v %v", q, rows, err)
+		}
 	}
 }

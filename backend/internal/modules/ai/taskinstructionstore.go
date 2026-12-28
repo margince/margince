@@ -125,6 +125,9 @@ func (s *InstructionStore) read(ctx context.Context, task Task) (SavedInstructio
 		return SavedInstruction{}, err
 	}
 	user, err := ownReader(ctx)
+	if actor, ok := principal.Actor(ctx); ok && task == TaskDraftReply && actor.ActsAsItsUser() {
+		user, err = actor.OnBehalfOf, nil
+	}
 	if err != nil {
 		return SavedInstruction{}, err
 	}

@@ -856,3 +856,32 @@ func ingestDuringWithdrawal(t *testing.T, e *ingressEnv, ingest func() error) er
 	<-returned
 	return landed
 }
+
+func TestAnEndpointTaskStaysOnItsMessageAndReplaysOnce(t *testing.T) {
+	t.Parallel()
+	e := setupIngress(t)
+	registerProbeTransport(t, e)
+	rt := e.ingestingRuntime()
+	owner := extension.UserID(e.member.String())
+	rec := aChannelMessage("ws-7:task", "buyer@buyer.test", "probe-channel-task")
+	source, err := rt.Ingest(context.Background(), owner, rec)
+	if err != nil || source.Disposition != extension.DispositionAccepted {
+		t.Fatalf("message %+v: %v", source, err)
+	}
+	task := extension.Record{
+		System: rec.System, Key: "task:" + source.Ref.ID, Counterparty: rec.Counterparty, Addresses: rec.Addresses,
+		Activity: extension.ActivityFields{
+			Kind: extension.ActivityKindTask, SourceActivityID: source.Ref.ID, AssigneeID: owner, NextWorkday: true,
+			OccurredAt: time.Date(2026, 1, 9, 12, 0, 0, 0, time.UTC), Body: rec.Activity.Body,
+		},
+	}
+	for range 2 {
+		result, err := rt.Ingest(context.Background(), owner, task)
+		if err != nil || result.Disposition != extension.DispositionAccepted {
+			t.Fatalf("task %+v: %v", result, err)
+		}
+	}
+	if count := e.countAsWorkspace(t, `SELECT count(*) FROM activity task WHERE task.kind='task' AND task.source_activity_id=@source AND task.assignee_id=@owner AND task.subject<>'' AND task.due_at IS NOT NULL AND EXISTS (SELECT 1 FROM activity_link l WHERE l.activity_id=task.id AND l.contact_id IS NOT NULL)`, pgx.StrictNamedArgs{"source": source.Ref.ID, "owner": e.member}); count != 1 {
+		t.Fatalf("got %d linked tasks", count)
+	}
+}

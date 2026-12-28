@@ -1,6 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { useActivityGate } from "../../components/activitygate";
 import { Breadcrumb } from "../../design-system/breadcrumb";
@@ -12,7 +11,6 @@ import { X } from "../../design-system/icons";
 import { useT } from "../../i18n";
 import { contactQuery } from "../../lib/contact.queries";
 import { closeOnto } from "../../lib/navigatefrom";
-import { unwrap } from "../../lib/problem";
 import { useSchedulingProfile } from "../../lib/scheduling-profile-query";
 import { useUrlParams } from "../../lib/urlstate";
 import { useViewerZone } from "../../lib/viewerzone";
@@ -247,13 +245,4 @@ function bookingRecipient(contact?: Contact) {
   return contact?.primary_email ?? "";
 }
 
-async function searchBookingContacts(q: string) {
-  const data = unwrap(
-    await api.GET("/search", {
-      params: { query: { q, limit: 10 } },
-    }),
-  );
-  return data.data
-    .filter((hit) => hit.type === "contact")
-    .map((hit) => ({ id: hit.id, name: hit.title ?? hit.id }));
-}
+import { searchContactCandidates as searchBookingContacts } from "../../lib/relationshipcandidates";

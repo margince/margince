@@ -183,6 +183,11 @@ func (r *callRuntime) fileRecord(
 		}
 		return capture.FileChatMessage(ctx, sink, binding, msg)
 	}
+	if rec.Activity.NextWorkday {
+		if err := extingress.SetNextWorkday(ctx, InstallationDB(r.deps.pool), &rec); err != nil {
+			return datasource.EntityRef{}, err
+		}
+	}
 	norm := r.normalized(rec, declared)
 	norm.Counterparty = norm.Counterparty.WithChosenSubject(chosen)
 	return sink.Upsert(ctx, norm)
@@ -256,15 +261,16 @@ func (r *callRuntime) normalized(rec extension.Record, declared extension.Ingres
 			// The transport the unit named, already held to what it DECLARED
 			// (refuseUndeclaredTransport) — so this carries a provider the
 			// installation registered rather than a string the unit chose.
-			ChannelProvider: rec.Activity.ChannelProvider,
-			Subject:         rec.Activity.Subject,
-			Body:            rec.Activity.Body,
-			OccurredAt:      rec.Activity.OccurredAt,
-			DateOnly:        rec.Precision() != extension.PrecisionInstant,
-			DurationSeconds: rec.Activity.DurationSeconds,
-			Direction:       rec.Activity.Direction,
-			AssigneeID:      extingress.UserUUID(rec.Activity.AssigneeID),
-			DueAt:           rec.Activity.DueAt,
+			ChannelProvider:  rec.Activity.ChannelProvider,
+			Subject:          rec.Activity.Subject,
+			Body:             rec.Activity.Body,
+			OccurredAt:       rec.Activity.OccurredAt,
+			DateOnly:         rec.Precision() != extension.PrecisionInstant,
+			DurationSeconds:  rec.Activity.DurationSeconds,
+			Direction:        rec.Activity.Direction,
+			AssigneeID:       extingress.UserUUID(rec.Activity.AssigneeID),
+			SourceActivityID: rec.Activity.SourceActivityID, NextWorkday: rec.Activity.NextWorkday,
+			DueAt: rec.Activity.DueAt,
 		},
 		Source:       r.sourceSystem(rec.System),
 		CapturedBy:   ingressPrincipalPrefix + r.unit,

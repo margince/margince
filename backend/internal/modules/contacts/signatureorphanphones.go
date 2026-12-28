@@ -29,10 +29,12 @@ const (
 
 // A signature number must retain its evidence. A correction or another source's
 // evidence is sufficient to keep it when the signature's evidence is withdrawn.
-const signaturePhoneWithoutEvidence = `NOT EXISTS (SELECT 1 FROM ai_feedback
+const signaturePhoneUncorrected = `NOT EXISTS (SELECT 1 FROM ai_feedback
 		WHERE subject_type = 'contact' AND subject_id = p.contact_id
 		  AND claim_kind = 'profile_field' AND verdict = 'corrected'
-		  AND claim_key = encode(sha256('profile_field:phone'::bytea), 'hex'))
+		  AND claim_key = encode(sha256('profile_field:phone'::bytea), 'hex'))`
+
+const signaturePhoneWithoutEvidence = signaturePhoneUncorrected + `
 	AND NOT EXISTS (SELECT 1 FROM contact_profile_field f
 		WHERE f.contact_id = p.contact_id AND f.field = 'phone' AND f.value_key = p.phone)`
 

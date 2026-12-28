@@ -21,10 +21,10 @@ import { wallClockIntent } from "../../format/timezone";
 import { useLocale, usePlural, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { proposalEmailBody } from "../../lib/booking-proposal-message";
+import { HostedCompose } from "../../lib/channelreply";
 import { fromHere } from "../../lib/navigatefrom";
 import { unwrap } from "../../lib/problem";
 import { refreshContactMeetings } from "../contacts/contactmeetings.waiting";
-import { ComposeModal } from "../mail/compose";
 import { useBookingIntent } from "./booking-common";
 import { useProposalContext } from "./booking-context";
 import type { BookingMode, BookingSlot } from "./booking-picker";
@@ -437,7 +437,7 @@ function ProposalSend({
       )}
       <ErrorLine error={create.error} />
       {review && create.data && !contextPending && (
-        <ComposeModal
+        <HostedCompose
           key={create.data.id}
           entityType="contact"
           entityId={offered.contact_id}

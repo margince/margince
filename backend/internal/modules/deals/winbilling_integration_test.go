@@ -13,7 +13,9 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	openapi_types "github.com/oapi-codegen/runtime/types"
 
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -132,6 +134,49 @@ func TestWinPreviewAndWorkStartWritesRespectMaskedFields(t *testing.T) {
 	for _, update := range []UpdateDealInput{{WorkStartsOn: &start}, {Clear: []string{"work_starts_on"}}} {
 		if _, err := e.store.UpdateDeal(ctx, id, update); !errors.Is(err, apperrors.ErrPermissionDenied) {
 			t.Fatalf("hidden start write = %v", err)
+		}
+	}
+}
+
+func TestBillingKeepsProductsAndRoundsEachShare(t *testing.T) {
+	t.Parallel()
+	e := setupReviewEnv(t)
+	id, _, _ := twoStagePipeline(t, e.configEnv)
+	ctx := e.productCtx()
+	if _, err := e.store.UpdateDeal(ctx, id, UpdateDealInput{AmountMinor: new(int64(100)), Currency: new("EUR")}); err != nil {
+		t.Fatal(err)
+	}
+	a := seedPricedProduct(t, e, "Consulting", 70, "EUR")
+	b := seedPricedProduct(t, e, "Equipment", 80, "EUR")
+	_, err := e.store.ReplaceDealProducts(ctx, id, readTag(t, e, id), []dealsapi.DealProductInput{
+		{ProductId: openapi_types.UUID(a.UUID), AmountMinor: new(int64(50))},
+		{ProductId: openapi_types.UUID(b.UUID)},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	preview, err := e.store.PreviewWinBilling(ctx, id, BillingPreviewInput{Months: 3, Model: BillingRecurring})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if preview.ContractTotalMinor != 102 || preview.UnitPriceMinor != 34 {
+		t.Fatalf("per-product rounding: %+v", preview)
+	}
+	saved, err := e.store.UpdateDeal(ctx, id, UpdateDealInput{BillingMonths: new(3), BillingModel: new(BillingRecurring), ConfirmedBillingTotalMinor: &preview.ContractTotalMinor})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if saved.BillingModel == nil || *saved.BillingModel != BillingRecurring || saved.BillingMonths == nil || *saved.BillingMonths != 3 || saved.AmountMinor == nil || *saved.AmountMinor != 102 {
+		t.Fatalf("saved deal: %+v", saved)
+	}
+	products, err := e.store.ListDealProducts(ctx, id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, product := range []ids.ProductID{a, b} {
+		got := allocationOf(t, products, product)
+		if got.AmountMinor == nil || *got.AmountMinor != 51 || got.Source != "line" {
+			t.Fatalf("allocation: %+v", got)
 		}
 	}
 }

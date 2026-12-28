@@ -701,6 +701,7 @@
         "data_subject_requests": "list_data_subject_requests",
         "data_tasks": "read_data_tasks",
         "domain_questions": "list_domain_questions",
+        "draft_notes": "read_draft_notes",
         "embed_reindex_identities": "embed_reindex_identities",
         "embed_reindex_preview": "embed_reindex_preview",
         "embed_reindex_status": "embed_reindex_status",

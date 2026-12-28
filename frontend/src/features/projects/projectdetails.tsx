@@ -17,6 +17,7 @@ import type { Project } from "../../components/projectform";
 import { useSectionEdit } from "../../components/sectionedit";
 import { Badge } from "../../design-system/atoms";
 import { useLineClamped } from "../../design-system/lineclamp";
+import { RecordedDate } from "../../design-system/readonlyvalue";
 import {
   type DetailRow,
   RecordDetails,
@@ -322,7 +323,11 @@ function useMoreRows(project: Project): DetailRow[] {
     {
       key: "created",
       term: t("list.created"),
-      value: formatDateAbbrev(project.created_at, locale, zone),
+      value: (
+        <RecordedDate>
+          {formatDateAbbrev(project.created_at, locale, zone)}
+        </RecordedDate>
+      ),
     },
     ...cf.fields.map((field) => {
       const value = display(field, record[field.column_name]);

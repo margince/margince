@@ -8,12 +8,33 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/datatask"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
 )
+
+func signatureTrunkDataTask() datatask.Task {
+	return datatask.Task{
+		ID: "core/1798436795_signature_trunk", Version: 1,
+		Title: systemtext.Literal("datatask.title.core.1798436795_signature_trunk"), Requires: []string{introductionValidationMigration},
+		Steps: []datatask.Step{{Name: "signature_trunk", Limit: 200, MinLimit: 10, Audit: datatask.AuditPolicy{PerRecord: true}, Estimate: estimateSignaturePhones, Batch: correctSignatureTrunkBatch}},
+	}
+}
+
+func correctSignatureTrunkBatch(ctx context.Context, tx pgx.Tx, in datatask.BatchIn) (datatask.BatchOut, error) {
+	after, err := datatask.UUIDCursor(in.Cursor)
+	if err != nil {
+		return datatask.BatchOut{}, err
+	}
+	page, err := contacts.CorrectSignatureTrunksTx(ctx, tx, after, in.Limit, capture.MatcherTx)
+	if err != nil {
+		return datatask.BatchOut{}, err
+	}
+	return datatask.AdvanceUUID(in, page.Scanned, page.Changed)
+}
 
 func signaturePhonesDataTask() datatask.Task {
 	return datatask.Task{

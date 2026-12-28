@@ -200,9 +200,16 @@ test("a project is created, a deal is attached, the win starts delivery, the tim
       request.url().endsWith("/v1/deals/d-fleet/advance") &&
       request.method() === "POST",
   );
-  await expect(
-    dialog.getByRole("spinbutton", { name: de["deals.winBillingMonths"] }),
-  ).toBeVisible();
+  const months = dialog.getByRole("spinbutton", {
+    name: de["deals.winBillingMonths"],
+  });
+  const model = dialog.getByRole("combobox", {
+    name: de["deals.winBillingModel"],
+  });
+  await expect(model).toHaveText(de["deals.winBillingOneTime"]);
+  await expect(months).toBeHidden();
+  await choose(page, model, de["deals.winBillingMonthly"]);
+  await expect(months).toBeVisible();
   await dialog.getByRole("button", { name: de["deals.billingSkip"] }).click();
   const winRequest = await won;
   expect(winRequest.postDataJSON()).not.toHaveProperty("billing_months");

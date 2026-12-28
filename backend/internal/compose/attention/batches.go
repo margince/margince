@@ -18,6 +18,7 @@ package attention
 // it has in common with the rest.
 
 import (
+	"strings"
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/worklistsnap"
@@ -260,15 +261,37 @@ func groupReason(key briefapi.WorklistBatchKey) briefapi.WorklistReasonKind {
 	return "routine"
 }
 
-// batchSampleTitles names up to batchSample of the members, skipping any without a title.
+func batchMemberName(item briefapi.WorklistItem) string {
+	if item.Title != nil && strings.TrimSpace(*item.Title) != "" {
+		return *item.Title
+	}
+	if pair := item.Pair; pair != nil && pair.Left.Label != "" && pair.Right.Label != "" {
+		return pair.Left.Label + " / " + pair.Right.Label
+	}
+	if group := item.ContactCase; group != nil {
+		names := make([]string, 0, batchSample)
+		for _, member := range group.Members {
+			if member.Label == "" {
+				continue
+			}
+			if len(names) == batchSample {
+				return strings.Join(names, " / ") + " …"
+			}
+			names = append(names, member.Label)
+		}
+		return strings.Join(names, " / ")
+	}
+	return ""
+}
+
 func batchSampleTitles(members []ranked) []string {
 	sample := make([]string, 0, batchSample)
 	for _, member := range members {
 		if len(sample) == batchSample {
 			break
 		}
-		if member.item.Title != nil && *member.item.Title != "" {
-			sample = append(sample, *member.item.Title)
+		if name := batchMemberName(member.item); name != "" {
+			sample = append(sample, name)
 		}
 	}
 	return sample

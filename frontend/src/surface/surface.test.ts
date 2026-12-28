@@ -82,6 +82,7 @@ describe("the published frontend surface", () => {
       "SegmentedControl",
       "Select",
       "Stack",
+      "Switch",
       "TextInput",
       "TokenInput",
       "TokenList",

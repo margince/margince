@@ -134,15 +134,12 @@ function card(
         next_cursor: null,
         has_more: false,
       }),
-    "PUT /deals/d-1/products": () =>
-      jsonResponse({ data: BY_HAND, tag: "story" }),
   });
   return (
     <StoryProviders>
       <DealProductsCard
         canWrite
         dealId="d-1"
-        currency="EUR"
         typedAmount={lines ? null : "€16,500.00"}
       />
     </StoryProviders>
@@ -173,15 +170,15 @@ async function openEditor(
 ) {
   await user.click(
     await within(canvasElement).findByRole("button", {
-      name: englishCopy["deal.products.edit"],
+      name: englishCopy["deal.lines.edit"],
     }),
   );
   return within(canvasElement.ownerDocument.body).findByRole("dialog", {
-    name: englishCopy["deal.products.editTitle"],
+    name: englishCopy["deal.lines.editTitle"],
   });
 }
 
-/** Editing the offer's products says saving replaces them. */
+/** The offer split fills the line editor. */
 export const EditingTheOffer: Story = {
   render: () => card(FROM_OFFER),
   play: async ({ canvasElement }) => {
@@ -190,7 +187,7 @@ export const EditingTheOffer: Story = {
   },
 };
 
-/** An emptied list says the accepted offer fills it again. */
+/** An empty estimate opens the same editor. */
 export const EditingAnEmptyList: Story = {
   render: () => card([]),
   play: async ({ canvasElement }) => {

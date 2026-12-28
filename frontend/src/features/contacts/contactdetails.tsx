@@ -10,6 +10,7 @@ import { useTagsFlow } from "../../components/tagsflow";
 import { TagsPanel } from "../../components/tagspanel";
 import { ContactLink } from "../../design-system/contactlink";
 import { FieldRow } from "../../design-system/fieldgrid";
+import { RecordedDate } from "../../design-system/readonlyvalue";
 import type {
   DetailRow,
   DetailSection,
@@ -176,7 +177,11 @@ function useMoreRows(contact: Contact): DetailRow[] {
     {
       key: "created",
       term: t("list.created"),
-      value: formatDateAbbrev(contact.created_at, locale, zone),
+      value: (
+        <RecordedDate>
+          {formatDateAbbrev(contact.created_at, locale, zone)}
+        </RecordedDate>
+      ),
     },
     {
       key: ENTERED_BY,

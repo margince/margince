@@ -2,10 +2,10 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { type ReactNode, useState } from "react";
+import { HostedEmail } from "../../lib/hostedwindows";
 import { useOpenEmail } from "../../lib/openemail";
 import { SEARCH_ACTIVITY_SEGMENT } from "../../lib/searchkinds";
 import { useViewerZone } from "../../lib/viewerzone";
-import { OpenEmailDrawer } from "../mail/openemaildrawer";
 import { OpenActivityDrawer } from "./activitydrawer";
 
 /** Opens a hit in the panel for what it is: a message, or any other activity. */
@@ -38,7 +38,7 @@ export function useSearchPanels(
     panel === "email" ? setOpenEmail(id) : setOpenActivity(id);
   const drawers = (
     <>
-      <OpenEmailDrawer
+      <HostedEmail
         activityId={openEmail}
         zone={zone}
         onClose={() => setOpenEmail(null)}

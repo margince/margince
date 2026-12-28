@@ -13,6 +13,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/contacts"
+	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
 )
@@ -111,5 +112,32 @@ func TestConversationSuggestionsReportTheExhaustedScanBudget(t *testing.T) {
 	}
 	if len(out.Data) != 0 || !out.ScanLimited {
 		t.Fatalf("bounded scan=%+v", out)
+	}
+}
+
+func TestConversationSuggestionsBoundStatementCountAcrossTheWindow(t *testing.T) {
+	t.Parallel()
+	e, sink, anchor := suggestionScanFixture(t)
+	cost := func() int64 {
+		ctx, meter := database.WithStatementMeter(e.Admin())
+		out, err := sink.ConversationSuggestions(ctx, anchor)
+		if err != nil || len(out.Data) != 1 || out.Data[0].Address != "candidate@private.test" {
+			t.Fatalf("suggestions=%+v err=%v", out, err)
+		}
+		return meter.Cost().Statements
+	}
+	clone := func(count int) {
+		original := captureSuggestionCopy(t, e, sink, "candidate@private.test")
+		e.CloneActivity(t, original, count-1, map[string]string{
+			"email":        "n.ord || '-' || r.email",
+			"source_id":    "r.source_id || '-' || n.ord",
+			"identity_key": "r.identity_key || '-' || n.ord",
+		})
+	}
+	clone(10)
+	small := cost()
+	clone(190)
+	if large := cost(); small == 0 || large != small {
+		t.Fatalf("statements for ten messages: %d, for two hundred: %d", small, large)
 	}
 }

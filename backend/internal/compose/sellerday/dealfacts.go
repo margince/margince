@@ -58,6 +58,10 @@ func (s Scheduler) includeDeals(ctx context.Context, tx pgx.Tx, reader ids.UUID,
 			in.Subjects.Contacts = append(in.Subjects.Contacts, seat.ContactID)
 		}
 	}
+	signed, err := activities.SignedDealFilesTx(ctx, tx, keys)
+	if err != nil {
+		return err
+	}
 	notRight := map[ids.UUID]Dismissal{}
 	if s.NotRight != nil {
 		if notRight, err = s.NotRight(ctx, tx, reader, now, keys); err != nil {
@@ -90,6 +94,9 @@ func (s Scheduler) includeDeals(ctx context.Context, tx pgx.Tx, reader ids.UUID,
 		fact := reviewDeal(d, reader, now, touches[d.ID].Activities, filings, openTasks, record, zones.For(d.OwnerID))
 		nameDealOwner(&fact, d, names)
 		before := fact.Summary
+		if len(signed[d.ID]) > 0 {
+			fact.Summary += " Signed documents: " + strings.Join(signed[d.ID], ", ") + ". Do not chase signatures for these files."
+		}
 		addLaterMeeting(in, &fact, touches[d.ID].Activities, meetings, record)
 		if before == fact.Summary && notRight[d.ID].Reason == "" && quietDeal(d, reader, now, touches[d.ID].Activities, filings) {
 			if in.QuietDeals == nil {
@@ -97,13 +104,7 @@ func (s Scheduler) includeDeals(ctx context.Context, tx pgx.Tx, reader ids.UUID,
 			}
 			in.QuietDeals[fact.ID] = d.OwnerID.String()
 		}
-		if mark := notRight[d.ID]; mark.Reason != "" {
-			fact.Summary += DismissedNote(mark.Reason)
-			if !mark.Source.IsZero() {
-				fact.SourceActivity = mark.Source.String()
-				in.Subjects.Activities = append(in.Subjects.Activities, mark.Source)
-			}
-		}
+		applyDealDismissal(in, &fact, notRight[d.ID])
 		in.Facts = append(in.Facts, fact)
 	}
 	return nil
@@ -317,4 +318,14 @@ func reviewFilings(ctx context.Context, tx pgx.Tx, in *homereview.Input, keys []
 		filings[id] = entry
 	}
 	return filings, names, nil
+}
+
+func applyDealDismissal(in *homereview.Input, fact *homereview.Fact, mark Dismissal) {
+	if mark.Reason != "" {
+		fact.Summary += DismissedNote(mark.Reason)
+		if !mark.Source.IsZero() {
+			fact.SourceActivity = mark.Source.String()
+			in.Subjects.Activities = append(in.Subjects.Activities, mark.Source)
+		}
+	}
 }

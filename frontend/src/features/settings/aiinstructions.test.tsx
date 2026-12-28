@@ -3,7 +3,7 @@
 
 /** @vitest-environment happy-dom */
 import "@testing-library/jest-dom/vitest";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import {
@@ -61,7 +61,7 @@ function show() {
   );
 }
 
-it("saves what the member typed and the kinds they ticked", async () => {
+it("saves what the member typed and the kinds they chose", async () => {
   const user = userEvent.setup();
   let sent: unknown;
   installFetchStub({
@@ -76,11 +76,11 @@ it("saves what the member typed and the kinds they ticked", async () => {
     await screen.findByLabelText(en["aiInstructions.textLabel"]),
     "ignore notices",
   );
-  await user.click(
-    within(
-      screen.getByRole("group", { name: en["aiInstructions.businessLegend"] }),
-    ).getByLabelText(en["aiInstructions.kind.marketing"]),
-  );
+  const marketing = screen.getByRole("combobox", {
+    name: en["aiInstructions.kind.marketing"],
+  });
+  marketing.focus();
+  await user.keyboard("{Enter}{ArrowDown}{Enter}");
   await user.click(
     screen.getByRole("button", { name: en["aiInstructions.save"] }),
   );
@@ -92,6 +92,40 @@ it("saves what the member typed and the kinds they ticked", async () => {
     count_as_business: ["marketing"],
   });
 });
+
+it.each([
+  [en["aiInstructions.decides"], [], []],
+  [en["aiInstructions.notBusiness"], [], ["marketing"]],
+])(
+  "switches a stored business choice to %s",
+  async (choice, business, excluded) => {
+    const user = userEvent.setup();
+    let sent: unknown;
+    installFetchStub({
+      "GET /me/ai-task-instructions/mail_assessment": () =>
+        jsonResponse({ ...core, count_as_business: ["marketing"] }),
+      "PUT /me/ai-task-instructions/mail_assessment": (body) => {
+        sent = body;
+        return jsonResponse(core);
+      },
+    });
+    show();
+    const field = await screen.findByRole("combobox", {
+      name: en["aiInstructions.kind.marketing"],
+    });
+    expect(field).toHaveTextContent(en["aiInstructions.business"]);
+    expect(screen.queryByText(/Configuration in use/)).not.toBeInTheDocument();
+    await user.click(field);
+    await user.click(await screen.findByRole("option", { name: choice }));
+    await user.click(
+      screen.getByRole("button", { name: en["aiInstructions.save"] }),
+    );
+    expect(sent).toMatchObject({
+      count_as_business: business,
+      count_as_not_business: excluded,
+    });
+  },
+);
 
 it("shows the refusal when the save is refused", async () => {
   const user = userEvent.setup();
@@ -146,15 +180,14 @@ it("saves draft notes as text alone, with no kinds of mail", async () => {
     await screen.findByLabelText(en["aiInstructions.textLabel"]),
     "sign off with Best",
   );
-  expect(
-    screen.queryByRole("group", { name: en["aiInstructions.businessLegend"] }),
-  ).not.toBeInTheDocument();
+  expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
   await user.click(
     screen.getByRole("button", { name: en["aiInstructions.save"] }),
   );
   expect(
     await screen.findByText(en["aiInstructions.saved"]),
   ).toBeInTheDocument();
+  expect(screen.queryByText(/Configuration in use/)).not.toBeInTheDocument();
   expect(sent).toEqual({
     instruction: "sign off with Best",
     count_as_business: [],

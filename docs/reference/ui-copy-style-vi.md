@@ -146,6 +146,7 @@ của bạn" or no pronoun, never chúng ta or chúng tôi.
   English `_one` and otherwise reads like `_other`. Never "các" or "những" in front of every plural.
 
 ## Fluency
+In settings, lead with what changes. Use “email” for a message and “hộp thư” for a mailbox. Use “xác minh” to prove ownership and “xác nhận” for a choice. Repeat the name of a setting or omit it when clear. Avoid “chúng” and use plain “không” for a fact.
 
 | Rule | Write | Not |
 |---|---|---|

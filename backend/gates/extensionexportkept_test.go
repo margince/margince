@@ -95,7 +95,6 @@ var exportWaivers = gatekit.Waive(map[string]string{
 	"extension/crm.Signed":                           publishedInV1,
 	"extension.APIBasePath":                          publishedInV1,
 	"extension.Activities.Mail":                      publishedInV1,
-	"extension.ActivityKindTask":                     publishedInV1,
 	"extension.ActivityRepo.Create":                  publishedInV1,
 	"extension.AuditErase":                           publishedInV1,
 	"extension.AuditRestore":                         publishedInV1,

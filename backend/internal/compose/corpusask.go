@@ -48,7 +48,6 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/compose/modelfailure"
-	"github.com/margince/margince/backend/internal/compose/promptlang"
 	"github.com/margince/margince/backend/internal/compose/promptvoice"
 	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	knowledgeapi "github.com/margince/margince/backend/internal/contracts/knowledge"
@@ -59,6 +58,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/vectorkit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/promptfence"
+	"github.com/margince/margince/backend/internal/shared/kernel/promptlang"
 	"github.com/margince/margince/backend/internal/shared/kernel/promptref"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )

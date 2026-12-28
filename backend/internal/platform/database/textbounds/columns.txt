@@ -727,6 +727,7 @@ public.contract.value_basis document
 public.conversation_claim.body document checked: a copy of activity_commitment_admission.summary, which is a line
 public.conversation_claim.captured_by document
 public.conversation_claim.evidence_fingerprint document
+public.conversation_claim.invitees document
 public.conversation_claim.kind document
 public.conversation_claim.source document
 public.conversation_claim.source_quote document checked: a copy of activity_commitment_admission.source_quote

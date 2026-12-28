@@ -190,6 +190,7 @@ function BusinessAccountsBody({
                 t("sharedMailboxes.unknownTeam");
               return (
                 <BusinessAccountRow
+                  provider={provider}
                   key={account.id}
                   account={account}
                   fixPrimary={

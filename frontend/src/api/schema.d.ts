@@ -4964,7 +4964,8 @@ export interface paths {
         get: operations["listDealProducts"];
         /**
          * Set a deal's products by hand, replacing every allocation it had.
-         * @description A deal in `lines` mode takes its products from its lines and refuses a hand-set list (422 `deal_has_lines`).
+         * @description A split set by `set_deal_products` does not feed Revenue by month. Use `add_deal_line` to supply billing.
+         *     A deal in `lines` mode takes its products from its lines and refuses a hand-set list (422 `deal_has_lines`).
          *     `expected_tag` is the `tag` the caller last read; a set that changed since answers 409 `version_skew`.
          *     The write does not change the deal's `version`.
          */
@@ -4986,7 +4987,7 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** Preview the line and rounded contract total before recording billing. */
+        /** Preview the lines and rounded contract total before recording billing. */
         get: operations["previewWinBilling"];
         put?: never;
         post?: never;
@@ -9090,6 +9091,23 @@ export interface paths {
          *     room bootstrap then says access is paused.
          */
         post: operations["exchangeDealRoomCredential"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/rooms/stop-updates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Stop update emails for one buyer with the token from their email. */
+        post: operations["stopDealRoomUpdates"];
         delete?: never;
         options?: never;
         head?: never;
@@ -28259,6 +28277,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/draft-notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the workspace and personal notes for drafts in your name.
+         * @description Read these preferences before writing a draft yourself. A connected assistant
+         *     reads only the notes for the user whose passport it uses.
+         */
+        get: operations["getDraftNotes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/ai-task-instructions/{task}": {
         parameters: {
             query?: never;
@@ -28336,7 +28375,7 @@ export interface paths {
          *     housekeeping: dropping them silently would leave the lead who wrote them believing they
          *     had been read.
          *
-         *     `email` is accepted for `approval_pending`, `website_lead` and `meeting_booking`. Other
+         *     `email` is accepted for `approval_pending`, `website_lead`, `lead_sla`, `deal_room` and `meeting_booking`. Other
          *     classes answer `422` and can reach a mailbox through `digest`.
          */
         put: operations["saveNotificationPreference"];
@@ -31651,6 +31690,8 @@ export interface components {
          *     changed only by admin/ops.
          */
         InstallationSettings: {
+            /** @description Record sign-ins, session addresses and browsers, and HTTP access lines. Defaults to true. */
+            security_monitoring?: boolean;
             /** @description Days overdue after which Home folds invoices into Long overdue. Default 365. Company totals do not change. */
             payment_long_overdue_days?: number;
             locks?: components["schemas"]["SettingLocks"];
@@ -31839,6 +31880,8 @@ export interface components {
         };
         /** @description A sparse installation-settings patch (admin/ops, human-only). */
         UpdateInstallationSettingsRequest: {
+            /** @description Record sign-ins, session addresses and browsers, and HTTP access lines. Defaults to true. */
+            security_monitoring?: boolean;
             /** @description Days overdue after which Home folds invoices into Long overdue. Default 365. Company totals do not change. */
             payment_long_overdue_days?: number;
             /**
@@ -38933,13 +38976,13 @@ export interface components {
          *     raises is placed in one of them.
          * @enum {string}
          */
-        NotificationClass: "automation" | "lead_sla" | "approval_pending" | "website_lead" | "customer_chat" | "meeting_booking" | "capture" | "coach" | "system" | "project_health";
+        NotificationClass: "automation" | "lead_sla" | "approval_pending" | "website_lead" | "customer_chat" | "meeting_booking" | "deal_room" | "capture" | "coach" | "system" | "project_health";
         /**
          * @description Where a class of notification reaches its reader.
          *
          *     `in_app` is the notification center, the Worklist's lane and the unread badge. `email`
          *     sends a message as each one lands for `approval_pending`, `website_lead` and
-         *     `meeting_booking`.
+         *     `meeting_booking` and `deal_room`.
          *     A `meeting_booking` notice is mailed only while its reader may open the guest it names,
          *     checked when it is written and again when it is sent; one written for a reader who may
          *     not is kept in the app without the guest and is never mailed on its own.
@@ -39814,6 +39857,8 @@ export interface components {
             readonly visibility?: "workspace" | "owner";
             /** @description Whether this caller may attach an activity or meeting to this live contact. Computed with the same row-scope and write-share predicate the attach gate uses. A read-only share grants no attach right. Activity creation also needs its own object permission. Absent means no attach right; the server rechecks every write. */
             readonly attachable?: boolean;
+            /** @description Why editing is unavailable (archived, seat_read_only, role or no_grant). Absent when writable. */
+            readonly write_refusal?: string;
             /** @description Whether THIS caller may change THIS row: the same question the server's write gate answers on a mutation (the owner, the owner's team where the role is team-scoped, a live `write` record grant, or an unbounded seat). Server-computed per row, per caller. It is a UX signal, never the enforcement. A client uses it to draw or withhold edit affordances so a reader is not offered a control the save would refuse; the server refuses an unauthorized write with 403 whatever this said. Absent means NOT writable, so a client reading a response from a server too old to send it fails closed. */
             readonly writable?: boolean;
             /** @description Whether THIS caller may archive THIS contact: the row write gate `writable` asks, plus the `contact:delete` grant or being the contact's owner with `contact:update`. An owner who named themselves owner (an edit or a claim) needs the delete grant. Server-computed per row, per caller. A UX signal, never the enforcement, exactly like `writable`; absent means NOT archivable. */
@@ -40450,6 +40495,8 @@ export interface components {
              * @enum {string}
              */
             readonly visibility?: "workspace" | "owner";
+            /** @description Why editing is unavailable (archived, seat_read_only, role or no_grant). Absent when writable. */
+            readonly write_refusal?: string;
             /** @description Whether THIS caller may change THIS row: the same question the server's write gate answers on a mutation (the owner, the owner's team where the role is team-scoped, a live `write` record grant, or an unbounded seat). Server-computed per row, per caller. It is a UX signal, never the enforcement. A client uses it to draw or withhold edit affordances so a reader is not offered a control the save would refuse; the server refuses an unauthorized write with 403 whatever this said. Absent means NOT writable, so a client reading a response from a server too old to send it fails closed. */
             readonly writable?: boolean;
             /** @description Whether THIS caller may archive THIS company: the row write gate `writable` asks, plus the `company:delete` grant or being the company's owner with `company:update`. An owner who named themselves owner (an edit or a claim) needs the delete grant. Server-computed per row, per caller. A UX signal, never the enforcement, exactly like `writable`; absent means NOT archivable. */
@@ -44313,6 +44360,8 @@ export interface components {
          *     facts. An absent field means the records show none, within the mail that was captured.
          */
         DealAdviceEvidence: {
+            /** @description Signed deal files with their completion dates. */
+            signed_documents?: string[];
             /**
              * @description The open review the product filed on this deal. The advice opens or updates it and
              *     offers no second follow-up while it exists.
@@ -46588,6 +46637,11 @@ export interface components {
              */
             mode: "estimate" | "lines" | "legacy";
             /**
+             * Format: int64
+             * @description Remainder for the one unpriced product or an extra line when converting a split.
+             */
+            readonly unallocated_minor?: number;
+            /**
              * @description What the deal's amount means. `offer_net` is an accepted offer's figure without tax. `offer_gross` is an older amount that took an accepted offer's gross with tax. Null while the deal has no amount.
              * @enum {string|null}
              */
@@ -46888,6 +46942,18 @@ export interface components {
         /** @description A deal. Mirrors the `deal` table. */
         Deal: {
             /**
+             * Format: double
+             * @description Median days in this stage across at least ten visible deals won in the same pipeline in the past twelve months. Only on an individual open deal.
+             */
+            readonly stage_median_days?: number;
+            /**
+             * @description Billing shared by the product lines or mixed when they differ.
+             * @enum {string}
+             */
+            readonly billing_model?: "one_time" | "recurring" | "mixed";
+            /** @description Length in months when all lines have the same recurring term. */
+            readonly billing_months?: number;
+            /**
              * Format: date
              * @description The day work and billing start.
              */
@@ -46987,6 +47053,8 @@ export interface components {
             project_id?: string | null;
             /** Format: uuid */
             owner_id?: string | null;
+            /** @description Why editing is unavailable (archived, seat_read_only, role or no_grant). Absent when writable. */
+            readonly write_refusal?: string;
             /** @description Whether THIS caller may change THIS row: the same question the server's write gate answers on a mutation (the owner, the owner's team where the role is team-scoped, a live `write` record grant, or an unbounded seat). Server-computed per row, per caller. It is a UX signal, never the enforcement. A client uses it to draw or withhold edit affordances so a reader is not offered a control the save would refuse; the server refuses an unauthorized write with 403 whatever this said. Absent means NOT writable, so a client reading a response from a server too old to send it fails closed. */
             readonly writable?: boolean;
             /** @description Whether THIS caller may archive THIS deal: the row write gate `writable` asks, plus the `deal:delete` grant or being the deal's owner with `deal:update`. An owner who named themselves owner (an edit or a claim) needs the delete grant. Server-computed per row, per caller. A UX signal, never the enforcement, exactly like `writable`; absent means NOT archivable. */
@@ -47302,6 +47370,8 @@ export interface components {
             name: string;
             /** @enum {string} */
             status: "open" | "won";
+            /** @description Whether the reader can edit this deal. */
+            readonly writable?: boolean;
             close_date_used: boolean;
             amounts: number[];
             /**
@@ -47750,6 +47820,8 @@ export interface components {
             company_id?: string | null;
             /** Format: uuid */
             owner_id?: string | null;
+            /** @description Why editing is unavailable (archived, seat_read_only, role or no_grant). Absent when writable. */
+            readonly write_refusal?: string;
             /** @description Whether THIS caller may change THIS row: the same question the server's write gate answers on a mutation (the owner, the owner's team where the role is team-scoped, a live `write` record grant, or an unbounded seat). Server-computed per row, per caller. It is a UX signal, never the enforcement. A client uses it to draw or withhold edit affordances so a reader is not offered a control the save would refuse; the server refuses an unauthorized write with 403 whatever this said. Absent means NOT writable, so a client reading a response from a server too old to send it fails closed. */
             readonly writable?: boolean;
             /**
@@ -50680,6 +50752,8 @@ export interface components {
             category?: "contract" | "offer" | "legal" | "email_attachment" | "message_attachment" | "other" | "link";
             /** @description A display name distinct from the filename, showing what a reader looks for rather than what arrived. */
             title?: string | null;
+            /** @description Calendar date of a verified signature completion, in YYYY-MM-DD form. */
+            readonly signed_on?: string;
             /**
              * @description ASSERTED, never inferred. A human or the producing source sets it. Nothing derives currency from the newest upload date or a filename containing "final": the most recent upload is very often a draft, and an inference would be a confident wrong answer to the exact question this field exists to answer.
              * @enum {string}
@@ -51575,10 +51649,11 @@ export interface components {
              * @description Where the delivery stands once the message fired, null before. `in_progress`: handed to the
              *     delivery machinery, not yet accepted by the provider. `sent`: the provider confirmed it.
              *     `parked`: delivery gave up and the message did not leave; `delivery_outcome` says why.
+             *     `privacy_stopped`: erasure or a processing restriction stopped delivery permanently.
              *     After `sendScheduledSendAgain` it is the state of the repeat.
              * @enum {string|null}
              */
-            delivery_status?: "in_progress" | "sent" | "parked" | null;
+            delivery_status?: "in_progress" | "sent" | "parked" | "privacy_stopped" | null;
             /** @description The delivery's own reason, present only when `delivery_status` is `parked`. */
             delivery_outcome?: string | null;
             /**
@@ -52538,6 +52613,8 @@ export interface components {
              * @description The product the lead is interested in, set by hand or by the web form that captured it. Product reports count the lead under it.
              */
             product_id?: string | null;
+            /** @description Why editing is unavailable (archived, seat_read_only, role or no_grant). Absent when writable. */
+            readonly write_refusal?: string;
             /** @description Whether THIS caller may change THIS row: the same question the server's write gate answers on a mutation (the owner, the owner's team where the role is team-scoped, a live `write` record grant, or an unbounded seat). Server-computed per row, per caller. It is a UX signal, never the enforcement. A client uses it to draw or withhold edit affordances so a reader is not offered a control the save would refuse; the server refuses an unauthorized write with 403 whatever this said. Absent means NOT writable, so a client reading a response from a server too old to send it fails closed. */
             readonly writable?: boolean;
             source_system?: string | null;
@@ -56922,6 +56999,7 @@ export interface components {
             team_week?: components["schemas"]["TeamWeekReach"];
             authorization?: components["schemas"]["Authorization"];
             settings_availability?: components["schemas"]["SettingsAvailability"];
+            security_release?: components["schemas"]["SecurityRelease"];
             installation_brand?: components["schemas"]["InstallationBrand"];
             /**
              * @deprecated
@@ -58426,6 +58504,11 @@ export interface components {
             refused_deal_filters?: string[];
             /** @description The `listLeads` query parameters this caller is refused whatever their value: `403` where a grant the filter reads is missing, such as `industry`, `country` and `size_band` for a seat that may not read companies, and `list_id` where the caller may not read lists. Computed by the list resolution and clauses the list runs, so a client withholds exactly the dials the list would refuse. Absent from a server that does not compute it, and empty when nothing is refused. */
             refused_lead_filters?: string[];
+        };
+        SecurityRelease: {
+            version: string;
+            severity: string;
+            advisory: string;
         };
         /** @description The installation's own company as every seat already sees it on screen: its name and its marks, for the app's brand block. Absent until the installation has described itself. Deliberately nothing else: the rest of the company profile (`getAnchorCompany`) is an administrator's read, and this projection is not a way around it. */
         InstallationBrand: {
@@ -66157,6 +66240,14 @@ export interface components {
             data: components["schemas"]["StandingOverride"][];
             page: components["schemas"]["PageInfo"];
         };
+        ConsentConnection: {
+            /** Format: uuid */
+            grant_id: string;
+            /** Format: date-time */
+            connected_at: string;
+            /** Format: date-time */
+            last_used_at?: string;
+        };
         /**
          * @description What the consent screen renders. The client name is resolved from the database, never
          *     from the request URL, so no caller can put words on a consent screen. `scopes` is the
@@ -66167,6 +66258,7 @@ export interface components {
          *     the consent cookie is `Path=/oauth/authorize` and never arrives at this endpoint.
          */
         ConsentRequest: {
+            connections?: components["schemas"]["ConsentConnection"][];
             client_name: string;
             /** @description The client asked to stay connected without asking again (offline_access). */
             offline: boolean;
@@ -73907,6 +73999,8 @@ export interface operations {
     listContacts: {
         parameters: {
             query?: {
+                /** @description Also match words in the contact's name and visible current primary employer. The installation's own company is excluded from employer matches. */
+                with_employees?: boolean;
                 /** @description Filter by an explicit salutation; unset finds records whose choice is null. */
                 salutation?: "mr" | "ms" | "none" | "unset";
                 /**
@@ -80322,6 +80416,8 @@ export interface operations {
     previewWinBilling: {
         parameters: {
             query: {
+                /** @description Price one proposed line without applying the deal product split. */
+                single_line?: boolean;
                 /** @description A typed contract total to preview before saving the edit. */
                 amount_minor?: number;
                 /** @description The typed total's currency. */
@@ -87305,6 +87401,29 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+        };
+    };
+    stopDealRoomUpdates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DealRoomCredentialRequest"];
+            };
+        };
+        responses: {
+            /** @description The request was received. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            422: components["responses"]["ValidationError"];
         };
     };
     requestDealRoomLink: {
@@ -116856,6 +116975,28 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             422: components["responses"]["ValidationError"];
+        };
+    };
+    getDraftNotes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Draft preferences for the caller. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyAiTaskInstruction"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
         };
     };
     getMyAiTaskInstruction: {

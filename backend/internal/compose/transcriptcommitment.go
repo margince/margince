@@ -16,6 +16,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/commitmentparty"
+	"github.com/margince/margince/backend/internal/compose/promiseaction"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
@@ -49,6 +50,7 @@ func (p *TranscriptProposer) commitmentFrom(
 	cited := quotedFromTranscript(step, reading.Lines)
 	owner := strings.TrimSpace(step.Owner)
 	c := Commitment{
+		Invitees: promiseaction.Guests(step.Summary, cited), TaskType: promiseaction.Work(step.Summary),
 		Meaning:          step.Meaning,
 		AsOf:             asOf,
 		Extractor:        transcriptProposalActor,

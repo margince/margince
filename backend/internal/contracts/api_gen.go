@@ -1954,7 +1954,7 @@ type ServerInterface interface {
 	// Whether the customer still supports this deal, and the review behind the answer.
 	// (GET /deals/{id}/viability)
 	GetDealViability(w http.ResponseWriter, r *http.Request, id commonapi.Id)
-	// Preview the line and rounded contract total before recording billing.
+	// Preview the lines and rounded contract total before recording billing.
 	// (GET /deals/{id}/win-billing-preview)
 	PreviewWinBilling(w http.ResponseWriter, r *http.Request, id commonapi.Id, params dealsapi.PreviewWinBillingParams)
 	// Whether the deal has the signed agreement a win rests on.
@@ -2665,6 +2665,9 @@ type ServerInterface interface {
 	// Change the name colleagues see you by.
 	// (PUT /me/display-name)
 	SaveMyDisplayName(w http.ResponseWriter, r *http.Request)
+	// Read the workspace and personal notes for drafts in your name.
+	// (GET /me/draft-notes)
+	GetDraftNotes(w http.ResponseWriter, r *http.Request)
 	// The sign-off appended to mail you send.
 	// (GET /me/email-signature)
 	GetMyEmailSignature(w http.ResponseWriter, r *http.Request)
@@ -3148,6 +3151,9 @@ type ServerInterface interface {
 	// End the room session.
 	// (POST /public/rooms/sign-out)
 	SignOutBuyerRoom(w http.ResponseWriter, r *http.Request)
+	// Stop update emails for one buyer with the token from their email.
+	// (POST /public/rooms/stop-updates)
+	StopDealRoomUpdates(w http.ResponseWriter, r *http.Request)
 	// The room's conversation as the buyer sees it.
 	// (GET /public/rooms/threads)
 	ListBuyerRoomThreads(w http.ResponseWriter, r *http.Request, params publicapi.ListBuyerRoomThreadsParams)
@@ -7646,7 +7652,7 @@ func (_ Unimplemented) GetDealViability(w http.ResponseWriter, r *http.Request, 
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// Preview the line and rounded contract total before recording billing.
+// Preview the lines and rounded contract total before recording billing.
 // (GET /deals/{id}/win-billing-preview)
 func (_ Unimplemented) PreviewWinBilling(w http.ResponseWriter, r *http.Request, id commonapi.Id, params dealsapi.PreviewWinBillingParams) {
 	w.WriteHeader(http.StatusNotImplemented)
@@ -9068,6 +9074,12 @@ func (_ Unimplemented) SaveMyDisplayName(w http.ResponseWriter, r *http.Request)
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// Read the workspace and personal notes for drafts in your name.
+// (GET /me/draft-notes)
+func (_ Unimplemented) GetDraftNotes(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // The sign-off appended to mail you send.
 // (GET /me/email-signature)
 func (_ Unimplemented) GetMyEmailSignature(w http.ResponseWriter, r *http.Request) {
@@ -10031,6 +10043,12 @@ func (_ Unimplemented) PeekDealRoomCredential(w http.ResponseWriter, r *http.Req
 // End the room session.
 // (POST /public/rooms/sign-out)
 func (_ Unimplemented) SignOutBuyerRoom(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Stop update emails for one buyer with the token from their email.
+// (POST /public/rooms/stop-updates)
+func (_ Unimplemented) StopDealRoomUpdates(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -32364,6 +32382,19 @@ func (siw *ServerInterfaceWrapper) ListContacts(w http.ResponseWriter, r *http.R
 	// Parameter object where we will unmarshal all parameters from the context
 	var params contactsapi.ListContactsParams
 
+	// ------------- Optional query parameter "with_employees" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "with_employees", r.URL.Query(), &params.WithEmployees, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "with_employees"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "with_employees", Err: err})
+		}
+		return
+	}
+
 	// ------------- Optional query parameter "salutation" -------------
 
 	err = runtime.BindQueryParameterWithOptions("form", true, false, "salutation", r.URL.Query(), &params.Salutation, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
@@ -40295,6 +40326,19 @@ func (siw *ServerInterfaceWrapper) PreviewWinBilling(w http.ResponseWriter, r *h
 
 	// Parameter object where we will unmarshal all parameters from the context
 	var params dealsapi.PreviewWinBillingParams
+
+	// ------------- Optional query parameter "single_line" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "single_line", r.URL.Query(), &params.SingleLine, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "single_line"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "single_line", Err: err})
+		}
+		return
+	}
 
 	// ------------- Optional query parameter "amount_minor" -------------
 
@@ -49235,6 +49279,28 @@ func (siw *ServerInterfaceWrapper) SaveMyDisplayName(w http.ResponseWriter, r *h
 	handler.ServeHTTP(w, r)
 }
 
+// GetDraftNotes operation middleware
+func (siw *ServerInterfaceWrapper) GetDraftNotes(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, BearerAuthScopes, []string{})
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetDraftNotes(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetMyEmailSignature operation middleware
 func (siw *ServerInterfaceWrapper) GetMyEmailSignature(w http.ResponseWriter, r *http.Request) {
 
@@ -56217,6 +56283,20 @@ func (siw *ServerInterfaceWrapper) SignOutBuyerRoom(w http.ResponseWriter, r *ht
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.SignOutBuyerRoom(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// StopDealRoomUpdates operation middleware
+func (siw *ServerInterfaceWrapper) StopDealRoomUpdates(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.StopDealRoomUpdates(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -69632,6 +69712,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Put(options.BaseURL+"/me/display-name", wrapper.SaveMyDisplayName)
 	})
 	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/me/draft-notes", wrapper.GetDraftNotes)
+	})
+	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/me/email-signature", wrapper.GetMyEmailSignature)
 	})
 	r.Group(func(r chi.Router) {
@@ -70113,6 +70196,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/public/rooms/sign-out", wrapper.SignOutBuyerRoom)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/public/rooms/stop-updates", wrapper.StopDealRoomUpdates)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/public/rooms/threads", wrapper.ListBuyerRoomThreads)

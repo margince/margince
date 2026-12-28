@@ -152,6 +152,10 @@ func TestPerfBudgetsHoldOnSeededVolumeTier(t *testing.T) {
 	graphStats := benchGraphQuery(t, retriever, actx, anchor, spec)
 
 	report.Queries = []search.QueryStats{ftsStats, graphStats}
+	report.Queries = append(report.Queries, benchSimilarity(t, owner, appDSN, ws, spec)...)
+	if os.Getenv("MARGINCE_BENCH_ACCESS_KEYS") == "1" {
+		benchAccessKeys(t, owner, ws, spec)
+	}
 	for _, q := range report.Queries {
 		t.Logf("perfbench [%s]: %s p50=%s p95=%s p99=%s (budget %s, %d samples)",
 			report.Tier, q.Query, q.P50, q.P95, q.P99, q.Budget, q.Samples)
@@ -203,8 +207,11 @@ func writeTierBenchRecord(t *testing.T, owner *pgx.Conn, report search.BenchRepo
 	measurements := make([]BudgetMeasurement, 0, len(report.Queries))
 	for _, q := range report.Queries {
 		id := "PERF-3"
-		if q.Query == search.GraphQueryName {
+		switch q.Query {
+		case search.GraphQueryName:
 			id = "PERF-7"
+		case "similar_mail", "similar_records":
+			id = "PERF-10"
 		}
 		m := MeasurementFrom(id, fmt.Sprintf("%s (%s tier)", q.Query, report.Tier),
 			q.P50, q.P95, q.P99, q.Budget, q.Samples)

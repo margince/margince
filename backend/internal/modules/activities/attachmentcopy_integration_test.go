@@ -162,3 +162,56 @@ func readObject(t *testing.T, blob blobstore.Store, key string) string {
 	}
 	return string(data)
 }
+
+func TestCompletedEnvelopeRequiresAuthenticatedSenderAndOneMatchingDeal(t *testing.T) {
+	t.Parallel()
+	e := setupSend(t)
+	ctx := e.asDealWriter()
+	system := principal.SystemActing(ctx, "system:envelope")
+	store := e.fileStore(blobstore.NewMemory())
+	deal := e.ownedDeal(t, "Acme rollout")
+	draft, err := store.UploadAttachment(ctx, AttachmentInput{EntityType: "deal", EntityID: deal, Filename: "Acme NDA draft.pdf", ContentType: "application/pdf", Content: bytes.NewReader([]byte("%PDF-1.4 terms"))})
+	if err != nil {
+		t.Fatal(err)
+	}
+	anchor := e.seedAnchor(t, "", "")
+	staged, err := store.StageCapturedFiles(system, []CapturedFile{{PartID: "1", Filename: "Acme_NDA.pdf", ContentType: "application/pdf", Body: []byte("%PDF-1.4 signed terms")}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := database.WithTx(system, e.pool, func(tx pgx.Tx) error {
+		return store.RecordCapturedFiles(system, tx, anchor, CapturedFileSource{System: "imap", MessageID: anchor.String(), CapturedBy: "connector:imap", Category: "email_attachment"}, staged)
+	}); err != nil {
+		t.Fatal(err)
+	}
+	check := func(authenticated bool, subject string, want int) {
+		t.Helper()
+		if _, err := e.owner.Exec(ctx, `UPDATE activity SET counterparty_email='sender@docusign.net',subject=@subject,inbound_sender_authenticated=@trusted WHERE id=@id`, pgx.StrictNamedArgs{"subject": subject, "trusted": authenticated, "id": anchor}); err != nil {
+			t.Fatal(err)
+		}
+		if err := store.FileCompletedEnvelope(system, anchor.UUID); err != nil {
+			t.Fatal(err)
+		}
+		files, err := store.SignedDealFiles(ctx, deal)
+		if err != nil || len(files) != want {
+			t.Fatalf("signed files %v, want %d, err %v", files, want, err)
+		}
+	}
+	check(false, "Completed: Acme", 0)
+	check(true, "Voided: Acme", 0)
+	audience := func(value string) {
+		t.Helper()
+		if _, err := e.owner.Exec(ctx, "UPDATE activity SET audience=@audience WHERE id=@id", pgx.StrictNamedArgs{"id": anchor, "audience": value}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	audience("participants")
+	check(true, "Completed: Acme", 0)
+	audience("workspace")
+	check(true, "Abgeschlossen: Acme", 1)
+	check(true, "Completed: Acme", 1)
+	var state string
+	if err := e.owner.QueryRow(ctx, `SELECT doc_state FROM attachment WHERE id=@id`, pgx.StrictNamedArgs{"id": draft.Id}).Scan(&state); err != nil || state != "superseded" {
+		t.Fatalf("draft %s, err %v", state, err)
+	}
+}

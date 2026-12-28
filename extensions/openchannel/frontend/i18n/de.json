@@ -1,4 +1,5 @@
 {
+  "extOpenchannel.endpoint.tasks": "Für jede Nachricht eine eigene Aufgabe erstellen",
   "extOpenchannel.endpoint.absent": "Kein Endpunkt geöffnet",
   "extOpenchannel.endpoint.enabled": "Nimmt Anfragen an",
   "extOpenchannel.endpoint.enabledFailed": "Der Endpunkt wurde möglicherweise nicht geändert. Prüfe oben den Zustand des Endpunkts, bevor du es erneut versuchst.",

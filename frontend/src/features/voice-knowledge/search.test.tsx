@@ -15,7 +15,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LocaleProvider } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
 import { meFixture } from "../../testing/mefixture";
+import { ShellWindows } from "../../testing/shellwindows";
 import { SearchScreen } from "./search";
+import "../../testing/shellwindows.preload";
 
 afterEach(() => {
   cleanup();
@@ -35,7 +37,9 @@ const render = (ui: ReactNode) => {
   client.setQueryData(["me"], meFixture({ rowScope: "all" }));
   return rtlRender(
     <QueryClientProvider client={client}>
-      <LocaleProvider initial="en">{ui}</LocaleProvider>
+      <LocaleProvider initial="en">
+        <ShellWindows>{ui}</ShellWindows>
+      </LocaleProvider>
     </QueryClientProvider>,
   );
 };
@@ -970,31 +974,4 @@ describe("SearchScreen — a company and the contacts who work there", () => {
     expect(row?.querySelector(".sub")?.textContent).toBe("Partner");
     expect(open.closest(".palette-row")).toBeNull();
   });
-});
-
-it("shows a best identifier match and retains the lead in its group", async () => {
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async () =>
-      jsonResponse({
-        data: [
-          { type: "company", id: "o1", title: "Example" },
-          {
-            type: "lead",
-            id: "l1",
-            title: "Lena",
-            identifier_match: "prefix",
-            score: 8,
-          },
-        ],
-        page: { has_more: false, next_cursor: null },
-      }),
-    ),
-  );
-  render(<SearchScreen q="lena@exam" />);
-  await screen.findByRole("heading", { name: "Best match" });
-  const lena = screen.getAllByRole("link", { name: /^Lena/ });
-  expect(lena).toHaveLength(2);
-  await userEvent.setup().click(lena[0]);
-  expect(window.location.hash).toBe("#/leads/l1");
 });

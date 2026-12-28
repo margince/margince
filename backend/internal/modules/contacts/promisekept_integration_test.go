@@ -484,3 +484,36 @@ func TestAPromiseNamingAnotherGuestWaitsForThemAsWellAsTheContact(t *testing.T) 
 		})
 	}
 }
+
+func TestUnknownInviteeCannotBeReplacedByTheClaimContact(t *testing.T) {
+	t.Parallel()
+	f := invitePromiseToTheContact(t, "accepted")
+	f.e.execAs(f.ctx, t, `UPDATE conversation_claim SET body='Send a calendar invite to Morgan Lake' WHERE id=@claim`, pgx.StrictNamedArgs{"claim": f.claim})
+	f.sweep(t)
+	if got := f.status(t); got != "open" {
+		t.Fatalf("another guest's invitation was marked %s", got)
+	}
+}
+
+func TestExtractedInviteesMustAllBeKnownAndAccept(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		name     string
+		contacts []string
+		want     string
+	}{
+		{"known", []string{"Riley Reed"}, "done"},
+		{"one unknown", []string{"Riley Reed", "Morgan Lake"}, "open"},
+		{"unresolved", []string{""}, "open"},
+		{"no invitation", []string{}, "open"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			f := ownedPromise(t)
+			f.e.execAs(f.ctx, t, `UPDATE conversation_claim SET invitees=@contacts,body='Send invitations' WHERE id=@id`, pgx.StrictNamedArgs{"contacts": tc.contacts, "id": f.claim})
+			f.sweep(t)
+			if got := f.status(t); got != tc.want {
+				t.Errorf("status %s, want %s", got, tc.want)
+			}
+		})
+	}
+}

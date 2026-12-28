@@ -265,6 +265,7 @@ admin can also change under Settings. One that also says kept by a reset keeps i
 | `redis` | `MARGINCE_REDIS` | `--redis` | `non-empty string` | `localhost:16379` | api, worker | Redis address of the event bus. |
 | `redis_password` | `MARGINCE_REDIS_PASSWORD` | `--redis-password` | `string`, secret | — | api, worker | Event-bus credential, where the Redis server requires one. |
 | `schema_dsn` | `MARGINCE_SCHEMA_DSN` | `--schema-dsn` | `string`, secret | — | api | Postgres DSN of the owner role for custom-field schema changes; unset, those two operations answer 501. |
+| `security_feed` | `MARGINCE_SECURITY_FEED` | `--security-feed` | `bool` | `false` | api | Check for signed security releases every six hours to tell admins about fixes. |
 | `trusted_proxies` | `MARGINCE_TRUSTED_PROXIES` | `--trusted-proxies` | `string` | — | api | Comma-separated CIDR prefixes of the reverse proxies whose client address header the rate limits per IP trust. |
 | `vat_check_base_url` | `MARGINCE_VAT_CHECK_BASE_URL` | `--vat-check-base-url` | `string` | — | api, worker | VIES base URL, or public; set it on the api and the worker together, or a VAT check is never queued. |
 | `webhook_key` | `MARGINCE_WEBHOOK_KEY` | `--webhook-key` | `string`, secret | — | api, worker | Base64 32-byte key sealing outbound-webhook signing secrets; unset, the webhook paths that change data answer 503 and the worker sends nothing. |
@@ -475,6 +476,7 @@ admin can also change under Settings. One that also says kept by a reset keeps i
 | `installation.oauth_access_token_ttl_minutes` | `MARGINCE_INSTALLATION_OAUTH_ACCESS_TOKEN_TTL_MINUTES` | — | `int`, `5` to `129600`, stored | `43200` | api, worker | Minutes an access token from the OAuth handshake of a connector lives, for the first token and every refresh. |
 | `installation.payment_long_overdue_days` | `MARGINCE_INSTALLATION_PAYMENT_LONG_OVERDUE_DAYS` | — | `int`, stored, kept by a reset | `365` | api, worker | Days past the due date before Home groups invoices at the end. Company totals stay the same. |
 | `installation.retention_sweep_interval_seconds` | `MARGINCE_INSTALLATION_RETENTION_SWEEP_INTERVAL_SECONDS` | — | `int`, `3600` to `604800`, stored | `86400` | api, worker | Seconds between the retention sweeps. |
+| `installation.security_monitoring` | `MARGINCE_INSTALLATION_SECURITY_MONITORING` | — | `bool`, stored, kept by a reset | `true` | api, worker | Record sign-ins, session addresses and browsers, and HTTP access lines. Credential changes and account locks remain active when off. |
 | `installation.send_max_age_hours` | `MARGINCE_INSTALLATION_SEND_MAX_AGE_HOURS` | — | `int`, `1` to `168`, stored | `24` | api, worker | Hours a delivery held back by the send rate may wait before it stops with a reason. |
 | `installation.send_rate_limit` | `MARGINCE_INSTALLATION_SEND_RATE_LIMIT` | — | `int`, `1` to `1000`, stored | `30` | api, worker | Messages one mailbox may send per send-rate window. |
 | `installation.send_rate_window_seconds` | `MARGINCE_INSTALLATION_SEND_RATE_WINDOW_SECONDS` | — | `int`, `10` to `3600`, stored | `60` | api, worker | Seconds in the window the send rate is counted over. |

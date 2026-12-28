@@ -13,6 +13,8 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
 
+const noSalutation = "none"
+
 // Envelope is what every drafting surface is told about the correspondence it
 // is writing into, as opposed to what it is writing about.
 //
@@ -179,6 +181,20 @@ func (e Envelope) Greeting(firstName, lastName string) string {
 		return e.LearnedGreeting
 	}
 	lastName = NameLine(lastName)
+	if e.Lang() == textlang.Vietnamese && (!e.Formal() || lastName == "") {
+		if name := NameLine(firstName); name != "" {
+			form := "anh/chị "
+			switch e.Salutation {
+			case "mr":
+				form = "anh "
+			case "ms":
+				form = "chị "
+			case noSalutation:
+				form = ""
+			}
+			return Greeting(e.Lang(), e.Band(), form+name)
+		}
+	}
 	if e.Formal() && lastName != "" {
 		if e.Lang() == textlang.German {
 			if e.Salutation == "mr" {
@@ -235,7 +251,7 @@ func SalutationValue[T ~string](value *T) string {
 		return ""
 	}
 	switch string(*value) {
-	case "mr", "ms", "none":
+	case "mr", "ms", noSalutation:
 		return string(*value)
 	}
 	return ""

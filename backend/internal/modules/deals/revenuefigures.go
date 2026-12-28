@@ -15,6 +15,7 @@ import (
 
 	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
+	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
@@ -59,7 +60,10 @@ func (s *Store) fillRevenue(ctx context.Context, tx pgx.Tx, from time.Time, coun
 		}
 		out.Rows = append(out.Rows, row)
 	}
-	return nil
+	_, err = auth.StampWritable(ctx, tx, dealTable, out.CannotSpread,
+		func(row reportsapi.MonthlyRevenueDeal) ids.UUID { return ids.UUID(row.DealId) },
+		func(row *reportsapi.MonthlyRevenueDeal, may bool) { row.Writable = &may })
+	return err
 }
 
 func (s *Store) revenueRow(ctx context.Context, tx pgx.Tx, d revenueDeal, lines []DealLineInput, from time.Time, count int, rates *FXRates) (reportsapi.MonthlyRevenueDeal, error) {

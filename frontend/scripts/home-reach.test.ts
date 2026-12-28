@@ -28,6 +28,15 @@ describe("which changes can reach Home's first load", () => {
     expect(homeReach(["frontend/src/App.tsx"])).not.toBeNull();
   });
 
+  it("reaches the windows the shell opens over Home", () => {
+    for (const window of [
+      "mail/openemaildrawer.tsx",
+      "mail/composewindow.tsx",
+      "worklist/taskdetailmodal.tsx",
+    ])
+      expect(homeReach([`frontend/src/features/${window}`])).not.toBeNull();
+  });
+
   it("does not reach a screen Home never loads", () => {
     expect(
       homeReach(["frontend/src/features/deals/dealroompage.tsx"]),

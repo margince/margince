@@ -71,7 +71,7 @@ func (r DealRepair) RefileCandidatesTx(ctx context.Context, tx pgx.Tx, scope Dea
 	query := fmt.Sprintf(`SELECT a.id FROM activity a
  WHERE a.kind IN ('email','meeting') AND %s AND %s
  AND a.id > $%d AND a.id <= $%d
- AND NOT EXISTS (SELECT 1 FROM activity_link filed WHERE filed.activity_id=a.id AND filed.entity_type='deal')
+ AND (NOT EXISTS (SELECT 1 FROM activity_link filed WHERE filed.activity_id=a.id AND filed.entity_type='deal') OR `+envelopeCandidate+`)
  AND ($%d::boolean OR a.id=ANY($%d::uuid[])
  OR EXISTS (SELECT 1 FROM activity_link link WHERE link.activity_id=a.id
  AND (link.contact_id=ANY($%d::uuid[]) OR link.company_id=ANY($%d::uuid[]) OR link.project_id=ANY($%d::uuid[])))
@@ -161,4 +161,17 @@ func (r DealRepair) refileTx(ctx context.Context, tx pgx.Tx, activity ids.Activi
 
 func refileHorizonSQL(asOf time.Time, arg func(any) int) string {
 	return storekit.SourceWithinHorizonSQL("a", asOf, arg) + fmt.Sprintf(" AND (a.kind<>'email' OR a.created_at >= $%d::timestamptz - make_interval(days => %s))", arg(asOf), storekit.WaitingHorizonSQL(asOf, arg))
+}
+
+const envelopeCandidate = `a.kind='email' AND a.direction='inbound' AND a.inbound_sender_authenticated AND a.restricted_at IS NULL
+ AND EXISTS(SELECT 1 FROM attachment pdf WHERE pdf.entity_type='activity' AND pdf.entity_id=a.id AND pdf.content_type='application/pdf' AND pdf.archived_at IS NULL AND NOT pdf.bytes_withheld)`
+
+// EnvelopeCandidateTx includes already linked mail so capture can file a completed PDF immediately.
+func EnvelopeCandidateTx(ctx context.Context, tx pgx.Tx, id ids.UUID) (bool, error) {
+	if err := auth.RequireSystem(ctx); err != nil {
+		return false, err
+	}
+	var candidate bool
+	err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM activity a WHERE a.id=@id AND a.archived_at IS NULL AND `+envelopeCandidate+`)`, pgx.StrictNamedArgs{"id": id}).Scan(&candidate)
+	return candidate, err
 }

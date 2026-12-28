@@ -50,7 +50,7 @@ func TestAProviderFillReadsTheWorkspaceConsumerMailList(t *testing.T) {
 				e.WsExec(t, `INSERT INTO capture_freemail_domain (domain, kind) VALUES ($1, 'never')`, offlineAnswerDomain)
 			}
 			const line = "+49305550218"
-			for _, colleague := range []struct{ name, local string }{{"Ola Berg", "ola"}, {"Kim Lund", "kim"}} {
+			for _, colleague := range []struct{ name, local string }{{"Zoe", "ola"}, {"Kim Lund", "kim"}} {
 				seedPhoneHolder(t, e, colleague.name, line, contacts.ContactEmailInput{
 					Email: colleague.local + "@" + offlineAnswerDomain, EmailType: "work", IsPrimary: true,
 				})
@@ -127,7 +127,7 @@ func TestAnUndoReadsTheWorkspaceConsumerMailList(t *testing.T) {
 			t.Parallel()
 			e := Setup(t)
 			var last ids.ContactID
-			for _, colleague := range []struct{ name, local string }{{"Ola Berg", "ola"}, {"Kim Lund", "kim"}, {"Zoe Quinn", "zoe"}} {
+			for _, colleague := range []struct{ name, local string }{{"Zoe", "ola"}, {"Kim Lund", "kim"}, {"Zoe Quinn", "zoe"}} {
 				last = seedPhoneHolder(t, e, colleague.name, "+49305550219", contacts.ContactEmailInput{
 					Email: colleague.local + "@" + domain, EmailType: "work", IsPrimary: true,
 				})
