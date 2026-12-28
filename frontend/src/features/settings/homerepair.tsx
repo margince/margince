@@ -20,13 +20,13 @@ import { useCanWrite } from "../../lib/capability";
 import { unwrap } from "../../lib/problem";
 import { useReviewActions } from "../../lib/reviewactions";
 import { useViewerZone } from "../../lib/viewerzone";
+import { RepairDeal, ReviewConfiguration } from "./homerepair.deal";
 import {
-  DealSinceField,
-  dealScope,
+  MailSinceField,
+  mailScope,
   previewWaits,
-  RepairDeal,
-  ReviewConfiguration,
-} from "./homerepair.deal";
+  resultChange,
+} from "./homerepair.mail";
 
 type Review = components["schemas"]["HomeRepairReview"];
 type Task = components["schemas"]["HomeRepairTask"];
@@ -134,16 +134,15 @@ function RepairItemRow({
   onInspect: () => void;
 }>) {
   const t = useT();
+  const change = resultChange(task);
   return (
     <SettingRow
       label={label}
       description={
-        task.before_verdict &&
-        task.after_verdict &&
-        task.before_verdict !== task.after_verdict
+        change
           ? t("homeRepair.classificationChange", {
-              before: t(verdictLabel(task.before_verdict)),
-              after: t(verdictLabel(task.after_verdict)),
+              before: t(change.before),
+              after: t(change.after),
             })
           : t(
               HOME_REPAIR_REASON_LABELS[task.reason] ??
@@ -262,9 +261,11 @@ export function HomeRepairControls({
     mutationFn: async ({
       after,
       source,
+      since,
     }: {
       after?: string;
       source: RepairSource;
+      since: string;
     }) =>
       unwrap(
         await api.POST("/admin/home-repair/preview", {
@@ -272,7 +273,7 @@ export function HomeRepairControls({
             limit: 25,
             after,
             source,
-            ...dealScope(source, since),
+            ...mailScope(source, since),
           },
         }),
       ),
@@ -298,7 +299,13 @@ export function HomeRepairControls({
     },
   });
   const review =
-    preview.variables?.source === source ? preview.data : undefined;
+    preview.variables?.source === source && preview.variables.since === since
+      ? preview.data
+      : undefined;
+  const dropReview = () => {
+    preview.reset();
+    activate.reset();
+  };
   const sourcePermission = {
     task: mayApplyTaskCorrections(review, mayArchiveTasks, mayReclassify),
     approval: true,
@@ -332,15 +339,23 @@ export function HomeRepairControls({
           { value: "verdict", label: t("homeRepair.classifications") },
           { value: "settlement", label: t("homeRepair.settlements") },
           { value: "deal", label: t("homeRepair.deals") },
+          { value: "reply", label: t("homeRepair.replies") },
+          { value: "label", label: t("homeRepair.labels") },
         ]}
         label={t("homeRepair.kind")}
         onChange={(next) => {
           setSource(next);
-          preview.reset();
-          activate.reset();
+          dropReview();
         }}
       />
-      <DealSinceField source={source} value={since} onChange={setSince} />
+      <MailSinceField
+        source={source}
+        value={since}
+        onChange={(day) => {
+          setSince(day);
+          dropReview();
+        }}
+      />
       {version < 1 && <p>{t("dataTasks.blocked.waiting_for_worker")}</p>}
       <ActionRow>
         <Button
@@ -349,7 +364,7 @@ export function HomeRepairControls({
           disabled={previewWaits(source, since, activate.isPending)}
           onClick={() => {
             activate.reset();
-            preview.mutate({ source });
+            preview.mutate({ source, since });
           }}
         >
           {t("homeRepair.preview")}
@@ -360,7 +375,11 @@ export function HomeRepairControls({
             disabled={preview.isPending || activate.isPending}
             onClick={() => {
               activate.reset();
-              preview.mutate({ source, after: review.tasks.at(-1)?.id });
+              preview.mutate({
+                source,
+                since,
+                after: review.tasks.at(-1)?.id,
+              });
             }}
           >
             {t("homeRepair.next")}
@@ -443,12 +462,6 @@ function RepairCountLine({
       })}
     </p>
   );
-}
-
-function verdictLabel(verdict: string) {
-  if (verdict === "asks_us") return "homeRepair.asks";
-  if (verdict === "informs_us") return "homeRepair.informs";
-  return "homeRepair.reason.unverified";
 }
 
 function permissionLabel(source: string, normalizing = false): MessageKey {

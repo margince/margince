@@ -16,6 +16,7 @@ import {
   dealRepairReview,
   proposalRepairReview as proposalReview,
   provenanceRepairReview,
+  resultRepairReview,
   repairReview as review,
   settlementRepairReview,
   suggestionRepairReview,
@@ -394,7 +395,7 @@ it("previews a deal review from a chosen day and lists what it would change", as
   });
   expect(preview).toBeDisabled();
   await user.type(
-    screen.getByLabelText(englishCopy["homeRepair.dealSince"]),
+    screen.getByLabelText(englishCopy["homeRepair.mailSince"]),
     "2026-05-01{Enter}",
   );
   fireEvent.click(preview);
@@ -430,4 +431,130 @@ it("previews a deal review from a chosen day and lists what it would change", as
       },
     ]),
   );
+});
+
+function press(name: string) {
+  fireEvent.click(screen.getByRole("button", { name }));
+}
+
+async function chooseDay(
+  user: ReturnType<typeof userEvent.setup>,
+  day: string,
+) {
+  const field = screen.getByLabelText(englishCopy["homeRepair.mailSince"]);
+  await user.clear(field);
+  await user.type(field, `${day}{Enter}`);
+}
+
+it.each([
+  [
+    "reply",
+    "homeRepair.replies",
+    resultRepairReview("reply", "negative", "positive"),
+    "Current: Negative. Proposed: Positive.",
+  ],
+  [
+    "label",
+    "homeRepair.labels",
+    resultRepairReview("label", "other", "commitment"),
+    "Current: Other. Proposed: Commitment.",
+  ],
+] as const)(
+  "reviews %s results from a chosen day and activates what it showed",
+  async (source, pill, payload, change) => {
+    const user = userEvent.setup();
+    const previews: unknown[] = [];
+    const writes = serve(204, payload, previews);
+    render(<HomeRepairControls version={7} canActivate />);
+    press(englishCopy[pill]);
+    expect(
+      screen.getByRole("button", { name: englishCopy["homeRepair.preview"] }),
+    ).toBeDisabled();
+    await chooseDay(user, "2026-05-01");
+    press(englishCopy["homeRepair.preview"]);
+    expect(await screen.findByText(change)).toBeInTheDocument();
+    expect(previews).toEqual([
+      { limit: 25, source, occurred_from: "2026-05-01T00:00:00Z" },
+    ]);
+    press("Apply 1 reviewed change");
+    await waitFor(() =>
+      expect(writes).toEqual([{ version: 7, review: payload }]),
+    );
+  },
+);
+
+it.each([
+  ["reply", "homeRepair.replies", "positive", "enthusiastic"],
+  ["label", "homeRepair.labels", "escalation", "meeting"],
+] as const)(
+  "gives the reason in place of a %s value it has no word for",
+  async (source, pill, before, after) => {
+    const user = userEvent.setup();
+    serve(204, resultRepairReview(source, before, after));
+    render(<HomeRepairControls version={7} canActivate />);
+    press(englishCopy[pill]);
+    await chooseDay(user, "2026-05-01");
+    press(englishCopy["homeRepair.preview"]);
+    expect(
+      await screen.findByText(
+        englishCopy["homeRepair.reason.classificationChanged"],
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/^Current:/)).toBeNull();
+  },
+);
+
+it("says why a reviewed reply result cannot be applied without editing rights", async () => {
+  const user = userEvent.setup();
+  serve(
+    204,
+    resultRepairReview("reply", "neutral", "positive"),
+    [],
+    true,
+    false,
+  );
+  render(<HomeRepairControls version={7} canActivate />);
+  press(englishCopy["homeRepair.replies"]);
+  await chooseDay(user, "2026-05-01");
+  press(englishCopy["homeRepair.preview"]);
+  expect(
+    await screen.findByText(englishCopy["homeRepair.classificationPermission"]),
+  ).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /^Apply/ })).toBeNull();
+});
+
+it("reads the next page from the same day, and drops the review when the day or source changes", async () => {
+  const user = userEvent.setup();
+  const previews: unknown[] = [];
+  const one = resultRepairReview("label", "other", "meeting");
+  const tasks = Array.from({ length: 25 }, (_, index) =>
+    one.tasks.map((task) => ({
+      ...task,
+      id: `00000000-0000-0000-0000-0000000001${String(index).padStart(2, "0")}`,
+    })),
+  ).flat();
+  serve(204, { ...one, tasks }, previews);
+  render(<HomeRepairControls version={7} canActivate />);
+  press(englishCopy["homeRepair.labels"]);
+  await chooseDay(user, "2026-05-01");
+  press(englishCopy["homeRepair.preview"]);
+  const next = await screen.findByRole("button", {
+    name: englishCopy["homeRepair.next"],
+  });
+  fireEvent.click(next);
+  await waitFor(() =>
+    expect(previews.at(-1)).toEqual({
+      limit: 25,
+      source: "label",
+      occurred_from: "2026-05-01T00:00:00Z",
+      after: "00000000-0000-0000-0000-000000000124",
+    }),
+  );
+  await screen.findByRole("button", { name: "Apply 1 reviewed change" });
+  await chooseDay(user, "2026-05-02");
+  expect(screen.queryByRole("button", { name: /^Apply/ })).toBeNull();
+  press(englishCopy["homeRepair.preview"]);
+  await screen.findByRole("button", { name: "Apply 1 reviewed change" });
+  press(englishCopy["homeRepair.replies"]);
+  expect(screen.queryByRole("button", { name: /^Apply/ })).toBeNull();
 });

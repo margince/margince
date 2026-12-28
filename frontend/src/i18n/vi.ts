@@ -624,9 +624,21 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "homeRepair.apply_one": "Áp dụng {count} thay đổi đã xem xét",
   "homeRepair.apply_other": "Áp dụng {count} thay đổi đã xem xét",
   "homeRepair.settlements": "Yêu cầu đã trả lời",
+  "homeRepair.replies": "Kết quả thư trả lời",
+  "homeRepair.reply.positive": "Tích cực",
+  "homeRepair.reply.negative": "Tiêu cực",
+  "homeRepair.reply.neutral": "Trung lập",
+  "homeRepair.labels": "Nhãn chú ý",
+  "homeRepair.label.commitment": "Cam kết",
+  "homeRepair.label.meeting": "Cuộc họp",
+  "homeRepair.label.other": "Khác",
+  "homeRepair.replySinceHint":
+    "Lần xem xét đọc các thư nhận được đã có kết quả thư trả lời, từ ngày này.",
+  "homeRepair.labelSinceHint":
+    "Lần xem xét đọc các thư đã có nhãn chú ý, từ ngày này.",
   "homeRepair.correctDeal": "Sửa giao dịch",
   "homeRepair.deals": "Ngày của deal",
-  "homeRepair.dealSince": "Thư nhận từ ngày (UTC)",
+  "homeRepair.mailSince": "Thư từ ngày (UTC)",
   "homeRepair.dealSinceHint":
     "Lần xem xét đọc thư của chính bạn trên các deal đang mở của bạn từ ngày này.",
   "homeRepair.configuration":
@@ -5877,6 +5889,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "mailAttention.corrected": "Lựa chọn của bạn được ưu tiên.",
   "mailAttention.cleared": "Đã xóa lựa chọn của bạn.",
   "mailAttention.stale": "Thư hoặc ngữ cảnh đã thay đổi. Hãy xem lại danh mục.",
+  "mailAttention.instructionsChanged":
+    "Danh mục này được chọn theo hướng dẫn trước đây. Danh mục giữ nguyên cho đến khi Margince đọc lại email.",
   "mailAttention.request": "Có thể bạn vẫn cần trả lời một yêu cầu.",
   "mailAttention.promise": "Có thể bạn còn một cam kết chưa hoàn thành.",
   "mailAttention.layers": "Được quyết định với:",
@@ -18685,6 +18699,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "aicalls.fact.cached": "Token từ cache",
   "aicalls.fact.source": "Mô hình do bên này báo",
   "aicalls.fact.context": "Ngữ cảnh công ty",
+  "aicalls.fact.override": "Tiện ích mở rộng ghi đè",
   "aicalls.fact.none": "Không có",
   "aicalls.fact.exactTime": "Thời điểm chính xác (UTC)",
   "aicalls.fact.taskKey": "Khóa tác vụ",
@@ -18692,6 +18707,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "aicalls.fact.logicalId": "ID lượt gọi logic",
   "aicalls.fact.correlationId": "ID tương quan",
   "aicalls.fact.configHash": "Mã băm cấu hình",
+  "aicalls.fact.overrideHash": "Mã băm ghi đè",
   "aicalls.fact.errorCode": "Mã lỗi",
   "aicalls.badge.cacheHit": "Trúng cache",
   "aicalls.badge.degraded": "Bị ngân sách giảm cấp",
@@ -19521,6 +19537,25 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Thêm lời của bạn lên trên bản nháp trả lời tiêu chuẩn. Chúng chỉ áp dụng cho các bản nháp viết cho bạn. Chúng không bao giờ đổi định dạng trả lời, quy tắc ngôn ngữ hay quy tắc an toàn.",
   "aiInstructions.draftHint":
     "Tối đa 600 ký tự. Viết cách bạn muốn bản nháp, ví dụ cách chào hoặc cách kết thư.",
+  "aiInstructions.rewriteTitle": "Hướng dẫn của bạn cho việc viết lại",
+  "aiInstructions.rewriteHelp":
+    "Thêm lời của bạn lên trên cách viết lại tiêu chuẩn. Chúng định hình câu chữ khi bạn nhấn “Trau chuốt”, “Ngắn hơn”, “Ấm áp hơn”, “Trang trọng hơn” hoặc “Thêm thời hạn”. Chúng không bao giờ thêm nội dung, ví dụ lời chào hoặc lời kết thư.",
+  "aiInstructions.rewriteHint":
+    "Tối đa 600 ký tự. Viết cách bạn muốn câu chữ, ví dụ câu ngắn và từ ngữ đơn giản.",
+  "aiInstructions.examples": "Ví dụ để bắt đầu",
+  "aiInstructions.example.newsletters":
+    "Bản tin và thư mời sự kiện không phải là công việc của tôi, trừ khi có người đề nghị tôi phát biểu hoặc xác nhận.",
+  "aiInstructions.example.recruiting":
+    "Thư của công ty tuyển dụng giới thiệu ứng viên không phải là công việc của tôi.",
+  "aiInstructions.example.reports":
+    "Báo cáo tự động và thông báo trạng thái không phải là công việc của tôi, trừ khi có lỗi.",
+  "aiInstructions.example.invoices":
+    "Hóa đơn và thư nhắc thanh toán là công việc của tôi.",
+  "aiInstructions.exampleAdd": "Thêm",
+  "aiInstructions.exampleAddNamed": "Thêm ví dụ: {example}",
+  "aiInstructions.exampleAdded": "Đã thêm vào hướng dẫn của bạn: {example}",
+  "aiInstructions.exampleInNotes": "Đã có trong hướng dẫn của bạn",
+  "aiInstructions.exampleNoRoom": "Không đủ chỗ trong 600 ký tự",
   "aiInstructions.kind.business": "Công việc",
   "aiInstructions.kind.schedule": "Lịch hẹn",
   "aiInstructions.kind.delivered": "Kết quả đã bàn giao",

@@ -17,7 +17,11 @@ import {
   jsonResponse,
   StoryProviders,
 } from "../../testing/story-utils";
-import { AiDraftNotesPanel, AiInstructionsPanel } from "./aiinstructions";
+import {
+  AiDraftNotesPanel,
+  AiInstructionsPanel,
+  AiRewriteNotesPanel,
+} from "./aiinstructions";
 
 afterEach(() => {
   cleanup();
@@ -40,6 +44,10 @@ function Panel() {
 
 function DraftPanel() {
   return <AiDraftNotesPanel toast={useToast()} />;
+}
+
+function RewritePanel() {
+  return <AiRewriteNotesPanel toast={useToast()} />;
 }
 
 function show() {
@@ -152,4 +160,111 @@ it("saves draft notes as text alone, with no kinds of mail", async () => {
     count_as_business: [],
     count_as_not_business: [],
   });
+});
+
+it("saves rewrite notes under their own task, with no kinds and no examples", async () => {
+  const user = userEvent.setup();
+  let sent: unknown;
+  const rewrite = { ...core, task: "rewrite" };
+  installFetchStub({
+    "GET /me/ai-task-instructions/rewrite": () => jsonResponse(rewrite),
+    "PUT /me/ai-task-instructions/rewrite": (body) => {
+      sent = body;
+      return jsonResponse({ ...rewrite, instruction: "short sentences" });
+    },
+  });
+  render(
+    <StoryProviders>
+      <ToastProvider>
+        <RewritePanel />
+        <ToastRegion />
+      </ToastProvider>
+    </StoryProviders>,
+  );
+  await user.type(
+    await screen.findByLabelText(en["aiInstructions.textLabel"]),
+    "short sentences",
+  );
+  expect(screen.queryByRole("group")).not.toBeInTheDocument();
+  await user.click(
+    screen.getByRole("button", { name: en["aiInstructions.save"] }),
+  );
+  expect(
+    await screen.findByText(en["aiInstructions.saved"]),
+  ).toBeInTheDocument();
+  expect(sent).toEqual({
+    instruction: "short sentences",
+    count_as_business: [],
+    count_as_not_business: [],
+  });
+});
+
+const invoices = en["aiInstructions.example.invoices"];
+const recruiting = en["aiInstructions.example.recruiting"];
+
+function addButton(example: string) {
+  return screen.getByRole("button", { name: `Add example: ${example}` });
+}
+
+async function showMailCard(instruction: string) {
+  const writes = vi.fn();
+  installFetchStub({
+    "GET /me/ai-task-instructions/mail_assessment": () =>
+      jsonResponse({ ...core, instruction }),
+    "PUT /me/ai-task-instructions/mail_assessment": (body) => {
+      writes(body);
+      return jsonResponse(core);
+    },
+  });
+  show();
+  const box = await screen.findByLabelText<HTMLTextAreaElement>(
+    en["aiInstructions.textLabel"],
+  );
+  return { box, writes };
+}
+
+it("adds an example to an empty box, says so, keeps focus and sends nothing", async () => {
+  const user = userEvent.setup();
+  const { box, writes } = await showMailCard("");
+  await user.click(addButton(invoices));
+  expect(box).toHaveValue(invoices);
+  expect(screen.getByRole("status")).toHaveTextContent(
+    `Added to your notes: ${invoices}`,
+  );
+  expect(screen.getByText(en["aiInstructions.examples"])).toHaveFocus();
+  expect(writes).not.toHaveBeenCalled();
+});
+
+it.each([
+  ["My own words.", `My own words.\n${invoices}`],
+  ["My own words.\n", `My own words.\n${invoices}`],
+])("adds an example on a line below %j", async (before, after) => {
+  const user = userEvent.setup();
+  const { box } = await showMailCard(before);
+  await user.click(addButton(invoices));
+  expect(box).toHaveValue(after);
+});
+
+it("refuses an example the box already holds, and offers it again once it is gone", async () => {
+  const user = userEvent.setup();
+  const { box } = await showMailCard(`${invoices}\n${recruiting}`);
+  expect(addButton(invoices)).toBeDisabled();
+  expect(addButton(invoices)).toHaveAccessibleDescription(
+    en["aiInstructions.exampleInNotes"],
+  );
+  await user.clear(box);
+  expect(addButton(invoices)).toBeEnabled();
+});
+
+it("counts the line break against the 600 characters", async () => {
+  // An emoji is one character to the server and two UTF-16 units here.
+  const room = 600 - 1 - invoices.length;
+  await showMailCard(`😀${"x".repeat(room - 1)}`);
+  expect(addButton(invoices)).toBeEnabled();
+  cleanup();
+  await showMailCard("x".repeat(room + 1));
+  expect(addButton(invoices)).toBeDisabled();
+  expect(addButton(invoices)).toHaveAccessibleDescription(
+    en["aiInstructions.exampleNoRoom"],
+  );
 });

@@ -231,6 +231,8 @@ The AI group in Settings has the pages **AI models**, **AI tool access**, **AI u
 
 **Model routing**, on **AI models**, shows which model does each kind of work, listed by activity. What you see is the current setting; **AI call log** shows what ran. Settings that several kinds of work share sit under **Advanced**, and changing one can move several kinds of work at once. Prices show the cost of the text sent in and the text that comes back, per million tokens. To know where data goes and what it costs, check the model and provider shown on each row, not the tier name.
 
+An extension can change the text a call sends to the model. The call in **AI call log** then shows **Extension override**, with the extension's name and its reason. **Technical details** there holds the **Override hash**, a code for the exact text.
+
 Each row in **AI tasks** names its tier. Its name opens what it does, the key it runs under, its state, what it does when the provider is down, and **View calls**. The task's sheet, **AI usage** and **AI call log** name a task the same way. Opening the row sets how hard it reasons, and its time limits. Search and retrieval has neither: set its model under **Model tiers**.
 
 Changes start to work in about 60 seconds; a call already running keeps its old setting.
@@ -351,7 +353,15 @@ A canceled run is not a failed run. Deleted runs do not prove the work is done. 
 
 ### Review automatic Home work
 
-In **Data updates**, choose tasks, approval proposals, deal suggestions, message review or answered requests, then open **Preview items**.
+In **Data updates**, choose the kind of work, such as **Tasks** or **Message results**, then open **Preview items**.
+
+**Deal dates**, **Reply results** and **Attention labels** read mail from a day you set. Enter it under **Mail since (UTC)**; **Preview items** stays locked until you do. A new day or another choice clears the review on the screen, so you never apply one you no longer see.
+
+- **Reply results** checks again if an answer you received was **Positive**, **Negative** or **Neutral**.
+- **Attention labels** checks again if a mail holds a **Commitment** or a **Meeting**. **Other** means neither.
+
+Each row shows the result now and the one proposed. Margince changes only results it can prove it wrote itself.
+
 Answered requests that Margince closed before it recorded what it read are judged again; a reminder it closed reopens only if work is still owed. Each item shows its name, proposed action and reason. **Inspect** opens the
 evidence you can read. Only work you can currently read is included. Use **Review next page** to continue.
 
