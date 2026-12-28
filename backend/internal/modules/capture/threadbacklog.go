@@ -19,13 +19,12 @@ import (
 // because a thread backing off is still hidden mail. One text for both, so the
 // gauge counts what the pass works. Both queries select from
 // capture_thread_verdict without an alias, because the connection check names
-// the table.
+// the table. The mail is a scalar subquery: under the OR of wakeableThreadSQL, an
+// EXISTS is planned as a scan of all activity.
 var threadOwedAnswerSQL = `status = 'pending'
 	AND next_attempt_at IS NOT NULL
 	AND attempts < ` + strconv.Itoa(ThreadVerdictMaxAttempts) + `
-	AND EXISTS (SELECT 1 FROM activity a
-	             WHERE a.id = first_activity_id
-	               AND a.restricted_at IS NULL)
+	AND (SELECT a.restricted_at IS NULL FROM activity a WHERE a.id = first_activity_id)
 	AND EXISTS (SELECT 1 FROM capture_connection c
 	             WHERE c.user_id = capture_thread_verdict.user_id
 	               AND c.mail_posture = 'classified')`

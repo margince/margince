@@ -4,7 +4,7 @@
 package capture
 
 // Mail that waits for an answer holds back the refresh of the reader's other mail.
-// If that mail is then barred, no answer comes, so the claim pass does the refresh.
+// If that mail is then barred or gone, no answer comes, so the claim pass refreshes.
 
 import (
 	"context"
@@ -26,26 +26,38 @@ func (s *ThreadVerdictStore) settleBarredQuestions(ctx context.Context, at time.
 	return s.wakeBarredThreads(ctx, at, limit)
 }
 
-// wakeableThreadSQL selects each question about barred mail in a thread with
-// answered mail, no mail left to ask about, and no refresh since the last answer.
+// wakeableThreadSQL selects each thread with answered mail, no refresh since its
+// last answer, and waiting mail that is barred or has left without an answer.
 func wakeableThreadSQL() string {
-	return barredQuestionSQL() + `
-	   AND reader_refreshed_at IS NULL
+	return `reader_refreshed_at IS NULL
 	   AND EXISTS (SELECT 1 FROM activity answered
 	                 JOIN capture_import own ON own.activity_id = answered.id AND own.user_id = capture_thread_verdict.user_id
 	                WHERE answered.thread_key = capture_thread_verdict.thread_key AND answered.kind = 'email'
 	                  AND answered.archived_at IS NULL AND answered.restricted_at IS NULL AND answered.hidden_at IS NULL
 	                  AND own.verdict_status <> '` + VerdictPending + `')
-	   AND NOT EXISTS (SELECT 1` + askableMailSQL() + `)`
+	   AND ((` + barredQuestionSQL() + `
+	         AND NOT EXISTS (SELECT 1` + askableMailSQL() + `))
+	        OR (` + abandonedQuestionSQL() + `))`
 }
 
-// wakeBarredThreads refreshes the reader's mail in up to limit threads whose
-// only undecided mail is barred. A paused queue leaves them for a later pass.
+// abandonedQuestionSQL selects the retired questions whose mail was erased, held or
+// archived. Undecided mail excludes a thread, because its own stamp refreshes it.
+func abandonedQuestionSQL() string {
+	// A scalar subquery is a key lookup; NOT EXISTS can be planned as a scan of all activity.
+	return `status = '` + VerdictUnsure + `'
+	   AND coalesce((SELECT asked.restricted_at IS NOT NULL OR asked.archived_at IS NOT NULL
+	                   FROM activity asked WHERE asked.id = first_activity_id), true)
+	   AND NOT EXISTS (SELECT 1` +
+		undecidedMailSQL("capture_thread_verdict.thread_key", "capture_thread_verdict.user_id", "@undecided") + `)`
+}
+
+// wakeBarredThreads refreshes the reader's mail in up to limit threads that no
+// answer will refresh. A paused queue leaves them for a later pass.
 func (s *ThreadVerdictStore) wakeBarredThreads(ctx context.Context, at time.Time, limit int) error {
 	if !MailQueueEnabled(ctx) {
 		return nil
 	}
-	return s.eachBarredQuestion(ctx, "refreshing a thread whose waiting mail is barred",
+	return s.eachBarredQuestion(ctx, "refreshing a thread that no answer will refresh",
 		` FROM capture_thread_verdict WHERE `+wakeableThreadSQL(), at, limit, wakeBarredThreadTx)
 }
 

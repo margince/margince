@@ -330,7 +330,9 @@ Once no sibling still needs a verdict, the queue revisits that reader's machine 
 unfinished claims in the thread. A verdict does not count mail that is hidden at that time, or mail
 about a contact with a processing restriction. The last sibling may be hidden or restricted only
 after that verdict. The next confidentiality pass then queues the reader's mail in the thread again,
-once. Hiding it again starts no new pass until another verdict or an owner's decision in the thread.
+once. The same holds when that sibling is erased, archived or put under a legal hold and its
+question ends without a verdict. Hiding a sibling again starts no new pass until another verdict
+or an owner's decision in the thread.
 While the mail queue is off, the thread waits, and it gets its pass once the queue is on.
 A late checkpoint cannot cancel the new pass. Imports that never entered the queue stay out.
 Individual failures log an error and leave other messages running. A checkpoint error stops the pass.

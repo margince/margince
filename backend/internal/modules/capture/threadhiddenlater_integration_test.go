@@ -77,6 +77,112 @@ func TestAnsweredMailIsAssessedAgainOnceWhenTheLastWaitingMailIsBarred(t *testin
 	}
 }
 
+// hold places the mail under a statutory hold, as a controller's pin leaves it.
+func (h *hiddenQuestions) hold(mail ids.UUID) {
+	h.t.Helper()
+	h.exec(`INSERT INTO activity_retention_evidence (activity_id, basis, qualified_at, decided_by_name, reason)
+		VALUES ($1, 'controller_pin', now(), 'Records', 'litigation hold')`, mail)
+	h.exec(`UPDATE activity SET archived_at = now(), restricted_at = now(), restricted_reason = 'litigation hold',
+		restricted_until = now() + interval '1 year', retention_class = 'commercial_correspondence',
+		retention_class_at = now(), raw = NULL, counterparty_email = NULL WHERE id = $1`, mail)
+}
+
+func (h *hiddenQuestions) erase(mail ids.UUID) {
+	h.t.Helper()
+	h.exec(`DELETE FROM activity WHERE id = $1`, mail)
+}
+
+// retire ends the questions nothing can answer, past the grace a new mail has.
+func (h *hiddenQuestions) retire(ctx context.Context) int64 {
+	h.t.Helper()
+	h.exec(`UPDATE capture_thread_verdict SET updated_at = now() - interval '1 hour'`)
+	retired, err := h.store.RetireExhausted(ctx, ReasonThreadAttemptsExhausted)
+	if err != nil {
+		h.t.Fatal(err)
+	}
+	return retired
+}
+
+func TestAnsweredMailIsAssessedAgainOnceWhenTheWaitingMailLeavesUnanswered(t *testing.T) {
+	t.Parallel()
+	for name, remove := range map[string]func(*hiddenQuestions, ids.UUID){
+		"erased":                 (*hiddenQuestions).erase,
+		"under a statutory hold": (*hiddenQuestions).hold,
+		"archived with every try spent": func(h *hiddenQuestions, mail ids.UUID) {
+			h.exec(`UPDATE activity SET archived_at = now() WHERE id = $1`, mail)
+			h.exec(`UPDATE capture_thread_verdict SET attempts = $1`, ThreadVerdictMaxAttempts)
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			h := newHiddenQuestions(t)
+			ctx, paused := siblingSettings(t, "true"), mailSettings(t, "true", "false")
+			answered, waiting := h.answeredWhileAnotherWaits(ctx, hiddenThread)
+			if claimed := h.pass(ctx, 10); len(claimed) != 1 || claimed[0].ActivityID != waiting {
+				t.Fatalf("claimed %+v, want the waiting mail", claimed)
+			}
+			remove(h, waiting)
+			if retired := h.retire(ctx); retired != 0 {
+				t.Fatalf("%d questions were retired under a live claim, want none", retired)
+			}
+			h.wantWoken(ctx, "a worker still holds the question", answered, false)
+
+			h.exec(`UPDATE capture_thread_verdict SET claimed_until = now()`)
+			if retired := h.retire(ctx); retired != 1 {
+				t.Fatalf("%d questions were retired, want one", retired)
+			}
+			if left, err := h.store.ThreadsWithUndecidedMessages(ctx, 10); err != nil || len(left) != 0 {
+				t.Fatalf("the settled-thread pass takes %d threads (%v), want none", len(left), err)
+			}
+			h.wantWoken(paused, "the queue is paused", answered, false)
+			h.wantWoken(ctx, "the question was retired", answered, true)
+			h.wantWoken(ctx, "a later pass", answered, false)
+		})
+	}
+}
+
+func TestARetiredQuestionWakesOnlyItsOwnSeat(t *testing.T) {
+	t.Parallel()
+	h := newHiddenQuestions(t)
+	ctx := siblingSettings(t, "true")
+	answered, waiting := h.answeredWhileAnotherWaits(ctx, hiddenThread)
+	h.exec(`INSERT INTO capture_import (activity_id, user_id, posture_at_import, verdict_status, mail_due_at)
+		VALUES ($1, $2, 'classified', 'cleared', now() + interval '1 hour')`, answered, h.colleague)
+	h.erase(waiting)
+	h.retire(ctx)
+
+	h.pass(ctx, 10)
+	if !h.queuedNow(answered) || h.queuedNowFor(answered, h.colleague) {
+		t.Fatalf("queued for the seat = %v, for the colleague = %v, want only the seat",
+			h.queuedNow(answered), h.queuedNowFor(answered, h.colleague))
+	}
+}
+
+func TestARetiredThreadWithUndecidedMailLeavesTheRefreshToThatMailsAnswer(t *testing.T) {
+	t.Parallel()
+	h := newHiddenQuestions(t)
+	ctx := siblingSettings(t, "true")
+	answered, waiting := h.answeredWhileAnotherWaits(ctx, hiddenThread)
+	h.hide(h.mail(hiddenThread, "Third", h.seat))
+	h.erase(waiting)
+	h.retire(ctx)
+	h.wantWoken(ctx, "hidden mail has no answer yet", answered, false)
+
+	left, err := h.store.ThreadsWithUndecidedMessages(ctx, 10)
+	if err != nil || len(left) != 1 {
+		t.Fatalf("the settled-thread pass takes %d threads (%v), want one", len(left), err)
+	}
+	h.tx(func(_ context.Context, tx pgx.Tx) error {
+		_, err := h.store.RecordOutcomeOnWholeThreadTx(ctx, tx, left[0].ThreadKey, left[0].UserID, left[0].Status, left[0].Kind, left[0].Seen)
+		return err
+	})
+	if !h.queuedNow(answered) {
+		t.Fatal("the retired thread's answer did not refresh the reader's mail")
+	}
+	h.queueLater(answered)
+	h.wantWoken(ctx, "a later pass", answered, false)
+}
+
 func TestMailRefreshedByAnAnswerIsNotRefreshedAgainByAPass(t *testing.T) {
 	t.Parallel()
 	h := newHiddenQuestions(t)
