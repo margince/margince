@@ -19,7 +19,6 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
@@ -213,7 +212,7 @@ func (s *Store) writeContributions(
 			// counts toward the period even where this snapshot has no figure
 			// for it — and sending the code beside a null amount would abort
 			// the whole snapshot transaction for every other deal in it.
-			currency := optional.NonEmpty(row.Currency)
+			currency := nullIfEmpty(row.Currency)
 			if row.AmountMinor == nil {
 				currency = nil
 			}
@@ -228,10 +227,10 @@ func (s *Store) writeContributions(
 			return []any{
 				snapshotID, dealID, nullableID(row.Owner), row.AmountMinor,
 				currency, row.BaseMinor, nil, nil,
-				row.EffectiveClose, row.CloseProvisional, optional.NonEmpty(string(row.Source)),
+				row.EffectiveClose, row.CloseProvisional, nullIfEmpty(string(row.Source)),
 				nullableInt(row.StageProbability), nullableID(row.StageID), weighted,
 				row.InWon, row.InEvidence, row.InOpen, row.InLost,
-				optional.NonEmpty(row.ExclusionReason),
+				nullIfEmpty(row.ExclusionReason),
 				row.AuditID, row.ApprovalID, capturedBy,
 				row.TypedProbability, row.EvidenceN, SignalCodes(row.Signals), facts, row.Effect,
 				rank, reason,

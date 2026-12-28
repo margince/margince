@@ -23,6 +23,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/pkg/extension"
 )
@@ -87,7 +88,7 @@ func (c systemCompanies) List(ctx context.Context, actAs extension.UserID, q ext
 	err = database.WithTx(seatCtx, c.rt.deps.pool, func(tx pgx.Tx) error {
 		var err error
 		rows, next, err = c.store().ListCompaniesTx(seatCtx, tx, contacts.ListCompaniesInput{
-			Cursor: optional(q.Cursor), Limit: &limit, IncludeArchived: q.IncludeArchived,
+			Cursor: optional.NonEmpty(q.Cursor), Limit: &limit, IncludeArchived: q.IncludeArchived,
 		}, contacts.CustomColumns{})
 		if err != nil {
 			return err

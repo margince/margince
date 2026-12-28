@@ -20,7 +20,6 @@ import (
 	"github.com/margince/margince/backend/internal/platform/ratelimit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 )
 
 // Reauthenticate renews the proof time of the session behind rawToken. The
@@ -81,7 +80,7 @@ func (h Handlers) Reauthenticate(w http.ResponseWriter, r *http.Request) {
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
-	password, code := optional.OrEmpty(req.Password), optional.OrEmpty(req.Code)
+	password, code := deref(req.Password), deref(req.Code)
 	if (password == "") == (code == "") {
 		httperr.Write(w, r, httperr.Validation("password", "one_proof",
 			"give either the current password or an authenticator code"))

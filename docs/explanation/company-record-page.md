@@ -54,7 +54,7 @@ The section names are spelled once (`company360/assemble.go`). They are both the
 `sections_omitted` enum and the keys the assembly works with, so a rename cannot leave the two sides
 disagreeing:
 
-`contacts` · `strength` · `deals` · `projects` · `activities` · `last_touch` ·
+`contacts` · `leads` · `strength` · `deals` · `projects` · `activities` · `last_touch` ·
 `state_strip` · `health` · `next_steps` · `next_meeting` · `tags` ·
 `list_memberships` · `pending_approvals` · `since_last_visit` · `suggestions` ·
 `commitments`
@@ -73,8 +73,9 @@ Two more rules keep the read correct by the way it is built:
 
 - **A list inside the read is a summary**, not a surface to page through, and they do not share one shape.
   - The *paged* summaries (contacts, deals, activities, pending approvals, next steps) hold at most 25
-    rows with `page.has_more`, and `page.next_cursor` is always null.
-  - Page two comes from the endpoint that owns that list (`GET /activities`, `GET /deals`,
+    rows with `page.has_more`. `page.next_cursor` is null, except for activities.
+  - `leads` holds five rows, a cursor and `page.total`: every linked lead the caller may read, not archived.
+  - Page two comes from the endpoint that owns that list (`GET /activities`, `GET /deals`, `GET /leads`,
     `GET /relationships`, `GET /approvals`), each with its own cursor vocabulary.
   - `tags` and `list_memberships` are **plain arrays** with no page metadata at all. Suggestions report what
     they left out through `suggestions_dropped`, not a page object.

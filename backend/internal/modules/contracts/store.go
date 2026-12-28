@@ -223,7 +223,7 @@ func scanContract(row pgx.Row, active []fieldcatalog.Column) (commonapi.Contract
 		c.AdditionalProperties = values
 	}
 	c.Id = openapi_types.UUID(id)
-	c.CompanyId = (*openapi_types.UUID)(&companyID)
+	c.CompanyId = new(openapi_types.UUID(companyID))
 	c.DealId = (*openapi_types.UUID)(dealID)
 	c.ProjectId = (*openapi_types.UUID)(projectID)
 	c.SupersededById = (*openapi_types.UUID)(supersededBy)

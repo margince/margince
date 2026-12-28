@@ -11,6 +11,7 @@ import (
 	complianceapi "github.com/margince/margince/backend/internal/contracts/compliance"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 )
 
 // AssessNoticeSource records the signed-in officer's evidence for the source.
@@ -32,7 +33,7 @@ func (h Handlers) AssessNoticeSource(w http.ResponseWriter, r *http.Request, id 
 }
 
 func sourceAssessmentOf(req complianceapi.AssessNoticeSource, now time.Time) SourceAssessment {
-	in := SourceAssessment{Kind: string(req.Kind), ObtainedAt: req.ObtainedAt, Note: valueOr(req.Note), Timezone: valueOr(req.Timezone), Now: now, PreviewToken: valueOr(req.PreviewToken), MetInPerson: req.MetInPerson != nil && *req.MetInPerson}
+	in := SourceAssessment{Kind: string(req.Kind), ObtainedAt: req.ObtainedAt, Note: optional.OrEmpty(req.Note), Timezone: optional.OrEmpty(req.Timezone), Now: now, PreviewToken: optional.OrEmpty(req.PreviewToken), MetInPerson: req.MetInPerson != nil && *req.MetInPerson}
 	if req.SelectedEvidence != nil {
 		in.SelectedEvidence = &SourceEvidenceReference{Kind: string(req.SelectedEvidence.Kind), ID: ids.UUID(req.SelectedEvidence.Id)}
 	}
@@ -55,7 +56,7 @@ func (h Handlers) PreviewNoticeSource(w http.ResponseWriter, r *http.Request, id
 
 // GetNoticeSourceEvidence lists accessible records without withheld placeholders.
 func (h Handlers) GetNoticeSourceEvidence(w http.ResponseWriter, r *http.Request, id commonapi.Id, params complianceapi.GetNoticeSourceEvidenceParams) {
-	evidence, err := h.store.GetNoticeSourceEvidence(r.Context(), ids.UUID(id), valueOr(params.Cursor))
+	evidence, err := h.store.GetNoticeSourceEvidence(r.Context(), ids.UUID(id), optional.OrEmpty(params.Cursor))
 	if err != nil {
 		writeConsentErr(w, r, err)
 		return

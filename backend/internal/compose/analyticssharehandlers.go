@@ -30,6 +30,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 )
 
 // analyticsShareHandlers serves the share routes.
@@ -124,13 +125,12 @@ func (h analyticsShareHandlers) OpenForecastShare(
 		if err != nil {
 			return err
 		}
-		out.Kind = reportsapi.SharedForecastViewKind(share.Kind)
-		out.Target = share.Target
+		out.Kind, out.Target = reportsapi.SharedForecastViewKind(share.Kind), share.Target
 		label, err := sharedScopeLabel(ctx, tx, share.Scope)
 		if err != nil {
 			return err
 		}
-		out.ScopeLabel = optional(label)
+		out.ScopeLabel = optional.NonEmpty(label)
 		if share.Kind != shareKindSnapshot {
 			return h.serveLive(ctx, tx, share, &out)
 		}

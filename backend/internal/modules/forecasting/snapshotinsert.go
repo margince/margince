@@ -11,7 +11,6 @@ import (
 
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 )
 
 func (s *Store) insertSnapshot(ctx context.Context, tx pgx.Tx, in NewSnapshot, landing Landing, focus *FocusList, capturedBy string) (ids.UUID, error) {
@@ -23,9 +22,9 @@ func (s *Store) insertSnapshot(ctx context.Context, tx pgx.Tx, in NewSnapshot, l
 		in.Readings.WeightedMinor, in.Readings.EligibleCount, in.Readings.PricedCount,
 		in.Readings.ConfirmedDateCount, in.Readings.FxMissingCount, in.CallID, capturedBy,
 		in.PipelineID, in.PopulationFingerprint,
-		optional.NonEmpty(string(in.ForwardMeasure)),
+		nullIfEmpty(string(in.ForwardMeasure)),
 		InputFingerprint(in.Readings.Contributions),
-		in.SelfCorrecting, optional.NonEmpty(in.RiskSignalsVersion), likelyThresholdColumn(in.Readings.LikelyThreshold),
+		in.SelfCorrecting, nullIfEmpty(in.RiskSignalsVersion), likelyThresholdColumn(in.Readings.LikelyThreshold),
 	}
 	arguments = append(arguments, frozenRange(in.Readings.Range)...)
 	arguments = append(arguments, frozenLandingColumns(landing)...)

@@ -21,7 +21,6 @@ import (
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -201,7 +200,7 @@ func (s *Store) UpsertException(ctx context.Context, tx pgx.Tx, f Finding, owner
 		INSERT INTO assurance_exception
 		    (logical_key, type, subject_kind, subject_id, claim, observed,
 		     severity, affected_minor, currency, owner_id, captured_by)
-		VALUES (` + arg(LogicalKey(f)) + `, ` + arg(f.Type) + `, ` + arg(kind) + `, ` + arg(subjectID) + `, ` + arg(claim) + `, ` + arg(observed) + `, ` + arg(f.Severity) + `, ` + arg(f.AffectedMinor) + `, ` + arg(optional.NonEmpty(f.Currency)) + `, ` + arg(nullableID(owner)) + `, ` + arg(capturedBy) + `)
+		VALUES (` + arg(LogicalKey(f)) + `, ` + arg(f.Type) + `, ` + arg(kind) + `, ` + arg(subjectID) + `, ` + arg(claim) + `, ` + arg(observed) + `, ` + arg(f.Severity) + `, ` + arg(f.AffectedMinor) + `, ` + arg(nullIfEmpty(f.Currency)) + `, ` + arg(nullableID(owner)) + `, ` + arg(capturedBy) + `)
 		ON CONFLICT (logical_key) DO UPDATE
 		SET last_seen_at = now(),
 		    updated_at = now(),
@@ -372,6 +371,13 @@ func (s *Store) InTx(ctx context.Context, fn func(context.Context, pgx.Tx) error
 	return database.WithTx(ctx, s.db.Pool(), func(tx pgx.Tx) error {
 		return fn(ctx, tx)
 	})
+}
+
+func nullIfEmpty(s string) *string {
+	if s == "" {
+		return nil
+	}
+	return &s
 }
 
 func nullableID(raw string) *ids.UUID {

@@ -25,7 +25,6 @@ import (
 	"github.com/margince/margince/backend/internal/platform/config"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/settings"
-	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -130,7 +129,7 @@ func (s *Service) GoogleDirectoryStatus(ctx context.Context) (DirectoryStatus, e
 			return scanErr
 		}
 		status.LastCheckedAt = &at
-		status.LastResult, status.LastReason = optional.OrEmpty(result), optional.OrEmpty(reason)
+		status.LastResult, status.LastReason = deref(result), deref(reason)
 		return nil
 	})
 	return status, err
@@ -141,6 +140,13 @@ func (s *Service) GoogleDirectoryStatus(ctx context.Context) (DirectoryStatus, e
 func credentialFingerprint(sealed string) string {
 	sum := sha256.Sum256([]byte(sealed))
 	return hex.EncodeToString(sum[:8])
+}
+
+func deref(s *string) string {
+	if s == nil {
+		return ""
+	}
+	return *s
 }
 
 // SetGoogleDirectory checks the credential against Google and, only if Google

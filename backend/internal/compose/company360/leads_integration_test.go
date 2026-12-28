@@ -6,6 +6,7 @@
 package company360_test
 
 import (
+	"context"
 	"slices"
 	"testing"
 	"time"
@@ -13,6 +14,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/company360"
 	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
 	"github.com/margince/margince/backend/internal/compose/sellerday"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
@@ -26,7 +28,8 @@ func TestCompanyLeadsUseConfirmedLinksAndKeepTheReadersScope(t *testing.T) {
 	e.Contacts.WithLeadReview(sellerday.LeadReviewTx, sellerday.LeadOrderTx)
 	company := ids.From[ids.CompanyKind](e.SeedCompany(t, "Company from leads", &e.Rep1))
 	other := ids.From[ids.CompanyKind](e.SeedCompany(t, "Another company", &e.Rep1))
-	for i := range 7 {
+	var archived ids.UUID
+	for i := range 8 {
 		owner := ids.From[ids.UserKind](e.Rep1)
 		if i == 6 {
 			owner = ids.From[ids.UserKind](e.Rep2)
@@ -38,6 +41,12 @@ func TestCompanyLeadsUseConfirmedLinksAndKeepTheReadersScope(t *testing.T) {
 		id := ids.From[ids.LeadKind](ids.UUID(lead.Id))
 		if _, err := e.Contacts.LinkLeadCompany(e.Admin(), id, company); err != nil {
 			t.Fatal(err)
+		}
+		if i == 7 {
+			archived = id.UUID
+			if _, err := e.Contacts.DisqualifyLead(e.Admin(), id, contacts.DisqualifyLeadInput{}); err != nil {
+				t.Fatal(err)
+			}
 		}
 	}
 	unlinked, _, err := e.Contacts.CreateLead(e.Admin(), contacts.CreateLeadInput{FullName: new("Only a name match"), CompanyName: new("Company from leads"), Source: "manual"})
@@ -78,7 +87,8 @@ func TestCompanyLeadsUseConfirmedLinksAndKeepTheReadersScope(t *testing.T) {
 	if len(seen) != 7 {
 		t.Fatalf("company list has %d linked leads", len(seen))
 	}
-	data, _, err := e.Contacts.ListLeads(e.As(e.Rep1, nil, principal.Permissions{Objects: map[string]principal.ObjectGrant{"company": {Read: true}, "lead": {Read: true}}, RowScope: principal.RowScopeOwn}), contacts.ListLeadsInput{CompanyID: &company, Limit: new(100)})
+	narrow := principal.Principal{Type: principal.PrincipalHuman, ID: "human:" + e.Rep1.String(), UserID: e.Rep1, Permissions: principal.Permissions{Objects: map[string]principal.ObjectGrant{"company": {Read: true}, "lead": {Read: true}}, RowScope: principal.RowScopeOwn}}
+	data, _, err := e.Contacts.ListLeads(principal.WithActor(e.Admin(), narrow), contacts.ListLeadsInput{CompanyID: &company, Limit: new(100)})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -87,15 +97,27 @@ func TestCompanyLeadsUseConfirmedLinksAndKeepTheReadersScope(t *testing.T) {
 	}
 	now := clocktest.Now(t)
 	service := company360.NewService(e.Pool, e.Contacts, e.Deals, e.Projects, approvals.NewService(e.DB()), func() time.Time { return now })
-	view, err := service.Assemble(e.Admin(), company)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if view.Leads == nil || len(view.Leads.Data) != 5 || !view.Leads.Page.HasMore || view.Leads.Page.NextCursor == nil {
-		t.Fatalf("company leads page=%+v", view.Leads)
-	}
-	if total := view.Leads.Page.Total; total == nil || *total != 7 {
-		t.Fatalf("company leads total=%v, want the 7 linked leads and not the 5 listed", total)
+	agent := narrow
+	agent.Type, agent.ID, agent.OnBehalfOf, agent.PassportID = principal.PrincipalAgent, "agent:test", e.Rep1, ids.NewV7()
+	agent.Scopes = principal.NewScopeSet(principal.ScopeRead)
+	for reader, ctx := range map[string]context.Context{
+		"admin":                 e.Admin(),
+		"own-scope rep":         principal.WithActor(e.Admin(), narrow),
+		"agent on their behalf": principal.WithActor(e.Admin(), agent),
+	} {
+		view, err := service.Assemble(ctx, company)
+		if err != nil {
+			t.Fatalf("%s: %v", reader, err)
+		}
+		if view.Leads == nil || len(view.Leads.Data) != 5 || !view.Leads.Page.HasMore || view.Leads.Page.NextCursor == nil {
+			t.Fatalf("%s: company leads page=%+v", reader, view.Leads)
+		}
+		if slices.ContainsFunc(view.Leads.Data, func(lead commonapi.Lead) bool { return ids.UUID(lead.Id) == archived }) {
+			t.Errorf("%s: the page lists an archived lead", reader)
+		}
+		if total := view.Leads.Page.Total; total == nil || *total != 7 {
+			t.Errorf("%s: company leads total=%v, want the 7 live linked leads and not the 5 listed", reader, total)
+		}
 	}
 	limited := principal.WithActor(e.Admin(), principal.Principal{Type: principal.PrincipalHuman, ID: "human:" + e.AdminUser.String(), UserID: e.AdminUser, Permissions: principal.Permissions{Objects: map[string]principal.ObjectGrant{"company": {Read: true}}, RowScope: principal.RowScopeAll}})
 	hidden, err := service.Assemble(limited, company)

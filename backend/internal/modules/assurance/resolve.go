@@ -18,7 +18,6 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
@@ -193,8 +192,8 @@ func (s *Store) resolveIn(
 		     expires_at, actor_id, captured_by)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 		RETURNING id`,
-		exceptionID, in.Outcome, optional.NonEmpty(in.Reason),
-		optional.NonEmpty(in.EvidenceRef), in.RemindAt, settled,
+		exceptionID, in.Outcome, nullIfEmpty(in.Reason),
+		nullIfEmpty(in.EvidenceRef), in.RemindAt, settled,
 		actorID, capturedBy).Scan(&resolutionID); err != nil {
 		return fmt.Errorf("assurance: recording the answer: %w", err)
 	}
