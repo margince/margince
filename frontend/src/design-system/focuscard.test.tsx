@@ -232,7 +232,7 @@ describe("a reader who may not act", () => {
     expect(screen.queryByRole("button", { name: "Log something" })).toBeNull();
   });
 
-  it("keeps the set-aside open to a reader whose verb is locked", async () => {
+  it("keeps the set-aside open to a reader whose verb is refused", async () => {
     const user = userEvent.setup();
     const onSnooze = vi.fn();
     render(

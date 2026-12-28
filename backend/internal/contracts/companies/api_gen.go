@@ -5478,7 +5478,7 @@ type Company360Suggestion struct {
 		ActivityId *openapi_types.UUID `json:"activity_id,omitempty"`
 
 		// BlockedReason Present when this reader may not take the action, and says why in the reader's
-		// language. A client draws the button disabled with this sentence. `draft_reply`
+		// language. A client leaves the button out and says why once. `draft_reply`
 		// and `add_task` write an activity, so a seat without `activity.create`, or a
 		// seat that may not write at all, gets one.
 		BlockedReason *string `json:"blocked_reason,omitempty"`

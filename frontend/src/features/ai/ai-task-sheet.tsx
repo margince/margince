@@ -7,29 +7,18 @@ import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { useUnsavedGuard } from "../../components/unsaved";
 import { AppLink } from "../../design-system/applink";
-import {
-  Badge,
-  Button,
-  Field,
-  SegmentedControl,
-} from "../../design-system/atoms";
+import { Button, Field, SegmentedControl } from "../../design-system/atoms";
 import { describedByIds } from "../../design-system/describedby";
 import { DialogCancel } from "../../design-system/dialogcancel";
-import {
-  DrawerBody,
-  DrawerFoot,
-  DrawerHead,
-} from "../../design-system/drawerbands";
+import { DrawerBody, DrawerFoot } from "../../design-system/drawerbands";
 import { Heading } from "../../design-system/heading";
 import { Modal } from "../../design-system/modal";
 import { Select } from "../../design-system/select";
-import { Row } from "../../design-system/stack";
 import { formatNumber } from "../../format/format";
 import { lockReasonOr, useRefusalId } from "../../format/settinglocks";
 import { useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { useRouting } from "../../lib/ai-routing-query";
-import { aiTaskLabel } from "../../lib/ai-task-label";
 import { DECIDE_RUNG, tierLabel } from "../../lib/ai-tier-label";
 import { useCan } from "../../lib/capability";
 import { problemCodeOf, throwProblem, unwrap } from "../../lib/problem";
@@ -42,9 +31,9 @@ import {
 } from "./ai-call-figures";
 import { executionModeLabel } from "./ai-decision-labels";
 import { TaskTierChoice, useTaskDecisionTier } from "./ai-task-decision-tier";
-import { TaskName } from "./ai-task-name";
 import { LatencyAgainstTimeout, TaskOutcome } from "./ai-task-outcome";
 import { ReadProblem, SaveProblem, TimeoutField } from "./ai-task-sheet-fields";
+import { TaskSheetHead } from "./ai-task-sheet-head";
 import { CALL_TASK_PARAM, callsHrefFor } from "./aicalls";
 import "./ai-settings.css";
 
@@ -144,18 +133,16 @@ export function TaskSheet({
 }>) {
   const t = useT();
   const titleId = useId();
-  const mode = executionModeLabel(route.execution_mode, t);
   const stored = useTaskOverrides(true);
   // The overrides' own read is a map, so their lock rides on the routing read.
   // Nothing is editable until that read has answered.
   const canRoute = useCan("ai_routing", "read");
   const routing = useRouting(canRoute);
-  const notManaging = canManage ? undefined : t("aiRouting.adminOnly");
   const refusal = lockReasonOr(
     routing.data?.routing.locks,
     "ai.task_overrides",
     t,
-    notManaging,
+    canManage ? undefined : t("aiRouting.adminOnly"),
   );
   const reasonId = useRefusalId(refusal);
   const mayEdit = refusal === undefined;
@@ -188,27 +175,7 @@ export function TaskSheet({
       intent="drawer-reading"
       unsaved={changed}
     >
-      <DrawerHead>
-        <Heading size="large" id={titleId} className="t-h2 modal-title">
-          <TaskName
-            name={aiTaskLabel(route.task, t, route.display_name)}
-            task={route.task}
-            mode={mode}
-            summary={route.summary}
-            inTitle
-          />
-        </Heading>
-        <p className="t-caption">
-          {[decides ? t("aiTaskSheet.decision") : null, mode]
-            .filter(Boolean)
-            .join(" · ")}
-        </p>
-        {decides ? (
-          <Row>
-            <Badge>{t("aiTasks.decisionFirst")}</Badge>
-          </Row>
-        ) : null}
-      </DrawerHead>
+      <TaskSheetHead route={route} titleId={titleId} />
       <DrawerBody>
         {canSeeCalls ? (
           <TaskRecentCalls route={route} draft={draft} decides={decides} />
@@ -225,7 +192,7 @@ export function TaskSheet({
         <TaskTierChoice
           tier={tier}
           routing={routing.data?.routing}
-          notManaging={notManaging}
+          refusedBy={canManage ? undefined : reasonId}
           busy={locksPending || pending}
         />
         <TaskSettings
@@ -240,26 +207,62 @@ export function TaskSheet({
         <ContractFacts route={route} />
         <SaveProblem error={save.error ?? tier.save.error ?? null} />
       </DrawerBody>
-      <DrawerFoot className="actions">
+      <TaskSheetFoot
+        canManage={canManage}
+        changed={changed}
+        pending={pending}
+        ready={!locksPending && stored.data !== undefined}
+        reasonId={reasonId}
+        onClose={onClose}
+        onSave={submit}
+      />
+    </Modal>
+  );
+}
+
+function TaskSheetFoot({
+  canManage,
+  changed,
+  pending,
+  ready,
+  reasonId,
+  onClose,
+  onSave,
+}: Readonly<{
+  canManage: boolean;
+  changed: boolean;
+  pending: boolean;
+  /** The stored settings and their locks have been read. */
+  ready: boolean;
+  reasonId: string | undefined;
+  onClose: () => void;
+  onSave: () => void;
+}>) {
+  const t = useT();
+  return (
+    <DrawerFoot className="actions">
+      {canManage && (
         <span className="t-caption actions-lead">
           {changed ? t("aiTaskSheet.unsaved") : t("aiTaskSheet.applies")}
         </span>
-        <span className="actions-pair">
-          <DialogCancel onClose={onClose} disabled={pending}>
-            {t("aiAdmin.cancel")}
-          </DialogCancel>
+      )}
+      <span className="actions-pair">
+        <DialogCancel onClose={onClose} disabled={pending}>
+          {t(canManage ? "aiAdmin.cancel" : "common.close")}
+        </DialogCancel>
+        {canManage && (
           <Button
             variant="primary"
             pending={pending}
-            disabled={!changed || locksPending || !stored.data}
+            disabled={!changed || !ready}
             reasonId={reasonId}
-            onClick={submit}
+            onClick={onSave}
           >
             {t("aiTaskSheet.save")}
           </Button>
-        </span>
-      </DrawerFoot>
-    </Modal>
+        )}
+      </span>
+    </DrawerFoot>
   );
 }
 

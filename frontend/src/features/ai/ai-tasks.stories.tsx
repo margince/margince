@@ -2,6 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { userEvent, within } from "storybook/test";
+import { en } from "../../i18n/en";
 import { feature, status } from "../../testing/ai-admin.testkit";
 import { meFixture } from "../../testing/mefixture";
 import {
@@ -57,6 +59,23 @@ function story() {
           ...status,
           features: [embeddings, premium, decisionFirst, feature],
         }),
+      "GET /ai/task-overrides": () => jsonResponse({}),
+      "GET /ai/call-stats": () =>
+        jsonResponse({ window: "7d", group: "tier", rows: [] }),
+      "GET /ai/call-stats/flow": () =>
+        jsonResponse({
+          task: decisionFirst.task,
+          window: "7d",
+          total: 0,
+          unanswered: 0,
+          steps: [],
+        }),
+      "GET /ai/routing": () =>
+        jsonResponse({
+          profile: "eu_hosted",
+          tiers: { premium: { provider: "gemini", model: "gemini-3.5-flash" } },
+          embeddings: { provider: "gemini", model: "gemini-embedding-001" },
+        }),
       "GET /ai/health": () =>
         jsonResponse({
           window_hours: 1,
@@ -92,6 +111,24 @@ export const Default: Story = {
   render: story(),
 };
 export const Dark: Story = { render: story(), globals: { theme: "dark" } };
+
+// A reader who may only look: the task's settings, one sentence, and no Save.
+export const ReadOnlySheet: Story = {
+  render: story(),
+  play: async ({ canvasElement }) => {
+    // state: the sheet opens only from a task's row.
+    const canvas = within(canvasElement);
+    await userEvent.click(
+      await canvas.findByRole("button", {
+        name: en["aiRouting.openNamed"].replace(
+          "{name}",
+          en["aiTask.name.capture_classify"],
+        ),
+      }),
+    );
+    await within(canvasElement.ownerDocument.body).findByRole("dialog");
+  },
+};
 
 export const Phone: Story = {
   globals: { viewport: { value: "phone" } },

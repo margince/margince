@@ -4,6 +4,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { screen, userEvent } from "storybook/test";
 import { en as englishCopy } from "../../i18n/en";
+import { company } from "../../testing/company.fixtures";
 import {
   installFetchStub,
   meRoute,
@@ -27,7 +28,7 @@ export const Setup: Story = {
     });
     return (
       <StoryProviders>
-        <PartnerTab companyId="o-1" />
+        <PartnerTab company={company} />
       </StoryProviders>
     );
   },

@@ -55,6 +55,7 @@ export function LeadOverviewPane({
           />
           <LeadKnowCard
             id={id}
+            offered={writer.verbsShown}
             readOnlyReason={writer.readOnlyReason}
             reasonId={writer.readOnly ? terminalReasonId : undefined}
           />

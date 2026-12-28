@@ -305,23 +305,29 @@ export function ProductsAdmin() {
       ),
   };
 
+  // Every capability hook denies while /me is in flight, so the grants alone
+  // would tell an admin the card is read-only.
+  const readOnly = me.isSuccess && !canCreate && !canUpdate && !canArchive;
+
   return (
     <Panel
       className="listsection"
       title={t("product.title")}
       titleAction={
-        <CreateAction
-          label={t("product.new")}
-          requires={{ object: "product", action: "create" }}
-          invalidate="products"
-          // `stay`: a fresh product has no page of its own to open. The list
-          // it joins is already on screen.
-          screen="settings"
-          stay
-          create={createProduct}
-          fields={fields}
-          conflict={skuTaken}
-        />
+        readOnly ? undefined : (
+          <CreateAction
+            label={t("product.new")}
+            requires={{ object: "product", action: "create" }}
+            invalidate="products"
+            // `stay`: a fresh product has no page of its own to open. The list
+            // it joins is already on screen.
+            screen="settings"
+            stay
+            create={createProduct}
+            fields={fields}
+            conflict={skuTaken}
+          />
+        )
       }
     >
       {/* A reader who holds no write verb here sees a list with no editor, and
@@ -330,11 +336,7 @@ export function ProductsAdmin() {
           disabled, or withheld"); a reader who can edit but not archive needs no
           page-level notice, because the affordances they do hold say what they
           may do. */}
-      {/* me.isSuccess first: every capability hook fails CLOSED while the
-          probe is in flight, so branching on the grants alone flashes a
-          read-only notice at the admin who holds all three. Gate on the
-          probe, not on its absence. */}
-      {me.isSuccess && !canCreate && !canUpdate && !canArchive && (
+      {readOnly && (
         <PanelBody className="listsection-intro">
           <PanelIntro>{t("product.readOnly")}</PanelIntro>
         </PanelBody>
