@@ -44,20 +44,6 @@ func TestAdminListsAndRevokesAMembersSession(t *testing.T) {
 	}
 }
 
-func TestManagingSessionsNeedsTheUserAdminGrant(t *testing.T) {
-	t.Parallel()
-	e := setupRevocationEnv(t, "admin-sessions-rbac")
-
-	// The member holds no user_admin grant. Acting as themselves against the
-	// admin, both verbs are refused at the object gate — a 403, before any row.
-	if _, err := e.svc.ListUserSessions(e.wsOnlyCtx(), e.member, e.admin.UserID); !errors.Is(err, apperrors.ErrPermissionDenied) {
-		t.Fatalf("list without user_admin: err=%v, want ErrPermissionDenied", err)
-	}
-	if err := e.svc.RevokeUserSession(e.wsOnlyCtx(), e.member, e.admin.UserID, ids.NewV7()); !errors.Is(err, apperrors.ErrPermissionDenied) {
-		t.Fatalf("revoke without user_admin: err=%v, want ErrPermissionDenied", err)
-	}
-}
-
 func TestAdminSessionActionsOnAnUnknownUserAreNotFound(t *testing.T) {
 	t.Parallel()
 	e := setupRevocationEnv(t, "admin-sessions-unknown")

@@ -22,6 +22,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/platform/googlejwt"
 	"github.com/margince/margince/backend/internal/platform/netguard"
+	"github.com/margince/margince/backend/internal/shared/kernel/closing"
 )
 
 const (
@@ -200,8 +201,7 @@ func (r *GoogleGroupsReader) groupsPage(ctx context.Context, token, userKey, pag
 	if err != nil {
 		return nil, "", transportFailure(ctx, err)
 	}
-	//craft:ignore swallowed-errors best-effort close of a bounded body already read; the status and decode decide the outcome
-	defer func() { _ = resp.Body.Close() }()
+	defer func() { closing.Logged(resp.Body) }()
 	if reason := directoryStatusFailure(resp.StatusCode); reason != "" {
 		return nil, "", DirectoryError{reason}
 	}

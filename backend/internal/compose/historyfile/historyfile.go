@@ -25,6 +25,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/blobstore"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/platform/storedobjects"
+	"github.com/margince/margince/backend/internal/shared/kernel/closing"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
@@ -92,7 +93,7 @@ func Present(ctx context.Context, blob blobstore.Store, prefix, ref string) erro
 	if err != nil {
 		return err
 	}
-	closeQuietly(body)
+	closing.Logged(body)
 	return nil
 }
 
@@ -207,7 +208,7 @@ func Source(ctx context.Context, blob blobstore.Store, prefix string, req common
 	if err != nil {
 		return nil, connector.BackfillEstimate{}, err
 	}
-	defer closeQuietly(body)
+	defer closing.Logged(body)
 	var idx stored
 	if err := json.NewDecoder(body).Decode(&idx); err != nil {
 		return nil, connector.BackfillEstimate{}, fmt.Errorf("reading the data file index: %w", err)
@@ -300,12 +301,4 @@ func Problem(err error) error {
 		}
 	}
 	return nil
-}
-
-// closeQuietly closes a stream that was only read. A failed close of a read
-// leaves nothing to undo, so it is logged and not returned.
-func closeQuietly(c io.Closer) {
-	if err := c.Close(); err != nil {
-		slog.Debug("closing a read stream failed", "err", err)
-	}
 }

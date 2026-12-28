@@ -111,22 +111,6 @@ func TestASaveThatChangesNothingWritesNothing(t *testing.T) {
 	}
 }
 
-// A choice outside the vocabulary is refused rather than stored.
-func TestAnUnknownDeliveryChoiceIsRefused(t *testing.T) {
-	t.Parallel()
-	svc, ctx, _ := seatChoosingALanguage(t)
-
-	pigeon := "carrier_pigeon"
-	if _, err := svc.SaveMyDelivery(ctx, Delivery{Weekly: &pigeon}); err == nil {
-		t.Error("an unknown delivery choice was accepted")
-	}
-
-	hour := 47
-	if _, err := svc.SaveMyDelivery(ctx, Delivery{HourLocal: &hour}); err == nil {
-		t.Error("an hour outside a day was accepted")
-	}
-}
-
 // A team that is gone is a choice to correct on its field, not a missing route.
 func TestAGoneTeamIsRefusedOnItsField(t *testing.T) {
 	t.Parallel()

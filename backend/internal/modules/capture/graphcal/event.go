@@ -42,25 +42,25 @@ type rawEvent struct {
 	// The calendarView delta (client.go) reports occurrences rather than series
 	// masters, and every occurrence of one series carries the same value — so it
 	// names the series and the occurrence's start names the meeting within it.
-	ICalUID     string    `json:"iCalUId"` //nolint:tagliatelle // Microsoft's wire format
+	ICalUID     string    `json:"iCalUId"`
 	Subject     string    `json:"subject"`
-	BodyPreview string    `json:"bodyPreview"` //nolint:tagliatelle // Microsoft's wire format (camelCase); must match to decode
-	IsCancelled bool      `json:"isCancelled"` //nolint:tagliatelle // Microsoft's wire format (camelCase); must match to decode
-	IsAllDay    bool      `json:"isAllDay"`    //nolint:tagliatelle // Microsoft's wire format (camelCase); must match to decode
+	BodyPreview string    `json:"bodyPreview"`
+	IsCancelled bool      `json:"isCancelled"`
+	IsAllDay    bool      `json:"isAllDay"`
 	End         graphTime `json:"end"`
 	Start       graphTime `json:"start"`
 	// OriginalStart is an occurrence's slot in its series as an instant, which
 	// a move does not change. Graph states it on an occurrence or exception.
-	OriginalStart string `json:"originalStart"` //nolint:tagliatelle // Microsoft's wire format (camelCase); must match to decode
+	OriginalStart string `json:"originalStart"`
 	// OriginalStartTimeZone is the zone the event was created in, which names
 	// the date of an all-day slot; the Prefer header turns every start to UTC.
-	OriginalStartTimeZone string       `json:"originalStartTimeZone"` //nolint:tagliatelle // Microsoft's wire format (camelCase); must match to decode
+	OriginalStartTimeZone string       `json:"originalStartTimeZone"`
 	Organizer             graphActor   `json:"organizer"`
 	Attendees             []graphActor `json:"attendees"`
 	// With hideAttendees set, each attendee's copy lists only themselves; the
 	// organizer's copy lists everyone.
-	HideAttendees bool `json:"hideAttendees"` //nolint:tagliatelle // Microsoft's wire format (camelCase); must match to decode
-	IsOrganizer   bool `json:"isOrganizer"`   //nolint:tagliatelle // Microsoft's wire format (camelCase); must match to decode
+	HideAttendees bool `json:"hideAttendees"`
+	IsOrganizer   bool `json:"isOrganizer"`
 	// Removed is Graph's tombstone on a delta round: an event deleted since the
 	// last pull arrives carrying this and little else. It is read as a
 	// cancellation because that is what it is to a calendar.
@@ -72,14 +72,14 @@ type rawEvent struct {
 		// Response is "none" | "organizer" | "tentativelyAccepted" |
 		// "accepted" | "declined" | "notResponded".
 		Response string `json:"response"`
-	} `json:"responseStatus"` //nolint:tagliatelle // Microsoft's wire format (camelCase); must match to decode
+	} `json:"responseStatus"`
 }
 
 // graphTime is a Graph calendar timestamp: a local wall time plus the zone it
 // is stated in, never an offset — so it needs the pair to become an instant.
 type graphTime struct {
-	DateTime string `json:"dateTime"` //nolint:tagliatelle // Microsoft's wire format (camelCase); must match to decode
-	TimeZone string `json:"timeZone"` //nolint:tagliatelle // Microsoft's wire format (camelCase); must match to decode
+	DateTime string `json:"dateTime"`
+	TimeZone string `json:"timeZone"`
 }
 
 // graphActor is one organizer/attendee. Microsoft nests the address one level
@@ -97,7 +97,7 @@ type graphActor struct {
 		// same reason Google's displayName is: it is the only full name an
 		// attendee-only contact ever gets.
 		Name string `json:"name"`
-	} `json:"emailAddress"` //nolint:tagliatelle // Microsoft's wire format (camelCase); must match to decode
+	} `json:"emailAddress"`
 }
 
 // decodeEvent reads one raw Graph event resource into the neutral shape — this

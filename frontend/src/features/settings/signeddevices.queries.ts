@@ -19,6 +19,12 @@ export function useMySessions() {
   });
 }
 
+/** `from` names the control pressed, so it alone shows the wait. */
+export type EndSessions = Readonly<{
+  sessionIds: readonly string[];
+  from: string;
+}>;
+
 /**
  * Ends the sessions named, trying every one even when another fails. It answers
  * how many could not be ended, and throws only when none could. A session that
@@ -27,7 +33,7 @@ export function useMySessions() {
 export function useEndSessions() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: async (sessionIds: readonly string[]): Promise<number> => {
+    mutationFn: async ({ sessionIds }: EndSessions): Promise<number> => {
       const results = await Promise.allSettled(
         sessionIds.map(async (sessionId) =>
           unwrap(

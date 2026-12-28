@@ -97,18 +97,18 @@ type Subscription struct {
 type subscription struct {
 	ID              string    `json:"id"`
 	Resource        string    `json:"resource"`
-	NotificationURL string    `json:"notificationUrl"`    //nolint:tagliatelle // Microsoft's wire format; must match to decode
-	Expiration      time.Time `json:"expirationDateTime"` //nolint:tagliatelle // Microsoft's wire format; must match to decode
+	NotificationURL string    `json:"notificationUrl"`
+	Expiration      time.Time `json:"expirationDateTime"`
 }
 
 // subscriptionRequest is what creating one asks for. Renewal sends the
 // expiration alone, which is why every other field is omitempty.
 type subscriptionRequest struct {
-	ChangeType      string    `json:"changeType,omitempty"`      //nolint:tagliatelle // Microsoft's wire format
-	NotificationURL string    `json:"notificationUrl,omitempty"` //nolint:tagliatelle // Microsoft's wire format
+	ChangeType      string    `json:"changeType,omitempty"`
+	NotificationURL string    `json:"notificationUrl,omitempty"`
 	Resource        string    `json:"resource,omitempty"`
-	ClientState     string    `json:"clientState,omitempty"` //nolint:tagliatelle // Microsoft's wire format
-	Expiration      time.Time `json:"expirationDateTime"`    //nolint:tagliatelle // Microsoft's wire format
+	ClientState     string    `json:"clientState,omitempty"`
+	Expiration      time.Time `json:"expirationDateTime"`
 }
 
 // Watch registers or renews this mailbox's Graph subscription against
@@ -299,7 +299,7 @@ func (a *httpAPI) findSubscription(ctx context.Context, accessToken, notificatio
 	for range maxSubscriptionPages {
 		var body struct {
 			Value    []subscription `json:"value"`
-			NextLink string         `json:"@odata.nextLink"` //nolint:tagliatelle // Microsoft's wire format; must match to decode
+			NextLink string         `json:"@odata.nextLink"`
 		}
 		if _, err := a.get(ctx, accessToken, next, nil, &body); err != nil {
 			return "", err

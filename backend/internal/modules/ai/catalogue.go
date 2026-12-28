@@ -25,6 +25,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/platform/outbound"
+	"github.com/margince/margince/backend/internal/shared/kernel/closing"
 )
 
 const (
@@ -147,8 +148,7 @@ func (f vendorCatalogueFetcher) Fetch(ctx context.Context) ([]byte, error) {
 	if err != nil {
 		return nil, fmt.Errorf("ai model catalogue: %s unreachable: %w", f.vendor, err)
 	}
-	//craft:ignore swallowed-errors best-effort close: the capped read below may leave the body mid-stream, so a close error carries no signal for the fetch result
-	defer func() { _ = resp.Body.Close() }()
+	defer func() { closing.Logged(resp.Body) }()
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("ai model catalogue: %s answered %d", f.vendor, resp.StatusCode)
 	}

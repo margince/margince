@@ -461,10 +461,10 @@ func (a *httpAPI) listFiltered(ctx context.Context, accessToken, filter, pageTok
 	var out struct {
 		Value []struct {
 			ID             string    `json:"id"`
-			ParentFolderID string    `json:"parentFolderId"`   //nolint:tagliatelle // Microsoft's wire format; must match to decode
-			ReceivedAt     time.Time `json:"receivedDateTime"` //nolint:tagliatelle // Microsoft's wire format; must match to decode
+			ParentFolderID string    `json:"parentFolderId"`
+			ReceivedAt     time.Time `json:"receivedDateTime"`
 		} `json:"value"`
-		NextLink string `json:"@odata.nextLink"` //nolint:tagliatelle // Microsoft's wire format; must match to decode
+		NextLink string `json:"@odata.nextLink"`
 	}
 	if _, err := a.get(ctx, accessToken, u, nil, &out); err != nil {
 		return nil, "", err

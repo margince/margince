@@ -5,7 +5,7 @@
 import "@testing-library/jest-dom/vitest";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LocaleProvider } from "../i18n";
 import { stubClipboard, stubDeferredClipboard } from "./clipboard-testing";
@@ -221,7 +221,11 @@ describe("CopyableText", () => {
 
 function OfferedRow({
   button,
-}: Readonly<{ button?: Readonly<{ text?: string; name?: string }> }>) {
+  action,
+}: Readonly<{
+  button?: Readonly<{ text?: string; name?: string }>;
+  action?: ReactNode;
+}>) {
   const copy = useClipboardCopy("the-link", LABELS);
   return (
     <CopyableRow
@@ -230,6 +234,7 @@ function OfferedRow({
       copy={copy}
       testId="room-link"
       button={button}
+      action={action}
     />
   );
 }
@@ -277,6 +282,21 @@ describe("CopyableRow", () => {
 
     const button = screen.getByRole("button", { name: "Copy the room link" });
     expect(button.textContent).toBe("Copy");
+  });
+
+  it("puts a second verb on the value's line, after Copy", () => {
+    render(
+      <LocaleProvider initial="en">
+        <OfferedRow action={<button type="button">Cancel</button>} />
+      </LocaleProvider>,
+    );
+
+    expect(
+      screen.getAllByRole("button").map((button) => button.textContent),
+    ).toEqual(["Copy link", "Cancel"]);
+    expect(screen.getByTestId("room-link").parentElement).toContainElement(
+      screen.getByRole("button", { name: "Cancel" }),
+    );
   });
 });
 

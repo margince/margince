@@ -35,6 +35,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/netguard"
 	"github.com/margince/margince/backend/internal/platform/outbound"
 	"github.com/margince/margince/backend/internal/platform/owndomain"
+	"github.com/margince/margince/backend/internal/shared/kernel/closing"
 	"github.com/margince/margince/backend/internal/shared/kernel/retryafter"
 )
 
@@ -186,8 +187,7 @@ func (c *CrtSh) Hostnames(ctx context.Context, domain string) ([]string, bool, e
 	if err != nil {
 		return nil, false, fmt.Errorf("certlog: asking the certificate log: %w", err)
 	}
-	//craft:ignore swallowed-errors best-effort close: the decode below reads what it needs and may leave the body mid-stream, so a close error says nothing about what the log holds
-	defer func() { _ = resp.Body.Close() }()
+	defer func() { closing.Logged(resp.Body) }()
 	if resp.StatusCode != http.StatusOK {
 		return nil, false, &LogRefusedError{
 			Status:     resp.StatusCode,
