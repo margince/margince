@@ -4,7 +4,7 @@
 // The ways from a row to the records behind it, as lines of its menu.
 
 import { AppLink } from "../../design-system/applink";
-import { useActionGlyph } from "../../design-system/button";
+import { useActionGlyph } from "../../design-system/menurows";
 import { OffsiteLink } from "../../design-system/offsitelink";
 import { useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";

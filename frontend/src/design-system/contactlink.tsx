@@ -7,10 +7,11 @@ import { useT } from "../i18n";
 import type { CallRecord } from "../lib/callstart";
 import { useWriteTo, type WriteToRecord } from "../lib/writeto";
 import { AppLink } from "./applink";
-import { Button, useActionGlyph } from "./button";
+import { Button } from "./button";
 import { CallAction, linkVerb } from "./callaction";
 import { CopyAction } from "./clipboardcopy";
 import { Mail } from "./icons";
+import { useActionGlyph } from "./menurows";
 import "./contactlink.css";
 
 // An address or a number a reader can ACT on — an address opens the product's

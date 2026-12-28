@@ -14,7 +14,7 @@ import {
 import { createPortal } from "react-dom";
 import { ACTION_ICONS, isActionKey } from "./actionicons";
 import { useAnchoredToTrigger } from "./anchored";
-import { Button, type MenuGlyphs, MenuRows } from "./button";
+import { Button } from "./button";
 import { ChipFace, chipClass } from "./chipface";
 import {
   coveredByDialog,
@@ -25,6 +25,7 @@ import {
 } from "./dialogfocus";
 import { verbName } from "./iconaction";
 import { type LineIcon, MoreHorizontal } from "./icons";
+import { type MenuGlyphs, MenuRows } from "./menurows";
 import { useTooltip } from "./tooltip";
 
 // Whether an item sets something rather than doing something (a toggle, or a

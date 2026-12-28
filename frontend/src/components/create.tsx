@@ -6,8 +6,8 @@ export {
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useIdempotencyKey } from "../api/idempotencykey";
 import { Button } from "../design-system/atoms";
-import { useActionGlyph } from "../design-system/button";
 import { Plus } from "../design-system/icons";
+import { useActionGlyph } from "../design-system/menurows";
 import { useT } from "../i18n";
 import type { MessageKey } from "../i18n/en";
 import type { RequiredGrant } from "../lib/capability";
