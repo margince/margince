@@ -252,9 +252,9 @@ Also called: deal probability, likelihood, confidence, why this probability.
 
 ## Projects
 
-> "A project is the body of work a deal is about. It starts during the deal, in
-> the initiative phase, and outlives close-won: once the deal is won, delivery is
-> tracked here."
+A **project** is one body of work for one or more companies. It holds the
+deals, contracts, tasks and mail of that work. It can outlive a won deal:
+the work goes on until you close the project.
 
 You create a project while you are still selling, not after you win.
 
@@ -297,7 +297,7 @@ Yes. In Margince, what you log on a deal, or relink onto it, also goes under the
 To rename a project in Margince, open it from **Projects**, press its name at the top, type the new name and press **Save**. To edit the rest, choose **More actions** → **Edit project**, change the fields and choose **Save**.
 You can change **Project name** (required), **Owner**, **Description**, **Target end** and custom fields. It confirms "“{name}” saved". Emptying **Description** or **Target end** clears it. For only **Target end** or **Description**, press **Edit** in **About** in the project's **Details** panel; for **Owner**, in **Ownership**.
 
-The company is not in this form: add or take off companies under **More actions** → **Companies and contacts**. The phase moves on the **Phase** bar. An archived project takes no changes.
+The company is not in this form: add or take off companies under **More actions** → **Companies and contacts**. The phase moves on the **Phase** ladder. An archived project takes no changes.
 Also called: update a project, change the project's end date.
 
 ### How do I change a project's owner?
@@ -312,7 +312,7 @@ To take one off, open **More actions** → **Companies and contacts** in the sam
 Also called: add a partner to a project, link a client to a project.
 
 ### How do I move a project to another phase or close it?
-To move a project in Margince, open it and click the phase you need on its **Phase** bar: **Initiative**, **Pursuing** or **Delivering**. To close it, click **Close project** on the same bar.
+To move a project in Margince, open it, press the phase under its name and click **Initiative**, **Pursuing** or **Delivering**. To close it, click **Close project** on the same ladder.
 In **Move to {phase}**, add a **Reason** and choose **Move**. In **Close project** the button is **Close project**, and the reason is required: "A closed project needs a reason."
 Click another phase on a closed project to reopen it.
 Also called: close a project, finish delivery, reopen a project.
@@ -333,7 +333,7 @@ Closed.**
 
 A project can move either way, so a closed project can be reopened. Only
 closing needs a reason. You cannot set the phase by editing the project; you
-move it on the **Phase** bar.
+move it on the **Phase** ladder.
 
 **A won deal moves its project to Delivering**, but only from Initiative or
 Pursuing. A project already in delivery stays where it is, and a win never
@@ -364,7 +364,7 @@ A name that opens with numbers drops them, and a name with too few letters falls
 
 ### How do I get a customer's emails filed under a project?
 To have a customer's emails filed under a project in Margince, get the project's key in square brackets into the subject, such as `[NER]`.
-Send from the deal or project, or pick the project under **Project** in the composer. Margince then puts the tag at the start of your subject, and a reply that keeps the subject brings the answer in.
+Send from the deal or project, or pick the project in the composer. Margince then puts the tag at the start of your subject, and a reply that keeps the subject brings the answer in.
 Ask the customer in your first mail to keep `[NER]` in the subject. See [Capture](capture.md) for every filing rule. Also called: email not on the project, project reference in email.
 
 ### Companies and stakeholders

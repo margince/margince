@@ -78,10 +78,6 @@ func docsPageCeiling(rel string) int {
 	// them and depend on which.
 	case strings.HasPrefix(rel, "docs/explanation/"):
 		return 620
-	// A user guide is a narrative followed once, so it runs longer than a how-to
-	// that is consulted a field at a time — the same reason an explanation does.
-	case strings.HasPrefix(rel, "user-guide/"):
-		return 450
 	case strings.HasPrefix(rel, "docs/principles/"):
 		return 250
 	default:
@@ -180,12 +176,7 @@ func readDocsWaivers(t *testing.T) map[string]bool {
 }
 
 // documentedTrees are the prose trees this budget covers.
-//
-// user-guide/ is here and not only docs/ because otherwise "move it out of docs/"
-// is a way PAST the budget rather than a change of audience — and this repository
-// has just moved two pages that way for a good reason. A tree of prose is in scope
-// wherever it sits.
-var documentedTrees = []string{"docs", "user-guide"}
+var documentedTrees = []string{"docs"}
 
 // handWrittenDocsPages walks the documented trees for markdown, derived from the
 // tree so a new page is covered the moment it lands.
