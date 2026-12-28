@@ -354,12 +354,14 @@ func scanTreeForCitations(t *testing.T, known map[string]map[string]bool) (found
 // names a version a database may still hold. Two tests in backend/migrations
 // hold every line of them to the tree instead
 // (TestEveryDeclaredRenumberPointsAtTheMigrationThatShips,
-// TestTheOldHeadManifestResolves). They are exempt by exact path, so no other
-// file is excused.
+// TestTheOldHeadManifestResolves). decisioncitations.txt lists files by path, a
+// baseline's among them, and decisioncitations_test.go fails a path that is not
+// in the tree. All are exempt by exact path, so no other file is excused.
 func citationScanExempt(rel string) bool {
 	switch {
 	case rel == "backend/gates/migrationcitations_test.go",
 		rel == "backend/"+citationRegisterPath,
+		rel == "backend/"+decisionLedger,
 		rel == "backend/migrations/renumbered.txt",
 		rel == "backend/migrations/testdata/oldhead-e549efee.txt",
 		rel == "frontend/src/api/schema.d.ts",

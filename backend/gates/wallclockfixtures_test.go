@@ -347,9 +347,6 @@ func timePackageNames(file *ast.File) (names map[string]bool, dotted bool) {
 	return names, dotted
 }
 
-// readLedger parses the frozen counts. A malformed line fails rather than being
-// skipped. A budget that ignored an entry it could not read would admit
-// whatever that entry was holding.
 func readLedger(t *testing.T) map[string]int {
 	t.Helper()
 
@@ -357,24 +354,9 @@ func readLedger(t *testing.T) map[string]int {
 	if err != nil {
 		t.Fatalf("reading %s: %v", ledgerPath, err)
 	}
-	frozen := map[string]int{}
-	for i, line := range strings.Split(text, "\n") {
-		line = strings.TrimSpace(line)
-		if line == "" || strings.HasPrefix(line, "#") {
-			continue
-		}
-		path, count, ok := strings.Cut(line, " ")
-		n, err := strconv.Atoi(strings.TrimSpace(count))
-		if !ok || err != nil || n <= 0 {
-			t.Fatalf("%s:%d: %q is not `<path> <count>` with a positive count", ledgerPath, i+1, line)
-		}
-		// A second line for one path would overwrite the first. The later count
-		// would become the ceiling, raised by an edit that looks like an addition.
-		if was, seen := frozen[path]; seen {
-			t.Fatalf("%s:%d: %s is listed twice, frozen at %d and again at %d. One line per file, or "+
-				"the larger entry quietly becomes the budget.", ledgerPath, i+1, path, was, n)
-		}
-		frozen[path] = n
+	frozen, err := parseCountLedger(ledgerPath, text)
+	if err != nil {
+		t.Fatal(err)
 	}
 	return frozen
 }

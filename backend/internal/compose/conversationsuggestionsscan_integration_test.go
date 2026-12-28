@@ -119,6 +119,8 @@ func TestConversationSuggestionsBoundStatementCountAcrossTheWindow(t *testing.T)
 	t.Parallel()
 	e, sink, anchor := suggestionScanFixture(t)
 	cost := func() int64 {
+		// A handle proves its company again after two seconds. Both reads pay for that proof here.
+		database.ForgetInstallationProof(e.Pool)
 		ctx, meter := database.WithStatementMeter(e.Admin())
 		out, err := sink.ConversationSuggestions(ctx, anchor)
 		if err != nil || len(out.Data) != 1 || out.Data[0].Address != "candidate@private.test" {

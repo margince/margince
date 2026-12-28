@@ -213,11 +213,11 @@ Payload for activity.captured. This event replaces activity.created. Manual logg
 
 | Field | Type | Always present | What it is |
 |---|---|---|---|
-| `data.channel_provider` | string | no | Which transport carried the message. Present when kind is `message`, and absent otherwise. Without this field a consumer could not tell a Telegram message from any other. Before ADR-0107 the `kind` field told them that. The envelope is additionalProperties:false, so the field must be named here to be sent at all. |
+| `data.channel_provider` | string | no | Which transport carried the message. Present when kind is `message`, and absent otherwise. Without this field a consumer could not tell a Telegram message from any other, because `kind` does not say. The envelope is additionalProperties:false, so the field must be named here to be sent at all. |
 | `data.handling_automation_id` | string (uuid) | no | Reviewed handling policy on the trusted accepted website note; absent on other activity events. |
 | `data.import_run_id` | string (uuid) | no | The import run that wrote the event. Present when `imported` is true. |
 | `data.imported` | boolean | no | True when a data import wrote the event. Absent otherwise. |
-| `data.kind` | string | yes | The activity kind (email \| call \| meeting \| note \| task \| message). Decoded by automation/handlers_event.go's post_meeting_recap trigger, this field's JSON key is a binding contract, not just documentation. Since ADR-0107/A158 the kind no longer names a messaging transport: every channel message is `message`, and channel_provider says what carried it. |
+| `data.kind` | string | yes | The activity kind (email \| call \| meeting \| note \| task \| message). Decoded by automation/handlers_event.go's post_meeting_recap trigger. This field's JSON key is a binding contract, not just documentation. The kind does not name a messaging transport: every channel message is `message`, and channel_provider says what carried it. |
 | `data.source_system` | string | no | The originating source system for capture ingestion, a trusted website note or a business chat's reply task; absent on other direct logs. |
 | `data.website_submission_key` | string | no | Canonical accepted website submission key, carried only by a website note. Consumers verify its stored provenance before routing. Contains no submission content. |
 
@@ -299,7 +299,7 @@ Payload for activity.updated, a bounded delta. The contact, company, deal and le
 
 Record: `approval` · version 1
 
-Payload for approval.decided. A staged approval reached a verdict (approvals/decide.go, approvals/expiresweep.go). The kind, verdict and edited_change fields are decoded by name outside this module. Automation's run consumer matches both verdict and kind (automation/engine_blocked.go). The Surface-B runner's resume consumer reads edited_change (compose/runnerservice.go). The JSON-tag regression tests in internal/modules/webhooks cover these names. The edited, diff_hash and edited_change fields are present only on the ADR-0036 modify-then-approve arm. There the human's edited payload replaced the staged change under a freshly computed diff_hash.
+Payload for approval.decided. A staged approval reached a verdict (approvals/decide.go, approvals/expiresweep.go). The kind, verdict and edited_change fields are decoded by name outside this module. Automation's run consumer matches both verdict and kind (automation/engine_blocked.go). The Surface-B runner's resume consumer reads edited_change (compose/runnerservice.go). The JSON-tag regression tests in internal/modules/webhooks cover these names. The edited, diff_hash and edited_change fields are present only on the modify-then-approve arm. There the human's edited payload replaced the staged change under a freshly computed diff_hash.
 
 | Field | Type | Always present | What it is |
 |---|---|---|---|
@@ -336,7 +336,7 @@ A reader changed a personal approval preference. The private choice is not inclu
 
 Record: `approval` · version 1
 
-Payload for approval.requested, an agent's 🟡 call was staged pending a human decision (ADR-0036, approvals/staging.go's StageInTx). The staged approval row's own id is the event's entity ref; this payload names what was staged, its polymorphic target, and when the staging lapses into expired if undecided.
+Payload for approval.requested. An agent's 🟡 call was staged pending a human decision (approvals/staging.go's StageInTx). The staged approval row's own id is the event's entity ref. This payload names what was staged and its polymorphic target. It also says when the staging lapses into expired if undecided.
 
 | Field | Type | Always present | What it is |
 |---|---|---|---|
@@ -692,7 +692,7 @@ Payload for contract.updated, a column patch on the contract row. It is not emit
 
 Record: `contact` · version 1
 
-Payload for conversation_claim.captured, something promised, asked or decided in a captured conversation was written to the record (ADR-0097 D1). The entity is the CONTACT the claim is about: a subscriber reacting to what a contact said wants the contact, and the claim id rides the payload for the reader that needs the row itself.
+Payload for conversation_claim.captured. Something promised, asked or decided in a captured conversation was written to the record. The entity is the CONTACT the claim is about, because a subscriber reacting to what a contact said wants the contact. The claim id is in the payload for the reader that needs the row itself.
 
 | Field | Type | Always present | What it is |
 |---|---|---|---|
@@ -1163,7 +1163,7 @@ Payload for lead.disqualified, a lead was disqualified. Carries no data.
 
 Record: `lead` · version 1
 
-Payload for lead.merged, two leads the review queue judged one prospect (ADR-0118/A169 §2) collapsed into the survivor. The merged-away lead is archived and carries merged_into_id; its activities and consent now sit on the survivor. Its own verb, because neither lead.updated nor a disqualification says two prospects became one.
+Payload for lead.merged. Two leads the review queue judged one prospect collapsed into the survivor. The merged-away lead is archived and carries merged_into_id; its activities and consent now sit on the survivor. Its own verb, because neither lead.updated nor a disqualification says two prospects became one.
 
 | Field | Type | Always present | What it is |
 |---|---|---|---|
@@ -1630,7 +1630,7 @@ Payload for retention.applied. A retention or erasure action ran against one rec
 
 Record: `activity` · version 1
 
-Payload for retention.restricted, a statutory retention obligation changed what may be done with one record (A165/ADR-0114). Its own event type rather than a widening of retention.applied, because `restrict` carries an obligation on the SUBSCRIBER that no existing action does: the record survives in storage and must not survive in a projection. Adding it to retention.applied would have changed the meaning of a field subscribers already parse, which the versioning rule forbids within a major.
+Payload for retention.restricted. A statutory retention obligation changed what may be done with one record. It is its own event type rather than a widening of retention.applied. `restrict` carries an obligation on the SUBSCRIBER that no action there does: the record survives in storage and must not survive in a projection. Adding it to retention.applied would change the meaning of a field subscribers already parse. The versioning rule forbids that within a major.
 
 | Field | Type | Always present | What it is |
 |---|---|---|---|
@@ -1806,7 +1806,7 @@ Payload for user.mfa_removed. An admin removed a member's confirmed second facto
 
 Record: `user` · version 1
 
-Payload for user.password_link_issued. On an installation with no outbound-email channel, an admin minted a single-use set-password link for a member (ADR-0061). The admin delivers it out-of-band. Issuing supersedes the target's outstanding unused tokens. The link may be minted for a member who already has a password. That is an account takeover an admin is trusted to perform. This event is the detective control that records it, so `by` and `user_id` are both required and are the point of the event. The token itself is never a property here, and must never be added. The raw value is returned to the issuing admin once, over the response body, and reaches no ledger, log or bus.
+Payload for user.password_link_issued. On an installation with no outbound-email channel, an admin minted a single-use set-password link for a member. The admin delivers it out-of-band. Issuing supersedes the target's outstanding unused tokens. The link may be minted for a member who already has a password. That is an account takeover an admin is trusted to perform. This event is the detective control that records it, so `by` and `user_id` are both required and are the point of the event. The token itself is never a property here, and must never be added. The raw value is returned to the issuing admin once, over the response body, and reaches no ledger, log or bus.
 
 | Field | Type | Always present | What it is |
 |---|---|---|---|

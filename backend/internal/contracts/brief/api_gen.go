@@ -4565,8 +4565,8 @@ type BusinessReplyWork struct {
 	NativeUrl *string `json:"native_url,omitempty"`
 	Preview   *string `json:"preview,omitempty"`
 
-	// Provider A reference to a messaging transport registered in THIS installation
-	// (ADR-0107). Deliberately a pattern-constrained string rather than an enum:
+	// Provider A reference to a messaging transport registered in THIS installation.
+	// Deliberately a pattern-constrained string rather than an enum:
 	// which providers exist is a deployment fact (what this binary composed, including
 	// any extension unit present under `extensions/`), so an enum here would assert that
 	// the legal set is identical in every installation, which is false. The contract
@@ -5351,8 +5351,8 @@ type HomeSystemIssues struct {
 type HomeSystemMessaging struct {
 	Concern HomeSystemMessagingConcern `json:"concern"`
 
-	// Provider A reference to a messaging transport registered in THIS installation
-	// (ADR-0107). Deliberately a pattern-constrained string rather than an enum:
+	// Provider A reference to a messaging transport registered in THIS installation.
+	// Deliberately a pattern-constrained string rather than an enum:
 	// which providers exist is a deployment fact (what this binary composed, including
 	// any extension unit present under `extensions/`), so an enum here would assert that
 	// the legal set is identical in every installation, which is false. The contract

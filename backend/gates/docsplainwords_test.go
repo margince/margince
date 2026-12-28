@@ -244,7 +244,7 @@ var plainCaps = map[string]int{
 	"docs/explanation/plain-words.txt": 1634,
 	"docs/handbook/plain-words.txt":    1377,
 	"docs/reference/plain-words.txt":   1704,
-	plainProjectFile:                   1759,
+	plainProjectFile:                   1703,
 }
 
 // glossaryLegacyMax is how many names may still lack a meaning: the names pages
