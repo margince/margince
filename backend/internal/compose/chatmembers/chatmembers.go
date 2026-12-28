@@ -15,6 +15,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/identity"
+	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -79,4 +80,21 @@ func (m Members) AccountOf(ctx context.Context, tx pgx.Tx, provider string, memb
 		return capture.MemberAccount{}, false, err
 	}
 	return capture.MemberAccount{Scope: account.Scope, ID: account.ID, Locale: account.Locale}, true, nil
+}
+
+// CompanyAccounts reads the company accounts a member's code can be sent to.
+func CompanyAccounts(db *database.DB) identity.CompanyChatAccounts {
+	return func(ctx context.Context) ([]identity.CompanyChatAccount, error) {
+		destinations, err := capture.ChatDestinations(ctx, db)
+		if err != nil {
+			return nil, err
+		}
+		accounts := make([]identity.CompanyChatAccount, 0, len(destinations))
+		for _, d := range destinations {
+			if n, ok := network(d.Provider, ""); ok {
+				accounts = append(accounts, identity.CompanyChatAccount{Network: n, Label: d.Label})
+			}
+		}
+		return accounts, nil
+	}
 }

@@ -27,6 +27,7 @@ import { ChatIdentitiesPanel } from "./chatidentities";
 import { settingsSectionKeys } from "./settingssections";
 
 type Identity = components["schemas"]["ChatIdentity"];
+type CompanyAccount = components["schemas"]["ChatCompanyAccount"];
 type Network = Identity["network"];
 
 const NOW = Date.parse("2026-03-02T09:00:00Z");
@@ -38,8 +39,16 @@ const CONFIRMED: Identity = {
   verified_at: at(-60),
 };
 
+const NUMBER = "+49 30 1234567";
+const COMPANY: CompanyAccount[] = [
+  { network: "whatsapp", label: NUMBER },
+  { network: "telegram", label: "@acme_bot" },
+  { network: "zalo", label: "Acme Vietnam" },
+];
+
 // The server's side of the card: what it lists now, and the writes it took.
 let listed: Identity[];
+let company: CompanyAccount[];
 let writes: string[];
 let refuseWrites: boolean;
 let refuseReads: boolean;
@@ -81,6 +90,19 @@ function answerRemove(network: Network) {
   };
 }
 
+/** Drops the code and answers what is left, as the server does. */
+function answerCancel(network: Network) {
+  return () => {
+    writes.push(`DELETE ${network} code`);
+    if (refuseWrites) return jsonResponse({ status: 500 }, 500);
+    const confirmed = listed.find(
+      (row) => row.network === network && row.account_hint,
+    );
+    list(confirmed ?? null, network);
+    return jsonResponse(confirmed ?? { network });
+  };
+}
+
 function Card() {
   return <ChatIdentitiesPanel toast={useToast()} />;
 }
@@ -91,9 +113,12 @@ async function open(grants: Parameters<typeof meRoute>[0] = {}) {
     "GET /me/chat-identities": () =>
       refuseReads
         ? jsonResponse({ status: 503 }, 503)
-        : jsonResponse({ data: listed }),
+        : jsonResponse({ data: listed, company_accounts: company }),
     "POST /me/chat-identities/whatsapp": answerStart("whatsapp"),
+    "POST /me/chat-identities/telegram": answerStart("telegram"),
+    "POST /me/chat-identities/zalo": answerStart("zalo"),
     "DELETE /me/chat-identities/whatsapp": answerRemove("whatsapp"),
+    "DELETE /me/chat-identities/whatsapp/code": answerCancel("whatsapp"),
   });
   const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
   render(
@@ -118,6 +143,7 @@ async function pass(ms: number) {
 beforeEach(() => {
   vi.useFakeTimers({ now: NOW, shouldAdvanceTime: true });
   listed = [];
+  company = COMPANY;
   writes = [];
   refuseWrites = false;
   refuseReads = false;
@@ -137,7 +163,11 @@ it("shows the code with where to send it and until when", async () => {
   expect(screen.getByText("K7M2QX9A")).toBeInTheDocument();
   expect(
     screen.getByText(
-      say("account.chatCode", { network: "WhatsApp", time: clock(at(10)) }),
+      say("account.chatCode", {
+        network: "WhatsApp",
+        accounts: NUMBER,
+        time: clock(at(10)),
+      }),
     ),
   ).toBeInTheDocument();
   expect(screen.getByText(say("account.chatStatusWaiting"))).toBeVisible();
@@ -171,7 +201,11 @@ it("hides its code once a newer one was asked for in another tab", async () => {
   expect(screen.queryByText("K7M2QX9A")).toBeNull();
   expect(
     screen.getByText(
-      say("account.chatWaiting", { network: "WhatsApp", time: clock(at(14)) }),
+      say("account.chatWaiting", {
+        network: "WhatsApp",
+        accounts: NUMBER,
+        time: clock(at(14)),
+      }),
     ),
   ).toBeInTheDocument();
 });
@@ -207,7 +241,7 @@ it("keeps a fresh code through a read that began before it", async () => {
 
   await user.click(button("account.chatGetCode"));
   await pass(0);
-  answerOldRead(jsonResponse({ data: [waiting] }));
+  answerOldRead(jsonResponse({ data: [waiting], company_accounts: company }));
   await pass(0);
 
   expect(screen.getByText("K7M2QX9A")).toBeInTheDocument();
@@ -218,7 +252,11 @@ it("offers a new code and Cancel for a code asked for before a reload", async ()
   const user = await open();
   expect(
     screen.getByText(
-      say("account.chatWaiting", { network: "WhatsApp", time: clock(at(8)) }),
+      say("account.chatWaiting", {
+        network: "WhatsApp",
+        accounts: NUMBER,
+        time: clock(at(8)),
+      }),
     ),
   ).toBeInTheDocument();
   expect(button("account.chatCancel")).toBeInTheDocument();
@@ -237,7 +275,7 @@ it("cancels a waiting code and says so", async () => {
   await user.click(button("account.chatCancel"));
   await pass(0);
 
-  expect(writes).toEqual(["POST whatsapp", "DELETE whatsapp"]);
+  expect(writes).toEqual(["POST whatsapp", "DELETE whatsapp code"]);
   expect(screen.getByText(say("account.chatCanceled"))).toBeInTheDocument();
   expect(screen.queryByText("K7M2QX9A")).toBeNull();
   await pass(10 * MINUTE);
@@ -427,7 +465,11 @@ it("describes Copy code by where to send the code and until when", async () => {
   await pass(0);
 
   expect(button("account.chatCodeCopy")).toHaveAccessibleDescription(
-    say("account.chatCode", { network: "WhatsApp", time: clock(at(10)) }),
+    say("account.chatCode", {
+      network: "WhatsApp",
+      accounts: NUMBER,
+      time: clock(at(10)),
+    }),
   );
 });
 
@@ -524,4 +566,116 @@ it("says nothing of Messaging accounts to a reader who may not", async () => {
   expect(
     screen.queryByRole("button", { name: say("account.chatAdminOpen") }),
   ).toBeNull();
+});
+
+const row = (name: string) => {
+  const found = screen
+    .getByRole("heading", { level: 3, name })
+    .closest<HTMLElement>(".provider-row");
+  if (!found) throw new Error(`${name} has no row`);
+  return within(found);
+};
+
+it("names the accounts a code goes to before one is asked for", async () => {
+  company = [...COMPANY, { network: "whatsapp", label: "+49 89 7654321" }];
+  await open();
+
+  expect(
+    row("WhatsApp").getByText(
+      say("account.chatSendTo", { accounts: `${NUMBER} or +49 89 7654321` }),
+    ),
+  ).toBeInTheDocument();
+  expect(
+    row("Telegram").getByText(
+      say("account.chatSendTo", { accounts: "@acme_bot" }),
+    ),
+  ).toBeInTheDocument();
+});
+
+it("offers no code on a network where the company has no account", async () => {
+  company = COMPANY.filter((account) => account.network !== "zalo");
+  await open();
+
+  expect(
+    row("Zalo").getByText(
+      say("account.chatNoCompanyAccount", { network: "Zalo" }),
+    ),
+  ).toBeInTheDocument();
+  expect(row("Zalo").queryByRole("button")).toBeNull();
+  expect(button("account.chatGetCode", "Telegram")).toBeInTheDocument();
+});
+
+it("leaves only Cancel on a waiting code once the company account is gone", async () => {
+  company = [];
+  listed = [{ network: "whatsapp", expires_at: at(8) }];
+  await open();
+
+  expect(
+    row("WhatsApp")
+      .getAllByRole("button")
+      .map((control) => control.getAttribute("aria-label")),
+  ).toEqual([verb("account.chatCancel")]);
+});
+
+it("keeps Remove on a confirmed account with no company account", async () => {
+  company = [];
+  listed = [CONFIRMED];
+  await open();
+
+  expect(button("account.chatRemove")).toBeInTheDocument();
+  expect(
+    row("WhatsApp").queryByText(
+      say("account.chatNoCompanyAccount", { network: "WhatsApp" }),
+    ),
+  ).toBeNull();
+});
+
+it.each([
+  ["WhatsApp", "https://wa.me/49301234567?text=K7M2QX9A"],
+  ["Telegram", "https://t.me/acme_bot"],
+])(
+  "opens %s at the company account, with the code only where it is seen",
+  async (name, href) => {
+    const user = await open();
+    await user.click(button("account.chatGetCode", name));
+    await pass(0);
+
+    expect(
+      row(name).getByRole("link", {
+        name: new RegExp(say("account.chatOpen", { network: name })),
+      }),
+    ).toHaveAttribute("href", href);
+  },
+);
+
+it.each([
+  ["Zalo, which takes no code in an address", COMPANY, "Zalo"],
+  [
+    "a WhatsApp label that is no full number",
+    [{ network: "whatsapp", label: "Front desk" }] satisfies CompanyAccount[],
+    "WhatsApp",
+  ],
+])("offers no link for %s", async (_, accounts, name) => {
+  company = accounts;
+  const user = await open();
+  await user.click(button("account.chatGetCode", name));
+  await pass(0);
+
+  expect(screen.getByText("K7M2QX9A")).toBeInTheDocument();
+  expect(row(name).queryByRole("link")).toBeNull();
+});
+
+it("keeps an account that was confirmed just before Cancel", async () => {
+  const user = await open();
+  await user.click(button("account.chatGetCode"));
+  await pass(0);
+  listed = [CONFIRMED];
+
+  await user.click(button("account.chatCancel"));
+  await pass(0);
+
+  expect(writes).toEqual(["POST whatsapp", "DELETE whatsapp code"]);
+  expect(button("account.chatRemove")).toBeInTheDocument();
+  expect(confirmedToast()).toBeInTheDocument();
+  expect(screen.queryByText(say("account.chatCanceled"))).toBeNull();
 });

@@ -19791,14 +19791,18 @@ export const en = {
   "account.chatStatusWaiting": "Waiting for code",
   "account.chatStatusConfirmed": "Confirmed",
   "account.chatCode":
-    "Send this code from your {network} to a company {network} account. It works until {time}.",
+    "Send this code from your {network} to {accounts}. It works until {time}.",
+  "account.chatSendTo": "The code goes to {accounts}.",
+  "account.chatNoCompanyAccount":
+    "No company {network} account yet. An administrator can add one.",
+  "account.chatOpen": "Open {network}",
   "account.chatCodeLabel": "Code",
   "account.chatCodeCopy": "Copy code",
   "account.chatCodeCopied": "Code copied",
   "account.chatCodeCopyFailed":
     "The browser did not allow copying. Select the code and copy it by hand.",
   "account.chatWaiting":
-    "Send the code from your {network} by {time}, or get a new one.",
+    "Send the code from your {network} to {accounts} by {time}, or get a new one.",
   "account.chatExpired": "The code expired. Get a new one.",
   "account.chatZaloSubmissionHelp":
     "When Margince asks who wrote a message, reply with the customer’s contact card.",

@@ -28734,6 +28734,10 @@ export interface paths {
          *     is shown with all but its last digits hidden. A confirmed account lets the company's chat
          *     accounts recognize you, so a customer message you forward is filed for that customer and
          *     never for you.
+         *
+         *     `company_accounts` are the company's accounts that take a code now, by their public label
+         *     only. Every member may read them, because a code sent anywhere else confirms nothing. A
+         *     network with none has no account to send a code to.
          */
         get: operations["listMyChatIdentities"];
         put?: never;
@@ -28767,6 +28771,30 @@ export interface paths {
          * @description Removing a network where you have nothing is not an error.
          */
         delete: operations["removeMyChatIdentity"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/chat-identities/{network}/code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                network: "whatsapp" | "telegram" | "zalo";
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Cancel your waiting code on one network and keep a confirmed account.
+         * @description Answers what is left on the network. A code the company account accepted just before the
+         *     cancel leaves a confirmed account, which `account_hint` shows. Canceling where no code
+         *     waits changes nothing and is not an error.
+         */
+        delete: operations["cancelMyChatVerification"];
         options?: never;
         head?: never;
         patch?: never;
@@ -30541,6 +30569,13 @@ export interface components {
         };
         ChatIdentityList: {
             data: components["schemas"]["ChatIdentity"][];
+            /** @description The company accounts a code can be sent to now, oldest first within a network. */
+            company_accounts: components["schemas"]["ChatCompanyAccount"][];
+        };
+        ChatCompanyAccount: {
+            network: components["schemas"]["ChatNetwork"];
+            /** @description How customers know the account: a WhatsApp number, the @username of the Telegram bot, or the name of a Zalo Official Account. */
+            label: string;
         };
         ChatVerificationStarted: {
             network: components["schemas"]["ChatNetwork"];
@@ -117543,6 +117578,32 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    cancelMyChatVerification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                network: "whatsapp" | "telegram" | "zalo";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What is left on the network. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatIdentity"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];

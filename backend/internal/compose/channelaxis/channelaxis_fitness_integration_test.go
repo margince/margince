@@ -200,8 +200,9 @@ func TestActivityKindTableMatchesTheContractKindEnum(t *testing.T) {
 // memberChatNetworkEnums name the chat network a member's own account is on, as
 // the member links it. They are networks, not this deployment's transports.
 var memberChatNetworkEnums = gatekit.Waive(map[string]string{
-	"components/schemas/ChatNetwork":                          "the network of a member's own chat account, as the member links it; a network offers or lacks a personal account link whatever this deployment registers",
-	"paths//me/chat-identities/{network}/parameters/0/schema": "the same network, named in the route a member links or unlinks their own account on",
+	"components/schemas/ChatNetwork":                               "the network of a member's own chat account, as the member links it; a network offers or lacks a personal account link whatever this deployment registers",
+	"paths//me/chat-identities/{network}/parameters/0/schema":      "the same network, named in the route a member links or unlinks their own account on",
+	"paths//me/chat-identities/{network}/code/parameters/0/schema": "the same network, named in the route a member cancels their own code on",
 })
 
 // connectRequestProviderPath is the enum of the bot connectors ConnectChannel

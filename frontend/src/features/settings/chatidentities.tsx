@@ -9,7 +9,6 @@ import {
   useId,
   useLayoutEffect,
   useRef,
-  useState,
 } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
@@ -20,6 +19,7 @@ import {
 } from "../../design-system/clipboardcopy";
 import { ErrorLine } from "../../design-system/errorline";
 import { useFocusHandoff } from "../../design-system/focushandoff";
+import { NewTabMark, OffsiteLink } from "../../design-system/offsitelink";
 import {
   Panel,
   PanelBody,
@@ -30,8 +30,9 @@ import { ProviderMark } from "../../design-system/provider-mark";
 import { ProviderList, ProviderRow } from "../../design-system/providerrow";
 import { QueryStates } from "../../design-system/querystates";
 import type { Toast } from "../../design-system/toast";
+import { messengerUris } from "../../format/contacturi";
 import { formatTimeOfDay } from "../../format/format.dates";
-import { useNow } from "../../format/now";
+import { listFormat } from "../../format/formatters";
 import { type Translator, useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { problemMessageOf, unwrap } from "../../lib/problem";
@@ -39,14 +40,12 @@ import { navigate } from "../../lib/router";
 import { useCanOpenSettingsPage } from "../../lib/settingsreach";
 import { settingsHref } from "../../lib/settingsrouting";
 import { useViewerZone } from "../../lib/viewerzone";
+import { isConfirmed, type Step, useChatCode } from "./chatcode";
 
 type Network = components["schemas"]["ChatNetwork"];
 type Identity = components["schemas"]["ChatIdentity"];
+type IdentityList = components["schemas"]["ChatIdentityList"];
 type Started = components["schemas"]["ChatVerificationStarted"];
-
-/** Where one network stands: `code` is shown in this tab, `waiting` was asked
- *  for before a reload or in another tab. */
-type Step = "none" | "code" | "waiting" | "expired" | "confirmed";
 
 const NETWORKS: readonly { network: Network; label: MessageKey }[] = [
   { network: "whatsapp", label: "account.chatWhatsapp" },
@@ -60,9 +59,9 @@ function useChatIdentities() {
   return useQuery({
     queryKey: QUERY_KEY,
     refetchInterval: (query) =>
-      query.state.data?.some((row) => row.expires_at) ? 3000 : false,
+      query.state.data?.data.some((row) => row.expires_at) ? 3000 : false,
     queryFn: async () =>
-      unwrap(await api.GET("/me/chat-identities")).data satisfies Identity[],
+      unwrap(await api.GET("/me/chat-identities")) satisfies IdentityList,
   });
 }
 
@@ -71,10 +70,17 @@ function useChatIdentities() {
 function useWrittenIdentity() {
   const client = useQueryClient();
   return (network: Network, row: Identity | null) => {
-    client.setQueryData<Identity[]>(QUERY_KEY, (rows = []) => [
-      ...rows.filter((other) => other.network !== network),
-      ...(row ? [row] : []),
-    ]);
+    client.setQueryData<IdentityList>(
+      QUERY_KEY,
+      (list) =>
+        list && {
+          ...list,
+          data: [
+            ...list.data.filter((other) => other.network !== network),
+            ...(row ? [row] : []),
+          ],
+        },
+    );
     void client.invalidateQueries({ queryKey: QUERY_KEY });
   };
 }
@@ -97,7 +103,7 @@ function useStart(onStarted: (started: Started) => void) {
 
 type Removal = Readonly<{
   network: Network;
-  /** Cancel and Remove are one write, told apart by what they confirm. */
+  /** Cancel drops only the code. Remove forgets the confirmed account too. */
   said: "account.chatCanceled" | "account.chatRemoved";
 }>;
 
@@ -107,91 +113,32 @@ const REMOVAL_OFFERED: Partial<Record<Step, Removal["said"]>> = {
   confirmed: "account.chatRemoved",
 };
 
+/** Answers the account left confirmed, or null when nothing is left. */
+async function removeOrCancel({ network, said }: Removal) {
+  const params = { path: { network } };
+  if (said === "account.chatRemoved") {
+    unwrap(await api.DELETE("/me/chat-identities/{network}", { params }));
+    return null;
+  }
+  const left = unwrap(
+    await api.DELETE("/me/chat-identities/{network}/code", { params }),
+  );
+  return isConfirmed(left) ? left : null;
+}
+
 function useRemove(toast: Toast, onRemoved: () => void) {
   const t = useT();
   const written = useWrittenIdentity();
   return useMutation({
-    mutationFn: async ({ network }: Removal) =>
-      unwrap(
-        await api.DELETE("/me/chat-identities/{network}", {
-          params: { path: { network } },
-        }),
-      ),
-    onSuccess: (_, { network, said }) => {
-      written(network, null);
+    mutationFn: removeOrCancel,
+    onSuccess: (left, { network, said }) => {
+      written(network, left);
+      // The code arrived before the cancel, so the row's own toast says so.
+      if (left) return;
       onRemoved();
       toast.show(t(said));
     },
   });
-}
-
-/** What this tab remembers of a network's code. The code is never put in the
- *  query cache, because the server shows it once. */
-type Kept = Readonly<{
-  started: Started | null;
-  /** The end time the list last gave for a waiting code. */
-  listed: string | undefined;
-  /** `canceled` holds until the list drops the row, a moment after the cancel. */
-  ended: "expired" | "canceled" | null;
-}>;
-
-const NOTHING_KEPT: Kept = { started: null, listed: undefined, ended: null };
-const EXPIRED: Kept = { ...NOTHING_KEPT, ended: "expired" };
-
-// A row that leaves the list this long before its end time did not expire.
-const EXPIRY_MARGIN_MS = 60_000;
-
-const isConfirmed = (row: Identity | undefined) =>
-  row?.account_hint !== undefined;
-
-// An unreadable time compares false, so it counts as passed.
-const passed = (instant: string, now: number) => !(now < Date.parse(instant));
-
-/** What to keep after the list says `row` at `now`. A late code is filed as a
- *  customer message, so one past its end time is dropped. */
-function nextKept(kept: Kept, row: Identity | undefined, now: number): Kept {
-  if (isConfirmed(row)) return NOTHING_KEPT;
-  const until = row?.expires_at;
-  if (kept.ended === "canceled") {
-    return until === undefined ? NOTHING_KEPT : kept;
-  }
-  if (kept.ended === "expired") {
-    return until && !passed(until, now) ? NOTHING_KEPT : kept;
-  }
-  const end = kept.started?.expires_at ?? until ?? kept.listed;
-  const takenBack = kept.listed !== undefined && until === undefined;
-  const judgedAt = takenBack ? now + EXPIRY_MARGIN_MS : now;
-  if (end !== undefined && passed(end, judgedAt)) return EXPIRED;
-  if (takenBack) return NOTHING_KEPT;
-  return kept.listed === until ? kept : { ...kept, listed: until };
-}
-
-function stepOf(kept: Kept, row: Identity | undefined, now: number): Step {
-  if (isConfirmed(row)) return "confirmed";
-  if (kept.ended !== null) return kept.ended === "expired" ? "expired" : "none";
-  const until = row?.expires_at;
-  if (until === undefined || passed(until, now)) return "none";
-  // Another tab's newer code replaces this one, and has an end time of its own.
-  const own = kept.started?.expires_at;
-  return own !== undefined && Date.parse(own) === Date.parse(until)
-    ? "code"
-    : "waiting";
-}
-
-/** The step a network is at, and the code this tab asked for while it works. */
-function useChatCode(row: Identity | undefined) {
-  const [kept, setKept] = useState(NOTHING_KEPT);
-  const ticks = row?.expires_at !== undefined || kept.started !== null;
-  const now = useNow(ticks ? 1000 : 0);
-  const current = nextKept(kept, row, now);
-  if (current !== kept) setKept(current);
-  const step = stepOf(current, row, now);
-  return {
-    step,
-    code: step === "code" ? (current.started?.code ?? null) : null,
-    keep: (started: Started) => setKept({ ...NOTHING_KEPT, started }),
-    drop: () => setKept({ ...NOTHING_KEPT, ended: "canceled" }),
-  };
 }
 
 /** Says once that a code asked for here arrived. An account that was already
@@ -247,11 +194,14 @@ function ChatIdentityRow({
   network,
   label,
   identity,
+  accounts,
   toast,
 }: Readonly<{
   network: Network;
   label: MessageKey;
   identity: Identity | undefined;
+  /** The company accounts a code can be sent to, by their public labels. */
+  accounts: readonly string[];
   toast: Toast;
 }>) {
   const t = useT();
@@ -265,7 +215,13 @@ function ChatIdentityRow({
     t("account.chatConfirmedToast", { network: name }),
     toast,
   );
-  const line = useStepLine(network, name, step, identity?.expires_at);
+  const line = useStepLine({
+    network,
+    name,
+    step,
+    accounts,
+    until: identity?.expires_at,
+  });
   const lineId = useId();
   const describedBy = line === undefined ? undefined : lineId;
   // A refusal is news only while the row still offers the verb it refused.
@@ -276,22 +232,23 @@ function ChatIdentityRow({
 
   const getCodeButton = (
     verb: "account.chatGetCode" | "account.chatGetNewCode",
-  ) => (
-    <Button
-      key={verb}
-      variant="ghost"
-      pending={start.isPending}
-      waiting={remove.isPending}
-      aria-label={t("table.rowVerb", { verb: t(verb), name })}
-      aria-describedby={describedBy}
-      onClick={() => {
-        remove.reset();
-        start.mutate(network);
-      }}
-    >
-      {t(verb)}
-    </Button>
-  );
+  ) =>
+    accounts.length > 0 && (
+      <Button
+        key={verb}
+        variant="ghost"
+        pending={start.isPending}
+        waiting={remove.isPending}
+        aria-label={t("table.rowVerb", { verb: t(verb), name })}
+        aria-describedby={describedBy}
+        onClick={() => {
+          remove.reset();
+          start.mutate(network);
+        }}
+      >
+        {t(verb)}
+      </Button>
+    );
   const removeButton = (
     verb: "account.chatCancel" | "account.chatRemove",
     said: Removal["said"],
@@ -343,7 +300,15 @@ function ChatIdentityRow({
                 code={code}
                 name={name}
                 describedBy={describedBy}
-                cancel={cancel}
+                verbs={
+                  <>
+                    <OpenMessenger
+                      name={name}
+                      href={chatForCode(network, accounts, code)}
+                    />
+                    {cancel}
+                  </>
+                }
               />
             )}
             <ErrorLine>
@@ -376,26 +341,75 @@ function statusOf(step: Step, t: Translator) {
 }
 
 /** What the row asks of the account holder now, if anything. */
-function useStepLine(
-  network: Network,
-  name: string,
-  step: Step,
-  until: string | undefined,
-): string | undefined {
+function useStepLine({
+  network,
+  name,
+  step,
+  accounts,
+  until,
+}: Readonly<{
+  network: Network;
+  name: string;
+  step: Step;
+  accounts: readonly string[];
+  until: string | undefined;
+}>): string | undefined {
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
-  if (step === "expired") return t("account.chatExpired");
-  if (step === "confirmed" && network === "zalo") {
-    return t("account.chatZaloSubmissionHelp");
+  if (step === "confirmed") {
+    return network === "zalo" ? t("account.chatZaloSubmissionHelp") : undefined;
   }
-  if ((step === "code" || step === "waiting") && until !== undefined) {
-    return t(step === "code" ? "account.chatCode" : "account.chatWaiting", {
-      network: name,
-      time: formatTimeOfDay(until, locale, zone),
-    });
+  if (accounts.length === 0) {
+    return t("account.chatNoCompanyAccount", { network: name });
+  }
+  if (step === "expired") return t("account.chatExpired");
+  const to = listFormat(locale, { type: "disjunction" }).format(accounts);
+  if (step === "none" || until === undefined) {
+    return t("account.chatSendTo", { accounts: to });
+  }
+  return t(step === "code" ? "account.chatCode" : "account.chatWaiting", {
+    network: name,
+    accounts: to,
+    time: formatTimeOfDay(until, locale, zone),
+  });
+}
+
+const BOT_USERNAME = /^@(\w+)$/;
+
+/** The chat with a company account that takes the code. WhatsApp shows the code
+ *  before it is sent. Telegram would send it unseen, so its address holds none.
+ *  Zalo has no such address, and a label may not be one. */
+function chatForCode(
+  network: Network,
+  accounts: readonly string[],
+  code: string,
+): string | undefined {
+  for (const account of accounts) {
+    if (network === "whatsapp") {
+      const chat = messengerUris(account)?.whatsapp;
+      if (chat) return `${chat}?text=${encodeURIComponent(code)}`;
+    }
+    const bot = BOT_USERNAME.exec(account)?.[1];
+    if (network === "telegram" && bot) {
+      return `https://t.me/${bot}`;
+    }
   }
   return undefined;
+}
+
+function OpenMessenger({
+  name,
+  href,
+}: Readonly<{ name: string; href: string | undefined }>) {
+  const t = useT();
+  if (href === undefined) return null;
+  return (
+    <OffsiteLink className="btn btn-ghost" href={href}>
+      {t("account.chatOpen", { network: name })}
+      <NewTabMark />
+    </OffsiteLink>
+  );
 }
 
 /** The one-time code, copied rather than typed so a misread letter cannot
@@ -404,12 +418,12 @@ function ChatCode({
   code,
   name,
   describedBy,
-  cancel,
+  verbs,
 }: Readonly<{
   code: string;
   name: string;
   describedBy: string | undefined;
-  cancel: ReactNode;
+  verbs: ReactNode;
 }>) {
   const t = useT();
   const copy = useClipboardCopy(code, {
@@ -427,7 +441,7 @@ function ChatCode({
         name: t("table.rowVerb", { verb: copy.label, name }),
         describedBy,
       }}
-      action={cancel}
+      action={verbs}
     />
   );
 }
@@ -461,9 +475,12 @@ export function ChatIdentitiesPanel({ toast }: Readonly<{ toast: Toast }>) {
               <ChatIdentityRow
                 key={entry.network}
                 {...entry}
-                identity={query.data?.find(
+                identity={query.data?.data.find(
                   (identity) => identity.network === entry.network,
                 )}
+                accounts={(query.data?.company_accounts ?? [])
+                  .filter((account) => account.network === entry.network)
+                  .map((account) => account.label)}
                 toast={toast}
               />
             ))}
