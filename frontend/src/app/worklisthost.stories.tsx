@@ -15,6 +15,7 @@ import {
   meRoute,
   StoryProviders,
 } from "../testing/story-utils";
+import { systemTask } from "../testing/systemtext.fixture";
 import { WorklistHost } from "./worklisthost";
 
 const TASK = taskRow("t1", "Send the promised rollout comparison");
@@ -47,6 +48,13 @@ const meta: Meta<typeof Shown> = {
     installFetchStub({
       "GET /me": meRoute({}),
       "GET /home/deals": () => jsonResponse(homeDeals([], [TASK])),
+      [`GET /activities/${TASK.id}`]: () =>
+        jsonResponse({
+          ...systemTask,
+          id: TASK.id,
+          subject: TASK.title,
+          system_display: undefined,
+        }),
     });
     return (
       <StoryProviders>
