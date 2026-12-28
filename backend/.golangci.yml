@@ -1,13 +1,9 @@
 version: "2"
 
 run:
-  # The tagged lanes are linted here too. Without this the baseline compiles
-  # only untagged files, so the integration and livesmoke harnesses
-  # (internal/compose/integration, platform/testdb, platform/redistest, …) were the one
-  # part of the tree NO pass covered once forbidigo moved out of the strict
-  # config — and harness code is exactly where an http.Error or a stray
-  # fmt.Print slips in unnoticed. The tagged test files themselves are already
-  # exempted from the taste-adjacent rules below by path.
+  # Without these tags no repo-wide pass reads the integration and livesmoke
+  # harnesses (internal/compose/integration, platform/testdb, …), where an
+  # http.Error or a stray fmt.Print slips in unnoticed.
   build-tags:
     - integration
     - livesmoke
@@ -37,15 +33,29 @@ linters:
   enable:
     - depguard
     - forbidigo
+    - forcetypeassert
     - gosec
+    - maintidx
     - misspell
+    - noctx
     - revive
+    - rowserrcheck
+    - sqlclosecheck
+    - tagliatelle
     # Newer standard-library and language forms, such as min/max, range over
     # an int, strings.Cut and errors.AsType. Each rewrite keeps behaviour, and
     # --fix applies it.
     - modernize
     - perfsprint
   settings:
+    maintidx:
+      under: 20
+    tagliatelle:
+      case:
+        rules:
+          json: snake
+          yaml: snake
+        use-field-name: false
     modernize:
       disable:
         # omitzero changes what encoding/json writes for a struct field: it
@@ -64,21 +74,8 @@ linters:
       strconcat: false
       bool-format: false
       hex-format: false
-    # forbidigo is enabled HERE AND NOWHERE ELSE, and that is the whole
-    # point rather than an accident of where the rules were written.
-    # .golangci.strict.yml used to enable it too, with a different `forbid:`
-    # set — and since that pass also runs nolintlint, a //nolint:forbidigo
-    # written against either set was reported as an UNUSED directive by the
-    # other, which failed `make check` in a linter unrelated to the rule
-    # being waived. The in-source waiver was therefore unusable tree-wide
-    # for this one linter, and the only remaining escape hatch was exempting
-    # a whole FILE by path, which is coarser than anything it stood in for.
-    # One owner means `//nolint:forbidigo // <reason>` works, and a waiver
-    # binds the line it sits on rather than the file it sits in.
-    #
-    # Two consequences of the move, both deliberate: the fmt.Print* and
-    # http.Error rules are now repo-wide rather than new-code-only, and the
-    # patterns below apply to the whole tree on every run.
+    # One owner, never .golangci.strict.yml as well: under two pattern sets its
+    # nolintlint calls a valid `//nolint:forbidigo // <reason>` unused.
     forbidigo:
       analyze-types: true
       forbid:
@@ -198,13 +195,10 @@ linters:
       - path: 'internal/modules/ai/geministrict\.go$'
         linters: [staticcheck]
         text: 'QF1001'
-      # Test files are exempt from gosec's hardcoded-credential heuristic
-      # (G101): fitness-test maps key on function names like RotateSecret and
-      # unit tests carry obvious fixture secrets — neither is a real
-      # credential. Mirrors the strict config's _test.go gosec exemption so
-      # the two passes agree (a nolint would read as unused under strict).
+      # gosec's G101 takes fixture secrets and names like RotateSecret in a
+      # test for real credentials.
       - path: '_test\.go$'
-        linters: [gosec]
+        linters: [gosec, forcetypeassert, maintidx, noctx]
       # platform/jobs' own suites register fixture kinds against a throwaway
       # river.Workers — kinds api/jobs.yaml will never declare, and no door
       # into a running fleet. Closing that would leave the declaration
@@ -249,6 +243,13 @@ linters:
       - path: '^tools/'
         linters: [forbidigo]
         text: 'use slog, not fmt\.Print'
+      # The tools read keys other files fix (OpenAPI, npm, Gmail, jobs.yaml), and
+      # run commands that no request can cancel.
+      - path: '^tools/'
+        linters: [tagliatelle]
+      - path: '^tools/'
+        linters: [noctx]
+        text: 'os/exec\.Command'
 
 formatters:
   enable:

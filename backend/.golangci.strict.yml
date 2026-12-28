@@ -1,12 +1,7 @@
-# The expanded strict linter set, gated NEW-CODE-ONLY:
-# issues.new-from-merge-base keeps the pre-existing backlog un-gated, so this
-# config could land without a big-bang burn-down. Write new
-# code clean; shrink the backlog as files are touched.
-#
-# The baseline .golangci.yml stays the REPO-WIDE gate (depguard DAG, gosec,
-# misspell, revive package-comments, the standard set) — `make lint` runs
-# both. Rules here are diff-scoped and therefore must never be the only home
-# of a boundary invariant.
+# Linters that still report findings in old code, so they gate new code only
+# (issues.new-from-merge-base). One that reports nothing over the whole tree
+# belongs in .golangci.yml, the repo-wide gate; `make lint` runs both.
+# Rules here must never be the only home of a boundary invariant.
 version: "2"
 
 run:
@@ -45,40 +40,25 @@ linters:
     - funlen
     - cyclop
     - gocognit
-    - maintidx
     - dupl
     - nestif
     # --- correctness & safety ---
-    - errcheck        # no unchecked / `_`-discarded errors
-    - rowserrcheck    # rows.Err() checked after Next() loops
-    - sqlclosecheck   # *sql.Rows / *sql.Stmt always closed
     - bodyclose       # HTTP response bodies closed
-    - noctx           # no HTTP/DB call without a context
-    - gosec           # SAST incl. G201/G202 SQL string-building
     - contextcheck    # context propagated, not dropped to Background()
-    - forcetypeassert # no unchecked x.(T)
     - nilnil          # no return nil, nil
     - nilerr          # no return nil after a non-nil err
     - govet           # enable-all (the baseline runs the default vet suite)
     # --- anti-slop & taste-adjacent ---
-    # forbidigo is deliberately ABSENT, and this is the only place that says
-    # so. It lives in .golangci.yml alone, repo-wide, because two passes
-    # enabling it with different `forbid:` sets made its in-source waiver
-    # unusable everywhere in the tree: a //nolint:forbidigo written against
-    # one set suppresses nothing under the other, and this config's nolintlint
-    # then fails the build for an unused directive — in a linter unrelated to
-    # the rule being waived, on a line that looks correct. One owner, one
-    # pattern set, and //nolint:forbidigo means what it says.
     - goconst         # repeated literals -> named const
     - unparam         # unused function parameters (speculative API)
-    - unused          # dead/speculative code
     - ireturn         # accept interfaces, return structs
-    - tagliatelle     # struct-tag case consistency (json)
     - predeclared     # no shadowing of len/error/etc.
     # --- config discipline ---
     - nolintlint      # a bare //nolint is itself a failure
 
   settings:
+    nolintlint:
+      require-specific: true
     funlen:
       lines: 80
       statements: 50
@@ -87,8 +67,6 @@ linters:
       max-complexity: 15
     gocognit:
       min-complexity: 30
-    maintidx:
-      under: 20
     dupl:
       threshold: 150
     nestif:
@@ -102,9 +80,6 @@ linters:
       disable:
         - fieldalignment   # memory-layout micro-opt
         - shadow           # high-noise; revive/idiom covers the real cases
-    gosec:
-      excludes:
-        - G115             # int conversion overflow — pervasive false positives on DB ids
     revive:
       rules:
         - name: exported
@@ -123,12 +98,6 @@ linters:
         - empty
         - stdlib
         - generic
-    tagliatelle:
-      case:
-        rules:
-          json: snake
-          yaml: snake
-        use-field-name: false
   exclusions:
     generated: lax
     rules:
@@ -139,10 +108,10 @@ linters:
         text: 'QF1001'
       # Generated contract/codegen output is not hand-written; exempt from taste linters.
       - path: '(_gen|\.gen)\.go$'
-        linters: [funlen, cyclop, gocognit, maintidx, dupl, revive, staticcheck, goconst, unparam]
+        linters: [funlen, cyclop, gocognit, dupl, revive, staticcheck, goconst, unparam]
       # Tests: relax size/dup/return-style noise that does not reflect on test quality.
       - path: '_test\.go$'
-        linters: [funlen, cyclop, gocognit, maintidx, dupl, goconst, ireturn, forcetypeassert, errcheck, gosec, contextcheck, noctx]
+        linters: [funlen, cyclop, gocognit, dupl, goconst, ireturn, contextcheck]
 
 formatters:
   enable:
