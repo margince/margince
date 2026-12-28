@@ -249,8 +249,8 @@ other feature uses moves into that feature, and a test helper that features
 share moves to `testing/`. A feature that shows another feature's whole screen
 gets it from `app/`, which passes it in.
 
-A shared part may open a feature's window, such as the composer. Then `app/`
-hands it a function that draws the window where the part asks.
+A page or a shared part may open another feature's window, such as the
+composer. Then `app/` hands it a function that draws the window in place.
 
 The other side holds too: a file in `components/`, `lib/` or `format/` that
 only one feature uses belongs in that feature. Without this rule, a move of one

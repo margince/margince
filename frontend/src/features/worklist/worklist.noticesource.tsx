@@ -15,6 +15,7 @@ import { lazy } from "../../i18n/lazy";
 import { TASK_QUEUE_KEY } from "../../lib/activitykeys";
 import { useActivity } from "../../lib/activityread";
 import { useCanWrite } from "../../lib/capability";
+import { HostedEmail } from "../../lib/hostedwindows";
 import { useViewerZone } from "../../lib/viewerzone";
 import { rowHref } from "../../lib/worklistcopy";
 import { type WorklistItem, worklistKey } from "./worklist.queries";
@@ -55,12 +56,6 @@ const ItemDetailModal = lazy(async () => ({
 const RowMeetingAbout = lazy(async () => ({
   default: (await import("./taskdetailmodal")).RowMeetingAbout,
 }));
-const OpenEmailDrawer = lazyWhenAsked(
-  async () => ({
-    default: (await import("../mail/openemaildrawer")).OpenEmailDrawer,
-  }),
-  (props) => Boolean(props.activityId),
-);
 const OpenActivityDrawer = lazyWhenAsked(
   async () => ({
     default: (await import("../voice-knowledge/activitydrawer"))
@@ -170,13 +165,15 @@ function SourceDrawer({
   const zone = useViewerZone();
   return (
     <>
-      <OpenEmailDrawer
-        activityId={answered && email ? activityId : null}
-        zone={zone}
-        onClose={onClose}
-        onReplySent={onReplySent}
-        activity={read.data}
-      />
+      {email && (
+        <HostedEmail
+          activityId={activityId}
+          zone={zone}
+          onClose={onClose}
+          onReplySent={onReplySent}
+          activity={read.data}
+        />
+      )}
       <OpenActivityDrawer
         activityIsLive
         activityId={answered && !email ? activityId : null}
