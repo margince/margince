@@ -54,7 +54,7 @@ func list(args []string, stdout, stderr io.Writer) error {
 	}
 	for _, op := range pending {
 		for _, dead := range op.DeadReplacements {
-			if _, err := fmt.Fprintf(stderr, "api-notice: %s names %s as its replacement, which is deprecated too; correct the contract before you publish the notes\n", op, dead); err != nil {
+			if _, err := fmt.Fprintf(stderr, "api-notice: %s names %s as its replacement, which is deprecated or not in the contract; correct the contract before you publish the notes\n", op, dead); err != nil {
 				return err
 			}
 		}
@@ -117,7 +117,8 @@ func report(stdout, stderr io.Writer, tag string, result apideprecation.Recordin
 	}{
 		{stdout, result.Dated, "recorded " + tag},
 		{stdout, result.MarkedLater, "no notice: not yet deprecated in " + tag + "; announce it in the next release"},
-		{stderr, result.Unannounced, "no notice: the notes of " + tag + " do not list it with its operationId; announce it in the next release"},
+		{stderr, result.Unannounced, "no notice: the notes of " + tag + " do not list it with its operationId under \"" +
+			apideprecation.AnnouncementHeading + "\"; announce it in the next release"},
 	} {
 		for _, op := range group.ops {
 			if _, err := fmt.Fprintf(group.out, "%s (%s): %s\n", op, op.ID, group.reason); err != nil {

@@ -816,7 +816,7 @@ export interface components {
         };
         /** @description Payload for contact.restored — an archived contact was brought back, with the emails, phones, channel identities, relationships, list memberships and tags its archive took down where they can still come back. Carries no data. */
         PublicEventContactRestored: Record<string, never>;
-        /** @description Payload for conversation_claim.captured — something promised, asked or decided in a captured conversation was written to the record. The entity is the CONTACT the claim is about: a subscriber reacting to what a contact said wants the contact, and the claim id rides the payload for the reader that needs the row itself. */
+        /** @description Payload for conversation_claim.captured. Something promised, asked or decided in a captured conversation was written to the record. The entity is the CONTACT the claim is about, because a subscriber reacting to what a contact said wants the contact. The claim id is in the payload for the reader that needs the row itself. */
         PublicEventConversationClaimCaptured: {
             /** Format: uuid */
             claim_id: string;
@@ -923,7 +923,7 @@ export interface components {
             /** @description reversed (the created contact is archived) or merge_lineage_only (the pre-existing contact is untouched; only lineage pointers are nulled). */
             unwind: string;
         };
-        /** @description Payload for lead.merged — two leads the review queue judged one prospect collapsed into the survivor. The merged-away lead is archived and carries merged_into_id; its activities and consent now sit on the survivor. Its own verb, because neither lead.updated nor a disqualification says two prospects became one. */
+        /** @description Payload for lead.merged. Two leads the review queue judged one prospect collapsed into the survivor. The merged-away lead is archived and carries merged_into_id; its activities and consent now sit on the survivor. Its own verb, because neither lead.updated nor a disqualification says two prospects became one. */
         PublicEventLeadMerged: {
             /**
              * Format: uuid
@@ -970,7 +970,7 @@ export interface components {
              * @description Reviewed handling policy on the trusted accepted website note; absent on other activity events.
              */
             handling_automation_id?: string;
-            /** @description The activity kind (email | call | meeting | note | task | message). Decoded by automation/handlers_event.go's post_meeting_recap trigger — this field's JSON key is a binding contract, not just documentation. The kind does not name a messaging transport: every channel message is `message`, and channel_provider says what carried it. */
+            /** @description The activity kind (email | call | meeting | note | task | message). Decoded by automation/handlers_event.go's post_meeting_recap trigger. This field's JSON key is a binding contract, not just documentation. The kind does not name a messaging transport: every channel message is `message`, and channel_provider says what carried it. */
             kind: string;
             /** @description Which transport carried the message. Present when kind is `message`, and absent otherwise. Without this field a consumer could not tell a Telegram message from any other, because `kind` does not say. The envelope is additionalProperties:false, so the field must be named here to be sent at all. */
             channel_provider?: string;
@@ -1637,7 +1637,7 @@ export interface components {
             /** @description Rows with no usable name, counted rather than hidden. */
             skipped: number;
         };
-        /** @description Payload for retention.restricted — a statutory retention obligation changed what may be done with one record. Its own event type rather than a widening of retention.applied, because `restrict` carries an obligation on the SUBSCRIBER that no existing action does: the record survives in storage and must not survive in a projection. Adding it to retention.applied would have changed the meaning of a field subscribers already parse, which the versioning rule forbids within a major. */
+        /** @description Payload for retention.restricted. A statutory retention obligation changed what may be done with one record. It is its own event type rather than a widening of retention.applied. `restrict` carries an obligation on the SUBSCRIBER that no action there does: the record survives in storage and must not survive in a projection. Adding it to retention.applied would change the meaning of a field subscribers already parse. The versioning rule forbids that within a major. */
         PublicEventRetentionRestricted: {
             /**
              * @description The `restrict` action takes the record out of every ordinary read path for its statutory window. A subscriber projecting activity content must remove it. The `release` action means an administrator ended the restriction with an audited reason and the record was erased. Treat it as an erasure. The `pin` action means an administrator placed a record under the floor that the classification missed. Treat it as a restriction.
@@ -2038,7 +2038,7 @@ export interface components {
             /** @description Whether the wizard was completed as of this checkpoint. */
             completed: boolean;
         };
-        /** @description Payload for approval.requested — an agent's 🟡 call was staged pending a human decision (approvals/staging.go's StageInTx). The staged approval row's own id is the event's entity ref; this payload names what was staged, its polymorphic target, and when the staging lapses into expired if undecided. */
+        /** @description Payload for approval.requested. An agent's 🟡 call was staged pending a human decision (approvals/staging.go's StageInTx). The staged approval row's own id is the event's entity ref. This payload names what was staged and its polymorphic target. It also says when the staging lapses into expired if undecided. */
         PublicEventApprovalRequested: {
             /** @description The staged tool/kind name (e.g. advance_deal). */
             kind: string;

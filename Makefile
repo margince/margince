@@ -1753,8 +1753,8 @@ go-file-length:
 test-go-file-length:
 	@./scripts/check-go-file-length.test.sh
 
-## sh-file-length — tracked shell scripts stay within 500 LOC (1000 for a test).
-## Scripts already over it are held at their count in
+## sh-file-length — every tracked .sh file stays within 500 LOC (1000 for a
+## test). A script over it may not pass its count in
 ## scripts/sh-file-length-baseline.txt.
 sh-file-length:
 	@./scripts/check-sh-file-length.sh

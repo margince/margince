@@ -43,6 +43,10 @@ func release(notes string) Release {
 	return Release{Tag: "v1.1.0", PublishedAt: announcedAt, Notes: notes}
 }
 
+func announcing(lines string) Release {
+	return release("### " + AnnouncementHeading + "\n\n" + lines)
+}
+
 func names(ops []Operation) string {
 	var ids []string
 	for _, op := range ops {
@@ -110,7 +114,7 @@ func TestARecordedContractPassesTheNoticeChecksAndStartsTheWindow(t *testing.T) 
 
 func TestADeprecatedLineAtTheEndOfTheFileKeepsItsMissingNewline(t *testing.T) {
 	head, _, _ := strings.Cut(recordable, "\n  /old/{id}:")
-	got, err := Record([]byte(head), []byte(head), release("`POST /v1/old` (`postOld`)"), dayAfter)
+	got, err := Record([]byte(head), []byte(head), announcing("`POST /v1/old` (`postOld`)"), dayAfter)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -122,7 +126,7 @@ func TestADeprecatedLineAtTheEndOfTheFileKeepsItsMissingNewline(t *testing.T) {
 func TestAnOperationTheReleaseDidNotAnnounceStaysPending(t *testing.T) {
 	atTag := strings.Replace(recordable, "      deprecated: true\n      operationId: getOldOne", "      operationId: getOldOne", 1)
 	notes := "- `GET /v1/old` (`getOld`) still works.\n- `GET /v1/old/{id}` (`getOldOne`) still works.\n"
-	got, err := Record([]byte(recordable), []byte(atTag), release(notes), dayAfter)
+	got, err := Record([]byte(recordable), []byte(atTag), announcing(notes), dayAfter)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -132,7 +136,7 @@ func TestAnOperationTheReleaseDidNotAnnounceStaysPending(t *testing.T) {
 	if strings.Count(string(got.Contract), "x-deprecation:") != 1 {
 		t.Fatalf("got\n%s", got.Contract)
 	}
-	again, err := Record(got.Contract, []byte(atTag), release(notes), dayAfter)
+	again, err := Record(got.Contract, []byte(atTag), announcing(notes), dayAfter)
 	if err != nil || string(again.Contract) != string(got.Contract) {
 		t.Fatalf("a second run did not hold: %v", err)
 	}
@@ -146,13 +150,53 @@ func TestNotesThatOnlyMentionAnOperationAnnounceNothing(t *testing.T) {
 		"`GET /v1/old/{id}` replaces `getOld`.",
 		"`GET /v1/old` is faster.\n`getOld` too.",
 	} {
-		got, err := Record([]byte(recordable), []byte(recordable), release(notes), dayAfter)
+		got, err := Record([]byte(recordable), []byte(recordable), announcing(notes), dayAfter)
 		if err == nil || !strings.Contains(err.Error(), "GET /v1/old (getOld)") {
 			t.Errorf("%q: error %v does not name the operation", notes, err)
 		}
 		if string(got.Contract) != recordable {
 			t.Errorf("%q: the contract changed", notes)
 		}
+	}
+}
+
+func TestOnlyTheAnnouncementHeadingDatesAnOperation(t *testing.T) {
+	const listed = "- `GET /v1/old` (`getOld`) still works.\n"
+	for name, tc := range map[string]struct{ notes, dated, refusal string }{
+		"a bug fix": {
+			notes:   "## Fixes\n\n- `GET /v1/old` (`getOld`) no longer fails on an empty list.\n",
+			refusal: `have no heading "Deprecated API operations"`,
+		},
+		"a withdrawn deprecation": {
+			notes:   "- `GET /v1/old` (`getOld`) is not deprecated any more.\n",
+			refusal: `have no heading "Deprecated API operations"`,
+		},
+		"a line after the next heading": {
+			notes:   "### Deprecated API operations\n\nNone.\n\n### Fixes\n\n" + listed,
+			refusal: `under "Deprecated API operations"`,
+		},
+		"a line after a higher heading": {
+			notes:   "### Deprecated API operations\n\nNone.\n\n# Fixes\n\n" + listed,
+			refusal: `under "Deprecated API operations"`,
+		},
+		"the heading's words in a sentence": {
+			notes:   "Deprecated API operations\n\n" + listed,
+			refusal: `have no heading "Deprecated API operations"`,
+		},
+		"a top-level heading":   {notes: "# Deprecated API operations\n" + listed, dated: "getOld"},
+		"a sixth-level heading": {notes: "###### Deprecated API operations ######\n" + listed, dated: "getOld"},
+		"a heading below it":    {notes: "## Deprecated API operations\n\n### Deals\n\n" + listed, dated: "getOld"},
+		"windows newlines":      {notes: "## Fixes\r\n\r\n## Deprecated API operations\r\n\r\n" + strings.ReplaceAll(listed, "\n", "\r\n"), dated: "getOld"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			got, err := Record([]byte(recordable), []byte(recordable), release(tc.notes), dayAfter)
+			if tc.refusal == "" && err != nil || tc.refusal != "" && (err == nil || !strings.Contains(err.Error(), tc.refusal)) {
+				t.Fatalf("error %v, want %q", err, tc.refusal)
+			}
+			if names(got.Dated) != tc.dated {
+				t.Fatalf("dated %q, want %q", names(got.Dated), tc.dated)
+			}
+		})
 	}
 }
 
@@ -165,7 +209,7 @@ func TestAFuturePublicationIsRefused(t *testing.T) {
 
 func TestAnInlineOperationIsRefusedByName(t *testing.T) {
 	inline := "openapi: 3.1.0\ninfo: {title: Test, version: 1.0.0}\npaths:\n  /old:\n    get: {operationId: getOld, deprecated: true, responses: {'200': {description: OK}}}\n"
-	_, err := Record([]byte(inline), []byte(inline), release("`GET /v1/old` (`getOld`)"), dayAfter)
+	_, err := Record([]byte(inline), []byte(inline), announcing("`GET /v1/old` (`getOld`)"), dayAfter)
 	if err == nil || !strings.Contains(err.Error(), "GET /v1/old: write the operation as an indented block") {
 		t.Fatalf("error %v", err)
 	}

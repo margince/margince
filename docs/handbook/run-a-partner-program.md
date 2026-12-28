@@ -64,33 +64,35 @@ send you customers.
 | **Active collaboration (20%)** | they work the deal with you |
 | **Partner closed (25%)** | they close it on their own |
 
-If you leave the tier empty, they never earn anything. Deals still name them,
-but no money is worked out. Margince will not guess a rate you have not agreed,
-and nothing warns you either, so set it here. Only some roles may set it.
+If you leave the tier empty, they earn nothing on deals won while it is empty.
+Deals still name them, but no money is worked out. Margince will not guess a
+rate you have not agreed, and nothing warns you either, so set it here. Only
+some roles may set it.
 
 The other fields are for running the relationship, not the money.
 [The handbook explains each one.](partners.md#what-do-the-partner-fields-mean)
 
 ## 2. Say who brought the deal
 
-Open the deal and choose **More actions** → **Edit details**, or fill these in
-on **New deal**. There are two fields:
+Open the deal and choose **More actions** → **Edit details**, or do it on
+**New deal**, under **More details**.
 
 **Referring partner**: who brought it. Only partners are offered, so you cannot
 pick an ordinary customer by mistake.
 
-**Partner attribution**: choose one:
+**Partner attribution**: this field appears once you have picked a partner.
+Choose one:
 
 - **Sourced the deal (earns commission)**: they found it.
 - **Influenced an existing deal (no commission)**: they helped, and it is
   recorded, but there is no share in it for them.
 
-If you leave the second field empty, Margince counts it as sourced, which is the
-usual case.
+If you leave **Partner attribution** empty, Margince counts it as sourced, which
+is the usual case.
 
 Set **Company** to the customer and **Referring partner** to the partner. The
-deal page then shows the partner as **Partner**. The list on **Deals** has a
-**Referring partner** column too.
+deal page then shows the partner as **Partner**. On **Deals**, you can also add
+a **Referring partner** column to the list under **Columns**.
 
 ## 3. Win it
 
@@ -99,17 +101,20 @@ column.
 
 If there is no signed contract on the deal, Margince asks **"How was it
 won?"** (**Verbally, in person or by phone**, **On a purchase order**, and so on). That is a record
-question, not a commission one. Any answer lets the win through.
+question, not a commission one. Any answer lets the win through; **Other** also
+asks for **Details**.
 
-That is all you do. Winning the deal is what earns the partner their share.
+Check the box that opens and press **Confirm**. If it asks when the work starts,
+fill that in, or press **Skip for now**. Winning the deal is what earns the
+partner their share.
 
 ## 4. See what they earned
 
 Back on the partner's company page, the **Partner** tab now has two more parts
 under their record.
 
-**Partner deals**: the deals of other companies that came through them, won or
-still open, with the customer each one was for. The partner's own
+**Partner deals**: the deals of other companies that came through them, open,
+won or lost, with the customer each one was for. The partner's own
 **Deals and projects** tab does not show them, because they belong to the
 customers.
 
@@ -161,6 +166,8 @@ old one earned.
 - **No tier, no commission.** Win a deal sourced by a partner with no
   **Margin tier**, and no line appears, with no warning. If you expected
   one and see none, check the tier on their **Partner** tab.
+- **No amount, no commission.** A won deal with no
+  **Total we bill over the whole contract** adds no line, with no warning.
 - **An AI assistant cannot set the tier.** It can ask to make a company a
   partner; see
   [what an AI assistant may do](partners.md#can-an-ai-assistant-set-up-a-partner).

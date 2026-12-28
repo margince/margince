@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -46,17 +47,39 @@ func ReadRelease(r io.Reader, tag string) (Release, error) {
 	return release, nil
 }
 
-// announces needs the route and the operationId on one line: a note such as
-// "`GET /v1/digest` answers 501" names a route and announces no deprecation.
-func (r Release) announces(op Operation) bool {
-	route := regexp.MustCompile(regexp.QuoteMeta(op.String()) + `(?:[^\w/{}-]|$)`)
-	id := regexp.MustCompile(`\b` + regexp.QuoteMeta(op.ID) + `\b`)
+var markdownHeading = regexp.MustCompile(`^ {0,3}(#{1,6})[ \t]+(.*?)[ \t#]*$`)
+
+// announcement is what the notes hold under AnnouncementHeading. A line elsewhere,
+// such as a bug fix, can name the same route and operationId and announces nothing.
+func (r Release) announcement() (lines []string, found bool) {
+	level := 0
 	for line := range strings.Lines(r.Notes) {
-		if route.MatchString(line) && id.MatchString(line) {
-			return true
+		line = strings.TrimRight(line, "\r\n")
+		if heading := markdownHeading.FindStringSubmatch(line); heading != nil {
+			depth := len(heading[1])
+			if depth <= level {
+				level = 0
+			}
+			if level == 0 && heading[2] == AnnouncementHeading {
+				level, found = depth, true
+				continue
+			}
+		}
+		if level > 0 {
+			lines = append(lines, line)
 		}
 	}
-	return false
+	return lines, found
+}
+
+// announces needs the route and the operationId on one line: a note such as
+// "`GET /v1/digest` answers 501" names a route and announces no deprecation.
+func announces(lines []string, op Operation) bool {
+	route := regexp.MustCompile(regexp.QuoteMeta(op.String()) + `(?:[^\w/{}-]|$)`)
+	id := regexp.MustCompile(`\b` + regexp.QuoteMeta(op.ID) + `\b`)
+	return slices.ContainsFunc(lines, func(line string) bool {
+		return route.MatchString(line) && id.MatchString(line)
+	})
 }
 
 // Recording is a contract with a release's notices, and what became of each pending operation.
@@ -65,7 +88,7 @@ type Recording struct {
 	Dated    []Operation
 	// MarkedLater were not deprecated in the contract at the release's tag.
 	MarkedLater []Operation
-	// Unannounced were deprecated at the tag, and the release notes do not list them.
+	// Unannounced were deprecated at the tag, and the release notes do not announce them.
 	Unannounced []Operation
 }
 
@@ -83,13 +106,14 @@ func Record(contract, atTag []byte, release Release, now time.Time) (Recording, 
 	if err != nil {
 		return Recording{}, err
 	}
+	announced, _ := release.announcement()
 	result := Recording{Contract: contract}
 	for _, op := range pending {
 		item := tagged.Paths.Value(op.Path)
 		switch {
 		case item == nil || item.GetOperation(op.Method) == nil || !item.GetOperation(op.Method).Deprecated:
 			result.MarkedLater = append(result.MarkedLater, op)
-		case !release.announces(op):
+		case !announces(announced, op):
 			result.Unannounced = append(result.Unannounced, op)
 		default:
 			result.Dated = append(result.Dated, op)
@@ -118,8 +142,12 @@ func refuseSilentRelease(contract *openapi3.T, result Recording, release Release
 	for _, op := range result.Unannounced {
 		names = append(names, fmt.Sprintf("  %s (%s)", op, op.ID))
 	}
-	return fmt.Errorf("the notes of %s list no deprecated operation with its route and operationId, so it started no notice window; announce these in the next release:\n%s",
-		release.Tag, strings.Join(names, "\n"))
+	missing := fmt.Sprintf("have no heading %q", AnnouncementHeading)
+	if _, found := release.announcement(); found {
+		missing = fmt.Sprintf("list no deprecated operation with its route and operationId under %q", AnnouncementHeading)
+	}
+	return fmt.Errorf("the notes of %s %s, so it started no notice window; announce these in the next release:\n%s",
+		release.Tag, missing, strings.Join(names, "\n"))
 }
 
 func checkRecording(before *openapi3.T, result Recording, release Release, now time.Time) error {

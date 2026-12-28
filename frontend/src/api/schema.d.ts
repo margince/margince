@@ -9915,7 +9915,7 @@ export interface paths {
          * @description The documented reverse of POST /leads/{id}/promote, deterministic and conservative:
          *     it **blocks rather than orphans**.
          *
-         *     - The contact owns any deal ⇒ **422 `contact_has_deal`**; the contact stays a contact.
+         *     - The contact is a stakeholder on a live deal ⇒ **422 `contact_has_deal`**; the contact stays a contact.
          *       A deal attaches to a contact, never to a raw lead, and un-contacting it would strand the
          *       deal's counterparty.
          *     - Original outcome `created` ⇒ `unwind='reversed'`: the lead un-archives to
@@ -88937,8 +88937,8 @@ export interface operations {
                 };
             };
             /**
-             * @description The promoted contact owns a deal (`contact_has_deal`), or must stay live
-             *     (`demote_keeps_contact`): the reversal is refused rather than orphaning a deal or
+             * @description The promoted contact is a stakeholder on a live deal (`contact_has_deal`), or must stay
+             *     live (`demote_keeps_contact`): the reversal is refused rather than orphaning a deal or
              *     leaving the lead beside its contact.
              */
             422: {

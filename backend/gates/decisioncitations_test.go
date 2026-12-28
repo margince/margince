@@ -12,7 +12,13 @@ package gates
 // file holds at most the count in its ledger line, and a file with no line holds none.
 // Shipped migrations can never be edited, so their lines stay as they are.
 //
+// A count below its line passes with a notice. Two branches that lower one count
+// alike merge to a ledger above the tree, and that must not turn main red.
+//
 // What this cannot see:
+//   - a file that grows back up to its recorded count;
+//   - the records' second numbering, `A139`, outside the contract, where other
+//     things carry that shape;
 //   - a number split from its prefix by a line break;
 //   - a record named by its title, or by a section sign alone;
 //   - a citation swapped for a different one in the same file.
@@ -38,15 +44,17 @@ var updateDecisionCitations = flag.Bool("update-decision-citations", false,
 const (
 	decisionLedger = "gates/testdata/decisioncitations.txt"
 	// Near 85% of the checkout, so a listing that stops early fails and never lowers the ledger.
-	decisionCensusFloor = 20000
+	decisionCensusFloor = 29700
 	decisionAdvice      = "State the rule itself; the record is not in this tree."
 	decisionUpdate      = "go test ./gates -run TheDecisionCitationPopulation -update-decision-citations"
 )
 
 var (
-	// The leading-zero tail counts each number of a list such as `ADR-0067/0068`.
-	decisionCitation = regexp.MustCompile(`(?:\b(?:ADR|Adr|adr)s?[-_ ]?|[a-z]ADR)\d{2,}(?:(?:/|, | and )0\d{3}\b)*`)
+	// The tail counts each number of a list such as `ADR-0067/0068` or `ADR-0067/68`.
+	decisionCitation = regexp.MustCompile(`(?:(?:\b|_)(?:ADR|Adr|adr)s?[-_ ]?|[a-z]ADR)\d{2,}(?:(?:/\d{2,4}|(?:, | and )0\d{3})\b)*`)
 	decisionNumber   = regexp.MustCompile(`\d{2,}`)
+	// Two digits at least, so a paper size such as `A4` passes.
+	contractCitation = regexp.MustCompile(`\bA\d{2,3}\b`)
 )
 
 // contractSurface is what a client of the API reads: the sources and what is
@@ -73,7 +81,7 @@ var decisionExamples = map[string]string{
 func TestTheDecisionCitationPopulationOnlyFalls(t *testing.T) {
 	t.Parallel()
 
-	census, err := decisionCitationCensus(sourceFilesEndingIn(t, ""), repoRoot, decisionCensusFloor)
+	census, err := decisionCitationCensus(sourceFilesEndingIn(t, ""), repoRoot, contractSurface, decisionCensusFloor)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -91,14 +99,17 @@ func TestTheDecisionCitationPopulationOnlyFalls(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	for _, finding := range decisionCitationFindings(frozen, census, contractSurface, decisionExamples) {
+	findings, notices := decisionCitationFindings(frozen, census, contractSurface, decisionExamples)
+	for _, notice := range notices {
+		t.Log(notice)
+	}
+	for _, finding := range findings {
 		t.Error(finding)
 	}
 }
 
-// decisionCitationCensus counts the citations in each file, by its path from
-// root. A file that holds none is in the answer with a zero.
-func decisionCitationCensus(files []string, root string, floor int) (map[string]int, error) {
+// A file that holds no citation is in the answer with a zero.
+func decisionCitationCensus(files []string, root string, contract []string, floor int) (map[string]int, error) {
 	census := map[string]int{}
 	for _, file := range files {
 		text, err := gatekit.ReadText(file)
@@ -109,7 +120,11 @@ func decisionCitationCensus(files []string, root string, floor int) (map[string]
 		if err != nil {
 			return nil, err
 		}
-		census[filepath.ToSlash(rel)] = decisionCitations(text)
+		path := filepath.ToSlash(rel)
+		census[path] = decisionCitations(text)
+		if inContract(path, contract) {
+			census[path] += len(contractCitation.FindAllString(text, -1))
+		}
 	}
 	if len(census) < floor {
 		return nil, fmt.Errorf("read %d files, under the floor of %d: the census has gone short. "+
@@ -130,10 +145,9 @@ func decisionCitations(text string) int {
 	return found
 }
 
-// decisionCitationFindings names each way the tree, its ledger and the two
-// lists of paths disagree.
-func decisionCitationFindings(frozen, census map[string]int, contract []string, examples map[string]string) []string {
-	var findings []string
+func decisionCitationFindings(
+	frozen, census map[string]int, contract []string, examples map[string]string,
+) (findings, notices []string) {
 	for _, path := range slices.Sorted(maps.Keys(census)) {
 		count, was := census[path], frozen[path]
 		switch {
@@ -147,15 +161,17 @@ func decisionCitationFindings(frozen, census map[string]int, contract []string, 
 		case count > was:
 			findings = append(findings, fmt.Sprintf("%s: %d decision record citation(s), up from the frozen %d. %s",
 				path, count, was, decisionAdvice))
-		case count < was:
-			findings = append(findings, fmt.Sprintf("%s: %d decision record citation(s), down from the frozen %d. "+
-				"Lower the ledger so the file cannot grow back:\n  %s", path, count, was, decisionUpdate))
 		}
 	}
 	for _, path := range slices.Sorted(maps.Keys(frozen)) {
-		if census[path] == 0 || examples[path] != "" {
-			findings = append(findings, fmt.Sprintf("%s: the line for %s covers no citation, so a new one could hide "+
-				"behind it. Remove the line:\n  %s", decisionLedger, path, decisionUpdate))
+		count, exists := census[path]
+		switch {
+		case !exists || examples[path] != "":
+			findings = append(findings, fmt.Sprintf("%s: the line for %s names no file this ledger holds. "+
+				"Remove the line:\n  %s", decisionLedger, path, decisionUpdate))
+		case count < frozen[path]:
+			notices = append(notices, fmt.Sprintf("%s: %d decision record citation(s), below the %d in %s. "+
+				"Lower the ledger so the file cannot grow back:\n  %s", path, count, frozen[path], decisionLedger, decisionUpdate))
 		}
 	}
 	for _, path := range slices.Sorted(maps.Keys(examples)) {
@@ -171,7 +187,7 @@ func decisionCitationFindings(frozen, census map[string]int, contract []string, 
 				"Name where it went", entry))
 		}
 	}
-	return findings
+	return findings, notices
 }
 
 func inContract(path string, contract []string) bool {
@@ -192,7 +208,7 @@ func parseCountLedger(name, text string) (map[string]int, error) {
 			continue
 		}
 		path, number, _ := strings.Cut(entry, " ")
-		count, err := strconv.Atoi(number)
+		count, err := strconv.Atoi(strings.TrimSpace(number))
 		if err != nil || count <= 0 {
 			return nil, fmt.Errorf("%s:%d: %q is not `<path> <count>` with a positive count", name, line, entry)
 		}
@@ -204,8 +220,7 @@ func parseCountLedger(name, text string) (map[string]int, error) {
 	return frozen, nil
 }
 
-// lowerCountLedger brings each line down to the census and drops a line that
-// reaches zero. It leaves a count that rose, so a new citation still fails.
+// A count that rose stays as it was, so a new citation still fails.
 func lowerCountLedger(text string, frozen, census map[string]int) (string, map[string]int) {
 	lowered := map[string]int{}
 	var kept strings.Builder
@@ -232,9 +247,12 @@ func TestTheDecisionCitationCensusCountsEverySpelling(t *testing.T) {
 		"adr-0054 and Adr_0054":                    2,
 		"func TestADR0054Holds(t *testing.T) {":    1,
 		"the ADR-0067/0068 unit rule":              2,
+		"the ADR-0067/68 unit rule":                2,
+		"1788792143_the_tier_is_adr_0120.up.sql":   1,
 		"ADRs 0054, 0055 and 0056":                 3,
 		"ADR-0085 §7 in 2026, and ADR-0085 again":  2,
 		"an ADR with no number, QUADR-0054, ADR-x": 0,
+		"the A139 rule":                            0,
 	} {
 		if got := decisionCitations(text); got != want {
 			t.Errorf("%q: counted %d citation(s), want %d", text, got, want)
@@ -266,12 +284,32 @@ func TestTheDecisionCitationCensusReadsEveryFileAndRefusesAShortTree(t *testing.
 		}
 		files = append(files, file)
 	}
-	census, err := decisionCitationCensus(files, root, len(files))
+	census, err := decisionCitationCensus(files, root, nil, len(files))
 	if err != nil || !maps.Equal(census, want) {
 		t.Errorf("counted %v (%v), want %v", census, err, want)
 	}
-	if _, err := decisionCitationCensus(files, root, len(files)+1); err == nil {
+	if _, err := decisionCitationCensus(files, root, nil, len(files)+1); err == nil {
 		t.Error("a census one file under its floor was accepted")
+	}
+}
+
+func TestTheDecisionCitationCensusCountsTheSecondNumberingInTheContract(t *testing.T) {
+	t.Parallel()
+	root := t.TempDir()
+	for text, want := range map[string]int{
+		"Agent-readable (A139)":               1,
+		"(E10/S-E10.6, A51; HTTPS-only)":      1,
+		"held by A74, A107 and ADR-0054":      3,
+		"HMAC-SHA256 on A4 paper, 0xA139, AA": 0,
+	} {
+		file := filepath.Join(root, "crm.yaml")
+		if err := os.WriteFile(file, []byte(text), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		census, err := decisionCitationCensus([]string{file}, root, []string{"crm.yaml"}, 1)
+		if err != nil || census["crm.yaml"] != want {
+			t.Errorf("%q: counted %v (%v), want %d", text, census, err, want)
+		}
 	}
 }
 
@@ -280,30 +318,33 @@ func TestTheDecisionCitationLedgerAnswersEveryPlantedShape(t *testing.T) {
 	contract := []string{"api/", "client.ts"}
 	examples := map[string]string{"RULES.md": "quotes the spelling"}
 	for _, planted := range []struct {
-		name           string
-		frozen, census map[string]int
-		want           []string
+		name              string
+		frozen, census    map[string]int
+		findings, notices []string
 	}{
-		{"a file at its count", map[string]int{"a.go": 2}, map[string]int{"a.go": 2, "b.go": 0}, nil},
-		{"a new citation", nil, map[string]int{"a.go": 1}, []string{"State the rule itself; the record is not in this tree"}},
-		{"a count that rose", map[string]int{"a.go": 2}, map[string]int{"a.go": 3}, []string{"up from the frozen 2. State the rule itself"}},
-		{"a count that fell", map[string]int{"a.go": 5}, map[string]int{"a.go": 2}, []string{"down from the frozen 5"}},
-		{"a file down to zero", map[string]int{"a.go": 1}, map[string]int{"a.go": 0}, []string{"the line for a.go covers no citation"}},
-		{"a deleted file", map[string]int{"a.go": 1}, nil, []string{"the line for a.go covers no citation"}},
-		{"a new migration", nil, map[string]int{"migrations/core/1999999999_new.up.sql": 1}, []string{"in a file that had none"}},
-		{"a contract source", nil, map[string]int{"api/crm.yaml": 1}, []string{"in the public contract, which holds none. State the rule itself"}},
-		{"a contract file with a ledger line", map[string]int{"client.ts": 1}, map[string]int{"client.ts": 1}, []string{"in the public contract"}},
-		{"an example that quotes nothing", nil, map[string]int{"RULES.md": 0}, []string{"RULES.md is in decisionExamples"}},
-		{"an example with a ledger line", map[string]int{"RULES.md": 1}, nil, []string{"the line for RULES.md covers no citation"}},
+		{"a file at its count", map[string]int{"a.go": 2}, map[string]int{"a.go": 2, "b.go": 0}, nil, nil},
+		{"a new citation", nil, map[string]int{"a.go": 1}, []string{"State the rule itself; the record is not in this tree"}, nil},
+		{"a count that rose", map[string]int{"a.go": 2}, map[string]int{"a.go": 3}, []string{"up from the frozen 2. State the rule itself"}, nil},
+		{"two equal reductions, merged", map[string]int{"a.go": 4}, map[string]int{"a.go": 3}, nil, []string{"a.go: 3 decision record citation(s), below the 4"}},
+		{"a file down to zero", map[string]int{"a.go": 1}, map[string]int{"a.go": 0}, nil, []string{"a.go: 0 decision record citation(s), below the 1"}},
+		{"a deleted file", map[string]int{"a.go": 1}, nil, []string{"the line for a.go names no file"}, nil},
+		{"a new migration", nil, map[string]int{"migrations/core/1999999999_new.up.sql": 1}, []string{"in a file that had none"}, nil},
+		{"a contract source", nil, map[string]int{"api/crm.yaml": 1}, []string{"in the public contract, which holds none. State the rule itself"}, nil},
+		{"a contract file with a ledger line", map[string]int{"client.ts": 1}, map[string]int{"client.ts": 1}, []string{"in the public contract"}, nil},
+		{"an example that quotes nothing", nil, map[string]int{"RULES.md": 0}, []string{"RULES.md is in decisionExamples"}, nil},
+		{"an example with a ledger line", map[string]int{"RULES.md": 1}, nil, []string{"the line for RULES.md names no file"}, nil},
 	} {
 		census := map[string]int{"api/clean.yaml": 0, "client.ts": 0, "RULES.md": 1}
 		maps.Copy(census, planted.census)
-		findings := decisionCitationFindings(planted.frozen, census, contract, examples)
-		if !slices.EqualFunc(findings, planted.want, strings.Contains) {
-			t.Errorf("%s: got findings %q, want one for each of %q", planted.name, findings, planted.want)
+		findings, notices := decisionCitationFindings(planted.frozen, census, contract, examples)
+		if !slices.EqualFunc(findings, planted.findings, strings.Contains) {
+			t.Errorf("%s: got findings %q, want one for each of %q", planted.name, findings, planted.findings)
+		}
+		if !slices.EqualFunc(notices, planted.notices, strings.Contains) {
+			t.Errorf("%s: got notices %q, want one for each of %q", planted.name, notices, planted.notices)
 		}
 	}
-	moved := decisionCitationFindings(nil, map[string]int{"client.ts": 0}, contract, nil)
+	moved, _ := decisionCitationFindings(nil, map[string]int{"client.ts": 0}, contract, nil)
 	if want := []string{"contractSurface names api/"}; !slices.EqualFunc(moved, want, strings.Contains) {
 		t.Errorf("a contract folder the census did not read: got findings %q, want one for each of %q", moved, want)
 	}

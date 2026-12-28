@@ -16,6 +16,9 @@ import (
 	"github.com/margince/margince/backend/internal/platform/httpserver"
 )
 
+// AnnouncementHeading titles the part of the release notes that announces deprecated operations.
+const AnnouncementHeading = "Deprecated API operations"
+
 const (
 	retiredResponse = "#/components/responses/Retired"
 	policyPage      = "https://github.com/margince/margince/blob/main/docs/reference/api-compatibility.md"
@@ -35,7 +38,7 @@ type Operation struct {
 	Behaviour string
 	// Replacement is the contract's own sentence, empty when it names none.
 	Replacement string
-	// DeadReplacements are the routes Replacement names that are deprecated too.
+	// DeadReplacements are the routes Replacement names that no supported operation answers.
 	DeadReplacements []string
 }
 
@@ -121,8 +124,8 @@ func Announcement(pending []Operation) string {
 		return "No deprecated API operation is waiting for an announcement.\n"
 	}
 	var out strings.Builder
-	fmt.Fprintf(&out, "### Deprecated API operations\n\nEach operation below may be removed at the earliest %d calendar months after this release ([policy](%s)).\n\n",
-		policy.WindowMonths, policyPage)
+	fmt.Fprintf(&out, "### %s\n\nEach operation below may be removed at the earliest %d calendar months after this release ([policy](%s)).\n\n",
+		AnnouncementHeading, policy.WindowMonths, policyPage)
 	for _, op := range pending {
 		fmt.Fprintf(&out, "- `%s` (`%s`) %s.", op, op.ID, op.Behaviour)
 		if op.Replacement != "" {

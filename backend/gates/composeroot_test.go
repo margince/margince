@@ -65,7 +65,6 @@ func TestTheRootComposePackageDoesNotGrow(t *testing.T) {
 	}
 }
 
-// composeRootFiles names the Go files directly in dir that the Go tool builds, sorted.
 func composeRootFiles(dir string, floor int) (handWritten, generated []string, err error) {
 	entries, err := gatekit.ReadDir(dir)
 	if err != nil {
@@ -91,7 +90,6 @@ func composeRootFiles(dir string, floor int) (handWritten, generated []string, e
 	return handWritten, generated, nil
 }
 
-// composeRootFindings names each way the ledger and the package disagree.
 func composeRootFindings(ledger string, held []string) []string {
 	var findings []string
 	named := strings.Split(strings.TrimSuffix(ledger, "\n"), "\n")

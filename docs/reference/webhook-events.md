@@ -217,7 +217,7 @@ Payload for activity.captured. This event replaces activity.created. Manual logg
 | `data.handling_automation_id` | string (uuid) | no | Reviewed handling policy on the trusted accepted website note; absent on other activity events. |
 | `data.import_run_id` | string (uuid) | no | The import run that wrote the event. Present when `imported` is true. |
 | `data.imported` | boolean | no | True when a data import wrote the event. Absent otherwise. |
-| `data.kind` | string | yes | The activity kind (email \| call \| meeting \| note \| task \| message). Decoded by automation/handlers_event.go's post_meeting_recap trigger, this field's JSON key is a binding contract, not just documentation. The kind does not name a messaging transport: every channel message is `message`, and channel_provider says what carried it. |
+| `data.kind` | string | yes | The activity kind (email \| call \| meeting \| note \| task \| message). Decoded by automation/handlers_event.go's post_meeting_recap trigger. This field's JSON key is a binding contract, not just documentation. The kind does not name a messaging transport: every channel message is `message`, and channel_provider says what carried it. |
 | `data.source_system` | string | no | The originating source system for capture ingestion, a trusted website note or a business chat's reply task; absent on other direct logs. |
 | `data.website_submission_key` | string | no | Canonical accepted website submission key, carried only by a website note. Consumers verify its stored provenance before routing. Contains no submission content. |
 
@@ -336,7 +336,7 @@ A reader changed a personal approval preference. The private choice is not inclu
 
 Record: `approval` · version 1
 
-Payload for approval.requested, an agent's 🟡 call was staged pending a human decision (approvals/staging.go's StageInTx). The staged approval row's own id is the event's entity ref; this payload names what was staged, its polymorphic target, and when the staging lapses into expired if undecided.
+Payload for approval.requested. An agent's 🟡 call was staged pending a human decision (approvals/staging.go's StageInTx). The staged approval row's own id is the event's entity ref. This payload names what was staged and its polymorphic target. It also says when the staging lapses into expired if undecided.
 
 | Field | Type | Always present | What it is |
 |---|---|---|---|
@@ -692,7 +692,7 @@ Payload for contract.updated, a column patch on the contract row. It is not emit
 
 Record: `contact` · version 1
 
-Payload for conversation_claim.captured, something promised, asked or decided in a captured conversation was written to the record. The entity is the CONTACT the claim is about: a subscriber reacting to what a contact said wants the contact, and the claim id rides the payload for the reader that needs the row itself.
+Payload for conversation_claim.captured. Something promised, asked or decided in a captured conversation was written to the record. The entity is the CONTACT the claim is about, because a subscriber reacting to what a contact said wants the contact. The claim id is in the payload for the reader that needs the row itself.
 
 | Field | Type | Always present | What it is |
 |---|---|---|---|
@@ -1162,7 +1162,7 @@ Payload for lead.disqualified, a lead was disqualified. Carries no data.
 
 Record: `lead` · version 1
 
-Payload for lead.merged, two leads the review queue judged one prospect collapsed into the survivor. The merged-away lead is archived and carries merged_into_id; its activities and consent now sit on the survivor. Its own verb, because neither lead.updated nor a disqualification says two prospects became one.
+Payload for lead.merged. Two leads the review queue judged one prospect collapsed into the survivor. The merged-away lead is archived and carries merged_into_id; its activities and consent now sit on the survivor. Its own verb, because neither lead.updated nor a disqualification says two prospects became one.
 
 | Field | Type | Always present | What it is |
 |---|---|---|---|
@@ -1629,7 +1629,7 @@ Payload for retention.applied. A retention or erasure action ran against one rec
 
 Record: `activity` · version 1
 
-Payload for retention.restricted, a statutory retention obligation changed what may be done with one record. Its own event type rather than a widening of retention.applied, because `restrict` carries an obligation on the SUBSCRIBER that no existing action does: the record survives in storage and must not survive in a projection. Adding it to retention.applied would have changed the meaning of a field subscribers already parse, which the versioning rule forbids within a major.
+Payload for retention.restricted. A statutory retention obligation changed what may be done with one record. It is its own event type rather than a widening of retention.applied. `restrict` carries an obligation on the SUBSCRIBER that no action there does: the record survives in storage and must not survive in a projection. Adding it to retention.applied would change the meaning of a field subscribers already parse. The versioning rule forbids that within a major.
 
 | Field | Type | Always present | What it is |
 |---|---|---|---|

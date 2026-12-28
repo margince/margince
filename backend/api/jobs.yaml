@@ -271,10 +271,8 @@ kinds:
       answer, and a fanned-out capture sweep must not be able to queue ahead
       of it.
 
-  # One job, not a dispatcher and a child: it keeps the
-  # dispatcher's kind and cadence and the child's queue, timeout and attempt
-  # cap. opts_owner is `args` so the cap below stays declared — the periodic
-  # insert supplies uniqueness and no attempt policy.
+  # One job, not a dispatcher and a child. opts_owner is `args` so the cap below
+  # stays declared: the periodic insert supplies uniqueness and no attempt policy.
   agent_scheduler:
     role: worker
     go_type: AgentSchedulerArgs
@@ -312,11 +310,9 @@ kinds:
       installation already carries is enriched on the first start rather than a
       day into it.
 
-      ONE declaration. This used to be a dispatcher that enqueued
-      capture_auto_enrich_workspace per workspace; the pass now walks them
-      itself. The five minutes is the CHILD's old deadline, not the
-      dispatcher's two: the deadline has to bound the work, and the two minutes
-      only ever bounded an enumeration and an insert.
+      ONE declaration. The pass walks the live workspaces itself and enqueues
+      no child per workspace, so the five minutes has to bound the work, not
+      only an enumeration and an insert.
 
       Database-only: the pass reserves a budget slot and queues a deep read per
       due company, and never crawls anything itself. autoEnrichDailyCap bounds it at
@@ -340,11 +336,10 @@ kinds:
       staleness threshold is set against — a mirror that has missed four passes
       is what it calls stale.
 
-      ONE declaration. It walks the live workspaces itself where it
-      used to enqueue a finance_sync child per workspace, and the five minutes
-      is that child's deadline: it bounds a first backfill of eighteen months
-      across every linked customer, where the dispatcher's two only ever
-      bounded an enumeration and an insert.
+      ONE declaration. It walks the live workspaces itself and enqueues no
+      child per workspace. So the five minutes bounds a first backfill of
+      eighteen months across every linked customer, not only an enumeration
+      and an insert.
 
       Each workspace's pass reads the source's customers and the ledger of each
       linked one, and writes only what changed. The hash covers the source's own
@@ -905,12 +900,9 @@ kinds:
       none: true
       reason: >-
         The pass is bounded by the pending backlog, not a wall clock, and each
-        embed is bounded by the model lane's per-call timeout. It was the
-        CHILD's posture and it survives the collapse: the dispatcher
-        carried a real two-minute deadline because it only enumerated and
-        enqueued, and a deadline on the walk itself would put the corpus pass
-        back inside River's rescuer — which is the one thing this declaration
-        exists to keep it out of.
+        embed is bounded by the model lane's per-call timeout. A deadline on
+        the walk itself would put the corpus pass inside River's rescuer,
+        which this declaration exists to keep it out of.
     opts_owner: caller
     cadence: 15m
     retention: false
@@ -930,9 +922,8 @@ kinds:
       seeds no binding marker for the sweep to compare a row against, and
       registers this kind not at all.
 
-      ONE declaration. It walks the live workspaces itself where it
-      used to enqueue an embed_drift_workspace child per workspace, and takes
-      that child's unbounded deadline with it — see timeout above.
+      ONE declaration. It walks the live workspaces itself and enqueues no
+      child per workspace, so its deadline is unbounded: see timeout above.
 
   knowledge_ingest:
     role: worker
@@ -999,11 +990,9 @@ kinds:
           time the job runs.
     reason: >-
       The one on-demand pass with no clock behind it: a reindex is a human's
-      confirm at the transport, never a cadence. It used to be a dispatcher
-      fanning out one child per workspace; no embeddable entity carries a tenant
-      column, so those children all walked the SAME
-      corpus and all but the first found every row already fresh. One pass
-      rebuilds it.
+      confirm at the transport, never a cadence. No embeddable entity carries
+      a tenant column, so a child per workspace would walk the SAME corpus and
+      all but the first would find every row fresh. One pass rebuilds it.
 
       The retry budget stays where it already was, at the enqueue site
       (compose's embedReindexMaxAttempts, which states the arithmetic), because
@@ -1458,9 +1447,8 @@ kinds:
       which point the claims already taken make the retry a no-op for everyone
       who was already served.
 
-  # One job, not a dispatcher and a child. The delete it runs was
-  # already table-wide once agent_task lost its tenant column, so the fan-out
-  # was N identical passes over the same rows.
+  # One job, not a dispatcher and a child. agent_task has no tenant column, so
+  # the delete is table-wide and a child per workspace would repeat it.
   agent_task_retention:
     role: worker
     go_type: AgentTaskRetentionArgs
@@ -1737,11 +1725,9 @@ kinds:
       unstamped message is still read whole, so a late pass costs speed only.
 
 
-  # One job, not a dispatcher and a child: it keeps the
-  # dispatcher's kind and cadence and the child's queue, timeout and attempt
-  # cap. The dispatcher enumerated EVERY workspace including archived ones,
-  # because archiving does not un-store the subject data inside one — that
-  # obligation is the pass's own now rather than the enumeration's.
+  # One job, not a dispatcher and a child. The pass covers EVERY workspace,
+  # archived ones included, because archiving does not un-store the subject data
+  # inside one.
   capture_part_slim:
     role: worker
     go_type: CapturePartSlimArgs
@@ -2617,15 +2603,10 @@ kinds:
       A lost worker releases its session lock. The next minute scan re-offers
       abandoned builds while preserving budget deferral deadlines.
 
-  # One job, not a dispatcher and a child. It keeps the
-  # dispatcher's KIND and CADENCE — the name an operator alerts on, the interval
-  # an operator sets — and the child's QUEUE, TIMEOUT and ATTEMPT CAP, which
-  # describe the sweep rather than the enumeration that used to precede it.
-  #
-  # opts_owner is `args` rather than `caller` so the cap stays declared: the
-  # periodic insert supplies uniqueness and no attempt policy, so a caller-owned
-  # collapse would silently trade three attempts for River's 25-rung default
-  # against a 26-minute timeout.
+  # One job, not a dispatcher and a child. opts_owner is `args` rather than
+  # `caller` so the cap stays declared: the periodic insert supplies uniqueness
+  # and no attempt policy. A caller-owned job would trade three attempts for
+  # River's 25-rung default against a 26-minute timeout.
   webhook_retry:
     role: worker
     go_type: WebhookRetryArgs

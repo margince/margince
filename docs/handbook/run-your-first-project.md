@@ -54,18 +54,19 @@ You do not need to win anything first. The moment the customer asks for a
 proposal, the project exists.
 
 1. Open **Deals** and press **New deal**.
-2. Fill in **Deal name** (`Nordwind ERP licences and rollout`) and **Value**
-   (`180000`).
+2. Fill in **Deal name** (`Nordwind ERP licences and rollout`) and
+   **Total we bill over the whole contract** (`180000`).
 3. Pick the **Company**: `Nordwind Logistik`. Until you do, you cannot
    pick under **Project**. The company decides which projects a deal may join.
-4. Open **Project** and choose **New project…**. One more field appears:
-   **Project name**.
-5. Enter `Nordwind ERP rollout`. Give it a different name from the deal, or the
-   two are hard to tell apart when you search.
+4. Open **Project** and choose **New project…**. Two more fields appear:
+   **Project name** and **Project owner**. You are the owner unless you pick a
+   colleague.
+5. In **Project name**, enter `Nordwind ERP rollout`. Give it a different name
+   from the deal, or the two are hard to tell apart when you search.
 6. Press **Create**.
 
-You land on the deal page. Beside the company name you should see a mark
-with **Nordwind ERP rollout**: the project this deal belongs to. Click it.
+You land on the deal page. Under the deal's name, **Project** shows
+**Nordwind ERP rollout**: the project this deal belongs to. Click it.
 
 The project page opens. Its **Phase** is **Initiative**, and you are its owner.
 **Phase history** says that you opened it, with the date.
@@ -132,15 +133,18 @@ The customer signs a purchase order.
 1. Open the deal, press its stage under its name, and click **Won**.
 2. In **Move to Won?**, answer **How was it won?** if it asks. Pick
    **On a purchase order**.
-3. Press **Confirm**.
+3. Fill in **Work starts on**. Check **Contract length (months)** and
+   **Billing**.
+4. Press **Confirm**. To fill in the fields of step 3 later, press
+   **Skip for now** instead.
 
 The deal is now won. [How to mark a deal as won](the-pipeline.md#how-do-i-mark-a-deal-as-won)
-explains why Margince asks. Click the project mark.
+explains why Margince asks. Click the project under the deal's name.
 
 The project's phase reads **Delivering**. You did not press anything on the
 project. Winning a deal moves its project into delivery at the same moment.
-**Phase history** names the deal that did it. **Details** now shows the
-**Open deal value** and the **Won deal value**.
+**Phase history** names the deal that did it. The top card of the page now shows
+the **Won deal value**.
 
 The move happens only from **Initiative** or **Pursuing**. It never opens a
 **Closed** project again: a person does that, with a reason (step 6).
@@ -218,7 +222,7 @@ save one if you give it.
 ## 7. Email, and how it finds the project
 
 Open the project's **Full history**, or the deal, and press **Reply** on a
-message. In the composer's head, beside its title, is the list of projects. It
+message. In the composer, beside the **Subject**, is the list of projects. It
 starts on a project, and the **Subject** already holds `[NER]`.
 
 - **Choosing a project** puts its key at the start of the **Subject**.
@@ -244,9 +248,10 @@ file the message with **File under another record…**.
 
 ### Writing to a customer from the company page
 
-Open **Companies**, open `Nordwind Logistik` and press **Write email**. A new
-email there has one **Related to** list: the company's live projects and its
-open deals. Choose the project, and the composer shows **Scoped to** and the key.
+Open **Companies**, open `Nordwind Logistik` and press **Email**. Beside the
+**Subject** is one list. It holds **Nothing specific**, the company's live
+projects and its open deals. With only one live project, it starts on that one.
+Choose the project, and its key goes into the **Subject**.
 
 **What the AI reads.** Press **Draft email**. The draft uses only what is
 filed under this project or under no project at all. Mail filed under a

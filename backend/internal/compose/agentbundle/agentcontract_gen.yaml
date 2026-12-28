@@ -9873,8 +9873,8 @@ paths:
               schema: {$ref: '#/components/schemas/Problem'}
         '422':
           description: |-
-            The promoted contact owns a deal (`contact_has_deal`), or must stay live
-            (`demote_keeps_contact`): the reversal is refused rather than orphaning a deal or
+            The promoted contact is a stakeholder on a live deal (`contact_has_deal`), or must stay
+            live (`demote_keeps_contact`): the reversal is refused rather than orphaning a deal or
             leaving the lead beside its contact.
           content:
             application/problem+json:

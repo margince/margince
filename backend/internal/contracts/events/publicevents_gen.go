@@ -1127,7 +1127,7 @@ type PublicEventActivityCaptured struct {
 	// Imported True when a data import wrote the event. Absent otherwise.
 	Imported *bool `json:"imported,omitempty"`
 
-	// Kind The activity kind (email | call | meeting | note | task | message). Decoded by automation/handlers_event.go's post_meeting_recap trigger — this field's JSON key is a binding contract, not just documentation. The kind does not name a messaging transport: every channel message is `message`, and channel_provider says what carried it.
+	// Kind The activity kind (email | call | meeting | note | task | message). Decoded by automation/handlers_event.go's post_meeting_recap trigger. This field's JSON key is a binding contract, not just documentation. The kind does not name a messaging transport: every channel message is `message`, and channel_provider says what carried it.
 	Kind string `json:"kind"`
 
 	// SourceSystem The originating source system for capture ingestion, a trusted website note or a business chat's reply task; absent on other direct logs.
@@ -1395,7 +1395,7 @@ type PublicEventApprovalPreferenceChanged struct {
 	Kind string `json:"kind"`
 }
 
-// PublicEventApprovalRequested Payload for approval.requested — an agent's 🟡 call was staged pending a human decision (approvals/staging.go's StageInTx). The staged approval row's own id is the event's entity ref; this payload names what was staged, its polymorphic target, and when the staging lapses into expired if undecided.
+// PublicEventApprovalRequested Payload for approval.requested. An agent's 🟡 call was staged pending a human decision (approvals/staging.go's StageInTx). The staged approval row's own id is the event's entity ref. This payload names what was staged and its polymorphic target. It also says when the staging lapses into expired if undecided.
 type PublicEventApprovalRequested struct {
 	// ExpiresAt When this staging lapses into expired if undecided.
 	ExpiresAt time.Time `json:"expires_at"`
@@ -1745,7 +1745,7 @@ type PublicEventContractUpdated struct {
 	ChangedFields map[string]any `json:"changed_fields"`
 }
 
-// PublicEventConversationClaimCaptured Payload for conversation_claim.captured — something promised, asked or decided in a captured conversation was written to the record. The entity is the CONTACT the claim is about: a subscriber reacting to what a contact said wants the contact, and the claim id rides the payload for the reader that needs the row itself.
+// PublicEventConversationClaimCaptured Payload for conversation_claim.captured. Something promised, asked or decided in a captured conversation was written to the record. The entity is the CONTACT the claim is about, because a subscriber reacting to what a contact said wants the contact. The claim id is in the payload for the reader that needs the row itself.
 type PublicEventConversationClaimCaptured struct {
 	ClaimId openapi_types.UUID `json:"claim_id"`
 
@@ -2255,7 +2255,7 @@ type PublicEventLeadDisqualifyReasonChanged struct {
 // PublicEventLeadDisqualifyReasonChangedChange defines model for PublicEventLeadDisqualifyReasonChanged.Change.
 type PublicEventLeadDisqualifyReasonChangedChange string
 
-// PublicEventLeadMerged Payload for lead.merged — two leads the review queue judged one prospect collapsed into the survivor. The merged-away lead is archived and carries merged_into_id; its activities and consent now sit on the survivor. Its own verb, because neither lead.updated nor a disqualification says two prospects became one.
+// PublicEventLeadMerged Payload for lead.merged. Two leads the review queue judged one prospect collapsed into the survivor. The merged-away lead is archived and carries merged_into_id; its activities and consent now sit on the survivor. Its own verb, because neither lead.updated nor a disqualification says two prospects became one.
 type PublicEventLeadMerged struct {
 	// MergedFromId The lead that was folded in and archived.
 	MergedFromId openapi_types.UUID `json:"merged_from_id"`
@@ -2699,7 +2699,7 @@ type PublicEventRetentionApplied struct {
 // PublicEventRetentionAppliedAction The action that ran. It is a closed set, so a subscriber can switch on it exhaustively. That is the reason for closing it. An open field leaves a consumer to branch on values nobody defined, or to drop what it does not recognise. A silent drop looks the same as no event. The `retention_policy.action` column carries the same three under a CHECK, and a gate holds the two spellings together. Restriction is no fourth action here. It emits retention.restricted, whose own action is a different closed set.
 type PublicEventRetentionAppliedAction string
 
-// PublicEventRetentionRestricted Payload for retention.restricted — a statutory retention obligation changed what may be done with one record. Its own event type rather than a widening of retention.applied, because `restrict` carries an obligation on the SUBSCRIBER that no existing action does: the record survives in storage and must not survive in a projection. Adding it to retention.applied would have changed the meaning of a field subscribers already parse, which the versioning rule forbids within a major.
+// PublicEventRetentionRestricted Payload for retention.restricted. A statutory retention obligation changed what may be done with one record. It is its own event type rather than a widening of retention.applied. `restrict` carries an obligation on the SUBSCRIBER that no action there does: the record survives in storage and must not survive in a projection. Adding it to retention.applied would change the meaning of a field subscribers already parse. The versioning rule forbids that within a major.
 type PublicEventRetentionRestricted struct {
 	// Action The `restrict` action takes the record out of every ordinary read path for its statutory window. A subscriber projecting activity content must remove it. The `release` action means an administrator ended the restriction with an audited reason and the record was erased. Treat it as an erasure. The `pin` action means an administrator placed a record under the floor that the classification missed. Treat it as a restriction.
 	Action PublicEventRetentionRestrictedAction `json:"action"`

@@ -84,18 +84,20 @@ of a publication date gives no permission to remove the operation.
 `make api-deprecations` prints each deprecated operation without a notice as Markdown for
 the release notes: its route, its operationId, whether it still works and the replacement
 the description names. The person who [cuts the release](../how-to/cut-a-release.md#write-the-notes)
-pastes that list into the notes.
+pastes that list into the notes, with its heading, and keeps each printed line as one line.
 
 After publication, `make api-notice RELEASE=v1.1.0` records the announcing release and its
 publication time in `x-deprecation`. It dates an operation when both hold:
 
 - The contract at the release's tag already marked the operation `deprecated`.
-- One line of the release notes names its method, its path with `/v1` and its operationId.
+- One line under the heading "Deprecated API operations" in the release notes names its method,
+  its path with `/v1` and its operationId. The heading may have any level. What it covers ends at
+  the next heading of the same or a higher level.
 
-The command names every other pending operation and leaves it without a notice. It refuses a
-draft and a pre-release. A pre-release page holds only the generated list of changes, so it
-announces no deprecation. Run `make gen` after any change to a notice, to regenerate the
-contract outputs.
+The command names every other pending operation and leaves it without a notice. Notes without
+that heading date nothing. The command refuses a draft and a pre-release. A pre-release page
+holds only the generated list of changes, so it announces no deprecation. Run `make gen` after
+any change to a notice, to regenerate the contract outputs.
 
 The command writes no `sunset_at`. A maintainer may add one by hand to name a planned retirement date.
 This is an example of the format, not a record of a release:

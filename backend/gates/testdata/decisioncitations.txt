@@ -1,7 +1,7 @@
 # Every file outside the public contract that cites a decision record by number, with its count.
 # Held by gates/decisioncitations_test.go.
 #
-# The counts only fall. After you remove a citation, run from backend/:
+# No file may pass its count. After you remove a citation, run from backend/:
 #   go test ./gates -run TheDecisionCitationPopulation -update-decision-citations
 # A migration that has shipped is never edited, so its line stays.
 
@@ -53,6 +53,7 @@ backend/gates/rlsclaims_test.go 4
 backend/gates/settingscatalog_test.go 3
 backend/gates/tableownerregistry_test.go 8
 backend/gates/tableownershipwaivers_test.go 2
+backend/gates/testdata/decisioncitations.txt 2
 backend/gates/writeshape_test.go 6
 backend/go.mod 1
 backend/internal/compose/accountdraft/doc.go 1
@@ -844,6 +845,7 @@ backend/internal/shared/ports/jurisdiction/jurisdiction.go 2
 backend/internal/shared/ports/mcp/mcp.go 1
 backend/internal/shared/ports/workflow/workflow.go 1
 backend/migrations/baseline/core/1794874499_baseline_through_2026_11.up.sql 15
+backend/migrations/baseline/core/replaces.txt 1
 backend/migrations/core/0001_baseline.up.sql 16
 backend/migrations/core/1787320004_ledgers_drop_the_tenant_column.down.sql 1
 backend/migrations/core/1787320004_ledgers_drop_the_tenant_column.up.sql 2
@@ -869,6 +871,7 @@ backend/migrations/migrations.go 2
 backend/migrations/schema_fitness_integration_test.go 3
 backend/migrations/schema_integration_test.go 1
 backend/migrations/scriptschemadrift_integration_test.go 1
+backend/migrations/testdata/oldhead-e549efee.txt 1
 backend/pkg/extension/channel.go 1
 backend/pkg/extension/extension.go 1
 backend/pkg/extension/ingress.go 1

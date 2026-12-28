@@ -15037,7 +15037,7 @@ paths:
         The documented reverse of POST /leads/{id}/promote, deterministic and conservative:
         it **blocks rather than orphans**.
 
-        - The contact owns any deal ⇒ **422 `contact_has_deal`**; the contact stays a contact.
+        - The contact is a stakeholder on a live deal ⇒ **422 `contact_has_deal`**; the contact stays a contact.
           A deal attaches to a contact, never to a raw lead, and un-contacting it would strand the
           deal's counterparty.
         - Original outcome `created` ⇒ `unwind='reversed'`: the lead un-archives to
@@ -15077,8 +15077,8 @@ paths:
               schema: { $ref: '#/components/schemas/Problem' }
         '422':
           description: |
-            The promoted contact owns a deal (`contact_has_deal`), or must stay live
-            (`demote_keeps_contact`): the reversal is refused rather than orphaning a deal or
+            The promoted contact is a stakeholder on a live deal (`contact_has_deal`), or must stay
+            live (`demote_keeps_contact`): the reversal is refused rather than orphaning a deal or
             leaving the lead beside its contact.
           content:
             application/problem+json:
@@ -21509,7 +21509,7 @@ paths:
               schema: { $ref: '#/components/schemas/Problem' }
 
   # ----------------------- /webhook-subscriptions ---------------------------
-  # Outbound webhook subscriptions (E10/S-E10.6, A51): a first-party outbound
+  # Outbound webhook subscriptions (E10/S-E10.6): a first-party outbound
   # surface — signed, retried delivery of published domain events to a
   # tenant-owned HTTPS target. Registering a subscription is registering
   # outbound egress, so an AGENT create/update is a 🟡 governed tool held for
@@ -38781,7 +38781,7 @@ paths:
       tags: [Brief]
       operationId: getMorningBrief
       summary: Your morning brief for today, its ranked items. 404 means none has been made yet; generateMorningBrief makes one.
-      # Agent-readable (A139): every input to the brief — the deals, their
+      # Agent-readable: every input to the brief — the deals, their
       # activities, the relationships behind them — is already agent-readable,
       # so withholding the assembled answer while granting all of its parts is a
       # distinction the surface cannot honestly explain. It stays scoped to the
@@ -41053,7 +41053,7 @@ paths:
   #   /drafting-assets    (E07/E08; approval flips `approved` — admin/🟡)
   #   /agent-connections  (E10; revoke via POST /agent-connections/{id}/revoke; events read-only)
   #   /saved-views        (owned and read only by the signed-in user)
-  #   /webhook-subscriptions (E10/S-E10.6, A51; HTTPS-only target_url, event_types ⊆ the published
+  #   /webhook-subscriptions (E10/S-E10.6; HTTPS-only target_url, event_types ⊆ the published
   #                       events.md §2 catalog, signing_secret_ref; state active|paused. create/update
   #                       is 🟡 — registers outbound egress; x-mcp-tool create_record tier confirmation_required.
   #                       Deliveries are read via /webhook-subscriptions/{id}/deliveries and a parked one
@@ -46642,7 +46642,7 @@ components:
             True drops the model's long-context band, so every call pays the prices above. Omitted
             or false keeps the band the model already carries.
 
-    # ---- outbound webhooks (E10/S-E10.6, A51; BYO-DDL-3/4) ----
+    # ---- outbound webhooks (E10/S-E10.6; BYO-DDL-3/4) ----
     WebFormSender:
       type: string
       enum: [browser, server, webflow, typeform, tally]
