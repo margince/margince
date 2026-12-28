@@ -47,7 +47,7 @@ ROOT_SCRIPT_GATES := demo-check check-craft-doc test-dev-isolation test-dev-dsn 
   test-dev-postgres-container test-e2e-llm-check test-gate-slot test-check-width \
   test-closing-declaration test-docs-describing test-craft-review test-build-revision \
   test-backend-notices embedded-binary-licenses third-party-files test-third-party-files \
-  test-strict-lint-packages test-ci-change-base
+  test-strict-lint-packages test-ci-change-base test-require-check-base
 
 # The release scripts' own tests, which `check-release` fans out. Only the
 # release workflows run these scripts, so `make check` leaves them out; the
@@ -95,7 +95,7 @@ MINIO_PORT ?= 29000
 .PHONY: gate-timings preflight
 .PHONY: repeat-changed-tests test-repeat-changed-tests
 .PHONY: test-ci-scope-touched
-.PHONY: help help-all install dev-fresh prod prod-stop check check-config check-all check-backend check-root-gates check-release check-lane-craft check-lane-gates check-lane-backend check-lane-fe check-lane-generators check-q check-go check-gates check-fe test-gate-slot test-check-width dev dev-stop dev-sweep dev-snapshot dev-restore dev-logs dev-tunnel test-dev-tunnel infra-up seed-dev seed-analytics verify-boot frontend-check frontend-e2e test-offer-browser bench-mobile bench-mobile-check bench-home home-budget test-home-budget-compare e2e-company e2e-brief e2e-llm e2e-llm-guards e2e-llm-report fe-install fe-typecheck fe-typecheck-composed fe-lint fe-compiler-lint fe-build fe-preview fe-format fe-test fe-test-ext fe-ds-gates fe-drift fe-unit fe-census fe-unit-merge fe-clock-drift backend-clock-drift fe-edge-padding fe-quality fe-bundle fe-storybook ds-purity font-lock icon-lint ds-spacing ds-spacing-roles space-tokens native-controls ext-imports action-rows storybook fe-uat fe-plays craft-static craft-review test-craft-review craft-residue craft-prose check-craft-doc test-craft-pin test-golangci-guard test-scheduled-report test-clock-drift-host test-renovate-liveness test-pace-workflow test-ci-verdict test-ci-integration-proven test-ci-gates-passed-before test-ci-test-budget test-merge-verdict test-review-coverage test-laneorder test-fetch-integration-timing test-shardqueue test-lane-binaries test-integration-artifacts test-merge-go-coverage secret-scan test-secret-scan test-sbom-sign release-sign test-sbom-census embedded-binary-licenses test-embedded-binary-licenses test-dev-dsn test-dev-env-local test-testdb-redis test-lane-timeout-report test-dev-isolation test-dev-cleanup test-disk-headroom test-dev-ready test-composed-units test-compose-recreate-guard test-api-entrypoint check-image-pins check-early-pipe-readers check-host-ports ci-doc-parity make-target-parity test-make-target-parity check-ext-migrations check-extension-modules go-work-sum contract-breaking-check messaging-rules-drift policy-refresh contract-frontend-drift test-contract-frontend-drift migration-versions test-migration-versions test-lanes env-reads gofmt lint-modules go-file-length fe-file-length test-fe-file-length test-budget test-input-census test-input-census-judge test-strict-lint-packages test-test-budget comment-budget test-comment-budget comment-density test-keep-unchanged-mtimes test-check-lane-end test-slow-statements test-phase-timer comment-stats comment-stats-pin slop-trend rls-store-path no-jurisdiction test-no-jurisdiction pkg-freeze test-pkg-freeze test-release-tag-version test-release-dist-version test-release-license-stamped test-release-policy-sources-fresh test-release-version-file test-build-revision test-release-tag-on-main test-release-tag-go-proxy test-release-notes test-release-bundle test-release-compose test-release-version-stamped test-closing-declaration test-ci-change-base test-release-patch-base test-release-changelog docs-describing test-docs-describing test-dev-postgres-container test-e2e-llm-check hooks sbom sbom-normalize sbom-supplement sbom-parity sbom-census sbom-validate sbom-sign release-sign sbom-check sbom-gate e2e-secondary
+.PHONY: help help-all install dev-fresh prod prod-stop check check-config check-all check-backend check-root-gates check-release check-lane-craft check-lane-gates check-lane-backend check-lane-fe check-lane-generators check-q check-go check-gates check-fe test-gate-slot test-check-width dev dev-stop dev-sweep dev-snapshot dev-restore dev-logs dev-tunnel test-dev-tunnel infra-up seed-dev seed-analytics verify-boot frontend-check frontend-e2e test-offer-browser bench-mobile bench-mobile-check bench-home home-budget test-home-budget-compare e2e-company e2e-brief e2e-llm e2e-llm-guards e2e-llm-report fe-install fe-typecheck fe-typecheck-composed fe-lint fe-compiler-lint fe-build fe-preview fe-format fe-test fe-test-ext fe-ds-gates fe-drift fe-unit fe-unit-ci fe-census fe-unit-merge fe-clock-drift backend-clock-drift fe-edge-padding fe-quality fe-bundle fe-storybook ds-purity font-lock icon-lint ds-spacing ds-spacing-roles space-tokens native-controls ext-imports action-rows storybook fe-uat fe-plays craft-static craft-review test-craft-review craft-residue craft-prose check-craft-doc test-craft-pin test-golangci-guard test-scheduled-report test-clock-drift-host test-renovate-liveness test-pace-workflow test-ci-verdict test-ci-integration-proven test-ci-gates-passed-before test-ci-test-budget test-merge-verdict test-review-coverage test-laneorder test-fetch-integration-timing test-shardqueue test-lane-binaries test-integration-artifacts test-merge-go-coverage secret-scan test-secret-scan test-sbom-sign release-sign test-sbom-census embedded-binary-licenses test-embedded-binary-licenses test-dev-dsn test-dev-env-local test-testdb-redis test-lane-timeout-report test-dev-isolation test-dev-cleanup test-disk-headroom test-dev-ready test-composed-units test-compose-recreate-guard test-api-entrypoint check-image-pins check-early-pipe-readers check-host-ports ci-doc-parity make-target-parity test-make-target-parity check-ext-migrations check-extension-modules go-work-sum contract-breaking-check messaging-rules-drift policy-refresh contract-frontend-drift test-contract-frontend-drift migration-versions test-migration-versions test-lanes env-reads gofmt lint-modules go-file-length fe-file-length test-fe-file-length test-budget test-input-census test-input-census-judge test-strict-lint-packages test-test-budget comment-budget test-comment-budget comment-density test-keep-unchanged-mtimes test-check-lane-end test-slow-statements test-phase-timer comment-stats comment-stats-pin slop-trend rls-store-path no-jurisdiction test-no-jurisdiction pkg-freeze test-pkg-freeze test-release-tag-version test-release-dist-version test-release-license-stamped test-release-policy-sources-fresh test-release-version-file test-build-revision test-release-tag-on-main test-release-tag-go-proxy test-release-notes test-release-bundle test-release-compose test-release-version-stamped test-closing-declaration test-ci-change-base test-require-check-base test-release-patch-base test-release-changelog docs-describing test-docs-describing test-dev-postgres-container test-e2e-llm-check hooks sbom sbom-normalize sbom-supplement sbom-parity sbom-census sbom-validate sbom-sign release-sign sbom-check sbom-gate e2e-secondary
 # Bare `make` lists every command instead of running the first target.
 .DEFAULT_GOAL := help
 
@@ -277,8 +277,10 @@ demo-verify:
 ## backend gate, check-fe and generators-twice in a copy of the tree.
 ## Spelled as recipe lines rather than prerequisites because it owns the timing
 ## ledger, and a prerequisite would record a phase before the reset. check-fe
-## needs `make install` first.
+## needs `make install` first. It stops before the writers when CHECK_BASE_REF
+## shares no commit with HEAD, because the diff-scoped gates would skip.
 check:
+	@bash scripts/require-check-base.sh "$(CHECK_BASE_REF)"
 	@bash scripts/gate-slot.sh acquire $@
 	@[ -n "$$PHASE_TIMER_OWNED" ] || bash scripts/phase-timer.sh reset
 	@bash scripts/phase-timer.sh start "writers ($(CHECK_WRITERS))"
@@ -800,10 +802,16 @@ fe-unit:
 	node --test scripts/ensure-pnpm.test.mjs
 	bash frontend/scripts/check-lcov-paths.test.sh
 	bash frontend/scripts/check-shard-union.test.sh
-	cd frontend && pnpm install --frozen-lockfile && pnpm exec vitest run $(FE_UNIT_SCOPE) \
+	cd frontend && pnpm install --frozen-lockfile && $(FE_UNIT_ENV) pnpm exec vitest run $(FE_UNIT_SCOPE) \
 		$(if $(FE_SHARD),--shard=$(FE_SHARD) --reporter=blob --outputFile=$(FE_BLOB_DIR)/blob-$(subst /,-,$(FE_SHARD)).json --reporter=default) \
 		$(if $(FE_COVERAGE),--coverage.enabled)
 	$(if $(FE_SHARD),,$(if $(FE_COVERAGE),frontend/scripts/check-lcov-paths.sh frontend/coverage/lcov.info))
+
+## fe-unit-ci — fe-unit in the vitest pool CI uses, over the files fe-unit would
+## run here. Its vm workers need several times the memory of the local pool.
+# Not `--pool`: it overrides the pool of every project, and two keep threads in CI.
+fe-unit-ci:
+	$(MAKE) fe-unit FE_UNIT_ENV="CI=true"
 
 ## fe-census — the whole-tree censuses: frontend/census/census.test.ts walks
 ## and parses frontend/src, frontend/scripts and every extension frontend layer
@@ -1889,6 +1897,11 @@ test-closing-declaration:
 ## with no base the way its caller asked.
 test-ci-change-base:
 	@bash scripts/ci-change-base.test.sh
+
+## test-require-check-base — prove scripts/require-check-base.sh passes a clone
+## with a merge base, refuses one without, and runs first in `make check`.
+test-require-check-base:
+	@bash scripts/require-check-base.test.sh
 
 ## docs-describing — list the explanation and handbook pages whose describes
 ## line names code this branch changes. Each one goes in the pull request body

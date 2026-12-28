@@ -114,6 +114,7 @@ that migration has no exemption: filling it still scans the source. Anonymous `D
 exception too: they can change records without a visible row writer. The gate strips procedural
 bodies because creating a function does not execute it. A statement after trigger creation also
 needs review: even a small insert or schema change may then call a trigger that rewrites many rows.
+A file that holds only `SELECT 1`, with or without a `SET LOCAL lock_timeout` before it, needs no exception.
 
 Use a data task for an unbounded correction. For a small, finite catalog such as built-in role
 permissions, add one line to `backend/migrationrewrites.txt`:

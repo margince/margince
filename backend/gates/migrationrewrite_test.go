@@ -8,7 +8,9 @@ package gates
 import (
 	"errors"
 	"fmt"
+	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -93,10 +95,34 @@ func rewriteTable(tokens []rewriteToken, at int) string {
 	return name.String()
 }
 
+var bareSelectOne = regexp.MustCompile(`(?i)^\s*(SET\s+LOCAL\s+lock_timeout\s*=\s*'[0-9]+(ms|s|min)?'\s*;\s*)?SELECT\s+1\s*;?\s*$`)
+
+// rewriteTokens drops numbers and strings, so SELECT 1 and SELECT 12 differ only in the text.
+func changesNothing(sql string) bool {
+	var statements strings.Builder
+	for i := 0; i < len(sql); {
+		n, _ := gatekit.SQLSpanAt(sql, i)
+		switch {
+		case n == 0:
+			statements.WriteByte(sql[i])
+			n = 1
+		case strings.HasPrefix(sql[i:], "--"), strings.HasPrefix(sql[i:], "/*"):
+			statements.WriteByte(' ')
+		default:
+			statements.WriteString(sql[i : i+n])
+		}
+		i += n
+	}
+	return bareSelectOne.MatchString(statements.String())
+}
+
 func migrationRewrites(sql string) ([]string, error) {
 	tokens, err := rewriteTokens(sql)
 	if err != nil {
 		return nil, err
+	}
+	if changesNothing(sql) {
+		return nil, nil
 	}
 	found := map[string]bool{}
 	start := 0
@@ -236,6 +262,55 @@ func TestCoreMigrationsKeepLargeCorrectionsInDataTasks(t *testing.T) {
 	}
 	for _, finding := range findings {
 		t.Error(finding)
+	}
+}
+
+func TestOnlyABareSelectOneNeedsNoRewriteWaiver(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		name, sql string
+		exempt    bool
+	}{
+		{"bare", "SELECT 1;", true},
+		{"no semicolon", "select 1\n", true},
+		{"commented", "-- keeps the rows; DELETE FROM t\n/* a; /* b */ */ SELECT 1; -- done", true},
+		{"lock timeout", "SET LOCAL lock_timeout = '5s';\n\nSELECT 1;", true},
+		{"lock timeout in milliseconds", "SET LOCAL lock_timeout='500ms'; SELECT 1;", true},
+		{"table read", "SELECT 1 FROM t;", false},
+		{"function call", "SELECT f();", false},
+		{"call beside the one", "SELECT 1, f();", false},
+		{"second statement", "SELECT 1; DELETE FROM t;", false},
+		{"second statement after a comment", "SELECT 1; -- done\nDELETE FROM t;", false},
+		{"statement before", "DELETE FROM t; SELECT 1;", false},
+		{"second select", "SELECT 1; SELECT 1;", false},
+		{"longer number", "SELECT 12;", false},
+		{"decimal", "SELECT 1.5;", false},
+		{"string", "SELECT '1';", false},
+		{"quoted name holding a comment mark", `SELECT 1 "--"; DELETE FROM t;`, false},
+		{"other parameter", "SET LOCAL statement_timeout = '5s'; SELECT 1;", false},
+		{"session-wide lock timeout", "SET lock_timeout = '5s'; SELECT 1;", false},
+		{"two parameters", "SET LOCAL lock_timeout = '5s'; SET LOCAL role = 'x'; SELECT 1;", false},
+		{"lock timeout before a table read", "SET LOCAL lock_timeout = '5s'; SELECT 1 FROM t;", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			name := rewriteFixtureName(t, "noop")
+			path := filepath.Join(t.TempDir(), name)
+			if err := os.WriteFile(path, []byte(tc.sql), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			unwaived, err := migrationRewriteErrors([]string{path}, map[string]rewriteWaiver{})
+			if err != nil || (len(unwaived) == 0) != tc.exempt {
+				t.Errorf("without a row: findings=%v error=%v, want exempt=%v", unwaived, err, tc.exempt)
+			}
+			if !tc.exempt {
+				return
+			}
+			waived, err := migrationRewriteErrors([]string{path}, map[string]rewriteWaiver{name: {tables: []string{"*"}}})
+			if err != nil || len(waived) != 1 || !strings.Contains(waived[0], "waiver is stale") {
+				t.Errorf("with a row: findings=%v error=%v, want the row reported as stale", waived, err)
+			}
+		})
 	}
 }
 
