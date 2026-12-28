@@ -122,7 +122,25 @@ func New() *Fetcher {
 	// port oracle. The hook sees the literal dial address, so DNS answers
 	// cannot bypass it either.
 	dialer := &net.Dialer{Timeout: fetchTimeout, Control: netguard.RefusePrivate}
-	return newFetcher(&http.Transport{DialContext: dialer.DialContext})
+	return newFetcher(pageTransport(dialer.DialContext))
+}
+
+const (
+	// idleConnTimeout closes a kept connection that no later fetch reused.
+	idleConnTimeout = 30 * time.Second
+	// maxIdleConns bounds the kept connections over every host together. A page
+	// names the hosts, so an unbounded pool would be sized by the sites read.
+	maxIdleConns = 32
+)
+
+// pageTransport is the production transport over dial. net/http leaves a
+// transport it did not build without any of these bounds.
+func pageTransport(dial func(ctx context.Context, network, addr string) (net.Conn, error)) *http.Transport {
+	return &http.Transport{
+		DialContext:     dial,
+		IdleConnTimeout: idleConnTimeout,
+		MaxIdleConns:    maxIdleConns,
+	}
 }
 
 // newFetcher wires the client policy every fetcher shares — the timeout, the
