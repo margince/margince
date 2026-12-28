@@ -177,7 +177,7 @@ endif
 	@bash scripts/phase-timer.sh report
 
 ## preflight — the gates a few added lines turn red, in seconds: the file-length
-## caps, the comment budget and density, and the root compose size ceiling.
+## caps, the comment budget and density, and the root compose file ledger.
 ## Optional, before a gate run; `make check` runs every one of them again.
 preflight:
 	$(MAKE) -k go-file-length fe-file-length sh-file-length comment-budget comment-density preflight-gates
