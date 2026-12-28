@@ -7,12 +7,12 @@
 // of its arguments, provable case by case.
 
 import type { components } from "../../api/schema";
+import type { RecordChronology } from "../../components/recordchronology";
 import type { RecordTimeline } from "../../design-system/recordtimeline";
 import {
   type SectionState,
   sectionState,
 } from "../../design-system/surfacestate";
-import type { RecordChronology } from "../records/recordchronology";
 
 type Contact360 = components["schemas"]["Contact360"];
 
