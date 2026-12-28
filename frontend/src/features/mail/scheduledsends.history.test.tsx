@@ -120,6 +120,31 @@ it("says History did not load, beside the other tabs, and Retry reads it again",
   expect(await screen.findByText("Sent 1")).toBeTruthy();
 });
 
+it.each([
+  ["the server is down", 503, true],
+  ["access is refused", 403, false],
+])(
+  "when a refresh fails because %s, says so and keeps the rows only if they may stay",
+  async (_, status, kept) => {
+    const user = userEvent.setup();
+    let fails = false;
+    mountQueue([WAITING], undefined, [], {
+      [HISTORY]: ({ query }) =>
+        fails
+          ? Response.json({ title: "Refused", status }, { status })
+          : Response.json(historyAnswer([sent(1, 0)], query)),
+    });
+    await openHistory(user);
+    expect(await screen.findByText("Sent 1")).toBeTruthy();
+    fails = true;
+    await user.click(screen.getByRole("button", { name: /^Upcoming/ }));
+    await openHistory(user);
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect(screen.queryByText("Sent 1") !== null).toBe(kept);
+    expect(screen.queryByText(en["scrollSentinel.failed"])).toBeNull();
+  },
+);
+
 it("shows a message deleted from Upcoming when History opens again", async () => {
   const user = userEvent.setup();
   const rows: Send[] = [waiting(1), waiting(2)];

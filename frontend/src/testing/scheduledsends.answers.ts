@@ -22,10 +22,10 @@ export type Row = Readonly<{
   updated_at: string;
 }>;
 
-/** How the engine answers one message, given everyone it names. */
+/** How the engine answers one message, given everyone it names; undefined for not checked. */
 export type PreviewFor = (
   addresses: readonly string[],
-) => ReturnType<typeof allowedPreview>;
+) => ReturnType<typeof allowedPreview> | undefined;
 
 const finished = ({ status }: Row) =>
   status === "sent" || status === "cancelled";
@@ -81,11 +81,6 @@ export function checksAnswer(
   };
 }
 
-const json = (body: unknown) =>
-  new Response(JSON.stringify(body), {
-    headers: { "Content-Type": "application/json" },
-  });
-
 /** The three reads as fetch-stub routes. `rows` is read on each request. */
 export function scheduledRoutes(
   rows: () => readonly Row[],
@@ -93,10 +88,10 @@ export function scheduledRoutes(
 ) {
   return {
     "GET /scheduled-sends": (_: unknown, url: URL) =>
-      json(listAnswer(rows(), url.searchParams)),
+      Response.json(listAnswer(rows(), url.searchParams)),
     "GET /scheduled-sends/history": (_: unknown, url: URL) =>
-      json(historyAnswer(rows(), url.searchParams)),
+      Response.json(historyAnswer(rows(), url.searchParams)),
     "GET /scheduled-sends/send-checks": () =>
-      json(checksAnswer(rows(), preview)),
+      Response.json(checksAnswer(rows(), preview)),
   };
 }

@@ -6,6 +6,7 @@ import {
   useIsMutating,
   useQuery,
 } from "@tanstack/react-query";
+import { useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { useT } from "../../i18n";
@@ -27,23 +28,26 @@ export type CheckOf = (send: ScheduledSend) => SendCheckAnswer | undefined;
 const awaitsCheck = (send: ScheduledSend) =>
   send.status === "scheduled" && !send.channel_provider;
 
-// Asked again when the waiting messages or their versions change, never by a
-// poll that brings the same ones.
+// Asked when the page opens or regains focus, after a write, and when the waiting
+// messages or their versions change. A poll that brings the same ones asks nothing.
 export function useSendChecks(
   sends: readonly ScheduledSend[],
   listReading: boolean,
 ): CheckOf {
   const t = useT();
-  // Each check is costly, so one is asked only once a write and the list read
-  // after it are both done.
+  // Each check is costly, so one waits for a write and the list read after it.
+  // A poll does not pause it, because ending a pause asks a failed check again.
   const writing = useIsMutating() > 0;
+  const [held, setHeld] = useState(true);
+  const holds = writing || (held && listReading);
+  if (holds !== held) setHeld(holds);
   const waiting = sends
     .filter(awaitsCheck)
     .map(({ id, version }) => `${id}:${version}`);
   const query = useQuery({
     // Under this prefix, a write that may change what the engine says asks again.
     queryKey: [...SEND_PERMISSION_KEY, "scheduled-sends", waiting],
-    enabled: waiting.length > 0 && !listReading && !writing,
+    enabled: waiting.length > 0 && !holds,
     queryFn: async ({ signal }) => {
       const { data } = unwrap(
         await api.GET("/scheduled-sends/send-checks", { signal }),
@@ -59,9 +63,12 @@ export function useSendChecks(
     refetchOnWindowFocus: "always",
     placeholderData: keepPreviousData,
   });
+  // A check asked again after a failure has no error until it ends.
+  const failed =
+    query.isError || (query.isLoading && query.errorUpdateCount > 0);
   return (send) => {
     if (!awaitsCheck(send)) return undefined;
-    if (query.isError) return "unanswered";
+    if (failed) return "unanswered";
     const preview = query.data?.find(
       ({ id, version }) => id === send.id && version === send.version,
     )?.preview;

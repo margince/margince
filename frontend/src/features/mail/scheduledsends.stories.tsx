@@ -5,6 +5,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, within } from "storybook/test";
 import { en } from "../../i18n/en";
 import {
+  type PreviewFor,
   type Row,
   scheduledRoutes,
 } from "../../testing/scheduledsends.answers";
@@ -119,7 +120,7 @@ const MAILBOX = {
   ],
 };
 
-function stubQueue(rows: readonly Row[], mailbox = true): void {
+function stubQueue<R extends Row>(rows: readonly R[], mailbox = true): void {
   installFetchStub({
     ...scheduledRoutes(() => rows),
     "GET /connectors": () => jsonResponse(mailbox ? MAILBOX : { data: [] }),
@@ -294,29 +295,37 @@ const checkedQueue = [
   waiting,
   { ...laterThisWeek, to: ["stopped@acme.example"] },
   { ...crossZone, to: ["unproven@acme.example"] },
-  { ...waiting, id: storyId(300), subject: "The one not checked", to: [] },
+  {
+    ...waiting,
+    id: storyId(300),
+    subject: "The one not checked",
+    to: ["unchecked@acme.example"],
+  },
 ];
+
+const checkedAnswer: PreviewFor = ([address = ""]) => {
+  if (address.startsWith("unchecked")) return undefined;
+  if (address.startsWith("stopped")) {
+    return refusedPreview(address, {
+      reason_code: "marketing_objection",
+      decided_by: "subject",
+    });
+  }
+  if (address.startsWith("unproven")) {
+    return refusedPreview(address, {
+      reason_code: "no_compatible_evidence",
+      decided_by: "machine",
+      can_be_overruled: true,
+    });
+  }
+  return allowedPreview([address]);
+};
 
 /** One check for the list: allowed says nothing, a stop and a gap say so, and so does no answer. */
 export const SendChecks: Story = {
   render: () => {
     installFetchStub({
-      ...scheduledRoutes(
-        () => checkedQueue,
-        ([address = ""]) =>
-          address.startsWith("stopped")
-            ? refusedPreview(address, {
-                reason_code: "marketing_objection",
-                decided_by: "subject",
-              })
-            : address.startsWith("unproven")
-              ? refusedPreview(address, {
-                  reason_code: "no_compatible_evidence",
-                  decided_by: "machine",
-                  can_be_overruled: true,
-                })
-              : allowedPreview([address]),
-      ),
+      ...scheduledRoutes(() => checkedQueue, checkedAnswer),
       "GET /connectors": () => jsonResponse(MAILBOX),
     });
     return <Screen />;

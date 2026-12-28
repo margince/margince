@@ -24,12 +24,13 @@ export function HistoryPages({
     );
   }
   return (
-    // A refresh that failed keeps the pages it had.
     <QueryStates
+      keep
       query={{
         isPending: false,
-        isError: query.isLoadingError,
+        isError: query.isError && !query.isFetchNextPageError,
         error: query.error,
+        data: query.data,
         refetch: query.refetch,
       }}
       pendingLabel={t("sched.loading")}

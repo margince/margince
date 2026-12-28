@@ -38,6 +38,7 @@ import {
   type ScheduledHistory,
   type ScheduledSend,
   sendTitle,
+  useHistoryFollowsList,
   useScheduledHistory,
   useScheduledSends,
 } from "./scheduledqueue";
@@ -298,6 +299,7 @@ export function ScheduledSendsScreen() {
     query.data && queue.counts.upcoming + queue.counts.attention;
   // With nothing open, History alone tells a first visit from a finished queue.
   const history = useScheduledHistory(view === "history" || openCount === 0);
+  useHistoryFollowsList(query.data, view === "history");
   const face = useFace(openCount, history);
   const checkOf = useSendChecks(queue.upcoming, query.isFetching);
   const shown = view === "history" ? history.sends : queue[view];

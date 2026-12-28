@@ -1,7 +1,12 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import {
+  useInfiniteQuery,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import { useEffect, useRef } from "react";
 import { api, FIRST_PAGE } from "../../api/client";
 import type { components } from "../../api/schema";
 import { type Translator, useT } from "../../i18n";
@@ -63,13 +68,14 @@ export function useScheduledSends() {
   });
 }
 
+const HISTORY_KEY = ["scheduled-sends", "history"] as const;
 const HISTORY_PAGE_SIZE = 50;
 
 /** The finished messages, the last closed first, read only while `wanted`. */
 export function useScheduledHistory(wanted: boolean) {
   const t = useT();
   const query = useInfiniteQuery({
-    queryKey: ["scheduled-sends", "history"],
+    queryKey: HISTORY_KEY,
     enabled: wanted,
     initialPageParam: FIRST_PAGE,
     queryFn: async ({ pageParam, signal }) =>
@@ -88,8 +94,26 @@ export function useScheduledHistory(wanted: boolean) {
     getNextPageParam: (last) => last.page.next_cursor ?? null,
     // A message can close with no write here, so each opening reads again.
     staleTime: 0,
+    refetchOnWindowFocus: "always",
   });
   return { query, sends: query.data?.pages.flatMap((page) => page.data) ?? [] };
+}
+
+/** A message that left the open list has closed, so a History on screen misses it. */
+export function useHistoryFollowsList(
+  open: readonly ScheduledSend[] | undefined,
+  historyShown: boolean,
+) {
+  const client = useQueryClient();
+  const before = useRef(open);
+  useEffect(() => {
+    const ids = new Set(open?.map(({ id }) => id));
+    const left = open && before.current?.some(({ id }) => !ids.has(id));
+    before.current = open;
+    if (left && historyShown) {
+      void client.invalidateQueries({ queryKey: HISTORY_KEY });
+    }
+  }, [client, open, historyShown]);
 }
 
 export type ScheduledHistory = ReturnType<typeof useScheduledHistory>;

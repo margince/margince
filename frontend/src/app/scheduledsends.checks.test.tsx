@@ -2,7 +2,12 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { focusManager, type QueryClient } from "@tanstack/react-query";
+import {
+  defaultScheduler,
+  focusManager,
+  notifyManager,
+  type QueryClient,
+} from "@tanstack/react-query";
 import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -21,8 +26,8 @@ import {
 } from "../testing/sendpermission.testkit";
 import { createQueryClient } from "./queryclient";
 
-// The page's one send check, under the app's own query client: when it is
-// asked, and what a row says of each answer.
+// The page's reads under the app's own query client: when History and the one
+// send check are asked again, and what a row says of each check.
 
 const REFUSED = en["sendPermission.refused"];
 const UNANSWERED = en["sendPermission.unanswered"];
@@ -32,6 +37,8 @@ let client: QueryClient;
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-08-31T10:00:00Z") });
+  // A query's news renders in the same turn, so `quiet` leaves none behind.
+  notifyManager.setScheduler(queueMicrotask);
   client = createQueryClient();
 });
 
@@ -39,6 +46,7 @@ afterEach(() => {
   cleanup();
   client.clear();
   focusManager.setFocused(undefined);
+  notifyManager.setScheduler(defaultScheduler);
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
   vi.useRealTimers();
@@ -179,6 +187,115 @@ it("asks again when the page regains focus, and not when the list is read again 
     focusManager.setFocused(true);
   });
   await waitFor(() => expect(checks(calls)).toBe(2));
+});
+
+/** One 60 s poll of the list. */
+const poll = async () => {
+  await act(() =>
+    client.refetchQueries({ queryKey: ["scheduled-sends"], exact: true }),
+  );
+  await quiet();
+};
+
+const returnToPage = () =>
+  act(() => {
+    focusManager.setFocused(false);
+    focusManager.setFocused(true);
+  });
+
+it("asks a failed check again on focus or a write, never on a poll, and keeps its note", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => undefined);
+  const user = userEvent.setup();
+  const rows: Send[] = [waiting(1), waiting(2)];
+  const list = heldRoute(() => Response.json(rows));
+  const { calls } = mountQueue(
+    rows,
+    undefined,
+    [],
+    {
+      ...keepingMoves(rows),
+      "GET /scheduled-sends": list.route,
+      "GET /scheduled-sends/send-checks": () =>
+        Response.json({ title: "Forbidden", status: 403 }, { status: 403 }),
+    },
+    client,
+  );
+  await list.release();
+  expect(await screen.findAllByText(UNANSWERED)).toHaveLength(2);
+
+  for (let polls = 0; polls < 3; polls += 1) {
+    const read = client.refetchQueries({
+      queryKey: ["scheduled-sends"],
+      exact: true,
+    });
+    await quiet();
+    expect(screen.getAllByText(UNANSWERED)).toHaveLength(2);
+    await list.release();
+    await read;
+    await quiet();
+    expect(screen.getAllByText(UNANSWERED)).toHaveLength(2);
+  }
+  expect(checks(calls)).toBe(1);
+
+  returnToPage();
+  expect(screen.getAllByText(UNANSWERED)).toHaveLength(2);
+  await waitFor(() => expect(checks(calls)).toBe(2));
+  await quiet();
+
+  await user.click(screen.getByRole("button", { name: "Reschedule: Quote 1" }));
+  await user.click(
+    screen.getByRole("button", {
+      name: new RegExp(en["compose.scheduleTomorrow"]),
+    }),
+  );
+  await list.release();
+  await screen.findByText(/^Message moved to /);
+  await waitFor(() => expect(checks(calls)).toBeGreaterThan(2));
+});
+
+it("makes one request in a poll of an unchanged queue, with History open", async () => {
+  const user = userEvent.setup();
+  const { calls } = mountQueue(
+    [WAITING, { ...WAITING, id: "closed", subject: "Closed", status: "sent" }],
+    undefined,
+    [],
+    {},
+    client,
+  );
+  await user.click(await screen.findByRole("button", { name: /^History/ }));
+  await screen.findByText("Closed");
+  await quiet();
+  const before = calls.length;
+  await poll();
+  await poll();
+  expect(calls.slice(before).map(({ path }) => path)).toEqual([
+    "/v1/scheduled-sends",
+    "/v1/scheduled-sends",
+  ]);
+});
+
+it("reads the open History again when a poll shows a message has closed", async () => {
+  const user = userEvent.setup();
+  const rows: Send[] = [waiting(1), waiting(2)];
+  const { calls } = mountQueue(rows, undefined, [], {}, client);
+  await user.click(await screen.findByRole("button", { name: /^History/ }));
+  await screen.findByText(en["sched.empty.history"]);
+  rows[0] = waiting(1, { status: "sent" });
+  await poll();
+  expect(await screen.findByText("Quote 1")).toBeTruthy();
+  expect(count(calls, "/history")).toBe(2);
+});
+
+it("reads the open History again when the reader returns to the page", async () => {
+  const user = userEvent.setup();
+  const rows: Send[] = [WAITING];
+  mountQueue(rows, undefined, [], {}, client);
+  await user.click(await screen.findByRole("button", { name: /^History/ }));
+  await screen.findByText(en["sched.empty.history"]);
+  await quiet();
+  rows.push(waiting(2, { status: "sent" }));
+  returnToPage();
+  expect(await screen.findByText("Quote 2")).toBeTruthy();
 });
 
 it("asks nothing with no message waiting", async () => {
