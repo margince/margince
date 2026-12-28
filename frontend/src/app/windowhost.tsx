@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { type ReactNode, Suspense } from "react";
-import { lazyWhenAsked } from "../components/lazywhenasked";
 import { lazy } from "../i18n/lazy";
 import {
   type HostedEmailProps,
@@ -11,16 +10,20 @@ import {
   HostedWindowsProvider,
 } from "../lib/hostedwindows";
 
-const OpenEmailDrawer = lazyWhenAsked<HostedEmailProps>(
-  async () => ({
-    default: (await import("../features/mail/openemaildrawer")).OpenEmailDrawer,
-  }),
-  (props) => Boolean(props.activityId),
-);
-const TaskDetailModal = lazy<HostedTaskProps>(async () => ({
-  default: (await import("../features/worklist/taskdetailmodal"))
-    .TaskDetailModal,
+// Not held back until asked: a page that draws a closed window loads its code
+// behind the page, so the first press opens it with no wait.
+const OpenEmailDrawer = lazy<HostedEmailProps>(async () => ({
+  default: (await import("../features/mail/openemaildrawer")).OpenEmailDrawer,
 }));
+const TaskDetailModal = lazy<HostedTaskProps>(async () => {
+  const { TaskDetailModal: Modal } = await import(
+    "../features/worklist/taskdetailmodal"
+  );
+  return {
+    default: ({ activityId, ...props }) =>
+      activityId === null ? null : <Modal {...props} activityId={activityId} />,
+  };
+});
 
 // Render functions the caller calls, not components it draws, so they hold no
 // hooks; the lazy windows hold them.
@@ -30,7 +33,11 @@ const HOSTED: HostedWindows = {
       <TaskDetailModal {...props} />
     </Suspense>
   ),
-  email: (props) => <OpenEmailDrawer {...props} />,
+  email: (props) => (
+    <Suspense fallback={null}>
+      <OpenEmailDrawer {...props} />
+    </Suspense>
+  ),
 };
 
 /** The task window and the email drawer for every shared part under the shell. */

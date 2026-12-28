@@ -9,9 +9,9 @@ import { EmptyState } from "../../design-system/atoms";
 import { liveProjects } from "../../design-system/projectpicker";
 import type { useT } from "../../i18n";
 import { useCanWriteRecord } from "../../lib/capability";
+import { HostedCompose } from "../../lib/channelreply";
 import type { CompanyTab } from "../../lib/companytab";
-import { ComposeModal } from "../mail/compose";
-import { OpenEmailDrawer } from "../mail/openemaildrawer";
+import { HostedEmail } from "../../lib/hostedwindows";
 import { BillingContactsPanel } from "../projects/billingcontacts";
 import { PartnerTab } from "../projects/partners";
 import type { Company, Company360View } from "./companies";
@@ -72,12 +72,11 @@ function AccountComposer({
   }
   const reply = anchor.kind === "reply";
   return (
-    <ComposeModal
+    <HostedCompose
       activityId={reply ? anchor.id : undefined}
       contactId={reply ? undefined : anchor.id}
       entityType="company"
       entityId={companyId}
-      kind="email"
       draftOnOpen={reply && anchor.draft === true}
       open={composing !== null}
       onClose={onClose}
@@ -337,7 +336,7 @@ export function CompanyRecordBody({
       )}
       {/* The message a citation opened. Beside the receipt modal above and for
           the same reason: both are what a chip on this page opens into. */}
-      <OpenEmailDrawer
+      <HostedEmail
         activityId={receipt.email}
         zone={readerZone}
         onClose={receipt.closeEmail}

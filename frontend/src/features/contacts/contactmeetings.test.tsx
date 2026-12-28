@@ -20,6 +20,10 @@ import { formatTimeRange } from "../../format/meetingtime";
 import { LocaleProvider, translate } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
 import { proposalEmailBody } from "../../lib/booking-proposal-message";
+import {
+  ChannelReplyProvider,
+  type HostedComposer,
+} from "../../lib/channelreply";
 import { ViewerZoneProvider } from "../../lib/viewerzone";
 import {
   bookingProfile,
@@ -39,21 +43,17 @@ type Proposal = components["schemas"]["MeetingProposal"];
 
 // The composer is the boundary here: what this tab owes it is the message and
 // the address it opens on, which is what the stand-in shows.
-vi.mock("../mail/compose", () => ({
-  ComposeModal: ({
-    initialMessage,
-    recordAddress,
-  }: Readonly<{
-    initialMessage?: { subject: string; body: string };
-    recordAddress?: string;
-  }>) => (
+const COMPOSER: HostedComposer = {
+  reply: () => null,
+  relink: () => null,
+  compose: ({ initialMessage, recordAddress }) => (
     <div role="dialog" aria-label="Compose">
       <p>{recordAddress}</p>
       <p>{initialMessage?.subject}</p>
       <pre>{initialMessage?.body}</pre>
     </div>
   ),
-}));
+};
 
 afterEach(() => {
   cleanup();
@@ -101,7 +101,9 @@ function mount(
       <LocaleProvider initial="en">
         <ViewerZoneProvider zone="UTC">
           {beside}
-          <ContactMeetingsTab view={shown} />
+          <ChannelReplyProvider composer={COMPOSER}>
+            <ContactMeetingsTab view={shown} />
+          </ChannelReplyProvider>
         </ViewerZoneProvider>
       </LocaleProvider>
     </QueryClientProvider>,

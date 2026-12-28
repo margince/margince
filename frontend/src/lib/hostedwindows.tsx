@@ -2,11 +2,14 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { createContext, type ReactNode, useContext } from "react";
+import type { components } from "../api/schema";
+import type { EmailFocus } from "./openemail";
 import type { TaskUpdate } from "./taskwrite.types";
 
-/** What the task window is handed by the button that opens it. */
+/** What the task window is handed by the page or button that opens it. */
 export type HostedTaskProps = Readonly<{
-  activityId: string;
+  /** The task to show; null draws nothing. */
+  activityId: string | null;
   readOnly: boolean;
   onClose: () => void;
   /** The opener's own write, so a press in the window refreshes its page. */
@@ -19,12 +22,19 @@ export type HostedEmailProps = Readonly<{
   activityId: string | null;
   zone: string;
   onClose: () => void;
+  /** Where the drawer opens in the message. */
+  focus?: EmailFocus;
+  /** A reply left the drawer, for a page whose own list the send changes. */
+  onReplySent?: () => void;
+  /** The caller's live read of the message, so the drawer reads it no second time. */
+  activity?: components["schemas"]["Activity"];
 }>;
 
 /**
  * The windows the shell draws for a shared part, which imports no feature.
  * Each is a render function: the caller draws the window in its own place and
- * keeps its state. The host is `WindowHost` in `app/windowhost.tsx`.
+ * keeps its state. Drawn while closed, its code is there before the first press.
+ * The host is `WindowHost` in `app/windowhost.tsx`.
  */
 export type HostedWindows = Readonly<{
   task: (props: HostedTaskProps) => ReactNode;
@@ -36,6 +46,16 @@ const HostedWindowsContext = createContext<HostedWindows | null>(null);
 /** The hosted windows, or null where no shell hosts them. */
 export function useHostedWindows(): HostedWindows | null {
   return useContext(HostedWindowsContext);
+}
+
+/** The email drawer, for a page that keeps one. Nothing where no shell hosts it. */
+export function HostedEmail(props: HostedEmailProps) {
+  return useHostedWindows()?.email(props) ?? null;
+}
+
+/** The task window, for a page that opens tasks. Nothing where no shell hosts it. */
+export function HostedTask(props: HostedTaskProps) {
+  return useHostedWindows()?.task(props) ?? null;
 }
 
 export function HostedWindowsProvider({
