@@ -1,11 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import {
-  type QueryClient,
-  useMutation,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useCallback, useId, useState } from "react";
 import { api } from "../api/client";
 import type { components } from "../api/schema";
@@ -30,15 +26,15 @@ import {
   type RoleVocabulary,
   roleFromTyped,
 } from "../lib/recordlabels";
-import {
-  type Candidate,
-  searchByEntity,
-  searchContactCandidates,
-} from "../lib/relationshipcandidates";
+import { type Candidate, searchByEntity } from "../lib/relationshipcandidates";
 import { KIND_LABELS } from "../lib/relationshipkinds";
 import { SEARCH_HIT_KIND_KEY } from "../lib/searchkinds";
 import type { CreateField } from "./create";
-import { companyReferenceQuery } from "./entityref.queries";
+import {
+  pickRefusal,
+  searchUnseatedContacts,
+  withCompanyCaption,
+} from "./relationships.candidates";
 import "../design-system/querystates.css";
 import { ErrorLine } from "../design-system/errorline";
 import { refuseUnreadableField } from "../design-system/formvalidity";
@@ -70,6 +66,7 @@ export {
   kindLabelFor,
   scopeCopy,
   scopeQueryKey,
+  useAddableEdges,
 } from "./relationships.edges";
 
 export type Relationship = components["schemas"]["Relationship"];
@@ -148,27 +145,31 @@ export function roleSent(
     : typed.trim();
 }
 
-async function withCompanyCaption(
-  client: QueryClient,
-  candidate: Candidate,
-  failedName: string,
-): Promise<Candidate> {
-  if (!candidate.companyId) return candidate;
-  try {
-    const reference = await client.fetchQuery(
-      companyReferenceQuery(candidate.companyId),
-    );
-    return { ...candidate, detail: reference?.name ?? undefined };
-  } catch {
-    // Company captions must not withhold readable deal choices.
-    return { ...candidate, detail: failedName };
-  }
+// The kind is held with the record, because the offered kinds can change under an
+// open form. A company picked for one kind is never sent as another's contact.
+type PickedEnd = Readonly<{
+  kind: CreatableRelationshipKind;
+  candidate: Candidate;
+}>;
+
+const pickedFor = (kind: CreatableRelationshipKind, pick: PickedEnd | null) =>
+  pick?.kind === kind ? pick.candidate : null;
+
+// The kinds the form chooses between. With one, it draws no kind picker, which
+// would ask a question with one answer.
+function formEdges(
+  scope: RelationshipScope,
+  only: CreatableRelationshipKind | undefined,
+  edges: readonly EdgeOption[] = edgeOptions(scope),
+): readonly EdgeOption[] {
+  return only ? edges.filter((option) => option.kind === only) : edges;
 }
 
 export function AddRelationshipAction({
   scope,
   refusedReasonId,
   only,
+  edges,
   variant,
   seatRole,
   describedBy,
@@ -187,6 +188,9 @@ export function AddRelationshipAction({
   // beside it would ask them to answer a question the tab already answered.
   // The scope, picker, write and invalidation stay those of the relationships tab.
   only?: { kind: CreatableRelationshipKind; label: MessageKey };
+  // The edges this reader may add (useAddableEdges); every edge of the scope
+  // where the caller has already settled that.
+  edges?: readonly EdgeOption[];
   // "link" when the verb is a card's one link rather than a button.
   variant?: "link";
   // The role key the form opens with, for a verb offered for one missing seat.
@@ -201,19 +205,17 @@ export function AddRelationshipAction({
   const queryClient = useQueryClient();
   const employmentZone = useEmploymentZone();
   const headingId = useId();
-  const all = edgeOptions(scope);
-  const options = only
-    ? all.filter((option) => option.kind === only.kind)
-    : all;
+  const options = formEdges(scope, only?.kind, edges);
   const defaultOption = options[0] ?? noKindFor(only?.kind);
-  const scopeWords = scopeCopy(scope);
-  const copy = only
-    ? { ...scopeWords, add: only.label, singleKind: true }
-    : scopeWords;
+  const addLabel = only?.label ?? scopeCopy(scope).add;
   const [open, setOpen] = useState(false);
-  const [kind, setKind] = useState<CreatableRelationshipKind>(
+  const [pickedKind, setKind] = useState<CreatableRelationshipKind>(
     defaultOption.kind,
   );
+  // The endpoint and the kind come from one option, so an edge the reader may
+  // no longer add never pairs its kind with another's endpoint.
+  const endpoint = options.find((o) => o.kind === pickedKind) ?? defaultOption;
+  const { kind, entity } = endpoint;
   // Until the reader types, the offered seat shows in their words and is sent
   // as its key, the spelling the coverage rules count.
   const [typedRole, setTypedRole] = useState<string | null>(null);
@@ -224,11 +226,10 @@ export function AddRelationshipAction({
       ? (seatRole ?? "")
       : roleSent(kind, typedRole, t, seatRole ? [seatRole] : []);
   const [startedAt, setStartedAt] = useState<ISODate | "">("");
-  const [target, setTarget] = useState<Candidate | null>(null);
-  // Kind fixes the picked endpoint; a stale kind can't outlive its scope
-  // because the tab remounts per record, so the first option is always valid.
-  const endpoint = options.find((o) => o.kind === kind) ?? defaultOption;
-  const entity = endpoint.entity;
+  const [pick, setPick] = useState<PickedEnd | null>(null);
+  const target = pickedFor(kind, pick);
+  const setTarget = (candidate: Candidate | null) =>
+    setPick(candidate && { kind, candidate });
 
   const contactId = "contact_id" in scope ? scope.contact_id : undefined;
   const employerUnavailableMessage = t("rel.employerUnavailable");
@@ -350,14 +351,14 @@ export function AddRelationshipAction({
         data-testid="add-relationship"
       >
         {icon}
-        {t(copy.add)}
+        {t(addLabel)}
       </Button>
       <Modal open={open} onClose={close} labelledBy={headingId} intent="form">
         <Heading size="large" id={headingId} className="t-h2 modal-title">
-          {t(copy.add)}
+          {t(addLabel)}
         </Heading>
         <div className="form-stack">
-          {!copy.singleKind && (
+          {options.length > 1 && (
             <Field label={t("rel.kind")}>
               {(control) => (
                 <Select
@@ -390,6 +391,9 @@ export function AddRelationshipAction({
                 searchOnFocus={
                   entity === "deal" || (entity === "contact" && !!dealCompany)
                 }
+                unavailableReason={(candidate) =>
+                  pickRefusal(endpoint, candidate, t)
+                }
                 selected={target}
                 onPick={setTarget}
                 onSearchChange={() => setTarget(null)}
@@ -415,7 +419,9 @@ export function AddRelationshipAction({
               />
             )}
           </Field>
-          {target && <p>{t(ADD_SENTENCE[kind], { target: target.name })}</p>}
+          {target && (
+            <p>{t(labelFor(ADD_SENTENCE, kind), { target: target.name })}</p>
+          )}
           <ErrorLine error={mutation.error} />
         </div>
         <div className="actions">
@@ -457,21 +463,4 @@ export const relationshipEditFields: CreateField[] = [
 export function orNull(value: unknown): string | null {
   const text = typeof value === "string" ? value.trim() : "";
   return text.length > 0 ? text : null;
-}
-
-async function searchUnseatedContacts(
-  query: string,
-  dealCompany: string,
-  seated?: readonly string[],
-) {
-  const [own, all] = await Promise.all([
-    searchContactCandidates(query, dealCompany),
-    query.trim() ? searchContactCandidates(query) : [],
-  ]);
-  const skip = new Set(query.trim() ? [] : seated);
-  return [...own, ...all].filter((contact) => {
-    if (skip.has(contact.id)) return false;
-    skip.add(contact.id);
-    return true;
-  });
 }

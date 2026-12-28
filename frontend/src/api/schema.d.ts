@@ -46827,6 +46827,8 @@ export interface components {
             archived_at?: string | null;
             /** @description List reads only. Whether the caller may archive this edge, answered by the rule the archive itself applies. */
             readonly can_archive?: boolean;
+            /** @description List reads only. Whether the caller may change this edge, answered by the rule the update itself applies. It does not depend on the delete grant. */
+            readonly can_update?: boolean;
         };
         CreateRelationshipRequest: {
             /** @enum {string} */

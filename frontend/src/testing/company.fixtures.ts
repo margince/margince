@@ -285,6 +285,7 @@ export async function withSession(answer: Response): Promise<Response> {
       allow: {
         ...READS_RECORDS,
         company: ["read", "create", "update", "delete"],
+        contact: ["read", "update"],
         deal: ["read", "create", "update"],
         relationship: ["read", "create", "update", "delete"],
         activity: ["read", "create"],

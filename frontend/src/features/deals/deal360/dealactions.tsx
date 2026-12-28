@@ -18,7 +18,7 @@ import { ArchiveAction } from "../../../components/archive";
 import { CopyRecordLink } from "../../../components/copyrecordlink";
 import { ExtensionEntries } from "../../../components/extensionentries";
 import { LogActivityAction } from "../../../components/logactivity.action";
-import { searchCompanyContacts } from "../../../components/meetingattendees";
+import { searchBookableContacts } from "../../../components/meetingattendees";
 import { MergeAction } from "../../../components/merge";
 import { RecordEmailVerb } from "../../../components/recordemail";
 import { ShareAction } from "../../../components/share";
@@ -415,7 +415,7 @@ function DealBookMeeting({
   // Held across renders, because a new search function drops the answer the
   // open panel has already listed.
   const search = useCallback(
-    (term: string) => searchCompanyContacts(companyId ?? "", term),
+    (term: string) => searchBookableContacts(companyId ?? "", term),
     [companyId],
   );
   const name = t("scheduling.bookContact");
@@ -457,6 +457,8 @@ function DealBookMeeting({
         searchLabel={t("scheduling.bookPickContact")}
         search={search}
         listOnOpen
+        none={t("scheduling.bookNobody")}
+        empty={t("scheduling.bookNoMatch")}
         onPick={(contact, done) => {
           done();
           navigate(

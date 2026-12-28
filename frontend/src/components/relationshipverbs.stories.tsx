@@ -25,6 +25,7 @@ const EDGE = {
   is_current_primary: false,
   source: "manual",
   can_archive: true,
+  can_update: true,
   version: 1,
   created_at: "2026-12-09T09:00:00Z",
   updated_at: "2026-12-09T09:00:00Z",
