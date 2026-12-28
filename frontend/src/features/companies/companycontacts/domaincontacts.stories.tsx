@@ -4,6 +4,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import type { components } from "../../../api/schema";
+import { takesPress } from "../../../design-system/pressable";
 import { en as englishCopy } from "../../../i18n/en";
 import type { GrantSpec } from "../../../testing/mefixture";
 import {
@@ -139,8 +140,10 @@ export const TickByKeyboard: Story = {
     await user.keyboard(" ");
     await expect(anja).toBeChecked();
     await expect(
-      within(dialog).getByRole("button", { name: "Link 1 contact" }),
-    ).toBeEnabled();
+      takesPress(
+        within(dialog).getByRole("button", { name: "Link 1 contact" }),
+      ),
+    ).toBe(true);
   },
 };
 

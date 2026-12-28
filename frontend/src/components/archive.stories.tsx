@@ -3,6 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { takesPress } from "../design-system/pressable";
 import {
   installFetchStub,
   meRoute,
@@ -45,7 +46,7 @@ export const ConfirmOpen: Story = {
     // state: the confirmation opens only on a press of the trigger
     const canvas = within(canvasElement);
     const trigger = await canvas.findByTestId("archive-record");
-    await waitFor(() => expect(trigger).toBeEnabled());
+    await waitFor(() => expect(takesPress(trigger)).toBe(true));
     await userEvent.click(trigger);
     await visibleDialog();
   },

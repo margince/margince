@@ -8,6 +8,7 @@ import {
   StoryProviders,
 } from "../testing/story-utils";
 import { ChatSourceLink } from "./chatsourcelink";
+import { takesPress } from "./pressable";
 
 const activity = "018f3a1b-0000-7000-8000-00000000a001";
 const reader = meFixture({ allow: {} });
@@ -42,7 +43,9 @@ export const Verified: Story = {
   play: async ({ canvasElement }) => {
     // state: the link exists only after the reader's press has verified the source.
     const canvas = within(canvasElement);
-    await waitFor(() => expect(canvas.getByRole("button")).toBeEnabled());
+    await waitFor(() =>
+      expect(takesPress(canvas.getByRole("button"))).toBe(true),
+    );
     await userEvent.click(canvas.getByRole("button"));
     await canvas.findByRole("link");
   },
@@ -52,7 +55,9 @@ export const Unavailable: Story = {
   play: async ({ canvasElement }) => {
     // state: the refusal text exists only after the reader's press has asked.
     const canvas = within(canvasElement);
-    await waitFor(() => expect(canvas.getByRole("button")).toBeEnabled());
+    await waitFor(() =>
+      expect(takesPress(canvas.getByRole("button"))).toBe(true),
+    );
     await userEvent.click(canvas.getByRole("button"));
     await canvas.findByText(en["timeline.chatSummary.sourceUnavailable"]);
   },

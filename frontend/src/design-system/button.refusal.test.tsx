@@ -287,6 +287,56 @@ describe("a sentence the page prints", () => {
   });
 });
 
+describe("a refusal that changes under the reader", () => {
+  it.each([
+    ["is lifted", WHY, undefined],
+    ["arrives", undefined, WHY],
+  ])("keeps the focus on the button when it %s", async (_how, was, is) => {
+    const user = userEvent.setup();
+    const { rerender } = render(<Button reason={was}>Send</Button>);
+    await user.tab();
+    rerender(<Button reason={is}>Send</Button>);
+    expect(screen.getByRole("button", { name: "Send" })).toHaveFocus();
+    expect(screen.queryAllByRole("tooltip")).toHaveLength(is ? 1 : 0);
+  });
+
+  it("takes no focus the reader had elsewhere", () => {
+    const { rerender } = render(<Button reason={WHY}>Send</Button>);
+    rerender(<Button>Send</Button>);
+    expect(document.body).toHaveFocus();
+  });
+
+  it("says why at once when a page's sentence comes to refuse it", async () => {
+    const user = userEvent.setup();
+    const view = (reasonId?: string) => (
+      <>
+        <p id="page-why">{WHY}</p>
+        <Button reasonId={reasonId}>Send</Button>
+      </>
+    );
+    const { rerender } = render(view());
+    await user.tab();
+    rerender(view("page-why"));
+    expect(screen.getByRole("tooltip")).toHaveTextContent(WHY);
+  });
+
+  it.each([
+    ["Button", (why: string) => <Button reason={why}>Send</Button>],
+    [
+      "IconAction",
+      (why: string) => <IconAction label="Send" icon={<Mail />} reason={why} />,
+    ],
+  ])("says the new reason in the open tip of a %s", async (_name, view) => {
+    const user = userEvent.setup();
+    const { rerender } = render(view("Enter an amount."));
+    await user.tab();
+    rerender(view("Enter a positive amount."));
+    expect(screen.getByRole("tooltip")).toHaveTextContent(
+      "Enter a positive amount.",
+    );
+  });
+});
+
 describe("what is not refused with a sentence", () => {
   it("leaves the tab order when it is disabled without a word", async () => {
     const user = userEvent.setup();

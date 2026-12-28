@@ -7,6 +7,7 @@ import {
   type RefObject,
   useCallback,
   useEffect,
+  useEffectEvent,
   useId,
   useLayoutEffect,
   useRef,
@@ -18,7 +19,7 @@ import { coveredByLayer } from "./dialogfocus";
 import { onFontsLoaded } from "./fontsloaded";
 import { useHoverIntent } from "./hoverintent";
 import { hidesLines } from "./lineclamp";
-import { printedBeside, sentenceOf } from "./refusalsentence";
+import { printedBeside, sentenceOf, tipText } from "./refusalsentence";
 import { type TipSide, useTipFrame } from "./tooltipframe";
 import { useTopLayer } from "./toplayer";
 import "./tooltip.css";
@@ -143,14 +144,6 @@ export function useTooltip<T extends HTMLElement = HTMLElement>(
 }
 
 /**
- * What a verb's hover shows: its name, then the one sentence beside it. A
- * worded verb whose hover is its `title` uses it for the same text.
- */
-export function tipText(label: string, sentence?: string): string {
-  return sentence ? `${label}. ${sentence}` : label;
-}
-
-/**
  * The sentence that refuses `button`, raised by hover, focus and a press.
  *
  * It listens on the button itself, so a control gains and loses its refusal
@@ -200,6 +193,16 @@ export function useRefusalTooltip(
     }
     return () => listening.abort();
   });
+  // A refusal can arrive on a button the reader is already on, and no new focus
+  // or pointer event follows to raise the tip.
+  const arrive = useEffectEvent(() => {
+    if (button.current === document.activeElement) {
+      trigger.onFocus();
+    }
+  });
+  useEffect(() => {
+    arrive();
+  }, []);
   return tip;
 }
 
@@ -436,12 +439,13 @@ function useTip<T extends HTMLElement>(
   const hover = useHoverIntent(revealForPointer, closeForPointer, {
     ownsState: true,
   });
-  // The words change under an open tip when a live control is refused.
+  // After every render: the sentence can change under an open tip, and its id
+  // stays the same. Setting the same words is a no-op.
   useLayoutEffect(() => {
     if (open) {
       setDrawn(says(anchor.current));
     }
-  }, [open, says]);
+  });
   useEscapeDismisses(open, anchor, raisedBy, close);
   useClosesWithPopup(open, anchor, close);
   usePressElsewhereCloses(open, anchor, close);

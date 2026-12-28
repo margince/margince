@@ -5,6 +5,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import type { components } from "../../api/schema";
+import { takesPress } from "../../design-system/pressable";
 import { en as englishCopy } from "../../i18n/en";
 import { StoryProviders } from "../../testing/story-utils";
 import {
@@ -54,10 +55,12 @@ export const ManualSetupReady: Story = {
     );
     await waitFor(() =>
       expect(
-        canvas.getByRole("button", {
-          name: englishCopy["settings.companyCreateWorkspace"],
-        }),
-      ).toBeEnabled(),
+        takesPress(
+          canvas.getByRole("button", {
+            name: englishCopy["settings.companyCreateWorkspace"],
+          }),
+        ),
+      ).toBe(true),
     );
   },
 };

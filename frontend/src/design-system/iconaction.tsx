@@ -7,7 +7,8 @@ import { ActionGlyph, type ActionKey } from "./actionicons";
 import { AppLink } from "./applink";
 import { Button } from "./atoms";
 import { OffsiteLink } from "./offsitelink";
-import { tipText, useTooltip } from "./tooltip";
+import { tipText } from "./refusalsentence";
+import { useTooltip } from "./tooltip";
 import type { TipSide } from "./tooltipframe";
 import "./iconaction.css";
 

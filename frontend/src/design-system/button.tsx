@@ -11,7 +11,7 @@ import { describedByIds } from "./describedby";
 import { LoaderCircle } from "./icons";
 import { useActionMark, useInMenuRows } from "./menurows";
 import { swallowWhileBusy, useSinglePress } from "./presslatch";
-import { useSharedRef } from "./sharedref";
+import { useFocusKeepingRef } from "./sharedref";
 import { SparksMark } from "./sparksmark";
 import { useRefusalTooltip } from "./tooltip";
 import { atRegionVolume, useQuietVerbs } from "./verbvolume";
@@ -282,7 +282,7 @@ export function Button({
       type="button"
       {...attrs}
       title={refused ? undefined : attrs.title}
-      ref={useSharedRef(drawnAt, ref)}
+      ref={useFocusKeepingRef(drawnAt, ref)}
       className={classes}
       data-refused={refused ? "" : undefined}
       data-align={align === "start" ? "start" : undefined}

@@ -4,6 +4,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { DateFormatsProvider } from "../../app/dateformats";
+import { takesPress } from "../../design-system/pressable";
 import { defaultAgentAllowances } from "../../testing/agentallowances.fixtures";
 import { defaultOperations } from "../../testing/operationsettings.fixtures";
 import {
@@ -85,7 +86,7 @@ function story(
 async function openFrom(canvasElement: HTMLElement, fact: RegExp) {
   const canvas = within(canvasElement);
   const trigger = await canvas.findByRole("button", { name: fact });
-  await waitFor(() => expect(trigger).toBeEnabled());
+  await waitFor(() => expect(takesPress(trigger)).toBe(true));
   await userEvent.click(trigger);
   await visibleDialog();
 }

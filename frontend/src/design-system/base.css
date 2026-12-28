@@ -404,11 +404,6 @@
 /* Refused with a sentence, or `waiting` (`aria-disabled` without `aria-busy`),
    fades the paint, not the box: opacity would fade the focus ring both keep. */
 .btn[aria-disabled="true"]:not([aria-busy="true"]) {
-  --ghostEdge: color-mix(
-    in srgb,
-    var(--borderSubtle) var(--btnFade),
-    transparent
-  );
   background-color: color-mix(
     in srgb,
     var(--btnFill) var(--btnFade),
@@ -423,6 +418,11 @@
    not into the button's own fill, so a word on a filled button stays legible. */
 .btn[data-refused] {
   --btnInkUnder: var(--ground);
+  --ghostEdge: color-mix(
+    in srgb,
+    var(--borderSubtle) var(--btnFade),
+    transparent
+  );
 }
 .btn-federated[data-refused] {
   border-color: color-mix(

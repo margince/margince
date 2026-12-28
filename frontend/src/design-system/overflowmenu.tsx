@@ -423,8 +423,8 @@ export function OverflowMenu({
             // A control was pressed, not merely the panel. The caller also puts
             // prose in here: the one sentence saying why an archived record
             // refuses these verbs. A click landing on a paragraph has chosen
-            // nothing. A refused item never arrives at all: `reason` and
-            // `reasonId` disable the button natively.
+            // nothing. A refused item never arrives at all: `Button` stops the
+            // press it refuses.
             // Focus moves to the trigger inside the press, before any dialog
             // the item opened mounts, so that dialog hands focus back to it.
             const item = event.target.closest("button, a");

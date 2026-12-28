@@ -3,6 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { takesPress } from "../../design-system/pressable";
 import { ToastProvider, ToastRegion } from "../../design-system/toast";
 import { formatNumber } from "../../format/format";
 import { browserZone } from "../../format/timezone";
@@ -292,7 +293,7 @@ async function pressSave(canvasElement: HTMLElement, name: string) {
 async function saveByKey(canvasElement: HTMLElement, name: string) {
   const trigger = await pressSave(canvasElement, name);
   await waitFor(() => expect(trigger).toHaveAttribute("aria-busy", "true"));
-  await expect(trigger).toBeEnabled();
+  await expect(takesPress(trigger)).toBe(true);
   await expect(trigger).toHaveFocus();
   return trigger;
 }
