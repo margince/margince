@@ -142,6 +142,8 @@ func (r *Reader) message(f folderInfo, nid uint32) (Message, error) {
 	if err != nil {
 		return Message{}, shared(err)
 	}
+	r.reading = &readAllowance{left: readFactor*r.lim.MaxMessageBytes + readFloor}
+	defer func() { r.reading = nil }()
 	if n == nil {
 		// A key damaged in a shared page looks the same, so a miss refuses the file.
 		return Message{}, shared(damaged("message", "node listed in the folder is missing"))
