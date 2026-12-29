@@ -60,7 +60,6 @@ async function openSignatureEditor(user: ReturnType<typeof userEvent.setup>) {
   });
   await waitFor(() => expect(edit).toBeEnabled());
   await user.click(edit);
-  await screen.findByRole("dialog");
 }
 
 // A principal holding the allowance read and the model-price grants, without

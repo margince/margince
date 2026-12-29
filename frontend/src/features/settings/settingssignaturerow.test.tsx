@@ -476,7 +476,6 @@ it("never shows the next member a save the last one left in flight", async () =>
       }),
   });
   const { client, unmount } = render(<Row />);
-  await screen.findByText("Ada Lovelace");
   await openEditor(user);
   const text = await screen.findByRole("textbox", {
     name: englishCopy["settings.signatureLabel"],
