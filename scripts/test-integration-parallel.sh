@@ -293,7 +293,9 @@ export MARGINCE_SQL_CENSUS_DIR="$OUTDIR/sql-census"
 # needs the evidence, because the re-run that would reproduce it usually passes.
 # A green run still cleans up: nobody wants a temp dir per passing run.
 KEEP_LOGS=""
-trap 'rm -f "$LANE_PKGS" "$WORK" "$DISCOVERY" "$ASSIGNED" "$RAN" "$FAILED_TESTS" "$UNTAGGED" "$TIMING" "$TEST_TIMING" "$WALLCLOCK" "$FAILED_PKGS" ${GROUPED:+"$GROUPED"} ${PART_GROUPS:+"$PART_GROUPS" "$CLAIMED" "$DONE_GROUPS"}; [[ -n "$KEEP_LOGS" ]] || rm -rf "$OUTDIR"; rm -rf ${REGEX_DIR:+"$REGEX_DIR"}' EXIT
+# A compile failure exits before the compose-copy listing ends; reap it, as it
+# takes seconds and a kill would orphan its go list.
+trap '[[ -z "${compose_copies_pid:-}" ]] || wait "$compose_copies_pid" 2>/dev/null; rm -f "$LANE_PKGS" "$WORK" "$DISCOVERY" "$ASSIGNED" "$RAN" "$FAILED_TESTS" "$UNTAGGED" "$TIMING" "$TEST_TIMING" "$WALLCLOCK" "$FAILED_PKGS" ${GROUPED:+"$GROUPED"} ${PART_GROUPS:+"$PART_GROUPS" "$CLAIMED" "$DONE_GROUPS"}; [[ -n "$KEEP_LOGS" ]] || rm -rf "$OUTDIR"; rm -rf ${REGEX_DIR:+"$REGEX_DIR"}' EXIT
 prepare_test_extension_manifest "$OUTDIR"
 
 # Static discovery of every top-level Test function of every integration-TAGGED
@@ -345,6 +347,10 @@ if [[ -n "$BUILD_OUT" ]]; then
   lane_build_dir_prepare "$BUILD_OUT" "$source_stamp" || exit 1
   build_started=$SECONDS
   build_packages=("${lane_packages[@]}")
+  # Listed beside the compile, which takes minutes to this list's seconds.
+  compose_copies="$OUTDIR/compose-copies"
+  lane_recompiled_copies "$ROOT/backend" integration ./internal/compose "${build_packages[@]}" > "$compose_copies" 2>&1 &
+  compose_copies_pid=$!
   # -count=1: a cached result would skip the keeper, and with it the binary.
   if ! ( cd "$ROOT/backend" \
       && LANE_MODULE_DIR="$ROOT/backend" LANE_BUILD_OUT="$BUILD_OUT" \
@@ -360,6 +366,18 @@ if [[ -n "$BUILD_OUT" ]]; then
     missing=1
   done
   (( missing == 0 )) || exit 1
+  if ! wait "$compose_copies_pid"; then
+    echo "FAIL: listing the lane's packages for copies of compose failed:"
+    cat "$compose_copies"
+    exit 1
+  fi
+  if [[ -s "$compose_copies" ]]; then
+    echo "FAIL: the build compiles compose again for each test binary below, about 20 seconds of CPU apiece."
+    echo "  Leave that package's in-package test files out of it (//go:build !integration on a unit test),"
+    echo "  or move them to its external _test package:"
+    sed 's/^/    /' "$compose_copies"
+    exit 1
+  fi
   if ! (cd "$ROOT/backend" && go build -o "$BUILD_OUT/migrate" ./cmd/migrate); then
     echo "FAIL: the migration command does not compile"
     exit 1
