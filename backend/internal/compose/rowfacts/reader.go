@@ -23,12 +23,13 @@ import (
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
+	"github.com/margince/margince/backend/internal/shared/kernel/clock"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // Reader keeps the page's independent reads in one exchange. The host may
 // come from the organizer query, so request the roster alongside it.
-func Reader(pool *pgxpool.Pool, now attention.Clock) attention.RowBatch {
+func Reader(pool *pgxpool.Pool, now clock.Clock) attention.RowBatch {
 	return func(ctx context.Context, want attention.RowRequest) (attention.RowFacts, error) {
 		return readPage(ctx, pool, now(), want)
 	}

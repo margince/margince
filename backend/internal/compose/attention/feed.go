@@ -12,6 +12,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/worklistsnap"
 	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
+	"github.com/margince/margince/backend/internal/shared/kernel/clock"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -58,10 +59,6 @@ const (
 // and the easiest to let run long, so this is deliberately the shortest window
 // on the page rather than a scrollback.
 const doneCap = 8
-
-// Clock is the read's instant, injected so the lane boundaries a test asserts
-// are the ones it set.
-type Clock func() time.Time
 
 // Service assembles the feed. Every dependency is an interface a compose seam
 // binds to the owning module, so this package imports no module directly.
@@ -222,7 +219,7 @@ type Service struct {
 	// skipReceipts leaves the receipt lane unread. The ranked queue sets it:
 	// a receipt is never one of its rows (handled.go), so reading it is waste.
 	skipReceipts bool
-	now          Clock
+	now          clock.Clock
 	// taskScope narrows the task lane to whose work this read answers for. Set
 	// per read (Assemble keeps the lane feed's behaviour; the ranked queue's
 	// resolved scope sets it), because the same service answers both surfaces.
@@ -245,7 +242,7 @@ type Service struct {
 // NewService binds the feed to its readers.
 func NewService(
 	a Approvals, d Duplicates, t Tasks, r Receipts, b Briefing,
-	c Commitments, k AtRisk, q Decay, m Meetings, f FailedEffects, s DSRs, g CaptureHealth, w AIWork, o Bounces, u AutomationHealth, e Notices, n Names, now Clock,
+	c Commitments, k AtRisk, q Decay, m Meetings, f FailedEffects, s DSRs, g CaptureHealth, w AIWork, o Bounces, u AutomationHealth, e Notices, n Names, now clock.Clock,
 	opts ...Option,
 ) *Service {
 	svc := &Service{

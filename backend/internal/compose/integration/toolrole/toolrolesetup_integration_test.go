@@ -13,58 +13,57 @@ import (
 	"sync/atomic"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/apptest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // setupFixtures fill the calls that set the workspace up and a user's own
 // settings: pipelines and stages, rules, signals, rates and the voice profile.
-//
-//craft:ignore naked-any an argument takes whichever JSON type its verb's schema names
-var setupFixtures = map[string]func(p *recordPool) map[string]any{
+var setupFixtures = map[string]fixture{
 	"archive_signal": byID("signal"),
 	"resolve_signal": byID("unresolved_signal"),
-	"update_signal": func(p *recordPool) map[string]any {
+	"update_signal": func(p *recordPool) apptest.ToolArgs {
 		signal := p.take("signal")
-		return map[string]any{"id": signal, "if_version": versionOf(p, signal), "request_body": map[string]any{"status": "acknowledged"}}
+		return apptest.ToolArgs{"id": signal, "if_version": versionOf(p, signal), "request_body": map[string]any{"status": "acknowledged"}}
 	},
 	"import_vcards": fileOf("cards.vcf", "text/vcard", "BEGIN:VCARD\r\nVERSION:3.0\r\nFN:Role Sweep\r\nEMAIL:sweep@cards.test\r\nEND:VCARD\r\n"),
 	"import_linkedin_connections": fileOf("Connections.csv", "text/csv",
 		"First Name,Last Name,URL,Email Address,Company,Position,Connected On\nRole,Sweep,https://www.linkedin.com/in/role-sweep,,Sweep Co,Buyer,01 Jan 2026\n"),
-	"upload_corpus_document": func(p *recordPool) map[string]any {
+	"upload_corpus_document": func(p *recordPool) apptest.ToolArgs {
 		args := fileOf("notes.txt", "text/plain", "Role sweep notes about the offer.")(p)
 		args["id"] = p.take("corpus")
 		return args
 	},
 	"upload_company_logo":      fileOf("logo.png", "image/png", string(sweepPNG())),
 	"upload_company_logo_icon": fileOf("icon.png", "image/png", string(sweepPNG())),
-	"upload_legal_entity_logo": func(p *recordPool) map[string]any {
+	"upload_legal_entity_logo": func(p *recordPool) apptest.ToolArgs {
 		args := fileOf("logo.png", "image/png", string(sweepPNG()))(p)
 		args["id"] = p.take("legal_entity")
 		return args
 	},
-	"save_my_timezone": func(*recordPool) map[string]any {
-		return map[string]any{"request_body": map[string]any{"timezone": "Europe/Berlin", "source": "agent"}}
+	"save_my_timezone": func(*recordPool) apptest.ToolArgs {
+		return apptest.ToolArgs{"request_body": map[string]any{"timezone": "Europe/Berlin", "source": "agent"}}
 	},
-	"save_my_working_hours": func(*recordPool) map[string]any {
-		return map[string]any{"request_body": map[string]any{"start_time": "09:00", "end_time": "17:00", "days": []any{1, 2, 3, 4, 5}}}
+	"save_my_working_hours": func(*recordPool) apptest.ToolArgs {
+		return apptest.ToolArgs{"request_body": map[string]any{"start_time": "09:00", "end_time": "17:00", "days": []any{1, 2, 3, 4, 5}}}
 	},
-	"create_voice_profile": func(p *recordPool) map[string]any {
+	"create_voice_profile": func(p *recordPool) apptest.ToolArgs {
 		p.take("no_voice_profile")
-		return map[string]any{"request_body": map[string]any{"personality_md": "Short sentences."}}
+		return apptest.ToolArgs{"request_body": map[string]any{"personality_md": "Short sentences."}}
 	},
-	"update_voice_profile": func(p *recordPool) map[string]any {
+	"update_voice_profile": func(p *recordPool) apptest.ToolArgs {
 		profile := p.take("voice_profile")
-		return map[string]any{"id": profile, "request_body": map[string]any{"personality_md": "Short sentences."}}
+		return apptest.ToolArgs{"id": profile, "request_body": map[string]any{"personality_md": "Short sentences."}}
 	},
-	"update_voice_source": func(p *recordPool) map[string]any {
+	"update_voice_source": func(p *recordPool) apptest.ToolArgs {
 		source := p.take("voice_source")
-		return map[string]any{"id": p.fact(source, "profile"), "sourceId": source, "request_body": map[string]any{"included": true}}
+		return apptest.ToolArgs{"id": p.fact(source, "profile"), "sourceId": source, "request_body": map[string]any{"included": true}}
 	},
-	"preview_voice_source": func(p *recordPool) map[string]any {
-		return map[string]any{"id": p.take("voice_profile"), "request_body": map[string]any{"format": "text", "content": "I keep my notes short."}}
+	"preview_voice_source": func(p *recordPool) apptest.ToolArgs {
+		return apptest.ToolArgs{"id": p.take("voice_profile"), "request_body": map[string]any{"format": "text", "content": "I keep my notes short."}}
 	},
-	"build_voice_profile": func(p *recordPool) map[string]any {
-		return map[string]any{"id": p.take("voice_ready"), "request_body": map[string]any{"reason": "manual"}}
+	"build_voice_profile": func(p *recordPool) apptest.ToolArgs {
+		return apptest.ToolArgs{"id": p.take("voice_ready"), "request_body": map[string]any{"reason": "manual"}}
 	},
 	"get_voice_profile":                  byID("voice_profile"),
 	"list_voice_corpus_sources":          byID("voice_profile"),
@@ -72,119 +71,123 @@ var setupFixtures = map[string]func(p *recordPool) map[string]any{
 	"list_voice_profile_deltas":          byID("voice_profile"),
 	"list_voice_profile_versions":        byID("voice_profile"),
 	"archive_automation":                 byID("automation"),
-	"preview_website_inquiry_assignment": func(p *recordPool) map[string]any { return inquiryAssignmentArgs(p, false) },
-	"assign_website_inquiry":             func(p *recordPool) map[string]any { return inquiryAssignmentArgs(p, true) },
-	"update_automation": func(p *recordPool) map[string]any {
+	"preview_website_inquiry_assignment": func(p *recordPool) apptest.ToolArgs { return inquiryAssignmentArgs(p, false) },
+	"assign_website_inquiry":             func(p *recordPool) apptest.ToolArgs { return inquiryAssignmentArgs(p, true) },
+	"update_automation": func(p *recordPool) apptest.ToolArgs {
 		return versioned(p, "automation", map[string]any{"name": "Sweep rule"})
 	},
-	"preview_automation": func(p *recordPool) map[string]any { return map[string]any{"id": p.take("automation")} },
-	"handle_website_inquiries": func(p *recordPool) map[string]any {
+	"preview_automation": func(p *recordPool) apptest.ToolArgs { return apptest.ToolArgs{"id": p.take("automation")} },
+	"handle_website_inquiries": func(p *recordPool) apptest.ToolArgs {
 		form := p.take("existing_website_inquiry")
 		source := p.fact(form, "source")
-		return map[string]any{"id": form, "request_body": map[string]any{"automation_id": p.fact(form, "policy"), "automation_version": versionOf(p, form), "selected": []map[string]any{{"id": source, "version": versionOf(p, source)}}}}
+		return apptest.ToolArgs{"id": form, "request_body": map[string]any{"automation_id": p.fact(form, "policy"), "automation_version": versionOf(p, form), "selected": []map[string]any{{"id": source, "version": versionOf(p, source)}}}}
 	},
-	"preview_website_inquiries": func(p *recordPool) map[string]any {
+	"preview_website_inquiries": func(p *recordPool) apptest.ToolArgs {
 		form := p.take("versioned_web_form")
-		return map[string]any{"id": form, "request_body": map[string]any{"policy": map[string]any{"form_id": form, "mode": "coordinator", "routing": map[string]any{}, "coordinator_id": p.take("user"), "task_title": "Review the website inquiry", "due_in_days": 1, "timezone": "Etc/UTC"}, "selected": []any{}}}
+		return apptest.ToolArgs{"id": form, "request_body": map[string]any{"policy": map[string]any{"form_id": form, "mode": "coordinator", "routing": map[string]any{}, "coordinator_id": p.take("user"), "task_title": "Review the website inquiry", "due_in_days": 1, "timezone": "Etc/UTC"}, "selected": []any{}}}
 	},
-	"create_automation": func(*recordPool) map[string]any {
-		return map[string]any{"request_body": map[string]any{"key": "assign_lead_owner", "name": "Sweep rule", "params": map[string]any{}}}
+	"create_automation": func(*recordPool) apptest.ToolArgs {
+		return apptest.ToolArgs{"request_body": map[string]any{"key": "assign_lead_owner", "name": "Sweep rule", "params": map[string]any{}}}
 	},
 	"archive_pipeline": byID("pipeline"),
 	"restore_pipeline": byID("archived_pipeline"),
 	"restore_corpus":   byID("archived_corpus"),
-	"update_pipeline": func(p *recordPool) map[string]any {
+	"update_pipeline": func(p *recordPool) apptest.ToolArgs {
 		return unversioned(p, "pipeline", map[string]any{"name": uniqueName()})
 	},
-	"reorder_pipelines": func(p *recordPool) map[string]any {
-		return map[string]any{"request_body": map[string]any{"pipeline_ids": idList(p, "pipeline_order")}}
+	"reorder_pipelines": func(p *recordPool) apptest.ToolArgs {
+		return apptest.ToolArgs{"request_body": map[string]any{"pipeline_ids": idList(p, "pipeline_order")}}
 	},
 	"archive_stage": byID("stage"),
-	"update_stage":  func(p *recordPool) map[string]any { return versioned(p, "stage", map[string]any{"name": uniqueName()}) },
-	"reorder_stages": func(p *recordPool) map[string]any {
+	"update_stage": func(p *recordPool) apptest.ToolArgs {
+		return versioned(p, "stage", map[string]any{"name": uniqueName()})
+	},
+	"reorder_stages": func(p *recordPool) apptest.ToolArgs {
 		pipeline := p.take("pipeline")
-		return map[string]any{"id": pipeline, "request_body": map[string]any{"stage_ids": strings.Split(p.fact(pipeline, "stages"), ",")}}
+		return apptest.ToolArgs{"id": pipeline, "request_body": map[string]any{"stage_ids": strings.Split(p.fact(pipeline, "stages"), ",")}}
 	},
-	"create_stage": func(p *recordPool) map[string]any {
-		return map[string]any{"request_body": map[string]any{"pipeline_id": p.take("pipeline"), "name": uniqueName(), "position": 3, "semantic": "open"}}
+	"create_stage": func(p *recordPool) apptest.ToolArgs {
+		return apptest.ToolArgs{"request_body": map[string]any{"pipeline_id": p.take("pipeline"), "name": uniqueName(), "position": 3, "semantic": "open"}}
 	},
-	"create_exit_criterion": func(p *recordPool) map[string]any {
-		return map[string]any{"id": p.take("stage"), "request_body": map[string]any{"key": "sweep_" + strings.ReplaceAll(ids.NewV7().String(), "-", ""), "label": "Sweep", "kind": "custom"}}
+	"create_exit_criterion": func(p *recordPool) apptest.ToolArgs {
+		return apptest.ToolArgs{"id": p.take("stage"), "request_body": map[string]any{"key": "sweep_" + strings.ReplaceAll(ids.NewV7().String(), "-", ""), "label": "Sweep", "kind": "custom"}}
 	},
-	"archive_exit_criterion": func(p *recordPool) map[string]any {
+	"archive_exit_criterion": func(p *recordPool) apptest.ToolArgs {
 		criterion := p.take("exit_criterion")
-		return map[string]any{"id": p.fact(criterion, "stage"), "criterion_id": criterion}
+		return apptest.ToolArgs{"id": p.fact(criterion, "stage"), "criterion_id": criterion}
 	},
-	"update_exit_criterion": func(p *recordPool) map[string]any {
+	"update_exit_criterion": func(p *recordPool) apptest.ToolArgs {
 		criterion := p.take("exit_criterion")
-		return map[string]any{"id": p.fact(criterion, "stage"), "criterion_id": criterion, "request_body": map[string]any{"label": "Sweep again"}}
+		return apptest.ToolArgs{"id": p.fact(criterion, "stage"), "criterion_id": criterion, "request_body": map[string]any{"label": "Sweep again"}}
 	},
-	"update_partner_stage": func(p *recordPool) map[string]any {
+	"update_partner_stage": func(p *recordPool) apptest.ToolArgs {
 		return unversioned(p, "partner_stage", map[string]any{"label": uniqueName()})
 	},
 	"end_partner_program": byID("live_partner"),
-	"upsert_partner": func(p *recordPool) map[string]any {
-		return map[string]any{"id": p.take("live_partner"), "request_body": map[string]any{"partner_kinds": []any{"referral"}}}
+	"upsert_partner": func(p *recordPool) apptest.ToolArgs {
+		return apptest.ToolArgs{"id": p.take("live_partner"), "request_body": map[string]any{"partner_kinds": []any{"referral"}}}
 	},
-	"update_web_form": func(p *recordPool) map[string]any {
+	"update_web_form": func(p *recordPool) apptest.ToolArgs {
 		return versioned(p, "versioned_web_form", map[string]any{"name": uniqueName()})
 	},
 	// A server form, because an agent may not give a form the websites a browser form needs.
-	"create_web_form": func(*recordPool) map[string]any {
-		return map[string]any{"request_body": map[string]any{"name": uniqueName(), "sender": "server"}}
+	"create_web_form": func(*recordPool) apptest.ToolArgs {
+		return apptest.ToolArgs{"request_body": map[string]any{"name": uniqueName(), "sender": "server"}}
 	},
-	"put_product_translation": func(p *recordPool) map[string]any {
-		return map[string]any{"id": p.take("product"), "language": "de", "request_body": map[string]any{"name": "Rollen-Sweep"}}
+	"put_product_translation": func(p *recordPool) apptest.ToolArgs {
+		return apptest.ToolArgs{"id": p.take("product"), "language": "de", "request_body": map[string]any{"name": "Rollen-Sweep"}}
 	},
 	"list_product_translations": byID("product"),
 	// Each rate starts on its own day, as a second rate for one day is refused.
-	"record_tax_rate": func(p *recordPool) map[string]any {
+	"record_tax_rate": func(p *recordPool) apptest.ToolArgs {
 		day := p.sweepStart.AddDate(0, 0, int(taxRateDays.Add(1)))
-		return map[string]any{"request_body": map[string]any{"country": "de", "category": "reduced", "rate": "7", "valid_from": day.Format("2006-01-02")}}
+		return apptest.ToolArgs{"request_body": map[string]any{"country": "de", "category": "reduced", "rate": "7", "valid_from": day.Format("2006-01-02")}}
 	},
 	// Each rate is a new one, so every role's call takes the same path.
-	"set_fx_rate": func(p *recordPool) map[string]any {
+	"set_fx_rate": func(p *recordPool) apptest.ToolArgs {
 		day := p.sweepStart.AddDate(0, 0, -int(taxRateDays.Add(1)))
-		return map[string]any{"request_body": map[string]any{"from_currency": "USD", "rate": "0.9", "effective_date": day.Format("2006-01-02")}}
+		return apptest.ToolArgs{"request_body": map[string]any{"from_currency": "USD", "rate": "0.9", "effective_date": day.Format("2006-01-02")}}
 	},
-	"set_ai_model_rate": func(*recordPool) map[string]any {
-		return map[string]any{"request_body": map[string]any{
+	"set_ai_model_rate": func(*recordPool) apptest.ToolArgs {
+		return apptest.ToolArgs{"request_body": map[string]any{
 			"provider": "anthropic", "model_id": "sweep-" + ids.NewV7().String(), "input_per_mtok": "1", "output_per_mtok": "2",
 			"cache_read_per_mtok": "0.1", "cache_write_per_mtok": "1.25",
 		}}
 	},
-	"disconnect_provider": func(p *recordPool) map[string]any { return map[string]any{"provider": p.take("connected_provider")} },
-	"enrich_contact_from_provider": func(p *recordPool) map[string]any {
-		return map[string]any{"id": p.take("enrichable_contact"), "request_body": map[string]any{"provider": "surfe"}}
+	"disconnect_provider": func(p *recordPool) apptest.ToolArgs {
+		return apptest.ToolArgs{"provider": p.take("connected_provider")}
 	},
-	"save_my_onboarding_state": func(p *recordPool) map[string]any {
+	"enrich_contact_from_provider": func(p *recordPool) apptest.ToolArgs {
+		return apptest.ToolArgs{"id": p.take("enrichable_contact"), "request_body": map[string]any{"provider": "surfe"}}
+	},
+	"save_my_onboarding_state": func(p *recordPool) apptest.ToolArgs {
 		state := p.take("onboarding_state")
-		return map[string]any{"request_body": map[string]any{
+		return apptest.ToolArgs{"request_body": map[string]any{
 			"expected_version": versionOf(p, state), "step": "voice", "source_mode": "manual", "company_draft": map[string]any{},
 		}}
 	},
-	"read_onboarding_state": func(p *recordPool) map[string]any {
+	"read_onboarding_state": func(p *recordPool) apptest.ToolArgs {
 		p.take("onboarding_state")
-		return map[string]any{}
+		return apptest.ToolArgs{}
 	},
-	"preview_ai_budget": func(p *recordPool) map[string]any {
+	"preview_ai_budget": func(p *recordPool) apptest.ToolArgs {
 		budget := p.take("ai_budget")
-		return map[string]any{"request_body": map[string]any{
+		return apptest.ToolArgs{"request_body": map[string]any{
 			"config": map[string]any{"tokens_per_full_user": 1000000, "company_monthly_tokens": nil}, "expected_revision": p.fact(budget, "revision"),
 		}}
 	},
 	"get_ai_call":          byID("ai_call"),
 	"resend_member_invite": byID("invited_user"),
-	"rename_custom_field": func(p *recordPool) map[string]any {
+	"rename_custom_field": func(p *recordPool) apptest.ToolArgs {
 		return versioned(p, "custom_field", map[string]any{"label": uniqueName()})
 	},
 	"retire_custom_field": byID("custom_field"),
 	// A schema change is refused while its table is busy, so the fields are
 	// added to contracts, the table the other roles' calls write least.
-	"create_custom_field": func(*recordPool) map[string]any {
-		return map[string]any{"request_body": map[string]any{"object": "contract", "label": uniqueName(), "type": "text", "source": "manual"}}
+	"create_custom_field": func(*recordPool) apptest.ToolArgs {
+		return apptest.ToolArgs{"request_body": map[string]any{"object": "contract", "label": uniqueName(), "type": "text", "source": "manual"}}
 	},
-	"update_custom_field_options": func(p *recordPool) map[string]any {
+	"update_custom_field_options": func(p *recordPool) apptest.ToolArgs {
 		return unversioned(p, "picklist_field", map[string]any{"options": []any{"A", "B", "C"}})
 	},
 }
@@ -193,27 +196,25 @@ var setupFixtures = map[string]func(p *recordPool) map[string]any{
 var taxRateDays atomic.Int32
 
 // fileOf is the arguments of an upload that sends body as a file.
-//
-//craft:ignore naked-any an argument takes whichever JSON type its verb's schema names
-func fileOf(name, contentType, body string) func(*recordPool) map[string]any {
-	return func(*recordPool) map[string]any {
-		return map[string]any{"filename": name, "content_type": contentType, "content_base64": base64.StdEncoding.EncodeToString([]byte(body))}
+func fileOf(name, contentType, body string) fixture {
+	return func(*recordPool) apptest.ToolArgs {
+		return apptest.ToolArgs{"filename": name, "content_type": contentType, "content_base64": base64.StdEncoding.EncodeToString([]byte(body))}
 	}
 }
 
 // versioned is a change to the record of kind at the version its seed read.
 //
 //craft:ignore naked-any an argument takes whichever JSON type its verb's schema names
-func versioned(p *recordPool, kind string, body map[string]any) map[string]any {
+func versioned(p *recordPool, kind string, body map[string]any) apptest.ToolArgs {
 	id := p.take(kind)
-	return map[string]any{"id": id, "if_version": versionOf(p, id), "request_body": body}
+	return apptest.ToolArgs{"id": id, "if_version": versionOf(p, id), "request_body": body}
 }
 
 // unversioned is a change to the record of kind, for a route that takes no version.
 //
 //craft:ignore naked-any an argument takes whichever JSON type its verb's schema names
-func unversioned(p *recordPool, kind string, body map[string]any) map[string]any {
-	return map[string]any{"id": p.take(kind), "request_body": body}
+func unversioned(p *recordPool, kind string, body map[string]any) apptest.ToolArgs {
+	return apptest.ToolArgs{"id": p.take(kind), "request_body": body}
 }
 
 func versionOf(p *recordPool, id string) int {

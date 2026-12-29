@@ -154,7 +154,7 @@ func callAsSeat(t *testing.T, seat roleSeat, client *apptest.MCPClient, call too
 	t.Helper()
 	var got apptest.MCPResult
 	var releaseRefused []string
-	withArgs(t, seat, call, pool, func(args map[string]any) {
+	withArgs(t, seat, call, pool, func(args apptest.ToolArgs) {
 		got, releaseRefused = callThroughApproval(t, seat.e, client, call.verb, args)
 		for try := 1; try < contentionTries && answeredWriteContention(got); try++ {
 			got, releaseRefused = callThroughApproval(t, seat.e, client, call.verb, args)
@@ -178,9 +178,7 @@ func answeredWriteContention(got apptest.MCPResult) bool {
 // withArgs runs run with call's arguments, as the seat's role. A call that
 // runs alone has its records seeded as the admin, under the installation's
 // lock, and run runs there too.
-//
-//craft:ignore naked-any an argument takes whichever JSON type its verb's schema names
-func withArgs(t *testing.T, seat roleSeat, call toolRoleCall, pool *recordPool, run func(args map[string]any)) {
+func withArgs(t *testing.T, seat roleSeat, call toolRoleCall, pool *recordPool, run func(args apptest.ToolArgs)) {
 	t.Helper()
 	oneWebFormAtATime(t, call, func() {
 		if !runsAlone(t, call) {

@@ -62,19 +62,15 @@ func kindVariants(t *testing.T, calls []toolRoleCall, seedable map[string]bool) 
 }
 
 // kindPlace is one argument map a call may name a record kind in.
-//
-//craft:ignore naked-any an argument takes whichever JSON type its verb's schema names
 type kindPlace struct {
-	args  map[string]any
+	args  apptest.ToolArgs
 	enums map[string][]string
 	body  bool
 }
 
 // kindPlaces are the call's own arguments and a route verb's request body.
 // A kind enum in the body picks a path as much as a top-level one does.
-//
-//craft:ignore naked-any an argument takes whichever JSON type its verb's schema names
-func kindPlaces(t *testing.T, call toolRoleCall, filled map[string]any) []kindPlace {
+func kindPlaces(t *testing.T, call toolRoleCall, filled apptest.ToolArgs) []kindPlace {
 	t.Helper()
 	places := []kindPlace{{args: filled, enums: enumArguments(t, call.verb, call.input)}}
 	if body, ok := filled[routeBodyArgument].(map[string]any); ok && len(call.route.Body) > 0 {
@@ -110,9 +106,7 @@ func enumArguments(t *testing.T, verb string, input json.RawMessage) map[string]
 
 // withKind turns a call's arguments to its variant's kind, on a record of that
 // kind where the sweep can seed one.
-//
-//craft:ignore naked-any an argument takes whichever JSON type its verb's schema names
-func (c toolRoleCall) withKind(args map[string]any, pool *recordPool) map[string]any {
+func (c toolRoleCall) withKind(args apptest.ToolArgs, pool *recordPool) apptest.ToolArgs {
 	holder := args
 	if body, ok := args[routeBodyArgument].(map[string]any); ok && c.kindInBody {
 		holder = body

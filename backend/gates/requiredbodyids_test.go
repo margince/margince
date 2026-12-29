@@ -120,7 +120,7 @@ var unguardedRequiredIDBodies = gatekit.Waive(map[string]string{
 	"DataSubjectRequest":    "not a request body — the DSR entity; `id` is its own key, not a caller-supplied reference",
 	"SchedulingTeamRequest": "not a request body — a colleague's link that names the caller, as the server answers it",
 	// Multipart never decodes into this generated type. The handler
-	// (activities/handlers_attachment.go) calls ParseMultipartForm and
+	// (activities/handlers_attachment.go) calls httperr.ParseUpload and
 	// FormValue("entity_id"), so an absent part yields "" and ids.Parse already
 	// refuses it as a 422 naming the field. It cannot become a zero UUID reaching
 	// a lookup, which is the only hazard this gate is about.

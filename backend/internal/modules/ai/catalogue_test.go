@@ -50,14 +50,13 @@ func (f *fakeCatalogueFetcher) Fetch(context.Context) ([]byte, error) {
 	return f.body, nil
 }
 
-// fixedClock is a Clock that only advances when the test tells it to, so
-// the 15-minute TTL is provable without sleeping one.
+// fixedClock advances only by hand, so the 15-minute TTL needs no sleep.
 type fixedClock struct{ now time.Time }
 
 func (c *fixedClock) Now() time.Time { return c.now }
 
 func newTestCatalogue(fetcher *fakeCatalogueFetcher, clock *fixedClock) *ModelCatalogue {
-	return NewModelCatalogueOver(fetcher, clock)
+	return NewModelCatalogueOver(fetcher, clock.Now)
 }
 
 func TestModelCatalogueListRanksDedupesAndPrices(t *testing.T) {

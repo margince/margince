@@ -10,6 +10,7 @@ import (
 
 	"github.com/margince/margince/backend/tools/internal/agentmarks"
 	"github.com/margince/margince/backend/tools/internal/oasnode"
+	"github.com/margince/margince/backend/tools/internal/oasschema"
 )
 
 // narrowRequestBodies offers the skill's reader only what an agent may send,
@@ -18,8 +19,7 @@ import (
 func narrowRequestBodies(root *yaml.Node, ops []operation) error {
 	components, _ := oasnode.Lookup(root, "components")
 	declared, _ := oasnode.Lookup(components, "schemas")
-	//craft:ignore naked-any a JSON schema is walked as decoded YAML, whatever its shape
-	var schemas map[string]any
+	var schemas oasschema.Object
 	if declared != nil {
 		if err := declared.Decode(&schemas); err != nil {
 			return fmt.Errorf("reading components.schemas: %w", err)
@@ -42,15 +42,13 @@ func narrowRequestBodies(root *yaml.Node, ops []operation) error {
 
 // narrowMedia replaces one media type's schema with its narrowed copy when it
 // carries a marker, and leaves it as written otherwise.
-//
-//craft:ignore naked-any a JSON schema is walked as decoded YAML, whatever its shape
-func narrowMedia(media *yaml.Node, schemas map[string]any) error {
+func narrowMedia(media *yaml.Node, schemas oasschema.Object) error {
 	schema, ok := oasnode.Lookup(media, "schema")
 	if !ok {
 		return nil
 	}
-	var decoded any
-	if err := schema.Decode(&decoded); err != nil {
+	decoded, err := oasschema.Decode(schema)
+	if err != nil {
 		return err
 	}
 	narrowed, marks, err := agentmarks.Narrow(decoded, schemas)

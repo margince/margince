@@ -30,6 +30,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/capture"
+	"github.com/margince/margince/backend/internal/shared/kernel/clock"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -55,10 +56,6 @@ type BackfillCost struct {
 	InputTokens int64   // surfaced estimated_ai_tokens (input-anchored)
 	Quality     Quality // observed | heuristic
 }
-
-// Clock is injected so the 7-day window and the rate as-of day are testable
-// without a real clock (no time.Now() in the estimator; P3).
-type Clock interface{ Now() time.Time }
 
 // The narrow dependency ports. They are interfaces, not the concrete stores, so
 // the estimator unit-tests against fakes and the module DAG holds (compose
@@ -96,12 +93,12 @@ type Estimator struct {
 	ladder LadderResolver
 	labels LabeledCounter
 	yields YieldReader
-	clock  Clock
+	clock  clock.Clock
 }
 
 // NewEstimator wires the estimator over its five reads and an injected clock.
 func NewEstimator(totals ServedTotalsReader, rates RateResolver, ladder LadderResolver,
-	labels LabeledCounter, yields YieldReader, clock Clock,
+	labels LabeledCounter, yields YieldReader, clock clock.Clock,
 ) *Estimator {
 	return &Estimator{totals: totals, rates: rates, ladder: ladder, labels: labels, yields: yields, clock: clock}
 }

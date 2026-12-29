@@ -77,7 +77,7 @@ func colleagueAnswers(t *testing.T, admin *apptest.AppEnv, seat roleSeat, owned 
 		pool.taken = map[string][]string{}
 		var got apptest.MCPResult
 		var before map[string]string
-		withArgs(t, seat, call, pool, func(args map[string]any) {
+		withArgs(t, seat, call, pool, func(args apptest.ToolArgs) {
 			before = ownedRecordStates(t, admin, pool.taken)
 			got = clients[n/toolRoleCallsPerPassport].Call(t, call.verb, args)
 		})

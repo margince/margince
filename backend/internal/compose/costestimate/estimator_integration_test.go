@@ -95,7 +95,7 @@ func (e *estEnv) newEstimator(ws ids.UUID) *Estimator {
 		e.router,
 		activities.NewStore(database.BindTo(e.pool, ids.From[ids.WorkspaceKind](ws))),
 		capture.NewRegistry(database.BindTo(e.pool, ids.From[ids.WorkspaceKind](ws)), nil, nil, nil),
-		clockAt,
+		clockAt.Now,
 	)
 }
 

@@ -39,8 +39,7 @@ type Handlers struct {
 
 // multipartSpillBytes is how much of an upload is held in memory before the
 // parse spills to disk. Deliberately far below any route ceiling: it is the
-// resident-memory threshold, not the bound, and the bound is the
-// MaxBytesReader the upload installs.
+// resident-memory threshold, not the bound, and the bound is the upload limit.
 const multipartSpillBytes = 1 << 20
 
 // errUploadLimitUnset reports that this composition never told the handler what
@@ -167,7 +166,7 @@ func (h Handlers) UploadCorpusDocument(w http.ResponseWriter, r *http.Request, i
 	// it again where it decides — but it asks after the parse, so without this
 	// a session that may not file a document still made the server take one
 	// apart and spill it to disk before being refused. The import lane
-	// (compose.stageImportSource) has always had it in this order.
+	// (compose.UploadImportSource) has always had it in this order.
 	if err := auth.Require(r.Context(), "knowledge_document", principal.ActionCreate); err != nil {
 		httperr.Write(w, r, err)
 		return
@@ -175,15 +174,13 @@ func (h Handlers) UploadCorpusDocument(w http.ResponseWriter, r *http.Request, i
 	// The same ceiling the chassis already applied, applied again: it is what
 	// makes this handler correct when mounted without that middleware, and a
 	// MaxBytesReader can only ever tighten a body an outer one already bounded.
-	r.Body = http.MaxBytesReader(w, r.Body, h.uploadLimit)
-	// upload:route /v1/knowledge/corpora/{id}/documents — the ceiling this parse runs
-	// under is granted to that path in compose.uploadCeilings, and
-	// TestEveryMultipartParseNamesItsRoute holds the two together.
-	//nolint:gosec // G120 wants a bound here, and the bound is the MaxBytesReader above: this argument is only the in-memory/spill threshold, and it is deliberately far below the ceiling so the parse spills rather than holding the upload resident.
-	if err := r.ParseMultipartForm(multipartSpillBytes); err != nil {
+	// upload:route /v1/knowledge/corpora/{id}/documents
+	removeTemporary, err := httperr.ParseUpload(w, r, h.uploadLimit, multipartSpillBytes)
+	if err != nil {
 		httperr.WriteMultipartRefusal(w, r, err, h.uploadLimit)
 		return
 	}
+	defer removeTemporary()
 	file, header, err := r.FormFile("file")
 	if err != nil {
 		httperr.Write(w, r, httperr.Validation("file", "required", "a file part is required"))

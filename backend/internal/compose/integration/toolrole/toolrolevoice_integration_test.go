@@ -12,6 +12,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/apptest"
 	"github.com/margince/margince/backend/internal/compose/integration/importjobtest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -23,22 +24,19 @@ const voiceInferenceReply = `{"identity_summary":"Plain and short.","thinking_pa
 	`"vocabulary":[],"avoid":[],"signature_moves":[],"register_notes":[],"evidence":[]}`
 
 // voiceFixtures fill the calls on a profile's built versions.
-//
-//craft:ignore naked-any an argument takes whichever JSON type its verb's schema names
-var voiceFixtures = map[string]func(p *recordPool) map[string]any{
+var voiceFixtures = map[string]fixture{
 	"apply_voice_version":  onVoiceVersion("voice_candidate", "candidate"),
 	"reject_voice_version": onVoiceVersion("voice_candidate", "candidate"),
-	"rollback_voice_version": func(p *recordPool) map[string]any {
+	"rollback_voice_version": func(p *recordPool) apptest.ToolArgs {
 		profile := p.take("voice_rolled_forward")
-		return map[string]any{"id": profile, "profileVersion": p.fact(profile, "previous")}
+		return apptest.ToolArgs{"id": profile, "profileVersion": p.fact(profile, "previous")}
 	},
 }
 
-//craft:ignore naked-any an argument takes whichever JSON type its verb's schema names
-func onVoiceVersion(kind, fact string) func(p *recordPool) map[string]any {
-	return func(p *recordPool) map[string]any {
+func onVoiceVersion(kind, fact string) fixture {
+	return func(p *recordPool) apptest.ToolArgs {
 		profile := p.take(kind)
-		return map[string]any{"id": profile, "profileVersion": p.fact(profile, fact), "if_version": versionOf(p, profile)}
+		return apptest.ToolArgs{"id": profile, "profileVersion": p.fact(profile, fact), "if_version": versionOf(p, profile)}
 	}
 }
 
