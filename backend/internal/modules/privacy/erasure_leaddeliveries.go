@@ -9,6 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -23,7 +24,7 @@ func redactLeadDeliveries(ctx context.Context, tx pgx.Tx, leads []ids.UUID) erro
 		SELECT DISTINCT o.activity_id
 		  FROM comms_outbound o
 		  JOIN activity_link l ON l.activity_id = o.activity_id
-		 WHERE l.lead_id = ANY($1) AND o.status <> 'sent'`, leads)
+		 WHERE l.lead_id = ANY($1) AND NOT `+storekit.ProviderAcceptedSQL("o"), leads)
 	if err != nil {
 		return fmt.Errorf("privacy: reading the deliveries waiting for an erased lead: %w", err)
 	}

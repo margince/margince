@@ -183,7 +183,7 @@ var crossStoreWrites = gatekit.Waive(map[string]string{
 	"internal/modules/deals:relationship:dealarchive.go:archiveDealInTx:UPDATE relationship SET archived_at = @archived WHERE deal_id = @record AND archived_at IS NULL RETURNING id": "archiving a deal archives its stakeholder relationships in the archive transaction — a live relationship to an archived deal would leak it into row-scope walks",
 	// The edges belong to the project being archived. They go in the same
 	// transaction, or a reader sees a live edge to an archived record.
-	"internal/modules/projects:relationship:project.go:Store.ArchiveProject:UPDATE relationship SET archived_at = @archived WHERE project_id = @record AND kind = 'project_stakeholder' AND archived_at IS NULL": "archiving a project archives its stakeholder relationships in the archive transaction — a live relationship to an archived project would leak it into row-scope walks",
+	"internal/modules/projects:relationship:project.go:Store.ArchiveProject:UPDATE relationship SET archived_at = @archived WHERE project_id = @record AND kind = 'project_stakeholder' AND archived_at IS NULL RETURNING id": "archiving a project archives its stakeholder relationships in the archive transaction — a live relationship to an archived project would leak it into row-scope walks",
 	// privacy is the module whose JOB is crossing stores: a data-subject
 	// obligation (erasure Art. 17, retention ADR-0011) must reach every
 	// table holding the subject in ONE transaction per record — the

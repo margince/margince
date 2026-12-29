@@ -111,8 +111,8 @@ func (s *Store) DisqualifyLead(
 			if options.releaseSourceKey {
 				after["source_id"] = nil
 			}
-			auditID, err := storekit.Audit(ctx, tx, "archive", entityLead, id.UUID,
-				patch.Before(), after)
+			auditID, err := storekit.AuditWithEvidence(ctx, tx, "archive", entityLead, id.UUID,
+				patch.Before(), after, dropped.Evidence())
 			if err != nil {
 				return out, err
 			}

@@ -75,12 +75,9 @@
 }
 
 .lt-vtab {
-  /* A tab is a control in the header's row of controls, so it stands at the one
-     control height. The flex box is what centres the name in it: `.lt-views` is
-     a row, so a bare button blockifies and hangs its label at the top. */
+  /* No height of its own: the track stands at --controlHeight round it. */
   display: inline-flex;
   align-items: center;
-  min-block-size: var(--controlHeight);
   /* A saved view's name is what a reader identifies it by, so the tab keeps its
      width: squeezed by the header's other content it lost the end of every
      name, and two views truncated to the same prefix are one tab drawn twice. */
@@ -172,8 +169,8 @@
   border-bottom: 1px solid var(--borderSubtle);
 }
 
-/* The toolbar's field, as tall as View beside it at every pointer (the coarse
-   floor ends this sheet). A `tools` verb that does not fit wraps under it. */
+/* The toolbar's field, as tall as View beside it. A `tools` verb that does not
+   fit wraps under it. */
 .lt-search {
   display: inline-flex;
   flex: 1 1 10rem;
@@ -193,14 +190,10 @@
   color: var(--accentText);
 }
 
-/* A place to type inside the toolbar's own box, so it wears the field's type
- * rather than the engine's: the app reset hands a form control the body FAMILY
- * and nothing else, which left this box at the browser's default size beside a
- * `.input` sized by the house. The shell around it owns the box. */
+/* A place to type inside the toolbar's own box. The shell around it owns the box. */
 .lt-search .lt-search-input {
   border: 0;
   outline: 0;
-  font: inherit;
   background: transparent;
   color: inherit;
   width: 100%;
@@ -526,9 +519,9 @@
    * wrapper the row stretches: whenever that chain gives way the target shrinks
    * to the glyph, which is how this segment has twice been measured under WCAG
    * 2.2 AA 2.5.8 (at 15px, then at 20px on a row that had not yet claimed
-   * --controlHeight). The 24px the rule asks for and not the row's 32px: the
-   * row is 32px OUTSIDE its border, so a segment that claimed the same would
-   * push the pill to 34px and off the line of controls it stands in.
+   * --controlHeight). The 24px the rule asks for and not the row's height: the
+   * row stands at --controlHeight OUTSIDE its border, so a segment that claimed
+   * the same would push the pill 2px off the line of controls it stands in.
    * `padding: 0` so the button's own box is the target's box and the platform's
    * default inset is not part of the arithmetic. */
   min-inline-size: var(--space-6);
@@ -648,6 +641,7 @@
   align-items: center;
   gap: var(--space-2);
   width: 100%;
+  min-block-size: var(--controlHeight);
   border: 0;
   border-radius: var(--r-sm);
   background: transparent;
@@ -681,7 +675,6 @@
   width: 100%;
   min-block-size: var(--inputHeight);
   padding: var(--inputPaddingY) var(--inputPaddingX);
-  font: inherit;
   border: 1px solid var(--borderControl);
   border-radius: var(--r-sm);
   background: var(--bgPage);
@@ -701,14 +694,14 @@
 }
 
 /* ONE ENTRY, and it stands --controlHeight tall like every other option row in
-   the product: the anatomy's inset above and below a --fontBody line is
-   6 + 20 + 6. Written as the inset rather than as a height, because a label
-   that wraps has to grow rather than clip. */
+   the product. A floor, because a label that wraps has to grow rather than
+   clip. */
 .lt-mi {
   display: flex;
   align-items: center;
   gap: var(--space-2);
   width: 100%;
+  min-block-size: var(--controlHeight);
   padding: var(--controlGap) var(--space-2);
   border: 0;
   background: transparent;
@@ -808,31 +801,36 @@
   .lt-views::-webkit-scrollbar {
     display: none;
   }
-  /* An end that hides tabs fades, as the record tab strip's does (recordtabs.css). */
-  .lt-views {
-    --lt-views-fade-from: 90deg;
-    --lt-views-fade-start: 0px;
-    --lt-views-fade-end: 0px;
+  /* An end that hides tabs or quick filters fades, as the record tab strip's
+     does (recordtabs.css). */
+  .lt-views,
+  .lt-quick > .filterpills {
+    --lt-fade-from: 90deg;
+    --lt-fade-start: 0px;
+    --lt-fade-end: 0px;
     scroll-padding-inline: var(--space-8);
     mask-image: linear-gradient(
-      var(--lt-views-fade-from),
+      var(--lt-fade-from),
       transparent,
-      black var(--lt-views-fade-start),
-      black calc(100% - var(--lt-views-fade-end)),
+      black var(--lt-fade-start),
+      black calc(100% - var(--lt-fade-end)),
       transparent
     );
   }
-  .lt-views:dir(rtl) {
-    --lt-views-fade-from: 270deg;
+  :is(.lt-views, .lt-quick > .filterpills):dir(rtl) {
+    --lt-fade-from: 270deg;
   }
-  .lt-views:not(.is-clipped-start, .is-clipped-end) {
+  :is(.lt-views, .lt-quick > .filterpills):not(
+    .is-clipped-start,
+    .is-clipped-end
+  ) {
     mask-image: none;
   }
-  .lt-views.is-clipped-start {
-    --lt-views-fade-start: var(--space-8);
+  :is(.lt-views, .lt-quick > .filterpills).is-clipped-start {
+    --lt-fade-start: var(--space-8);
   }
-  .lt-views.is-clipped-end {
-    --lt-views-fade-end: var(--space-8);
+  :is(.lt-views, .lt-quick > .filterpills).is-clipped-end {
+    --lt-fade-end: var(--space-8);
   }
   .lt-vtab {
     flex: 0 0 auto;
@@ -1583,12 +1581,7 @@
  * is on screen the toast stands above the pager's row, leaving the pages usable. */
 :root:has(.lt-foot) .toast-region {
   /* The strip, and the range and the page size under it where the row folds. */
-  --lt-foot-height: calc(
-    2 *
-    var(--lt-foot-row, var(--controlHeight)) +
-    3 *
-    var(--space-3)
-  );
+  --lt-foot-height: calc(2 * var(--controlHeight) + 3 * var(--space-3));
   bottom: calc(
     var(--stickyBottomInset) +
     var(--lt-foot-height) +
@@ -1928,6 +1921,13 @@
   .lt-quick > .filterpills::-webkit-scrollbar {
     display: none;
   }
+  /* Close-set, so the lead list's five pills fit a 390px phone in English. */
+  .lt-quick > .filterpills {
+    gap: var(--space-1);
+  }
+  .lt-quick .filterpill {
+    padding-inline: var(--space-2);
+  }
   .lt-applied .lt-frow {
     flex: none;
     flex-wrap: nowrap;
@@ -2261,28 +2261,6 @@
   background: none;
 }
 
-/* The coarse-pointer floor every control takes (base.css), for the list's own
-   controls that are not a Button: searches, view tabs, filter rows, pages, menu rows. */
-@media (pointer: coarse) {
-  .lt-search,
-  .lt-fsearch-input,
-  .lt-vtrigger,
-  .lt-vtab,
-  .lt-frow,
-  .lt-frow-more,
-  .lt-vtoggle-alone,
-  .lt-quick .filterpill,
-  .lt-pager button,
-  .lt-tools .select-control.input,
-  .lt-tools input.input,
-  .lt-vpanel :is(.lt-mi, .lt-mback) {
-    min-block-size: max(var(--controlHeight), 44px);
-  }
-  :root:has(.lt-foot) .toast-region {
-    --lt-foot-row: max(var(--controlHeight), 44px);
-  }
-}
-
 /* A press in a working list settles on the standard curve. The spring a verb
    releases on elsewhere overshoots, and across a toolbar, a row or a column
    of cards that read as the list playing rather than answering. */
@@ -2301,7 +2279,7 @@
 }
 
 /* A phone row's name is the target that opens the record, so a thumb gets the
-   same 44px the box beside it has. */
+   same 44px the box's layer beside it has. */
 @media (max-width: 700px) and (pointer: coarse) {
   .lt-table.lt-phonerows .lt-identity-row > .lt-cellink {
     min-block-size: 44px;

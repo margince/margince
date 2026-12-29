@@ -3,22 +3,26 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { StoryProviders } from "../testing/story-utils";
-import { LeftBehindNotice } from "./historyleftbehind";
+import { EntryLeftBehind } from "./historyleftbehind";
 
-const meta: Meta<typeof LeftBehindNotice> = {
+const left = (count: number) => ({
+  left_behind: Array.from({ length: count }, () => ({ kind: "tag" as const })),
+});
+
+const meta: Meta<typeof EntryLeftBehind> = {
   title: "Records/Record 360/Record history/Restore notice",
-  component: LeftBehindNotice,
+  component: EntryLeftBehind,
   parameters: { layout: "padded" },
   render: (args) => (
     <StoryProviders>
-      <LeftBehindNotice {...args} />
+      <EntryLeftBehind {...args} />
     </StoryProviders>
   ),
 };
 export default meta;
 
-type Story = StoryObj<typeof LeftBehindNotice>;
+type Story = StoryObj<typeof EntryLeftBehind>;
 
-export const OneItem: Story = { args: { count: 1 } };
+export const OneItem: Story = { args: { entry: left(1) } };
 
-export const SeveralItems: Story = { args: { count: 4 } };
+export const SeveralItems: Story = { args: { entry: left(4) } };

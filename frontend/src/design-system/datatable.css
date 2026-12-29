@@ -44,8 +44,8 @@
   white-space: nowrap;
 }
 
-/* reorder: the grip column shrinks to the grip, whose 32px square is the touch
-   target, and leaves the spare width to the text columns. */
+/* reorder: the grip column shrinks to the grip and leaves the spare width to the
+   text columns. */
 .table .datatable-grip {
   inline-size: 1px;
   padding-block: 0;

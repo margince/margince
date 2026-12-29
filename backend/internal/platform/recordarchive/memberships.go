@@ -45,6 +45,14 @@ func DropMemberships(ctx context.Context, tx pgx.Tx, cascade *storekit.ArchiveCa
 	return rows.Err()
 }
 
+type forgottenTag struct{}
+
+// ForgettingTag makes the archives under ctx delete this tag without recording
+// it. An undone import files nothing, so a later restore must not bring its tag back.
+func ForgettingTag(ctx context.Context, tag ids.TagID) context.Context {
+	return context.WithValue(ctx, forgottenTag{}, tag)
+}
+
 // DropTags deletes the record's tags by the same predicate.
 func DropTags(ctx context.Context, tx pgx.Tx, cascade *storekit.ArchiveCascade, memberships string, id ids.UUID) error {
 	rows, err := tx.Query(ctx,
@@ -54,10 +62,14 @@ func DropTags(ctx context.Context, tx pgx.Tx, cascade *storekit.ArchiveCascade, 
 		return fmt.Errorf("drop tags: %w", err)
 	}
 	defer rows.Close()
+	forgotten, forgets := ctx.Value(forgottenTag{}).(ids.TagID)
 	for rows.Next() {
 		var tag storekit.TagAssignment
 		if err := rows.Scan(&tag.TagID, &tag.AssignedBy, &tag.AssignedByKind, &tag.AssignedAt); err != nil {
 			return fmt.Errorf("drop tags: %w", err)
+		}
+		if forgets && tag.TagID == forgotten.UUID {
+			continue
 		}
 		cascade.Tags = append(cascade.Tags, tag)
 	}

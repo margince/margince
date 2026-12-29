@@ -77,9 +77,7 @@
   display: flex;
   align-items: center;
   gap: 9px; /* ds:ignore the menu row's own optics, unchanged from the menu it replaces */
-  /* The anatomy's row: --controlGap above and below a --fontBody line is the
-     32px every option row in the product stands at. The inline inset stays the
-     menu's own optical value. */
+  min-block-size: var(--controlHeight);
   padding: var(--controlGap) 9px; /* ds:ignore the inline inset is the menu row's own optics */
   width: 100%;
   border: 0;
@@ -197,6 +195,7 @@
   gap: 1px; /* ds:ignore one list, as .accountsub's own rows above */
 }
 .accountsub .choicelist-choice {
+  min-block-size: var(--controlHeight);
   padding: var(--controlGap) 9px; /* ds:ignore the inline inset is the menu row's own optics, as .acctrow above */
   border-radius: var(--r-sm);
 }
@@ -281,12 +280,4 @@
   inline-size: 100%;
   block-size: 100%;
   border: 1px solid var(--borderControl);
-}
-@media (pointer: coarse) {
-  .topbar-trail .account-trigger:has(.account-face) {
-    border-radius: var(--r-full);
-  }
-  .topbar-trail .account-trigger:has(.account-face):focus-visible::after {
-    border-radius: var(--r-full);
-  }
 }

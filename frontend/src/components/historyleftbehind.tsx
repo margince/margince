@@ -2,22 +2,44 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useState } from "react";
+import type { components } from "../api/schema";
 import { formatNumber } from "../format/format";
 import { useLocale, usePlural } from "../i18n";
 
-// What an archive's restore could not bring back, said above the history so a
-// "done" does not read as a whole record when it is not.
-export function LeftBehindNotice({ count }: Readonly<{ count: number }>) {
+type AuditHistoryEntry = components["schemas"]["AuditHistoryEntry"];
+
+function LeftBehindSentence({ count }: Readonly<{ count: number }>) {
   const plural = usePlural();
   const { locale } = useLocale();
+  return plural("history.undo.leftBehind", count, {
+    count: formatNumber(count, locale),
+  });
+}
+
+// What a restore could not bring back, on the restore's own history entry.
+export function EntryLeftBehind({
+  entry,
+}: Readonly<{ entry: Pick<AuditHistoryEntry, "left_behind"> }>) {
+  const count = entry.left_behind?.length ?? 0;
   if (count === 0) {
     return null;
   }
   return (
-    <p role="status">
-      {plural("history.undo.leftBehind", count, {
-        count: formatNumber(count, locale),
-      })}
+    <span className="t-caption">
+      <LeftBehindSentence count={count} />
+    </span>
+  );
+}
+
+// The announcement of a press. The entry it writes shows the same sentence, so
+// this one is for screen readers alone.
+export function LeftBehindNotice({ count }: Readonly<{ count: number }>) {
+  if (count === 0) {
+    return null;
+  }
+  return (
+    <p className="sr-only" role="status">
+      <LeftBehindSentence count={count} />
     </p>
   );
 }

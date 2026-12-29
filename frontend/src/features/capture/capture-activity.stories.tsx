@@ -266,13 +266,12 @@ export const Filtered: Story = {
   },
 };
 
-// At 390px. The strip folds to full-width ROWS — every slot declares
-// `narrow="row"` — because two slots abreast on a phone clip the label AND
-// ellipsize the figure, and a clipped number is a different number. The
-// hairline between rows is the plate's; the tiles lose their boxes.
-// The funnel is five BUTTON slots, so the fold is also a press-target question:
-// a folded row is space-3 above and below a 1.75rem figure, which clears the
-// 44px a coarse pointer needs without the tile keeping its box.
+// At 390px. The strip folds to full-width rows, as every slot declares
+// `narrow="row"`. Two abreast would cut the figure, and a cut number is a
+// different number. The hairline between rows is the plate's; the tiles lose
+// their boxes.
+// The funnel is five BUTTON slots, so a folded row is a press target too. Its
+// figure and padding stand taller than a control on a touch screen.
 export const FunnelPhone: Story = {
   ...Default,
   globals: { viewport: { value: "phone" } },

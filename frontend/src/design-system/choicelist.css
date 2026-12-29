@@ -30,11 +30,11 @@
 .choicelist-row > .choicelist-legend {
   flex-basis: 100%;
 }
-/* The coarse-pointer floor, as `.segmented button` takes it. `.checkfield`
-   centres a one-line answer in the taller row. */
+/* A thumb's answer stands at the control height. `.checkfield` centres a
+   one-line answer in the taller row. */
 @media (pointer: coarse) {
   :is(.choicelist-stack, .choicelist-row) .choicelist-choice {
-    min-height: 44px;
+    min-height: var(--controlHeight);
   }
 }
 

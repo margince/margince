@@ -81,6 +81,13 @@
   border-radius: var(--r-sm);
 }
 
+@media (pointer: coarse) {
+  .set-picker-list .set-picker-row {
+    align-content: center;
+    min-block-size: var(--controlHeight);
+  }
+}
+
 .set-picker-row:hover {
   background: var(--bgWell);
 }

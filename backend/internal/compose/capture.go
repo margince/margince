@@ -10,11 +10,9 @@ package compose
 // imports identity or approvals (ADR-0054 §9).
 
 import (
-	"context"
 	"log/slog"
 	"time"
 
-	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/compose/businessreplyecho"
@@ -23,6 +21,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/chathooks"
 	"github.com/margince/margince/backend/internal/compose/chatmembers"
 	"github.com/margince/margince/backend/internal/compose/duequestion"
+	"github.com/margince/margince/backend/internal/compose/handsentreconcile"
 	"github.com/margince/margince/backend/internal/compose/historyfile"
 	"github.com/margince/margince/backend/internal/compose/mailhooks"
 	"github.com/margince/margince/backend/internal/modules/activities"
@@ -239,6 +238,17 @@ func NewCaptureSink(pool *pgxpool.Pool, cfg CaptureConfig) *capture.Sink {
 	return newCaptureSink(pool, cfg)
 }
 
+// NewHandSentReconcile is the hook the capture sink matches a hand-sent copy
+// through, exported so the integration suite drives the composed one.
+func NewHandSentReconcile(pool *pgxpool.Pool) capture.HandSentReconcile {
+	return handsentreconcile.Reconciler{
+		Scheduled: activities.NewStore(InstallationDB(pool)).
+			WithHeldNotifier(NewScheduledSendHeldNotifier(NewApprovalsService(InstallationDB(pool)))),
+		Deliveries: comms.NewStore(InstallationDB(pool), time.Now, sentIdentity(InstallationDB(pool))),
+		HoldScope:  holdScopeFor,
+	}.Reconcile
+}
+
 // newCaptureSink assembles the ONE fully-guarded Sink over the pool — the
 // merge-stager and the counterparty auto-create resolver attached. Every
 // capture path shares this spelling: the connector
@@ -273,9 +283,7 @@ func newCaptureSink(pool *pgxpool.Pool, cfg CaptureConfig) *capture.Sink {
 		// A seat's own sent echo re-keys the send it copies when the send's
 		// read-back failed, through the module that owns the deliveries.
 		WithSentEchoAdoption(comms.NewStore(InstallationDB(pool), time.Now, sentIdentity(InstallationDB(pool))).AdoptEchoIdentityTx).
-		WithHandSentReconcile(func(ctx context.Context, tx pgx.Tx, sentCopy capture.HandSentCopy) error {
-			return comms.NewStore(InstallationDB(pool), time.Now, sentIdentity(InstallationDB(pool))).AdoptHandSentTx(ctx, tx, comms.HandSentCopy(sentCopy))
-		}).
+		WithHandSentReconcile(NewHandSentReconcile(pool)).
 		WithBusinessReplyEcho(businessreplyecho.New(cfg.clock())).
 		WithPartyReceiptSettlement(sentPartySettlement(pool)).
 		WithMessagePurger(purgeRemoved).

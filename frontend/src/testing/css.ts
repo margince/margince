@@ -24,7 +24,7 @@ export function withoutComments(text: string): string {
   );
 }
 
-/** The coarse-pointer floor every touch target stands at; no token carries it. */
+/** The press a touch layer gives a control drawn smaller; no token carries it. */
 export const TOUCH_TARGET_PX = 44;
 
 /**

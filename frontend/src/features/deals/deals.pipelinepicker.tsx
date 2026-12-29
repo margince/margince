@@ -33,7 +33,6 @@ export function PipelinePicker({
         }
         title={t("deals.pipeline")}
         variant="ghost"
-        className="lt-vtrigger"
         panelClassName="lt-vpopover"
         open={open}
         onOpenChange={setOpen}

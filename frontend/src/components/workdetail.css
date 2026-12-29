@@ -172,7 +172,6 @@
 
 @media (pointer: coarse) {
   .work-detail-fold > .disclosure-summary {
-    --controlHeight: 44px;
     min-block-size: var(--controlHeight);
   }
 }

@@ -231,6 +231,45 @@ func TestRefusalsAndReceiptsAYearOldAreStillExported(t *testing.T) {
 	}
 }
 
+func TestTheExportSaysAReceiptTheRelayTookWasSent(t *testing.T) {
+	t.Parallel()
+	for name, tc := range map[string]struct {
+		finish func(context.Context, *comms.Store, ids.UUID) error
+		want   string
+	}{
+		"receipt lost, with the relay's id": {want: comms.StatusSent, finish: func(ctx context.Context, store *comms.Store, delivery ids.UUID) error {
+			return store.ParkTransmitted(ctx, delivery, "receipt not written", "relay-1")
+		}},
+		"receipt lost, with an empty id": {want: comms.StatusSent, finish: func(ctx context.Context, store *comms.Store, delivery ids.UUID) error {
+			return store.ParkTransmitted(ctx, delivery, "receipt not written", "")
+		}},
+		"never left": {want: comms.StatusParked, finish: func(ctx context.Context, store *comms.Store, delivery ids.UUID) error {
+			return store.Park(ctx, delivery, "no relay is configured")
+		}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			l := setupReceiptLane(t)
+			contact := ids.From[ids.ContactKind](l.contact)
+			if _, err := l.store.PublicStop(l.ctx, contact, consent.StopAllMarketing, ""); err != nil {
+				t.Fatalf("stopping: %v", err)
+			}
+			delivery := ids.MustParse(l.e.WsScalar(t, `SELECT id::text FROM comms_outbound WHERE template_key = 'optout_acknowledgement'`))
+			worker := compose.SendWorkerContext(context.Background(), l.e.WS)
+			if err := tc.finish(worker, compose.NewMailDeliveryStore(l.e.Pool, nil), delivery); err != nil {
+				t.Fatalf("closing the receipt's delivery: %v", err)
+			}
+			records, err := l.store.OptOutRecords(l.ctx, contact)
+			if err != nil {
+				t.Fatalf("exporting: %v", err)
+			}
+			if len(records.Receipts) != 1 || records.Receipts[0].Status != tc.want || records.Receipts[0].SentAt != nil {
+				t.Errorf("the export holds %+v, want one receipt that reads %s with no send time", records.Receipts, tc.want)
+			}
+		})
+	}
+}
+
 // TestAMissedReceiptShowsInSystemHealth refuses advertising over the wire for
 // a contact the receipt rules cover, on an app with no mail relay. The receipt
 // cannot be staged, and System health reports it under the receipts source.

@@ -106,7 +106,7 @@
 
 /* The focus ring is drawn on the pill, not on the button around it: the
    popover trigger's own ring is a square-cornered box, and under a coarse
-   pointer the button is a 44px target the pill floats in. The trigger rule is
+   pointer the button is taller than the pill. The trigger rule is
    matched with one class more so the pill's ring wins in either file order. */
 .popover-trigger:not(.btn):has(> .visibility-opens):focus-visible {
   outline: none;
@@ -117,12 +117,11 @@ button:focus-visible > .visibility-opens {
   outline-offset: 2px;
 }
 
-/* The product's touch floor (see `.stat-card-open` in atoms.css): the button
-   grows to a thumb's target and the pill stays centred in it at its own
-   height, so a row of marks keeps one line of pills. */
+/* Under a thumb the button stands at the control height and the pill stays
+   centred in it at its own, so a row of marks keeps one line of pills. */
 @media (pointer: coarse) {
   button:has(> .visibility-opens) {
-    min-block-size: max(var(--controlHeight), 44px);
+    min-block-size: var(--controlHeight);
   }
 }
 

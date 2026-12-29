@@ -371,6 +371,8 @@
      current row's green. */
   --railHover: color-mix(in srgb, var(--textPrimary) 7%, transparent);
   --railRowInset: calc((var(--controlHeight) - var(--railGlyph)) / 2);
+  /* Leaves a column as wide as a row is tall in the folded rail. */
+  --railPad: calc((var(--railWShut) - var(--controlHeight)) / 2);
   /* Words fade in over the second half of an expand. */
   --railFade: calc(var(--dur-move) / 2);
   --railWords:
@@ -396,10 +398,10 @@
   --railWords:
     opacity var(--railFade) var(--ease-in-out), visibility 0s var(--dur-move);
 }
-/* The inset leaves a 32px column at 56px; the head is the top bar's band. */
+/* The head is the top bar's band. */
 .rail.expanded,
 .rail.collapsed {
-  padding: 0 var(--space-3) var(--space-3);
+  padding: 0 var(--railPad) var(--space-3);
 }
 /* Only the destinations scroll; the head and the foot stay. */
 .rail > .navlevel {
@@ -407,8 +409,8 @@
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
-  margin-inline: calc(-1 * var(--space-3));
-  padding-inline: var(--space-3);
+  margin-inline: calc(-1 * var(--railPad));
+  padding-inline: var(--railPad);
   scrollbar-width: thin;
 }
 .rail.collapsed > .navlevel {
@@ -600,7 +602,7 @@
   display: flex;
 }
 
-/* One geometry in both states: collapsed, the row is the 32px square left. */
+/* One geometry in both states: collapsed, the row is a square. */
 .rail .navitem {
   position: relative;
   display: flex;
@@ -608,9 +610,8 @@
   gap: var(--space-2);
   flex: 1;
   min-width: 0;
-  /* 32px rows: ten places read at a glance in a column a laptop still fits.
-     Past the 24x24 floor of WCAG 2.2 2.5.8 (AA); the 44px targets of 2.5.5
-     (AAA) are the phone bar's, where a thumb is the pointer. */
+  /* The control height: ten places read at a glance in a column a laptop still
+     fits. The phone bar's cells are taller. */
   height: var(--controlHeight);
   padding: 0 var(--railRowInset);
   border-radius: var(--r-sm);
@@ -764,7 +765,7 @@
   .rail > .navlevel > .navback::before {
     content: "";
     position: absolute;
-    inset: 0 calc(-1 * var(--space-3)) calc(-1 * var(--space-2));
+    inset: 0 calc(-1 * var(--railPad)) calc(-1 * var(--space-2));
     z-index: -1;
     background: var(--bgPage);
   }
@@ -888,15 +889,15 @@
 }
 
 /* ===== the section switcher (phone width only) =====
- * The 44px target WCAG 2.5.5 asks of a phone control; the negative inset keeps
- * the name on the page gutter while the pressed ground reaches past it. */
+ * The negative inset keeps the name on the page gutter while the pressed ground
+ * reaches past it. */
 .pageswitch {
   display: inline-flex;
   align-items: flex-start;
   gap: var(--space-1);
-  min-height: 44px;
+  min-height: var(--controlHeight);
   margin-inline: calc(-1 * var(--space-2));
-  padding: calc((44px - 1lh) / 2) var(--space-2); /* ds:ignore the block inset is derived from the 44px target, not a rhythm step */
+  padding: calc((var(--controlHeight) - 1lh) / 2) var(--space-2); /* ds:ignore the block inset is derived from the control height, not a rhythm step */
   border: 0;
   border-radius: var(--r-sm);
   background: none;
@@ -927,6 +928,10 @@
   color: var(--textSecondary);
 }
 
+/* A search under the sheet's title is a control, not a line of the title. */
+.drawer-head:has(> .settingssearch) {
+  gap: var(--space-4);
+}
 /* The list inside the sheet: the section's groups and their entries, which are
    the same rows the sidebar's level shows above the breakpoint. */
 .sectionpick {
@@ -943,19 +948,9 @@
 .sectionpickgroup h3 {
   margin: 0 0 var(--space-1);
 }
-/* 48px rows: this is a touch surface, and a thumb reaching the middle of a list
-   wants the size the platform guidelines ask for rather than WCAG's floor. */
 .sectionpickgroup a {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-height: 48px;
-  padding: 0 var(--space-3);
   border-radius: var(--r-sm);
   text-decoration: none;
-}
-.sectionpickgroup a svg {
-  flex: none;
 }
 /* The entry the reader came from, on a neutral inset ground like every selected
    state. */
@@ -1207,11 +1202,12 @@
     min-height: 0;
     padding-bottom: max(var(--space-2), env(safe-area-inset-bottom));
   }
-  /* A thumb target, not a pointer one. 13.5px text on 8px padding is legible
-     and reachable with a mouse and is under the 44px a thumb wants; the rows
-     are the whole of what this surface offers on a phone. */
+}
+/* A one-line row stands at --controlHeight round its 28px mark; a second line
+   grows it. */
+@media (pointer: coarse) {
   .palette-row {
-    min-height: 44px;
+    padding-block: var(--space-1);
   }
 }
 
@@ -1542,7 +1538,7 @@
   .rail .railmenu .navgroup {
     display: flex;
     flex-direction: column;
-    gap: var(--space-1);
+    gap: 1px; /* ds:ignore a hairline between sheet rows, not a rhythm */
   }
   .rail .railmenu .navgroup + .navgroup {
     margin-top: var(--space-2);
@@ -1559,8 +1555,6 @@
   }
   .rail .railmenu .navitem {
     justify-content: flex-start;
-    gap: var(--space-3);
-    padding: 0 var(--space-3);
     border-radius: var(--r-md);
   }
   .rail .railmenu .navlabel {
@@ -1597,6 +1591,23 @@
   .app.railless .scroll {
     padding-bottom: 0;
   }
+}
+
+/* One row in both phone sheets, the section list's and the menu's. After the
+   bar's block, whose `.rail.expanded .navitem` ties with it. */
+.sectionpickgroup a,
+.rail .railmenu .navitem {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--controlHeight);
+  padding: 0 var(--space-3);
+}
+.sectionpickgroup a svg,
+.rail .railmenu .navitem svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
 }
 
 /* A list screen is one full-height surface: the page itself does not scroll,
@@ -1770,6 +1781,9 @@
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   column-gap: var(--space-2);
+  /* A floor replaces the row's content minimum, so a full list would squeeze it. */
+  flex-shrink: 0;
+  min-block-size: var(--controlHeight);
   /* The anatomy's block inset, so a hit here is the row a menu draws; the
      inline inset is the list's own, since a hit carries two lines rather than
      one and an optical menu inset would crowd the second. */

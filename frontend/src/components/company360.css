@@ -1076,11 +1076,11 @@
 .co-move-defer:hover:not(:disabled, [aria-disabled="true"]) {
   background: none;
 }
-/* The head's way out is a link, which drops every Button's touch floor; three
+/* The head's way out is a link, which drops every Button's height; three
    classes deep it outranks the link's `min-block-size: 0` in any sheet order. */
 @media (pointer: coarse) {
   .co-tasklist .panel-head .btn {
-    min-block-size: max(var(--controlHeight), 44px);
+    min-block-size: var(--controlHeight);
   }
 }
 /* The panel's own name, at body weight and laid out as a row, moved into

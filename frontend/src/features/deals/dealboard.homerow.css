@@ -37,7 +37,6 @@
 @media (pointer: coarse) {
   .deal-card .deal-home-action .btn {
     position: relative;
-    min-block-size: var(--controlHeight);
   }
   .deal-card .deal-home-action .btn::before {
     content: "";

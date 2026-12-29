@@ -12,8 +12,13 @@
 import { join } from "node:path";
 import ts from "typescript";
 import { commentRanges } from "../../scripts/ext-imports";
-import { selectorList } from "../../scripts/lib/css-rules";
-import { parseSource } from "../../scripts/lib/source-tree";
+import {
+  classesOf,
+  selectorList,
+  subjectsOf,
+} from "../../scripts/lib/css-rules";
+import { withoutCalls } from "../../scripts/lib/css-selectors";
+import { classNameLiterals, parseSource } from "../../scripts/lib/source-tree";
 import {
   type CensusFile,
   type CensusRule,
@@ -333,6 +338,90 @@ export function styledSerifFindings(
     );
 }
 
+// The elements that take typing, and the components that hand one a class.
+const FIELD_TAGS: ReadonlySet<string> = new Set([
+  "input",
+  "textarea",
+  "TextInput",
+  "Textarea",
+  "SearchField",
+]);
+
+const HOLDS_NO_TYPING =
+  /\[type=["']?(checkbox|radio)["']?\]|::file-selector-button/;
+
+// iOS Safari zooms the page when a focused field's text is smaller.
+const FIELD_REM = 1;
+
+/** The classes one module puts on a field that takes typing. */
+export function fieldClasses(source: ts.SourceFile): string[] {
+  const found: string[] = [];
+  const visit = (node: ts.Node): void => {
+    if (ts.isJsxOpeningLikeElement(node)) {
+      const attributes = node.attributes.properties.filter(ts.isJsxAttribute);
+      const named = (name: string) =>
+        attributes.find((attribute) => attribute.name.getText(source) === name);
+      if (
+        FIELD_TAGS.has(node.tagName.getText(source)) ||
+        named("contentEditable")
+      ) {
+        for (const literal of classNameLiterals(named("className"))) {
+          found.push(...literal.split(/\s+/).filter(Boolean));
+        }
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(source);
+  return found;
+}
+
+/** The size in rem a `font` value draws under a coarse pointer. */
+export function touchRem(value: string, tokens: string): number {
+  const held = new Map<string, string>();
+  for (const declared of declarationsOf(tokens)) {
+    const conditions = conditionsOf(declared);
+    const touch = conditions.join() === "@media (pointer: coarse)";
+    if (!selectorsOf(declared).includes(":root")) continue;
+    if (conditions.length === 0 || touch) {
+      held.set(declared.property, declared.value);
+    }
+  }
+  let said = value;
+  for (let step = 0; step < held.size; step++) {
+    const alias = /^var\(\s*(--font\w+)\s*\)$/.exec(said.trim())?.[1];
+    if (alias === undefined) break;
+    said = held.get(alias) ?? "";
+  }
+  return Number.parseFloat(/([\d.]+)rem/.exec(said)?.[1] ?? "NaN");
+}
+
+/** Every rule that gives a field text under 16px on a touch screen. */
+export function fieldFindings(
+  file: string,
+  source: string,
+  classes: ReadonlySet<string>,
+  tokens: string,
+): string[] {
+  const isField = (subject: string) =>
+    !HOLDS_NO_TYPING.test(withoutCalls(subject, ["not", "has"])) &&
+    (/^(input|textarea)(?![\w-])|\[contenteditable/.test(subject) ||
+      [...classesOf(subject)].some((name) => classes.has(name)));
+  return declarationsOf(source)
+    .filter(
+      ({ property, value }) =>
+        (property === "font" && !(touchRem(value, tokens) >= FIELD_REM)) ||
+        (property === "font-size" && !RESETS.includes(file)),
+    )
+    .filter((declared) =>
+      selectorsOf(declared).flatMap(subjectsOf).some(isField),
+    )
+    .map(
+      (declared) =>
+        `${file}: ${selectorsOf(declared).join(", ").replace(/\s+/g, " ")} sets a field's text by ${declared.property}: ${declared.value}`,
+    );
+}
+
 /** Every style-object declaration in one module that spells type by value. */
 export function inlineFindings(file: string, source: string): string[] {
   return [...source.matchAll(INLINE_DECLARATION)].flatMap((match) => {
@@ -400,14 +489,32 @@ export function uppercasingFindings(
   return found;
 }
 
+const tokensText = (tree: CensusTree) =>
+  tree.at(join(frontendRoot, SOURCE))?.text ?? "";
+
 const treeSerif = new WeakMap<CensusTree, ReadonlySet<string>>();
 
 /** The serif tokens of one tree, read once however many files ask. */
 function serifOf(tree: CensusTree): ReadonlySet<string> {
-  const read =
-    treeSerif.get(tree) ??
-    serifTokens(tree.at(join(frontendRoot, SOURCE))?.text ?? "");
+  const read = treeSerif.get(tree) ?? serifTokens(tokensText(tree));
   treeSerif.set(tree, read);
+  return read;
+}
+
+const fieldsOf = new WeakMap<CensusTree, ReadonlySet<string>>();
+
+function treeFieldClasses(tree: CensusTree): ReadonlySet<string> {
+  const known = fieldsOf.get(tree);
+  if (known) return known;
+  const read = new Set(
+    tree.files
+      .filter(
+        (file) =>
+          file.area === "src" && !/\.(test|stories|testkit)\./.test(file.rel),
+      )
+      .flatMap((file) => (file.source ? fieldClasses(file.source) : [])),
+  );
+  fieldsOf.set(tree, read);
   return read;
 }
 
@@ -440,6 +547,14 @@ export const rule: CensusRule = {
       ...(components.length >= 100
         ? []
         : ["fewer than 100 .tsx modules were read"]),
+      ...["input", "textarea", "lt-search-input", "richtext-input"]
+        .filter((name) => !treeFieldClasses(tree).has(name))
+        .map((name) => `the field class ${name} was not read`),
+      ...(/textarea,[^{]*\{\s*font: var\(--fontField\);/.test(
+        withoutComments(tree.at(join(frontendRoot, RESETS[0]))?.text ?? ""),
+      )
+        ? []
+        : [`${RESETS[0]} gives a field no --fontField`]),
     ];
   },
   visit: (file, tree) => {
@@ -448,6 +563,12 @@ export const rule: CensusRule = {
       return [
         ...cssFindings(file.rel, file.text),
         ...bareSerifFindings(file.rel, file.text, serifOf(tree)),
+        ...fieldFindings(
+          file.rel,
+          file.text,
+          treeFieldClasses(tree),
+          tokensText(tree),
+        ),
       ];
     }
     return [
@@ -462,6 +583,8 @@ export const rule: CensusRule = {
     "Type comes from tokens.css and from nowhere else: wear a `--font*` token " +
     "(a `font` shorthand, or a `--fontWeight*` for a weight) or inherit. A rule " +
     "that sets the serif also reads `--letterSpacingSerif` and " +
-    "`--fontFeaturesSerif`, and a style object uses a class for it. Draw no " +
-    "capitals by casing a string or by small caps.",
+    "`--fontFeaturesSerif`, and a style object uses a class for it. A field that " +
+    "takes typing reads `--fontField` from app.css: a rule on one sets no " +
+    "`font` under 16px for touch, `inherit` included, and no `font-size`. Draw no capitals by " +
+    "casing a string or by small caps.",
 };

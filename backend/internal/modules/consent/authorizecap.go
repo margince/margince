@@ -22,6 +22,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/correspondence"
 	"github.com/margince/margince/backend/internal/shared/ports/commsauthz"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
@@ -173,61 +174,17 @@ func normalizeCapAddress(address string) string {
 	return correspondence.Fold(address)
 }
 
-// advertisingMessagesReceived counts what the recipient has GOT or is ABOUT TO
-// GET, and both halves are load-bearing.
+// advertisingMessagesReceived counts the distinct advertising mails this address
+// got, or is about to get, since the given moment.
 //
-// WHAT WENT OUT, not what was authorized. The count asks how much advertising
-// reached one mailbox in a day, and a statute's ceiling is about the mail that
-// arrived — the engine's verdict is about whether it should have. Those come
-// apart: a send carrying a recorded communication exception ships with its
-// decision row still reading `deny` (modules/comms/gates.go returns
-// outcomeUndecided rather than parking it), so a filter on `verdict = 'allow'`
-// dropped every exception-directed send from the count. An address could take
-// the full statutory three, then any number more by exception, and the count
-// still read three.
+// It counts mail, not verdicts. A send under a recorded exception still reads
+// `deny`, so a filter on the verdict would let exceptions past the ceiling.
 //
-// Nothing is lost by dropping that filter, because the two clauses below
-// already do the work the comment beneath attributes to it: a decision with no
-// delivery cannot pass the JOIN, and one whose delivery was parked matches
-// neither status. `parked` is its own status, so it is excluded by saying
-// nothing about it.
+// A pending delivery counts, because the decision commits before the provider is
+// called. Otherwise every worker in that window reads the same number and sends.
 //
-// The delivered half is the obvious one, and the join under it is the rule. A
-// count over communication_decision alone would include a decision taken in
-// observe mode (which records what the engine would have said while the old
-// gate ruled) and a delivery that was staged and then parked — both of which
-// describe a message nobody received. Counting either would consume somebody's
-// statutory allowance for mail that never arrived, and the contact would be
-// silenced for a day by an accounting error. So a delivered message is a
-// comms_outbound row that reached 'sent' joined to its own transmit decision:
-// the delivery says it went, the decision says what it was.
-//
-// The IN-FLIGHT half is what makes the ceiling actually bind. An authorization
-// commits before the provider is called — it must, because provider I/O cannot
-// sit inside a transaction — and 'sent' is written afterwards by a different
-// transaction. So between deciding and sending there is a window in which a
-// message is going out and no 'sent' row says so. Counting only delivered mail
-// would let every worker in that window read the same number and each send,
-// and the ceiling would be exceeded by however many workers happened to be
-// running. A transmit decision against a delivery that is still pending IS that
-// message: it was written under the address lock, it exists exactly once per
-// attempt, and it resolves within the ladder to either a 'sent' row (which the
-// first half then counts, and DISTINCT keeps from counting twice) or a park
-// (which stops matching, returning the allowance).
-//
-// That resolution is also why the in-flight half needs no verdict test. A
-// refused message that is going out anyway — the exception case — resolves to
-// 'sent' like any other, and a refused message that is genuinely stopped
-// resolves to 'parked' and stops matching. Holding the allowance during the
-// window costs at worst a transient over-count that returns itself, which is
-// the safe direction for a ceiling somebody's compliance rests on.
-//
-// Art. 17 erasure rewrites recipient_address to a placeholder, so a subject's
-// advertising history stops matching this count and a re-captured address
-// starts from zero. That is the right answer — the count is evidence about a
-// contact, and erasure is meant to destroy it — but it is worth saying, because
-// nothing else in this file would tell a reader that another engine can empty
-// the record the ceiling rests on.
+// A lost receipt and a waiting send have no sent_at, so the decision dates them.
+// An erasure rewrites recipient_address, so that contact's count starts from zero.
 func advertisingMessagesReceived(ctx context.Context, tx pgx.Tx, address string, since time.Time) (int, error) {
 	var count int
 	err := tx.QueryRow(ctx, `
@@ -237,10 +194,8 @@ func advertisingMessagesReceived(ctx context.Context, tx pgx.Tx, address string,
 		 WHERE d.phase = 'transmit'
 		   AND d.resolved_category = $3
 		   AND `+correspondence.FoldSQL("d.recipient_address")+` = $1
-		   AND (
-		         (o.status = 'sent' AND o.sent_at IS NOT NULL AND o.sent_at >= $2)
-		      OR (o.status = 'pending' AND d.decided_at >= $2)
-		       )`,
+		   AND (o.status = 'pending' OR `+storekit.ProviderAcceptedSQL("o")+`)
+		   AND coalesce(o.sent_at, d.decided_at) >= $2`,
 		normalizeCapAddress(address), since, string(commsauthz.CategoryMarketing)).Scan(&count)
 	if err != nil {
 		return 0, fmt.Errorf("consent: count the advertising this address received: %w", err)

@@ -17,6 +17,8 @@ import { usePrefersReducedMotion } from "./motion";
 import {
   type ClippedEdges,
   clippedClass,
+  inViewShift,
+  restingShift,
   useClippedEdges,
 } from "./scrollregion";
 import type { StageStep } from "./stageladder";
@@ -161,27 +163,6 @@ function inRange(scroller: HTMLElement, place: number): number {
   return Math.sign(place) * Math.min(Math.abs(place), range);
 }
 
-/**
- * How far the run scrolls to show a focused rung clear of both fades. One
- * wider than the room between them rests its start past the start fade.
- */
-function inViewShift(rungBox: DOMRect, scroller: HTMLElement): number {
-  const runBox = scroller.getBoundingClientRect();
-  const room = fadeRoom(getComputedStyle(scroller));
-  if (rungBox.width > runBox.width - 2 * room) {
-    return restingShift(rungBox, scroller);
-  }
-  if (rungBox.left < runBox.left + room) {
-    return rungBox.left - (runBox.left + room);
-  }
-  return Math.max(0, rungBox.right - (runBox.right - room));
-}
-
-// The room a clipped end's fade and button take, held as the run's scroll padding.
-function fadeRoom(style: CSSStyleDeclaration): number {
-  return Number.parseFloat(style.scrollPaddingInlineStart) || 0;
-}
-
 // The rung the run centres on: where the record stands, or, for a record that
 // has taken a way out, the last stage it climbed. A record the pipeline cannot
 // place leaves the run at its start.
@@ -190,22 +171,6 @@ function restingStage(steps: readonly StageStep[]): number {
   const here = run.findIndex((step) => step.current);
   const tookWayOut = steps.some((step) => step.terminal && step.current);
   return here < 0 && tookWayOut ? run.length - 1 : here;
-}
-
-/**
- * How far the run scrolls to rest on a rung. A rung that fits between the two
- * fades is centred. A wider one rests its start just past the start fade.
- */
-function restingShift(rungBox: DOMRect, scroller: HTMLElement): number {
-  const runBox = scroller.getBoundingClientRect();
-  const style = getComputedStyle(scroller);
-  const room = fadeRoom(style);
-  if (rungBox.width <= runBox.width - 2 * room) {
-    return (rungBox.left + rungBox.right - runBox.left - runBox.right) / 2;
-  }
-  return style.direction === "rtl"
-    ? rungBox.right - (runBox.right - room)
-    : rungBox.left - (runBox.left + room);
 }
 
 function runClass(edges: ClippedEdges) {

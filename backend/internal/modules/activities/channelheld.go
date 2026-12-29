@@ -222,7 +222,7 @@ func channelContextChanged(ctx context.Context, tx pgx.Tx, claimed claimedSend) 
 		return "", errors.New("held reply: a channel reply with no conversation")
 	}
 	return changedScheduledContext(ctx, tx, SendEmailInput{Context: in.Context, Evidence: in.Evidence},
-		*claimed.Anchor, claimed.CreatedAt, claimed.RepliesSince)
+		*claimed.Anchor, claimed)
 }
 
 // fireChannelTx sends a channel reply that was moved to a later moment, in

@@ -38,9 +38,8 @@ const callLead = (id: string) =>
  */
 export function LeadAction({
   row,
-  className,
   quiet = false,
-}: Readonly<{ row: HomeLeadRow; className?: string; quiet?: boolean }>) {
+}: Readonly<{ row: HomeLeadRow; quiet?: boolean }>) {
   const t = useT();
   const reply = useReply(row.id);
   const kind = row.unassigned ? "open_lead" : leadActionKind(row);
@@ -57,7 +56,6 @@ export function LeadAction({
     <>
       <Button
         variant={quiet ? "ghost" : "primary"}
-        className={className}
         aria-label={t("home.row.verbFor", { verb: label, title: row.name })}
         onClick={go}
       >

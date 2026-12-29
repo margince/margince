@@ -30817,7 +30817,9 @@ components:
         delivered_at:
           type: [string, 'null']
           format: date-time
-          description: When the provider accepted it. Null unless the state is `sent`.
+          description: |-
+            When the provider accepted it. Null unless the state is `sent`, and null on a sent
+            message whose receipt was lost.
         can_send_again:
           type: boolean
           description: |-
@@ -45590,7 +45592,7 @@ components:
           description: The timeline activity this produced, once released.
         held_reason:
           type: [string, 'null']
-          enum: [consent_withdrawn, sender_inactive, passport_revoked, missed_window, timer_exhausted, send_refused, followup_settled, meeting_canceled, recipient_stopped, recipient_replied, null]
+          enum: [consent_withdrawn, sender_inactive, passport_revoked, missed_window, timer_exhausted, send_refused, followup_settled, meeting_canceled, recipient_stopped, recipient_replied, sent_by_hand, null]
           description: |-
             Why a human has to look at it. `consent_withdrawn`: a recipient withdrew consent
             after it was scheduled. `sender_inactive`: the scheduler lost their seat or mailbox.
@@ -45602,6 +45604,7 @@ components:
             `meeting_canceled`: the meeting named as follow-up evidence was canceled.
             `recipient_stopped`: a recipient stopped marketing after a marketing message was scheduled.
             `recipient_replied`: new mail came in from a recipient after a deal follow-up or quote was scheduled, on its own thread for a scheduled reply, from any thread for a new message.
+            `sent_by_hand`: after it was scheduled, its author sent an email with the same subject to the same recipients from their own mailbox.
         review_id:
           type: [string, 'null']
           format: uuid
@@ -54163,7 +54166,7 @@ components:
         left_behind:
           type: array
           description: >-
-            Set on the answer to putting back an archive, and omitted everywhere else: what the archive took down with the record that the restore could not bring back (a link the record's owner has since replaced, a list or tag archived in between). One entry per thing, by kind only: a caller allowed to restore the record is not thereby allowed to read a list, tag or link, so no id is returned. Absent means nothing was left.
+            Set on the entry of a restore, in the history and in the answer to putting back an archive: what the archive took down with the record that the restore could not bring back (a link the record's owner has since replaced, a list or tag archived in between). One entry per thing, by kind only: a caller allowed to read the record is not thereby allowed to read a list, tag or link, so no id is returned. The history leaves out a `relationship` for a reader without the relationship grant. Absent means this reader is told of nothing that was left.
           items: {$ref: '#/components/schemas/RestoreLeftBehind'}
     RestoreLeftBehind:
       type: object

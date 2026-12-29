@@ -28,7 +28,11 @@ import {
 } from "./history.logic";
 import { HistoryEdgeDetail } from "./historyedge";
 import { HistoryFieldDiff, HistoryFieldValue } from "./historyfielddiff";
-import { LeftBehindNotice, useLeftBehind } from "./historyleftbehind";
+import {
+  EntryLeftBehind,
+  LeftBehindNotice,
+  useLeftBehind,
+} from "./historyleftbehind";
 import { isMergeReference, MergedRecordName } from "./historymergedref";
 import { historyRows } from "./historyreversal";
 import { actorName, ReversalPairRow } from "./historyreversalrow";
@@ -349,6 +353,7 @@ function HistoryEntryRow({
         ) : (
           <EntryFieldDetail changes={changes} currency={currency} kind={kind} />
         )}
+        <EntryLeftBehind entry={entry} />
         {restore && (
           <UndoButton
             entry={entry}
@@ -422,12 +427,12 @@ export function RecordHistory({
                 }
               >
                 <HistoryEntryRow
-                  entry={row.reversal}
+                  // What stayed off and Redo are the pair's own, on the face above.
+                  entry={{ ...row.reversal, left_behind: undefined }}
                   kind={kind}
                   id={id}
                   locale={locale}
                   currency={currency}
-                  // Its Redo is the pair's own, on the face above.
                   restore={undefined}
                 />
                 <HistoryEntryRow
