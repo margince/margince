@@ -6898,10 +6898,12 @@ type Salutation string
 
 // Defines values for ScheduledSendDeliveryStatus.
 const (
-	ScheduledSendDeliveryStatusInProgress     ScheduledSendDeliveryStatus = "in_progress"
-	ScheduledSendDeliveryStatusParked         ScheduledSendDeliveryStatus = "parked"
-	ScheduledSendDeliveryStatusPrivacyStopped ScheduledSendDeliveryStatus = "privacy_stopped"
-	ScheduledSendDeliveryStatusSent           ScheduledSendDeliveryStatus = "sent"
+	ScheduledSendDeliveryStatusInProgress      ScheduledSendDeliveryStatus = "in_progress"
+	ScheduledSendDeliveryStatusParked          ScheduledSendDeliveryStatus = "parked"
+	ScheduledSendDeliveryStatusPrivacyStopped  ScheduledSendDeliveryStatus = "privacy_stopped"
+	ScheduledSendDeliveryStatusSent            ScheduledSendDeliveryStatus = "sent"
+	ScheduledSendDeliveryStatusSentByHand      ScheduledSendDeliveryStatus = "sent_by_hand"
+	ScheduledSendDeliveryStatusStoppedBySender ScheduledSendDeliveryStatus = "stopped_by_sender"
 )
 
 // Valid indicates whether the value is a known member of the ScheduledSendDeliveryStatus enum.
@@ -6915,15 +6917,23 @@ func (e ScheduledSendDeliveryStatus) Valid() bool {
 		return true
 	case ScheduledSendDeliveryStatusSent:
 		return true
+	case ScheduledSendDeliveryStatusSentByHand:
+		return true
+	case ScheduledSendDeliveryStatusStoppedBySender:
+		return true
 	default:
 		return false
 	}
 }
 
 // ScheduledSendDeliveryStatus Where the delivery stands once the message fired, null before. `in_progress`: handed to the
-// delivery machinery, not yet accepted by the provider. `sent`: the provider confirmed it.
+// delivery machinery, not yet accepted by the provider. `sent`: the provider accepted it;
+// `sent_at` is absent when the exact moment was not recorded.
 // `parked`: delivery gave up and the message did not leave; `delivery_outcome` says why.
-// `privacy_stopped`: erasure or a processing restriction stopped delivery permanently.
+// `sent_by_hand`: the author sent a copy from their own mailbox, so this one was stopped.
+// `stopped_by_sender`: the sender stopped it with `cancelScheduledSendDelivery` before it left.
+// `privacy_stopped`: erasure, a processing restriction or the end of a retention period
+// stopped delivery permanently. A `sent_by_hand` message reads this too once its content is erased.
 // After `sendScheduledSendAgain` it is the state of the repeat.
 type ScheduledSendDeliveryStatus string
 
@@ -18633,9 +18643,13 @@ type ScheduledSend struct {
 	DeliveryReasonCode *string `json:"delivery_reason_code,omitempty"`
 
 	// DeliveryStatus Where the delivery stands once the message fired, null before. `in_progress`: handed to the
-	// delivery machinery, not yet accepted by the provider. `sent`: the provider confirmed it.
+	// delivery machinery, not yet accepted by the provider. `sent`: the provider accepted it;
+	// `sent_at` is absent when the exact moment was not recorded.
 	// `parked`: delivery gave up and the message did not leave; `delivery_outcome` says why.
-	// `privacy_stopped`: erasure or a processing restriction stopped delivery permanently.
+	// `sent_by_hand`: the author sent a copy from their own mailbox, so this one was stopped.
+	// `stopped_by_sender`: the sender stopped it with `cancelScheduledSendDelivery` before it left.
+	// `privacy_stopped`: erasure, a processing restriction or the end of a retention period
+	// stopped delivery permanently. A `sent_by_hand` message reads this too once its content is erased.
 	// After `sendScheduledSendAgain` it is the state of the repeat.
 	DeliveryStatus *ScheduledSendDeliveryStatus `json:"delivery_status,omitempty"`
 
@@ -18713,7 +18727,8 @@ type ScheduledSend struct {
 	// ScheduledTz The IANA zone the human picked the moment in, kept so it re-renders as meant.
 	ScheduledTz string `json:"scheduled_tz"`
 
-	// SentAt When the provider confirmed the send. Absent until then, and distinct from `scheduled_at`, the moment the sender chose.
+	// SentAt When the provider confirmed the send. Absent until then, and on a `sent` message whose
+	// moment was not recorded. Distinct from `scheduled_at`, the moment the sender chose.
 	SentAt *time.Time `json:"sent_at,omitempty"`
 
 	// Status `scheduled`: waiting; the rep may move or cancel it.

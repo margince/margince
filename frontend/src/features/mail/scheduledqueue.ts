@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from "react";
 import { api, FIRST_PAGE } from "../../api/client";
 import type { components } from "../../api/schema";
 import { type Translator, useT } from "../../i18n";
+import { SCHEDULED_SENDS_KEY } from "../../lib/activitykeys";
 import { unwrap } from "../../lib/problem";
 
 // The sender's own queue behind "send later", read once and shared.
@@ -53,7 +54,7 @@ const QUEUE_FRESH_MS = 60_000;
 export function useScheduledSends() {
   const t = useT();
   return useQuery({
-    queryKey: ["scheduled-sends"],
+    queryKey: SCHEDULED_SENDS_KEY,
     queryFn: async () => {
       return unwrap(
         await api.GET("/scheduled-sends", {
@@ -68,7 +69,7 @@ export function useScheduledSends() {
   });
 }
 
-const HISTORY_KEY = ["scheduled-sends", "history"] as const;
+const HISTORY_KEY = [...SCHEDULED_SENDS_KEY, "history"] as const;
 const HISTORY_PAGE_SIZE = 50;
 
 /** The finished messages, the last closed first, read only while `wanted`. */
@@ -137,7 +138,7 @@ export type ScheduledHistory = ReturnType<typeof useScheduledHistory>;
 export function useScheduledEntryOf(activityId: string | undefined) {
   const t = useT();
   const { data } = useQuery({
-    queryKey: ["scheduled-sends", "of-activity", activityId],
+    queryKey: [...SCHEDULED_SENDS_KEY, "of-activity", activityId],
     queryFn: async () =>
       unwrap(
         await api.GET("/scheduled-sends", {
@@ -171,7 +172,7 @@ function entryOf(
 export function useScheduledSend(id: string | undefined) {
   const t = useT();
   return useQuery({
-    queryKey: ["scheduled-sends", id],
+    queryKey: [...SCHEDULED_SENDS_KEY, id],
     queryFn: async () => {
       return unwrap(
         await api.GET("/scheduled-sends/{id}", {
@@ -193,9 +194,9 @@ export type QueueTab = "upcoming" | "attention" | "history";
  *
  * Upcoming is work still going out: waiting messages and those handed to
  * delivery that the provider has not answered. Needs attention waits on the
- * sender: held messages and deliveries that gave up. History is closed: sent
- * and deleted. A message sent anyway was never given a time, so once released
- * it is listed only if its delivery gave up.
+ * sender: held messages and deliveries that gave up. History is closed: sent,
+ * deleted or stopped. A message sent anyway was never given a time, so once
+ * released it is listed only if its delivery gave up.
  */
 export function tabOf(send: ScheduledSend): QueueTab | undefined {
   if (
@@ -205,7 +206,12 @@ export function tabOf(send: ScheduledSend): QueueTab | undefined {
   ) {
     return undefined;
   }
-  if (send.delivery_status === "privacy_stopped") return "history";
+  if (
+    send.delivery_status === "privacy_stopped" ||
+    send.delivery_status === "sent_by_hand"
+  ) {
+    return "history";
+  }
   switch (send.status) {
     case "scheduled":
       return "upcoming";

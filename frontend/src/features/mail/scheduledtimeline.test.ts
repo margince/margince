@@ -100,18 +100,25 @@ describe("relativeDay", () => {
 describe("readQueue", () => {
   const delivery = (
     id: string,
-    state: "in_progress" | "sent" | "parked" | "privacy_stopped",
+    state: NonNullable<ScheduledSend["delivery_status"]>,
   ): ScheduledSend => ({
     ...send(id, "2026-10-19T09:00:00Z", state === "sent" ? "sent" : "released"),
     delivery_status: state,
     delivery_outcome: state === "parked" ? "the mailbox refused it" : undefined,
   });
 
-  it("keeps a message stopped for privacy in history", () => {
-    const stopped = delivery("private", "privacy_stopped");
-    expect(tabOf(stopped)).toBe("history");
-    expect(readQueue([stopped])).toMatchObject({ upcoming: [], attention: [] });
-  });
+  it.each(["privacy_stopped", "sent_by_hand"] as const)(
+    "keeps a message whose delivery reads %s in history, unless nobody timed it",
+    (state) => {
+      const stopped = delivery("stopped", state);
+      expect(tabOf(stopped)).toBe("history");
+      expect(readQueue([stopped])).toMatchObject({
+        upcoming: [],
+        attention: [],
+      });
+      expect(tabOf({ ...stopped, timed: false })).toBeUndefined();
+    },
+  );
 
   it("cuts the open messages into their tabs and names the message that goes next", () => {
     const queue = readQueue([

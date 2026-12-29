@@ -179,7 +179,7 @@ type ScheduledSend struct {
 	ScheduledBy       ids.UUID
 	ActivityID        ids.UUID
 	HeldReason        string
-	// The delivery's state once the message fired: pending, sent or parked,
+	// The delivery's state once the message fired (deliveryStateSQL),
 	// why it parked, and when the provider confirmed it. Empty before the fire.
 	DeliveryStatus  string
 	DeliveryOutcome string

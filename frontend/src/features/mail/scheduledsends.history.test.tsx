@@ -59,6 +59,20 @@ it("reads History only once its tab opens, and never with the list", async () =>
   expect(reads(calls)).toHaveLength(1);
 });
 
+it("lists a message its author sent by hand under History alone", async () => {
+  const user = userEvent.setup();
+  const byHand = waiting(1, {
+    status: "released",
+    delivery_status: "sent_by_hand",
+  });
+  mountQueue([WAITING, byHand]);
+  await screen.findByText(WAITING.subject);
+  expect(screen.queryByText(byHand.subject)).toBeNull();
+  await openHistory(user);
+  expect(await screen.findByText(byHand.subject)).toBeTruthy();
+  expect(screen.getByText(en["email.sentByHand"])).toBeTruthy();
+});
+
 it("adds the next page under Load more, with one heading for a week that spans both", async () => {
   const user = userEvent.setup();
   // 45 this week, then 25 last week: the page of 50 ends inside last week.
@@ -80,6 +94,20 @@ it("adds the next page under Load more, with one heading for a week that spans b
     "50",
     "50",
   ]);
+});
+
+it("puts focus on the first new row once Load more brings the last page by key", async () => {
+  const user = userEvent.setup();
+  // The page of 50 ends with this week, so the new rows come in a week of their own.
+  const rows = Array.from({ length: 60 }, (_, n) => sent(n, n < 50 ? 0 : 5));
+  mountQueue([WAITING, ...rows]);
+  await openHistory(user);
+  (await loadMore()).focus();
+
+  await user.keyboard("{Enter}");
+
+  await waitFor(() => expect(drawn()).toBe(60));
+  expect(screen.getByText("Sent 50").closest("li")).toHaveFocus();
 });
 
 it("keeps the rows when the next page fails, and loads it on a second press", async () => {

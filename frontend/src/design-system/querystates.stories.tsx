@@ -15,6 +15,7 @@ import {
 import { Button, Field, Modal, TextInput } from "./atoms";
 import { DrawerBody, DrawerFoot, DrawerHead } from "./drawerbands";
 import { Heading } from "./heading";
+import { Panel, PanelBody, PanelRow } from "./panel";
 import {
   LoadMoreButton,
   QueryGate,
@@ -170,6 +171,64 @@ export const LoadMoreFetchingNextPage: Story = {
       />
     </StoryProviders>
   ),
+};
+
+const AUDITED = Array.from({ length: 24 }, (_, n) => `Change ${n + 1}`);
+const FIRST_PAGE = 16;
+
+function PagedChanges() {
+  const [all, setAll] = useState(false);
+  return (
+    <Panel title="Changes">
+      {AUDITED.slice(0, all ? undefined : FIRST_PAGE).map((change) => (
+        <PanelRow key={change} record>
+          {change}
+        </PanelRow>
+      ))}
+      {!all && (
+        <PanelBody>
+          <LoadMoreButton
+            query={{
+              hasNextPage: true,
+              isFetchingNextPage: false,
+              fetchNextPage: () => setAll(true),
+            }}
+          />
+        </PanelBody>
+      )}
+    </Panel>
+  );
+}
+
+/** The last page, loaded by key: the button leaves, and focus lands on the
+ *  first new row, in the button's old place. The page does not scroll. */
+export const LoadMoreLastPage: Story = {
+  render: () => (
+    <StoryProviders>
+      <PagedChanges />
+    </StoryProviders>
+  ),
+  play: async ({ canvasElement }) => {
+    // browser: layout, the row that takes focus is in view with no scroll
+    const canvas = within(canvasElement);
+    const more = canvas.getByRole("button", {
+      name: englishCopy["list.loadMore"],
+    });
+    more.focus();
+    const scrolled = globalThis.scrollY;
+    await userEvent.keyboard("{Enter}");
+    const added = canvas.getByText(`Change ${FIRST_PAGE + 1}`);
+    await waitFor(() => expect(added).toHaveFocus());
+    expect(globalThis.scrollY).toBe(scrolled);
+    const { top, bottom } = added.getBoundingClientRect();
+    expect(top).toBeGreaterThanOrEqual(0);
+    expect(bottom).toBeLessThanOrEqual(globalThis.innerHeight);
+  },
+};
+
+export const LoadMoreLastPageDark: Story = {
+  ...LoadMoreLastPage,
+  globals: { theme: "dark" },
 };
 
 /** `keep` after a refresh the server refused with a 403: the rows go, because

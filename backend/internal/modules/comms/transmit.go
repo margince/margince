@@ -68,10 +68,8 @@ func (d *Dispatcher) transmit(ctx context.Context, del Delivery, seam sendSeam, 
 		if !seam.detectsPriorSend {
 			return d.parkTransmitted(ctx, del, receipt, err)
 		}
-		// Mail goes back on the ladder: the next attempt's prior-send lookup
-		// finds the message at the provider and answers from it rather than
-		// transmitting a second copy, so the receipt is recorded late instead of
-		// lost.
+		// The next attempt's prior-send lookup finds the message at the provider
+		// and sends no second copy, so the receipt is recorded late, not lost.
 		return OutcomeRetry, 0, fmt.Errorf("comms: recording the send receipt: %w", err)
 	}
 

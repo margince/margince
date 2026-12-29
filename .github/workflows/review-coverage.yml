@@ -46,6 +46,10 @@ on:
 permissions:
   contents: read
 
+env:
+  GIT_HTTP_LOW_SPEED_LIMIT: "1000"
+  GIT_HTTP_LOW_SPEED_TIME: "60"
+
 # Per pull request, one run at a time, and never cancelling the one in flight,
 # for the reason closing-declaration.yml gives: a review fires with no new
 # commit, and a cancelled check on the head keeps Renovate from merging it.

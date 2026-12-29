@@ -12,6 +12,7 @@ import { useToast } from "../../design-system/toast";
 import { formatNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
 import { useThreadProject } from "../../lib/activityfiling";
+import { SCHEDULED_SENDS_KEY } from "../../lib/activitykeys";
 import { problemStatus } from "../../lib/problem";
 import { ComposeModal } from "./compose";
 import {
@@ -104,7 +105,7 @@ export function EditComposer({
   useEffect(() => {
     if (stale) {
       void queryClient.invalidateQueries({
-        queryKey: ["scheduled-sends"],
+        queryKey: SCHEDULED_SENDS_KEY,
         exact: true,
       });
     }

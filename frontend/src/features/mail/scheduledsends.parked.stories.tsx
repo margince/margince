@@ -2,9 +2,12 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { fn } from "storybook/test";
 import { browserZone } from "../../format/timezone";
+import type { Locale } from "../../i18n";
+import { OpenSourceProvider } from "../../lib/opensource";
 import { StoryProviders } from "../../testing/story-utils";
-import type { ScheduledSend } from "./scheduledqueue";
+import type { QueueTab, ScheduledSend } from "./scheduledqueue";
 import { DaySurface } from "./scheduledsends.days";
 import { ParkedVerbs } from "./scheduledsends.parked";
 import { SendRow } from "./scheduledsends.row";
@@ -13,7 +16,7 @@ import "./scheduledsends.css";
 
 // A message that fired and whose delivery the send checks parked. The status
 // badge and the two verbs are read side by side. A parked message offers Send
-// again once, and a message sent again or discarded reads differently.
+// again once, and a message sent again, discarded or stopped reads differently.
 const meta: Meta = {
   title: "Patterns/Scheduled queue parked delivery",
   parameters: { layout: "padded" },
@@ -23,6 +26,7 @@ type Story = StoryObj;
 
 const parked: ScheduledSend = {
   id: "019f7e65-fbf7-7114-b114-40af4af63af2",
+  activity_id: "019f7e65-fbf7-7114-b114-40af4af63b02",
   status: "released",
   delivery_status: "parked",
   can_send_again: true,
@@ -84,23 +88,35 @@ export const NotConfirmed: Story = {
   ),
 };
 
-/** One parked row as the Needs you tab draws it. */
-function ParkedRow({ send }: Readonly<{ send: ScheduledSend }>) {
+function Rows({
+  sends,
+  tab = "attention",
+  locale,
+}: Readonly<{
+  sends: readonly ScheduledSend[];
+  tab?: QueueTab;
+  locale?: Locale;
+}>) {
   return (
-    <StoryProviders>
-      <DaySurface>
-        <SendRow
-          send={send}
-          readerZone={browserZone()}
-          now={new Date("2026-08-20T10:00:00Z")}
-          tab="attention"
-          isNext={false}
-          movePending={false}
-          onMove={() => {}}
-          onEdit={() => {}}
-          onDelete={() => {}}
-        />
-      </DaySurface>
+    <StoryProviders locale={locale}>
+      <OpenSourceProvider openSource={fn()}>
+        <DaySurface>
+          {sends.map((send) => (
+            <SendRow
+              key={send.id}
+              send={send}
+              readerZone={browserZone()}
+              now={new Date("2026-08-20T10:00:00Z")}
+              tab={tab}
+              isNext={false}
+              movePending={false}
+              onMove={() => {}}
+              onEdit={() => {}}
+              onDelete={() => {}}
+            />
+          ))}
+        </DaySurface>
+      </OpenSourceProvider>
     </StoryProviders>
   );
 }
@@ -108,33 +124,67 @@ function ParkedRow({ send }: Readonly<{ send: ScheduledSend }>) {
 /** The row's delivery line for an unconfirmed send names the outcome and asks to check the conversation. */
 export const NotConfirmedRow: Story = {
   render: () => (
-    <ParkedRow send={{ ...parked, delivery_reason_code: "outcome_unknown" }} />
+    <Rows sends={[{ ...parked, delivery_reason_code: "outcome_unknown" }]} />
   ),
 };
 
 /** A Telegram reply whose bot token was refused names Replace token, not a mailbox. */
 export const BotTokenRefusedRow: Story = {
   render: () => (
-    <ParkedRow
-      send={{
-        ...parked,
-        channel_provider: "telegram",
-        delivery_reason_code: "connection_rejected",
-      }}
+    <Rows
+      sends={[
+        {
+          ...parked,
+          channel_provider: "telegram",
+          delivery_reason_code: "connection_rejected",
+        },
+      ]}
     />
   ),
+};
+
+const privacyStopped: ScheduledSend = {
+  ...parked,
+  delivery_status: "privacy_stopped",
+  can_send_again: false,
+};
+const sentByHand: ScheduledSend = {
+  ...privacyStopped,
+  id: "019f7e65-fbf7-7114-b114-40af4af63af4",
+  delivery_status: "sent_by_hand",
+};
+const senderStopped: ScheduledSend = {
+  ...privacyStopped,
+  id: "019f7e65-fbf7-7114-b114-40af4af63af5",
+  status: "cancelled",
+  delivery_status: "stopped_by_sender",
+};
+const sentWithNoMoment: ScheduledSend = {
+  ...privacyStopped,
+  id: "019f7e65-fbf7-7114-b114-40af4af63af6",
+  status: "sent",
+  delivery_status: "sent",
+  sent_at: null,
 };
 
 export const PrivacyStopped: Story = {
   render: () => (
     <StoryProviders>
-      <SendStatusBadge
-        send={{
-          ...parked,
-          delivery_status: "privacy_stopped",
-          can_send_again: false,
-        }}
-      />
+      <SendStatusBadge send={privacyStopped} />
     </StoryProviders>
   ),
+};
+
+const CLOSED = [sentByHand, senderStopped, privacyStopped, sentWithNoMoment];
+
+/** Stopped and sent messages as History draws them. No row offers a verb. */
+export const HistoryRows: Story = {
+  render: () => <Rows sends={CLOSED} tab="history" />,
+};
+
+/** German has the longest labels, on the narrowest screen. */
+export const HistoryRowsGermanPhone: Story = {
+  render: () => <Rows sends={CLOSED} tab="history" locale="de" />,
+  globals: { viewport: { value: "phone" } },
+  tags: ["uat-phone"],
 };

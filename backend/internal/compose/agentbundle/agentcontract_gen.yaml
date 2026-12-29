@@ -8349,7 +8349,7 @@ paths:
           required: false
           schema: {type: boolean}
           description: >-
-            `true` leaves out finished messages: those with status `sent` or `cancelled`, and those with `delivery_status` `privacy_stopped`. A message still being delivered stays, and so does one whose delivery gave up. `false`, like no value, lists every message.
+            `true` leaves out finished messages: those with status `sent` or `cancelled`, and those with `delivery_status` `sent_by_hand` or `privacy_stopped`. A message still being delivered stays, and so does one whose delivery gave up. `false`, like no value, lists every message.
         - name: activity_id
           in: query
           required: false
@@ -45621,12 +45621,16 @@ components:
             whose delivery gave up, both under Needs attention. A failed one moves to History once discarded.
         delivery_status:
           type: [string, 'null']
-          enum: [in_progress, sent, parked, privacy_stopped, null]
+          enum: [in_progress, sent, parked, sent_by_hand, stopped_by_sender, privacy_stopped, null]
           description: |-
             Where the delivery stands once the message fired, null before. `in_progress`: handed to the
-            delivery machinery, not yet accepted by the provider. `sent`: the provider confirmed it.
+            delivery machinery, not yet accepted by the provider. `sent`: the provider accepted it;
+            `sent_at` is absent when the exact moment was not recorded.
             `parked`: delivery gave up and the message did not leave; `delivery_outcome` says why.
-            `privacy_stopped`: erasure or a processing restriction stopped delivery permanently.
+            `sent_by_hand`: the author sent a copy from their own mailbox, so this one was stopped.
+            `stopped_by_sender`: the sender stopped it with `cancelScheduledSendDelivery` before it left.
+            `privacy_stopped`: erasure, a processing restriction or the end of a retention period
+            stopped delivery permanently. A `sent_by_hand` message reads this too once its content is erased.
             After `sendScheduledSendAgain` it is the state of the repeat.
         delivery_outcome:
           type: [string, 'null']
@@ -45678,7 +45682,9 @@ components:
         sent_at:
           type: [string, 'null']
           format: date-time
-          description: When the provider confirmed the send. Absent until then, and distinct from `scheduled_at`, the moment the sender chose.
+          description: |-
+            When the provider confirmed the send. Absent until then, and on a `sent` message whose
+            moment was not recorded. Distinct from `scheduled_at`, the moment the sender chose.
         version: {type: integer, format: int64}
         created_at: {type: string, format: date-time}
         updated_at: {type: string, format: date-time}

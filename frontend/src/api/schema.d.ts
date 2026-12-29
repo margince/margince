@@ -8060,8 +8060,8 @@ export interface paths {
         /**
          * The caller's finished scheduled messages, one page at a time.
          * @description The messages with status `sent` or `cancelled`, and those with `delivery_status`
-         *     `privacy_stopped`, the ones closed last first. A sent message closed when the provider
-         *     confirmed it (`sent_at`). Any other is placed by its `updated_at`. A message nobody gave a send time (`timed` false) is listed only when its
+         *     `sent_by_hand` or `privacy_stopped`, the ones closed last first. A message with a `sent_at`
+         *     closed at that moment. Any other is placed by its `updated_at`. A message nobody gave a send time (`timed` false) is listed only when its
          *     delivery gave up (`delivery_status` `parked`) and the sender discarded it.
          */
         get: operations["listScheduledSendHistory"];
@@ -51705,13 +51705,17 @@ export interface components {
             timed?: boolean;
             /**
              * @description Where the delivery stands once the message fired, null before. `in_progress`: handed to the
-             *     delivery machinery, not yet accepted by the provider. `sent`: the provider confirmed it.
+             *     delivery machinery, not yet accepted by the provider. `sent`: the provider accepted it;
+             *     `sent_at` is absent when the exact moment was not recorded.
              *     `parked`: delivery gave up and the message did not leave; `delivery_outcome` says why.
-             *     `privacy_stopped`: erasure or a processing restriction stopped delivery permanently.
+             *     `sent_by_hand`: the author sent a copy from their own mailbox, so this one was stopped.
+             *     `stopped_by_sender`: the sender stopped it with `cancelScheduledSendDelivery` before it left.
+             *     `privacy_stopped`: erasure, a processing restriction or the end of a retention period
+             *     stopped delivery permanently. A `sent_by_hand` message reads this too once its content is erased.
              *     After `sendScheduledSendAgain` it is the state of the repeat.
              * @enum {string|null}
              */
-            delivery_status?: "in_progress" | "sent" | "parked" | "privacy_stopped" | null;
+            delivery_status?: "in_progress" | "sent" | "parked" | "sent_by_hand" | "stopped_by_sender" | "privacy_stopped" | null;
             /** @description The delivery's own reason, present only when `delivery_status` is `parked`. */
             delivery_outcome?: string | null;
             /**
@@ -51758,7 +51762,8 @@ export interface components {
             can_cancel_delivery?: boolean;
             /**
              * Format: date-time
-             * @description When the provider confirmed the send. Absent until then, and distinct from `scheduled_at`, the moment the sender chose.
+             * @description When the provider confirmed the send. Absent until then, and on a `sent` message whose
+             *     moment was not recorded. Distinct from `scheduled_at`, the moment the sender chose.
              */
             sent_at?: string | null;
             /** Format: int64 */
@@ -85375,7 +85380,7 @@ export interface operations {
             query?: {
                 /** @description Omit for every state; supply one to filter. */
                 status?: "scheduled" | "released" | "sent" | "cancelled" | "held";
-                /** @description `true` leaves out finished messages: those with status `sent` or `cancelled`, and those with `delivery_status` `privacy_stopped`. A message still being delivered stays, and so does one whose delivery gave up. `false`, like no value, lists every message. */
+                /** @description `true` leaves out finished messages: those with status `sent` or `cancelled`, and those with `delivery_status` `sent_by_hand` or `privacy_stopped`. A message still being delivered stays, and so does one whose delivery gave up. `false`, like no value, lists every message. */
                 open?: boolean;
                 /** @description Only the message that produced this sent copy, whatever its status: the entry whose `activity_id` is this one. No match is an empty list. */
                 activity_id?: string;
