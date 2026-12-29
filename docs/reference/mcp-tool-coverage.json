@@ -21,10 +21,10 @@
       "cases_with_a_committed_run": 87,
       "cases_that_reached_their_bar": 87,
       "cases_below_their_bar": 0,
-      "cases_measured_on_an_earlier_listing": 6,
-      "runs": 180,
+      "cases_measured_on_an_earlier_listing": 0,
+      "runs": 179,
       "passed": 174,
-      "reliability": 0.9666666666666667,
+      "reliability": 0.9720670391061452,
       "cases_below_their_bar_named": [],
       "route": "Claude Code CLI",
       "self_judged": true,
@@ -2101,29 +2101,26 @@
           "efficiency": {
             "runs": 2,
             "calls": {
-              "median": 5,
-              "min": 4,
-              "max": 6
+              "median": 7.5,
+              "min": 7,
+              "max": 8
             },
             "turns": {
-              "median": 6,
-              "min": 5,
-              "max": 7
+              "median": 8.5,
+              "min": 8,
+              "max": 9
             },
             "refused": {
-              "median": 1,
-              "min": 0,
+              "median": 2,
+              "min": 2,
               "max": 2
             },
             "retries": {
-              "median": 1,
-              "min": 0,
+              "median": 2,
+              "min": 2,
               "max": 2
             }
-          },
-          "measured_on_an_earlier_listing": [
-            "tool copy"
-          ]
+          }
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -2554,7 +2551,7 @@
       "by_model": [
         {
           "model": "claude-sonnet-5-5@claude-cli",
-          "runs": 3,
+          "runs": 2,
           "passed": 2,
           "pass_at": 2,
           "held": true,
@@ -2562,7 +2559,7 @@
           "search": "semantic",
           "self_judged": true,
           "efficiency": {
-            "runs": 3,
+            "runs": 2,
             "calls": {
               "median": 3,
               "min": 3,
@@ -2583,10 +2580,7 @@
               "min": 0,
               "max": 0
             }
-          },
-          "measured_on_an_earlier_listing": [
-            "tool copy"
-          ]
+          }
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -3367,29 +3361,26 @@
           "efficiency": {
             "runs": 2,
             "calls": {
-              "median": 5,
+              "median": 4.5,
               "min": 4,
-              "max": 6
+              "max": 5
             },
             "turns": {
-              "median": 6,
+              "median": 5.5,
               "min": 5,
-              "max": 7
+              "max": 6
             },
             "refused": {
-              "median": 1.5,
+              "median": 1,
               "min": 1,
-              "max": 2
+              "max": 1
             },
             "retries": {
-              "median": 1.5,
+              "median": 1,
               "min": 1,
-              "max": 2
+              "max": 1
             }
-          },
-          "measured_on_an_earlier_listing": [
-            "scenario"
-          ]
+          }
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -5135,31 +5126,26 @@
           "efficiency": {
             "runs": 2,
             "calls": {
-              "median": 4,
-              "min": 4,
-              "max": 4
-            },
-            "turns": {
               "median": 5,
               "min": 5,
               "max": 5
             },
+            "turns": {
+              "median": 6,
+              "min": 6,
+              "max": 6
+            },
             "refused": {
-              "median": 0.5,
-              "min": 0,
+              "median": 1,
+              "min": 1,
               "max": 1
             },
             "retries": {
-              "median": 0.5,
-              "min": 0,
+              "median": 1,
+              "min": 1,
               "max": 1
             }
-          },
-          "measured_on_an_earlier_listing": [
-            "scenario",
-            "tool copy",
-            "judge"
-          ]
+          }
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -7006,11 +6992,7 @@
               "min": 0,
               "max": 0
             }
-          },
-          "measured_on_an_earlier_listing": [
-            "scenario",
-            "tool copy"
-          ]
+          }
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -8800,14 +8782,14 @@
           "efficiency": {
             "runs": 2,
             "calls": {
-              "median": 3,
+              "median": 4,
               "min": 3,
-              "max": 3
+              "max": 5
             },
             "turns": {
-              "median": 4,
+              "median": 5,
               "min": 4,
-              "max": 4
+              "max": 6
             },
             "refused": {
               "median": 1,
@@ -8819,10 +8801,7 @@
               "min": 1,
               "max": 1
             }
-          },
-          "measured_on_an_earlier_listing": [
-            "tool copy"
-          ]
+          }
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -12878,7 +12857,6 @@
       ],
       "called_in_held_runs": [
         "case106_turn_that_rule_off",
-        "case108_ask_sofia_for_an_intro",
         "case119_who_came_to_the_fair",
         "case123_take_over_sofias_deal",
         "case128_is_she_here_twice",
