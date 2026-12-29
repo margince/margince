@@ -485,8 +485,7 @@ export const PhoneForm: Story = {
 const SENTENCE =
   "The filter stays on for everyone in the team until somebody takes it off again.";
 
-/** Text straight under a one-line title starts below the X, which is taller
- * than the title under a thumb. */
+/** Text straight under a one-line title starts below the X. */
 export const PhoneTextUnderTitle: Story = {
   render: () => (
     <IntentDemo intent="form" title="Share this filter" verb="Share">

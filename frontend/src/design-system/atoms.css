@@ -355,7 +355,6 @@
   /* The containing block for the close control below, which is drawn at this
      box's own trailing corner rather than in the flow the caller fills. */
   position: relative;
-  --modal-close-size: var(--controlHeight);
 }
 
 /* The way out, on every dialog in the product.
@@ -404,7 +403,7 @@
     var(--modal-corner, var(--controlHeight)) +
     var(--space-4)
   );
-  min-block-size: var(--modal-close-clearance, 0);
+  min-block-size: var(--modal-close-reason-clearance, 0);
 }
 /* A title with a mark: the line clears the corner, and the mark follows the
    title's last word instead of the padding the corner rule gives a heading. */
@@ -417,7 +416,6 @@
     var(--modal-corner, var(--controlHeight)) +
     var(--space-4)
   );
-  min-block-size: var(--modal-close-clearance, 0);
 }
 .modal
   > .drawer-head
@@ -426,18 +424,11 @@
   margin-block: 0;
   padding-inline-end: 0;
 }
-/* Under a thumb the X is 44px, taller than a one-line title. */
-@media (pointer: coarse) {
-  .modal {
-    --modal-close-size: max(var(--controlHeight), 44px);
-    --modal-close-clearance: var(--modal-close-size);
-  }
-}
 /* A close control with a reason hangs up to two caption lines under the
    button, so the first line of content starts below them. */
 .modal:has(> .modal-close .btn-with-reason) {
-  --modal-close-clearance: calc(
-    var(--modal-close-size) +
+  --modal-close-reason-clearance: calc(
+    var(--controlHeight) +
     var(--space-1) +
     var(--space-8)
   );
@@ -446,7 +437,7 @@
    phone hides Expand, so there the corner is the X alone. */
 @media (min-width: 721px) {
   .modal:has(> .modal-close > :nth-child(2)) {
-    --modal-corner: calc(var(--modal-close-size) * 2 + var(--gapActions));
+    --modal-corner: calc(var(--controlHeight) * 2 + var(--gapActions));
   }
 }
 .modal-form {
