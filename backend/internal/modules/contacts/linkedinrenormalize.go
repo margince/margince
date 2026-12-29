@@ -31,7 +31,6 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 )
 
 // LinkedInRenormalizeResult reports what one backfill pass changed.
@@ -199,7 +198,7 @@ func collapseGroup(ctx context.Context, tx pgx.Tx, group []ghostKeyRow, wanted m
 		}
 		merged++
 	}
-	if optional.OrEmpty(keep.stored) != wanted[keep.id] {
+	if stored(keep.stored) != wanted[keep.id] {
 		if _, err := tx.Exec(ctx, `
 			UPDATE linkedin_connection
 			   SET normalized_company = NULLIF($2, ''), updated_at = now()
@@ -282,7 +281,7 @@ func currentKey(company *string) string {
 func workInLockOrder(groups map[string][]ghostKeyRow, wanted map[ids.UUID]string) [][]ghostKeyRow {
 	work := make([][]ghostKeyRow, 0, len(groups))
 	for _, group := range groups {
-		if len(group) > 1 || optional.OrEmpty(group[0].stored) != wanted[group[0].id] {
+		if len(group) > 1 || stored(group[0].stored) != wanted[group[0].id] {
 			work = append(work, group)
 		}
 	}
@@ -380,4 +379,11 @@ func survivor(group []ghostKeyRow) ghostKeyRow {
 		}
 	}
 	return best
+}
+
+func stored(s *string) string {
+	if s == nil {
+		return ""
+	}
+	return *s
 }
