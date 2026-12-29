@@ -12,11 +12,14 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/margince/margince/backend/internal/modules/chatlinks/dispact"
 	"github.com/margince/margince/backend/internal/modules/chatlinks/dispact/dispacttest"
 	"github.com/margince/margince/backend/internal/shared/gatekit"
 )
+
+var started = time.Date(2026, 11, 2, 9, 0, 0, 0, time.UTC)
 
 // The lane's own fixture, so a broken one fails here and not in a paid run.
 func laneFixture(t *testing.T) []byte {
@@ -33,7 +36,7 @@ func laneFixture(t *testing.T) []byte {
 }
 
 func TestTheLaneFixtureServesANativeDispactTheAdminCanUse(t *testing.T) {
-	chat, err := load(laneFixture(t))
+	chat, err := load(laneFixture(t), started)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -56,6 +59,15 @@ func TestTheLaneFixtureServesANativeDispactTheAdminCanUse(t *testing.T) {
 	if err != nil || located.Root != dispacttest.MessageID("reply-renewal", 1) {
 		t.Fatalf("the reply in reply-renewal: %+v %v", located, err)
 	}
+	thread, err := canonical.Thread(ctx, dispacttest.ChannelID("reply-renewal"), located.Root, "")
+	if err != nil || len(thread.Messages) != 2 {
+		t.Fatalf("the renewal thread: %+v %v", thread, err)
+	}
+	for _, message := range thread.Messages {
+		if !message.PostedAt.After(started.Add(undatedAfter)) {
+			t.Errorf("message %d is posted at %s, so a link the lane makes would not read it", message.Seq, message.PostedAt)
+		}
+	}
 	admin := dispact.NewParticipant(server.Client(), server.URL, "pat_e2e_admin", "e2e-team", "")
 	if identity, err := admin.Identity(ctx); err != nil || identity.Member.Email != "admin@demo.test" {
 		t.Fatalf("the admin's own account: %+v %v", identity, err)
@@ -63,8 +75,8 @@ func TestTheLaneFixtureServesANativeDispactTheAdminCanUse(t *testing.T) {
 }
 
 func TestAFixtureRefusesTheAddressesItNames(t *testing.T) {
-	chat, err := load([]byte(`{"team":"t","members":[{"id":"U-1","email":"a@x","token":"pat"}],` +
-		`"channels":[{"slug":"room","kind":"private"}],"refused":{"b@x":"not_in_audience"}}`))
+	chat, err := load([]byte(`{"team":"t","members":[{"id":"U-1","email":"a@x","token":"pat"}],`+
+		`"channels":[{"slug":"room","kind":"private"}],"refused":{"b@x":"not_in_audience"}}`), started)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -78,13 +90,13 @@ func TestAFixtureRefusesTheAddressesItNames(t *testing.T) {
 
 func TestAFixtureWithAnUnknownChannelKindIsRefused(t *testing.T) {
 	bad := []byte(`{"team":"t","members":[{"id":"U","token":"pat_u"}],"channels":[{"slug":"x","kind":"secret"}]}`)
-	if _, err := load(bad); err == nil {
+	if _, err := load(bad, started); err == nil {
 		t.Fatal("a channel kind the fake does not know was accepted")
 	}
-	if _, err := load([]byte(`{"team":""}`)); err == nil {
+	if _, err := load([]byte(`{"team":""}`), started); err == nil {
 		t.Fatal("a fixture with no team was accepted")
 	}
-	if _, err := load([]byte(`not json`)); err == nil {
+	if _, err := load([]byte(`not json`), started); err == nil {
 		t.Fatal("a fixture that does not decode was accepted")
 	}
 }

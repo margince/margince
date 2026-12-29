@@ -24,19 +24,24 @@ type fixture struct {
 		Slug     string `json:"slug"`
 		Kind     string `json:"kind"`
 		Messages []struct {
-			Seq    int64     `json:"seq"`
-			Thread int64     `json:"thread"`
-			User   string    `json:"user"`
-			Email  string    `json:"email"`
-			Text   string    `json:"text"`
-			At     time.Time `json:"at"`
+			Seq    int64  `json:"seq"`
+			Thread int64  `json:"thread"`
+			User   string `json:"user"`
+			Email  string `json:"email"`
+			Text   string `json:"text"`
+			// At may be left out: the message then falls after any link made in the sweep.
+			At time.Time `json:"at"`
 		} `json:"messages"`
 	} `json:"channels"`
 }
 
-// load builds the native-mode fake a fixture describes. A channel's kind is
-// private, with the bot in it, or public.
-func load(raw []byte) (*dispacttest.Server, error) {
+// undatedAfter is longer than a sweep. A channel link reads only what was posted
+// after it was made, and the lane makes its links once the fake is up.
+const undatedAfter = 24 * time.Hour
+
+// load builds the native-mode fake a fixture describes, started at the given
+// time. A channel's kind is private, with the bot in it, or public.
+func load(raw []byte, started time.Time) (*dispacttest.Server, error) {
 	var f fixture
 	if err := json.Unmarshal(raw, &f); err != nil {
 		return nil, fmt.Errorf("fakechat: the fixture does not decode: %w", err)
@@ -62,6 +67,9 @@ func load(raw []byte) (*dispacttest.Server, error) {
 		}
 		history := make([]dispacttest.Message, 0, len(ch.Messages))
 		for _, m := range ch.Messages {
+			if m.At.IsZero() {
+				m.At = started.Add(undatedAfter + time.Duration(m.Seq)*time.Minute)
+			}
 			history = append(history, dispacttest.Message{
 				Seq: m.Seq, ThreadSeq: m.Thread, ReplyCount: replies[m.Seq],
 				UserName: m.User, UserEmail: m.Email, Text: m.Text, PostedAt: m.At,
