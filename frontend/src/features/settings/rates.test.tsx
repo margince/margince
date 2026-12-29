@@ -495,8 +495,8 @@ describe("the currency rate sheet", () => {
     expect(urls.some((url) => url.includes("/v1/fx-rates"))).toBe(true);
   });
 
-  // A read seat caps writes and not reads (A62/ADR-0047), so the card withholds
-  // on the read grant alone.
+  // A read seat caps writes and not reads, so the card withholds on the read
+  // grant alone.
   it("keeps the sheet readable for a rate-setter on a read seat", async () => {
     mount(RATE_SETTER, "read");
     await waitFor(() => expect(screen.getByText("USD")).toBeTruthy());
