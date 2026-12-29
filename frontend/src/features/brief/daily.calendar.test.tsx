@@ -3,7 +3,7 @@
 
 /** @vitest-environment happy-dom */
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { en } from "../../i18n/en";
 import { jsonResponse, stubApi } from "../../testing/brief.testkit";
 import { meeting } from "../../testing/meetingfixture";
@@ -11,8 +11,15 @@ import { StoryProviders, storyQueryClient } from "../../testing/story-utils";
 import { DailyCalendar } from "./daily.calendar";
 import { DailyWeek } from "./daily.week";
 
+// Mid-morning, so meetings hours apart stay on one day wherever the suite runs.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-06-15T09:00:00Z"));
+});
+
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
