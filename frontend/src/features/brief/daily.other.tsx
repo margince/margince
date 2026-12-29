@@ -20,7 +20,7 @@ import { openQueue } from "./brief.queue";
 import { frontDeals, ownDeals } from "./daily.deals.shown";
 import { SectionHead } from "./daily.section";
 import { type DealTasks, displayedTask } from "./daily.tasks";
-import { useSectionView } from "./home.currency";
+import { type SectionRead, useSectionView } from "./home.currency";
 import { DEAL_PARAM } from "./home.focuslink";
 import { earliest, rowKey } from "./home.otherdue";
 import { OtherRow, withHeld } from "./home.otherwork";
@@ -29,8 +29,6 @@ import { currentRows, housekeeping } from "./home.queue";
 import { useHomeSectionVisible } from "./home.sections";
 
 type WorklistItem = components["schemas"]["WorklistItem"];
-
-type SectionRead = Parameters<typeof useSectionView>[2];
 
 type Held = ReadonlyMap<string, Readonly<{ item: WorklistItem; at: number }>>;
 

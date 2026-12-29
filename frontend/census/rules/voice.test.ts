@@ -24,8 +24,6 @@ describe("Margince speaks in one voice", () => {
     expect(refused(".say { font: var(--fontVoiceLarge); }")).toBe(true);
     expect(refused(".say { font-family: var(--fontFamilySerif); }")).toBe(true);
     expect(refused('.say { font-family: "Aleo", serif; }')).toBe(true);
-    expect(refused(".say { font-family: var(--fontFamilyPaper); }")).toBe(true);
-    expect(refused('.say { font-family: "Newsreader", serif; }')).toBe(true);
     expect(
       refused(
         'export const s = { font: "var(--fontVoice)" };',
@@ -108,7 +106,7 @@ describe("Margince speaks in one voice", () => {
     ).toEqual([]);
     expect(
       allowed(
-        ".daily .t-editorial { font-family: var(--fontFamilyPaper); }",
+        ".daily .t-editorial { font-family: var(--fontFamilySerif); }",
         EDITORIAL,
       ),
     ).toEqual([]);

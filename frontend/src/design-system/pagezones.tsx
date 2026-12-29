@@ -2,14 +2,13 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { ReactNode } from "react";
-import "./pagepane.css";
 import "./pagezones.css";
 
 // PageZones is the page-level column layout: one work column, and up to two
-// rails of context beside it. It carries the grid, and with `panes` the surface
-// each column stands on: no name, no mark, no badge, no tabs. Those belong to
-// whatever composes it. A second stylesheet spelling the same three ratios and
-// the same two folds would drift the first time either moved.
+// rails of context beside it. It carries the grid alone: no surface, no name, no
+// mark, no badge, no tabs. Those belong to whatever composes it. A second
+// stylesheet spelling the same three ratios and the same two folds would drift
+// the first time either moved.
 
 /**
  * Which columns the page has, and therefore which grid it draws.
@@ -33,7 +32,6 @@ export function PageZones({
   aside,
   asideLabel,
   asideClassName,
-  panes = false,
   className,
 }: Readonly<{
   shape: PageZonesShape;
@@ -66,19 +64,15 @@ export function PageZones({
   asideLabel?: string;
   // Classes for the aside column, on the same rule as `railClassName`.
   asideClassName?: string;
-  // Each column stands as one page pane, as RecordView's two columns do.
-  panes?: boolean;
   // Classes for the grid container itself — the composing page's own concerns
   // about the block as a whole (an arrival stack, a page-specific bottom
   // clearance), which are not this component's to decide.
   className?: string;
 }>) {
-  const pane = panes ? "page-pane" : undefined;
   return (
     <div
       className={cls(
         shape === "single" ? undefined : gridClass(shape),
-        panes ? "page-zones-panes" : undefined,
         className,
       )}
     >
@@ -91,10 +85,10 @@ export function PageZones({
           reordered to fold: a rail the eye meets second and the keyboard meets
           first is a reader sent through the firmographics to reach the record
           they opened. */}
-      <div className={cls("page-zones-main", pane, mainClassName)}>{main}</div>
+      <div className={cls("page-zones-main", mainClassName)}>{main}</div>
       {rail && (
         <aside
-          className={cls("page-zones-rail-column", pane, railClassName)}
+          className={cls("page-zones-rail-column", railClassName)}
           aria-label={railLabel}
         >
           {rail}
@@ -102,7 +96,7 @@ export function PageZones({
       )}
       {aside && (
         <aside
-          className={cls("page-zones-aside-column", pane, asideClassName)}
+          className={cls("page-zones-aside-column", asideClassName)}
           aria-label={asideLabel}
         >
           {aside}

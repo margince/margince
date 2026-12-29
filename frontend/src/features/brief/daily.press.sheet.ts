@@ -7,6 +7,7 @@ import type {
   PressTable,
 } from "./daily.press.edition";
 import { COLUMN_ROWS } from "./daily.press.edition";
+import { LETTERS, LETTERS_BOX } from "./daily.wordmark.outline";
 
 /** An A4 page in PDF points; the canvas draws it at twice that. */
 export const PAGE = { width: 595, height: 842 } as const;
@@ -25,7 +26,11 @@ export type PressInks = Readonly<{
   band: string;
 }>;
 
-export type PressFaces = Readonly<{ serif: string; sans: string }>;
+export type PressFaces = Readonly<{
+  serif: string;
+  sans: string;
+  serifSpacing: string;
+}>;
 
 type Face = "sans" | "bold" | "serif";
 
@@ -54,7 +59,11 @@ export function pressLook(root: Element): {
       tint: read("--printTint"),
       band: read("--printBand"),
     },
-    faces: { serif: read("--fontFamilyPaper"), sans: read("--fontFamilyBody") },
+    faces: {
+      serif: read("--fontFamilySerif"),
+      sans: read("--fontFamilyBody"),
+      serifSpacing: read("--letterSpacingSerif"),
+    },
   };
 }
 
@@ -65,16 +74,21 @@ export function pressLook(root: Element): {
 function pen(inks: PressInks, faces: PressFaces) {
   const sheets: HTMLCanvasElement[] = [];
   let g: CanvasRenderingContext2D | null = null;
-  const font = (face: Face, size: number) =>
-    `${face === "bold" ? 600 : 400} ${size}px ${face === "serif" ? faces.serif : faces.sans}`;
+  const setType = (
+    on: CanvasRenderingContext2D,
+    { face = "sans", size }: Pick<TextStyle, "face" | "size">,
+  ) => {
+    on.font = `${face === "bold" ? 600 : 400} ${size}px ${face === "serif" ? faces.serif : faces.sans}`;
+    on.letterSpacing = face === "serif" ? faces.serifSpacing : "0px";
+  };
   const narrowed = (words: string, style: TextStyle, max: number) => {
     if (!g) return { words, size: style.size };
     let size = style.size;
-    g.font = font(style.face ?? "sans", size);
+    setType(g, style);
     const wide = g.measureText(words).width;
     if (wide <= max) return { words, size };
     size = Math.max(size * 0.86, (size * max) / wide);
-    g.font = font(style.face ?? "sans", size);
+    setType(g, { face: style.face, size });
     let cut = words;
     while (cut && g.measureText(`${cut}…`).width > max) cut = cut.slice(0, -1);
     return {
@@ -93,7 +107,7 @@ function pen(inks: PressInks, faces: PressFaces) {
     const words = raw.replace(/\s+/g, " ").trim();
     if (!g || !words) return;
     const set = narrowed(words, style, style.max ?? WIDTH);
-    g.font = font(style.face ?? "sans", set.size);
+    setType(g, { face: style.face, size: set.size });
     g.fillStyle = style.color ?? inks.ink;
     g.textAlign = style.align ?? "left";
     g.fillText(set.words, x, y);
@@ -109,7 +123,7 @@ function pen(inks: PressInks, faces: PressFaces) {
     const max = style.max ?? WIDTH;
     let at = y;
     for (let row = 0; row < style.rows && words.length > 0 && g; row++) {
-      g.font = font(style.face ?? "sans", style.size);
+      setType(g, style);
       let set = words.shift() ?? "";
       while (words.length && g.measureText(`${set} ${words[0]}`).width <= max)
         set += ` ${words.shift()}`;
@@ -118,6 +132,17 @@ function pen(inks: PressInks, faces: PressFaces) {
       at += style.lead;
     }
     return at;
+  };
+  /** Draws the name from the outlines the screen uses, centred on the page. */
+  const nameplate = (baseline: number, width: number) => {
+    if (!g) return;
+    const scale = width / LETTERS_BOX.width;
+    g.save();
+    g.translate((PAGE.width - width) / 2 - LETTERS_BOX.x * scale, baseline);
+    g.scale(scale, scale);
+    g.fillStyle = inks.ink;
+    g.fill(new Path2D(LETTERS));
+    g.restore();
   };
   const page = () => {
     const sheet = document.createElement("canvas");
@@ -131,7 +156,7 @@ function pen(inks: PressInks, faces: PressFaces) {
   const select = (sheet: HTMLCanvasElement) => {
     g = sheet.getContext("2d");
   };
-  return { sheets, box, line, text, paragraph, page, select };
+  return { sheets, box, line, text, paragraph, nameplate, page, select };
 }
 
 type Pen = ReturnType<typeof pen>;
@@ -141,12 +166,8 @@ function masthead(p: Pen, ed: PressEdition, inks: PressInks, front: boolean) {
   p.page();
   p.line(29, LEFT, WIDTH, 1.8, inks.ink);
   p.line(33, LEFT, WIDTH, 0.6, inks.ink);
-  p.text(ed.name, PAGE.width / 2, front ? 92 : 63, {
-    size: front ? 56 : 25,
-    face: "serif",
-    max: 495,
-    align: "center",
-  });
+  if (front) p.nameplate(92, 376);
+  else p.nameplate(63, 168);
   const y = front ? 111 : 75;
   p.line(y, LEFT, WIDTH, 0.55, inks.ink);
   p.text(ed.date, LEFT, y + 14, { size: 9, color: inks.muted, max: 300 });

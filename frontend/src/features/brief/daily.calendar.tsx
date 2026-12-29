@@ -79,17 +79,17 @@ export function DailyCalendar({
   );
 }
 
-/** Over today's list: how many meetings the day holds, those already begun too. */
+/** In the page's head: how many meetings today holds, those already begun too. */
 export function TodayCount({ count }: Readonly<{ count: number | undefined }>) {
   const plural = usePlural();
   const { locale } = useLocale();
   if (!count) return null;
   return (
-    <p className="daily-foot">
+    <span className="daily-foot t-num">
       {plural("daily.meetings.today", count, {
         count: formatNumber(count, locale),
       })}
-    </p>
+    </span>
   );
 }
 
