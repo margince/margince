@@ -268,4 +268,14 @@ func TestTheRecheckNamesTheMessageThatIsOursNow(t *testing.T) {
 	if err != nil || now[activity].Prior == read.PriorOutbound.ID || now[activity].Prior == (ids.UUID{}) {
 		t.Errorf("after a newer message of ours the recheck named %v, %v; want that newer message", now[activity].Prior, err)
 	}
+	e.exec(t, `UPDATE activity SET version = version + 1 WHERE id = $1`, now[activity].Prior)
+	edited, err := store.OwedStillOffered(asClassifier(e), rulesetNew, clocktest.Now(t), []ids.UUID{activity})
+	if err != nil || edited[activity].PriorVersion == now[activity].PriorVersion {
+		t.Errorf("after an edit of that message the recheck still named version %d, %v", edited[activity].PriorVersion, err)
+	}
+	e.ourReply(t, "the answer", "Tuesday works.", thread, 1)
+	answered, err := store.OwedStillOffered(asClassifier(e), rulesetNew, clocktest.Now(t), []ids.UUID{activity})
+	if err != nil || len(answered) != 0 {
+		t.Errorf("after we answered, the recheck still offered %v, %v; want nothing", answered, err)
+	}
 }

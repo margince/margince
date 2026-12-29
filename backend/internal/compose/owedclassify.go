@@ -252,11 +252,11 @@ func (c *OwedClassifier) judgeStillOffered(ctx context.Context, batch []owedCand
 	}
 	kept := slices.DeleteFunc(slices.Clone(batch), func(m owedCandidate) bool {
 		now, ok := offered[m.ID]
-		var prior ids.UUID
+		var prior activities.PriorOutbound
 		if m.PriorOutbound != nil {
-			prior = m.PriorOutbound.ID
+			prior = *m.PriorOutbound
 		}
-		return !ok || now.Version != m.Version || now.Prior != prior
+		return !ok || now.Version != m.Version || now.Prior != prior.ID || now.PriorVersion != prior.Version
 	})
 	if len(kept) == 0 {
 		return len(batch), nil

@@ -35,8 +35,9 @@ func owedUnjudgedSQL(arg func(any) int, asOf time.Time, ruleset string, private 
 // is the message shown to the model as our last one, which is the zero value
 // when there is none.
 type OwedNow struct {
-	Version int64
-	Prior   ids.UUID
+	Version      int64
+	Prior        ids.UUID
+	PriorVersion int64
 }
 
 // OwedStillOffered says which of these messages the backlog would still offer
@@ -45,8 +46,8 @@ type OwedNow struct {
 // The pass reads several batches at once. A message can become private,
 // restricted, hidden, archived, dismissed or edited before its own batch
 // reaches a model. This asks by id with the same predicate and never repeats the
-// queue walk. That walk applies the thread dismissal, so the recheck applies it
-// too.
+// queue walk. That walk applies the thread dismissal and drops a message we
+// answered, so the recheck applies both.
 func (s *Store) OwedStillOffered(ctx context.Context, ruleset string, asOf time.Time, messages []ids.UUID) (map[ids.UUID]OwedNow, error) {
 	actor, ok := principal.Actor(ctx)
 	if !ok || actor.Type != principal.PrincipalSystem {
@@ -64,9 +65,11 @@ func (s *Store) OwedStillOffered(ctx context.Context, ruleset string, asOf time.
 		args := []any{messages}
 		arg := func(v any) int { args = append(args, v); return len(args) }
 		query := `SELECT a.id, a.version,
-			coalesce((SELECT prior.id ` + priorOutboundFrom(private) + `), '00000000-0000-0000-0000-000000000000'::uuid)
+			coalesce((SELECT prior.id ` + priorOutboundFrom(private) + `), '00000000-0000-0000-0000-000000000000'::uuid),
+			coalesce((SELECT prior.version ` + priorOutboundFrom(private) + `), 0)
 			FROM activity a WHERE a.id = ANY($1) AND a.archived_at IS NULL AND ` +
-			notDismissedSQL + ` AND ` + owedUnjudgedSQL(arg, asOf, ruleset, private)
+			notDismissedSQL + ` AND NOT EXISTS (SELECT 1 FROM activity later WHERE ` + ourOutboundInThisThread("later", "a") + `
+			  AND (later.occurred_at, later.id) > (a.occurred_at, a.id)) AND ` + owedUnjudgedSQL(arg, asOf, ruleset, private)
 		rows, err := tx.Query(ctx, query, args...)
 		if err != nil {
 			return err
@@ -75,7 +78,7 @@ func (s *Store) OwedStillOffered(ctx context.Context, ruleset string, asOf time.
 		for rows.Next() {
 			var id ids.UUID
 			var now OwedNow
-			if err := rows.Scan(&id, &now.Version, &now.Prior); err != nil {
+			if err := rows.Scan(&id, &now.Version, &now.Prior, &now.PriorVersion); err != nil {
 				return err
 			}
 			still[id] = now
