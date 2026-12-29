@@ -54,16 +54,17 @@ export function BriefScreen() {
           {morning ? (
             <HomeMorning dials={dials} firstName={firstName} />
           ) : (
-            <>
+            <div
+              className="daily brief-frame arrive-stack"
+              data-surface="daily"
+            >
               {/* The period dial keeps its place on the masthead. */}
-              <div className="daily" data-surface="daily">
-                <DailyHead
-                  page="front"
-                  firstName={firstName}
-                  dials={dials}
-                  weekly
-                />
-              </div>
+              <DailyHead
+                page="front"
+                firstName={firstName}
+                dials={dials}
+                weekly
+              />
               <BriefGlance
                 view={address.view}
                 day={undefined}
@@ -72,10 +73,8 @@ export function BriefScreen() {
                 titleAside={address.team ? undefined : <WeekStepper />}
               />
               <WeeklyPage team={address.team} />
-              <div className="daily">
-                <DailyColophon firstName={firstName} />
-              </div>
-            </>
+              <DailyColophon firstName={firstName} />
+            </div>
           )}
         </div>
       </VoicePaper>

@@ -3,9 +3,8 @@
 
 import { type ReactNode, Suspense, useEffect, useMemo, useState } from "react";
 import { Heading } from "../../design-system/heading";
-import { ArrowRight, Printer } from "../../design-system/icons";
+import { Printer } from "../../design-system/icons";
 import { RecordTabs } from "../../design-system/recordtabs";
-import { calendarDay } from "../../format/calendarday";
 import { formatDayLong } from "../../format/format";
 import { useNow } from "../../format/now";
 import { useLocale, useT } from "../../i18n";
@@ -19,9 +18,9 @@ import { usePhoneViewport, useViewportUnder } from "../../lib/viewport";
 import { NewTask } from "./brief.newtask";
 import { CustomerPaymentsCard } from "./brief.payments";
 import { openQueue } from "./brief.queue";
-import { DailyCalendar, TodayCount } from "./daily.calendar";
+import { DailyCalendar } from "./daily.calendar";
 import { DailyDeals } from "./daily.deals";
-import { DailyClearDay, DailyStrip } from "./daily.empty";
+import { DailyClearDay } from "./daily.empty";
 import { DailyLeads } from "./daily.leads";
 import { dailyFront, isClearDay } from "./daily.model";
 import { DailyMoved, DailyMovedAlone } from "./daily.moved";
@@ -32,11 +31,9 @@ import { leadKey } from "./daily.quiet";
 import { DailyPreparation } from "./daily.refresh";
 import { type DealTasks, dealTasks, featuredTasks } from "./daily.tasks";
 import { DailyWeek } from "./daily.week";
-import { diaryNote, meetingsToday, useCalendarRange } from "./daily.week.range";
 import { DailyWin } from "./daily.win";
 import { DailyWordmark } from "./daily.wordmark";
-import { useSectionView } from "./home.currency";
-import { HomeMeetings } from "./home.meetings";
+import { MeetingsPage } from "./home.meetings";
 import { HomeSections } from "./home.sections";
 import "./daily.css";
 
@@ -224,59 +221,6 @@ function FrontPage({
         ),
       }}
     />
-  );
-}
-
-/** Today's meetings across the paper, or one band that says the calendar is clear. */
-function MeetingsPage({
-  data,
-  read,
-  onOpenMeeting,
-}: Readonly<{
-  data: HomeDeals | undefined;
-  read: SectionRead;
-  onOpenMeeting: (activityId: string) => void;
-}>) {
-  const t = useT();
-  const { replaceDial } = useAddressWriters();
-  const meetings = data?.meetings ?? [];
-  const view = useSectionView(data?.sections.meetings, meetings.length, read);
-  const zone = useViewerZone();
-  const now = useNow(60_000);
-  const today = calendarDay(new Date(now), zone);
-  const range = useCalendarRange(today, zone, data !== undefined);
-  // The calendar is clear only when the reader's own calendar says so.
-  const clear =
-    range !== "failed" && range?.diary === "connected" && !range.stale
-      ? t("daily.empty.meetingsNote")
-      : diaryNote(range, t);
-  if (view.currency === "confirmed_empty")
-    return (
-      <DailyStrip
-        title={t("daily.empty.meetings")}
-        words={{ plain: clear }}
-        action={
-          <button
-            type="button"
-            className="link-button daily-arrow-link"
-            onClick={() => replaceDial(DAILY_PAGE_PARAM, undefined)}
-          >
-            {t("daily.page.back")}
-            <ArrowRight aria-hidden="true" />
-          </button>
-        }
-      />
-    );
-  return (
-    <div className="daily-meetings">
-      <TodayCount count={meetingsToday(range, today, zone, meetings)} />
-      <HomeMeetings
-        items={meetings}
-        section={data?.sections.meetings}
-        read={read}
-        onOpenMeeting={onOpenMeeting}
-      />
-    </div>
   );
 }
 

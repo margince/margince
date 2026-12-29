@@ -11,6 +11,7 @@ import { armHoverIntent } from "../../design-system/hoverintent-testing";
 import { formatDayMonth, formatTimeOfDay } from "../../format/format.dates";
 import { browserZone, UTC_ZONE } from "../../format/timezone";
 import { en } from "../../i18n/en";
+import { meetingRow } from "../../testing/brief.fixtures";
 import { jsonResponse, stubApi } from "../../testing/brief.testkit";
 import { homeDeals, taskRow } from "../../testing/home.fixtures";
 import { answer, renderHome } from "../../testing/home.testkit";
@@ -75,6 +76,77 @@ it("answers an empty Meetings page with a band back to the front page", async ()
   if (!band) throw new Error("the band is not drawn");
   expect(
     within(band).getByRole("button", { name: en["daily.page.back"] }),
+  ).toBeTruthy();
+  const section = screen.getByRole("region", {
+    name: en["daily.page.meetings"],
+  });
+  expect(section.contains(band)).toBe(true);
+  expect(section.querySelector(".daily-section-head")?.textContent).toBe(
+    en["daily.page.meetings"],
+  );
+});
+
+it("heads today's meetings with the page's name and how many the day holds", async () => {
+  window.location.hash = "#/?daily=meetings";
+  stubApi({
+    "GET /home/deals": () =>
+      jsonResponse(
+        homeDeals([], [], {
+          meetings: [
+            meetingRow(
+              "m1",
+              true,
+              new Date(Date.now() + 3_600_000).toISOString(),
+            ),
+          ],
+        }),
+      ),
+    "GET /activities": () =>
+      jsonResponse({
+        data: [],
+        page: { has_more: false },
+        calendar: "connected",
+      }),
+  });
+  renderHome();
+  const section = await screen.findByRole("region", {
+    name: en["daily.page.meetings"],
+  });
+  expect(
+    await within(section).findByText("Weber GmbH · quarterly review"),
+  ).toBeTruthy();
+  const head = section.querySelector<HTMLElement>(".daily-section-head");
+  if (!head) throw new Error("the section has no head");
+  expect(await within(head).findByText("1 meeting today")).toBeTruthy();
+  expect(
+    within(section).getByRole("heading", {
+      level: 3,
+      name: en["brief.panel.schedule"],
+    }),
+  ).toBeTruthy();
+});
+
+it("keeps the Meetings head while the day loads and when it cannot be read", async () => {
+  window.location.hash = "#/?daily=meetings";
+  let answered: (response: Response) => void = () => undefined;
+  const calls = stubApi({
+    "GET /home/deals": () =>
+      new Promise<Response>((resolve) => {
+        answered = resolve;
+      }),
+    "GET /activities": () =>
+      jsonResponse({ data: [], page: { has_more: false } }),
+  });
+  renderHome();
+  const name = en["daily.page.meetings"];
+  expect(await screen.findByRole("region", { name })).toBeTruthy();
+  await vi.waitFor(() =>
+    expect(calls.map((call) => call.path)).toContain("/home/deals"),
+  );
+  answered(jsonResponse({ title: "unavailable", status: 403 }, 403));
+  const section = screen.getByRole("region", { name });
+  expect(
+    await within(section).findByRole("button", { name: en["common.retry"] }),
   ).toBeTruthy();
 });
 

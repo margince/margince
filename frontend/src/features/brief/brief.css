@@ -284,7 +284,7 @@
 }
 /* Beside the week strip the paper is the only ground, so the plate is its line. */
 .daily .rail-schedule-next {
-  border-color: var(--daily-hair);
+  border-color: var(--borderSubtle);
   background: transparent;
 }
 .rail-schedule-next .rail-schedule-what > :first-child {
