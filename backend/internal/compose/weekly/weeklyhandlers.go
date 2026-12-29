@@ -85,7 +85,7 @@ func reviewToWire(review Review) briefapi.WeeklyReview {
 	for _, line := range review.Deals {
 		deals = append(deals, dealLineToWire(line))
 	}
-	// Empty prose goes out as null. narrated_at says whether a pass ran and had nothing to say.
+	// Empty prose is left out. narrated_at says whether a pass ran and had nothing to say.
 	out := briefapi.WeeklyReview{
 		NumericSummary: review.NumericSummary,
 		Id:             openapi_types.UUID(review.ID),

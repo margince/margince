@@ -317,7 +317,7 @@ func scanNextStep(row pgx.CollectableRow, reader textlang.Lang) (companiesapi.Co
 	step.DueHasTime = new(dueHasTime && step.DueAt != nil)
 	step.Version = &version
 	step.AssigneeId = (*openapi_types.UUID)(assignee)
-	// Null for an unknown name, so a client leaves the name out and draws no gap.
+	// An unknown name is left out, so a client draws the sentence without a gap.
 	step.AssigneeName = optional.NonEmpty(assigneeName)
 	step.LinkedDealId = (*openapi_types.UUID)(dealID)
 	step.LinkedContactId = (*openapi_types.UUID)(contactID)

@@ -188,7 +188,7 @@ func (h connectorAppHandlers) SetOauthApp(w http.ResponseWriter, r *http.Request
 		httperr.Write(w, r, err)
 		return
 	}
-	// An omitted secret becomes empty, and the store refuses an empty one by name.
+	// An omitted client secret becomes empty, and the store refuses an empty one by name.
 	err := h.store.Store(r.Context(), p, capture.AppInput{
 		ClientID: body.ClientId, ClientSecret: opt.OrEmpty(body.ClientSecret), Tenant: opt.OrEmpty(body.Tenant),
 		SigningSecret: opt.OrEmpty(body.SigningSecret), ConfigID: opt.OrEmpty(body.ConfigId),

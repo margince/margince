@@ -279,7 +279,7 @@ func taskAttention(task overdueTask) *commonapi.Company360WorkAttention {
 		return nil
 	}
 	due := task.DueAt
-	// Null for an unknown name, so a client leaves the name out and draws no gap.
+	// An unknown name is left out, so a client draws the sentence without a gap.
 	return &commonapi.Company360WorkAttention{
 		Kind:  commonapi.Company360WorkAttentionKindWorkAttentionOverdueTask,
 		Title: task.Subject,
@@ -302,7 +302,6 @@ func commitmentAttention(commitment contacts.ProjectCommitment) *commonapi.Compa
 		return nil
 	}
 	source := openapi_types.UUID(commitment.ActivityID)
-	// Null for an unknown name, so a client leaves the name out and draws no gap.
 	return &commonapi.Company360WorkAttention{
 		Kind:             commonapi.Company360WorkAttentionKindWorkAttentionCommitmentTheirs,
 		Title:            commitment.Body,

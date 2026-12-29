@@ -136,7 +136,6 @@ func (i approvalInbox) DecideApproval(ctx context.Context, stagedActionID ids.UU
 
 // DecideApprovalBundle carries the verdict to every member of one act.
 func (i approvalInbox) DecideApprovalBundle(ctx context.Context, bundleID ids.UUID, approve bool, reason string) ([]agents.DecidedMember, error) {
-	// An empty reason is stored as none: a blank quotation in an audit row reads as if somebody wrote it.
 	members, err := i.svc.DecideBundleWire(ctx, bundleID, approve, opt.NonEmpty(reason))
 	if err != nil {
 		return nil, err

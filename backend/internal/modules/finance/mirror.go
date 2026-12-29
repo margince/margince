@@ -260,7 +260,6 @@ func findInvoice(
 // invoiceImageOf renders what this pass is about to write, in the shape
 // findInvoice read the previous one in.
 func invoiceImageOf(args mirrorArgs, values invoiceValues, hash string) invoiceImage {
-	// A blank invoice number is stored as NULL, because it is the absence of one.
 	inv := args.invoice
 	return invoiceImage{
 		CompanyID: args.companyID, CustomerLinkID: &args.linkID, Number: optional.NonEmpty(inv.Number),
@@ -326,6 +325,7 @@ func insertInvoice(
 	ctx context.Context, tx pgx.Tx, id ids.UUID, args mirrorArgs,
 	values invoiceValues, hash string,
 ) error {
+	// A blank invoice number is stored as NULL, because it is the absence of one.
 	inv := args.invoice
 	// RETURNING the stored rate, so the after image spells it at the column's
 	// scale, as a later before image will read it.

@@ -196,7 +196,7 @@ func briefRunToWire(run BriefRun) briefapi.MorningBrief {
 	if run.RevenueNormCurrency != "" {
 		normCurrency = &run.RevenueNormCurrency
 	}
-	// Empty prose goes out as null. annotated_at says whether a pass ran and had nothing to say.
+	// Empty prose is left out. annotated_at says whether a pass ran and had nothing to say.
 	return briefapi.MorningBrief{
 		Id:                  openapi_types.UUID(run.ID),
 		GeneratedAt:         run.GeneratedAt,
