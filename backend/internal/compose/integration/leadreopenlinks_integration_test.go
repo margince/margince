@@ -12,6 +12,8 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/jackc/pgx/v5"
@@ -35,6 +37,8 @@ func linksOf(t *testing.T, e *apptest.AppEnv, id string) string {
 	}
 	return links
 }
+
+const shortlistNote = "met at the fair"
 
 const noLinks = `{"tags": null, "lists": null}`
 
@@ -93,7 +97,7 @@ func shortlistRecord(t *testing.T, e *apptest.AppEnv, entityType, id, name strin
 	t.Helper()
 	list := createdRecord(t, e, "/v1/lists", AnyMap{"name": name, "entity_type": entityType, "list_type": "static"})
 	mustCall(t, e, "POST", "/v1/lists/"+list+"/members",
-		AnyMap{"entity_type": entityType, "entity_id": id, "note": "met at the fair"}, http.StatusCreated, nil)
+		AnyMap{"entity_type": entityType, "entity_id": id, "note": shortlistNote}, http.StatusCreated, nil)
 	return list
 }
 
@@ -141,6 +145,50 @@ func TestATagAndAShortlistArchivedSinceStayOffAReopenedLead(t *testing.T) {
 	}
 	if len(left) != 2 || left["tag"] != goneTag || left["list"] != goneList {
 		t.Errorf("the restore row names %v as left behind, want tag %s and list %s", left, goneTag, goneList)
+	}
+	historyNamesKindsAlone(t, e, lead, goneTag, goneList, shortlistNote)
+}
+
+// historyNamesKindsAlone reads the lead's history as the History tab does. The
+// restore entry names a list and a tag, and no entry holds any of the secrets.
+func historyNamesKindsAlone(t *testing.T, e *apptest.AppEnv, lead string, secrets ...string) {
+	t.Helper()
+	var raw json.RawMessage
+	mustCall(t, e, "GET", "/v1/records/lead/"+lead+"/history", nil, http.StatusOK, &raw)
+	var page struct {
+		Data []struct {
+			Action     string `json:"action"`
+			LeftBehind []struct {
+				Kind string `json:"kind"`
+			} `json:"left_behind"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(raw, &page); err != nil {
+		t.Fatalf("decoding the history: %v", err)
+	}
+	restores := 0
+	for _, entry := range page.Data {
+		var kinds []string
+		for _, left := range entry.LeftBehind {
+			kinds = append(kinds, left.Kind)
+		}
+		slices.Sort(kinds)
+		var want []string
+		if entry.Action == "restore" {
+			restores++
+			want = []string{"list", "tag"}
+		}
+		if !slices.Equal(kinds, want) {
+			t.Errorf("the history's %s entry names %v as left behind, want %v", entry.Action, kinds, want)
+		}
+	}
+	if restores != 1 {
+		t.Errorf("the history holds %d restore entries, want the reopen", restores)
+	}
+	for _, secret := range secrets {
+		if strings.Contains(string(raw), secret) {
+			t.Errorf("the history answers %q, which this read must not name", secret)
+		}
 	}
 }
 

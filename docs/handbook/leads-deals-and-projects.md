@@ -99,7 +99,7 @@ Disqualifying archives the lead. It records a reason, from a list that administr
 To reopen a disqualified lead in Margince, open the lead, choose **More actions**, then **Reopen**, then **Reopen lead** in the **Reopen this lead?** dialog.
 The lead goes back to the status it held before it was disqualified, and the reason is cleared. History and score are kept.
 
-Its tags and Shortlists come back too. A tag or Shortlist archived since then stays off. A lead disqualified on an older version of Margince comes back without them. If you undo an import, its own tag does not come back.
+Its tags and Shortlists come back too. A tag or Shortlist archived since then stays off. The lead’s history then says how many, such as "Put back. 2 items could not come back with it." A lead disqualified on an older version of Margince comes back without them. If you undo an import, its own tag does not come back.
 
 Leads disqualified in bulk have no one-step undo: reopen them one at a time. Reopening needs the rights to edit and to close leads.
 Also called: restore a lead, undo a disqualification.

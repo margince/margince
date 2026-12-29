@@ -120,8 +120,8 @@ describe("putting one change back", () => {
   });
 
   // A restore that answers 200 and says nothing of what stayed archived reads
-  // as a whole record. The answer names it, and the panel keeps saying so
-  // after the refetch regroups the pressed entry into a reversal pair.
+  // as a whole record. The answer announces it, and the restore's own line
+  // keeps saying so once the refetch pairs it with the pressed entry.
   it("says what an archive's restore could not bring back", async () => {
     const archived = {
       ...restorable,
@@ -135,16 +135,14 @@ describe("putting one change back", () => {
       action: "restore",
       undid_audit_log_id: "h1",
       occurred_at: "2026-07-14T11:00:00Z",
+      left_behind: [{ kind: "relationship" }, { kind: "tag" }],
     };
     let restored = false;
     const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input instanceof Request ? input.url : input);
       if (url.includes("/restore")) {
         restored = true;
-        return jsonResponse({
-          ...reversal,
-          left_behind: [{ kind: "relationship" }, { kind: "tag" }],
-        });
+        return jsonResponse(reversal);
       }
       return jsonResponse({
         data: restored ? [reversal, archived] : [archived],
@@ -164,10 +162,42 @@ describe("putting one change back", () => {
       }),
     );
 
-    expect(await screen.findByText(/2 items could not/i)).toBeTruthy();
-    await waitFor(() => expect(restored).toBe(true));
-    expect(screen.getByText(/2 items could not/i)).toBeTruthy();
+    const said = /2 items could not/i;
+    const visible = () =>
+      screen
+        .queryAllByText(said)
+        .filter((line) => line.closest(".sr-only") === null);
+    await waitFor(() => expect(visible()).toHaveLength(1));
+    expect(visible()[0]?.closest("li")).toBeTruthy();
+    expect(screen.getByRole("status").textContent).toMatch(said);
+
+    await user.click(
+      screen.getByRole("button", {
+        name: englishCopy["history.reversal.expand"],
+      }),
+    );
+    expect(visible()).toHaveLength(1);
   });
+
+  it.each(["lead", "contact", "company", "deal"] as const)(
+    "keeps what stayed off on a %s's restore entry, with no press",
+    async (kind) => {
+      vi.stubGlobal(
+        "fetch",
+        servingOnePage([
+          { ...repriced, action: "restore", left_behind: [{ kind: "tag" }] },
+          { ...repriced, id: "h0", action: "archive" },
+        ]),
+      );
+      render(<RecordHistory kind={kind} id="r1" />);
+
+      const [restoredEntry, archivedEntry] =
+        await screen.findAllByRole("listitem");
+      expect(within(restoredEntry).getByText(/1 item could not/i)).toBeTruthy();
+      expect(within(archivedEntry).queryByText(/could not come/i)).toBeNull();
+      expect(screen.queryByRole("status")).toBeNull();
+    },
+  );
 
   // The count belongs to the record it was produced for: a panel that stays
   // mounted while the reader moves to another record must not carry it over.
