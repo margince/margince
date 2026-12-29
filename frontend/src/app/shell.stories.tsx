@@ -313,7 +313,7 @@ function SidebarExample({
 }
 
 // Both sidebar states, side by side, under the top bar that holds the search
-// and the account block. Collapsed, each row is a 32px square.
+// and the account block. Collapsed, each row is a square.
 export const SidebarStates: Story = {
   name: "sidebar — expanded and collapsed",
   render: () => {

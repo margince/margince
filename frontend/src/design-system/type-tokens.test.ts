@@ -2,6 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { describe, expect, it } from "vitest";
+import { declaredValues } from "../../scripts/lib/css-rules";
+import { rulesIn } from "../testing/css";
 import { normalize, parseBlock, tokenDecls, tokensCss } from "./tokens-testing";
 
 // The TYPE half of tokens.css: the three weights, the ten size shorthands that
@@ -90,6 +92,21 @@ describe("the type scale and the control geometry", () => {
     }
   });
 
+  // iOS Safari zooms the page on a focused field whose text is under 16px.
+  it("sets a field's text at body size, and at 16px under a coarse pointer", () => {
+    const sizes = rulesIn(tokensCss).flatMap((rule) =>
+      declaredValues(rule.body, "--fontField").map((value) => [
+        rule.conditions,
+        value,
+      ]),
+    );
+    expect(sizes).toEqual([
+      [[], "var(--fontBody)"],
+      [["@media (pointer: coarse)"], "var(--fontBodyLarge)"],
+    ]);
+    expect(light["--fontBodyLarge"]).toContain(" 1rem / 1.5rem ");
+  });
+
   // An em follows each size; a length would space a tab and a headline alike.
   it("spaces the serif in em", () => {
     expect(light["--letterSpacingSerif"]).toMatch(/^-?\d*\.?\d+em$/);
@@ -103,13 +120,20 @@ describe("the type scale and the control geometry", () => {
     expect(tokensCss).not.toMatch(/--control-h\b/);
   });
 
-  // 32px under a finger as much as under a mouse. The height used to rise to 44
-  // for a coarse pointer, which made the one control size two again — one per
-  // input device — and left every surface owing the same question a second
-  // answer. Asserted on the sheet, because the arm that did it was a media
-  // query and a :root list cannot see one.
-  it("raises the control height for no input device", () => {
-    expect(tokensCss).not.toMatch(/pointer:\s*coarse/);
+  // One height per pointer, and no third: a width that raised it would give a
+  // mouse on a narrow window a thumb's controls.
+  it("stands a control at 32px, and at 36px under a coarse pointer", () => {
+    const heights = rulesIn(tokensCss).flatMap((rule) =>
+      declaredValues(rule.body, "--controlHeight").map((value) => [
+        rule.selector,
+        rule.conditions,
+        value,
+      ]),
+    );
+    expect(heights).toEqual([
+      [":root", [], "32px"],
+      [":root", ["@media (pointer: coarse)"], "36px"],
+    ]);
   });
 
   // The input's parts fit inside the height it declares with room to spare. A

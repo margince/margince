@@ -9,7 +9,7 @@
   overflow: hidden;
   /* One line box for both faces: the numbers are the body face and the text
      the code face, and only a shared line-height keeps them level. */
-  font: var(--fontBody);
+  font: var(--fontField);
   /* .json-field-text inherits .code-block's 300px cap; the gutter shares it, or
      the row keeps growing with the line count while the text scrolls. */
   max-height: 300px;
@@ -44,17 +44,12 @@
   user-select: none;
   font-variant-numeric: tabular-nums;
 }
-.json-field-gutter > span {
-  line-height: inherit;
-}
 .json-field-mark {
   color: var(--dangerText);
   font-weight: var(--fontWeightMedium);
 }
 .json-field .json-field-text {
   min-height: 12lh;
-  font-size: inherit;
-  line-height: inherit;
   resize: vertical;
   border: 0;
   border-radius: 0;

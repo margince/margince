@@ -9,7 +9,9 @@ import { rule } from "./touchtargets.census";
 const tokens = {
   path: join(srcDir, "design-system", "tokens.css"),
   area: "src" as const,
-  text: ":root { --controlHeight: 32px; --gap: 12px; }",
+  text:
+    ":root { --controlHeight: 32px; --gap: 12px; }\n" +
+    "@media (pointer: coarse) { :root { --controlHeight: 36px; } }",
 };
 
 const planted = (layer: string) =>
@@ -55,8 +57,25 @@ describe("a touch layer under a coarse pointer", () => {
   it("follows a custom property, over a control of --controlHeight", () => {
     expect(planted("inset: calc(-1 * var(--gap) / 2);")).toEqual([]);
     expect(planted("inset: calc(-1 * var(--gap) / 4);")).toEqual([
-      "src/planted.css .mark::before is 38px tall",
+      "src/planted.css .mark::before is 42px tall",
     ]);
+  });
+
+  it("reads a layer whose selector list runs over lines", () => {
+    const list = ".wrap :is(\n    .one,\n    .two\n  )";
+    expect(
+      plantedFindings(rule, [
+        tokens,
+        {
+          path: join(srcDir, "planted.css"),
+          area: "src",
+          text: `@media (pointer: coarse) {
+  ${list} { position: relative; }
+  ${list}::before { content: ""; position: absolute; inset: 0; }
+}`,
+        },
+      ]),
+    ).toEqual([`src/planted.css ${list}::before is 36px tall`]);
   });
 
   it("reports a layer whose size it cannot read", () => {

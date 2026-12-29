@@ -208,11 +208,11 @@
       transform var(--dur-state) var(--ease-out);
   }
 }
-/* Under a thumb the door is 44px tall, so every row grows to hold it and taps
-   never land on the row next to it. */
+/* Under a thumb the door stands at the control height, so every row grows to hold
+   it and taps never land on the row next to it. */
 @media (pointer: coarse) {
   .brief-rail .stat-strip:has(.stat-card-narrow-row) .stat-card-narrow-row {
-    min-block-size: calc(max(var(--controlHeight), 44px) + 2 * var(--space-2));
+    min-block-size: calc(var(--controlHeight) + 2 * var(--space-2));
   }
 }
 /* The arrow alone opens the lane here; its word stays for a screen reader. */
@@ -386,8 +386,6 @@
   }
 }
 
-/* A digest row is a button that is not a Button, so it takes the coarse-pointer
-   floor every Button gets from base.css here. */
 @media (pointer: coarse) {
   /* A meeting's title is drawn as text and pressed through a 44px layer. */
   .rail-schedule-what > .btn.btn-link {

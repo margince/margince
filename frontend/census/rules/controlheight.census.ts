@@ -8,6 +8,9 @@
 // thing declares that is not that token. A control gets fixed. Anything else (a
 // row, a field, a door with its own touch floor) says so in ACCEPTED below.
 //
+// Under a coarse pointer every height counts, pressable or not, and ACCEPTED
+// answers it by its whole selector. A sheet that sets the token always counts.
+//
 // The pressable classes are a union of two readings. Classes a rule gives
 // `cursor: pointer` reach a class built in a template. Classes the markup puts
 // on a `<button>` reach a control with no cursor of its own.
@@ -18,7 +21,7 @@ import {
   subjectsOf,
 } from "../../scripts/lib/css-rules";
 import { classNamesOn } from "../../src/testing/classnames";
-import { rulesIn } from "../../src/testing/css";
+import { type CssRule, rulesIn } from "../../src/testing/css";
 import type { CensusFile, CensusRule, CensusTree } from "../tree";
 
 /**
@@ -36,11 +39,43 @@ function selectsButton(compound: string): boolean {
 }
 
 /**
- * The four properties that stand a box at a height. `max-height` is a ceiling
- * and `line-height` is type; the lookbehind keeps both out.
+ * The four properties that stand a box at a height, and the two tokens a sheet
+ * could set over tokens.css. `max-height` is a ceiling and `line-height` is
+ * type; the lookbehind keeps both out.
  */
 const HEIGHT =
-  /(?<![\w-])(min-height|height|min-block-size|block-size)\s*:([^;}]+)/g;
+  /(?<![\w-])(min-height|height|min-block-size|block-size|--controlHeight|--inputHeight)\s*:([^;}]+)/g;
+
+/** The two tokens HEIGHT already reads wherever they are set. */
+const CONTROL_TOKEN = /^--(control|input)Height$/;
+
+const TOKENS_SHEET = "design-system/tokens.css";
+
+const THUMB = /(?<!any-)(pointer:\s*coarse|hover:\s*none)/;
+
+const underThumb = (rule: CssRule) =>
+  rule.conditions.some((condition) => THUMB.test(condition));
+
+/** The custom properties a sheet reads to stand something at a height. */
+const sizersIn = (rules: readonly CssRule[]) =>
+  new Set(
+    rules.flatMap((rule) =>
+      [...rule.body.matchAll(HEIGHT)].flatMap(([, , value]) =>
+        [...value.matchAll(/var\(\s*(--[\w-]+)/g)].map(([, name]) => name),
+      ),
+    ),
+  );
+
+const PROPERTY = /(?<![\w-])(--[\w-]+)\s*:([^;}]+)/g;
+
+/** A value that asks for no height of its own. */
+const asksNothing = (property: string, value: string) =>
+  /^(auto|100%)(\s*!important)?$/.test(value) ||
+  (property.startsWith("min-") && /^0(px|rem)?(\s*!important)?$/.test(value));
+
+/** A touch layer draws nothing; census/rules/touchtargets.census.ts holds it. */
+const isLayer = (rule: CssRule) =>
+  selectorList(rule.selector).every((one) => /::(before|after)$/.test(one));
 
 const THE_HEIGHT = "var(--controlHeight)";
 
@@ -72,9 +107,10 @@ type Finding = {
 };
 
 /**
- * Every height in one sheet that a pressable thing declares and that is not
- * `--controlHeight` or a token declared as it. `keys` is what ACCEPTED is
- * looked up by: the classes the rule selects, plus the selector itself.
+ * Every height in one sheet that is not `--controlHeight` or a token declared
+ * as it. It reads what a reader can press, and everything under a thumb.
+ * `keys` is what ACCEPTED is looked up by: the selector. A rule every pointer
+ * reads adds the classes it selects.
  */
 export function findingsIn(
   where: string,
@@ -83,14 +119,27 @@ export function findingsIn(
   heights: ReadonlySet<string> = new Set([THE_HEIGHT]),
 ): Finding[] {
   const out: Finding[] = [];
-  for (const rule of rulesIn(css)) {
+  const rules = rulesIn(css);
+  const sizers = sizersIn(rules);
+  for (const rule of rules) {
     const subjects = subjectsIn(rule.selector);
     const names = subjects.flatMap((subject) => [...classesOf(subject)]);
-    const pressable =
-      subjects.some(selectsButton) || names.some((name) => corpus.has(name));
-    if (!pressable) continue;
-    const said = [...rule.body.matchAll(HEIGHT)]
-      .filter((found) => !heights.has(found[2].trim()))
+    const thumb = underThumb(rule);
+    if (thumb && isLayer(rule)) continue;
+    const everyHeight =
+      thumb ||
+      subjects.some(selectsButton) ||
+      names.some((name) => corpus.has(name));
+    const sized = [...rule.body.matchAll(PROPERTY)].filter(
+      ([, name]) => thumb && sizers.has(name) && !CONTROL_TOKEN.test(name),
+    );
+    const said = [...rule.body.matchAll(HEIGHT), ...sized]
+      .filter(([, property, value]) => {
+        const token = property.startsWith("--");
+        if (token && where.endsWith(TOKENS_SHEET)) return false;
+        if (asksNothing(property, value.trim())) return false;
+        return (token || everyHeight) && !heights.has(value.trim());
+      })
       .map((found) => `${found[1]}:${found[2].trim()}`);
     if (said.length === 0) continue;
     const selector = rule.selector.replaceAll(/\s+/g, " ");
@@ -99,7 +148,7 @@ export function findingsIn(
       line: rule.line,
       selector,
       says: said.join("; "),
-      keys: [...names, selector],
+      keys: thumb ? [selector] : [...names, selector],
     });
   }
   return out;
@@ -112,20 +161,6 @@ function saysWhere(finding: Finding): string {
 export const ACCEPTED = new Map<string, string>([
   // Fields and shapes that are not a verb's box.
   [
-    ".field-shell > .input",
-    "the text box inside a shell gives its height to the shell, which is the " +
-      "field's box",
-  ],
-  [
-    '.filter-bar[data-labels="inside"] .field > .input, .filter-bar[data-labels="inside"] .field .input-icon > .input',
-    "a filter row's field gives its height to the chip it sits in",
-  ],
-  [
-    "topbar-search",
-    "a button drawn as the FIELD the palette opens with, so it wears the " +
-      "field's height too (app/topbar.css says so where it is drawn)",
-  ],
-  [
     ".standing-timeline-mark",
     "a glyph chip on the How it stands line: it marks one logged item among " +
       "others a few pixels apart, so it is a mark on an axis and not a verb in a row",
@@ -135,59 +170,19 @@ export const ACCEPTED = new Map<string, string>([
     "a dated event's dot on the How it stands axis, and a won or lost deal's " +
       "pole and pennant drawn from it: a mark on an axis, not a verb in a row",
   ],
-  // Text, not boxes. The link variant and the affordances that sit inside a
-  // running line: a 32px box there sets the height of the line around it.
+  // Text, not boxes. An affordance inside a running line: a box at the control
+  // height there sets the height of the line around it.
   [
     "link-button",
     "the text affordance: the quietest rung is not a box at all, and the width " +
       "and height floors come straight back off",
   ],
-  [
-    "btn-link",
-    "the same affordance, worn by Button's link variant; it drops every " +
-      "Button's coarse-pointer floor, and a link Button that had a touch layer " +
-      "keeps it (recorddetails-edit)",
-  ],
   ["stat-card-open", "the card's own 'open' link, not a control on it"],
-  // Touch floors, not second heights. Under a coarse pointer every control
-  // floors at 44px (WCAG 2.5.5); `max()` keeps each a floor over --controlHeight.
-  [
-    ".btn, .iconbtn, .btn.btn-bare, .filterpill",
-    "every Button, bare glyph and filter pill takes the coarse-pointer 44px " +
-      "floor (base.css); a glyph in a line, a cell or a field, and the ladder, " +
-      "the record's filled verb and a picture's pill, keep their drawn height " +
-      "and take the press from a layer",
-  ],
-  [
-    ".input, .field-shell",
-    "a field takes the coarse-pointer 44px floor every control takes, beside " +
-      "the field rule it must follow in the same sheet",
-  ],
-  [
-    ".topbar-trail .iconbtn, .topbar-trail .btn.btn-bare",
-    "the top bar's glyphs take a 44px-tall box under a coarse pointer, as wide " +
-      "as half the gap to each neighbour allows, and clip their fill to the " +
-      "--controlHeight square inside it (app/topbar.css)",
-  ],
-  [
-    ".oauthconsent-form .oauthconsent-actions .btn",
-    "the consent screen's row of CTAs from 701px stands at --controlHeight " +
-      "for a mouse and takes the coarse-pointer 44px floor",
-  ],
+  // Shares of the height, inside a control that stands at it.
   [
     ".segmented button",
-    "under a coarse pointer the track floors at 44px, so a segment stands at " +
-      "44px less the track's inset and reaches its edge with a touch layer",
-  ],
-  [
-    "button:has(> .visibility-opens)",
-    "a visibility mark's button takes the coarse-pointer 44px floor; the pill " +
-      "inside it keeps its own height, so a row of marks keeps one line",
-  ],
-  [
-    ".lt-search, .lt-fsearch-input, .lt-vtrigger, .lt-vtab, .lt-frow, .lt-frow-more, .lt-vtoggle-alone, .lt-quick .filterpill, .lt-pager button, .lt-tools .select-control.input, .lt-tools input.input, .lt-vpanel :is(.lt-mi, .lt-mback)",
-    "the list's own controls that are not a Button (searches, view tabs, " +
-      "filter rows, quick filters, pages, toolbar fields, menu rows) take the coarse-pointer 44px floor",
+    "a segment fills the track, so it stands at --controlHeight less the " +
+      "track's inset",
   ],
   [
     ".field-shell .btn-icon",
@@ -203,12 +198,10 @@ export const ACCEPTED = new Map<string, string>([
   // vocabulary, and at phone width to the thumb.
   [
     "navitem",
-    "a rail ROW: 32 in the column and 48 in the phone bar is the rail's own " +
-      "rhythm, and it moves with the rail rather than with the control token",
+    "a rail ROW: 48 in the phone bar is the rail's own rhythm, and it moves " +
+      "with the rail rather than with the control token",
   ],
   ["railmore", "the same rail row, in its two phone states"],
-  ["pageswitch", "the phone header's page switcher, a row rather than a verb"],
-  ["palette-row", "a result row, at the phone's thumb floor"],
   ["ob-live-card-head", "a disclosure head — the row IS the control"],
   ["ob-triage-row-summary", "the same shape, one row of a triage list"],
   // Doors and targets. A full-width action owes every pointer 44px, above the
@@ -225,39 +218,12 @@ export const ACCEPTED = new Map<string, string>([
       "its place in the line it sits in",
   ],
   ["commstatus-dense", "the same target, overflowing a short row instead"],
-  [
-    ".work-row-actions :is(button, a.btn), .worklist-row-open :is(button, a.btn)",
-    "the queue's touch floor at phone width, deliberately every pressable " +
-      "thing in a row rather than a list of today's verb groups",
-  ],
-  [
-    ".co-tasklist .panel-head .btn",
-    "the Tasks list's head link takes the coarse-pointer 44px floor " +
-      "every Button gets, which the link variant otherwise drops",
-  ],
-  [
-    ".work-group-more > .btn",
-    "a folded group's button takes the coarse-pointer 44px floor every Button " +
-      "gets, which the link variant otherwise drops",
-  ],
   // Not controls at all: a menu row, a card, an area, a hit box.
-  [
-    ".overflow-menu-items .btn",
-    "a Button turned into a menu ROW — the fill, the border and the control " +
-      "height all go, and what is left is the Select option's geometry",
-  ],
-  [
-    "compose-choice",
-    "a Button turned into a thread ROW of two lines, as tall as its subject " +
-      "and its summary need",
-  ],
   ["stat-card", "a card: the strip's tile, and the tile filling its cell"],
   [
     "arhit",
     "the agent's rail row: its line and its spend, two lines beside the orb",
   ],
-  ["fdz", "a drop ZONE is an area to aim at, not a control"],
-  ["fdz-input", "the invisible file input covering that zone"],
   [
     "chip-dense",
     "a fact chip at the badge's geometry, sharing a line with badges; as a " +
@@ -269,22 +235,30 @@ export const ACCEPTED = new Map<string, string>([
       "box, so it reads as one more status beside them",
   ],
   [
-    ".recordtabs-more .overflow-menu-labelled",
-    "the tab strip's More menu reads as one more tab, so it takes the tab's " +
-      "height rather than a button's",
-  ],
-  [
     ".record-split-verbs .btn:not(.btn-primary):has(svg)",
     "the record head's round glyph verbs stand a step above a control " +
-      "(--headVerb), a row of their own under the name; a coarse pointer " +
-      "floors them at 44px",
+      "(--headVerb), a row of their own under the name; under a thumb the " +
+      "step goes",
   ],
-  // The filter row's own segments, which fill the row they stand in.
-  ["lt-frow-seg", "fills the filter row's height, whatever that row stands at"],
+  // Under a thumb alone: a row's height, or a target in a table row.
+  [
+    ".lt-table.lt-phonerows .lt-identity-row > .lt-cellink",
+    "a phone row's name opens the record; the table row holds its 44px",
+  ],
+  [
+    ".brief-rail .stat-strip:has(.stat-card-narrow-row) .stat-card-narrow-row",
+    "a row round its door: the door's --controlHeight and the row's own padding",
+  ],
+  [
+    '.stat-strip:is([data-density="plate"], [data-density="tray"]) .stat-card-basis',
+    "a finger's target round a receipt mark that stays 1rem; negative margins " +
+      "keep the cell's layout",
+  ],
   [
     "lt-frow-more",
-    "the same, with a floor under the percentage: the pill is 32 OUTSIDE its " +
-      "border, so a segment claiming the control height would push it to 34",
+    "fills the filter row's height, with a floor under the percentage: the pill stands at " +
+      "--controlHeight OUTSIDE its border, so a segment that claimed it too " +
+      "would push the pill past it",
   ],
 ]);
 
@@ -332,9 +306,7 @@ function readingOf(modules: readonly CensusFile[], tree: CensusTree): Reading {
   const pressable = pressableClasses(sheets);
   const buttons = buttonClasses(modules);
   const corpus = new Set([...pressable, ...buttons]);
-  const tokens = sheets.find((sheet) =>
-    sheet.rel.endsWith("design-system/tokens.css"),
-  );
+  const tokens = sheets.find((sheet) => sheet.rel.endsWith(TOKENS_SHEET));
   const heights = heightsIn(tokens?.text ?? "");
   const reading = {
     pressable,

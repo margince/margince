@@ -93,7 +93,7 @@ export function LeadFocus({
           onDial={onDial}
           otherwise={
             <>
-              <LeadAction row={lead} className="home-main" />
+              <LeadAction row={lead} />
               <LeadSpam id={lead.id} name={lead.name} />
               {calls && <HomeNumber phone={lead.channels.phone} />}
             </>

@@ -401,8 +401,9 @@
      [Cancel][Save] pair was therefore never the same height, and a button beside
      a field never sat on the field's own line. The height is a floor rather than
      a fixed value, so a control whose label wraps grows instead of clipping —
-     nothing here assumes a one-line label. The token is 32px for every pointer;
-     under a coarse pointer every control floors at 44px over it with `max()`.
+     nothing here assumes a one-line label. A mouse gets 32px, and the
+     `pointer: coarse` arm after this block gives a thumb 36px. Both clear the
+     24px of WCAG 2.2 AA 2.5.8; the 44px of 2.5.5 is AAA.
 
      There is no small rung any more. It existed for dense rows and for icon
      affordances, and a second height is a second answer to "how tall is a
@@ -640,6 +641,9 @@
   /* The gap between two blocks of default prose; app.css's paragraph rule
      reads this one. */
   --paragraphSpacing: 0.75rem;
+  /* The text a reader types, and its placeholder. The coarse arm raises it:
+     iOS Safari zooms the page when a focused field's text is under 16px. */
+  --fontField: var(--fontBody);
   /* S — used sparingly: secondary-level content and semantic messaging. */
   --fontBodySmall:
     var(--fontWeightRegular) 0.75rem / 1rem var(--fontFamilyBody);
@@ -919,6 +923,14 @@
  * from a fallback face mid-word. Be Vietnam Pro carries every one. */
 :root:lang(vi) {
   --fontFamilyHeading: "Be Vietnam Pro", system-ui, sans-serif;
+}
+
+/* The pointer decides, never the width: a mouse on a narrow window keeps 32px. */
+@media (pointer: coarse) {
+  :root {
+    --controlHeight: 36px;
+    --fontField: var(--fontBodyLarge);
+  }
 }
 
 /* On a phone a --space-5 inset spends a tenth of the width per pane, and nested

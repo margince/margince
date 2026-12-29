@@ -74,6 +74,75 @@ describe("what a second height looks like", () => {
     ).toEqual(["min-height:48px"]);
   });
 
+  // The register answers a class by name. Under a thumb it answers one rule, so
+  // no class already in it can take a floor of its own.
+  it("reads every floor under a coarse pointer, and keys it by its selector alone", () => {
+    const touch = (css: string) =>
+      findingsIn("probe.css", `@media (pointer: coarse) { ${css} }`, corpus);
+    const floor = "min-block-size: max(var(--controlHeight), 44px);";
+    expect(touch(`.thing { ${floor} }`)).toMatchObject([
+      {
+        says: "min-block-size:max(var(--controlHeight), 44px)",
+        keys: [".thing"],
+      },
+    ]);
+    expect(touch(`.plate { min-height: 44px; }`)).toHaveLength(1);
+    expect(touch(".thing { min-height: var(--controlHeight); }")).toEqual([]);
+    expect(
+      findingsIn(
+        "probe.css",
+        "@media (max-width: 700px) and (pointer: coarse) { .plate { height: 40px; } }",
+        corpus,
+      ),
+    ).toHaveLength(1);
+  });
+
+  it("reads a height a thumb gets through a property the sheet sizes a box by", () => {
+    const sheet = (value: string) =>
+      ".mark { --hit: 24px; block-size: var(--hit); }\n" +
+      `@media (pointer: coarse) { .mark { --hit: ${value}; --gap: 44px; } }`;
+    expect(found(sheet("44px"))).toEqual(["--hit:44px"]);
+    expect(found(sheet("var(--controlHeight)"))).toEqual([]);
+  });
+
+  it("reads a pointer that cannot hover as a thumb", () => {
+    expect(
+      found("@media (hover: none) { .plate { min-height: 44px; } }"),
+    ).toEqual(["min-height:44px"]);
+    expect(
+      found("@media (any-hover: none) { .plate { min-height: 44px; } }"),
+    ).toEqual([]);
+  });
+
+  it("passes a value that asks for no height", () => {
+    expect(found(".thing { height: auto; min-block-size: 0; }")).toEqual([]);
+    expect(found(".thing { block-size: 100%; }")).toEqual([]);
+    expect(
+      found(".thing { height: auto !important; min-height: 0rem; }"),
+    ).toEqual([]);
+    expect(found(".thing { height: 0; }")).toEqual(["height:0"]);
+  });
+
+  it("passes a touch layer, which draws nothing", () => {
+    expect(
+      found(
+        "@media (pointer: coarse) { .thing::before { block-size: 44px; } }",
+      ),
+    ).toEqual([]);
+  });
+
+  it("reads a sheet that sets the token itself, and lets tokens.css set it", () => {
+    const css = ".plate { --controlHeight: 44px; }";
+    expect(found(css)).toEqual(["--controlHeight:44px"]);
+    expect(
+      findingsIn(
+        "src/design-system/tokens.css",
+        ":root { --controlHeight: 36px; }",
+        corpus,
+      ),
+    ).toEqual([]);
+  });
+
   it("files a rule against what it selects, not what it descends from", () => {
     // `.thing .mark` draws the mark, not the control around it.
     expect(found(".thing .mark { height: 14px; }")).toEqual([]);

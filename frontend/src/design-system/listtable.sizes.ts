@@ -81,7 +81,7 @@ const COLUMN_SIZES = {
   // Two labelled ghost buttons side by side in the longest locale this tree
   // ships: German turns "Edit product" into "Produkt bearbeiten".
   verbs: { share: null, min: 320 },
-  // The 32px "…" square inside the cell's 12px padding either side.
+  // The "…" button and the cell's own padding.
   menu: { share: null, min: 56 },
 } as const satisfies Readonly<Record<string, ColumnSize>>;
 

@@ -83,6 +83,12 @@
   /* Nothing here bleeds to the edge, and a focus ring must not be cut. */
   overflow: visible;
 }
+/* Six verbs and their gaps fit one line of a 360px phone. */
+@media (pointer: coarse) {
+  .record-split-head.panel {
+    --headVerb: var(--controlHeight);
+  }
+}
 .record-split-head > :is(.record-split-name, .record-split-rename) {
   margin-block-start: var(--space-3);
 }
@@ -233,12 +239,6 @@
   justify-content: center;
   border-radius: var(--r-full);
 }
-@media (pointer: coarse) {
-  .record-split-verbs .btn:not(.btn-primary):has(svg) {
-    inline-size: max(var(--headVerb), 44px);
-    min-inline-size: max(var(--headVerb), 44px);
-  }
-}
 /* An extension's entry shows its own label elsewhere; here its glyph is the face. */
 .record-split-verbs .btn:has(svg) .verb-label {
   position: absolute;
@@ -263,12 +263,10 @@
   align-self: stretch;
   justify-content: center;
 }
-/* The bar opts out of the touch floor every control takes: under a thumb its
-   filled verb keeps its drawn height, and a layer takes the press. */
+/* Under a thumb a layer takes the filled verb's press. */
 @media (pointer: coarse) {
   .record-split-verbs .btn-primary {
     position: relative;
-    min-block-size: var(--controlHeight);
   }
   .record-split-verbs .btn-primary::before {
     content: "";
@@ -418,8 +416,6 @@
     justify-self: stretch;
     justify-content: start;
     max-inline-size: none;
-    /* Six 44px verbs fit one line of a 390px phone. */
-    gap: var(--space-2);
     margin: var(--space-2) 0 0;
     padding-block-start: 0;
     border-block-start: 0;
@@ -456,8 +452,8 @@
     block-size: var(--scrollPadTop);
     background-color: var(--pageCard);
   }
-  /* A control the keyboard reaches scrolls clear of the strip: its tab face
-     and the band under it that holds the open tab's rule (recordtabs.css). */
+  /* A control the keyboard reaches scrolls clear of the strip, which is as tall
+     as a tab (recordtabs.css). */
   .scroll:has(.record-split-tabs) {
     scroll-padding-block-start: calc(
       var(--controlHeight) +
@@ -578,11 +574,11 @@
     margin-block-start: 0;
   }
 }
-/* The visibility mark's 44px touch box spills into the space around its row,
-   so the pill keeps the head's step instead of floating in a band of air. */
+/* The visibility mark's touch box spills into the space around its row, so the
+   pill keeps the head's step instead of floating in a band of air. */
 @media (max-width: 700px) and (pointer: coarse) {
   .record-split-pills > button:has(> .visibility-opens) {
-    margin-block: calc(-1 * var(--space-2));
+    margin-block: calc(-1 * var(--space-1));
   }
 }
 

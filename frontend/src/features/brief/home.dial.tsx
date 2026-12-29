@@ -29,17 +29,15 @@ export function HomeDial({
   if (!phone || !label || !record || !telUri(phone)) return otherwise;
   return (
     <>
-      <span className="home-main">
-        <CallStartProvider start={onDial}>
-          <CallAction
-            appearance="button"
-            filled
-            record={record}
-            number={phone}
-            label={label}
-          />
-        </CallStartProvider>
-      </span>
+      <CallStartProvider start={onDial}>
+        <CallAction
+          appearance="button"
+          filled
+          record={record}
+          number={phone}
+          label={label}
+        />
+      </CallStartProvider>
       <HomeNumber phone={phone} />
     </>
   );
