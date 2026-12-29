@@ -22,6 +22,7 @@ import (
 	"strings"
 	"syscall"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgconn"
 
@@ -76,6 +77,12 @@ func TestATechnicalCauseIsNamedWithoutBeingQuoted(t *testing.T) {
 			Err: "operation was canceled", Name: secretish[0], UnwrapErr: context.Canceled,
 		},
 		class: "interrupted",
+	}, {
+		// pgx raises the job's deadline inside a database call as its own
+		// timeout error, which no provider is behind.
+		name:  "a database read that outlived the job's deadline",
+		cause: fmt.Errorf("reading the backlog: %w", databaseDeadline(t)),
+		class: "database_timed_out",
 	}, {
 		name:  "a deadline the caller set",
 		cause: context.DeadlineExceeded,
@@ -224,4 +231,28 @@ func TestEveryCoreClassIsListedOnce(t *testing.T) {
 	if !seen["provider_unusable"] {
 		t.Error("provider_unusable is missing from the core classes")
 	}
+}
+
+// databaseDeadline is the error pgx returns when a context deadline runs out
+// while it waits on a server that never answers. A pipe nobody reads stands in
+// for the server, so the error is the library's own and not a copy of it.
+func databaseDeadline(t *testing.T) error {
+	t.Helper()
+	cfg, err := pgconn.ParseConfig("postgres://u@db.invalid/db?sslmode=disable&connect_timeout=60")
+	if err != nil {
+		t.Fatalf("parsing the config: %v", err)
+	}
+	cfg.DialFunc = func(context.Context, string, string) (net.Conn, error) {
+		client, server := net.Pipe()
+		t.Cleanup(func() { _ = server.Close() })
+		return client, nil
+	}
+	cfg.LookupFunc = func(context.Context, string) ([]string, error) { return []string{"127.0.0.1"}, nil }
+	ctx, cancel := context.WithTimeout(t.Context(), 50*time.Millisecond)
+	defer cancel()
+	_, err = pgconn.ConnectConfig(ctx, cfg)
+	if err == nil {
+		t.Fatal("connecting to a server that never answers succeeded")
+	}
+	return err
 }

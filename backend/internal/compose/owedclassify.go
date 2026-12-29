@@ -34,6 +34,12 @@ const (
 	// capture-label pass: the same bodies, the same truncation, the same
 	// light-tier window.
 	owedBatchSize = 10
+	// owedReadGroup is how many backlog messages one read returns for several
+	// batches. The read walks the waiting queue, and the walk costs the same
+	// whatever its limit, so one read per batch repeats it.
+	// Five batches, not the whole budget: a message made private after the read
+	// must not still go to a model many minutes later.
+	owedReadGroup = 5 * owedBatchSize
 	// owedBodyLimit truncates each body for the prompt.
 	owedBodyLimit = 1500
 	// owedPriorBodyLimit truncates OUR earlier message in the thread, which
@@ -165,53 +171,59 @@ func (c *OwedClassifier) judgeWorkspace(ctx context.Context, maxVerdicts int) er
 			return err
 		}
 	}
-	if err := c.drain(ctx, maxVerdicts, "backlog", func(limit int) ([]owedCandidate, time.Time, error) {
+	if err := c.drain(ctx, maxVerdicts, owedReadGroup, "backlog", func(limit int) ([]owedCandidate, time.Time, error) {
 		return c.store.ForOwedReads().OwedBacklog(ctx, owedverdict.Ruleset, c.now(), limit, owedBodyLimit, owedPriorBodyLimit)
-	}); err != nil {
+	}, c.judgeBatch); err != nil {
 		return err
 	}
-	return c.drain(ctx, owedRestaleCap, "re-judge", func(limit int) ([]owedCandidate, time.Time, error) {
+	return c.drain(ctx, owedRestaleCap, owedBatchSize, "re-judge", func(limit int) ([]owedCandidate, time.Time, error) {
 		return c.store.ForOwedReads().OwedRestale(ctx, owedverdict.Ruleset, limit, owedBodyLimit, owedPriorBodyLimit)
-	})
+	}, c.judgeBatch)
 }
 
 // drain judges one population until it is empty, its budget is spent, or it
 // stops making progress. `what` names it in the log, so a pass that ends early
 // says which half ended.
 //
+// One read returns up to `group` messages, which are judged in batches of
+// owedBatchSize before the next read. A message judged or declined in the
+// group is stamped, so the next read does not offer it again.
+//
 // A message the models decline or stay unsure about is stamped and counts as
 // progress, so it is not read again under this prompt. sweepCalls still bounds
 // the calls, because a declined batch splits into one call per message.
-func (c *OwedClassifier) drain(ctx context.Context, maxVerdicts int, what string, next func(limit int) ([]owedCandidate, time.Time, error)) error {
+func (c *OwedClassifier) drain(ctx context.Context, maxVerdicts, group int, what string, next func(limit int) ([]owedCandidate, time.Time, error), judge func(context.Context, []owedCandidate, time.Time, *sweepCalls) (int, error)) error {
 	judged := 0
 	calls := newSweepCalls(maxVerdicts, owedBatchSize)
 	for judged < maxVerdicts && calls.remain() {
-		// The instant this batch was READ, on the DATABASE's clock, which the
+		// The instant this group was READ, on the DATABASE's clock, which the
 		// write compares against so a slow call cannot overwrite a verdict
 		// reached while it was thinking.
-		batch, readAt, err := next(min(owedBatchSize, maxVerdicts-judged))
+		messages, readAt, err := next(min(group, maxVerdicts-judged))
 		if err != nil {
 			return fmt.Errorf("owed classify: reading %s: %w", what, err)
 		}
-		if len(batch) == 0 {
+		if len(messages) == 0 {
 			return nil
 		}
-		n, err := c.judgeBatch(ctx, batch, readAt, calls)
-		judged += n
-		if sweepPaused(err) {
-			c.log.InfoContext(ctx, "owed classify: stopping the pass",
-				"population", what, "judged", judged, "reason", err)
-			return nil
-		}
-		if err != nil {
-			return fmt.Errorf("owed classify: draining %s: %w", what, err)
-		}
-		if n == 0 {
-			// Nothing was judged or stamped, so the same rows would be read
-			// again. They wait for the next cycle.
-			c.log.InfoContext(ctx, "owed classify: batch made no progress, moving on",
-				"population", what)
-			return nil
+		for start := 0; start < len(messages) && judged < maxVerdicts && calls.remain(); start += owedBatchSize {
+			n, err := judge(ctx, messages[start:min(start+owedBatchSize, len(messages))], readAt, calls)
+			judged += n
+			if sweepPaused(err) {
+				c.log.InfoContext(ctx, "owed classify: stopping the pass",
+					"population", what, "judged", judged, "reason", err)
+				return nil
+			}
+			if err != nil {
+				return fmt.Errorf("owed classify: draining %s: %w", what, err)
+			}
+			if n == 0 {
+				// Nothing was judged or stamped, so the same rows would be read
+				// again. They wait for the next cycle.
+				c.log.InfoContext(ctx, "owed classify: batch made no progress, moving on",
+					"population", what)
+				return nil
+			}
 		}
 	}
 	return nil

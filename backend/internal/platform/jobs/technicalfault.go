@@ -96,6 +96,14 @@ var technicalFaults = []technicalFault{
 		remedy:   systemtext.Literal("jobs.connection_refused.remedy"),
 	},
 	{
+		// BEFORE isTimeout, which reads every deadline as a provider's: a
+		// database call that ran out of the job's time involved no provider.
+		match:    storekit.IsDatabaseDeadline,
+		class:    "database_timed_out",
+		sentence: systemtext.Literal("jobs.database_timed_out.sentence"),
+		remedy:   systemtext.Literal("jobs.database_timed_out.remedy"),
+	},
+	{
 		match:    isTimeout,
 		class:    "provider_timed_out",
 		sentence: systemtext.Literal("jobs.provider_timed_out.sentence"),
