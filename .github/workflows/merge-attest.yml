@@ -34,6 +34,10 @@ on:
 permissions:
   contents: read
 
+env:
+  GIT_HTTP_LOW_SPEED_LIMIT: "1000"
+  GIT_HTTP_LOW_SPEED_TIME: "60"
+
 # Per COMMIT, and never cancelled. Each push asks about its own merge, so a
 # later one does not supersede an earlier one the way a health check does — a
 # cancelled run here loses the only chance to ask about that commit, and nothing

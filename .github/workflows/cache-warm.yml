@@ -59,6 +59,8 @@ env:
   GOPROXY: https://proxy.golang.org|direct
   # The diff-scoped legs of `make check-backend` judge a branch against itself.
   CHECK_BASE_REF: origin/${{ github.ref_name }}
+  GIT_HTTP_LOW_SPEED_LIMIT: "1000"
+  GIT_HTTP_LOW_SPEED_TIME: "60"
 
 jobs:
   # The CI image for this branch's tree, built here when no pull request pushed it.

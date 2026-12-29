@@ -24,10 +24,13 @@ package gates
 // contractfrontendlane) rather than as a script in a fourth language.
 
 import (
+	"cmp"
+	"fmt"
 	"maps"
 	"path/filepath"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -46,19 +49,23 @@ const actionDir = "../.github/actions"
 // workflowJobs is the shape this gate needs and nothing more — decoding the
 // whole GitHub schema would couple the gate to fields it does not judge.
 type workflowJobs struct {
+	Env  map[string]string `yaml:"env"`
 	Jobs map[string]struct {
 		//nolint:tagliatelle // GitHub names this key, not us.
-		TimeoutMinutes int            `yaml:"timeout-minutes"`
-		Uses           string         `yaml:"uses"`
-		Steps          []workflowStep `yaml:"steps"`
+		TimeoutMinutes int               `yaml:"timeout-minutes"`
+		Uses           string            `yaml:"uses"`
+		Env            map[string]string `yaml:"env"`
+		Steps          []workflowStep    `yaml:"steps"`
 	} `yaml:"jobs"`
 }
 
 // workflowStep is one step, in a workflow job or a composite action: both
-// spellings carry the same three fields this gate judges.
+// spellings carry the same fields these gates judge.
 type workflowStep struct {
-	Name string `yaml:"name"`
-	Run  string `yaml:"run"`
+	Name string            `yaml:"name"`
+	Uses string            `yaml:"uses"`
+	Run  string            `yaml:"run"`
+	Env  map[string]string `yaml:"env"`
 	//nolint:tagliatelle // GitHub names this key, not us.
 	TimeoutMinutes int `yaml:"timeout-minutes"`
 }
@@ -403,5 +410,165 @@ func TestTheInstallScanMatchesTheCommandAndNotItsNeighbours(t *testing.T) {
 		if got := isUnpinnedInstall(tc.run); got != tc.bound {
 			t.Errorf("%q: matched=%v, want %v", tc.run, got, tc.bound)
 		}
+	}
+}
+
+const (
+	lowSpeedLimit = "GIT_HTTP_LOW_SPEED_LIMIT"
+	lowSpeedTime  = "GIT_HTTP_LOW_SPEED_TIME"
+
+	// Two tries of actions/checkout and the wait between them must fit in a five-minute job.
+	maxLowSpeedSeconds = 120
+
+	// Lower it only in a change that removes a workflow that checks out code.
+	minFetchingWorkflows = 20
+)
+
+var gitFetchCommand = regexp.MustCompile(`\bgit(\s+\\\n|\s+-\S+(\s+[^\s-]\S*)?)*\s+(fetch|clone|pull)\b`)
+
+// WHAT IT CANNOT SEE: a fetch inside a script that a step calls, or inside a third-party action.
+func TestEveryWorkflowThatFetchesGivesUpOnADeadTransfer(t *testing.T) {
+	t.Parallel()
+	actions := map[string][]workflowStep{}
+	for _, file := range compositeActionFiles(t) {
+		actions[".github/actions/"+filepath.Base(filepath.Dir(file))] = readCompositeSteps(t, file)
+	}
+	fetching := 0
+	for _, file := range workflowFiles(t) {
+		fetches, problems := deadTransferProblems(readWorkflowJobs(t, file), actions)
+		if fetches {
+			fetching++
+		}
+		if len(problems) > 0 {
+			t.Errorf("%s:\n  %s\n\nA stalled git transfer sends no error, so it uses up the job's whole "+
+				"timeout-minutes. Declare %s: \"1000\" and %s: \"60\" in the workflow's top-level env. "+
+				"git then exits 128 and actions/checkout tries again. A called workflow does not inherit "+
+				"its caller's env, so each file declares both",
+				filepath.Base(file), strings.Join(problems, "\n  "), lowSpeedLimit, lowSpeedTime)
+		}
+	}
+	if fetching < minFetchingWorkflows {
+		t.Errorf("found %d workflows that fetch code, want at least %d: the scan no longer matches how they fetch",
+			fetching, minFetchingWorkflows)
+	}
+}
+
+func deadTransferProblems(wf workflowJobs, actions map[string][]workflowStep) (fetches bool, problems []string) {
+	var overrides []string
+	for _, name := range slices.Sorted(maps.Keys(wf.Jobs)) {
+		job := wf.Jobs[name]
+		overrides = append(overrides, weakLowSpeedEnv(fmt.Sprintf("job %q", name), job.Env)...)
+		steps, unknown := withCompositeSteps(job.Steps, actions)
+		for _, action := range unknown {
+			problems = append(problems, fmt.Sprintf("job %q uses %s, which is not a composite action under .github/actions", name, action))
+		}
+		for _, step := range steps {
+			fetches = fetches || fetchesCode(step)
+			where := fmt.Sprintf("job %q, step %q", name, cmp.Or(step.Name, step.Uses))
+			overrides = append(overrides, weakLowSpeedEnv(where, step.Env)...)
+			if strings.Contains(step.Run, "GIT_HTTP_LOW_SPEED_") {
+				overrides = append(overrides, where+" sets the bound in its script, where this gate cannot judge the value")
+			}
+		}
+	}
+	if !fetches {
+		return false, problems
+	}
+	for _, name := range []string{lowSpeedLimit, lowSpeedTime} {
+		if _, declared := wf.Env[name]; !declared {
+			problems = append(problems, "the workflow-level env does not declare "+name)
+		}
+	}
+	problems = append(problems, weakLowSpeedEnv("the workflow", wf.Env)...)
+	return true, append(problems, overrides...)
+}
+
+func weakLowSpeedEnv(where string, env map[string]string) []string {
+	var weak []string
+	if value, ok := env[lowSpeedLimit]; ok {
+		if n, err := strconv.Atoi(value); err != nil || n <= 0 {
+			weak = append(weak, fmt.Sprintf("%s sets %s=%q, want a number above 0", where, lowSpeedLimit, value))
+		}
+	}
+	if value, ok := env[lowSpeedTime]; ok {
+		if n, err := strconv.Atoi(value); err != nil || n <= 0 || n > maxLowSpeedSeconds {
+			weak = append(weak, fmt.Sprintf("%s sets %s=%q, want 1 to %d seconds", where, lowSpeedTime, value, maxLowSpeedSeconds))
+		}
+	}
+	return weak
+}
+
+func withCompositeSteps(steps []workflowStep, actions map[string][]workflowStep) (all []workflowStep, unknown []string) {
+	for _, step := range steps {
+		all = append(all, step)
+		if !strings.HasPrefix(step.Uses, "./") {
+			continue
+		}
+		inner, known := actions[filepath.Clean(step.Uses)]
+		if !known {
+			unknown = append(unknown, step.Uses)
+			continue
+		}
+		nested, nestedUnknown := withCompositeSteps(inner, actions)
+		all, unknown = append(all, nested...), append(unknown, nestedUnknown...)
+	}
+	return all, unknown
+}
+
+func fetchesCode(step workflowStep) bool {
+	return strings.HasPrefix(strings.ToLower(step.Uses), "actions/checkout@") || gitFetchCommand.MatchString(step.Run)
+}
+
+func TestTheDeadTransferScanJudgesEachPlaceAFetchReadsItsEnv(t *testing.T) {
+	t.Parallel()
+	const (
+		bounded  = "env: {GIT_HTTP_LOW_SPEED_LIMIT: 1000, GIT_HTTP_LOW_SPEED_TIME: \"60\"}\n"
+		checkout = "jobs: {a: {steps: [{uses: actions/checkout@v7}]}}"
+	)
+	actions := map[string][]workflowStep{
+		".github/actions/fetches": {{Uses: "actions/checkout@v7"}},
+		".github/actions/nests":   {{Uses: "./.github/actions/fetches"}},
+		".github/actions/weakens": {{Uses: "actions/checkout@v7", Env: map[string]string{lowSpeedTime: "0"}}},
+		".github/actions/builds":  {{Run: "make build"}},
+	}
+	for _, tc := range []struct {
+		name, workflow string
+		fetches        bool
+		problems       int
+	}{
+		{"both variables", bounded + checkout, true, 0},
+		{"no env", checkout, true, 2},
+		{"the limit only", "env: {GIT_HTTP_LOW_SPEED_LIMIT: 1000}\n" + checkout, true, 1},
+		{"the time only", "env: {GIT_HTTP_LOW_SPEED_TIME: 60}\n" + checkout, true, 1},
+		{"a zero limit", "env: {GIT_HTTP_LOW_SPEED_LIMIT: 0, GIT_HTTP_LOW_SPEED_TIME: 60}\n" + checkout, true, 1},
+		{"a zero time", "env: {GIT_HTTP_LOW_SPEED_LIMIT: 1000, GIT_HTTP_LOW_SPEED_TIME: 0}\n" + checkout, true, 1},
+		{"a time past the maximum", "env: {GIT_HTTP_LOW_SPEED_LIMIT: 1000, GIT_HTTP_LOW_SPEED_TIME: 121}\n" + checkout, true, 1},
+		{"a value only the runner knows", "env: {GIT_HTTP_LOW_SPEED_LIMIT: 1000, GIT_HTTP_LOW_SPEED_TIME: \"${{ vars.T }}\"}\n" + checkout, true, 1},
+		{"env on the job alone", "jobs: {a: {env: {GIT_HTTP_LOW_SPEED_LIMIT: 1000, GIT_HTTP_LOW_SPEED_TIME: 60}, steps: [{uses: actions/checkout@v7}]}}", true, 2},
+		{"a job override", bounded + "jobs: {a: {env: {GIT_HTTP_LOW_SPEED_TIME: 0}, steps: [{uses: actions/checkout@v7}]}}", true, 1},
+		{"a step override", bounded + "jobs: {a: {steps: [{uses: actions/checkout@v7, env: {GIT_HTTP_LOW_SPEED_LIMIT: 0}}]}}", true, 1},
+		{"a step override within the maximum", bounded + "jobs: {a: {steps: [{uses: actions/checkout@v7, env: {GIT_HTTP_LOW_SPEED_TIME: 90}}]}}", true, 0},
+		{"a script override", bounded + "jobs: {a: {steps: [{run: GIT_HTTP_LOW_SPEED_TIME=0 git fetch origin}]}}", true, 1},
+		{"no fetch", "jobs: {a: {steps: [{run: gh issue list}, {uses: ./.github/actions/builds}]}}", false, 0},
+		{"a checkout in a composite action", "jobs: {a: {steps: [{uses: ./.github/actions/fetches}]}}", true, 2},
+		{"a checkout in a nested composite action", "jobs: {a: {steps: [{uses: ./.github/actions/nests/}]}}", true, 2},
+		{"an override in a composite action", bounded + "jobs: {a: {steps: [{uses: ./.github/actions/weakens}]}}", true, 1},
+		{"a local action the scan cannot read", "jobs: {a: {steps: [{uses: ./tools/action}]}}", false, 1},
+		{"git fetch", "jobs: {a: {steps: [{run: \"if ! git fetch -q origin; then exit 1; fi\"}]}}", true, 2},
+		{"git with options first", "jobs: {a: {steps: [{run: git -C dir --no-pager -c a=b pull}]}}", true, 2},
+		{"git on a continued line", "jobs: {a: {steps: [{run: \"git \\\\\\n  clone url\"}]}}", true, 2},
+		{"a git command that transfers nothing", "jobs: {a: {steps: [{run: git -C dir log --grep fetch}]}}", false, 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			var wf workflowJobs
+			if err := unmarshalYAML([]byte(tc.workflow), &wf); err != nil {
+				t.Fatalf("parsing the planted workflow: %v", err)
+			}
+			fetches, problems := deadTransferProblems(wf, actions)
+			if fetches != tc.fetches || len(problems) != tc.problems {
+				t.Errorf("fetches=%v with problems %q, want fetches=%v and %d problems", fetches, problems, tc.fetches, tc.problems)
+			}
+		})
 	}
 }
