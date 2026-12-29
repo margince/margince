@@ -12,53 +12,51 @@ import { ModelPriceSheet } from "./ai-price-sheet";
 // The prices in force: one table per vendor under its name, the figures against
 // the end, the test adapter left out.
 
+type Prices = [input: string, output: string, read: string, write: string];
+
+const price = (
+  provider: string,
+  model_id: string,
+  effective_date: string,
+  [input, output, read, write]: Prices,
+) => ({
+  provider,
+  model_id,
+  effective_date,
+  input_per_mtok: input,
+  output_per_mtok: output,
+  cache_read_per_mtok: read,
+  cache_write_per_mtok: write,
+});
+
+const LONG_ID = "google/gemini-3.1-flash-lite-preview-09-2026";
 const MODELS = {
   data: [
-    {
-      provider: "anthropic",
-      model_id: "claude-opus-4-8",
-      input_per_mtok: "5",
-      output_per_mtok: "25",
-      cache_read_per_mtok: "0.5",
-      cache_write_per_mtok: "6.25",
-      effective_date: "2026-07-23",
-    },
-    {
-      provider: "gemini",
-      model_id: "gemini-3.5-flash",
-      input_per_mtok: "1.5",
-      output_per_mtok: "9",
-      cache_read_per_mtok: "0.15",
-      cache_write_per_mtok: "0",
-      effective_date: "2026-07-23",
-    },
-    {
-      provider: "anthropic",
-      model_id: "claude-haiku-4-5",
-      input_per_mtok: "1",
-      output_per_mtok: "5",
-      cache_read_per_mtok: "0.1",
-      cache_write_per_mtok: "1.25",
-      effective_date: "2026-08-01",
-    },
-    {
-      provider: "openai_compatible",
-      model_id: "google/gemini-3.1-flash-lite-preview-09-2026",
-      input_per_mtok: "0.075",
-      output_per_mtok: "0.3",
-      cache_read_per_mtok: "0.0001",
-      cache_write_per_mtok: "0",
-      effective_date: "2026-07-01",
-    },
-    {
-      provider: "fake",
-      model_id: "",
-      input_per_mtok: "0",
-      output_per_mtok: "0",
-      cache_read_per_mtok: "0",
-      cache_write_per_mtok: "0",
-      effective_date: "2026-07-01",
-    },
+    price("anthropic", "claude-opus-4-8", "2026-07-23", [
+      "5",
+      "25",
+      "0.5",
+      "6.25",
+    ]),
+    price("gemini", "gemini-3.5-flash", "2026-07-23", [
+      "1.5",
+      "9",
+      "0.15",
+      "0",
+    ]),
+    price("anthropic", "claude-haiku-4-5", "2026-08-01", [
+      "1",
+      "5",
+      "0.1",
+      "1.25",
+    ]),
+    price("openai_compatible", LONG_ID, "2026-07-01", [
+      "0.075",
+      "0.3",
+      "0.0001",
+      "0",
+    ]),
+    price("fake", "", "2026-07-01", ["0", "0", "0", "0"]),
   ],
 };
 
