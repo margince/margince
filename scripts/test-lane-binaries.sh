@@ -162,13 +162,19 @@ printf 'package root\n\nimport "example.com/copies/seam"\n\nfunc Root() int { re
 printf '//go:build integration\n\npackage root\n\nimport "testing"\n\nfunc TestRoot(t *testing.T) {}\n' > "$copies/root/root_test.go"
 printf '//go:build integration\n\npackage seam_test\n\nimport (\n\t"testing"\n\n\t"example.com/copies/root"\n)\n\nfunc TestSeam(t *testing.T) { _ = root.Root() }\n' > "$copies/seam/outside_test.go"
 printf 'package seam\n\nimport "testing"\n\nfunc TestInside(t *testing.T) {}\n' > "$copies/seam/inside_test.go"
-got="$(lane_recompiled_copies "$copies" integration example.com/copies/root ./root ./seam)"
+got="$(lane_recompiled_copies "$copies" integration ./root ./root ./seam)"
 [[ "$got" == "example.com/copies/seam.test" ]] || fail "an in-package test in seam must name seam.test, got: ${got:-nothing}"
 printf '//go:build !integration\n\n%s\n' "$(cat "$copies/seam/inside_test.go")" > "$copies/seam/inside_test.go"
-got="$(lane_recompiled_copies "$copies" integration example.com/copies/root ./root ./seam)"
+got="$(lane_recompiled_copies "$copies" integration ./root ./root ./seam)"
 [[ -z "$got" ]] || fail "with the in-package test left out, root must have no copy, got: $got"
-lane_recompiled_copies "$copies" integration example.com/copies/root ./missing > /dev/null 2>&1 \
+lane_recompiled_copies "$copies" integration ./root ./missing > /dev/null 2>&1 \
   && fail "a package go list cannot load must fail"
+mkdir -p "$work/other"
+printf 'module example.com/other\n\ngo 1.21\n' > "$work/other/go.mod"
+printf 'go 1.21\n\nuse (\n\t./copies\n\t./other\n)\n' > "$work/go.work"
+printf 'package seam\n\nimport "testing"\n\nfunc TestInside(t *testing.T) {}\n' > "$copies/seam/inside_test.go"
+got="$(GOWORK="$work/go.work" GOFLAGS= lane_recompiled_copies "$copies" integration ./root ./root ./seam)"
+[[ "$got" == "example.com/copies/seam.test" ]] || fail "in a workspace of two modules seam.test must still be named, got: ${got:-nothing}"
 
 if (( fails > 0 )); then
   echo "test-lane-binaries: $fails failure(s)" >&2

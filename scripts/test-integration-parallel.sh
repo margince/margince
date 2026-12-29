@@ -347,8 +347,7 @@ if [[ -n "$BUILD_OUT" ]]; then
   build_packages=("${lane_packages[@]}")
   # Listed beside the compile, which takes minutes to this list's seconds.
   compose_copies="$(mktemp)"
-  compose_pkg="$(cd "$ROOT/backend" && go list -m)/internal/compose"
-  lane_recompiled_copies "$ROOT/backend" integration "$compose_pkg" "${build_packages[@]}" > "$compose_copies" 2>&1 &
+  lane_recompiled_copies "$ROOT/backend" integration ./internal/compose "${build_packages[@]}" > "$compose_copies" 2>&1 &
   compose_copies_pid=$!
   # -count=1: a cached result would skip the keeper, and with it the binary.
   if ! ( cd "$ROOT/backend" \

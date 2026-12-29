@@ -63,9 +63,11 @@ lane_source_stamp() { # module-dir tags package...
 # lane_recompiled_copies MODULE_DIR TAGS PACKAGE BUILT... — print each test
 # binary of BUILT, other than PACKAGE's own, that compiles a copy of PACKAGE.
 # Go makes one when the binary's package compiles test files of its own package
-# and PACKAGE imports it.
-lane_recompiled_copies() { # module-dir tags package built...
-  local dir="$1" tags="$2" package="$3" listed
+# and PACKAGE imports it. PACKAGE is a directory as go list takes it, because
+# in a workspace go list -m names every module, not this one.
+lane_recompiled_copies() { # module-dir tags package-dir built...
+  local dir="$1" tags="$2" package listed
+  package="$(cd "$dir" && go list -f '{{.ImportPath}}' "$3")" || return 1
   shift 3
   listed="$(cd "$dir" && go list -deps -test -tags="$tags" -f '{{.ImportPath}}' "$@")" || return 1
   awk -v package="$package" 'index($0, package " [") == 1 {
