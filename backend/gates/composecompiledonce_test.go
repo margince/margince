@@ -12,9 +12,9 @@ import (
 )
 
 // TestComposeIsRecompiledOnlyForItsOwnTests holds each build of the module to
-// one copy of internal/compose with test files: its own. A package that compose
-// imports and that compiles test files of its own package makes go compile
-// compose again for that package's test binary, about 20 s of CPU each time.
+// one copy of internal/compose with test files: its own. Say compose imports a
+// package that compiles test files of its own package. Go then compiles compose
+// again for that package's test binary, about 20 s of CPU each time.
 func TestComposeIsRecompiledOnlyForItsOwnTests(t *testing.T) {
 	t.Parallel()
 	for _, tags := range []string{"", "integration"} {
