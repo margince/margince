@@ -9,6 +9,8 @@ import {
   teardownApp,
 } from "./testing/appharness";
 import { type GrantSpec, meFixture } from "./testing/mefixture";
+// Home, loaded while the file is collected: its first import costs seconds.
+import "./features/brief/brief";
 
 // One composed unit that replaces Home as a whole, gated on its own object.
 vi.mock("@composition/extensions", async (importOriginal) => ({
@@ -92,6 +94,13 @@ describe("a unit that replaces Home", () => {
     renderApp();
     expect(await screen.findByText("Approval drawer")).toBeTruthy();
     expect(screen.getByText("Quotes home")).toBeTruthy();
+  });
+
+  it("opens a linked approval over the core's Home", async () => {
+    allow = {};
+    window.location.hash = "#/home?approval=abc";
+    renderApp();
+    expect(await screen.findByText("Approval drawer")).toBeTruthy();
   });
 
   it("falls back to the core's Home for a reader without the object", async () => {

@@ -6,7 +6,6 @@ import { cleanup, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import { en } from "../../i18n/en";
-import { deckItems } from "../../lib/brief.decisions.items";
 import {
   jsonResponse,
   proposal,
@@ -14,6 +13,7 @@ import {
   stubApi,
 } from "../../testing/brief.testkit";
 import { DecisionsSection } from "./brief.decisions";
+import { deckItems } from "./brief.decisions.items";
 
 afterEach(() => {
   cleanup();

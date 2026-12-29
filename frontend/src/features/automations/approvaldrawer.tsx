@@ -12,9 +12,9 @@ import { isGone } from "../../lib/problem";
 import { useUrlParams } from "../../lib/urlstate";
 import { worklistKey } from "../../lib/workkeys";
 import { worklistHistoryHref } from "../../lib/worklistrouting";
-import { ApprovalBundleReview } from "../worklist/worklist.bundle";
 import { ApprovalProposal } from "./approvalproposal";
 import { ApprovalRow } from "./approvalrow";
+import { ApprovalBundleReview } from "./worklist.bundle";
 
 export { APPROVAL_PARAM, approvalHref } from "../../lib/approvalhref";
 
