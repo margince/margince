@@ -154,10 +154,7 @@ func AdviceHistory(ctx context.Context, tx pgx.Tx, line AdviceLine, at AdviceRea
 			break
 		}
 		v.Validity = v.atRead(at, versions.check(v.Evidence, true) != nil)
-		err := item.checkReader(seat, access)
-		if err == nil {
-			err = versions.check(v.Evidence, false)
-		}
+		err := item.readable(seat, access, versions)
 		if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrConflict) {
 			if i == 0 {
 				break

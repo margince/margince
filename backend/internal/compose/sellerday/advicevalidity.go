@@ -57,11 +57,11 @@ func (p AdviceProposal) checkAccess(ctx context.Context, tx pgx.Tx, now time.Tim
 }
 
 // A field the reader can no longer see may stand in prose whose sources all remain readable.
-func (r adviceRecord) checkReader(seat adviceSeat, access AdviceAccess) error {
+func (r adviceRecord) readable(seat adviceSeat, access AdviceAccess, versions sourceVersions) error {
 	if r.passport != seat.passport || !bytes.Equal(r.access, access[:]) {
 		return apperrors.ErrNotFound
 	}
-	return nil
+	return versions.check(r.version.Evidence, false)
 }
 
 // AdviceRead supplies the facts and clock for a freshness check.

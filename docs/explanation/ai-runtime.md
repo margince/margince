@@ -254,15 +254,9 @@ A change of wording keeps the same history. A different question about the same
 deal gets its own history. The writer checks the limit of 256 active questions
 under the reader lock. A failed review leaves the last good answer in place.
 
-Removing a source hides its advice. If the reader removes the latest answer,
-an older one cannot take its place.
-
-Each answer keeps a stamp of the access the reader had when the review began.
-If that access changes, such as a new field mask or a smaller role, the page
-hides the answer. Erasing a contact or lead clears all saved advice, because the
-text can name a person it does not cite. Erasing a deal clears only the advice
-that cites it. When the automatic grant renews, the advice moves to the new
-passport. Declining the grant clears it.
+Removing a source hides its advice. If the reader removes the latest answer, an older one cannot take its place.
+A change to the reader's access, such as a new field mask or a smaller role, hides the answer. Erasing a contact or lead clears all saved advice, because the text can name them without a source.
+Advice moves to the new passport when the automatic grant renews. If the reader ends the grant, the advice is cleared.
 
 The reader checks access, current facts, completed work and time on each read.
 A promise keeps its date. A business deadline follows the business clock.

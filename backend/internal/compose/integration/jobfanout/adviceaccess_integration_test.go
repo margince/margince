@@ -67,7 +67,7 @@ func TestAdviceFollowsARenewedPassportAndEndsWithIt(t *testing.T) {
 	}
 }
 
-func TestAdviceNamingAnErasedPersonIsClearedWithoutACitation(t *testing.T) {
+func TestAdviceNamingAnErasedContactIsClearedWithoutACitation(t *testing.T) {
 	t.Parallel()
 	tombstone := func(kind, action string) func(*testing.T, adviceDay, ids.UUID) error {
 		return func(_ *testing.T, d adviceDay, id ids.UUID) error {
