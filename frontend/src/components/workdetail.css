@@ -92,6 +92,8 @@
 /* A task has no name beside its words, so its words are the title. */
 .work-detail-name[data-said] > .heading[data-size] {
   font: var(--fontDailyDek); /* ds:ignore the title is Margince's sentence */
+  letter-spacing: var(--letterSpacingSerif);
+  font-feature-settings: var(--fontFeaturesSerif);
 }
 
 .work-detail-why {

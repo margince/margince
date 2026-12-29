@@ -52,6 +52,8 @@ describe("the type scale and the control geometry", () => {
       "--fontAiChip",
       "--fontFamilyBody",
       "--fontFamilySerif",
+      "--letterSpacingSerif",
+      "--fontFeaturesSerif",
       "--fontPaper",
       "--controlHeight",
       "--controlPaddingX",
@@ -86,6 +88,11 @@ describe("the type scale and the control geometry", () => {
     for (const [name, value] of Object.entries(want)) {
       expect(normalize(light[name] ?? ""), name).toBe(normalize(value));
     }
+  });
+
+  // An em follows each size; a length would space a tab and a headline alike.
+  it("spaces the serif in em", () => {
+    expect(light["--letterSpacingSerif"]).toMatch(/^-?\d*\.?\d+em$/);
   });
 
   // One control size. The small rung was a second answer to "how tall is a

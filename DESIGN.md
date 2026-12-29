@@ -280,7 +280,7 @@ A bubble is 34rem wide at most. It is drawn as a pane inside a pane, with the sa
 
 In both bubbles, words that wrap go on under the chip or the mark. A name, a link or a citation chip inside such a sentence keeps the sans. The title of a task that Margince puts forward as a next step is in the bubble, also when a user typed or edited it. In the task's own detail outside Home, the title is in the bubble only while the words are Margince's (`subjectByMargince`).
 
-`Aleo` loads weights 400, 500 and 700, with the Latin and Vietnamese letters, so it covers English, German and Vietnamese. It does not switch for Vietnamese the way the heading face does. A rare letter it has no glyph for comes from a system font. In a bubble, Margince's words are 400.
+`Aleo` loads weights 400, 500 and 700, with the Latin and Vietnamese letters, so it covers English, German and Vietnamese. `--letterSpacingSerif` holds its letter space and `--fontFeaturesSerif` its OpenType features, on every screen and at every size. It does not switch for Vietnamese the way the heading face does. A rare letter it has no glyph for comes from a system font. In a bubble, Margince's words are 400.
 
 On Home, Margince's words are print, as in a paper. The Daily holds more of these sentences than any other page, and a bubble for each made the page hard to read. `VoicePaper` (`voice.tsx`) sets every `Voice` on the page in `Aleo` at 16 or larger and in the page's own ink, with no bubble, chip or mark. The size, the ink and the missing bubble set Home apart, and the face is the same everywhere. The foot of the page says once that Margince wrote them and that a task keeps its own words. No row repeats either.
 

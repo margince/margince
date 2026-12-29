@@ -481,6 +481,8 @@
   margin: 0;
   overflow-wrap: anywhere;
   font: var(--fontPaper);
+  letter-spacing: var(--letterSpacingSerif);
+  font-feature-settings: var(--fontFeaturesSerif);
 }
 .brief-done-name .entity-link {
   color: var(--textPrimary);

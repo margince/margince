@@ -159,6 +159,7 @@ describe("pressEdition", () => {
 function drawn(data: HomeDeals) {
   const said: string[] = [];
   const plates: { path: string; left: number; right: number }[] = [];
+  const set: { font: string; spacing: string; drawn: boolean }[] = [];
   vi.stubGlobal(
     "Path2D",
     class {
@@ -168,6 +169,7 @@ function drawn(data: HomeDeals) {
   let at = { x: 0, scale: 1 };
   const context = {
     font: "",
+    letterSpacing: "0px",
     fillStyle: "",
     textAlign: "left",
     save: () => undefined,
@@ -187,11 +189,17 @@ function drawn(data: HomeDeals) {
     },
     restore: () => undefined,
     fillRect: () => undefined,
-    measureText: (words: string) => ({ width: words.length * 5 }),
+    measureText: (words: string) => {
+      setIn(false);
+      return { width: words.length * 5 };
+    },
     fillText: (words: string) => {
+      setIn(true);
       said.push(words);
     },
   };
+  const setIn = (drawn: boolean) =>
+    set.push({ font: context.font, spacing: context.letterSpacing, drawn });
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(
     () => context as unknown as CanvasRenderingContext2D,
   );
@@ -207,15 +215,15 @@ function drawn(data: HomeDeals) {
       tint: ink,
       band: ink,
     },
-    { serif: "serif", sans: "sans-serif" },
+    { serif: "Paper", sans: "Plain", serifSpacing: "-0.5em" },
   );
-  return { said, plates, pages: pages.length };
+  return { said, plates, set, pages: pages.length };
 }
 
 const drawnWords = (data: HomeDeals) => drawn(data).said.join(" | ");
 
 describe("the look of the press", () => {
-  it("reads every ink and both faces from tokens the sheet declares", () => {
+  it("reads every ink, both faces and the serif's letter space from tokens the sheet declares", () => {
     const light = parseBlock(tokenDecls, ":root");
     const root = document.createElement("div");
     for (const [name, value] of Object.entries(light))
@@ -227,6 +235,7 @@ describe("the look of the press", () => {
     expect(faces).toEqual({
       serif: light["--fontFamilySerif"],
       sans: light["--fontFamilyBody"],
+      serifSpacing: light["--letterSpacingSerif"],
     });
   });
 });
@@ -250,6 +259,20 @@ describe("what the press draws", () => {
       expect((left + right) / 2).toBeCloseTo(PAGE.width / 2);
     }
     expect(said).not.toContain(t("daily.name"));
+  });
+
+  it("measures and draws the serif with its letter space, and the sans with none", () => {
+    const { set } = drawn(homeDeals([dealRow("a", "act_now")]));
+    const spacings = (face: string, drawn: boolean) =>
+      new Set(
+        set
+          .filter((each) => each.font.endsWith(face) && each.drawn === drawn)
+          .map((each) => each.spacing),
+      );
+    for (const drawn of [false, true]) {
+      expect(spacings("Paper", drawn)).toEqual(new Set(["-0.5em"]));
+      expect(spacings("Plain", drawn)).toEqual(new Set(["0px"]));
+    }
   });
 
   it("never prints an unread calendar as a free day", () => {

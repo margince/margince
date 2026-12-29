@@ -1355,6 +1355,8 @@
   }
   .daily-refresh-error {
     font: var(--fontBody);
+    letter-spacing: normal;
+    font-feature-settings: normal;
     text-align: start;
   }
   /* A thumb presses each through an invisible layer as tall as its row. */
@@ -1779,4 +1781,16 @@
   .brief-done-deal:has(.brief-done-name[aria-current="true"]) {
   border-color: var(--textSecondary);
   background: var(--bgInset);
+}
+
+/* ---- The serif's letter space ---- */
+
+/* Last in the sheet: a `font` shorthand below this resets the features. */
+.daily-dateline-row,
+.daily-tabs .recordtabs-tab,
+.daily .heading[data-size].daily-lead-headline,
+.daily .heading[data-size].daily-section-title,
+.daily-done-line {
+  letter-spacing: var(--letterSpacingSerif);
+  font-feature-settings: var(--fontFeaturesSerif);
 }

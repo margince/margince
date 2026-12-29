@@ -7,10 +7,12 @@ import { parseSource } from "../../scripts/lib/source-tree";
 import { plantedFindings, srcDir } from "../tree";
 import {
   AI_CHIP,
+  bareSerifFindings,
   cssFindings,
   inlineFindings,
   RESETS,
   rule,
+  serifTokens,
   uppercasingFindings,
 } from "./type-source.census";
 
@@ -98,6 +100,72 @@ describe("the gate sees what it claims to see", () => {
         declaration,
       ).toEqual([`${AI_CHIP.file}:1: ${declaration}`]);
     }
+  });
+
+  it("takes the serif's letter space and a return to none", () => {
+    for (const value of ["var(--letterSpacingSerif)", "normal"]) {
+      expect(cssFindings(sheet, `.a { letter-spacing: ${value}; }`)).toEqual(
+        [],
+      );
+    }
+    expect(
+      cssFindings(sheet, ".a { letter-spacing: var(--space-1); }"),
+    ).toEqual([`${sheet}:1: letter-spacing: var(--space-1)`]);
+  });
+
+  describe("a rule that sets the serif", () => {
+    const serif = serifTokens(
+      `:root {
+        --fontFamilySerif: "Aleo";
+        --fontAlias: var(--fontPrint);
+        --fontPrint: 400 1rem / 1.5rem
+          var(--fontFamilySerif);
+        --fontBody: 400 1rem var(--fontFamilyBody);
+      }`,
+    );
+    const wears =
+      "letter-spacing: var(--letterSpacingSerif); font-feature-settings: var(--fontFeaturesSerif);";
+    const bare = (text: string) => bareSerifFindings(sheet, text, serif);
+
+    it("is known by every token built on the family", () => {
+      expect([...serif].sort()).toEqual([
+        "--fontAlias",
+        "--fontFamilySerif",
+        "--fontPrint",
+      ]);
+    });
+
+    it("wears the letter space and the features, there or in a later rule", () => {
+      expect(bare(`.a { font: var(--fontPrint); ${wears} }`)).toEqual([]);
+      expect(
+        bare(
+          `.a { font: var(--fontPrint); } .b, .a { ${wears} } .c { font: var(--fontBody); }`,
+        ),
+      ).toEqual([]);
+    });
+
+    it("is refused without them", () => {
+      const missing = [
+        `${sheet}: .a sets the serif without letter-spacing: var(--letterSpacingSerif)`,
+        `${sheet}: .a sets the serif without font-feature-settings: var(--fontFeaturesSerif)`,
+      ];
+      expect(bare(".a { font: var(--fontAlias); }")).toEqual(missing);
+      expect(bare(".a { font-family: var(--fontFamilySerif); }")).toEqual(
+        missing,
+      );
+      expect(bare(`.a { font: var(--fontPrint); } .b { ${wears} }`)).toEqual(
+        missing,
+      );
+    });
+
+    it("is refused where a later font shorthand resets the features", () => {
+      expect(
+        bare(
+          `.a { font: var(--fontPrint); ${wears} }
+          @container (inline-size < 20rem) { .a { font: var(--fontAlias); } }`,
+        ),
+      ).toHaveLength(2);
+    });
   });
 
   it("takes a type token as a font shorthand and refuses a spelled one", () => {
@@ -286,7 +354,7 @@ describe("the type-source rule", () => {
         {
           path: join(srcDir, "screens", "planted.css"),
           area: "src",
-          text: ".a { font-size: 13px; }",
+          text: ".a { font-size: 13px; } .b { font: var(--fontPrint); }",
         },
         {
           path: join(srcDir, "screens", "planted.tsx"),
@@ -296,11 +364,13 @@ describe("the type-source rule", () => {
         {
           path: join(srcDir, "design-system", "tokens.css"),
           area: "src",
-          text: ".a { font-size: 13px; }",
+          text: ":root { --fontPrint: 400 13px var(--fontFamilySerif); }",
         },
       ]),
     ).toEqual([
       "src/screens/planted.css:1: font-size: 13px",
+      "src/screens/planted.css: .b sets the serif without letter-spacing: var(--letterSpacingSerif)",
+      "src/screens/planted.css: .b sets the serif without font-feature-settings: var(--fontFeaturesSerif)",
       'src/screens/planted.tsx:1: fontWeight: "700"',
       "src/screens/planted.tsx:1: n.toUpperCase()",
     ]);

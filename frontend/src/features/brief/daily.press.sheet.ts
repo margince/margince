@@ -26,7 +26,11 @@ export type PressInks = Readonly<{
   band: string;
 }>;
 
-export type PressFaces = Readonly<{ serif: string; sans: string }>;
+export type PressFaces = Readonly<{
+  serif: string;
+  sans: string;
+  serifSpacing: string;
+}>;
 
 type Face = "sans" | "bold" | "serif";
 
@@ -55,7 +59,11 @@ export function pressLook(root: Element): {
       tint: read("--printTint"),
       band: read("--printBand"),
     },
-    faces: { serif: read("--fontFamilySerif"), sans: read("--fontFamilyBody") },
+    faces: {
+      serif: read("--fontFamilySerif"),
+      sans: read("--fontFamilyBody"),
+      serifSpacing: read("--letterSpacingSerif"),
+    },
   };
 }
 
@@ -66,16 +74,21 @@ export function pressLook(root: Element): {
 function pen(inks: PressInks, faces: PressFaces) {
   const sheets: HTMLCanvasElement[] = [];
   let g: CanvasRenderingContext2D | null = null;
-  const font = (face: Face, size: number) =>
-    `${face === "bold" ? 600 : 400} ${size}px ${face === "serif" ? faces.serif : faces.sans}`;
+  const setType = (
+    on: CanvasRenderingContext2D,
+    { face = "sans", size }: Pick<TextStyle, "face" | "size">,
+  ) => {
+    on.font = `${face === "bold" ? 600 : 400} ${size}px ${face === "serif" ? faces.serif : faces.sans}`;
+    on.letterSpacing = face === "serif" ? faces.serifSpacing : "0px";
+  };
   const narrowed = (words: string, style: TextStyle, max: number) => {
     if (!g) return { words, size: style.size };
     let size = style.size;
-    g.font = font(style.face ?? "sans", size);
+    setType(g, style);
     const wide = g.measureText(words).width;
     if (wide <= max) return { words, size };
     size = Math.max(size * 0.86, (size * max) / wide);
-    g.font = font(style.face ?? "sans", size);
+    setType(g, { face: style.face, size });
     let cut = words;
     while (cut && g.measureText(`${cut}…`).width > max) cut = cut.slice(0, -1);
     return {
@@ -94,7 +107,7 @@ function pen(inks: PressInks, faces: PressFaces) {
     const words = raw.replace(/\s+/g, " ").trim();
     if (!g || !words) return;
     const set = narrowed(words, style, style.max ?? WIDTH);
-    g.font = font(style.face ?? "sans", set.size);
+    setType(g, { face: style.face, size: set.size });
     g.fillStyle = style.color ?? inks.ink;
     g.textAlign = style.align ?? "left";
     g.fillText(set.words, x, y);
@@ -110,7 +123,7 @@ function pen(inks: PressInks, faces: PressFaces) {
     const max = style.max ?? WIDTH;
     let at = y;
     for (let row = 0; row < style.rows && words.length > 0 && g; row++) {
-      g.font = font(style.face ?? "sans", style.size);
+      setType(g, style);
       let set = words.shift() ?? "";
       while (words.length && g.measureText(`${set} ${words[0]}`).width <= max)
         set += ` ${words.shift()}`;

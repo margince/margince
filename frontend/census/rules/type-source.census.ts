@@ -9,8 +9,15 @@
 // does not, and two screens drift a hair apart. A weight the request never
 // loaded is synthesized by the engine (weights.census.ts).
 
+import { join } from "node:path";
 import ts from "typescript";
-import type { CensusFile, CensusRule } from "../tree";
+import { declaredValues, rulesOfText } from "../../scripts/lib/css-rules";
+import {
+  type CensusFile,
+  type CensusRule,
+  type CensusTree,
+  frontendRoot,
+} from "../tree";
 
 // The one file that may declare type by value.
 export const SOURCE = "src/design-system/tokens.css";
@@ -53,6 +60,14 @@ const TYPE_TOKEN = /^var\(\s*--font[A-Z][A-Za-z]*\s*\)$/;
 const WEIGHT_TOKEN = /^var\(\s*--fontWeight[A-Z][A-Za-z]*\s*\)$/;
 
 const INHERIT = "inherit";
+
+// What the serif wears beside its font token: a `font` shorthand carries neither.
+const SERIF_FAMILY = "--fontFamilySerif";
+const SERIF_SPACING = "var(--letterSpacingSerif)";
+const SERIF_WEARS = [
+  ["letter-spacing", SERIF_SPACING],
+  ["font-feature-settings", "var(--fontFeaturesSerif)"],
+] as const;
 
 // Longest property first, so `font-size` is tried before `font`. `font-family`
 // is the face gate's question. `font-variant-numeric` is left out, which allows
@@ -115,8 +130,8 @@ const unquoted = (value: string) =>
     .replace(/["'`]$/, "");
 
 /**
- * Whether a CSS declaration may say what it says. A size, leading or tracking
- * has no token of its own: it exists only inside a `font` shorthand.
+ * Whether a CSS declaration may say what it says. A size or a leading has no
+ * token of its own: it exists only inside a `font` shorthand.
  */
 function cssDeclarationHolds(
   file: string,
@@ -134,6 +149,9 @@ function cssDeclarationHolds(
   if (property === "font-variant-caps") return value === "normal";
   if (property === "font-variant") return !CAPS_KEYWORD.test(value);
   if (property === "font-feature-settings") return !CAPS_FEATURE.test(value);
+  // A sans piece inside a serif line has to turn the serif's spacing off.
+  if (property === "letter-spacing" && value === "normal") return true;
+  if (property === "letter-spacing") return value === SERIF_SPACING;
   if (!RESETS.includes(file)) return false;
   if (property === "text-transform") return value === "none";
   if (property === "line-height") {
@@ -163,6 +181,58 @@ export function cssFindings(file: string, source: string): string[] {
     const selector = selectorOf(text, match.index);
     if (cssDeclarationHolds(file, selector, property, value)) return [];
     return [`${file}:${lineOf(text, match.index)}: ${property}: ${value}`];
+  });
+}
+
+/** The serif family and every font token built on it, read from tokens.css. */
+export function serifTokens(tokens: string): ReadonlySet<string> {
+  const declared = [
+    ...withoutComments(tokens).matchAll(/(--font[A-Z]\w*)\s*:\s*([^;}]+)/g),
+  ];
+  const serif = new Set([SERIF_FAMILY]);
+  let known = 0;
+  while (known < serif.size) {
+    known = serif.size;
+    for (const [, name, value] of declared) {
+      if (readsAny(value, serif)) serif.add(name);
+    }
+  }
+  return serif;
+}
+
+const readsAny = (value: string, tokens: ReadonlySet<string>) =>
+  [...value.matchAll(/var\(\s*(--[\w-]+)/g)].some(([, name]) =>
+    tokens.has(name),
+  );
+
+/** Every rule that sets the serif with no letter space or features at or after it.
+ * An earlier rule does not count: a `font` shorthand resets the features. */
+export function bareSerifFindings(
+  file: string,
+  source: string,
+  serif: ReadonlySet<string>,
+): string[] {
+  const rules = rulesOfText(file, source).map(({ selector, body }) => ({
+    selector: selector.replace(/\s+/g, " "),
+    body,
+  }));
+  return rules.flatMap(({ selector, body }, at) => {
+    const faces = ["font", "font-family"].flatMap((property) =>
+      declaredValues(body, property),
+    );
+    if (!faces.some((value) => readsAny(value, serif))) return [];
+    const onward = rules
+      .slice(at)
+      .filter((later) => later.selector === selector);
+    return SERIF_WEARS.filter(
+      ([property, value]) =>
+        !onward.some((later) =>
+          declaredValues(later.body, property).includes(value),
+        ),
+    ).map(
+      ([property, value]) =>
+        `${file}: ${selector} sets the serif without ${property}: ${value}`,
+    );
   });
 }
 
@@ -233,6 +303,9 @@ export function uppercasingFindings(
   return found;
 }
 
+const tokensText = (tree: CensusTree) =>
+  tree.at(join(frontendRoot, SOURCE))?.text ?? "";
+
 const isSheet = (file: CensusFile) => file.rel.endsWith(".css");
 const isModule = (file: CensusFile) =>
   /\.tsx?$/.test(file.rel) && !/\.test\.tsx?$/.test(file.rel);
@@ -243,7 +316,7 @@ export const rule: CensusRule = {
     tree.files.filter(
       (file) => file.area === "src" && (isSheet(file) || isModule(file)),
     ),
-  floors: (corpus) => {
+  floors: (corpus, tree) => {
     const sheets = corpus.filter(isSheet).map((file) => file.rel);
     const modules = corpus.filter(isModule).map((file) => file.rel);
     const components = modules.filter((rel) => rel.endsWith(".tsx"));
@@ -251,6 +324,9 @@ export const rule: CensusRule = {
       ...[RESETS[0], SOURCE]
         .filter((rel) => !sheets.includes(rel))
         .map((rel) => `${rel} was not read`),
+      ...(serifTokens(tokensText(tree)).size > 1
+        ? []
+        : [`${SOURCE} builds no font token on ${SERIF_FAMILY}`]),
       ...(sheets.length >= 100 ? [] : ["fewer than 100 stylesheets were read"]),
       ...(modules.includes("src/design-system/provider-mark.tsx")
         ? []
@@ -261,9 +337,17 @@ export const rule: CensusRule = {
         : ["fewer than 100 .tsx modules were read"]),
     ];
   },
-  visit: (file) => {
+  visit: (file, tree) => {
     if (isSheet(file)) {
-      return file.rel === SOURCE ? [] : cssFindings(file.rel, file.text);
+      if (file.rel === SOURCE) return [];
+      return [
+        ...cssFindings(file.rel, file.text),
+        ...bareSerifFindings(
+          file.rel,
+          file.text,
+          serifTokens(tokensText(tree)),
+        ),
+      ];
     }
     return [
       ...inlineFindings(file.rel, file.text),
@@ -274,6 +358,7 @@ export const rule: CensusRule = {
   },
   advice:
     "Type comes from tokens.css and from nowhere else: wear a `--font*` token " +
-    "(a `font` shorthand, or a `--fontWeight*` for a weight) or inherit. Draw " +
-    "no capitals by casing a string or by small caps.",
+    "(a `font` shorthand, or a `--fontWeight*` for a weight) or inherit. A rule " +
+    "that sets the serif also reads `--letterSpacingSerif` and " +
+    "`--fontFeaturesSerif`. Draw no capitals by casing a string or by small caps.",
 };

@@ -744,6 +744,8 @@ a:not([class]):focus-visible {
 .daily :is(.t-editorial, .heading[data-size].t-editorial) {
   font-family: var(--fontFamilySerif);
   font-weight: var(--fontWeightRegular);
+  letter-spacing: var(--letterSpacingSerif);
+  font-feature-settings: var(--fontFeaturesSerif);
 }
 
 /* Mono is for code, and only for code: an element that IS code — `<code>`,
