@@ -620,9 +620,10 @@ test("the save bar leaves the display name field clear on a phone", async ({
   await page.setViewportSize({ width: 390, height: 600 });
   await page.goto("/#/settings/account");
   const field = page.getByRole("textbox", { name: de["settings.displayName"] });
+  await expect(field).not.toHaveValue("");
   await field.focus();
   const start = await field.boundingBox();
-  await field.fill("Ada Lovelace");
+  await field.fill(`${await field.inputValue()} Junior`);
   const bar = page.getByRole("region", { name: de["saveBar.unsaved"] });
   await expect(bar).toBeVisible();
   const stands = await bar.boundingBox();

@@ -12,13 +12,16 @@ import {
   screen,
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { Field, TextInput } from "./field";
 import { SaveBar } from "./savebar";
 
 // happy-dom lays nothing out, so the boxes are set by hand. The scroller is
-// 600px tall, the bar's top is at 500 and the field's foot starts at 540.
+// 600px tall and the bar's top is at 500. The input stands from 500 to 540, and
+// the field around it ends there too until it grows an error.
 const FIELD_TOP = 500;
 const FIELD_BOTTOM = 540;
 let barTop: number;
+let wrapperBottom: number;
 let observer: FrameObserver;
 
 // Reports as a browser does: once per frame for a target observed since the
@@ -49,18 +52,15 @@ class FrameObserver {
 
 beforeEach(() => {
   barTop = 500;
+  wrapperBottom = FIELD_BOTTOM;
   vi.stubGlobal("ResizeObserver", FrameObserver);
   vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
     function (this: Element) {
       if (this.matches(".save-bar")) return new DOMRect(0, barTop, 390, 80);
-      if (this.matches("input")) {
-        const { scrollTop } = scroller();
-        return new DOMRect(
-          0,
-          FIELD_TOP - scrollTop,
-          300,
-          FIELD_BOTTOM - FIELD_TOP,
-        );
+      if (this.matches("input, .field")) {
+        const bottom = this.matches(".field") ? wrapperBottom : FIELD_BOTTOM;
+        const top = FIELD_TOP - scroller().scrollTop;
+        return new DOMRect(0, top, 300, bottom - FIELD_TOP);
       }
       return new DOMRect(0, 0, 390, 600);
     },
@@ -78,7 +78,7 @@ const scroller = () => screen.getByTestId("scroller");
 function mount() {
   render(
     <div data-testid="scroller" style={{ overflowY: "auto" }}>
-      <input aria-label="Name" />
+      <Field label="Name">{(control) => <TextInput {...control} />}</Field>
       <SaveBar label="Unsaved changes">
         <button type="button">Save</button>
       </SaveBar>
@@ -116,9 +116,12 @@ it("scrolls the focused field out from under the bar, and again when it grows", 
 it("scrolls again when the field grows an error", () => {
   mount();
   observer.frame();
-  scroller().scrollTop = 0;
-  observer.frame(field());
-  expect(scroller().scrollTop).toBe(CLEAR);
+  const wrapper = field().closest(".field");
+  if (!wrapper) throw new Error("the input stands in no field");
+  wrapperBottom += 24;
+  observer.frame(wrapper);
+  expect(scroller().scrollTop).toBe(CLEAR + 24);
+  expect(wrapper.getBoundingClientRect().bottom).toBeLessThan(barTop);
 });
 
 it("leaves the page where a touch pan put it, though the bar grows", () => {
