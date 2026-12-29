@@ -145,20 +145,6 @@
   inset-inline-start: 100%;
   inline-size: var(--space-3);
 }
-/* The pencil starts where the pill ends, so the focus ring stands inside it, on
-   the face, whose fill would cover a ring drawn on the button. */
-.record-split-head:not([data-folded])
-  .record-split-rename
-  .editable-value-press:focus-visible {
-  outline-offset: -2px;
-  box-shadow: none;
-}
-.record-split-head:not([data-folded])
-  .record-split-rename
-  .editable-value-press:focus-visible
-  .editable-value-face {
-  box-shadow: inset var(--focus-glow);
-}
 /* Who the record is, as one line: each fact a part, a dot between two parts
    that a screen reader does not read. */
 .record-split-lines {
