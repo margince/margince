@@ -5,13 +5,14 @@
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { en } from "../../i18n/en";
+import { ViewerZoneProvider } from "../../lib/viewerzone";
 import { jsonResponse, stubApi } from "../../testing/brief.testkit";
 import { meeting } from "../../testing/meetingfixture";
 import { StoryProviders, storyQueryClient } from "../../testing/story-utils";
 import { DailyCalendar } from "./daily.calendar";
 import { DailyWeek } from "./daily.week";
 
-// Mid-morning, so meetings hours apart stay on one day wherever the suite runs.
+// Mid-morning UTC, so meetings hours apart stay on one day for a UTC reader.
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2026-06-15T09:00:00Z"));
@@ -106,7 +107,9 @@ it("marks the meetings that overlap in the list", async () => {
   });
   render(
     <StoryProviders client={storyQueryClient()}>
-      <DailyCalendar meetings={[]} onOpenMeeting={() => {}} />
+      <ViewerZoneProvider zone="UTC">
+        <DailyCalendar meetings={[]} onOpenMeeting={() => {}} />
+      </ViewerZoneProvider>
     </StoryProviders>,
   );
   await screen.findByText(/Meeting a/);
