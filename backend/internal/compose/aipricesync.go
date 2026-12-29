@@ -10,6 +10,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/platform/keyvault"
+	"github.com/margince/margince/backend/internal/shared/kernel/clock"
 )
 
 // aiPriceCatalogues are the two public price lists, built once per process so
@@ -20,7 +21,7 @@ type aiPriceCatalogues struct {
 }
 
 func newAIPriceCatalogues() aiPriceCatalogues {
-	return aiPriceCatalogues{broker: ai.NewModelCatalogue(systemClock{}), modelsDev: ai.NewModelsDevCatalogue(systemClock{})}
+	return aiPriceCatalogues{broker: ai.NewModelCatalogue(clock.System), modelsDev: ai.NewModelsDevCatalogue(clock.System)}
 }
 
 // newAIPriceSync is the one assembly of the price sync, for "Refresh now" and the
@@ -44,8 +45,8 @@ func newAIPriceSync(pool *pgxpool.Pool, vault keyvault.Vault, log *slog.Logger, 
 func WithPriceCatalogues(broker, modelsDev ai.CatalogueFetcher) Option {
 	return func(s *Server, pool *pgxpool.Pool) {
 		s.priceCatalogues = aiPriceCatalogues{
-			broker:    ai.NewModelCatalogueOver(broker, systemClock{}),
-			modelsDev: ai.NewModelsDevCatalogueOver(modelsDev, systemClock{}),
+			broker:    ai.NewModelCatalogueOver(broker, clock.System),
+			modelsDev: ai.NewModelsDevCatalogueOver(modelsDev, clock.System),
 		}
 		sealed := WithVault(StoredConfig(pool), s.vault, s.log)
 		routing := ai.NewRoutingStore(NewSettingsStore(pool), sealed).WithCatalogue(s.priceCatalogues.broker)

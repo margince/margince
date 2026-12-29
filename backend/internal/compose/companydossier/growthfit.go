@@ -352,11 +352,6 @@ const (
 	AbstainedLaneFailed
 )
 
-// nowFunc is the injected clock. The assessment is stamped and the freshness
-// window is measured against it, so a test names the instant rather than racing
-// the wall clock.
-type nowFunc func() time.Time
-
 // Assess applies DOSS-FORM-2 to one company: count the inputs, abstain below
 // the floor, and cap what is left when we have not confirmed our own offering.
 //

@@ -25,6 +25,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/platform/outbound"
+	"github.com/margince/margince/backend/internal/shared/kernel/clock"
 	"github.com/margince/margince/backend/internal/shared/kernel/closing"
 )
 
@@ -53,12 +54,6 @@ const (
 	usdPerTokenToMicroUSDPerMTok = 1_000_000_000_000
 )
 
-// Clock is this module's own time source for the catalogue cache, kept
-// tiny and local rather than importing one: it lets the TTL be proven
-// without sleeping a real 15 minutes in a test. Compose injects the real
-// wall clock.
-type Clock interface{ Now() time.Time }
-
 // CatalogueFetcher is the vendor read this module depends on; production wires
 // an unauthenticated GET, tests a fake.
 type CatalogueFetcher interface {
@@ -72,14 +67,14 @@ type ModelCatalogue struct {
 }
 
 // NewModelCatalogue wires the production catalogue over OpenRouter's public read.
-func NewModelCatalogue(clock Clock) *ModelCatalogue {
+func NewModelCatalogue(clock clock.Clock) *ModelCatalogue {
 	return NewModelCatalogueOver(vendorCatalogueFetcher{
 		vendor: openRouterProvider, url: openRouterModelsURL, maxBytes: catalogueMaxResponseBytes,
 	}, clock)
 }
 
 // NewModelCatalogueOver is NewModelCatalogue over another fetcher: a test's fake.
-func NewModelCatalogueOver(fetcher CatalogueFetcher, clock Clock) *ModelCatalogue {
+func NewModelCatalogueOver(fetcher CatalogueFetcher, clock clock.Clock) *ModelCatalogue {
 	return &ModelCatalogue{cache: &catalogueCache[[]openRouterModel]{
 		fetcher: fetcher, clock: clock, parse: parseNonEmptyOpenRouter,
 	}}

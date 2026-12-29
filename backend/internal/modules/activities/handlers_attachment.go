@@ -33,18 +33,9 @@ func formFlag(r *http.Request, name string) (bool, *httperr.DetailedError) {
 	}
 }
 
-// multipartSpillBytes is how much of an upload is held in memory before the
-// rest goes to a temp file.
-//
-// Deliberately far below the ceiling. `ParseMultipartForm`'s argument is the
-// in-memory threshold, not a cap — passing the ceiling means nothing ever
-// spills, so concurrent uploads scale resident memory by their own size with no
-// admission control anywhere. The body is bounded by the MaxBytesReader above
-// it either way; this only decides where the bytes live while being read.
-//
-// So a file this size or smaller IS held in memory, by design: below a
-// megabyte the spill costs more than it saves. What the threshold removes is
-// the case that scales — a handful of concurrent uploads at the ceiling.
+// multipartSpillBytes is how much of an upload stays in memory; the rest goes to
+// a temp file. At the upload limit nothing would spill, and a few large uploads
+// at once would fill the memory. Below a megabyte a spill costs more than it saves.
 const multipartSpillBytes = 1 << 20
 
 // entityTypeRefusal answers a file or a link sent with no record kind it can
@@ -116,15 +107,13 @@ func (h Handlers) UploadAttachment(w http.ResponseWriter, r *http.Request) {
 	// is what makes this handler correct when mounted without that middleware.
 	// It can only ever tighten — a MaxBytesReader cannot widen a body an outer
 	// one already bounded — so the two agreeing is the point, not a redundancy.
-	r.Body = http.MaxBytesReader(w, r.Body, h.uploadLimit)
-	// upload:route /v1/attachments — the ceiling this parse runs under is granted to that
-	// path in compose.uploadCeilings, and TestEveryMultipartParseNamesItsRoute
-	// holds the two together.
-	//nolint:gosec // G120 wants a bound here, and the bound is the MaxBytesReader above: this argument is only the in-memory/spill threshold, and it is deliberately far below the ceiling so the parse spills rather than holding the upload resident.
-	if err := r.ParseMultipartForm(multipartSpillBytes); err != nil {
+	// upload:route /v1/attachments
+	removeTemporary, err := httperr.ParseUpload(w, r, h.uploadLimit, multipartSpillBytes)
+	if err != nil {
 		httperr.WriteMultipartRefusal(w, r, err, h.uploadLimit)
 		return
 	}
+	defer removeTemporary()
 	entityType := r.FormValue("entity_type")
 	if !commonapi.AttachmentEntityType(entityType).Valid() {
 		httperr.Write(w, r, httperr.Validation("entity_type", "invalid_enum",

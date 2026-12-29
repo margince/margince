@@ -10,6 +10,8 @@ import (
 	"testing"
 
 	"gopkg.in/yaml.v3"
+
+	"github.com/margince/margince/backend/tools/internal/oasschema"
 )
 
 const zoneSchemas = `
@@ -23,10 +25,9 @@ Zone:
 Source: { type: string, enum: [browser, chosen, agent] }
 `
 
-//craft:ignore naked-any a JSON schema is walked as decoded YAML, whatever its shape
-func decoded(t *testing.T, src string) map[string]any {
+func decoded(t *testing.T, src string) oasschema.Object {
 	t.Helper()
-	var out map[string]any
+	var out oasschema.Object
 	if err := yaml.Unmarshal([]byte(src), &out); err != nil {
 		t.Fatal(err)
 	}
@@ -51,9 +52,10 @@ func TestNarrowResolvesAllOfAndRefsWithoutChangingTheSchemas(t *testing.T) {
 	if !slices.Equal(marks.HumanOnly, []string{"stated_by"}) || !slices.Equal(marks.AgentValues["source"], []string{"agent"}) {
 		t.Errorf("marks %+v, want stated_by human-only and source: [agent]", marks)
 	}
-	props, _ := got.(map[string]any)["properties"].(map[string]any)
-	source, _ := props["source"].(map[string]any)
-	if props["stated_by"] != nil || !reflect.DeepEqual(source["enum"], []any{"agent"}) || source[AgentValues] != nil {
+	narrowed, _ := got.(oasschema.Object)
+	props, _ := narrowed.Object("properties")
+	source, _ := props.Object("source")
+	if props["stated_by"] != nil || !reflect.DeepEqual(source["enum"], oasschema.Texts([]string{"agent"})) || source[AgentValues] != nil {
 		t.Errorf("narrowed body %v, want stated_by gone and source offering [agent] with no marker", got)
 	}
 	if !reflect.DeepEqual(schemas, before) {
@@ -72,11 +74,15 @@ func TestNarrowRefusesAMarkerTheGateCannotHold(t *testing.T) {
 		"names schema":     `{ type: object, properties: { kind: { $ref: '#/components/schemas/Missing', x-human-only: true } } }`,
 		"an object schema": `[ { x-human-only: true } ]`,
 	} {
-		var schema any
-		if err := yaml.Unmarshal([]byte(body), &schema); err != nil {
+		var written yaml.Node
+		if err := yaml.Unmarshal([]byte(body), &written); err != nil {
 			t.Fatal(err)
 		}
-		if _, _, err := Narrow(schema, map[string]any{}); err == nil || !strings.Contains(err.Error(), want) {
+		schema, err := oasschema.Decode(&written)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, _, err := Narrow(schema, oasschema.Object{}); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("Narrow(%s) = %v, want an error saying %q", body, err, want)
 		}
 	}

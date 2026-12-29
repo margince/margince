@@ -367,17 +367,15 @@ type importUpload struct {
 // The upload is both profiled and stored, so it is read whole, not streamed.
 // MaxBytesReader refuses an over-cap upload, where a LimitReader would cut it.
 func readImportUpload(w http.ResponseWriter, r *http.Request, limit int64) (importUpload, error) {
-	r.Body = http.MaxBytesReader(w, r.Body, limit)
-	// upload:route /v1/imports/sources — the ceiling this parse runs under is granted to that
-	// path in compose.uploadCeilings, and TestEveryMultipartParseNamesItsRoute
-	// holds the two together.
-	//nolint:gosec // G120 wants a bound here, and the bound is the MaxBytesReader above: this argument is only the in-memory/spill threshold, and it is deliberately far below the ceiling so the parse spills rather than holding the upload resident.
-	if err := r.ParseMultipartForm(importSpillBytes); err != nil {
+	// upload:route /v1/imports/sources
+	removeTemporary, err := httperr.ParseUpload(w, r, limit, importSpillBytes)
+	if err != nil {
 		// The cap is DERIVED, never spelled again in prose: this sentence said
 		// "10 MB" while the constant beside it decided the real answer, and the
 		// two were free to drift the moment either moved.
 		return importUpload{}, httperr.MultipartRefusal(err, limit)
 	}
+	defer removeTemporary()
 
 	file, header, err := r.FormFile("file")
 	if err != nil {

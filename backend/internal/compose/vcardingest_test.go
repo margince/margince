@@ -6,12 +6,15 @@ package compose
 import (
 	"context"
 	"errors"
+	"io"
 	"strings"
 	"testing"
+	"testing/iotest"
 
 	"github.com/riverqueue/river"
 
 	"github.com/margince/margince/backend/internal/modules/contacts"
+	"github.com/margince/margince/backend/internal/platform/blobstore"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -314,5 +317,45 @@ func TestVCardStagingFailureKeyIgnoresPosition(t *testing.T) {
 	if vcardStagingFailureKey(alice) != vcardStagingFailureKey(aliceAgain) {
 		t.Fatal("the same card's content produced two different keys — a retry that re-parses an " +
 			"identical card would then raise a second notice instead of deduping against its own")
+	}
+}
+
+const oneStoredCard = "BEGIN:VCARD\nVERSION:3.0\nFN:Mailed Card\nEMAIL:mailed.card@example.test\nEND:VCARD\n"
+
+var errStoreCut = errors.New("the store closed the connection")
+
+// cutStore serves one card and breaks off its first reads partway.
+type cutStore struct {
+	blobstore.Store
+	cuts int
+}
+
+func (s *cutStore) Get(context.Context, string) (io.ReadCloser, blobstore.Object, error) {
+	if s.cuts == 0 {
+		return io.NopCloser(strings.NewReader(oneStoredCard)), blobstore.Object{}, nil
+	}
+	s.cuts--
+	cut := io.MultiReader(strings.NewReader(oneStoredCard[:40]), iotest.ErrReader(errStoreCut))
+	return io.NopCloser(cut), blobstore.Object{}, nil
+}
+
+func TestAStoredCardThatCannotBeReadIsAFaultAndNotAFileWithoutCards(t *testing.T) {
+	w := &vcardIngestWorker{blob: &cutStore{cuts: 1}, log: quietTestLogger()}
+	if cards, err := w.parseCard(t.Context(), "card"); !errors.Is(err, errStoreCut) || len(cards) != 0 {
+		t.Errorf("a read that broke off answered %d cards and %v, want its cause", len(cards), err)
+	}
+	if cards, err := w.parseCard(t.Context(), "card"); err != nil || len(cards) != 1 {
+		t.Errorf("the next read answered %d cards and %v, want the card", len(cards), err)
+	}
+}
+
+func TestAStoredFileThatIsNoCardIsNotAFault(t *testing.T) {
+	blob := blobstore.NewMemory()
+	if err := blob.Put(t.Context(), "notes", strings.NewReader("not a card"), 10, "text/plain"); err != nil {
+		t.Fatal(err)
+	}
+	w := &vcardIngestWorker{blob: blob, log: quietTestLogger()}
+	if cards, err := w.parseCard(t.Context(), "notes"); err != nil || len(cards) != 0 {
+		t.Errorf("a file that is no card answered %d cards and %v, want neither", len(cards), err)
 	}
 }

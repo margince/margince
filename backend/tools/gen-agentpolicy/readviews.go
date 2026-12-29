@@ -9,6 +9,8 @@ import (
 	"strings"
 
 	"gopkg.in/yaml.v3"
+
+	"github.com/margince/margince/backend/tools/internal/oasschema"
 )
 
 // readViewVerb is the tool every read with no verb of its own is served by.
@@ -87,7 +89,7 @@ const deprecatedSummaryPrefix = "Deprecated: "
 
 // routeShapes reads the shape of every route a selected policy names.
 func routeShapes(paths map[string]map[string]yaml.Node, shared map[string]queryParameter,
-	schemas map[string]schemaNode, rawSchemas map[string]any, policies []policy, selected func(policy) bool,
+	schemas map[string]schemaNode, rawSchemas oasschema.Object, policies []policy, selected func(policy) bool,
 ) (map[string]routeShape, error) {
 	out := map[string]routeShape{}
 	for _, p := range policies {

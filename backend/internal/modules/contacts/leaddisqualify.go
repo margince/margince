@@ -18,11 +18,14 @@ import (
 	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
+	"github.com/margince/margince/backend/internal/platform/recordarchive"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/fieldcatalog"
 )
+
+const leadMemberships = "entity_type = 'lead' AND entity_id = @record"
 
 // DisqualifyLeadInput is why the lead is closed. Fields are optional on
 // the wire so the governed agent path still works; the UI always sends a
@@ -94,14 +97,13 @@ func (s *Store) DisqualifyLead(
 			// archive paths hold. It matters here because an import files what it
 			// creates under one word: an undone run archives the lead, and a lead
 			// left tagged still answers a filter for the batch that was reversed.
-			if _, err := tx.Exec(ctx,
-				`DELETE FROM taggable WHERE entity_type = 'lead' AND entity_id = $1`, id); err != nil {
+			var dropped storekit.ArchiveCascade
+			if err := recordarchive.DropTags(ctx, tx, &dropped, leadMemberships, id.UUID); err != nil {
 				return out, fmt.Errorf("drop the lead's tags: %w", err)
 			}
 			// The lead leaves its Shortlists as any archived record does, and each
 			// removal is logged on the list.
-			var dropped storekit.ArchiveCascade
-			if err := dropShortlistMemberships(ctx, tx, &dropped, leadMemberships, id.UUID); err != nil {
+			if err := recordarchive.DropMemberships(ctx, tx, &dropped, leadMemberships, id.UUID); err != nil {
 				return out, fmt.Errorf("drop the lead's list memberships: %w", err)
 			}
 			patch := disqualifyLeadPatch(current, in)

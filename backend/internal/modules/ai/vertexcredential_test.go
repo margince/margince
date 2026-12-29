@@ -204,7 +204,7 @@ func grantedToken(token string) func(*http.Request) tokenReply {
 	}
 }
 
-func testTokenSource(t *testing.T, endpoint http.RoundTripper, clock Clock) *vertexTokenSource {
+func testTokenSource(t *testing.T, endpoint http.RoundTripper, clock interface{ Now() time.Time }) *vertexTokenSource {
 	t.Helper()
 	account, err := parseVertexServiceAccount(serviceAccountJSON(t, nil))
 	if err != nil {

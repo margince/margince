@@ -34,16 +34,19 @@ import (
 	"go/token"
 	"io/fs"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/margince/margince/backend/internal/shared/gatekit"
 )
 
-// The two ways a handler takes a multipart body apart. Both are the cost this
-// gate is about: ParseMultipartForm reads the whole body, and MultipartReader
-// hands back a stream the caller then reads.
-var multipartParsers = []string{"ParseMultipartForm", "MultipartReader"}
+// Each of these is the cost this gate is about. MultipartReader reads nothing
+// itself, but hands back a stream the caller then reads.
+func multipartParsers(t *testing.T) []string {
+	t.Helper()
+	return append([]string{"ParseMultipartForm", "MultipartReader"}, gatekit.UploadParsers(t)...)
+}
 
 // gatekit:fixture the parses whose authorization is their CALLER's, not their
 // own — a waiver, and each entry names the caller that holds the grant so the
@@ -58,13 +61,14 @@ var uploadParseAuthorizedByCaller = map[string]string{
 	"readImageUpload": "its callers ask first: uploadCompanyMark reads the anchor company, which " +
 		"requires an administrator (auth.RequireAdmin); UploadLegalEntityLogo asks EnsureLegalEntityLogoWritable, which requires " +
 		"legal_entity.update; UploadMyAvatar requires a human seat, the only principal that may set its picture",
-	"readImportUpload": "its only caller, stageImportSource, requires import_run.create before it calls this",
+	"readImportUpload": "its only caller, UploadImportSource, requires import_run.create before it calls this",
 	"readCardPhotoUpload": "its only caller, ImportCardPhoto, requires contact.create and contact.update " +
 		"before it calls this",
 }
 
 func TestEveryMultipartParseRefusesBeforeItReads(t *testing.T) {
 	t.Parallel()
+	parsers := multipartParsers(t)
 	parses := 0
 	waived := map[string]bool{}
 	err := gatekit.WalkDir(".", func(path string, d fs.DirEntry, err error) error {
@@ -92,8 +96,12 @@ func TestEveryMultipartParseRefusesBeforeItReads(t *testing.T) {
 			if !ok || fn.Body == nil {
 				continue
 			}
-			parse := firstMultipartParse(fn.Body)
+			parse := firstMultipartParse(fn.Body, parsers)
 			if parse == token.NoPos {
+				continue
+			}
+			// An upload parser decodes for its callers, so each call to it is judged instead.
+			if filepath.ToSlash(path) == gatekit.UploadParserFile && slices.Contains(parsers, fn.Name.Name) {
 				continue
 			}
 			parses++
@@ -132,21 +140,22 @@ func TestEveryMultipartParseRefusesBeforeItReads(t *testing.T) {
 
 // firstMultipartParse is where in this function the body starts being read, or
 // NoPos if it never is.
-func firstMultipartParse(body *ast.BlockStmt) token.Pos {
+func firstMultipartParse(body *ast.BlockStmt, parsers []string) token.Pos {
 	at := token.NoPos
 	ast.Inspect(body, func(n ast.Node) bool {
 		call, ok := n.(*ast.CallExpr)
 		if !ok {
 			return true
 		}
-		selector, ok := call.Fun.(*ast.SelectorExpr)
-		if !ok {
-			return true
+		var callee string
+		switch fun := call.Fun.(type) {
+		case *ast.SelectorExpr:
+			callee = fun.Sel.Name
+		case *ast.Ident:
+			callee = fun.Name
 		}
-		for _, name := range multipartParsers {
-			if selector.Sel.Name == name && (at == token.NoPos || call.Pos() < at) {
-				at = call.Pos()
-			}
+		if slices.Contains(parsers, callee) && (at == token.NoPos || call.Pos() < at) {
+			at = call.Pos()
 		}
 		return true
 	})
@@ -180,4 +189,47 @@ func authorizesBefore(body *ast.BlockStmt, parse token.Pos) bool {
 func skipUploadAuthDir(name string) bool {
 	return name == "node_modules" || name == "build" || name == "testdata" ||
 		strings.HasPrefix(name, ".")
+}
+
+func TestAPlantedUploadIsJudgedOnItsOrder(t *testing.T) {
+	t.Parallel()
+	parsers := multipartParsers(t)
+	const (
+		grant   = "if err := auth.Require(r.Context(), \"widget\", \"create\"); err != nil { return }\n"
+		bounded = "remove, err := httperr.ParseUpload(w, r, 1, 1)\n"
+		ceiling = "remove, err := httperr.ParseUploadUnderRouteCeiling(r, 1)\n"
+		raw     = "err := r.ParseMultipartForm(1)\n"
+	)
+	for name, tc := range map[string]struct {
+		body    string
+		refused bool
+	}{
+		"the helper after the grant":                  {body: grant + bounded},
+		"the helper before the grant":                 {body: bounded + grant, refused: true},
+		"the helper with no grant":                    {body: bounded, refused: true},
+		"the route-ceiling helper with no grant":      {body: ceiling, refused: true},
+		"the helper called without its package name":  {body: "remove, err := ParseUpload(w, r, 1, 1)\n", refused: true},
+		"net/http's own parse with no grant":          {body: raw, refused: true},
+		"net/http's own parse behind a grant is read": {body: grant + raw},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			source := "package p\nfunc h(w http.ResponseWriter, r *http.Request) {\n" + tc.body + "}\n"
+			file, err := parser.ParseFile(gatekit.SourceFileSet(), "probe.go", source, parser.SkipObjectResolution)
+			if err != nil {
+				t.Fatal(err)
+			}
+			fn, ok := file.Decls[0].(*ast.FuncDecl)
+			if !ok {
+				t.Fatal("the probe declares no function")
+			}
+			parse := firstMultipartParse(fn.Body, parsers)
+			if parse == token.NoPos {
+				t.Fatal("the parse was not found")
+			}
+			if authorized := authorizesBefore(fn.Body, parse); authorized == tc.refused {
+				t.Errorf("authorized before the parse: %t, want %t", authorized, !tc.refused)
+			}
+		})
+	}
 }

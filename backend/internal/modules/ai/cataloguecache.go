@@ -7,13 +7,15 @@ import (
 	"context"
 	"sync"
 	"time"
+
+	"github.com/margince/margince/backend/internal/shared/kernel/clock"
 )
 
 // catalogueCache holds one vendor's parsed public list for catalogueCacheTTL.
 // Only a successful read is kept, so a failure is retried on the next ask.
 type catalogueCache[T any] struct {
 	fetcher CatalogueFetcher
-	clock   Clock
+	clock   clock.Clock
 	parse   func([]byte) (T, error)
 
 	mu        sync.Mutex

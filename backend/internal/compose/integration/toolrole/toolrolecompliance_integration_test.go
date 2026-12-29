@@ -20,100 +20,98 @@ import (
 // complianceFixtures fill the consent, privacy and retention calls. Each acts
 // on a subject that can take the act. That is a contact with a mailbox, a stop,
 // a vouch, a notice duty or a refused send.
-//
-//craft:ignore naked-any an argument takes whichever JSON type its verb's schema names
-var complianceFixtures = map[string]func(p *recordPool) map[string]any{
-	"list_contact_overrides": func(p *recordPool) map[string]any {
+var complianceFixtures = map[string]fixture{
+	"list_contact_overrides": func(p *recordPool) apptest.ToolArgs {
 		vouch := p.take("consent_override")
-		return map[string]any{"id": p.fact(vouch, "contact")}
+		return apptest.ToolArgs{"id": p.fact(vouch, "contact")}
 	},
-	"record_consent": func(p *recordPool) map[string]any {
-		return map[string]any{"id": p.take("mail_contact"), "request_body": map[string]any{
+	"record_consent": func(p *recordPool) apptest.ToolArgs {
+		return apptest.ToolArgs{"id": p.take("mail_contact"), "request_body": map[string]any{
 			"purpose_id": p.take("consent_purpose"), "new_state": "granted", "lawful_basis": "consent",
 			"source": "web_form", "wording": "You agree we may write to you.",
 		}}
 	},
-	"record_qualifying_event": func(p *recordPool) map[string]any {
-		return map[string]any{"id": p.take("contact"), "request_body": map[string]any{
+	"record_qualifying_event": func(p *recordPool) apptest.ToolArgs {
+		return apptest.ToolArgs{"id": p.take("contact"), "request_body": map[string]any{
 			"kind": "in_person", "note": "Met at the fair.", "occurred_at": pastInstant(p),
 		}}
 	},
-	"record_lead_qualifying_event": func(p *recordPool) map[string]any {
-		return map[string]any{"id": p.take("lead"), "request_body": map[string]any{
+	"record_lead_qualifying_event": func(p *recordPool) apptest.ToolArgs {
+		return apptest.ToolArgs{"id": p.take("lead"), "request_body": map[string]any{
 			"kind": "requested_by_subject", "note": "Asked by phone for the document.", "occurred_at": pastInstant(p),
 		}}
 	},
-	"retract_lead_qualifying_event": func(p *recordPool) map[string]any {
+	"retract_lead_qualifying_event": func(p *recordPool) apptest.ToolArgs {
 		event := p.take("lead_qualifying_event")
-		return map[string]any{"id": p.fact(event, "lead"), "event_id": event}
+		return apptest.ToolArgs{"id": p.fact(event, "lead"), "event_id": event}
 	},
-	"retract_qualifying_event": func(p *recordPool) map[string]any {
+	"retract_qualifying_event": func(p *recordPool) apptest.ToolArgs {
 		event := p.take("qualifying_event")
-		return map[string]any{"id": p.fact(event, "contact"), "event_id": event}
+		return apptest.ToolArgs{"id": p.fact(event, "contact"), "event_id": event}
 	},
 	"retract_acquisition_request": byID("acquisition_contact"),
-	"mark_contact_known_personally": func(p *recordPool) map[string]any {
-		return map[string]any{"id": p.take("contact"), "request_body": map[string]any{"note": "Studied together."}}
+	"mark_contact_known_personally": func(p *recordPool) apptest.ToolArgs {
+		return apptest.ToolArgs{"id": p.take("contact"), "request_body": map[string]any{"note": "Studied together."}}
 	},
 	"unmark_contact_known_personally": byID("known_personally_contact"),
-	"lift_contact_suppression": func(p *recordPool) map[string]any {
+	"lift_contact_suppression": func(p *recordPool) apptest.ToolArgs {
 		stop := p.take("suppression")
-		return map[string]any{"id": p.fact(stop, "contact"), "suppressionId": stop, "request_body": map[string]any{"reason": "They asked us to carry on."}}
+		return apptest.ToolArgs{"id": p.fact(stop, "contact"), "suppressionId": stop, "request_body": map[string]any{"reason": "They asked us to carry on."}}
 	},
-	"lift_lead_suppression": func(p *recordPool) map[string]any {
+	"lift_lead_suppression": func(p *recordPool) apptest.ToolArgs {
 		stop := p.take("lead_suppression")
-		return map[string]any{"id": p.fact(stop, "lead"), "suppressionId": stop, "request_body": map[string]any{"reason": "They asked us to carry on."}}
+		return apptest.ToolArgs{"id": p.fact(stop, "lead"), "suppressionId": stop, "request_body": map[string]any{"reason": "They asked us to carry on."}}
 	},
-	"revoke_contact_override": func(p *recordPool) map[string]any {
+	"revoke_contact_override": func(p *recordPool) apptest.ToolArgs {
 		vouch := p.take("consent_override")
-		return map[string]any{"id": p.fact(vouch, "contact"), "overrideId": vouch, "request_body": map[string]any{"reason": "Another contact."}}
+		return apptest.ToolArgs{"id": p.fact(vouch, "contact"), "overrideId": vouch, "request_body": map[string]any{"reason": "Another contact."}}
 	},
-	"place_legal_hold": func(p *recordPool) map[string]any {
-		return map[string]any{"entityType": "contact", "recordId": p.take("contact"), "request_body": map[string]any{"reason": "Litigation."}}
+	"place_legal_hold": func(p *recordPool) apptest.ToolArgs {
+		return apptest.ToolArgs{"entityType": "contact", "recordId": p.take("contact"), "request_body": map[string]any{"reason": "Litigation."}}
 	},
-	"pin_activity_to_floor": func(p *recordPool) map[string]any {
-		return map[string]any{"activityId": p.take("contact_note"), "request_body": map[string]any{"reason": "A record worth keeping."}}
+	"pin_activity_to_floor": func(p *recordPool) apptest.ToolArgs {
+		return apptest.ToolArgs{"activityId": p.take("contact_note"), "request_body": map[string]any{"reason": "A record worth keeping."}}
 	},
-	"update_data_subject_request": func(p *recordPool) map[string]any {
-		return map[string]any{"id": p.take("subject_request"), "request_body": map[string]any{"status": "in_progress"}}
+	"update_data_subject_request": func(p *recordPool) apptest.ToolArgs {
+		return apptest.ToolArgs{"id": p.take("subject_request"), "request_body": map[string]any{"status": "in_progress"}}
 	},
 	"get_notice_case":            byID("notice_case"),
 	"get_notice_case_review":     byID("notice_case_review"),
 	"get_notice_source_evidence": byID("notice_case_review"),
-	"preview_notice_source": func(p *recordPool) map[string]any {
-		return map[string]any{"id": p.take("notice_case_review"), "request_body": map[string]any{
+	"preview_notice_source": func(p *recordPool) apptest.ToolArgs {
+		return apptest.ToolArgs{"id": p.take("notice_case_review"), "request_body": map[string]any{
 			"kind": "subject_initiated", "note": "Their own message confirms direct collection.",
 		}}
 	},
-	"assign_notice_case": func(p *recordPool) map[string]any {
-		return map[string]any{"id": p.take("notice_case"), "request_body": map[string]any{"owner_user_id": p.take("me")}}
+	"assign_notice_case": func(p *recordPool) apptest.ToolArgs {
+		return apptest.ToolArgs{"id": p.take("notice_case"), "request_body": map[string]any{"owner_user_id": p.take("me")}}
 	},
-	"assign_notice_case_review": func(p *recordPool) map[string]any {
-		return map[string]any{"id": p.take("notice_case_review"), "request_body": map[string]any{"owner_user_id": p.take("me")}}
+	"assign_notice_case_review": func(p *recordPool) apptest.ToolArgs {
+		return apptest.ToolArgs{"id": p.take("notice_case_review"), "request_body": map[string]any{"owner_user_id": p.take("me")}}
 	},
-	"confirm_notice_source": func(p *recordPool) map[string]any {
-		return map[string]any{"id": p.take("notice_case_review"), "request_body": map[string]any{
+	"confirm_notice_source": func(p *recordPool) apptest.ToolArgs {
+		return apptest.ToolArgs{"id": p.take("notice_case_review"), "request_body": map[string]any{
 			"kind": "subject_initiated", "note": "Their own message confirms direct collection.",
 		}}
 	},
-	"resolve_confirm_submission": func(p *recordPool) map[string]any {
-		return map[string]any{"id": p.take("confirm_submission"), "request_body": map[string]any{"resolution": "accepted"}}
+	"resolve_confirm_submission": func(p *recordPool) apptest.ToolArgs {
+		return apptest.ToolArgs{"id": p.take("confirm_submission"), "request_body": map[string]any{"resolution": "accepted"}}
 	},
 	"get_communication_review": byID("communication_review"),
-	"record_communication_context": func(p *recordPool) map[string]any {
+	"record_communication_context": func(p *recordPool) apptest.ToolArgs {
 		review := p.take("correspondence_review")
-		return map[string]any{"id": review, "request_body": map[string]any{
+		return apptest.ToolArgs{"id": review, "request_body": map[string]any{
 			"subject_id": p.fact(review, "contact"), "kind": "in_person", "note": "They asked for it at the fair.", "occurred_at": pastInstant(p),
 		}}
 	},
 
-	"preview_controller_mail": func(p *recordPool) map[string]any {
-		return map[string]any{"id": p.take("mail_contact"), "kind": "privacy_notice"}
+	"preview_controller_mail": func(p *recordPool) apptest.ToolArgs {
+		return apptest.ToolArgs{"id": p.take("mail_contact"), "kind": "privacy_notice"}
 	},
 	"request_details_confirmation": byID("mail_contact"),
 	"send_privacy_notice":          byID("mail_contact"),
-	"issue_double_opt_in": func(p *recordPool) map[string]any {
-		return map[string]any{"id": p.take("mail_contact"), "request_body": map[string]any{"purpose_id": p.take("double_opt_in_purpose")}}
+	"issue_double_opt_in": func(p *recordPool) apptest.ToolArgs {
+		return apptest.ToolArgs{"id": p.take("mail_contact"), "request_body": map[string]any{"purpose_id": p.take("double_opt_in_purpose")}}
 	},
 }
 

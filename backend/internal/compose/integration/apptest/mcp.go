@@ -162,13 +162,17 @@ func (c *MCPClient) ListedTools(t *testing.T) []ListedTool {
 	return tools
 }
 
+// ToolArgs are one tool call's arguments. The values stay open: each verb's
+// input schema names its own members and their JSON types.
+type ToolArgs map[string]any
+
 // Call invokes one tool and returns what came back, refusal included. It is the
 // primitive; CallOK and CallRefused are the two things a scenario actually
 // means, and saying which one is expected is what makes a test readable.
-func (c *MCPClient) Call(t *testing.T, tool string, args map[string]any) MCPResult {
+func (c *MCPClient) Call(t *testing.T, tool string, args ToolArgs) MCPResult {
 	t.Helper()
 	if args == nil {
-		args = map[string]any{}
+		args = ToolArgs{}
 	}
 	result := c.rpc(t, "tools/call", map[string]any{"name": tool, "arguments": args})
 	isError, _ := result["isError"].(bool)
@@ -177,7 +181,7 @@ func (c *MCPClient) Call(t *testing.T, tool string, args map[string]any) MCPResu
 
 // CallOK invokes a tool that must run, and fails naming the refusal if it did
 // not.
-func (c *MCPClient) CallOK(t *testing.T, tool string, args map[string]any) MCPResult {
+func (c *MCPClient) CallOK(t *testing.T, tool string, args ToolArgs) MCPResult {
 	t.Helper()
 	got := c.Call(t, tool, args)
 	if got.IsError {
@@ -192,7 +196,7 @@ func (c *MCPClient) CallOK(t *testing.T, tool string, args map[string]any) MCPRe
 // Asserting on the text is the point rather than a convenience: "already
 // exists" and "already exists — Anna Weber holds that address" are different
 // products, and only the second one a user can act on.
-func (c *MCPClient) CallRefused(t *testing.T, tool string, args map[string]any) string {
+func (c *MCPClient) CallRefused(t *testing.T, tool string, args ToolArgs) string {
 	t.Helper()
 	got := c.Call(t, tool, args)
 	if !got.IsError {

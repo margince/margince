@@ -3,15 +3,12 @@
 
 package storekit
 
-// What an archive took down with its record, and the shared half of putting it
-// back.
+// What an archive took down with its record. List memberships and tags have no
+// archived_at and are deleted. The archive's audit row records them, and an
+// un-archive reads them back from there.
 //
-// Archiving a contact, company or deal retires child rows and deletes the
-// record's list memberships and tags, which have no archived_at. The archive's
-// own audit row is the one place that survives, so it records all of it in its
-// evidence, and an un-archive reads it back from there. The statements that
-// retire and restore stay in each owning module; this file holds the shape they
-// agree on.
+// Each owning module retires and restores its child rows. platform/recordarchive
+// deletes the memberships and tags. This file holds the shape they agree on.
 
 import (
 	"context"
@@ -87,48 +84,6 @@ func (c *ArchiveCascade) Retire(ctx context.Context, tx pgx.Tx, table, statement
 		c.Retired[table] = retired
 	}
 	return nil
-}
-
-// DropMemberships runs the owning module's statement that deletes a record's
-// list memberships and records each removal in list_member_event, and keeps
-// what it deleted. The statement binds @record, the record id, and @actor, the
-// acting principal, and answers list_id, added_by, created_at and note.
-func (c *ArchiveCascade) DropMemberships(ctx context.Context, tx pgx.Tx, statement string, id ids.UUID) error {
-	actor, err := CapturedBy(ctx)
-	if err != nil {
-		return err
-	}
-	rows, err := tx.Query(ctx, statement, pgx.StrictNamedArgs{"record": id, "actor": actor})
-	if err != nil {
-		return fmt.Errorf("drop list memberships: %w", err)
-	}
-	defer rows.Close()
-	for rows.Next() {
-		var m ListMembership
-		if err := rows.Scan(&m.ListID, &m.AddedBy, &m.CreatedAt, &m.Note); err != nil {
-			return fmt.Errorf("drop list memberships: %w", err)
-		}
-		c.Memberships = append(c.Memberships, m)
-	}
-	return rows.Err()
-}
-
-// DropTags runs a DELETE on taggable that answers tag_id, assigned_by,
-// assigned_by_kind and assigned_at, and keeps what it deleted.
-func (c *ArchiveCascade) DropTags(ctx context.Context, tx pgx.Tx, statement string, args ...any) error {
-	rows, err := tx.Query(ctx, statement, args...)
-	if err != nil {
-		return fmt.Errorf("drop tags: %w", err)
-	}
-	defer rows.Close()
-	for rows.Next() {
-		var tag TagAssignment
-		if err := rows.Scan(&tag.TagID, &tag.AssignedBy, &tag.AssignedByKind, &tag.AssignedAt); err != nil {
-			return fmt.Errorf("drop tags: %w", err)
-		}
-		c.Tags = append(c.Tags, tag)
-	}
-	return rows.Err()
 }
 
 // ArchiveRecord is the newest archive audit row of one record.

@@ -26,6 +26,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/shared/kernel/clock"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 )
@@ -189,8 +190,15 @@ func (p attentionPins) PinnedRows(ctx context.Context) (map[attention.RowRef]boo
 }
 
 // newAttentionService is the feed at its production scan bounds.
-func newAttentionService(pool *pgxpool.Pool, svc *approvals.Service, now attention.Clock) *attention.Service {
+func newAttentionService(pool *pgxpool.Pool, svc *approvals.Service, now clock.Clock) *attention.Service {
 	return newAttentionServiceCapped(pool, svc, now, laneScanCaps{})
+}
+
+// NewAttentionService is newAttentionService for a test outside this package.
+//
+//nolint:revive // confusing-naming: a rename would touch each test of the feed for no reader's gain.
+func NewAttentionService(pool *pgxpool.Pool, svc *approvals.Service, now clock.Clock) *attention.Service {
+	return newAttentionService(pool, svc, now)
 }
 
 // laneScanCaps lowers the feed's scan bounds, so a test crosses one by seeding a

@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"time"
 
+	"github.com/margince/margince/backend/internal/shared/kernel/clock"
 	"github.com/margince/margince/backend/internal/shared/kernel/convstate"
 	"github.com/margince/margince/backend/internal/shared/kernel/greetingregister"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -28,9 +29,6 @@ type Sender interface {
 // BookingLink answers the address of the booking page of the sender the mail
 // is written as, or "" when they have none or it is paused. It reads only.
 type BookingLink func(ctx context.Context) string
-
-// Clock is the current time, injected rather than read, per the house pattern.
-type Clock func() time.Time
 
 // BaseLanguage answers the installation's own configured language.
 //
@@ -82,13 +80,13 @@ type Resolver struct {
 	booking BookingLink
 	base    BaseLanguage
 	user    UserLanguage
-	now     Clock
+	now     clock.Clock
 	zone    Zone
 	logger  *slog.Logger
 }
 
 // NewResolver builds a resolver on the real clock, with no sender bound.
-func NewResolver() *Resolver { return &Resolver{now: time.Now} }
+func NewResolver() *Resolver { return &Resolver{now: clock.System} }
 
 // WithSender binds the identity lookup. Without one, every draft is unsigned.
 func (r *Resolver) WithSender(sender Sender) *Resolver {
@@ -118,7 +116,7 @@ func (r *Resolver) WithUserLanguage(user UserLanguage) *Resolver {
 }
 
 // SetClock replaces the clock, so a test states the date its case is about.
-func (r *Resolver) SetClock(now Clock) *Resolver {
+func (r *Resolver) SetClock(now clock.Clock) *Resolver {
 	if now != nil {
 		r.now = now
 	}
