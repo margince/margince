@@ -145,35 +145,35 @@ func splitAnswerArm(inbound, until string) answerArm {
 }
 
 // ourReplySQL tests that row, an outbound message, was delivered to the inbound
-// row's sender in the same medium by until.
+// row's sender in the same medium by until. One page sends this text dozens of
+// times, so its lines carry no deep indent.
 func ourReplySQL(row, inbound, until string) string {
 	sender := `SELECT ` + inbound + `.counterparty_email
-	     UNION
-	    SELECT lower(btrim(answer_known.email)) FROM activity_participant answer_asker
-	      JOIN contact_email answer_known ON answer_known.contact_id = answer_asker.contact_id
-	       AND answer_known.archived_at IS NULL
-	     WHERE answer_asker.activity_id = ` + inbound + `.id AND answer_asker.role = 'from'`
+	 UNION
+	 SELECT lower(btrim(answer_known.email)) FROM activity_participant answer_asker
+	 JOIN contact_email answer_known ON answer_known.contact_id = answer_asker.contact_id
+	 AND answer_known.archived_at IS NULL
+	 WHERE answer_asker.activity_id = ` + inbound + `.id AND answer_asker.role = 'from'`
 	return row + `.kind = ` + inbound + `.kind
-	    AND ` + row + `.kind IN ('email', 'message')
-	    AND ` + row + `.channel_provider IS NOT DISTINCT FROM ` + inbound + `.channel_provider
-	    AND ` + DeliveredSQL(row) + `
-	    AND (` + inbound + `.counterparty_email IS NULL
-	      OR (` + row + `.counterparty_email IN (` + sender + `)
-	        AND NOT EXISTS (SELECT 1 FROM activity_participant answer_blind
-	             WHERE answer_blind.activity_id = ` + row + `.id AND answer_blind.role = 'bcc'
-	               AND lower(btrim(answer_blind.address)) = ` + row + `.counterparty_email))
-	      OR EXISTS (SELECT 1 FROM activity_participant answer_told
-	           WHERE answer_told.activity_id = ` + row + `.id AND answer_told.role IN ('to', 'cc')
-	             AND lower(btrim(answer_told.address)) IN (` + sender + `)))
-	    AND ` + answerLater(row, inbound, until)
+	 AND ` + row + `.kind IN ('email', 'message')
+	 AND ` + row + `.channel_provider IS NOT DISTINCT FROM ` + inbound + `.channel_provider
+	 AND ` + DeliveredSQL(row) + `
+	 AND (` + inbound + `.counterparty_email IS NULL
+	 OR (` + row + `.counterparty_email IN (` + sender + `)
+	 AND NOT EXISTS (SELECT 1 FROM activity_participant answer_blind
+	 WHERE answer_blind.activity_id = ` + row + `.id AND answer_blind.role = 'bcc'
+	 AND lower(btrim(answer_blind.address)) = ` + row + `.counterparty_email))
+	 OR EXISTS (SELECT 1 FROM activity_participant answer_told
+	 WHERE answer_told.activity_id = ` + row + `.id AND answer_told.role IN ('to', 'cc')
+	 AND lower(btrim(answer_told.address)) IN (` + sender + `)))
+	 AND ` + answerLater(row, inbound, until)
 }
 
 // DeliveredSQL holds unless our send of the row bounced or the provider never took
 // it. Captured mail has no send row and stands.
 func DeliveredSQL(row string) string {
-	return `NOT EXISTS (SELECT 1 FROM comms_outbound undelivered
-	     WHERE undelivered.activity_id = ` + row + `.id
-	       AND (undelivered.bounced_at IS NOT NULL OR NOT ` + ProviderAcceptedSQL("undelivered") + `))`
+	return `NOT EXISTS (SELECT 1 FROM comms_outbound lost WHERE lost.activity_id = ` + row + `.id
+	 AND (lost.bounced_at IS NOT NULL OR NOT ` + ProviderAcceptedSQL("lost") + `))`
 }
 
 // ThreadAnswerIDsSQL lets a reader require a shared deal link on the
