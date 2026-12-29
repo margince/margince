@@ -9,13 +9,18 @@ import { useT } from "../i18n";
 import { useRoute } from "../lib/router";
 import { useUrlParams } from "../lib/urlstate";
 import { drawerOpen } from "../lib/worklistrouting";
+import { ShellWindows } from "./shellwindows";
 
 export function HealthSessionPage() {
   const route = useRoute();
   const t = useT();
   const [params] = useUrlParams();
   if (route.screen === "home" && drawerOpen(params))
-    return <WorklistScreen embedded />;
+    return (
+      <ShellWindows>
+        <WorklistScreen embedded />
+      </ShellWindows>
+    );
   return (
     <main>
       <header className="wrap">
