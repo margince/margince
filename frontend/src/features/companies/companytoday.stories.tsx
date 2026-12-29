@@ -5,7 +5,11 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { components } from "../../api/schema";
 import { Panel } from "../../design-system/panel";
 import { company360 } from "../../testing/company.fixtures";
-import { StoryProviders } from "../../testing/story-utils";
+import {
+  installFetchStub,
+  meRoute,
+  StoryProviders,
+} from "../../testing/story-utils";
 import type { AccountScan } from "./accountscan";
 import { NeedsList } from "./companytoday";
 import { useTodayReading } from "./companytoday.reading";
@@ -22,6 +26,8 @@ import { useTodayReading } from "./companytoday.reading";
 const meta: Meta = {
   title: "Records/Company 360/Needs list",
   parameters: { layout: "padded" },
+  beforeEach: () =>
+    installFetchStub({ "GET /me": meRoute({ company: ["read", "update"] }) }),
 };
 export default meta;
 
