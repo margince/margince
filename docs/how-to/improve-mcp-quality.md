@@ -128,8 +128,8 @@ cases close by, which take the other path for good reason, do not move to the ne
   `Purpose`, `Instead`, `Limits` or `Retain` of that tool.
 - Copy edits generate the pages made from it again. In `backend/`, run
   `go test ./internal/compose/ -count=1` with `-update-mcp-info`,
-  `-update-ai-prompts`, `-update-agent-tool-budget` and
-  `-update-mcp-tool-coverage`, then commit what changed.
+  `-update-agent-tool-budget` and `-update-mcp-tool-coverage`. Run
+  `go test ./internal/compose/aitasks/ -count=1 -update-ai-prompts` too, then commit what changed.
 - Copy edits also put the AI certification records that read that copy into "re-check
   pending" ([certify-an-ai-model.md](certify-an-ai-model.md)). Say so in the PR.
 
