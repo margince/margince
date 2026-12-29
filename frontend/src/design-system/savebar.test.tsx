@@ -18,19 +18,37 @@ import { SaveBar } from "./savebar";
 const FIELD_TOP = 500;
 const FIELD_BOTTOM = 540;
 let barTop: number;
-let report: () => void;
+let observer: FrameObserver;
 
-class ReportsWhenAsked {
+// Reports as a browser does: once per frame for a target observed since the
+// last one, and again for a box that resized.
+class FrameObserver {
+  readonly targets = new Set<Element>();
+  #due = false;
+  readonly #callback: () => void;
   constructor(callback: () => void) {
-    report = callback;
+    this.#callback = callback;
+    observer = this;
   }
-  observe() {}
-  disconnect() {}
+  observe(target: Element) {
+    this.targets.add(target);
+    this.#due = true;
+  }
+  disconnect() {
+    this.targets.clear();
+    this.#due = false;
+  }
+  frame(resized?: Element) {
+    if (this.#due || (resized && this.targets.has(resized))) {
+      this.#due = false;
+      this.#callback();
+    }
+  }
 }
 
 beforeEach(() => {
   barTop = 500;
-  vi.stubGlobal("ResizeObserver", ReportsWhenAsked);
+  vi.stubGlobal("ResizeObserver", FrameObserver);
   vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
     function (this: Element) {
       if (this.matches(".save-bar")) return new DOMRect(0, barTop, 390, 80);
@@ -71,46 +89,101 @@ function mount() {
 // The field's foot stands 8px over the bar once it is clear.
 const CLEAR = FIELD_BOTTOM + 8 - 500;
 
+const field = () => screen.getByRole("textbox");
+const bar = () => screen.getByRole("region");
+
+function growBar() {
+  barTop = 470;
+  observer.frame(bar());
+}
+
+function panTo(scrollTop: number) {
+  fireEvent.pointerDown(document.body);
+  fireEvent.pointerCancel(document.body);
+  scroller().scrollTop = scrollTop;
+}
+
 it("scrolls the focused field out from under the bar, and again when it grows", () => {
   mount();
-  report();
+  observer.frame();
   expect(scroller().scrollTop).toBe(CLEAR);
 
-  barTop = 470;
-  report();
+  growBar();
   expect(scroller().scrollTop).toBe(CLEAR + 30);
 });
 
-it("leaves the page where a touch pan put it, until a key returns to the field", () => {
+it("scrolls again when the field grows an error", () => {
   mount();
-  report();
-  fireEvent.pointerDown(document.body);
-  fireEvent.pointerCancel(document.body);
+  observer.frame();
   scroller().scrollTop = 0;
-  report();
-  expect(scroller().scrollTop).toBe(0);
-
-  fireEvent.keyDown(screen.getByRole("textbox"), { key: "a" });
-  report();
+  observer.frame(field());
   expect(scroller().scrollTop).toBe(CLEAR);
 });
 
-it("leaves the page where the wheel put it", () => {
+it("leaves the page where a touch pan put it, though the bar grows", () => {
   mount();
-  report();
+  observer.frame();
+  panTo(0);
+  observer.frame();
+  growBar();
+  expect(scroller().scrollTop).toBe(0);
+});
+
+it("leaves the page where the wheel put it, though the bar grows", () => {
+  mount();
+  observer.frame();
   fireEvent.wheel(document.body);
   scroller().scrollTop = 0;
-  report();
+  growBar();
   expect(scroller().scrollTop).toBe(0);
 });
 
-it("holds the scroll while the pointer is pressed", () => {
+it("brings the field back once the reader types in it, with no key reported", () => {
+  mount();
+  observer.frame();
+  panTo(0);
+  fireEvent.input(field(), { target: { value: "a" } });
+  observer.frame();
+  expect(scroller().scrollTop).toBe(CLEAR);
+});
+
+it("brings the field back when focus moves after a pan", () => {
+  mount();
+  observer.frame();
+  panTo(0);
+  act(() => screen.getByRole("button").focus());
+  act(() => field().focus());
+  observer.frame();
+  expect(scroller().scrollTop).toBe(CLEAR);
+});
+
+it.each([
+  { end: "the pointer lifts", lift: () => fireEvent.pointerUp(document.body) },
+  {
+    end: "a key follows a press whose release never came",
+    lift: () => fireEvent.keyDown(field(), { key: "Tab" }),
+  },
+  {
+    end: "typing follows one, with no key reported",
+    lift: () => fireEvent.input(field(), { target: { value: "a" } }),
+  },
+])("holds a scroll owed during a press until $end", ({ lift }) => {
   mount();
   fireEvent.pointerDown(document.body);
-  report();
+  observer.frame();
   expect(scroller().scrollTop).toBe(0);
 
-  fireEvent.pointerUp(document.body);
-  report();
+  lift();
+  observer.frame();
   expect(scroller().scrollTop).toBe(CLEAR);
+});
+
+it("does not move the page on a press and release that changed nothing", () => {
+  mount();
+  observer.frame();
+  scroller().scrollTop = 0;
+  fireEvent.pointerDown(document.body);
+  fireEvent.pointerUp(document.body);
+  observer.frame();
+  expect(scroller().scrollTop).toBe(0);
 });

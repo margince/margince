@@ -54,7 +54,7 @@ function useFocusClearOf(barRef: RefObject<HTMLElement | null>) {
     // While pressed, a scroll would move the target off the pointer, so it is owed.
     let pressed = false;
     let owed = false;
-    // The reader scrolled since the last key or focus; that place is theirs.
+    // The reader scrolled since they last typed or moved focus; that place is theirs.
     let readerScrolled = false;
     const clear = () => {
       if (pressed) {
@@ -78,9 +78,13 @@ function useFocusClearOf(barRef: RefObject<HTMLElement | null>) {
       const field = focusedField(scroller, bar);
       if (field) sizes.observe(field);
     };
-    const focus = () => {
+    const engage = () => {
       readerScrolled = false;
       watch();
+    };
+    const type = () => {
+      pressed = false;
+      engage();
     };
     const press = () => {
       pressed = true;
@@ -99,22 +103,20 @@ function useFocusClearOf(barRef: RefObject<HTMLElement | null>) {
     const wheel = () => {
       readerScrolled = true;
     };
-    // Also ends a press on a scrollbar, whose release a browser may not send.
-    const key = () => {
-      pressed = false;
-      readerScrolled = false;
-    };
     watch();
     // The bar rises into place, so where it first stands is not where it stays.
     const listening = new AbortController();
     const heard = { signal: listening.signal, passive: true };
     bar.addEventListener("animationend", clear, heard);
-    document.addEventListener("focusin", focus, heard);
+    document.addEventListener("focusin", engage, heard);
+    // Not keydown: touch keyboards and IMEs type without a usable one.
+    document.addEventListener("input", type, heard);
     document.addEventListener("pointerdown", press, heard);
     document.addEventListener("pointerup", release, heard);
     document.addEventListener("pointercancel", pan, heard);
     document.addEventListener("wheel", wheel, heard);
-    document.addEventListener("keydown", key, heard);
+    // A press on a scrollbar may never report its release.
+    document.addEventListener("keydown", release, heard);
     return () => {
       sizes.disconnect();
       listening.abort();

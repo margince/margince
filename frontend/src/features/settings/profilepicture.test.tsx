@@ -12,6 +12,7 @@ import {
   within,
 } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
+import type { ReactNode } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
 import {
@@ -74,10 +75,14 @@ function json(body: unknown, status = 200) {
   });
 }
 
-function Head({ user }: Readonly<{ user: User }>) {
+function Head({
+  user,
+  children,
+}: Readonly<{ user: User; children?: ReactNode }>) {
   return (
     <ProfilePicture user={user} name={user.display_name} toast={useToast()}>
       <p>{user.display_name}</p>
+      {children}
     </ProfilePicture>
   );
 }
@@ -207,6 +212,36 @@ it("sends a removal only once its question is confirmed", async () => {
     "DELETE /v1/me/avatar",
   ]);
   expect(client.getQueryState(["me"])?.isInvalidated).toBe(true);
+});
+
+it("returns focus to the slot's own button, not to one among the identity lines", async () => {
+  serve(() => json(ME));
+  const user = userEvent.setup();
+  render(
+    <QueryClientProvider client={client}>
+      <LocaleProvider initial="en">
+        <ToastProvider>
+          <Head user={{ ...ME, avatar_url: PICTURE }}>
+            <button type="button">Copy email</button>
+          </Head>
+        </ToastProvider>
+      </LocaleProvider>
+    </QueryClientProvider>,
+  );
+  await openEdit(user);
+  await user.click(
+    screen.getByRole("button", { name: englishCopy["account.pictureRemove"] }),
+  );
+  const dialog = await screen.findByRole("dialog");
+  await user.click(
+    within(dialog).getByRole("button", { name: englishCopy["create.cancel"] }),
+  );
+
+  await waitFor(() =>
+    expect(
+      screen.getByRole("button", { name: englishCopy["account.pictureEdit"] }),
+    ).toHaveFocus(),
+  );
 });
 
 it("offers one upload button and no menu while the seat shows initials", () => {

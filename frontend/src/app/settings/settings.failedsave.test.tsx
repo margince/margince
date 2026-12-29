@@ -3,12 +3,13 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import "@testing-library/jest-dom/vitest";
-import { screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { act, screen, waitFor, within } from "@testing-library/react";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
+import { afterEach, beforeEach, expect, it, type Mock, vi } from "vitest";
 import { App } from "../../App";
 import { en } from "../../i18n/en";
 import { memoryStorage, teardownApp } from "../../testing/appharness";
+import { meFixture } from "../../testing/mefixture";
 import {
   jsonResponse,
   pressProfileSave,
@@ -28,26 +29,20 @@ beforeEach(() => {
 
 afterEach(teardownApp);
 
-// The whole app, because the boundary around it is what a failed /me replaces.
-it("keeps every draft on the page when its writes and the session read all fail", async () => {
-  const user = userEvent.setup();
+const unavailable = () => jsonResponse({ code: "service_unavailable" }, 503);
+
+// The whole app, because the boundary around it is what a refused session read
+// replaces. `answers` are the endpoints below /v1/me once the outage starts.
+async function openAccount(user: UserEvent) {
   const backend = settingsBackend();
-  let down = false;
-  const refused: string[] = [];
-  let failedReads = 0;
+  let answers: Readonly<Record<string, () => Response>> = {};
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input instanceof Request ? input.url : input);
-      if (down && /\/me\/(display-name|timezone)$/.test(url)) {
-        refused.push(url.slice(url.lastIndexOf("/") + 1));
-        return jsonResponse({ code: "service_unavailable" }, 503);
-      }
-      if (down && url.endsWith("/v1/me")) {
-        failedReads += 1;
-        return jsonResponse({ code: "service_unavailable" }, 503);
-      }
-      return backend(input);
+      const path = /\/v1\/me(\/[a-z-]+)?$/.exec(url);
+      const outage = path ? answers[path[1] ?? "/"] : undefined;
+      return outage ? outage() : backend(input);
     }),
   );
   render(<App />);
@@ -58,25 +53,68 @@ it("keeps every draft on the page when its writes and the session read all fail"
     name: en["settings.greetingName"],
   });
   await waitFor(() => expect(display).not.toHaveValue(""));
-  const zone = screen.getByRole("combobox", {
-    name: en["account.timezoneLabel"],
-  });
   await user.clear(display);
   await user.type(display, "Grace Hopper");
   await user.type(greeting, "Grace");
+  return {
+    display,
+    greeting,
+    startOutage: (next: typeof answers) => {
+      answers = next;
+    },
+  };
+}
+
+// Settled once the session read has been refused and the app has drawn it.
+async function afterRefusedRead(read: Mock) {
+  await waitFor(() => expect(read).toHaveBeenCalled());
+  await act(async () => {
+    await Promise.all(read.mock.results.map((result) => result.value));
+  });
+}
+
+it("keeps every draft on the page when its writes and the session read all fail", async () => {
+  const user = userEvent.setup();
+  const { display, greeting, startOutage } = await openAccount(user);
+  const zone = screen.getByRole("combobox", {
+    name: en["account.timezoneLabel"],
+  });
   await user.click(zone);
   await user.keyboard("New York{Enter}");
-  expect(zone).toHaveTextContent("New York");
 
-  down = true;
+  const read = vi.fn(unavailable);
+  startOutage({
+    "/": read,
+    "/display-name": unavailable,
+    "/timezone": unavailable,
+  });
   await user.click(pressProfileSave());
-  await screen.findAllByRole("alert");
+  await afterRefusedRead(read);
 
-  expect(refused.sort()).toEqual(["display-name", "timezone"]);
-  // One failed read is enough to put the unavailable screen over the page.
-  expect(failedReads).toBe(0);
   expect(display).toBeInTheDocument();
   expect(display).toHaveValue("Grace Hopper");
   expect(greeting).toHaveValue("Grace");
   expect(zone).toHaveTextContent("New York");
+});
+
+it("keeps the greeting draft when the display name lands and all else fails", async () => {
+  const user = userEvent.setup();
+  const { display, greeting, startOutage } = await openAccount(user);
+  const read = vi.fn(unavailable);
+  startOutage({
+    "/": read,
+    "/display-name": () =>
+      jsonResponse({ ...meFixture().user, display_name: "Grace Hopper" }),
+    "/greeting-name": unavailable,
+  });
+  await user.click(pressProfileSave());
+  await afterRefusedRead(read);
+
+  expect(greeting).toBeInTheDocument();
+  expect(greeting).toHaveValue("Grace");
+  const bar = screen.getByRole("region", { name: en["saveBar.unsaved"] });
+  expect(within(bar).getByRole("alert")).toBeVisible();
+  await user.click(screen.getByRole("button", { name: en["saveBar.discard"] }));
+  expect(display).toHaveValue("Grace Hopper");
+  expect(greeting).toHaveValue("");
 });

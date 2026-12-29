@@ -234,11 +234,9 @@ describe("SettingsScreen RBAC surfaces", () => {
           // openapi-fetch passes a Request, so the body is read off it rather
           // than off `init` — `init.method` is undefined for this client.
           const raw = request ? await request.text() : String(init?.body ?? "");
-          sent.push({ path: "/me/display-name", body: JSON.parse(raw) });
-          return new Response(JSON.stringify({}), {
-            status: 200,
-            headers: { "content-type": "application/json" },
-          });
+          const body = JSON.parse(raw);
+          sent.push({ path: "/me/display-name", body });
+          return jsonResponse({ ...meFixture().user, ...body });
         }
         return backend(input);
       }),
@@ -370,9 +368,9 @@ describe("SettingsScreen RBAC surfaces", () => {
       const method = request?.method ?? init?.method ?? "GET";
       if (url.includes("/me/greeting-name") && method === "PUT") {
         const raw = request ? await request.text() : String(init?.body ?? "");
-        const body: unknown = JSON.parse(raw);
+        const body = JSON.parse(raw);
         sent.push(body);
-        return jsonResponse(body);
+        return jsonResponse({ ...meFixture().user, ...body });
       }
       const answer = await backend(input);
       if (!url.endsWith("/v1/me")) {

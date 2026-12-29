@@ -12,9 +12,11 @@ import {
 import userEvent from "@testing-library/user-event";
 import { useEffect } from "react";
 import { afterEach, expect, it, vi } from "vitest";
+import type { components } from "../../api/schema";
 import { PageSaveBar, SavePageProvider } from "../../design-system/savepage";
 import { SettingList } from "../../design-system/settingrow";
 import { en as englishCopy } from "../../i18n/en";
+import { sessionOptions } from "../../lib/session";
 import { TEXT_LIMITS } from "../../lib/textlimits_gen";
 import { meFixture } from "../../testing/mefixture";
 import {
@@ -34,6 +36,8 @@ function Rows() {
   );
 }
 
+type User = components["schemas"]["User"];
+
 function displayNameIn(body: unknown): string {
   if (
     typeof body === "object" &&
@@ -46,7 +50,11 @@ function displayNameIn(body: unknown): string {
   throw new Error("the write carries no display name");
 }
 
-function mount(answer: () => Response, displayName?: string) {
+function mount(
+  answer: () => Response,
+  displayName?: string,
+  rename?: (user: User, name: string) => Response,
+) {
   const sent: unknown[] = [];
   let held: QueryClient | undefined;
   function HoldClient() {
@@ -65,7 +73,9 @@ function mount(answer: () => Response, displayName?: string) {
   installFetchStub({
     "GET /me": () => jsonResponse(me),
     "PUT /me/display-name": (body) => {
-      me.user.display_name = displayNameIn(body);
+      const name = displayNameIn(body);
+      if (rename) return rename(me.user, name);
+      me.user.display_name = name;
       return jsonResponse(me.user);
     },
     "PUT /me/greeting-name": (body) => {
@@ -264,6 +274,50 @@ it("shows the server's display name on Discard after only the greeting was refus
   await user.click(screen.getByRole("button", { name: "Discard" }));
   expect(display).toHaveValue("Grace Hopper");
   expect(greeting).toHaveValue("");
+});
+
+it("shows the name the server holds on Discard when the write landed but its answer was lost", async () => {
+  const user = userEvent.setup();
+  mount(refuseGreeting, "Ada Lovelace", (held, name) => {
+    held.display_name = name;
+    return jsonResponse({ status: 503, code: "service_unavailable" }, 503);
+  });
+  const display = await screen.findByRole("textbox", {
+    name: englishCopy["settings.displayName"],
+  });
+  await waitFor(() => expect(display).toHaveValue("Ada Lovelace"));
+  await user.type(
+    screen.getByRole("textbox", { name: englishCopy["settings.greetingName"] }),
+    "Grace",
+  );
+  await user.clear(display);
+  await user.type(display, "Grace Hopper");
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  await screen.findByRole("alert");
+  await user.click(screen.getByRole("button", { name: "Discard" }));
+
+  await waitFor(() => expect(display).toHaveValue("Grace Hopper"));
+});
+
+it("ignores an answer about another user", async () => {
+  const user = userEvent.setup();
+  const { client } = mount(refuseGreeting, "Ada Lovelace", (held) =>
+    jsonResponse({ ...held, id: "another-user", display_name: "Someone" }),
+  );
+  const display = await screen.findByRole("textbox", {
+    name: englishCopy["settings.displayName"],
+  });
+  await waitFor(() => expect(display).toHaveValue("Ada Lovelace"));
+  await user.type(display, "x");
+  await user.click(screen.getByRole("button", { name: "Save" }));
+
+  await waitFor(() =>
+    expect(screen.queryByRole("button", { name: "Save" })).toBeNull(),
+  );
+  expect(display).toHaveValue("Ada Lovelace");
+  expect(client().getQueryData(sessionOptions.queryKey)?.user.id).toBe(
+    meFixture({}).user.id,
+  );
 });
 
 it("does not save on the Enter that ends an IME composition", async () => {

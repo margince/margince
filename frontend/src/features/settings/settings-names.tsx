@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "../../api/client";
+import type { components } from "../../api/schema";
 import { Field, TextInput } from "../../design-system/atoms";
 import { describedByIds } from "../../design-system/describedby";
 import {
@@ -16,7 +17,7 @@ import { type Locale, useLocale, useT } from "../../i18n";
 import { characterCount } from "../../lib/charactercount";
 import { isImeCommit } from "../../lib/imecommit";
 import { problemFieldSentencesOf, unwrap } from "../../lib/problem";
-import { useMe } from "../../lib/session";
+import { readSession, sessionOptions, useMe } from "../../lib/session";
 import { TEXT_LIMITS } from "../../lib/textlimits_gen";
 import { SIGN_OFF_QUERY } from "../mail/composesignoff";
 
@@ -25,6 +26,8 @@ import { SIGN_OFF_QUERY } from "../mail/composesignoff";
 
 const DISPLAY_MAX_RUNES = TEXT_LIMITS.label;
 const GREETING_MAX_RUNES = TEXT_LIMITS.label;
+
+type User = components["schemas"]["User"];
 
 type NameDraft = Readonly<{
   shown: string;
@@ -129,7 +132,8 @@ export function useAccountNames(): AccountNames {
   };
 }
 
-// Writes one name, and drops its draft once the page has read it back.
+// Writes one name, and drops its draft once the page holds the saved one. The
+// session query is never refetched here: refused, it unmounts every draft.
 function useNameWrite(
   faults: FieldFaults,
   drop: (field: NameField, saved: string) => void,
@@ -137,11 +141,14 @@ function useNameWrite(
   const t = useT();
   const { locale } = useLocale();
   const queryClient = useQueryClient();
+  const holdUser = (user: User) =>
+    queryClient.setQueryData(sessionOptions.queryKey, (me) =>
+      me?.user.id === user.id ? { ...me, user } : me,
+    );
   return useMutation({
     mutationFn: ({ field, name }: NameChange) => putName(field, name, t),
-    onSuccess: async (_saved, { field, name }) => {
-      // Awaited before the draft drops, so the field never flashes the old name.
-      await queryClient.invalidateQueries({ queryKey: ["me"] });
+    onSuccess: (user, { field, name }) => {
+      holdUser(user);
       void queryClient.invalidateQueries({ queryKey: ["scheduling-profile"] });
       if (field === "display_name") {
         // A closing without a signature signs with this name.
@@ -149,9 +156,14 @@ function useNameWrite(
       }
       drop(field, name);
     },
-    // Not a `/me` read: when that fails too, the app replaces the page and its drafts.
     onError: (error) => {
       faults.show(problemFieldSentencesOf(error, locale));
+      // The write may have landed though its answer was lost.
+      void readSession().then(
+        ({ user }) => holdUser(user),
+        // Silent: the refused write is already on screen, and nothing changed.
+        () => undefined,
+      );
     },
   });
 }
@@ -160,16 +172,15 @@ async function putName(
   field: NameField,
   name: string,
   t: ReturnType<typeof useT>,
-) {
+): Promise<User> {
   if (field === "display_name") {
-    unwrap(
+    return unwrap(
       await api.PUT("/me/display-name", { body: { display_name: name } }),
       t,
     );
-    return;
   }
   // Empty clears the choice, and the greeting falls back to the display name.
-  unwrap(
+  return unwrap(
     await api.PUT("/me/greeting-name", {
       body: { greeting_name: name === "" ? null : name },
     }),
