@@ -59,6 +59,20 @@ it("reads History only once its tab opens, and never with the list", async () =>
   expect(reads(calls)).toHaveLength(1);
 });
 
+it("lists a message its author sent by hand under History alone", async () => {
+  const user = userEvent.setup();
+  const byHand = waiting(1, {
+    status: "released",
+    delivery_status: "sent_by_hand",
+  });
+  mountQueue([WAITING, byHand]);
+  await screen.findByText(WAITING.subject);
+  expect(screen.queryByText(byHand.subject)).toBeNull();
+  await openHistory(user);
+  expect(await screen.findByText(byHand.subject)).toBeTruthy();
+  expect(screen.getByText(en["email.sentByHand"])).toBeTruthy();
+});
+
 it("adds the next page under Load more, with one heading for a week that spans both", async () => {
   const user = userEvent.setup();
   // 45 this week, then 25 last week: the page of 50 ends inside last week.

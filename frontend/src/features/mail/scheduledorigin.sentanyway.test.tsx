@@ -122,6 +122,35 @@ it("still says a mail sent anyway did not leave once its delivery gave up", asyn
   ).toBeTruthy();
 });
 
+const stoppedEntry = new RegExp(
+  `^${en["sched.stoppedFromEntry"].split("{when}")[0]}`,
+);
+
+it.each([
+  ["released", "sent_by_hand"],
+  ["cancelled", "stopped_by_sender"],
+  ["released", "privacy_stopped"],
+] as const)(
+  "says a %s message whose delivery reads %s was stopped, not sent",
+  async (status, delivery_status) => {
+    mountOrigin([{ ...TIMED, status, delivery_status, sent_at: null }]);
+    const line = await screen.findByText(stoppedEntry);
+    expect(line.textContent).toContain(
+      formatDateTime(TIMED.scheduled_at, "en", STORED_ZONE),
+    );
+    expect(screen.queryByText(fromEntry)).toBeNull();
+  },
+);
+
+it("draws no line on a stopped mail nobody picked a time for", async () => {
+  const { container } = mountOrigin([
+    { ...SENT_ANYWAY, status: "released", delivery_status: "sent_by_hand" },
+  ]);
+  await vi.waitFor(() => expect(vi.mocked(fetch)).toHaveBeenCalled());
+  await act(async () => {});
+  expect(container.textContent).toBe("");
+});
+
 it("keeps the scheduled-entry line, in the member's stored zone with no zone named, on a timed mail", async () => {
   mountOrigin([TIMED]);
   const line = await screen.findByText(fromEntry);

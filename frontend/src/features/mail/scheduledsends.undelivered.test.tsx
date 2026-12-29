@@ -46,6 +46,15 @@ const HANDED_OVER = {
   can_cancel_delivery: false,
 };
 
+// What "Cancel sending" answers: the message is closed and its delivery stopped.
+const STOPPED = {
+  ...FIRED,
+  status: "cancelled",
+  delivery_status: "stopped_by_sender",
+  can_retry_delivery: false,
+  can_cancel_delivery: false,
+};
+
 // An agent wrote it, so its seat reads where it stands but may not change it.
 const AGENT_WROTE = {
   ...FIRED,
@@ -189,7 +198,7 @@ it("stops the delivery from the queue row and says the message is back in drafts
   const user = userEvent.setup();
   const calls = stubQueue([FIRED], {
     [`POST /scheduled-sends/${FIRED.id}/cancel-delivery`]: () =>
-      new Response(JSON.stringify({ ...FIRED, status: "cancelled" }), {
+      new Response(JSON.stringify(STOPPED), {
         headers: { "Content-Type": "application/json" },
       }),
   });
@@ -280,7 +289,7 @@ it("stops the delivery from the thread's origin line", async () => {
   const user = userEvent.setup();
   const calls = stubQueue([FIRED], {
     [`POST /scheduled-sends/${FIRED.id}/cancel-delivery`]: () =>
-      new Response(JSON.stringify({ ...FIRED, status: "cancelled" }), {
+      new Response(JSON.stringify(STOPPED), {
         headers: { "Content-Type": "application/json" },
       }),
   });
@@ -322,7 +331,7 @@ it("reads the stopped message's body again, so an open drawer drops the archived
   const user = userEvent.setup();
   stubQueue([FIRED], {
     [`POST /scheduled-sends/${FIRED.id}/cancel-delivery`]: () =>
-      new Response(JSON.stringify({ ...FIRED, status: "cancelled" }), {
+      new Response(JSON.stringify(STOPPED), {
         headers: { "Content-Type": "application/json" },
       }),
   });

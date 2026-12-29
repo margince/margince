@@ -27,8 +27,11 @@ export type PreviewFor = (
   addresses: readonly string[],
 ) => ReturnType<typeof allowedPreview> | undefined;
 
-const finished = ({ status }: Row) =>
-  status === "sent" || status === "cancelled";
+const finished = ({ status, delivery_status }: Row) =>
+  status === "sent" ||
+  status === "cancelled" ||
+  delivery_status === "sent_by_hand" ||
+  delivery_status === "privacy_stopped";
 
 /** `GET /scheduled-sends`, narrowed by `open` and `activity_id`. */
 export function listAnswer<R extends Row>(

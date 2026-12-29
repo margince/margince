@@ -23380,6 +23380,7 @@ export const en = {
   "sched.parked": "Not sent. {outcome}",
   "sched.unconfirmed": "Not confirmed. {outcome}",
   "sched.status.privacyStopped": "Stopped for privacy",
+  "sched.status.stoppedBySender": "Sending canceled",
   "sched.status.notSent": "Not sent",
   "sched.notSentYet":
     "Not sent yet. Margince will try again ({attempt} of {max} attempts made).",
@@ -23474,6 +23475,7 @@ export const en = {
   "sched.fromEntry": "Sent from the scheduled message for {when}",
   "sched.notSentFromEntry": "Not sent: scheduled for {when}",
   "sched.unconfirmedFromEntry": "Not confirmed: scheduled for {when}",
+  "sched.stoppedFromEntry": "Stopped: scheduled for {when}",
   "sched.openQueue": "Open scheduled messages",
   "sched.willSend": "Will send {when}",
   "outbox.name": "Scheduled messages",

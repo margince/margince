@@ -14,6 +14,7 @@ import {
   type ScheduledSend,
   useScheduledEntryOf,
 } from "./scheduledqueue";
+import { stoppedLabel } from "./scheduledsends.status";
 import {
   isUndelivered,
   offersTryAgain,
@@ -25,9 +26,9 @@ import {
  * Says which scheduled entry a message came from, so a sender comparing it
  * with a similar held message can tell the two apart. A parked delivery did
  * not leave, so its line says the message was not sent, unless the provider
- * may have taken it. A delivery still trying says so, and offers the verbs the
- * server allows. The read finds only the sender's own entries, so a message
- * anyone else reads draws nothing.
+ * may have taken it. A stopped delivery says it was stopped. A delivery still
+ * trying says so, and offers the verbs the server allows. The read finds only
+ * the sender's own entries, so a message anyone else reads draws nothing.
  */
 export function ScheduledOrigin({
   activityId,
@@ -76,6 +77,7 @@ function originKey(
   status: ScheduledSend["delivery_status"],
   reasonCode: ScheduledSend["delivery_reason_code"],
 ): MessageKey {
+  if (stoppedLabel(status)) return "sched.stoppedFromEntry";
   if (status !== "parked") return "sched.fromEntry";
   return deliveryUnconfirmed(reasonCode)
     ? "sched.unconfirmedFromEntry"

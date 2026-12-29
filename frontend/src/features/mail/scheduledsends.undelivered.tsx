@@ -48,7 +48,7 @@ function offersCancel(send: ScheduledSend): boolean {
  * the words are back in the sender's drafts, so there is no sent copy to open.
  */
 export function isStoppedBeforeSending(send: ScheduledSend): boolean {
-  return send.status === "cancelled" && send.delivery_status === "in_progress";
+  return send.delivery_status === "stopped_by_sender";
 }
 
 /** Says the message has not left and which attempt Margince is on. */

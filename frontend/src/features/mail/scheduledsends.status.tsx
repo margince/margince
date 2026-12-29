@@ -10,14 +10,29 @@ import { isUndelivered } from "./scheduledsends.undelivered";
 
 type Said = Readonly<{ kind: StatusKind; label: MessageKey; live?: true }>;
 
+/** The label of a stopped delivery, which did not fail as a parked one did. */
+export function stoppedLabel(
+  status: ScheduledSend["delivery_status"],
+): MessageKey | undefined {
+  switch (status) {
+    case "sent_by_hand":
+      return "email.sentByHand";
+    case "stopped_by_sender":
+      return "sched.status.stoppedBySender";
+    case "privacy_stopped":
+      return "sched.status.privacyStopped";
+    default:
+      return undefined;
+  }
+}
+
 /**
  * What a message's status says, or nothing for one that simply waits. Amber is
  * for what waits on the sender; red only for a delivery that broke.
  */
 export function statusOf(send: ScheduledSend): Said | null {
-  if (send.delivery_status === "privacy_stopped") {
-    return { kind: "neutral", label: "sched.status.privacyStopped" };
-  }
+  const stopped = stoppedLabel(send.delivery_status);
+  if (stopped) return { kind: "neutral", label: stopped };
   if (isUndelivered(send)) {
     return { kind: "attention", label: "sched.status.notSentYet" };
   }
