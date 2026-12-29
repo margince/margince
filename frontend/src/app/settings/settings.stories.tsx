@@ -4,6 +4,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { use } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import type { components } from "../../api/schema";
 import { pickOption } from "../../design-system/select-testing";
 import { PipelinesCard } from "../../features/settings/settings.pipelines";
 import { SettingsPage } from "../../features/settings/settingspage";
@@ -19,6 +20,10 @@ import type { Route } from "../../lib/router";
 import type { SettingsPageId } from "../../lib/settingscatalog";
 import { AGENT_RULES_SUBPAGE, settingsHref } from "../../lib/settingsrouting";
 import { readingsDay } from "../../testing/brief.fixtures";
+import {
+  NO_SIGNATURE,
+  SIGNATURE_ROUTES,
+} from "../../testing/emailsignature.fixtures";
 import {
   FIXTURE_TIMEZONE,
   type GrantSpec,
@@ -155,7 +160,12 @@ function tab(tabId: string, routes: RouteMap) {
   return ({ route }: Partial<{ route: Route }>) => {
     // The story's own routes last, so a story about this card can still say
     // something different from the default.
-    installFetchStub({ ...SHELL, ...WORKING_HOURS, ...routes });
+    installFetchStub({
+      ...SHELL,
+      ...WORKING_HOURS,
+      ...SIGNATURE_ROUTES,
+      ...routes,
+    });
     return (
       <StoryProviders>
         <SettingsScreen route={route ?? settingsAddress(tabId)} />
@@ -213,7 +223,10 @@ export const AccountSignatureDialog: Story = {
   render: tab("account", {
     "GET /me": me(),
     "GET /me/email-signature": () =>
-      jsonResponse({ body: "Marek Janetzke\nGradion · +49 40 123456" }),
+      jsonResponse({
+        ...NO_SIGNATURE,
+        body: "Marek Janetzke\nGradion · +49 40 123456",
+      } satisfies components["schemas"]["EmailSignature"]),
   }),
   play: async ({ canvasElement }) => {
     // state: the editor dialog opens only on the Edit click.

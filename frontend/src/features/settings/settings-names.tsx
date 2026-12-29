@@ -3,16 +3,21 @@ import { useState } from "react";
 import { api } from "../../api/client";
 import { Field, TextInput } from "../../design-system/atoms";
 import { describedByIds } from "../../design-system/describedby";
-import { useSaveDraft, useSavePage } from "../../design-system/savepage";
+import {
+  useFieldFaults,
+  useSaveDraft,
+  useSavePage,
+} from "../../design-system/savepage";
 import { SettingRow } from "../../design-system/settingrow";
 import { formatNumber } from "../../format/format";
 import { greetingNameOf } from "../../format/greetingname";
 import { type Locale, useLocale, useT } from "../../i18n";
 import { characterCount } from "../../lib/charactercount";
 import { isImeCommit } from "../../lib/imecommit";
-import { problemMessageOf, unwrap } from "../../lib/problem";
+import { problemFieldSentencesOf, unwrap } from "../../lib/problem";
 import { useMe } from "../../lib/session";
 import { TEXT_LIMITS } from "../../lib/textlimits_gen";
+import { SIGN_OFF_QUERY } from "../mail/composesignoff";
 
 // The two names on the Profile card: the one colleagues see you by and the one
 // they greet you by. They commit together through the page's save bar.
@@ -31,10 +36,14 @@ export type AccountNames = Readonly<{
   display: NameDraft;
   greeting: NameDraft;
   greetingFallback: string | undefined;
+  /** The display name as typed, or the saved one while the draft is no name. */
+  shownName: string;
 }>;
 
-type NamesPatch = Readonly<{ display?: string; greeting?: string }>;
-type NameField = "display" | "greeting";
+// The names by their wire field, which is how a refusal names them.
+const NAME_FIELDS = ["display_name", "greeting_name"] as const;
+type NameField = (typeof NAME_FIELDS)[number];
+type NameChange = Readonly<{ field: NameField; name: string }>;
 
 /**
  * The drafts of both names, handed to the page's save bar. A null draft means
@@ -56,20 +65,37 @@ export function useAccountNames(): AccountNames {
   const displayChanged = display !== storedDisplay;
   const greetingChanged = greeting !== storedGreeting;
 
-  const { refusedText, attempt, setRefusal } = useNameRefusal();
+  const [faults] = useFieldFaults();
   const save = useMutation({
-    mutationFn: async (patch: NamesPatch) => {
-      setRefusal(null);
-      await sendNames(patch, attempt, t);
-    },
-    onSuccess: async () => {
-      // Awaited before the drafts drop, so the fields never flash the old names.
+    mutationFn: ({ field, name }: NameChange) => putName(field, name, t),
+    onSuccess: async (_saved, { field, name }) => {
+      // Awaited before the draft drops, so the field never flashes the old name.
       await queryClient.invalidateQueries({ queryKey: ["me"] });
       void queryClient.invalidateQueries({ queryKey: ["scheduling-profile"] });
-      setDisplay(null);
-      setGreeting(null);
+      if (field === "display_name") {
+        // A closing without a signature signs with this name.
+        void queryClient.invalidateQueries({ queryKey: [SIGN_OFF_QUERY] });
+      }
+      const drop = field === "display_name" ? setDisplay : setGreeting;
+      // A name typed on while the write was out stays a draft.
+      drop((draft) => (draft?.trim() === name ? null : draft));
+    },
+    onError: (error) => {
+      // The write may have landed though its answer did not.
+      void queryClient.invalidateQueries({ queryKey: ["me"] });
+      faults.show(problemFieldSentencesOf(error, locale));
     },
   });
+  // One write per name: a refused greeting name leaves the display name saved.
+  const saveChanged = async () => {
+    const changes: NameChange[] = [];
+    if (displayChanged) changes.push({ field: "display_name", name: display });
+    if (greetingChanged) {
+      changes.push({ field: "greeting_name", name: greeting });
+    }
+    faults.show(new Map());
+    for (const change of changes) await save.mutateAsync(change);
+  };
 
   const displayInvalid = !displayChanged
     ? undefined
@@ -83,14 +109,11 @@ export function useAccountNames(): AccountNames {
     invalid:
       (displayChanged && displayInvalid !== undefined) ||
       (greetingChanged && greetingInvalid !== undefined),
-    save: () =>
-      save.mutateAsync({
-        display: displayChanged ? display : undefined,
-        greeting: greetingChanged ? greeting : undefined,
-      }),
+    save: saveChanged,
+    placed: NAME_FIELDS,
     discard: () => {
       save.reset();
-      setRefusal(null);
+      faults.show(new Map());
       setDisplay(null);
       setGreeting(null);
     },
@@ -100,52 +123,35 @@ export function useAccountNames(): AccountNames {
     display: {
       shown: displayDraft ?? storedDisplay,
       set: (next) => {
-        setRefusal(null);
+        faults.edited("display_name");
         setDisplay(next);
       },
       invalid: shownInvalid(
         displayChanged,
         displayInvalid,
-        refusedText("display"),
+        faults.of("display_name"),
       ),
     },
     greeting: {
       shown: greetingDraft ?? storedGreeting,
       set: (next) => {
-        setRefusal(null);
+        faults.edited("greeting_name");
         setGreeting(next);
       },
       invalid: shownInvalid(
         greetingChanged,
         greetingInvalid,
-        refusedText("greeting"),
+        faults.of("greeting_name"),
       ),
     },
     // What greetings fall back to while the greeting name is empty.
     greetingFallback:
       greetingNameOf({ display_name: me.data?.user.display_name }) ?? undefined,
+    shownName:
+      (displayInvalid ?? faults.of("display_name")) === undefined
+        ? display
+        : storedDisplay,
   };
-}
-
-// The field the server refused, so its sentence stands under that field and the
-// other one is not blamed. The bar still carries the one summary error.
-function useNameRefusal() {
-  const t = useT();
-  const [refusal, setRefusal] = useState<{
-    field: NameField;
-    error: unknown;
-  } | null>(null);
-  const attempt = async (field: NameField, write: () => Promise<unknown>) => {
-    try {
-      await write();
-    } catch (error) {
-      setRefusal({ field, error });
-      throw error;
-    }
-  };
-  const refusedText = (field: NameField) =>
-    refusal?.field === field ? problemMessageOf(refusal.error, t) : undefined;
-  return { refusedText, attempt, setRefusal };
 }
 
 // A draft's own fault shows only once it is edited; a server refusal stays.
@@ -157,26 +163,25 @@ function shownInvalid(
   return (changed ? own : undefined) ?? refused;
 }
 
-async function sendNames(
-  patch: NamesPatch,
-  attempt: (field: NameField, write: () => Promise<unknown>) => Promise<void>,
+async function putName(
+  field: NameField,
+  name: string,
   t: ReturnType<typeof useT>,
 ) {
-  if (patch.display !== undefined) {
-    const display_name = patch.display;
-    await attempt("display", async () =>
-      unwrap(await api.PUT("/me/display-name", { body: { display_name } }), t),
+  if (field === "display_name") {
+    unwrap(
+      await api.PUT("/me/display-name", { body: { display_name: name } }),
+      t,
     );
+    return;
   }
-  if (patch.greeting !== undefined) {
-    const greeting_name = patch.greeting === "" ? null : patch.greeting;
-    await attempt("greeting", async () =>
-      unwrap(
-        await api.PUT("/me/greeting-name", { body: { greeting_name } }),
-        t,
-      ),
-    );
-  }
+  // Empty clears the choice, and the greeting falls back to the display name.
+  unwrap(
+    await api.PUT("/me/greeting-name", {
+      body: { greeting_name: name === "" ? null : name },
+    }),
+    t,
+  );
 }
 
 function tooLong(
@@ -231,7 +236,7 @@ function NameSettingRow({
           label={label}
           labelHidden
           error={draft.invalid}
-          className="settingrow-measure"
+          className="settingrow-measure settings-name-field"
         >
           {(field) => (
             <TextInput
@@ -248,14 +253,8 @@ function NameSettingRow({
               onKeyDown={(event) => {
                 // Enter commits a changed name, as a rename does elsewhere. The
                 // Enter that ends an IME composition picks the word instead.
-                if (
-                  event.key === "Enter" &&
-                  !isImeCommit(event) &&
-                  page?.dirty &&
-                  !page.invalid &&
-                  !page.pending
-                ) {
-                  void page.save();
+                if (event.key === "Enter" && !isImeCommit(event)) {
+                  page?.commit();
                 }
               }}
             />

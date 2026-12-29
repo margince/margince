@@ -1,13 +1,16 @@
 /** @vitest-environment happy-dom */
 import "@testing-library/jest-dom/vitest";
+import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import {
   cleanup,
   fireEvent,
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useEffect } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 import { PageSaveBar, SavePageProvider } from "../../design-system/savepage";
 import { SettingList } from "../../design-system/settingrow";
@@ -19,6 +22,7 @@ import {
   jsonResponse,
   StoryProviders,
 } from "../../testing/story-utils";
+import { SIGN_OFF_QUERY } from "../mail/composesignoff";
 import { NameSettingRows, useAccountNames } from "./settings-names";
 
 function Rows() {
@@ -30,12 +34,40 @@ function Rows() {
   );
 }
 
+function displayNameIn(body: unknown): string {
+  if (
+    typeof body === "object" &&
+    body !== null &&
+    "display_name" in body &&
+    typeof body.display_name === "string"
+  ) {
+    return body.display_name;
+  }
+  throw new Error("the write carries no display name");
+}
+
 function mount(answer: () => Response, displayName?: string) {
   const sent: unknown[] = [];
+  let held: QueryClient | undefined;
+  function HoldClient() {
+    const client = useQueryClient();
+    useEffect(() => {
+      held = client;
+    }, [client]);
+    return null;
+  }
+  const client = () => {
+    if (!held) throw new Error("no query client mounted");
+    return held;
+  };
   const me = meFixture({});
   if (displayName !== undefined) me.user.display_name = displayName;
   installFetchStub({
     "GET /me": () => jsonResponse(me),
+    "PUT /me/display-name": (body) => {
+      me.user.display_name = displayNameIn(body);
+      return jsonResponse(me.user);
+    },
     "PUT /me/greeting-name": (body) => {
       sent.push(body);
       return answer();
@@ -44,12 +76,13 @@ function mount(answer: () => Response, displayName?: string) {
   render(
     <StoryProviders>
       <SavePageProvider>
+        <HoldClient />
         <Rows />
         <PageSaveBar />
       </SavePageProvider>
     </StoryProviders>,
   );
-  return sent;
+  return { sent, client };
 }
 
 afterEach(() => {
@@ -68,7 +101,7 @@ it("offers no save until a name moves", async () => {
 it("keeps an unchanged earlier long name while saving the greeting", async () => {
   const user = userEvent.setup();
   const name = "界".repeat(TEXT_LIMITS.label + 1);
-  const sent = mount(() => jsonResponse({ greeting_name: "Ada" }), name);
+  const { sent } = mount(() => jsonResponse({ greeting_name: "Ada" }), name);
   const greeting = await screen.findByRole("textbox", {
     name: englishCopy["settings.greetingName"],
   });
@@ -100,7 +133,7 @@ it("refuses a newly typed name beyond the shared label bound", async () => {
 
 it("writes the greeting name from the page's save bar", async () => {
   const user = userEvent.setup();
-  const sent = mount(() => jsonResponse({ greeting_name: "Ada" }));
+  const { sent } = mount(() => jsonResponse({ greeting_name: "Ada" }));
   await user.type(
     await screen.findByRole("textbox", {
       name: englishCopy["settings.greetingName"],
@@ -111,7 +144,33 @@ it("writes the greeting name from the page's save bar", async () => {
   await waitFor(() => expect(sent).toEqual([{ greeting_name: "Ada" }]));
 });
 
-it("says a refused save on the bar and under the refused field, and keeps what was typed", async () => {
+const REFUSED_GREETING = "Use a shorter name.";
+
+const refuseGreeting = () =>
+  new Response(
+    JSON.stringify({
+      status: 422,
+      code: "validation_error",
+      details: {
+        errors: [
+          {
+            field: "greeting_name",
+            code: "invalid",
+            message: REFUSED_GREETING,
+          },
+        ],
+      },
+    }),
+    {
+      status: 422,
+      headers: { "content-type": "application/problem+json" },
+    },
+  );
+
+const bar = () =>
+  screen.getByRole("region", { name: englishCopy["saveBar.unsaved"] });
+
+it("says a refusal that names no field on the bar alone, and keeps what was typed", async () => {
   const user = userEvent.setup();
   mount(
     () =>
@@ -128,23 +187,88 @@ it("says a refused save on the bar and under the refused field, and keeps what w
   });
   await user.type(field, "Ada");
   await user.click(screen.getByRole("button", { name: "Save" }));
+
   const alerts = await screen.findAllByRole("alert");
+  expect(alerts).toHaveLength(1);
+  expect(bar()).toContainElement(alerts[0] ?? null);
   expect(field).toHaveValue("Ada");
-  // The bar carries the summary; the refused field carries the same sentence by
-  // its own id, so a screen reader hears which field was refused.
-  const named = (field.getAttribute("aria-describedby") ?? "").split(" ");
-  expect(alerts.some((alert) => named.includes(alert.id))).toBe(true);
-  const other = screen.getByRole("textbox", {
+  expect(field).not.toHaveAttribute("aria-invalid", "true");
+});
+
+it("says a refusal that names a field once, at that field, and keeps the bar short", async () => {
+  const user = userEvent.setup();
+  mount(refuseGreeting);
+  const field = await screen.findByRole("textbox", {
+    name: englishCopy["settings.greetingName"],
+  });
+  await user.type(field, "Ada");
+  await user.click(screen.getByRole("button", { name: "Save" }));
+
+  const sentence = await screen.findByText(REFUSED_GREETING);
+  expect(field).toHaveAccessibleDescription(
+    expect.stringContaining(REFUSED_GREETING),
+  );
+  expect(bar()).not.toContainElement(sentence);
+  expect(within(bar()).getByText(englishCopy["saveBar.invalid"])).toBeVisible();
+  expect(
+    screen
+      .getByRole("textbox", { name: englishCopy["settings.displayName"] })
+      .getAttribute("aria-invalid"),
+  ).not.toBe("true");
+});
+
+it("moves to the first refused field when Enter saves, as the bar's Save does", async () => {
+  const user = userEvent.setup();
+  mount(refuseGreeting);
+  await user.type(
+    await screen.findByRole("textbox", {
+      name: englishCopy["settings.greetingName"],
+    }),
+    "Ada",
+  );
+  const display = screen.getByRole("textbox", {
     name: englishCopy["settings.displayName"],
   });
-  expect(other.getAttribute("aria-describedby") ?? "").not.toContain(
-    alerts.find((alert) => named.includes(alert.id))?.id ?? "none",
+  await user.type(display, "x{Enter}");
+
+  await screen.findByText(REFUSED_GREETING);
+  await waitFor(() =>
+    expect(
+      screen.getByRole("textbox", {
+        name: englishCopy["settings.greetingName"],
+      }),
+    ).toHaveFocus(),
   );
+});
+
+it("shows the server's display name on Discard after only the greeting was refused", async () => {
+  const user = userEvent.setup();
+  const { client } = mount(refuseGreeting);
+  const preview = [SIGN_OFF_QUERY, "user-a", "Body", "Subject"];
+  client().setQueryData(preview, { text: "Best regards", kind: "closing" });
+  const display = await screen.findByRole("textbox", {
+    name: englishCopy["settings.displayName"],
+  });
+  const greeting = screen.getByRole("textbox", {
+    name: englishCopy["settings.greetingName"],
+  });
+  await waitFor(() => expect(display).not.toHaveValue(""));
+  await user.clear(display);
+  await user.type(display, "Grace Hopper");
+  await user.type(greeting, "Grace");
+  await user.click(screen.getByRole("button", { name: "Save" }));
+
+  await screen.findByText(REFUSED_GREETING);
+  expect(greeting).toHaveValue("Grace");
+  expect(client().getQueryState(preview)?.isInvalidated).toBe(true);
+  await user.click(screen.getByRole("button", { name: "Discard" }));
+  expect(display).toHaveValue("Grace Hopper");
+  expect(greeting).toHaveValue("");
 });
 
 it("does not save on the Enter that ends an IME composition", async () => {
   const user = userEvent.setup();
-  const sent = mount(() => jsonResponse({ greeting_name: "Việt" }));
+  const { sent } = mount(() => jsonResponse({ greeting_name: "Việt" }));
   const field = await screen.findByRole("textbox", {
     name: englishCopy["settings.greetingName"],
   });

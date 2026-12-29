@@ -1,7 +1,7 @@
 /** @vitest-environment happy-dom */
 import "@testing-library/jest-dom/vitest";
 import { act, cleanup, render, screen, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import { PageSaveBar, SavePageProvider } from "../../design-system/savepage";
 import { pickOption } from "../../design-system/select-testing";
@@ -11,10 +11,12 @@ import {
   singleKeyShortcutsOn,
 } from "../../lib/shortcuts";
 import { setThemeChoice, useThemeChoice } from "../../lib/theme";
+import { SIGNATURE_ROUTES } from "../../testing/emailsignature.fixtures";
 import { meFixture } from "../../testing/mefixture";
 import {
   installFetchStub,
   jsonResponse,
+  type RouteMap,
   StoryProviders,
 } from "../../testing/story-utils";
 import { AccountSettings } from "./account-settings";
@@ -27,11 +29,18 @@ afterEach(() => {
   act(() => setThemeChoice("system"));
 });
 
+function serve(routes: RouteMap) {
+  installFetchStub({
+    "GET /me/sessions": () => jsonResponse({ sessions: [] }),
+    ...SIGNATURE_ROUTES,
+    ...routes,
+  });
+}
+
 it("says so on the save bar and under the field when the account refuses the new language", async () => {
   const user = userEvent.setup();
-  installFetchStub({
+  serve({
     "GET /me": () => jsonResponse(meFixture({})),
-    "GET /me/sessions": () => jsonResponse({ sessions: [] }),
     "PUT /me/locale": () =>
       new Response(
         JSON.stringify({
@@ -74,8 +83,7 @@ it("says so on the save bar and under the field when the account refuses the new
 
 it("says an agent set the time zone while the zone is the agent's", async () => {
   const seat = meFixture({});
-  installFetchStub({
-    "GET /me/sessions": () => jsonResponse({ sessions: [] }),
+  serve({
     "GET /me": () =>
       jsonResponse({
         ...seat,
@@ -100,9 +108,8 @@ it("says an agent set the time zone while the zone is the agent's", async () => 
 it("saves the picked time zone as the user's own choice", async () => {
   const user = userEvent.setup();
   const writes: unknown[] = [];
-  installFetchStub({
+  serve({
     "GET /me": () => jsonResponse(meFixture({})),
-    "GET /me/sessions": () => jsonResponse({ sessions: [] }),
     "PUT /me/timezone": (body) => {
       writes.push(body);
       return jsonResponse({
@@ -136,9 +143,8 @@ it("saves the picked time zone as the user's own choice", async () => {
 // A Switch writes when turned, so the page's save bar never hears of it.
 it("turns single-key shortcuts off for this browser on the flip", async () => {
   const user = userEvent.setup();
-  installFetchStub({
+  serve({
     "GET /me": () => jsonResponse(meFixture({})),
-    "GET /me/sessions": () => jsonResponse({ sessions: [] }),
   });
   render(
     <StoryProviders>
@@ -167,7 +173,7 @@ function ThemeChoiceProbe() {
 // row does too and the two never show different themes.
 it("paints the picked appearance at once, with no save bar", async () => {
   const user = userEvent.setup();
-  installFetchStub({ "GET /me": () => jsonResponse(meFixture({})) });
+  serve({ "GET /me": () => jsonResponse(meFixture({})) });
   render(
     <StoryProviders>
       <SavePageProvider>
@@ -201,9 +207,8 @@ it("scrolls to the language and time zone card a setup step points at, then clea
   ) {
     scrolled.push(this.id);
   });
-  installFetchStub({
+  serve({
     "GET /me": () => jsonResponse(meFixture({})),
-    "GET /me/sessions": () => jsonResponse({ sessions: [] }),
   });
   render(
     <StoryProviders>
@@ -221,9 +226,8 @@ it("scrolls to the language and time zone card a setup step points at, then clea
 it("keeps the language on screen as the account's own choice in one click", async () => {
   const user = userEvent.setup();
   const writes: unknown[] = [];
-  installFetchStub({
+  serve({
     "GET /me": () => jsonResponse(meFixture({})),
-    "GET /me/sessions": () => jsonResponse({ sessions: [] }),
     "PUT /me/locale": (body) => {
       writes.push(body);
       return jsonResponse({ ...meFixture({}).user, locale: "en" });
@@ -243,9 +247,8 @@ it("keeps the language on screen as the account's own choice in one click", asyn
 it("keeps a guessed time zone as the account's own choice in one click", async () => {
   const user = userEvent.setup();
   const writes: unknown[] = [];
-  installFetchStub({
+  serve({
     "GET /me": () => jsonResponse(meFixture({})),
-    "GET /me/sessions": () => jsonResponse({ sessions: [] }),
     "PUT /me/timezone": (body) => {
       writes.push(body);
       return jsonResponse({ ...meFixture({}).user, timezone_chosen: true });
@@ -267,9 +270,8 @@ it("keeps a guessed time zone as the account's own choice in one click", async (
 });
 
 it("offers no keep button once the account chose both", async () => {
-  installFetchStub({
+  serve({
     "GET /me": () => jsonResponse(meFixture({ personalChoicesMade: true })),
-    "GET /me/sessions": () => jsonResponse({ sessions: [] }),
   });
   render(
     <StoryProviders>
@@ -283,9 +285,8 @@ it("offers no keep button once the account chose both", async () => {
 });
 
 it("states the scope of language and time zone once, with no dangling description", async () => {
-  installFetchStub({
+  serve({
     "GET /me": () => jsonResponse(meFixture({})),
-    "GET /me/sessions": () => jsonResponse({ sessions: [] }),
   });
   render(
     <StoryProviders>
@@ -312,4 +313,109 @@ it("states the scope of language and time zone once, with no dangling descriptio
     screen.getByText(englishCopy["account.timezoneHelp"]),
   ).toBeInTheDocument();
   expect(screen.queryByText(/follows you to every device/)).toBeNull();
+});
+
+function mountAccount(routes: RouteMap) {
+  serve(routes);
+  render(
+    <StoryProviders>
+      <SavePageProvider>
+        <AccountSettings />
+        <PageSaveBar />
+      </SavePageProvider>
+    </StoryProviders>,
+  );
+}
+
+const REMOVE = { name: englishCopy["account.pictureRemove"] };
+
+async function askToRemove(user: UserEvent) {
+  await user.click(
+    await screen.findByRole("button", {
+      name: englishCopy["account.pictureEdit"],
+    }),
+  );
+  await user.click(screen.getByRole("button", REMOVE));
+  return screen.findByRole("dialog", {
+    name: englishCopy["account.pictureRemoveTitle"],
+  });
+}
+
+it("asks before it removes the picture, then moves focus to the way to upload one", async () => {
+  const user = userEvent.setup();
+  const seat = meFixture({});
+  let photo: string | null = "/v1/users/me/avatar?v=1";
+  const removed = vi.fn();
+  mountAccount({
+    "GET /me": () =>
+      jsonResponse({ ...seat, user: { ...seat.user, avatar_url: photo } }),
+    "DELETE /me/avatar": () => {
+      photo = null;
+      removed();
+      return jsonResponse(seat.user);
+    },
+  });
+
+  const dialog = await askToRemove(user);
+  expect(removed).not.toHaveBeenCalled();
+  await user.click(within(dialog).getByRole("button", REMOVE));
+
+  await vi.waitFor(() => expect(removed).toHaveBeenCalledOnce());
+  await vi.waitFor(() =>
+    expect(
+      screen.getByRole("button", { name: englishCopy["account.pictureAdd"] }),
+    ).toHaveFocus(),
+  );
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+it("keeps a refused removal in its dialog, with the picture still there", async () => {
+  const user = userEvent.setup();
+  const seat = meFixture({});
+  mountAccount({
+    "GET /me": () =>
+      jsonResponse({
+        ...seat,
+        user: { ...seat.user, avatar_url: "/v1/users/me/avatar?v=1" },
+      }),
+    "DELETE /me/avatar": () => jsonResponse({ status: 500, code: "x" }, 500),
+  });
+  const dialog = await askToRemove(user);
+  await user.click(within(dialog).getByRole("button", REMOVE));
+
+  expect(await within(dialog).findByRole("alert")).toBeVisible();
+  expect(screen.getAllByRole("alert")).toHaveLength(1);
+  await user.click(
+    within(dialog).getByRole("button", { name: englishCopy["create.cancel"] }),
+  );
+  await vi.waitFor(() =>
+    expect(
+      screen.getByRole("button", { name: englishCopy["account.pictureEdit"] }),
+    ).toHaveFocus(),
+  );
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
+it("shows the typed display name in the card's header, the saved one while the draft is empty", async () => {
+  const user = userEvent.setup();
+  const seat = meFixture({});
+  seat.user.display_name = "Ada Lovelace";
+  mountAccount({ "GET /me": () => jsonResponse(seat) });
+  const header = await screen.findByRole("group", {
+    name: englishCopy["account.pictureLabel"],
+  });
+  const heading = within(header).getByRole("heading");
+  expect(heading).toHaveTextContent("Ada Lovelace");
+  const field = screen.getByRole("textbox", {
+    name: englishCopy["settings.displayName"],
+  });
+
+  await user.clear(field);
+  expect(heading).toHaveTextContent("Ada Lovelace");
+  await user.type(field, "Grace Hopper");
+  expect(heading).toHaveTextContent("Grace Hopper");
+  expect(within(header).getByText("GH")).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Discard" }));
+  expect(heading).toHaveTextContent("Ada Lovelace");
+  expect(within(header).getByText("AL")).toBeInTheDocument();
 });

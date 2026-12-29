@@ -6,23 +6,25 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 import { en as englishCopy } from "../../i18n/en";
 import { PORTRAIT } from "../../testing/seatphotos";
 import { accountStory } from "./account-settings.stories";
-import { ProfilePictureRow } from "./profilepicture";
+import { ProfilePicture } from "./profilepicture";
 
 // The profile card with the seat's picture in each of its states.
-const meta: Meta<typeof ProfilePictureRow> = {
+const meta: Meta<typeof ProfilePicture> = {
   title: "Settings/You/Account/Profile picture",
-  component: ProfilePictureRow,
+  component: ProfilePicture,
   parameters: { layout: "padded" },
 };
 export default meta;
-type Story = StoryObj<typeof ProfilePictureRow>;
+type Story = StoryObj<typeof ProfilePicture>;
 
-// The profile picture row writes on pick, so these frames drive the real input.
+// The picture is written on pick, so these frames drive the real input.
 function pickPicture(file: File) {
   return async ({ canvasElement }: { canvasElement: HTMLElement }) => {
     const page = within(canvasElement);
     await userEvent.upload(
-      await page.findByLabelText(englishCopy["account.pictureLabel"]),
+      await page.findByLabelText(englishCopy["account.pictureLabel"], {
+        selector: "input",
+      }),
       file,
       { applyAccept: false },
     );
@@ -66,7 +68,7 @@ async function openEdit({ canvasElement }: { canvasElement: HTMLElement }) {
 export const PictureMenuOpen: Story = {
   ...PictureUploaded,
   play: async (context) => {
-    // state: the Edit menu opens only on a press, and the row takes no prop that opens it
+    // state: the Edit menu opens only on a press, and no prop opens it
     await openEdit(context);
     await within(context.canvasElement.ownerDocument.body).findByRole(
       "button",
@@ -88,22 +90,34 @@ export const PictureMenuOpenPhone: Story = {
   tags: ["uat-phone"],
 };
 
-// No picture yet: the initials, and a menu that only uploads.
-export const PictureEmptyMenuOpen: Story = {
-  render: accountStory(["rep"]),
+// Remove asks first.
+export const PictureRemoveAsked: Story = {
+  ...PictureUploaded,
   play: async (context) => {
-    // state: the Edit menu opens only on a press, and the row takes no prop that opens it
+    // state: the question opens only from the menu's Remove
     await openEdit(context);
-    await within(context.canvasElement.ownerDocument.body).findByRole(
-      "button",
-      {
-        name: englishCopy["account.pictureAdd"],
-      },
+    const page = within(context.canvasElement.ownerDocument.body);
+    await userEvent.click(
+      await page.findByRole("button", {
+        name: englishCopy["account.pictureRemove"],
+      }),
     );
+    await page.findByRole("dialog", {
+      name: englishCopy["account.pictureRemoveTitle"],
+    });
   },
 };
 
-// The upload is still out: nothing takes a file and the Edit pill waits.
+export const PictureRemoveAskedPhone: Story = {
+  ...PictureRemoveAsked,
+  globals: { viewport: { value: "phone" } },
+  tags: ["uat-phone"],
+};
+
+// No picture yet: the initials, and one button that uploads.
+export const PictureEmpty: Story = { render: accountStory(["rep"]) };
+
+// The upload is still out: nothing takes a file and the button waits.
 export const PictureUploading: Story = {
   render: accountStory(["rep"], {
     "POST /me/avatar": () => new Promise<Response>(() => undefined),
@@ -114,7 +128,7 @@ export const PictureUploading: Story = {
     await waitFor(async () =>
       expect(
         await within(context.canvasElement).findByRole("button", {
-          name: englishCopy["account.pictureEdit"],
+          name: englishCopy["account.pictureAdd"],
         }),
       ).toHaveAttribute("aria-busy", "true"),
     );

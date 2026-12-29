@@ -13,6 +13,7 @@ import { type Locale, LocaleProvider, translate } from "../i18n";
 import { en } from "../i18n/en";
 import type { RbacObject } from "../lib/capability";
 import { SETTINGS_PAGES, type SettingsPageId } from "../lib/settingscatalog";
+import { CLOSING, NO_SIGNATURE } from "./emailsignature.fixtures";
 import { type GrantSpec, meFixture } from "./mefixture";
 import { ReviewActionsProvider } from "./reviewactions";
 
@@ -267,6 +268,12 @@ export function settingsBackend() {
         ],
         page: { next_cursor: null, has_more: false },
       });
+    }
+    if (url.endsWith("/me/email-signature")) {
+      return jsonResponse(NO_SIGNATURE);
+    }
+    if (url.endsWith("/emails:sign-off")) {
+      return jsonResponse(CLOSING);
     }
     const keyed = keyedEnvelope(url);
     if (keyed) {
