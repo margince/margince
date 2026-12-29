@@ -217,7 +217,7 @@ test.describe("the Brief — page shape", () => {
     );
   });
 
-  test("fills the weekly main pane beside its optional rail", async ({
+  test("fills the weekly main column beside its optional rail", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
@@ -227,29 +227,23 @@ test.describe("the Brief — page shape", () => {
     const fill = await page
       .locator(".brief-weekly-page > .brief-main > .brief-report")
       .evaluate((report) => {
-        const pane = report.parentElement;
-        if (!pane) throw new Error("the weekly report stands on no pane");
-        const style = getComputedStyle(pane);
-        const inset =
-          Number.parseFloat(style.paddingLeft) +
-          Number.parseFloat(style.paddingRight);
+        const column = report.parentElement;
+        if (!column) throw new Error("the weekly report stands in no column");
         return {
-          inset,
           report: report.getBoundingClientRect().width,
-          inner: pane.clientWidth - inset,
+          column: column.clientWidth,
         };
       });
-    expect(fill.inset).toBeGreaterThanOrEqual(0);
-    expect(Math.abs(fill.report - fill.inner)).toBeLessThan(1);
-    const pane = await page.locator(".brief-weekly-page").boundingBox();
+    expect(Math.abs(fill.report - fill.column)).toBeLessThan(1);
+    const weekly = await page.locator(".brief-weekly-page").boundingBox();
     const header = await page.locator(GLANCE).boundingBox();
-    if (!pane || !header) {
-      throw new Error("the weekly view drew no pane to measure");
+    if (!weekly || !header) {
+      throw new Error("the weekly view drew no columns to measure");
     }
-    expect(Math.abs(pane.width - header.width)).toBeLessThan(1);
+    expect(Math.abs(weekly.width - header.width)).toBeLessThan(1);
   });
 
-  // The head stands over the panes in both views, so pressing the dial does
+  // The head stands over the columns in both views, so pressing the dial does
   // not move it from under the pointer.
   test("keeps the dial in place when the view changes", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });

@@ -146,12 +146,11 @@ function mappedCodePoints(file: string): Set<number> {
   return points;
 }
 
-// The serif sets Margince's own sentences in every shipped locale, and Home's
-// paper is set in the other. So Vietnamese keeps both, and neither needs a
-// switch by language as the heading face does.
-it("sets each serif in a face that has every letter of every shipped locale", async () => {
+// The serif sets Margince's own sentences and Home's paper in every shipped
+// locale, with no switch by language as the heading face has.
+it("sets the serif in a face that has every letter of every shipped locale", async () => {
   const glyphs = new Map(
-    ["Aleo 400", "Aleo 700", "Newsreader 400", "Newsreader 700"].map((face) => {
+    ["Aleo 400", "Aleo 500", "Aleo 700"].map((face) => {
       const [family, weight] = face.split(" ");
       const files = own.filter(
         (each) => each.family === family && each.weight === weight,
@@ -191,7 +190,6 @@ it("sets each serif in a face that has every letter of every shipped locale", as
   );
   const viRule = /:root:lang\(vi\)\s*\{([^}]*)\}/.exec(tokens)?.[1] ?? "";
   expect(viRule).not.toContain("--fontFamilySerif");
-  expect(viRule).not.toContain("--fontFamilyPaper");
 });
 
 it("swaps every face in when it arrives", () => {

@@ -96,19 +96,6 @@ export const Single: Story = {
   },
 };
 
-// Each column on a page pane, so the panels in it stand on the second rung.
-export const Panes: Story = {
-  args: {
-    shape: "aside",
-    panes: true,
-    main: work,
-    aside: business,
-    asideLabel: "Context",
-  },
-};
-
-export const PanesDark: Story = { ...Panes, globals: { theme: "dark" } };
-
 /**
  * Both rails at the first fold: the work column goes full width and the two
  * rails sit under it, side by side.
@@ -142,11 +129,4 @@ export const Folded: Story = {
     aside: business,
     asideLabel: "Context",
   },
-};
-
-// Folded, the columns stack and their panels keep the second rung.
-export const PanesFolded: Story = {
-  parameters: FOLDED_VIEWPORT,
-  globals: { viewport: { value: "folded" } },
-  args: { ...Panes.args },
 };

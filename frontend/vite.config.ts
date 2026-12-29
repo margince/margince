@@ -192,15 +192,15 @@ export default defineConfig({
   // name — so both views would be permanently unadvertised in every dev stack.
   plugins: [
     preloadEntries([...entries.startup, ...entries.analyticsPreparation]),
-    // The faces both sign-in and Home draw. Body and labels are Geist and
-    // headings are Outfit. Home's own sentences are Newsreader, and its
-    // headline and section titles are Newsreader Bold.
+    // The faces sign-in or a cold Home draws first. Sign-in is set in Geist and
+    // Outfit alone; Home's sentences, tabs and titles add Aleo at each weight.
     startupStyles(entries.startup, [
       "geist-latin-400-normal.woff2",
       "geist-latin-500-normal.woff2",
       "outfit-latin-700-normal.woff2",
-      "newsreader-latin-400-normal.woff2",
-      "newsreader-latin-700-normal.woff2",
+      "aleo-latin-400-normal.woff2",
+      "aleo-latin-500-normal.woff2",
+      "aleo-latin-700-normal.woff2",
     ]),
     bootstrap.plugin,
     analyticsPreparation.plugin,
