@@ -163,12 +163,18 @@ function holdName(client: QueryClient, field: NameField, user: User) {
   if (client.isFetching(session) > 0) void client.invalidateQueries(session);
 }
 
-// Beside the session query, whose refusal unmounts every draft on the page.
+// Beside the session query, whose refusal unmounts every draft on the page. An
+// answer the session took in meanwhile may be newer, so the name is read again.
 function recoverName(client: QueryClient, field: NameField) {
   const turn = takeTurn(client, field);
+  const sessionAnswers = () =>
+    client.getQueryState(sessionOptions.queryKey)?.dataUpdateCount;
+  const before = sessionAnswers();
   void readSession().then(
     ({ user }) => {
-      if (isLastTurn(client, field, turn)) holdName(client, field, user);
+      if (!isLastTurn(client, field, turn)) return;
+      if (sessionAnswers() === before) holdName(client, field, user);
+      else recoverName(client, field);
     },
     // Silent: a refused write is already on screen, and nothing changed.
     () => undefined,

@@ -648,6 +648,38 @@ it("ends a save in its own read when an earlier one landed while it was out", as
   expect(names()[0]).toBe("Grace Hopper");
 });
 
+it("reads again when another answer reached the page during the read after a refusal", async () => {
+  const user = userEvent.setup();
+  let server: User | undefined;
+  const { client, holdNextRead, names } = mount(
+    refuseGreeting,
+    "Ada Lovelace",
+    (held) => {
+      server = held;
+      return unavailable();
+    },
+  );
+  await waitFor(() => expect(displayField()).toHaveValue("Ada Lovelace"));
+  const early = holdNextRead();
+  await saveAs(user, displayField(), "Grace Hopper");
+  await early.taken;
+
+  // Renamed in another tab, and this one refetches on focus.
+  if (!server) throw new Error("the save never reached the server");
+  server.display_name = "Ada King";
+  await act(() =>
+    client().refetchQueries({ queryKey: sessionOptions.queryKey }),
+  );
+  expect(names()[0]).toBe("Ada King");
+
+  const again = holdNextRead();
+  await early.arrive();
+  expect(names()[0]).toBe("Ada King");
+  expect(again.wasAsked()).toBe(true);
+  await again.arrive();
+  expect(names()[0]).toBe("Ada King");
+});
+
 it("ignores an answer about another user", async () => {
   const user = userEvent.setup();
   const { client } = mount(refuseGreeting, "Ada Lovelace", (held) =>
