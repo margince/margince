@@ -105,6 +105,13 @@ var equivalentContent = map[string]map[string][]equivalence{
 			applied: "d641a312d5aaefa1f060757a73f000fcd7045c7ac855fc6d18f2668a24c928e7",
 			source:  "15cea25a279872b10bc758ef84c7c9379365648ee9ec844d573d84285a14ecd8",
 		}},
+		// The applied half added the three revision checks validated, the current one
+		// `NOT VALID`; 1798578513 validates them, a no-op where they already are.
+		// The down half is unchanged.
+		"1798558557": {{
+			applied: "43d2e2495f5426ed89fdfddb768e2ddf8a9b0849dade8979150a486f89371f6d",
+			source:  "cef02206c727062ee6b41ff64674bee937a6e3bb1974a37434c022a8a1129d99",
+		}},
 	},
 }
 

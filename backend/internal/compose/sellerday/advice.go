@@ -271,7 +271,7 @@ func recordAdvice(ctx context.Context, tx pgx.Tx, reader, id ids.UUID, action st
 		before := map[string]string{"action": "home_advice_published", adviceRevisionKey: after[adviceRevisionKey], "advice_id": id.String()}
 		audit, err = storekit.Audit(ctx, tx, "update", object, reader, before, after)
 	} else {
-		audit, err = auditAdvicePublication(ctx, tx, reader, after)
+		audit, err = storekit.AuditEvent(ctx, tx, "update", object, reader, after)
 	}
 	if err != nil {
 		return err
@@ -357,8 +357,4 @@ func canUseAdvice(actor principal.Principal, write bool) bool {
 		return actor.Scopes.Has(principal.ScopeRead)
 	}
 	return !write
-}
-
-func auditAdvicePublication(ctx context.Context, tx pgx.Tx, reader ids.UUID, after map[string]string) (ids.UUID, error) {
-	return storekit.AuditEvent(ctx, tx, "update", "user", reader, after)
 }
