@@ -67,7 +67,7 @@ describe("DirectSendModal", () => {
     const confirm = screen.getByRole("button", {
       name: /send email/i,
     }) as HTMLButtonElement;
-    expect(confirm.disabled).toBe(true);
+    expect(confirm.getAttribute("aria-disabled")).toBe("true");
   });
 
   // A director who ticks, cancels, and opens a DIFFERENT refused message must
@@ -109,10 +109,10 @@ describe("DirectSendModal", () => {
         name: /send email/i,
       }) as HTMLButtonElement;
 
-    expect(confirm().disabled).toBe(true);
+    expect(confirm().getAttribute("aria-disabled")).toBe("true");
 
     await user.click(screen.getByRole("checkbox"));
-    expect(confirm().disabled).toBe(true);
+    expect(confirm().getAttribute("aria-disabled")).toBe("true");
 
     await user.type(
       screen.getByLabelText(/^explanation$/i),

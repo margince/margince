@@ -6,6 +6,7 @@ import { useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { LocaleProvider } from "../i18n";
 import { en as englishCopy } from "../i18n/en";
+import { takesPress } from "./pressable";
 import { RichText } from "./richtext";
 
 const meta: Meta<typeof RichText> = {
@@ -184,8 +185,8 @@ export const EditingLink: Story = {
       dialog.getByLabelText(englishCopy["richtext.linkAddress"]),
     ).toHaveValue("https://example.com");
     await expect(
-      dialog.getByRole("button", { name: "Remove link" }),
-    ).toBeEnabled();
+      takesPress(dialog.getByRole("button", { name: "Remove link" })),
+    ).toBe(true);
   },
 };
 

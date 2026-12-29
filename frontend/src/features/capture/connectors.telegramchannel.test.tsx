@@ -48,7 +48,7 @@ describe("the Telegram channel card", () => {
     expect(
       bot.compareDocumentPosition(business) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
-    expect(business).toBeDisabled();
+    expect(business).toHaveAttribute("aria-disabled", "true");
     expect(business).toHaveAccessibleDescription(
       copy("connectors.channel.businessLocked"),
     );

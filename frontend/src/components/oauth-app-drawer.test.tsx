@@ -11,6 +11,7 @@ import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { stubClipboard } from "../design-system/clipboard-testing";
+import { takesPress } from "../design-system/pressable";
 import { LocaleProvider } from "../i18n";
 import { en as englishCopy } from "../i18n/en";
 import { jsonResponse } from "../testing/company.fixtures";
@@ -481,7 +482,7 @@ describe("the app setup drawer", () => {
       screen.getByLabelText(englishCopy["oauthApp.clientSecret"]),
       "GOCSPX-secret",
     );
-    expect(save).toHaveProperty("disabled", false);
+    expect(takesPress(save)).toBe(true);
   });
 
   // Replacing a stored app is usually a secret rotation. The drawer opens with
@@ -562,8 +563,10 @@ describe("the app setup drawer", () => {
       await screen.findByText(englishCopy["oauthApp.noWriteReason"]),
     ).toBeTruthy();
     expect(
-      screen.getByRole("button", { name: englishCopy["oauthApp.google.save"] }),
-    ).toHaveProperty("disabled", true);
+      screen
+        .getByRole("button", { name: englishCopy["oauthApp.google.save"] })
+        .getAttribute("aria-disabled"),
+    ).toBe("true");
   });
 
   // Widening a pinned app takes an explicit act. An empty field means "not

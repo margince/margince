@@ -92,7 +92,10 @@ it("refuses a newly typed name beyond the shared label bound", async () => {
   fireEvent.change(display, {
     target: { value: "界".repeat(TEXT_LIMITS.label + 1) },
   });
-  expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Save" })).toHaveAttribute(
+    "aria-disabled",
+    "true",
+  );
 });
 
 it("writes the greeting name from the page's save bar", async () => {

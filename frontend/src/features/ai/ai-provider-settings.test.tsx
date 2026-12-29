@@ -266,7 +266,7 @@ describe("a provider's settings on its sheet", () => {
     const save = await within(sheet).findByRole("button", {
       name: englishCopy["aiProviderSettings.save"],
     });
-    expect(save).toBeDisabled();
+    expect(save).toHaveAttribute("aria-disabled", "true");
     expect(save).toHaveAccessibleDescription(
       "Set by ai.routing in /etc/margince/margince.yaml. Change it there.",
     );

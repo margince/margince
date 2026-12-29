@@ -157,7 +157,7 @@ export const ReadSeat: Story = {
 };
 
 /** Refused controls next to a live one: faded, each with its own face and mark,
- *  the reason as a tip on hover. */
+ *  the reason as a tip on hover, focus and tap. */
 export const RefusedButtons: Story = {
   render: () => (
     <StoryProviders>

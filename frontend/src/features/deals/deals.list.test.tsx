@@ -12,6 +12,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { listFetchLimit } from "../../components/listquery";
+import { takesPress } from "../../design-system/pressable";
 import { pickOption } from "../../design-system/select-testing";
 import { stable } from "../../format/collate";
 import { UTC_ZONE } from "../../format/timezone";
@@ -656,8 +657,10 @@ describe("DealsScreen", () => {
     // Asked on opening, and Confirm waits for the answer. Nothing is posted yet.
     await screen.findByText(en["deals.winReason"]);
     expect(
-      screen.getByRole("button", { name: "Confirm" }).hasAttribute("disabled"),
-    ).toBe(true);
+      screen
+        .getByRole("button", { name: "Confirm" })
+        .getAttribute("aria-disabled"),
+    ).toBe("true");
     expect(advances).toHaveLength(0);
 
     await pickOption(
@@ -727,8 +730,10 @@ describe("DealsScreen", () => {
     expect(screen.getByText("Move to Won?")).toBeTruthy();
     expect(advances).toHaveLength(1);
     expect(
-      screen.getByRole("button", { name: "Confirm" }).hasAttribute("disabled"),
-    ).toBe(true);
+      screen
+        .getByRole("button", { name: "Confirm" })
+        .getAttribute("aria-disabled"),
+    ).toBe("true");
 
     await pickOption(
       user,
@@ -794,10 +799,10 @@ describe("DealsScreen", () => {
     );
 
     const confirm = () => screen.getByRole("button", { name: "Confirm" });
-    expect(confirm().hasAttribute("disabled")).toBe(true);
+    expect(confirm().getAttribute("aria-disabled")).toBe("true");
 
     await user.type(screen.getByLabelText("Details"), "a barter deal");
-    expect(confirm().hasAttribute("disabled")).toBe(false);
+    expect(takesPress(confirm())).toBe(true);
     await user.click(confirm());
 
     await waitFor(() => expect(advances).toHaveLength(1));
@@ -933,8 +938,10 @@ describe("DealsScreen", () => {
     await user.type(screen.getByLabelText("Details"), "​​");
 
     expect(
-      screen.getByRole("button", { name: "Confirm" }).hasAttribute("disabled"),
-    ).toBe(true);
+      screen
+        .getByRole("button", { name: "Confirm" })
+        .getAttribute("aria-disabled"),
+    ).toBe("true");
   });
 
   it("the advance-confirm dot reads the live catalog tier, not a hardcode", async () => {

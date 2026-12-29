@@ -8,6 +8,7 @@ import {
 } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { takesPress } from "../design-system/pressable";
 import { useRecordTimeline } from "../design-system/recordtimeline";
 import { writeMessage } from "../design-system/richtext-testing";
 import { pickOption } from "../design-system/select-testing";
@@ -213,7 +214,7 @@ describe("log activity from a 360", () => {
     await user.click(
       within(outcomes).getByRole("radio", { name: "Not reached" }),
     );
-    expect(log.hasAttribute("disabled")).toBe(false);
+    expect(takesPress(log)).toBe(true);
     await user.click(log);
 
     await waitFor(() =>
@@ -397,7 +398,7 @@ describe("log activity from a 360", () => {
       await user.click(
         await screen.findByRole("option", { name: "Frédéric de Gombert" }),
       );
-      await waitFor(() => expect(log.hasAttribute("disabled")).toBe(false));
+      await waitFor(() => expect(takesPress(log)).toBe(true));
     });
 
     it("links the contact and NOT the company, which the server refuses", async () => {

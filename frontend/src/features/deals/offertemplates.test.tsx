@@ -251,7 +251,7 @@ describe("OfferTemplatesAdmin", () => {
       await screen.findByRole("button", { name: englishCopy["template.edit"] }),
     ).toBeTruthy();
     expect(screen.getByRole("columnheader", { name: "Actions" })).toBeTruthy();
-    expect(newButton()?.hasAttribute("disabled")).toBe(true);
+    expect(newButton()?.getAttribute("aria-disabled")).toBe("true");
     expect(screen.getByText(englishCopy["record.actionRefused"])).toBeTruthy();
     expect(archiveButton()).toBeNull();
     expect(postureLine()).toBeNull();
@@ -269,7 +269,7 @@ describe("OfferTemplatesAdmin", () => {
         name: englishCopy["template.archive"],
       }),
     ).toBeTruthy();
-    expect(newButton()?.hasAttribute("disabled")).toBe(true);
+    expect(newButton()?.getAttribute("aria-disabled")).toBe("true");
     expect(editButton()).toBeNull();
     expect(postureLine()).toBeNull();
   });

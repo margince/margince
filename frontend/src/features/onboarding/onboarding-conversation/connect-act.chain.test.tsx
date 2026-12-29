@@ -192,7 +192,7 @@ describe("one press for mail and calendar", () => {
 
     expect(
       screen.getByRole("button", { name: en["ob.conv.connect.connectBoth"] }),
-    ).toBeDisabled();
+    ).toHaveAttribute("aria-disabled", "true");
     expect(screen.getByText(en["ob.conv.connect.pickService"])).toBeVisible();
     expect(bodies).toEqual([]);
   });

@@ -230,7 +230,7 @@ describe("connecting WhatsApp with Meta", () => {
     const go = start.getByRole("button", {
       name: en["connectors.whatsapp.signupContinue"],
     });
-    expect(go).toBeDisabled();
+    expect(go).toHaveAttribute("aria-disabled", "true");
     expect(
       start.getByText(en["connectors.whatsapp.signupChooseKind"]),
     ).toBeVisible();

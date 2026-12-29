@@ -4,6 +4,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { Button } from "../design-system/atoms";
+import { takesPress } from "../design-system/pressable";
 import { en } from "../i18n/en";
 import { useWriteTo } from "../lib/writeto";
 import { CONNECTED_ROSTER } from "../testing/mailroster.testkit";
@@ -60,7 +61,7 @@ async function pressAndOpen({
   const button = await within(canvasElement).findByRole("button", {
     name: "Write to buyer",
   });
-  await waitFor(() => expect(button).toBeEnabled());
+  await waitFor(() => expect(takesPress(button)).toBe(true));
   await userEvent.click(button);
   await visibleDialog();
 }

@@ -7,6 +7,7 @@ import {
   type RefObject,
   useCallback,
   useEffect,
+  useEffectEvent,
   useId,
   useLayoutEffect,
   useRef,
@@ -18,128 +19,10 @@ import { coveredByLayer } from "./dialogfocus";
 import { onFontsLoaded } from "./fontsloaded";
 import { useHoverIntent } from "./hoverintent";
 import { hidesLines } from "./lineclamp";
+import { printedBeside, sentenceOf, tipText } from "./refusalsentence";
+import { type TipSide, useTipFrame } from "./tooltipframe";
 import { useTopLayer } from "./toplayer";
 import "./tooltip.css";
-
-// The gap between the anchor's box and the tip, and the margin the tip keeps
-// from the viewport's own edges.
-const ANCHOR_GAP = 6;
-const VIEWPORT_MARGIN = 8;
-
-/** `below-end` hangs the tip under the anchor, flush with its end edge. */
-export type TipSide = "above" | "below-end";
-
-type TipFrame = Readonly<{
-  left: number;
-  // Exactly one of these is set, for the same reason as the select popup's
-  // frame: a tip placed above the anchor is anchored by its bottom, because
-  // anchoring it by `top` would need its height before it has painted.
-  top?: number;
-  bottom?: number;
-}>;
-
-/**
- * Where the tip goes: above the anchor by default, below it when the room
- * above is not enough, and never past the viewport's side edges. `below-end`
- * turns the preference over, for a glyph whose line above must stay readable.
- *
- * Above by default because these anchors are headings and row labels — what a
- * reader wants next is directly under them, and a tip that covers it answers
- * one question by hiding the next.
- */
-function frameFor(
-  rect: DOMRect,
-  tip: DOMRect,
-  view: { width: number; height: number },
-  side: TipSide,
-): TipFrame {
-  const roomAbove = rect.top - ANCHOR_GAP - VIEWPORT_MARGIN >= tip.height;
-  const roomBelow =
-    view.height - rect.bottom - ANCHOR_GAP - VIEWPORT_MARGIN >= tip.height;
-  const below = side === "below-end" ? roomBelow || !roomAbove : !roomAbove;
-  const start = side === "below-end" ? rect.right - tip.width : rect.left;
-  const rightEdge = view.width - tip.width - VIEWPORT_MARGIN;
-  // The clamp reads left-to-right: never past the right edge, never before the
-  // left margin. VIEWPORT_MARGIN wins when the tip is wider than the viewport,
-  // which is a tip that has to overflow somewhere and does it on the side the
-  // reader is not reading from.
-  const left = Math.max(VIEWPORT_MARGIN, Math.min(start, rightEdge));
-  return below
-    ? { left, top: rect.bottom + ANCHOR_GAP }
-    : { left, bottom: view.height - rect.top + ANCHOR_GAP };
-}
-
-// The anchor has scrolled out of sight, so the tip has nothing left to point
-// at. A box of zeros is NOT that case: it means nothing has been laid out (a
-// jsdom render, an anchor inside a collapsed section), and there is no position
-// to judge yet.
-function outOfView(rect: DOMRect, viewHeight: number): boolean {
-  const laidOut = rect.width > 0 || rect.height > 0;
-  return laidOut && (rect.bottom <= 0 || rect.top >= viewHeight);
-}
-
-/**
- * Anchor the tip to its trigger's box.
- *
- * Portalled and fixed rather than positioned inside the trigger, because every
- * trigger this serves is truncating — which means it sits under an
- * `overflow: hidden` that would clip the tip exactly as it clips the text.
- *
- * Deliberately NOT the select's `useAnchoredPopup`: that one sizes its popup to
- * the trigger's width and gives it a scrollable max-height, which are the two
- * things a tip must not do — it is as wide as its own wrapped text needs and it
- * never scrolls. Sharing the hook would mean adding both as options to the
- * control that has the least room for a regression.
- */
-function useTipFrame(
-  anchor: RefObject<HTMLElement | null>,
-  tip: RefObject<HTMLElement | null>,
-  open: boolean,
-  onLost: () => void,
-  side: TipSide,
-): TipFrame | null {
-  const [frame, setFrame] = useState<TipFrame | null>(null);
-  // In render, so a tip raised again never starts from its last place.
-  if (!open && frame !== null) {
-    setFrame(null);
-  }
-
-  // Layout effect, not effect: the position is computed before the browser
-  // paints, so the tip never appears at the wrong place for one frame.
-  useLayoutEffect(() => {
-    if (!open) {
-      return;
-    }
-    const place = () => {
-      const element = anchor.current;
-      const box = tip.current;
-      if (!element || !box) {
-        return;
-      }
-      const rect = element.getBoundingClientRect();
-      const view = {
-        width: globalThis.innerWidth,
-        height: globalThis.innerHeight,
-      };
-      if (outOfView(rect, view.height)) {
-        onLost();
-        return;
-      }
-      setFrame(frameFor(rect, box.getBoundingClientRect(), view, side));
-    };
-    place();
-    // Capture phase: scroll does not bubble, so a listener on the window never
-    // hears the scroller the anchor actually sits in otherwise.
-    globalThis.addEventListener("scroll", place, true);
-    globalThis.addEventListener("resize", place);
-    return () => {
-      globalThis.removeEventListener("scroll", place, true);
-      globalThis.removeEventListener("resize", place);
-    };
-  }, [open, anchor, tip, onLost, side]);
-
-  return frame;
-}
 
 // A tip is worth showing only for a string the row could not fit. A name the
 // reader can already read in full needs no tip. A string drawn in parts (an
@@ -183,6 +66,7 @@ type Tooltip<T extends HTMLElement> = Readonly<{
     onPointerLeave: () => void;
     onFocus: (event: ReactFocusEvent<HTMLElement>) => void;
     onBlur: () => void;
+    onClickCapture?: (event: Readonly<{ detail: number }>) => void;
   }>;
   /** Render inside the same element; it portals to the body regardless. */
   tip: ReactNode;
@@ -237,12 +121,89 @@ export function useTruncationTooltipAround<T extends HTMLElement = HTMLElement>(
  *
  * `aria-describedby`, never the name: the control owns its name already, and a
  * tip that repeated it would make the control announce itself twice.
+ *
+ * `refusedBy` is the id of the sentence that refuses the control. The tip then
+ * says it after `text`, read off the page, and a press raises the tip too,
+ * since a finger has no hover.
  */
 export function useTooltip<T extends HTMLElement = HTMLElement>(
   text: string,
   side: TipSide = "above",
+  refusedBy?: string,
 ): Tooltip<T> {
-  return useTip<T>(text, always, false, side);
+  const says = useCallback(
+    () => tipText(text, refusedBy && sentenceOf(refusedBy)),
+    [text, refusedBy],
+  );
+  const refused = refusedBy !== undefined;
+  return useTip<T>(refused ? undefined : text, always, false, {
+    side,
+    onPress: refused,
+    says,
+  });
+}
+
+/**
+ * The sentence that refuses `button`, raised by hover, focus and a press.
+ *
+ * It listens on the button itself, so a control gains and loses its refusal
+ * without a wrapper that would remount it. The sentence is read off the page
+ * by id. A dialog prints it as a line, and a page may print it right beside
+ * the button, so there no tip repeats it.
+ */
+export function useRefusalTooltip(
+  button: RefObject<HTMLElement | null>,
+  sentenceId: string,
+): ReactNode {
+  const says = useCallback(() => sentenceOf(sentenceId), [sentenceId]);
+  const worthShowing = useCallback(
+    (anchor: HTMLElement | null) =>
+      anchor !== null &&
+      anchor.closest(".modal") === null &&
+      says() !== "" &&
+      !printedBeside(anchor, sentenceId),
+    [says, sentenceId],
+  );
+  const { ref, trigger, tip } = useTip<HTMLElement>(
+    undefined,
+    worthShowing,
+    false,
+    {
+      onPress: true,
+      says,
+    },
+  );
+  // Layout effect, so a dialog or panel that focuses the button as it opens
+  // is already heard.
+  useLayoutEffect(() => {
+    const listening = new AbortController();
+    const { signal } = listening;
+    const control = button.current;
+    ref.current = control;
+    control?.addEventListener("pointerenter", trigger.onPointerEnter, {
+      signal,
+    });
+    control?.addEventListener("pointerleave", trigger.onPointerLeave, {
+      signal,
+    });
+    control?.addEventListener("focus", trigger.onFocus, { signal });
+    control?.addEventListener("blur", trigger.onBlur, { signal });
+    if (trigger.onClickCapture) {
+      control?.addEventListener("click", trigger.onClickCapture, { signal });
+    }
+    return () => listening.abort();
+  });
+  // A refusal can arrive on a button the reader is already on, and no new focus
+  // or pointer event follows to raise the tip.
+  const arrive = useEffectEvent(() => {
+    if (button.current === document.activeElement) {
+      trigger.onFocus();
+    }
+  });
+  useEffect(() => {
+    arrive();
+  }, []);
+  return tip;
 }
 
 /**
@@ -336,6 +297,34 @@ export function useEscapeDismisses(
   }, [open, anchor, raisedBy, close]);
 }
 
+// A tap on bare page moves no focus in iOS Safari, so blur alone would leave
+// a tapped tip up.
+function usePressElsewhereCloses(
+  open: boolean,
+  anchor: RefObject<HTMLElement | null>,
+  close: () => void,
+): void {
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+    const onPress = (event: PointerEvent) => {
+      if (
+        event.target instanceof Node &&
+        !anchor.current?.contains(event.target)
+      ) {
+        close();
+      }
+    };
+    globalThis.addEventListener("pointerdown", onPress, true);
+    return () => globalThis.removeEventListener("pointerdown", onPress, true);
+  }, [open, anchor, close]);
+}
+
+function ownWords(anchor: HTMLElement | null): string {
+  return anchor?.textContent ?? "";
+}
+
 /**
  * The tip itself: what opens it, what closes it, and where it is drawn.
  *
@@ -343,13 +332,24 @@ export function useEscapeDismisses(
  * the same string is clipped at one window width and whole at the next and no
  * render happens in between. `earnsTabStop` says whether the anchor needs a tab
  * stop of its own — a truncated heading does, and a button already has one.
+ *
+ * `onPress` lets a press raise the tip, and `says` gives the words where `text`
+ * does not.
  */
 function useTip<T extends HTMLElement>(
   text: string | undefined,
   worthShowing: (anchor: T | null) => boolean,
   earnsTabStop: boolean,
-  side: TipSide = "above",
-): Tooltip<T> {
+  {
+    side = "above",
+    onPress = false,
+    says = ownWords,
+  }: Readonly<{
+    side?: TipSide;
+    onPress?: boolean;
+    says?: (anchor: T | null) => string;
+  }> = {},
+) {
   const anchor = useRef<T | null>(null);
   const box = useRef<HTMLDivElement | null>(null);
   const [open, setOpen] = useState(false);
@@ -406,14 +406,27 @@ function useTip<T extends HTMLElement>(
       const shown = worth && !hasOpenPopup(anchor.current);
       if (shown) {
         raisedBy.current = by;
-        setDrawn(anchor.current?.textContent ?? "");
+        setDrawn(says(anchor.current));
       }
       setOpen(shown);
     },
-    [worthShowing],
+    [worthShowing, says],
   );
   const revealForPointer = useCallback(() => reveal("pointer"), [reveal]);
   const revealForFocus = useCallback(() => reveal("focus"), [reveal]);
+  // A pointer's press, or a key's on the control itself. Enter in a field of
+  // the form presses it too, and a tip raised there has no blur to close it.
+  const revealForPress = useCallback(
+    (event: Readonly<{ detail: number }>) => {
+      if (
+        event.detail > 0 ||
+        anchor.current?.contains(document.activeElement)
+      ) {
+        reveal("pointer");
+      }
+    },
+    [reveal],
+  );
   // Pointer reveal waits for intent; focus does not. A reader who tabbed here
   // has said what they want outright, and there is no pointer to measure.
   // A tip the anchor's focus still asks for outlasts the pointer leaving it;
@@ -426,8 +439,16 @@ function useTip<T extends HTMLElement>(
   const hover = useHoverIntent(revealForPointer, closeForPointer, {
     ownsState: true,
   });
+  // After every render: the sentence can change under an open tip, and its id
+  // stays the same. Setting the same words is a no-op.
+  useLayoutEffect(() => {
+    if (open) {
+      setDrawn(says(anchor.current));
+    }
+  });
   useEscapeDismisses(open, anchor, raisedBy, close);
   useClosesWithPopup(open, anchor, close);
+  usePressElsewhereCloses(open, anchor, close);
 
   return {
     ref: anchor,
@@ -439,11 +460,14 @@ function useTip<T extends HTMLElement>(
       tabIndex: earnsTabStop && reachable ? 0 : undefined,
       // Styled in tooltip.css: a tab stop made here is no control, so it has
       // no ring of its own.
-      "data-tooltip-stop": earnsTabStop && reachable ? "" : undefined,
+      "data-tooltip-stop":
+        earnsTabStop && reachable ? ("" as const) : undefined,
       onPointerEnter: hover.onPointerEnter,
       onPointerLeave: hover.onPointerLeave,
       onFocus: revealForFocus,
       onBlur: close,
+      // Capture, since the control stops the press it refuses.
+      onClickCapture: onPress ? revealForPress : undefined,
     },
     tip: open
       ? createPortal(

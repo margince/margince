@@ -65,7 +65,7 @@ describe("the contact page on an archived row", () => {
     );
     for (const verb of [en["log.title"], en["log.addTask"]]) {
       const control = await screen.findByRole("button", { name: verb });
-      expect(control.hasAttribute("disabled")).toBe(true);
+      expect(control.getAttribute("aria-disabled")).toBe("true");
       expect(control.getAttribute("aria-describedby")).toBe(reason.id);
     }
     expect(screen.queryByText(en["record.roleReadsOnly"])).toBeNull();
@@ -99,7 +99,7 @@ describe("the contact page on an archived row", () => {
 
     const reason = await screen.findByText(en["contact.rail.archivedReadOnly"]);
     const refused = (control: HTMLElement) => {
-      expect(control.hasAttribute("disabled")).toBe(true);
+      expect(control.getAttribute("aria-disabled")).toBe("true");
       expect(control.getAttribute("aria-describedby")).toContain(reason.id);
     };
     for (const verb of [en["contact.action.write"], MEET_NAME]) {

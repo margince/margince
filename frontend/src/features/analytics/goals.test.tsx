@@ -5,6 +5,7 @@
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
+import { takesPress } from "../../design-system/pressable";
 import { en as englishCopy } from "../../i18n/en";
 import { installFetchStub, jsonResponse } from "../../testing/story-utils";
 import { render } from "./analytics.testkit";
@@ -321,8 +322,8 @@ describe("GoalEditor", () => {
     expect(
       screen
         .getByRole("button", { name: englishCopy["goals.spread"] })
-        .hasAttribute("disabled"),
-    ).toBe(true);
+        .getAttribute("aria-disabled"),
+    ).toBe("true");
     expect(screen.queryByText(/not the yearly goal of/)).toBeNull();
   });
 
@@ -396,9 +397,9 @@ describe("GoalEditor", () => {
     const user = userEvent.setup();
     render(<GoalEditor plan={draftPlan} />);
     const publish = () => screen.getByRole("button", { name: "Publish" });
-    expect(publish().hasAttribute("disabled")).toBe(false);
+    expect(takesPress(publish())).toBe(true);
     await user.type(screen.getByLabelText(/^Reason/), " and the pipeline");
-    expect(publish().hasAttribute("disabled")).toBe(true);
+    expect(publish().getAttribute("aria-disabled")).toBe("true");
   });
 
   it("withdraws published goals with the reason written", async () => {
@@ -433,8 +434,10 @@ describe("GoalEditor", () => {
     );
     expect(screen.getByText("1 month is not set.")).toBeTruthy();
     expect(
-      screen.getByRole("button", { name: "Publish" }).hasAttribute("disabled"),
-    ).toBe(true);
+      screen
+        .getByRole("button", { name: "Publish" })
+        .getAttribute("aria-disabled"),
+    ).toBe("true");
   });
 });
 

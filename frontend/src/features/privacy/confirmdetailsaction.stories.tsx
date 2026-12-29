@@ -3,6 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
+import { takesPress } from "../../design-system/pressable";
 import { en } from "../../i18n/en";
 import { meFixture } from "../../testing/mefixture";
 import {
@@ -59,7 +60,8 @@ function action(
 async function askWhenSendable(canvasElement: HTMLElement) {
   const canvas = within(canvasElement);
   await waitFor(
-    () => expect(canvas.getByTestId("confirm-details-ask")).toBeEnabled(),
+    () =>
+      expect(takesPress(canvas.getByTestId("confirm-details-ask"))).toBe(true),
     { timeout: 10_000 },
   );
   return canvas.getByTestId("confirm-details-ask");

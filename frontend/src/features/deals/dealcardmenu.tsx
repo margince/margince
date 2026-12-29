@@ -7,7 +7,7 @@ import { ArchiveAction } from "../../components/archive";
 import { CopyRecordLink } from "../../components/copyrecordlink";
 import { OwnerPick } from "../../components/ownerpick";
 import { useRailText } from "../../components/railfield";
-import { Button, useActionGlyph } from "../../design-system/button";
+import { Button } from "../../design-system/button";
 import { DateInput, isoOrBlank } from "../../design-system/dateinput";
 import type { DealCardActions } from "../../design-system/dealcard";
 import {
@@ -15,6 +15,7 @@ import {
   useFieldEditor,
 } from "../../design-system/fieldeditdialog";
 import { ListPopover } from "../../design-system/listpopover";
+import { useActionGlyph } from "../../design-system/menurows";
 import {
   MenuGroup,
   useCloseOverflowMenu,

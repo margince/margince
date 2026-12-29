@@ -45,9 +45,9 @@ function mount(
 // Refused, the button is wrapped beside its reason, so it is a new element.
 async function refusal(): Promise<string | null | undefined> {
   await waitFor(() =>
-    expect(screen.getByTestId("merge-record").hasAttribute("disabled")).toBe(
-      true,
-    ),
+    expect(
+      screen.getByTestId("merge-record").getAttribute("aria-disabled"),
+    ).toBe("true"),
   );
   const merge = screen.getByTestId("merge-record");
   return document.getElementById(merge.getAttribute("aria-describedby") ?? "")

@@ -11,6 +11,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { takesPress } from "../design-system/pressable";
 import { ToastProvider, ToastRegion } from "../design-system/toast";
 import { LocaleProvider } from "../i18n";
 import { en } from "../i18n/en";
@@ -70,9 +71,9 @@ describe("ArchiveAction", () => {
       />,
     );
     await screen.findByText(en["record.actionRefused"]);
-    expect(screen.getByTestId("archive-record").hasAttribute("disabled")).toBe(
-      true,
-    );
+    expect(
+      screen.getByTestId("archive-record").getAttribute("aria-disabled"),
+    ).toBe("true");
   });
 
   it("takes the row's own answer over the grant when the record carries one", async () => {
@@ -99,8 +100,8 @@ describe("ArchiveAction", () => {
     // The grant-only twin's refusal proves /me has answered.
     await screen.findByText(en["record.actionRefused"]);
     const [owned, granted] = screen.getAllByTestId("archive-record");
-    expect(owned?.hasAttribute("disabled")).toBe(false);
-    expect(granted?.hasAttribute("disabled")).toBe(true);
+    expect(owned && takesPress(owned)).toBe(true);
+    expect(granted?.getAttribute("aria-disabled")).toBe("true");
   });
 
   it("refuses a row the server says is not archivable, with the caller's reason", async () => {
@@ -120,9 +121,9 @@ describe("ArchiveAction", () => {
       />,
     );
     await screen.findByText("Only the owner archives this.");
-    expect(screen.getByTestId("archive-record").hasAttribute("disabled")).toBe(
-      true,
-    );
+    expect(
+      screen.getByTestId("archive-record").getAttribute("aria-disabled"),
+    ).toBe("true");
   });
 
   it("shows a permission refusal that carries no detail in the dialog", async () => {
@@ -141,9 +142,7 @@ describe("ArchiveAction", () => {
       />,
     );
     await waitFor(() =>
-      expect(
-        screen.getByTestId("archive-record").hasAttribute("disabled"),
-      ).toBe(false),
+      expect(takesPress(screen.getByTestId("archive-record"))).toBe(true),
     );
     await user.click(screen.getByTestId("archive-record"));
     await user.click(

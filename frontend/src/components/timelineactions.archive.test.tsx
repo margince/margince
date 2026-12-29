@@ -117,7 +117,7 @@ describe("archiving from the History", () => {
     const archive = await screen.findByRole("button", {
       name: en["activity.archive"],
     });
-    expect(archive.hasAttribute("disabled")).toBe(true);
+    expect(archive.getAttribute("aria-disabled")).toBe("true");
     expect(screen.getByText(en["activity.archiveRefused"])).toBeTruthy();
     expect(archives).toHaveLength(0);
   });
@@ -133,7 +133,7 @@ describe("archiving from the History", () => {
     const archive = await screen.findByRole("button", {
       name: en["activity.archive"],
     });
-    expect(archive.hasAttribute("disabled")).toBe(true);
+    expect(archive.getAttribute("aria-disabled")).toBe("true");
     expect(
       screen.getByText(en["activity.archiveCalendarManaged"]),
     ).toBeTruthy();

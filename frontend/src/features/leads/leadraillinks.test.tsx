@@ -304,7 +304,7 @@ describe("LeadScreen: the Deals tab's deal and project verbs", () => {
     const attach = await within(tab).findByRole("button", {
       name: en["lead.rail.project.attach"],
     });
-    expect(attach.hasAttribute("disabled")).toBe(true);
+    expect(attach.getAttribute("aria-disabled")).toBe("true");
     expect(attach.getAttribute("aria-describedby")).toBeTruthy();
   });
 

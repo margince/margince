@@ -11,6 +11,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
+import { takesPress } from "../../design-system/pressable";
 import {
   messageText,
   writeMessage,
@@ -300,13 +301,13 @@ it("frees Send once a switch leaves the reply whose Cc held refused text", async
   await user.type(screen.getByRole("combobox", { name: "Cc" }), "nope{Enter}");
   const send = () =>
     screen.getByRole<HTMLButtonElement>("button", { name: "Send" });
-  expect(send().disabled).toBe(true);
+  expect(send().getAttribute("aria-disabled")).toBe("true");
 
   await pick(user, /Re: Delivery/);
   await screen.findByDisplayValue("Re: Delivery");
 
   // The new thread is checked first; its answer frees Send.
-  await waitFor(() => expect(send().disabled).toBe(false));
+  await waitFor(() => expect(takesPress(send())).toBe(true));
   expect(screen.queryByText(/Not an email address/)).toBeNull();
 });
 

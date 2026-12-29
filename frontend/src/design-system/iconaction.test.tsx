@@ -164,14 +164,13 @@ describe("a glyph verb refused by a sentence elsewhere on the page", () => {
         <IconAction
           label="Write"
           reasonId="page-why"
-          reasonTip={WHY}
           icon={<span aria-hidden="true">@</span>}
         />
         <p id="page-why">{WHY}</p>
       </>,
     );
     const control = screen.getByRole("button", { name: "Write" });
-    expect(control).toHaveProperty("disabled", true);
+    expect(control.getAttribute("aria-disabled")).toBe("true");
     expect(describedTextOf(control)).toBe(WHY);
     expect(screen.getAllByText(WHY)).toHaveLength(1);
 
@@ -196,7 +195,7 @@ describe("a glyph verb refused by a sentence elsewhere on the page", () => {
       />,
     );
     const control = screen.getByRole("button", { name: "Write" });
-    expect(control).toHaveProperty("disabled", true);
+    expect(control.getAttribute("aria-disabled")).toBe("true");
     expect(describedTextOf(control)).toBe(WHY);
 
     const host = control.closest(".icon-action");
@@ -211,19 +210,6 @@ describe("a glyph verb refused by a sentence elsewhere on the page", () => {
       .getAllByText(WHY, { exact: false })
       .filter((line) => !line.classList.contains("sr-only"));
     expect(seen).toHaveLength(1);
-  });
-
-  it("keeps a live control's tip to its name", async () => {
-    const user = userEvent.setup();
-    render(
-      <IconAction
-        label="Write"
-        reasonTip={WHY}
-        icon={<span aria-hidden="true">@</span>}
-      />,
-    );
-    await user.tab();
-    expect(screen.getByRole("tooltip").textContent).toBe("Write");
   });
 });
 

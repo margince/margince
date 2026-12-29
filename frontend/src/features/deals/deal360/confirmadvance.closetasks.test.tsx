@@ -225,7 +225,10 @@ it("lists the deal's open tasks and asks before it closes", async () => {
   // A reason alone does not close it: the tasks still need an answer.
   const user = userEvent.setup();
   await giveReason(user);
-  expect(screen.getByRole("button", { name: "Confirm" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Confirm" })).toHaveAttribute(
+    "aria-disabled",
+    "true",
+  );
 });
 
 it("completes exactly the listed tasks after the close lands, with undo", async () => {
@@ -345,7 +348,7 @@ it("holds Confirm while the deal's tasks are still loading", async () => {
   renderClose(async () => ({ id: "deal-1", version: 4 }));
   await giveReason(user);
   const confirm = screen.getByRole("button", { name: "Confirm" });
-  expect(confirm).toBeDisabled();
+  expect(confirm).toHaveAttribute("aria-disabled", "true");
   expect(
     screen.getByText(englishCopy["deals.closeTasks.loading"]),
   ).toBeInTheDocument();

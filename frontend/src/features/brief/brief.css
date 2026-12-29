@@ -245,6 +245,7 @@
 }
 /* A meeting's title reads as the row's subject; it still opens the meeting. */
 .rail-schedule-what > .btn.btn-link {
+  --btnInk: var(--textPrimary);
   color: var(--textPrimary);
   font-weight: var(--fontWeightMedium);
 }

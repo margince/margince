@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { Button } from "../../design-system/button";
 import { SettingList, SettingRow } from "../../design-system/settingrow";
 import { useT } from "../../i18n";
@@ -33,7 +33,6 @@ export function ExampleNotes({
   onAdd: (example: string) => void;
 }>) {
   const t = useT();
-  const heading = useRef<HTMLLegendElement>(null);
   const [added, setAdded] = useState("");
   const refusal = (example: string): MessageKey | undefined => {
     if (text.includes(example)) return "aiInstructions.exampleInNotes";
@@ -43,9 +42,7 @@ export function ExampleNotes({
   };
   return (
     <fieldset className="form-stack">
-      <legend className="t-name arrival-focus" ref={heading} tabIndex={-1}>
-        {t("aiInstructions.examples")}
-      </legend>
+      <legend className="t-name">{t("aiInstructions.examples")}</legend>
       <SettingList>
         {EXAMPLES.map((key) => {
           const example = t(key);
@@ -62,8 +59,6 @@ export function ExampleNotes({
                   onClick={() => {
                     onAdd(example);
                     setAdded(example);
-                    // The pressed button is about to refuse, which would drop focus.
-                    heading.current?.focus({ preventScroll: true });
                   }}
                 >
                   {t("aiInstructions.exampleAdd")}

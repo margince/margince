@@ -15,6 +15,7 @@ import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../../api/schema";
+import { takesPress } from "../../../design-system/pressable";
 import { LocaleProvider, translate } from "../../../i18n";
 import { en as englishCopy } from "../../../i18n/en";
 import { jsonResponse, stubWithSession } from "../../../testing/story-utils";
@@ -264,7 +265,7 @@ describe("copying a Deal Room", () => {
     const open = within(dialog).getByRole("button", {
       name: translate("en", "room.create.confirm"),
     });
-    expect(open).toBeDisabled();
+    expect(open).toHaveAttribute("aria-disabled", "true");
     expect(
       within(dialog).getByText(englishCopy["room.create.copyWelcomeReading"]),
     ).toBeVisible();
@@ -290,7 +291,7 @@ describe("copying a Deal Room", () => {
       within(dialog).getByRole("button", {
         name: translate("en", "room.create.confirm"),
       }),
-    ).toBeDisabled();
+    ).toHaveAttribute("aria-disabled", "true");
     expect(create).not.toHaveBeenCalled();
   });
 
@@ -504,11 +505,11 @@ describe("copying a Deal Room", () => {
     });
     await user.click(open);
     await waitFor(() => expect(create).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect(open).toBeEnabled());
+    await waitFor(() => expect(takesPress(open)).toBe(true));
     await user.click(open);
     await waitFor(() => expect(create).toHaveBeenCalledTimes(2));
     fail = false;
-    await waitFor(() => expect(open).toBeEnabled());
+    await waitFor(() => expect(takesPress(open)).toBe(true));
     await user.type(within(dialog).getByLabelText(/Room title/), " Room");
     await user.click(open);
     await waitFor(() => expect(create).toHaveBeenCalledTimes(3));
@@ -611,7 +612,7 @@ describe("copying a Deal Room", () => {
     });
     for (const calls of [1, 2, 3]) {
       // Open is disabled while a create runs; the next press waits for it.
-      await waitFor(() => expect(open).toBeEnabled());
+      await waitFor(() => expect(takesPress(open)).toBe(true));
       await user.click(open);
       await waitFor(() => expect(create).toHaveBeenCalledTimes(calls));
     }

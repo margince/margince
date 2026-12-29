@@ -5,6 +5,7 @@
 import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { takesPress } from "../../design-system/pressable";
 import { pickOption } from "../../design-system/select-testing";
 import { en as englishCopy } from "../../i18n/en";
 import { meFixture } from "../../testing/mefixture";
@@ -202,9 +203,9 @@ describe("ProgressReadings", () => {
 describe("GoalEditor", () => {
   it("lets a manager publish a saved draft that adds up", () => {
     render(<GoalEditor plan={draftPlan} />);
-    expect(
-      screen.getByRole("button", { name: "Publish" }).hasAttribute("disabled"),
-    ).toBe(false);
+    expect(takesPress(screen.getByRole("button", { name: "Publish" }))).toBe(
+      true,
+    );
   });
 
   it("asks to save first once a month changes", async () => {

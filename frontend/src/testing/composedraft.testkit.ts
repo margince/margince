@@ -3,6 +3,7 @@
 
 import { screen, waitFor, within } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
+import { takesPress } from "../design-system/pressable";
 
 // The ask for a model's draft, by the name its verb carries on a reply and on
 // a new message.
@@ -26,7 +27,7 @@ export function draftButton(container: HTMLElement = document.body) {
 export async function pressDraft(user: UserEvent) {
   const button = await waitFor(() => {
     const found = draftButton();
-    if (found.hasAttribute("disabled")) throw new Error("Draft is not ready");
+    if (!takesPress(found)) throw new Error("Draft is not ready");
     return found;
   });
   await user.click(button);

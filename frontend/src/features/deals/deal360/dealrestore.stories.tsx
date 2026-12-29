@@ -4,6 +4,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, waitFor, within } from "storybook/test";
 import type { components } from "../../../api/schema";
+import { takesPress } from "../../../design-system/pressable";
 import { en as englishCopy } from "../../../i18n/en";
 import {
   installFetchStub,
@@ -80,7 +81,7 @@ export const MayRestore: Story = {
     const restore = await within(canvasElement).findByRole("button", {
       name: englishCopy["deal.restore"],
     });
-    await waitFor(() => expect(restore).toBeEnabled());
+    await waitFor(() => expect(takesPress(restore)).toBe(true));
   },
 };
 

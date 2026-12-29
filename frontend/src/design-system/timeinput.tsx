@@ -22,6 +22,7 @@ import { isImeCommit } from "../lib/imecommit";
 import { describedByIds } from "./describedby";
 import { ErrorLine } from "./errorline";
 import { firstRefusedControl } from "./formvalidity";
+import { useSharedRef } from "./sharedref";
 
 export {
   type ClockTime,
@@ -74,6 +75,7 @@ export function TimeInput({
   const [draft, setDraft] = useState<string | null>(null);
   const [refused, setRefused] = useState(false);
   const input = useRef<HTMLInputElement | null>(null);
+  const holdInput = useSharedRef(input, ref);
   const refusedId = useId();
   const problem =
     draft !== null &&
@@ -106,14 +108,7 @@ export function TimeInput({
     <>
       <input
         {...box}
-        ref={(node) => {
-          input.current = node;
-          if (typeof ref === "function") {
-            ref(node);
-          } else if (ref) {
-            ref.current = node;
-          }
-        }}
+        ref={holdInput}
         type="text"
         inputMode="text"
         autoComplete="off"

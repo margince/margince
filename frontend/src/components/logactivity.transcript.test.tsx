@@ -5,6 +5,7 @@
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { takesPress } from "../design-system/pressable";
 import { pickOption } from "../design-system/select-testing";
 import { en } from "../i18n/en";
 import type { ActivityDraft } from "../lib/activitybody";
@@ -110,7 +111,7 @@ describe("transcripts in the activity form", () => {
       { target: { value: raw } },
     );
     const save = screen.getByRole("button", { name: en["log.save"] });
-    await waitFor(() => expect(save).toHaveProperty("disabled", false));
+    await waitFor(() => expect(takesPress(save)).toBe(true));
     await user.click(save);
     await waitFor(() =>
       expect(captured.some((entry) => entry.key === "POST /activities")).toBe(
@@ -130,7 +131,7 @@ describe("transcripts in the activity form", () => {
       "Call summary",
     );
     const save = screen.getByRole("button", { name: en["log.save"] });
-    await waitFor(() => expect(save).toHaveProperty("disabled", false));
+    await waitFor(() => expect(takesPress(save)).toBe(true));
     await user.click(save);
     await waitFor(() =>
       expect(captured.some((entry) => entry.key === "POST /activities")).toBe(

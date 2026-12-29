@@ -2,12 +2,12 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useRef, useState } from "react";
-import { useActionGlyph } from "../design-system/button";
 import {
   type ListOpener,
   ListPopover,
   type ListPopoverOption,
 } from "../design-system/listpopover";
+import { useActionGlyph } from "../design-system/menurows";
 import { useT } from "../i18n";
 import { problemMessageOf } from "../lib/problem";
 import { useMe } from "../lib/session";

@@ -145,7 +145,7 @@ it.each([
     const draft = await screen.findByRole("button", {
       name: en["worklist.verb.draft_follow_up_now"],
     });
-    expect(draft.hasAttribute("disabled")).toBe(true);
+    expect(draft.getAttribute("aria-disabled")).toBe("true");
     expect(draft.hasAttribute("aria-describedby")).toBe(true);
     expect(replies).toHaveLength(0);
     expect(writeTo).not.toHaveBeenCalled();

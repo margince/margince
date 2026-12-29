@@ -33,6 +33,7 @@ import { ErrorLine } from "./errorline";
 import { firstRefusedControl } from "./formvalidity";
 import { IconAction } from "./iconaction";
 import { CalendarDays } from "./icons";
+import { useSharedRef } from "./sharedref";
 import { spokenLabel } from "./spokenlabel";
 import { useTopLayer } from "./toplayer";
 import "./dateinput.css";
@@ -111,6 +112,7 @@ export function DateInput({
   const [openedOn, setOpenedOn] = useState<ISODate | null>(null);
   const shell = useRef<HTMLSpanElement | null>(null);
   const input = useRef<HTMLInputElement | null>(null);
+  const holdInput = useSharedRef(input, ref);
   const popupId = useId();
   const refusedId = useId();
   const refusal = (day: ISODate) => outsideRange(day, min, max, pattern, t);
@@ -167,11 +169,10 @@ export function DateInput({
         <input
           {...box}
           ref={(node) => {
-            input.current = node;
+            holdInput(node);
             if (node) {
               setLabelText(spokenLabel(node));
             }
-            handOn(ref, node);
           }}
           type="text"
           className="input"
@@ -355,14 +356,6 @@ function DatePopup({
     </div>,
     document.body,
   );
-}
-
-function handOn(ref: DateInputProps["ref"], node: HTMLInputElement | null) {
-  if (typeof ref === "function") {
-    ref(node);
-  } else if (ref) {
-    ref.current = node;
-  }
 }
 
 function calendarName(field: string, t: Translate): string {

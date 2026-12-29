@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
+import { takesPress } from "../../design-system/pressable";
 import { en as englishCopy } from "../../i18n/en";
 import {
   installFetchStub,
@@ -127,9 +128,8 @@ async function proposalStep(current?: string) {
 }
 
 function reasonOf(step: HTMLElement): string | undefined {
-  // FROM THE CONTROL, which is the whole point: a disabled button cannot be
-  // focused and a `title` on it is announced by nobody, so a sentence the
-  // control does not point at reaches no reader who needed it.
+  // Read from the control: a sentence it does not point at reaches no screen
+  // reader.
   return (
     document.getElementById(step.getAttribute("aria-describedby") ?? "")
       ?.textContent ?? undefined
@@ -148,12 +148,14 @@ it("names the page's own sentence on an archived deal", async () => {
   mount(deal({ archived_at: "2026-07-01T00:00:00Z" }));
 
   const step = await proposalStep();
-  expect(step.hasAttribute("disabled")).toBe(true);
+  expect(step.getAttribute("aria-disabled")).toBe("true");
   const reason = reasonOf(step);
   expect(reason).toBeTruthy();
-  // The SAME element the page's band draws, not a copy of its words: a second
-  // copy would drift, and a ladder of five rungs would print it five times.
-  expect(screen.getAllByText(reason ?? "")).toHaveLength(1);
+  // The page's band draws this one element, and every rung points at it. The
+  // focused rung's tip only repeats it.
+  expect(
+    screen.getAllByText(reason ?? "", { ignore: "[role=tooltip]" }),
+  ).toHaveLength(1);
 });
 
 // The server refuses every move to a reader who may not write the deal, so
@@ -176,7 +178,7 @@ it("draws its own sentence on a closed deal, and points at the way back", async 
   );
 
   const step = await proposalStep("Won");
-  expect(step.hasAttribute("disabled")).toBe(true);
+  expect(step.getAttribute("aria-disabled")).toBe("true");
   expect(reasonOf(step)).toBe(englishCopy["deal.closedTakesNoStage"]);
 });
 
@@ -187,7 +189,7 @@ it("offers the move, unexplained, on a live deal the viewer may change", async (
   mount(deal());
 
   const step = await proposalStep();
-  expect(step.hasAttribute("disabled")).toBe(false);
+  expect(takesPress(step)).toBe(true);
   expect(step.getAttribute("aria-describedby")).toBeNull();
   expect(screen.queryByText(/This deal is closed/)).toBeNull();
 });
@@ -199,7 +201,7 @@ it("draws a deal on a retired pipeline with its own stages and no move", async (
 
   await openLadder("Intro");
   const pilot = await screen.findByRole("button", { name: "Pilot" });
-  expect(pilot.hasAttribute("disabled")).toBe(true);
+  expect(pilot.getAttribute("aria-disabled")).toBe("true");
   expect(reasonOf(pilot)).toBe(englishCopy["deal.pipelineRetired"]);
   expect(screen.queryByText("Proposal")).toBeNull();
 });

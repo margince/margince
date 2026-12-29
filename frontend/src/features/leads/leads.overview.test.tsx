@@ -6,6 +6,7 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ViewOnly } from "../../components/viewonly";
+import { takesPress } from "../../design-system/pressable";
 import { en } from "../../i18n/en";
 import {
   installFetchStub,
@@ -113,7 +114,7 @@ it.each([
 ])("offers %s on the reader's own lead", async (_verb, lead, name) => {
   mayEditLeads();
   show({ ...lead, writable: true });
-  expect(await screen.findByRole("button", { name })).toBeEnabled();
+  expect(takesPress(await screen.findByRole("button", { name }))).toBe(true);
 });
 
 it.each([
@@ -143,6 +144,6 @@ it("keeps Clear override on a closed lead, refused by the page's sentence", asyn
   const clear = await screen.findByRole("button", {
     name: en["lead.clearOverride"],
   });
-  expect(clear).toBeDisabled();
+  expect(clear).toHaveAttribute("aria-disabled", "true");
   expect(clear.getAttribute("aria-describedby")).toBe("lead-terminal");
 });

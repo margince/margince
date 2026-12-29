@@ -9,6 +9,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
+import { takesPress } from "../../design-system/pressable";
 import { translate } from "../../i18n";
 import { en } from "../../i18n/en";
 import { CONTACT_TABS } from "../../lib/contacttab";
@@ -392,7 +393,7 @@ describe("the header's writing verb", () => {
     mount("overview", mailAndChat, [mailAllowed]);
 
     await waitFor(async () => {
-      expect((await leadVerb("Write")).disabled).toBe(false);
+      expect(takesPress(await leadVerb("Write"))).toBe(true);
     });
     const lead = await leadVerb("Write");
     expect(lead.querySelector("[data-icon='send-to']")).toBeTruthy();
@@ -412,7 +413,7 @@ describe("the header's writing verb", () => {
 
     expect(await screen.findByText(NO_TRANSPORT)).toBeTruthy();
     const lead = await leadVerb("Write");
-    expect(lead.disabled).toBe(true);
+    expect(lead.getAttribute("aria-disabled")).toBe("true");
     expect(lead.getAttribute("aria-describedby")).toBeTruthy();
   });
 
@@ -440,7 +441,7 @@ describe("the header's writing verb", () => {
 
     expect(await screen.findByText(NO_TRANSPORT)).toBeTruthy();
     const lead = await leadVerb("Write");
-    expect(lead.disabled).toBe(true);
+    expect(lead.getAttribute("aria-disabled")).toBe("true");
   });
 });
 

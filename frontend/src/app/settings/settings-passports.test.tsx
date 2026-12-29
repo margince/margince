@@ -12,6 +12,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { stubClipboard } from "../../design-system/clipboard-testing";
+import { takesPress } from "../../design-system/pressable";
 import { UTC_ZONE } from "../../format/timezone";
 import { LocaleProvider } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
@@ -188,7 +189,7 @@ describe("PassportCard — minting", () => {
     const submit = within(dialog).getByRole("button", {
       name: englishCopy["settings.mint"],
     });
-    expect(submit).toBeDisabled();
+    expect(submit).toHaveAttribute("aria-disabled", "true");
     expect(
       document.getElementById(submit.getAttribute("aria-describedby") ?? "")
         ?.textContent,
@@ -196,9 +197,9 @@ describe("PassportCard — minting", () => {
 
     const name = within(dialog).getByLabelText(/^Agent name/);
     await user.type(name, "   ");
-    expect(submit).toBeDisabled();
+    expect(submit).toHaveAttribute("aria-disabled", "true");
     await user.type(name, "Scout");
-    expect(submit).toBeEnabled();
+    expect(takesPress(submit)).toBe(true);
   });
 
   // The server trims and counts code points: 120 emoji with spaces around
@@ -212,10 +213,10 @@ describe("PassportCard — minting", () => {
     });
     const name = within(dialog).getByLabelText(/^Agent name/);
     fireEvent.change(name, { target: { value: `  ${"😀".repeat(120)}  ` } });
-    expect(submit).toBeEnabled();
+    expect(takesPress(submit)).toBe(true);
 
     fireEvent.change(name, { target: { value: `  ${"😀".repeat(121)}  ` } });
-    expect(submit).toBeDisabled();
+    expect(submit).toHaveAttribute("aria-disabled", "true");
     expect(
       within(dialog).getAllByText(englishCopy["settings.passportNameTooLong"]),
     ).toBeTruthy();
@@ -262,7 +263,7 @@ describe("PassportCard — minting", () => {
     const submit = within(dialog).getByRole("button", {
       name: englishCopy["settings.mint"],
     });
-    expect(submit).toBeDisabled();
+    expect(submit).toHaveAttribute("aria-disabled", "true");
     // Refused, and the reason is attached to the control rather than left in a
     // title no screen reader announces on a disabled button.
     const describedBy = submit.getAttribute("aria-describedby");

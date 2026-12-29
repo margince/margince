@@ -3,7 +3,7 @@
 
 import { AppLink } from "../design-system/applink";
 import { Button } from "../design-system/atoms";
-import { useActionGlyph } from "../design-system/button";
+import { useActionGlyph } from "../design-system/menurows";
 import { useT } from "../i18n";
 import { IMPORT_ID } from "../lib/importpage";
 import { routeHash } from "../lib/router";

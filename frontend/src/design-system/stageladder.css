@@ -122,7 +122,8 @@
    one filled thing and it is where the record stands, so a second accent fill
    would make the reader find the current step twice. */
 .stage-ladder-step.is-done > .btn {
-  color: var(--textPrimary);
+  --btnInk: var(--textPrimary);
+  color: var(--btnInk);
 }
 
 /* A rung ahead of the record is told apart by what it LACKS — the chip below
@@ -135,6 +136,9 @@
    dimming a disabled control wears: a stage the deal actually climbed is a
    fact, and a fact drawn at half strength reads as a rung it skipped. The
    reason the row carries says once why nothing here moves. */
+.stage-ladder-step .btn {
+  --btnFade: 100%;
+}
 .stage-ladder-step > .btn:disabled {
   opacity: 1;
 }
@@ -142,7 +146,8 @@
    hollow one ahead of it is what makes the row read as a climb at a glance
    rather than as six equal words. */
 .stage-ladder-step.is-done > .btn {
-  background: var(--bgChip);
+  --btnFill: var(--bgChip);
+  background: var(--btnFill);
   border-color: transparent;
 }
 
@@ -348,6 +353,8 @@
 }
 .stage-ladder-bar-step,
 .stage-ladder-bar-step.btn {
+  --btnFade: 100%;
+  --btnFill: transparent;
   display: flex;
   flex-direction: column;
   align-items: stretch;
