@@ -20,6 +20,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/margince/margince/backend/internal/compose/siterank"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/config"
@@ -357,6 +358,8 @@ func SiteReadDebugBrain(modelOverride string, fake bool) (profile, facts, triage
 // PREFIX — an equality test would match nothing.
 func extractionLane(system string) string {
 	switch {
+	case strings.HasPrefix(system, siterank.System):
+		return "url_rank"
 	case strings.HasPrefix(system, triageSystem):
 		return laneTriage
 	case strings.HasPrefix(system, profileSystem):

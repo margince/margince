@@ -540,7 +540,7 @@ tasks:
     status: shipped
     subject_restriction: none
     subject_restriction_reason: "reads a company's public website"
-    sites: [profile]
+    sites: [profile, url_rank]
     company_context: none
     doc: "premium-only BY CONTRACT: the no-guess gate demands verbatim quotes cheap tiers paraphrase; no fallback rung. Its response schema is built PER CALL (the citation enum is that call's passage ids), which is why answer schemas stay in code."
 
