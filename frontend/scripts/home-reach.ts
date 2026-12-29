@@ -26,6 +26,7 @@ export const SHELL_ENTRY = join(frontendDir, "src/main.tsx");
 export const HOME_SCREEN = join(frontendDir, "src/features/brief/brief.tsx");
 // What the shell hands Home, loaded by `import()`.
 export const WINDOW_HOSTS = [
+  join(frontendDir, "src/app/approvalhost.tsx"),
   join(frontendDir, "src/app/channelreplyhost.tsx"),
   join(frontendDir, "src/app/windowhost.tsx"),
   join(frontendDir, "src/app/worklisthost.tsx"),

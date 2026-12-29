@@ -1,8 +1,8 @@
 /** @vitest-environment happy-dom */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { deckItems } from "../../lib/brief.decisions.items";
 import { proposal } from "../../testing/brief.fixtures";
 import { commitTray } from "./brief.decisions.commit";
+import { deckItems } from "./brief.decisions.items";
 
 function answer(path: string): Response {
   const body = path.includes("approval-bundles")
