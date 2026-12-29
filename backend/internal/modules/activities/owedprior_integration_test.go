@@ -16,8 +16,8 @@ package activities
 
 import (
 	"testing"
-	"time"
 
+	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -246,7 +246,7 @@ func TestAPriorMessageWithNoSubjectStillCarries(t *testing.T) {
 	}
 }
 
-// The recheck by id names the message it would show as ours now, so a batch read
+// The recheck by id names the message it would show as ours now. A batch read
 // ahead of its turn is dropped when that message changed in between.
 func TestTheRecheckNamesTheMessageThatIsOursNow(t *testing.T) {
 	t.Parallel()
@@ -258,12 +258,12 @@ func TestTheRecheckNamesTheMessageThatIsOursNow(t *testing.T) {
 	read := candidate(t, e, activity)
 	store := storeKnowing(e)
 
-	same, err := store.OwedStillOffered(asClassifier(e), rulesetNew, time.Now(), []ids.UUID{activity})
+	same, err := store.OwedStillOffered(asClassifier(e), rulesetNew, clocktest.Now(t), []ids.UUID{activity})
 	if err != nil || same[activity].Prior != read.PriorOutbound.ID {
 		t.Fatalf("before any change the recheck named %v, %v; want the message that was read", same[activity].Prior, err)
 	}
 	e.ourReply(t, "the plan, revised", "A newer version.", thread, 4)
-	now, err := store.OwedStillOffered(asClassifier(e), rulesetNew, time.Now(), []ids.UUID{activity})
+	now, err := store.OwedStillOffered(asClassifier(e), rulesetNew, clocktest.Now(t), []ids.UUID{activity})
 
 	if err != nil || now[activity].Prior == read.PriorOutbound.ID || now[activity].Prior == (ids.UUID{}) {
 		t.Errorf("after a newer message of ours the recheck named %v, %v; want that newer message", now[activity].Prior, err)

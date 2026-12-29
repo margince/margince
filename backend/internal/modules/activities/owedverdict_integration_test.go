@@ -18,6 +18,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -384,16 +385,16 @@ func TestTheRecheckOfAnOwedBatchIsForTheSystemPassAlone(t *testing.T) {
 	id := e.waitingFrom(t, "Can you confirm the price?", "buyer@customer.test", e.buyer(t))
 	store := storeKnowing(e)
 
-	_, err := store.OwedStillOffered(context.Background(), rulesetNew, time.Now(), []ids.UUID{id})
+	_, err := store.OwedStillOffered(context.Background(), rulesetNew, clocktest.Now(t), []ids.UUID{id})
 	if !errors.Is(err, apperrors.ErrPermissionDenied) {
 		t.Errorf("a caller with no principal got %v, want a permission denial", err)
 	}
 	cancelled, cancel := context.WithCancel(asClassifier(e))
 	cancel()
-	if _, err := store.OwedStillOffered(cancelled, rulesetNew, time.Now(), []ids.UUID{id}); err == nil {
+	if _, err := store.OwedStillOffered(cancelled, rulesetNew, clocktest.Now(t), []ids.UUID{id}); err == nil {
 		t.Error("a recheck that could not read the database reported no error")
 	}
-	got, err := store.OwedStillOffered(asClassifier(e), rulesetNew, time.Now(), []ids.UUID{id})
+	got, err := store.OwedStillOffered(asClassifier(e), rulesetNew, clocktest.Now(t), []ids.UUID{id})
 	if err != nil || len(got) != 1 {
 		t.Errorf("the waiting message was rechecked as %v, %v; want it offered", got, err)
 	}
