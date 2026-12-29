@@ -146,16 +146,6 @@ func recordDedupeCandidate(ctx context.Context, tx pgx.Tx, entityType string, a,
 	return true, nil
 }
 
-// nameColumn renders a parsed name part for the nullable split-name columns.
-// An unconfident parse leaves them NULL rather than storing "" — a column that
-// says "we do not know" must not be spelled the same as one that says "empty".
-func nameColumn(part string) *string {
-	if part == "" {
-		return nil
-	}
-	return &part
-}
-
 // acquiredFromCapture names what capture actually observed.
 //
 // A reply is the contact writing to us, which is the strongest acquisition in

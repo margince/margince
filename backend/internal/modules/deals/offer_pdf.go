@@ -29,6 +29,7 @@ import (
 
 	offersapi "github.com/margince/margince/backend/internal/contracts/offers"
 	"github.com/margince/margince/backend/internal/platform/mailcopy"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 )
 
 // The template layout keys the renderer prints, spelled as the offer-template
@@ -163,15 +164,6 @@ func pdfFormatPercent(pct float64, labels pdfLabels) string {
 	return labels.format.Number(strconv.FormatFloat(pct, 'f', -1, 64)) + " %"
 }
 
-// pdfOfferText reads one of the offer's own optional texts; null and an
-// emptied field both answer "", the caller's cue to draw nothing.
-func pdfOfferText(text *string) string {
-	if text == nil {
-		return ""
-	}
-	return *text
-}
-
 func pdfBuyerBlockString(buyerBlock map[string]any, key string) string {
 	v, _ := buyerBlock[key].(string)
 	return v
@@ -265,7 +257,7 @@ func writeOfferPDFHeader(pdf *fpdf.Fpdf, tr pdfTranslator, o offersapi.Offer, bu
 // writeOfferPDFIntro writes the offer's own intro text ahead of the lines it
 // introduces, when the offer carries one.
 func writeOfferPDFIntro(pdf *fpdf.Fpdf, tr pdfTranslator, o offersapi.Offer) {
-	text := pdfOfferText(o.IntroText)
+	text := optional.OrEmpty(o.IntroText)
 	if text == "" {
 		return
 	}
@@ -307,7 +299,7 @@ func writeOfferPDFTotals(pdf *fpdf.Fpdf, tr pdfTranslator, o offersapi.Offer, la
 // and a template default beneath them would be a second answer nobody can
 // author.
 func writeOfferPDFTerms(pdf *fpdf.Fpdf, tr pdfTranslator, o offersapi.Offer, labels pdfLabels) {
-	text := pdfOfferText(o.TermsText)
+	text := optional.OrEmpty(o.TermsText)
 	if text == "" {
 		return
 	}

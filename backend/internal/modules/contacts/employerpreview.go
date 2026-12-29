@@ -10,6 +10,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -64,7 +65,7 @@ func (s *Store) previewContactEmployerTx(ctx context.Context, tx pgx.Tx, choice 
 	}
 	if choice.named() {
 		out, err := s.previewNamedEmployerTx(ctx, tx, choice)
-		out.CompanyName, out.Domains = deref(choice.CompanyName), choice.Domains
+		out.CompanyName, out.Domains = optional.OrEmpty(choice.CompanyName), choice.Domains
 		return out, err
 	}
 	if len(choice.Domains) == 0 {

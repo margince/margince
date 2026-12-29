@@ -43,6 +43,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/freemail"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
 
@@ -180,7 +181,7 @@ func manualDedupeCompany(ctx context.Context, tx pgx.Tx, in CreateCompanyInput) 
 	}
 	return DedupeCompanyForCreate(ctx, tx, CompanyCandidate{
 		DisplayName: in.DisplayName,
-		LegalName:   deref(in.LegalName),
+		LegalName:   optional.OrEmpty(in.LegalName),
 		Domains:     domains,
 		Address:     in.Address,
 	})

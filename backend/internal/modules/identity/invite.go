@@ -21,6 +21,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/owndomain"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
@@ -87,7 +88,7 @@ func (s *Service) InviteMember(ctx context.Context, actor Identity, in InviteUse
 	if err != nil {
 		return userRow{}, "", err
 	}
-	in.GreetingName = greetingNameColumn(greeting)
+	in.GreetingName = optional.NonEmpty(greeting)
 	raw, tokenHash, err := mintIssuedLinkToken(actor.UserID)
 	if err != nil {
 		return userRow{}, "", err

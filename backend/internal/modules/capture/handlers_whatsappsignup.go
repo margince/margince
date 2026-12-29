@@ -8,10 +8,13 @@ import (
 	"errors"
 	"net/http"
 
+	openapi_types "github.com/oapi-codegen/runtime/types"
+
 	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/modules/capture/whatsapp"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 )
 
 // ErrWhatsAppSignupExpired is a request with no pending signup of this admin:
@@ -57,7 +60,7 @@ func (h ChannelHandlers) ListWhatsAppSignupNumbers(w http.ResponseWriter, r *htt
 	}
 	data := make([]connectorsapi.WhatsAppSignupNumber, 0, len(numbers))
 	for _, n := range numbers {
-		wired := connectorsapi.WhatsAppSignupNumber{WabaId: n.WABAID, Number: wirePhoneNumber(n.Number), ConnectionId: optionalUUID(n.Connection)}
+		wired := connectorsapi.WhatsAppSignupNumber{WabaId: n.WABAID, Number: wirePhoneNumber(n.Number), ConnectionId: (*openapi_types.UUID)(n.Connection)}
 		if n.Connection != nil {
 			renewal := connectorsapi.WhatsAppSignupNumberRenewal(n.Renewal)
 			wired.Renewal = &renewal
@@ -88,7 +91,7 @@ func (h ChannelHandlers) CompleteWhatsAppSignup(w http.ResponseWriter, r *http.R
 	}
 	conn, verifyToken, setup, err := h.store.ConnectWhatsAppSignup(r.Context(), app, grant, WhatsAppSignupRequest{
 		WABAID: req.WabaId, PhoneNumberID: req.PhoneNumberId, ReaderTeam: readerTeam, RenewsConnection: renews,
-	}, deref(h.webhookURL(whatsappWebhookPath)))
+	}, optional.OrEmpty(h.webhookURL(whatsappWebhookPath)))
 	if err != nil {
 		writeChannelErr(w, r, err)
 		return

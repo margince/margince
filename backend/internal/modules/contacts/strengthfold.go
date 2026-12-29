@@ -19,6 +19,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/snapshotreads"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/relstrength"
 )
@@ -108,7 +109,7 @@ func (d *recencyDates) targets(r *RelationshipStrength) []any {
 }
 
 func (d *recencyDates) apply(r *RelationshipStrength) {
-	r.LastInboundPrecision, r.LastOutboundPrecision = deref(d.inboundPrecision), deref(d.outboundPrecision)
+	r.LastInboundPrecision, r.LastOutboundPrecision = optional.OrEmpty(d.inboundPrecision), optional.OrEmpty(d.outboundPrecision)
 }
 
 // foldScope is what a fold reads: the rows admitted at admit, narrowed to one

@@ -157,14 +157,14 @@ func employmentImportItem(ctx context.Context, tx pgx.Tx, contact ids.ContactID,
 			}
 			return out, err
 		}
-		out.CompanyId = uuidPtr(company)
+		out.CompanyId = (*openapi_types.UUID)(company)
 		research, err := employmentResearchState(ctx, tx, *company)
 		if err != nil {
 			return out, err
 		}
 		out.ResearchState = &research
 	}
-	out.RelationshipId = uuidPtr(relationship)
+	out.RelationshipId = (*openapi_types.UUID)(relationship)
 	return out, nil
 }
 

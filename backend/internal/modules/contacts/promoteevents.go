@@ -51,7 +51,7 @@ func leadPromotedPayload(
 		Trigger:           trigger,
 	}
 	if evidenceActivityID != nil {
-		p.EvidenceRef = uuidPtr(&evidenceActivityID.UUID)
+		p.EvidenceRef = (*openapi_types.UUID)(&evidenceActivityID.UUID)
 	}
 	// Omitted when the promotion carried nothing, rather than sent as an empty
 	// array: a lead with no timeline and a build that does not report one are

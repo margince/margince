@@ -48,7 +48,7 @@ func scanReviewSummary(row pgx.Row, extra ...any) (dealsapi.LegalReviewSummary, 
 	}
 	out.Id, out.DealId = openapiUUID(id), openapiUUID(dealID)
 	out.Status = dealsapi.LegalReviewStatus(status)
-	out.PreviousReviewId, out.RequestedBy, out.DecidedBy = uuidPtr(previous), uuidPtr(requestedBy), uuidPtr(decidedBy)
+	out.PreviousReviewId, out.RequestedBy, out.DecidedBy = (*openapi_types.UUID)(previous), (*openapi_types.UUID)(requestedBy), (*openapi_types.UUID)(decidedBy)
 	return out, nil
 }
 
