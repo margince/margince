@@ -26,6 +26,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/owndomain"
 	"github.com/margince/margince/backend/internal/shared/kernel/correspondence"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	opt "github.com/margince/margince/backend/internal/shared/kernel/optional"
 )
 
 const csvTargetOwner = recordexport.OwnerEmail
@@ -167,7 +168,7 @@ func collapseUnknownOwners(issues []importapi.ImportRowIssue) []importapi.Import
 			out = append(out, issue)
 			continue
 		}
-		key := derefString(issue.File) + "\x00" + foldedEmail(derefString(issue.Value))
+		key := opt.OrEmpty(issue.File) + "\x00" + foldedEmail(opt.OrEmpty(issue.Value))
 		if _, seen := first[key]; !seen {
 			first[key] = len(out)
 			out = append(out, issue)

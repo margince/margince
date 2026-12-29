@@ -15,6 +15,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/migration"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/httperr"
+	opt "github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -174,16 +175,16 @@ func requestOfRun(run migration.Run) importapi.CreateImportRunRequest {
 		parts := make([]importapi.ImportPartRequest, 0, len(m.Parts))
 		for _, p := range m.Parts {
 			parts = append(parts, importapi.ImportPartRequest{
-				File: p.File, Object: importapi.ImportObject(p.Object), Mapping: p.Fields, SourceKey: sentText(p.SourceKey),
+				File: p.File, Object: importapi.ImportObject(p.Object), Mapping: p.Fields, SourceKey: opt.NonEmpty(p.SourceKey),
 			})
 		}
 		req.Parts = &parts
 	} else {
 		req.Object = new(importapi.ImportObject(m.Object))
 		req.Mapping = &m.Fields
-		req.SourceKey = sentText(m.SourceKey)
+		req.SourceKey = opt.NonEmpty(m.SourceKey)
 	}
-	req.SourceName, req.FileName = sentText(m.SourceName), sentText(m.FileName)
+	req.SourceName, req.FileName = opt.NonEmpty(m.SourceName), opt.NonEmpty(m.FileName)
 	if m.OnDuplicate != "" {
 		req.OnDuplicate = new(importapi.ImportOnDuplicate(m.OnDuplicate))
 	}
@@ -195,14 +196,6 @@ func requestOfRun(run migration.Run) importapi.CreateImportRunRequest {
 	}
 	req.PresetLinks = presetLinksOnWire(m.PresetLinks)
 	return req
-}
-
-// sentText is an optional request field: absent when empty.
-func sentText(s string) *string {
-	if s == "" {
-		return nil
-	}
-	return &s
 }
 
 // sessionRefusal answers a refusal that points at another run. That is the run

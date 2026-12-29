@@ -325,14 +325,6 @@ func writeAutomationErr(w http.ResponseWriter, r *http.Request, err error) {
 	httperr.Write(w, r, err)
 }
 
-func wireSetter(setter *ids.UUID) *openapi_types.UUID {
-	if setter == nil {
-		return nil
-	}
-	id := openapi_types.UUID(*setter)
-	return &id
-}
-
 // WireAutomation turns a stored rule into its API shape.
 func WireAutomation(a Automation) (commonapi.Automation, error) {
 	status := commonapi.AutomationStatusPaused
@@ -354,7 +346,7 @@ func WireAutomation(a Automation) (commonapi.Automation, error) {
 	wire := commonapi.Automation{
 		InitialRunPreviewRequired: new(scheduledPopulationRule(a.Key)),
 		PausedReason:              paused,
-		SetterPassportId:          wireSetter(a.SetterPassportID),
+		SetterPassportId:          (*openapi_types.UUID)(a.SetterPassportID),
 		Id:                        openapi_types.UUID(a.ID.UUID),
 		Key:                       a.Key,
 		Name:                      a.Name,

@@ -14,7 +14,6 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
-	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // bulkSkipFor turns a row's refusal into why it is left alone. A refusal from
@@ -58,12 +57,4 @@ func affectedIDs(changed []bulkapi.BulkSampleRow) []openapi_types.UUID {
 		out[i] = row.Id
 	}
 	return out
-}
-
-func wireOwner(id *ids.UUID) *openapi_types.UUID {
-	if id == nil {
-		return nil
-	}
-	wire := openapi_types.UUID(*id)
-	return &wire
 }

@@ -14,6 +14,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/chatlinks/messaging"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -66,7 +67,7 @@ func (f *Filer) PreviewDelivery(ctx context.Context, kind string, recordID ids.U
 	if err := f.confirmDeliveryPreview(ctx, kind, recordID, link, grant, prepared.audience); err != nil {
 		return connectorsapi.ChannelDeliveryPreview{}, err
 	}
-	out := connectorsapi.ChannelDeliveryPreview{LinkId: commonapi.Id(link.ID), Version: link.Version, Provider: commonapi.MessengerProvider(link.Provider), Workspace: link.WorkspaceName, ChannelName: link.ChannelName, RootId: optionalPreviewRoot(link.RootID), OverviewText: chatCardText(record, origin, link.Provider).String(), PendingUpdates: len(prepared.text), ExcludedUpdates: len(pending.Items) - len(prepared.text), Verbosity: connectorsapi.ChannelVerbosity(link.Verbosity), Audience: []connectorsapi.ChannelPreviewMember{}}
+	out := connectorsapi.ChannelDeliveryPreview{LinkId: commonapi.Id(link.ID), Version: link.Version, Provider: commonapi.MessengerProvider(link.Provider), Workspace: link.WorkspaceName, ChannelName: link.ChannelName, RootId: optional.NonEmpty(link.RootID), OverviewText: chatCardText(record, origin, link.Provider).String(), PendingUpdates: len(prepared.text), ExcludedUpdates: len(pending.Items) - len(prepared.text), Verbosity: connectorsapi.ChannelVerbosity(link.Verbosity), Audience: []connectorsapi.ChannelPreviewMember{}}
 	if len(prepared.text) > 0 {
 		out.UpdateText = chatPostText(record, prepared.text, origin).String()
 	}
@@ -110,13 +111,6 @@ func previewAudienceMatches(ctx context.Context, personal messaging.Client, audi
 func previewAudienceKey(conversation messaging.Conversation, bot string) (string, error) {
 	conversation.Members = slices.DeleteFunc(slices.Clone(conversation.Members), func(member messaging.Member) bool { return member.ID == bot })
 	return messaging.AudienceKey(conversation)
-}
-
-func optionalPreviewRoot(root string) *string {
-	if root == "" {
-		return nil
-	}
-	return &root
 }
 
 func previewMemberName(member messaging.Member) string {

@@ -27,6 +27,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	opt "github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
 )
@@ -204,7 +205,7 @@ func (r approvalPreviewReader) populateChanges(ctx context.Context, approval com
 	if len(changes) == 0 {
 		return out, nil
 	}
-	out.Changes, err = r.changedValues(ctx, approval.Kind, derefString(approval.TargetEntityType), current, changes)
+	out.Changes, err = r.changedValues(ctx, approval.Kind, opt.OrEmpty(approval.TargetEntityType), current, changes)
 	if previewUnavailable(err) {
 		out.Changes = []commonapi.ApprovalPreviewChange{}
 		return out, nil

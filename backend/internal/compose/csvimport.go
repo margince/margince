@@ -33,6 +33,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	opt "github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -198,7 +199,7 @@ func (h importHandlers) profileAndStore(
 		SourceRef:        key,
 		Object:           new(importapi.ImportObject(object)),
 		ObjectChosenBy:   chosenBy,
-		FileName:         sentText(fileName),
+		FileName:         opt.NonEmpty(fileName),
 		Columns:          toContractColumns(profile),
 		RowsProfiled:     profile.RowsProfiled,
 		RowCount:         rows,

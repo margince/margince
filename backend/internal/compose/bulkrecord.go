@@ -212,8 +212,8 @@ func (e *bulkEngine) Status(ctx context.Context, id ids.UUID) (bulkapi.BulkOpera
 	}
 	return bulkapi.BulkOperation{
 		BatchId: openapi_types.UUID(op.id), RecordType: op.recordType, Verb: op.verb,
-		OwnerId: wireOwner(op.ownerID), ListId: wireOwner(op.listID), TagId: wireOwner(op.tagID), Task: op.task, StageId: wireOwner(op.stageID),
+		OwnerId: (*openapi_types.UUID)(op.ownerID), ListId: (*openapi_types.UUID)(op.listID), TagId: (*openapi_types.UUID)(op.tagID), Task: op.task, StageId: (*openapi_types.UUID)(op.stageID),
 		Changed: op.changedCount, Skipped: skipped, LeftBehind: leftBehind,
-		UndoOf: wireOwner(op.undoOf), UndoneBy: wireOwner(op.undoneBy), CreatedAt: op.createdAt,
+		UndoOf: (*openapi_types.UUID)(op.undoOf), UndoneBy: (*openapi_types.UUID)(op.undoneBy), CreatedAt: op.createdAt,
 	}, nil
 }

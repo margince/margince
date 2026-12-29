@@ -37,6 +37,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/mailcopy"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	opt "github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
@@ -543,7 +544,7 @@ func TestAHeldDealKeepsAReviewedChangeForTheDealsReason(t *testing.T) {
 	}
 	for _, kept := range result.Kept {
 		if kept.Kind == nil || kept.Reason != want[*kept.Kind] {
-			t.Errorf("kept %v for %s, want %s", kept.Kind, kept.Reason, want[derefString(kept.Kind)])
+			t.Errorf("kept %v for %s, want %s", kept.Kind, kept.Reason, want[opt.OrEmpty(kept.Kind)])
 		}
 	}
 }

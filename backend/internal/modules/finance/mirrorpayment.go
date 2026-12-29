@@ -149,6 +149,3 @@ func resolveInvoice(pay SourcePayment, rowIDs map[string]ids.UUID) *ids.UUID {
 	}
 	return nil
 }
-
-// nullable turns an empty source string into a NULL column: a blank invoice
-// number is the absence of one, not a number that is the empty string.

@@ -28,6 +28,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
 
@@ -280,7 +281,7 @@ func readOutlookFrom(
 		}
 		// A week frozen under the retired qualified forecast keeps its word: it
 		// was not read under Likely or weighted, and saying so would re-mean it.
-		if retired, ok := values.RetiredForwardMeasure(derefMeasure(measure)); ok {
+		if retired, ok := values.RetiredForwardMeasure(optional.OrEmpty(measure)); ok {
 			o.ForwardMeasure = retired
 		} else if measure != nil {
 			parsed, parseErr := values.ParseForwardMeasure(measure, "forward_measure")
@@ -393,13 +394,6 @@ func foldRetiredBars(bars []Movement) []Movement {
 	})
 	out[other].Drivers = out[other].Drivers[:min(driversPerBar, len(out[other].Drivers))]
 	return out
-}
-
-func derefMeasure(measure *string) string {
-	if measure == nil {
-		return ""
-	}
-	return *measure
 }
 
 func abs(v int64) int64 {

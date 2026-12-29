@@ -88,9 +88,9 @@ func lastTouchSection(read func() (LastTouch, error), out *contactsapi.Contact36
 	out.LastTouchBasis = &basis
 	out.LastInboundAt = touch.InboundAt
 	out.LastOutboundAt = touch.OutboundAt
-	out.LastInboundActivityId = wireActivityID(touch.InboundID)
-	out.LastOutboundActivityId = wireActivityID(touch.OutboundID)
-	out.LastLiveInboundActivityId = wireActivityID(touch.LiveInboundID)
+	out.LastInboundActivityId = (*openapi_types.UUID)(touch.InboundID)
+	out.LastOutboundActivityId = (*openapi_types.UUID)(touch.OutboundID)
+	out.LastLiveInboundActivityId = (*openapi_types.UUID)(touch.LiveInboundID)
 	out.LastLiveInboundAt = touch.LiveInboundAt
 	out.LastContactAt = touch.ContactAt
 	out.LastInboundPrecision = activitywhen.Stated(touch.InboundPrecision)
@@ -100,15 +100,6 @@ func lastTouchSection(read func() (LastTouch, error), out *contactsapi.Contact36
 	direction := commonapi.RelationshipDirection(touch.Direction())
 	out.RelationshipDirection = &direction
 	return nil
-}
-
-// wireActivityID carries a picked row's id onto the wire, nil when no row was.
-func wireActivityID(id *ids.UUID) *openapi_types.UUID {
-	if id == nil {
-		return nil
-	}
-	wire := openapi_types.UUID(*id)
-	return &wire
 }
 
 // LastTouchFor counts human messages the caller can open for each visible contact.
