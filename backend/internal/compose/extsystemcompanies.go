@@ -23,6 +23,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	opt "github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/pkg/extension"
 )
@@ -119,7 +120,7 @@ var summarize = summarizeCompany
 // outside system, which the contract's Company does not carry.
 func summarizeCompany(ctx context.Context, c companiesapi.Company, source outsideID) extension.CompanySummary {
 	out := extension.CompanySummary{
-		ID: ids.UUID(c.Id).String(), Name: c.DisplayName, LegalName: derefString(c.LegalName),
+		ID: ids.UUID(c.Id).String(), Name: c.DisplayName, LegalName: opt.OrEmpty(c.LegalName),
 		SourceSystem: source.system, SourceID: source.id, UpdatedAt: c.UpdatedAt, Archived: c.ArchivedAt != nil,
 	}
 	if c.Status != nil {
@@ -166,7 +167,7 @@ func outsideIDs(ctx context.Context, tx pgx.Tx, companies []ids.UUID) (map[ids.U
 		if err := rows.Scan(&id, &system, &ex); err != nil {
 			return nil, err
 		}
-		out[id] = outsideID{system: derefString(system), id: derefString(ex)}
+		out[id] = outsideID{system: opt.OrEmpty(system), id: opt.OrEmpty(ex)}
 	}
 	return out, rows.Err()
 }

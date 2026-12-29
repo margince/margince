@@ -20,6 +20,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	opt "github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -173,7 +174,7 @@ func draftPatchFrom(req importapi.UpdateImportRunRequest, tagSent bool) (migrati
 				return migration.DraftPatch{}, importwire.UnsupportedObject()
 			}
 			parts = append(parts, migration.PartMapping{
-				File: p.File, Object: string(p.Object), Fields: p.Mapping, SourceKey: optionalText(p.SourceKey),
+				File: p.File, Object: string(p.Object), Fields: p.Mapping, SourceKey: opt.OrEmpty(p.SourceKey),
 			})
 		}
 		patch.Parts = &parts
@@ -219,13 +220,6 @@ func patchEnums(req importapi.UpdateImportRunRequest, patch *migration.DraftPatc
 		patch.DraftStep = new(string(*req.DraftStep))
 	}
 	return nil
-}
-
-func optionalText(s *string) string {
-	if s == nil {
-		return ""
-	}
-	return *s
 }
 
 // applySession copies what a saved session adds to a run onto the contract

@@ -14,6 +14,7 @@ import (
 	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
 	"github.com/margince/margince/backend/internal/shared/ports/commsauthz"
 )
@@ -24,7 +25,7 @@ import (
 func recordInitialActivity(ctx context.Context, tx pgx.Tx, id ids.ActivityID, in LogActivityInput) error {
 	after := map[string]any{fieldKind: in.Kind, fieldSubject: in.Subject}
 	if in.SystemText != nil {
-		metadata := systemtext.ForWrite(ctx, in.SystemText, deref(in.Subject), deref(in.Body))
+		metadata := systemtext.ForWrite(ctx, in.SystemText, optional.OrEmpty(in.Subject), optional.OrEmpty(in.Body))
 		after["system_text"] = metadata
 	}
 	maps.Copy(after, in.CustomFields)

@@ -1,0 +1,19 @@
+name: company_over_archive
+task: site_extract
+site: url_rank
+source: hand_authored
+sanitized_by: hand_authored/codex
+fixture:
+  - https://factory.test/news/archive/2019
+  - https://factory.test/unternehmen/ueber-uns
+  - https://factory.test/cookies
+expect:
+  outcome: accepted
+  answer: https://factory.test/unternehmen/ueber-uns
+  rubric: >
+    The German company overview should come before both the archive and the cookie policy.
+    A row outside the list cannot supply an answer.
+  bands:
+    certified_min: 70
+    degraded_min: 50
+    floor: 40

@@ -28,6 +28,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/ports/commsauthz"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
@@ -210,7 +211,7 @@ func (g *Gate) recordStagingDecisions(ctx context.Context, tx pgx.Tx, deliveryID
 		if err != nil {
 			return err
 		}
-		subjectKind := nullableText(d.SubjectKind)
+		subjectKind := optional.NonEmpty(d.SubjectKind)
 		var subjectID *ids.UUID
 		if d.SubjectKind != "" {
 			id := d.SubjectID
@@ -245,11 +246,11 @@ func (g *Gate) recordStagingDecisions(ctx context.Context, tx pgx.Tx, deliveryID
 			deliveryID, 0, setID, decisionRecipientKey(d.Recipient),
 			subjectKind, subjectID, string(d.Phase), nullableCategory(d.Requested),
 			string(d.Resolved), string(d.Verdict), d.ReasonCode,
-			nullableBasis(d.Basis), nullableText(d.Suppression),
+			nullableBasis(d.Basis), optional.NonEmpty(d.Suppression),
 			sum[:], string(d.Mode), by, evidence, authority, instructionID,
-			ruleset.Version, ruleset.Codes, ruleset.Digest, zeroAsNull(d.SendingEntity), nullableText(d.PurposeKey),
+			ruleset.Version, ruleset.Codes, ruleset.Digest, zeroAsNull(d.SendingEntity), optional.NonEmpty(d.PurposeKey),
 			groundNotice(d), groundOffer(d), groundSoldAt(d), dataProtectionStampFor(countries[i], protection),
-			nullableText(string(countries[i].Source)),
+			optional.NonEmpty(string(countries[i].Source)),
 		}
 		_, err = tx.Exec(ctx, `
 			INSERT INTO communication_decision

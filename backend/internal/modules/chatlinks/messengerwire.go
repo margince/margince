@@ -69,12 +69,5 @@ func wireMessengerPage(page messaging.Page) connectorsapi.MessengerPage {
 	return out
 }
 
-func optionalString(value *string) string {
-	if value == nil {
-		return ""
-	}
-	return *value
-}
-
 // WriteMessengerFailure keeps composed consent routes on the participant API's error contract.
 func WriteMessengerFailure(w http.ResponseWriter, r *http.Request, err error) { writeErr(w, r, err) }

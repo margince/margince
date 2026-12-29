@@ -17,6 +17,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
 
@@ -386,7 +387,7 @@ func (h Handlers) RecordForecastCall(w http.ResponseWriter, r *http.Request, _ r
 		}
 		out, err = h.recordWithBaseline(ctx, tx, NewCall{
 			Period: period, Scope: allowed, AmountMinor: body.AmountMinor,
-			Currency: body.Currency, Note: derefString(body.Note),
+			Currency: body.Currency, Note: optional.OrEmpty(body.Note),
 		})
 		return err
 	})

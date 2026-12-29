@@ -16,6 +16,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/chatlinks/messaging"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
@@ -223,7 +224,7 @@ func wireLink(l Link, address, workspace string) connectorsapi.ChannelLink {
 		ChannelSlug:        l.ChannelSlug,
 		ChannelName:        l.ChannelName,
 		ChannelUrl:         sourceURL,
-		RootId:             optionalRoot(l.RootID),
+		RootId:             optional.NonEmpty(l.RootID),
 		CanSendCrmUpdates:  new(l.PostSupported),
 		Verbosity:          connectorsapi.ChannelVerbosity(l.Verbosity),
 		Status:             connectorsapi.ChannelLinkStatus(l.Status),
@@ -297,11 +298,4 @@ func MessengerFailure(w http.ResponseWriter, err error) error {
 		}
 	}
 	return err
-}
-
-func optionalRoot(root string) *string {
-	if root == "" {
-		return nil
-	}
-	return &root
 }

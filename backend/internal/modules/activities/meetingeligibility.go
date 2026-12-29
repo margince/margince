@@ -16,6 +16,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/meetingoutcome"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
@@ -158,7 +159,7 @@ func meetingReadyForRecapTx(ctx context.Context, tx pgx.Tx, meeting commonapi.Ac
 	if meeting.MeetingNotes != nil {
 		return values.HasVisibleText(*meeting.MeetingNotes), nil
 	}
-	if !values.HasVisibleText(deref(meeting.Body)) {
+	if !values.HasVisibleText(optional.OrEmpty(meeting.Body)) {
 		return false, nil
 	}
 	if meetingoutcome.LegacyManualNotes(meeting.SourceSystem, meeting.InvitationStatus != nil, meeting.CapturedBy) {

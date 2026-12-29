@@ -9,6 +9,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
+import { PhaseBadge, ProjectKeyTag } from "../../components/projectbadges";
 import type { ProjectPhase } from "../../components/projectform";
 import { Panel, PanelBody } from "../../design-system/panel";
 import {
@@ -20,7 +21,6 @@ import { SurfaceState, sectionState } from "../../design-system/surfacestate";
 import { useT } from "../../i18n";
 import { COMPANY_ROLE_LABEL, COMPANY_ROLES } from "../../lib/companyroles";
 import { unwrap } from "../../lib/problem";
-import { PhaseBadge, ProjectKeyTag } from "../projects/projects";
 import { NewProjectAction } from "./companyactions";
 
 type Company360 = components["schemas"]["Company360"];

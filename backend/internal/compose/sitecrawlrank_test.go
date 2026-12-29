@@ -5,11 +5,16 @@ package compose
 
 import (
 	"context"
+	"errors"
+	"fmt"
+	"slices"
 	"strings"
 	"testing"
+	"testing/synctest"
 
 	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/platform/webread"
+	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
 
 func TestClassifyKindSeparatesLegalIdentityFromLegalProductsAndPolicies(t *testing.T) {
@@ -255,4 +260,81 @@ func TestCrawlSpendsItsLastPageOnTheSitemapsPrioritizedURL(t *testing.T) {
 	if err != nil || len(crawl.Pages) != 2 || crawl.Pages[1].URL != prioritized {
 		t.Fatalf("pages = %v, err = %v, want the seed then %s", crawl.Pages, err, prioritized)
 	}
+}
+
+func TestRankedCrawlOnlyPromotesExistingPagesWithinBudget(t *testing.T) {
+	site := &fakeSite{pages: seedOnly()}
+	for _, path := range []string{"/about/details", "/products/catalog", "/opaque"} {
+		link := seedURL + path
+		site.sitemap = append(site.sitemap, link)
+		site.pages[link] = fakeSitePage{text: readable(path)}
+	}
+	crawler := testSiteCrawler(site)
+	crawler.maxPages = 2
+	brain := sitePageFactsCompleterStub{reply: `{"order":[999,3,3,1]}`}
+	crawl, err := crawler.CrawlStream(t.Context(), seedURL, brain, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(crawl.Pages) != 2 || crawl.Pages[1].URL != seedURL+"/opaque" || crawl.Stopped == nil || *crawl.Stopped != companiesapi.SiteReadReportStoppedReasonSiteReadReportStoppedReasonPageCap {
+		t.Fatalf("got %d pages, last %s, stop %v", len(crawl.Pages), crawl.Pages[len(crawl.Pages)-1].URL, crawl.Stopped)
+	}
+}
+
+func TestRankingProtectsLegalPagesAndFallsBackToPathOrder(t *testing.T) {
+	site := &fakeSite{pages: seedOnly("/nav")}
+	for i := range 200 {
+		site.sitemap = append(site.sitemap, fmt.Sprintf("%s/item%d", seedURL, i))
+	}
+	site.sitemap = append(site.sitemap, seedURL+"/company/info/impressum")
+	crawler := testSiteCrawler(site)
+	crawler.maxPages = 3
+	queue := []crawlCandidate{{url: seedURL + "/guess", probe: true}}
+	for _, link := range site.sitemap {
+		queue = append(queue, crawlCandidate{url: link})
+	}
+	queue = append(queue, linkCandidates([]string{seedURL + "/nav"})...)
+	run := crawlRun{crawler: crawler, seedURL: seedURL, queue: queue}
+	ranked := run.initialPriorities(t.Context(), sitePageFactsCompleterStub{reply: `{"order":[2,1]}`})
+	wave := selectWave(queue, ranked, make([]bool, len(queue)), 3)
+	if len(wave) != 3 || !wave[0].probe || wave[1].url != site.sitemap[200] || wave[2].url != seedURL+"/nav" {
+		t.Fatalf("ranked wave %v", wave)
+	}
+	fallback := run.initialPriorities(t.Context(), sitePageFactsCompleterStub{reply: "refused"})
+	if !slices.Equal(fallback, run.initialPriorities(t.Context(), nil)) {
+		t.Fatal("refusal reordered the queue")
+	}
+}
+
+// hangingRanker answers only when its caller gives up, and keeps the reason.
+type hangingRanker struct{ gaveUp error }
+
+func (h *hangingRanker) Complete(ctx context.Context, _ model.Request) (model.Response, error) {
+	<-ctx.Done()
+	h.gaveUp = ctx.Err()
+	return model.Response{}, h.gaveUp
+}
+
+func TestAHangingRankingCallLeavesTimeToCrawl(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		site := &fakeSite{pages: seedOnly()}
+		for _, path := range []string{"/about/details", "/products/catalog", "/opaque"} {
+			link := seedURL + path
+			site.sitemap = append(site.sitemap, link)
+			site.pages[link] = fakeSitePage{text: readable(path)}
+		}
+		crawler := testSiteCrawler(site)
+		crawler.maxPages = 2
+		ranker := &hangingRanker{}
+		crawl, err := crawler.CrawlStream(t.Context(), seedURL, ranker, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(crawl.Pages) != 2 || crawl.Pages[1].URL != seedURL+"/about/details" {
+			t.Fatalf("read %d pages, want the seed and the first page in path order", len(crawl.Pages))
+		}
+		if !errors.Is(ranker.gaveUp, context.Canceled) {
+			t.Errorf("the ranking call ended on %v, want a cancellation, which provider health ignores", ranker.gaveUp)
+		}
+	})
 }

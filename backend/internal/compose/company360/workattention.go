@@ -39,6 +39,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
 )
@@ -278,10 +279,11 @@ func taskAttention(task overdueTask) *commonapi.Company360WorkAttention {
 		return nil
 	}
 	due := task.DueAt
+	// An unknown name is left out, so a client draws the sentence without a gap.
 	return &commonapi.Company360WorkAttention{
 		Kind:  commonapi.Company360WorkAttentionKindWorkAttentionOverdueTask,
 		Title: task.Subject,
-		Who:   namedOrNobody(task.Who),
+		Who:   optional.NonEmpty(task.Who),
 		DueAt: &due,
 	}
 }
@@ -303,7 +305,7 @@ func commitmentAttention(commitment contacts.ProjectCommitment) *commonapi.Compa
 	return &commonapi.Company360WorkAttention{
 		Kind:             commonapi.Company360WorkAttentionKindWorkAttentionCommitmentTheirs,
 		Title:            commitment.Body,
-		Who:              namedOrNobody(commitment.Who),
+		Who:              optional.NonEmpty(commitment.Who),
 		DueAt:            commitment.DueAt,
 		SourceActivityId: &source,
 		SourceEvidence: &commonapi.CompanyBriefEvidence{
@@ -311,14 +313,4 @@ func commitmentAttention(commitment contacts.ProjectCommitment) *commonapi.Compa
 			EntityId:   source,
 		},
 	}
-}
-
-// namedOrNobody folds an unresolvable name to null rather than to an empty
-// string, so a client renders the sentence without a name instead of leaving
-// a gap where one belongs — the same fold the deal card's seat names take.
-func namedOrNobody(name string) *string {
-	if name == "" {
-		return nil
-	}
-	return &name
 }

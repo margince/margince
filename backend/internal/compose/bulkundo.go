@@ -189,8 +189,8 @@ func undoOne(
 		}
 		sample = bulkapi.BulkSampleRow{
 			Id: item.Id, Label: report.Label,
-			Before: bulkapi.BulkRecordState{OwnerId: wireOwner(back.ownerID), Archived: true},
-			After:  bulkapi.BulkRecordState{OwnerId: wireOwner(back.ownerID)},
+			Before: bulkapi.BulkRecordState{OwnerId: (*openapi_types.UUID)(back.ownerID), Archived: true},
+			After:  bulkapi.BulkRecordState{OwnerId: (*openapi_types.UUID)(back.ownerID)},
 		}
 		leftBehind = report.LeftBehind
 		restored = report
@@ -234,7 +234,7 @@ func handBack(
 	}
 	sample := bulkapi.BulkSampleRow{
 		Id: item.Id, Label: row.label,
-		Before: bulkapi.BulkRecordState{OwnerId: wireOwner(row.ownerID)},
+		Before: bulkapi.BulkRecordState{OwnerId: (*openapi_types.UUID)(row.ownerID)},
 		After:  bulkapi.BulkRecordState{OwnerId: before},
 	}
 	reassigner, err := reassignerOf(target)

@@ -15,15 +15,16 @@ import (
 	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	projectsapi "github.com/margince/margince/backend/internal/contracts/projects"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 )
 
 func project360Project(p projectsapi.Project) Project360Project {
 	out := Project360Project{
 		ProjectID:     ids.UUID(p.Id),
 		Name:          p.Name,
-		Key:           orBlank(p.Key),
-		ClosedReason:  orBlank(p.ClosedReason),
-		Description:   orBlank(p.Description),
+		Key:           optional.OrEmpty(p.Key),
+		ClosedReason:  optional.OrEmpty(p.ClosedReason),
+		Description:   optional.OrEmpty(p.Description),
 		CompanyID:     (*ids.UUID)(p.CompanyId),
 		OwnerID:       (*ids.UUID)(p.OwnerId),
 		StartedAt:     dateTime(p.StartedAt),
@@ -43,9 +44,9 @@ func project360History(h projectsapi.Project360PhaseHistory) *Project360PhaseHis
 	}
 	for _, t := range h.Data {
 		out.Transitions = append(out.Transitions, Project360Transition{
-			FromPhase: orBlank(t.FromPhase),
+			FromPhase: optional.OrEmpty(t.FromPhase),
 			ToPhase:   t.ToPhase,
-			Reason:    orBlank(t.Reason),
+			Reason:    optional.OrEmpty(t.Reason),
 			Cause:     project360Cause(t.Cause),
 			ChangedAt: t.ChangedAt,
 			ChangedBy: project360Attribution(t.ChangedBy),
@@ -63,7 +64,7 @@ func project360Cause(c *projectsapi.Project360PhaseCause) *Project360Cause {
 	if c == nil {
 		return nil
 	}
-	out := &Project360Cause{Kind: string(c.Kind), DealName: orBlank(c.DealName)}
+	out := &Project360Cause{Kind: string(c.Kind), DealName: optional.OrEmpty(c.DealName)}
 	if c.DealId != nil {
 		id := ids.UUID(*c.DealId)
 		out.DealID = &id
@@ -78,9 +79,9 @@ func project360Attribution(a *commonapi.PrincipalAttribution) *Project360Attribu
 	return &Project360Attribution{
 		ActorType:      string(a.ActorType),
 		ActorID:        a.ActorId,
-		ActorName:      orBlank(a.ActorName),
-		OnBehalfOfName: orBlank(a.OnBehalfOfName),
-		AgentClient:    orBlank(a.AgentClient),
+		ActorName:      optional.OrEmpty(a.ActorName),
+		OnBehalfOfName: optional.OrEmpty(a.OnBehalfOfName),
+		AgentClient:    optional.OrEmpty(a.AgentClient),
 	}
 }
 
@@ -99,7 +100,7 @@ func project360Stakeholders(rows []projectsapi.Project360Stakeholder) []HandoffS
 	out := make([]HandoffStakeholder, 0, len(rows))
 	for _, s := range rows {
 		out = append(out, HandoffStakeholder{
-			ContactID: ids.UUID(s.ContactId), Name: orBlank(s.ContactName), Role: orBlank(s.Role),
+			ContactID: ids.UUID(s.ContactId), Name: optional.OrEmpty(s.ContactName), Role: optional.OrEmpty(s.Role),
 		})
 	}
 	return out
@@ -111,9 +112,9 @@ func project360Contracts(rows []commonapi.Contract) []Project360Contract {
 		item := Project360Contract{
 			ContractID:     ids.UUID(c.Id),
 			Title:          c.Title,
-			ContractNumber: orBlank(c.ContractNumber),
+			ContractNumber: optional.OrEmpty(c.ContractNumber),
 			ValueMinor:     c.ValueMinor,
-			Currency:       orBlank(c.Currency),
+			Currency:       optional.OrEmpty(c.Currency),
 			StartsOn:       dateTime(c.StartsOn),
 			EndsOn:         dateTime(c.EndsOn),
 		}
@@ -135,7 +136,7 @@ func project360Documents(rows []commonapi.Attachment) []Project360Document {
 	out := make([]Project360Document, 0, len(rows))
 	for _, a := range rows {
 		item := Project360Document{
-			AttachmentID: ids.UUID(a.Id), Filename: a.Filename, Title: orBlank(a.Title), CreatedAt: a.CreatedAt,
+			AttachmentID: ids.UUID(a.Id), Filename: a.Filename, Title: optional.OrEmpty(a.Title), CreatedAt: a.CreatedAt,
 		}
 		if a.Category != nil {
 			item.Category = string(*a.Category)
@@ -161,7 +162,7 @@ func project360Commitments(rows []projectsapi.Project360Commitment, asOf time.Ti
 		promise := OpenCommitment{
 			Source: CommitmentFromTask, TaskID: &taskID,
 			Subject: c.Subject, DueAt: c.DueAt, Overdue: &c.Overdue,
-			AssigneeID: (*ids.UUID)(c.AssigneeId), AssigneeName: orBlank(c.AssigneeName),
+			AssigneeID: (*ids.UUID)(c.AssigneeId), AssigneeName: optional.OrEmpty(c.AssigneeName),
 		}
 		out = append(out, promise.wire(asOf, nil))
 	}
@@ -172,7 +173,7 @@ func project360Activities(rows []commonapi.Activity, writerSide ActivityWriterSi
 	out := make([]Project360Activity, 0, len(rows))
 	for _, a := range rows {
 		out = append(out, Project360Activity{
-			ActivityID: ids.UUID(a.Id), Kind: string(a.Kind), Subject: orBlank(a.Subject), OccurredAt: a.OccurredAt,
+			ActivityID: ids.UUID(a.Id), Kind: string(a.Kind), Subject: optional.OrEmpty(a.Subject), OccurredAt: a.OccurredAt,
 			Direction: writerSide(a),
 		})
 	}
@@ -181,7 +182,7 @@ func project360Activities(rows []commonapi.Activity, writerSide ActivityWriterSi
 
 func project360Rollups(r projectsapi.Project360Rollups) *Project360Rollups {
 	out := &Project360Rollups{
-		Currency:        orBlank(r.OpenDealValue.Currency),
+		Currency:        optional.OrEmpty(r.OpenDealValue.Currency),
 		OpenCommitments: r.OpenCommitments,
 		LastActivityAt:  r.LastActivityAt,
 		ActivityCount:   r.ActivityCount,
@@ -191,13 +192,6 @@ func project360Rollups(r projectsapi.Project360Rollups) *Project360Rollups {
 	out.OpenDealsUnpriced = r.OpenDealsUnpriced
 	out.WonDealsUnpriced = r.WonDealsUnpriced
 	return out
-}
-
-func orBlank(s *string) string {
-	if s == nil {
-		return ""
-	}
-	return *s
 }
 
 func dateTime(d *openapi_types.Date) *time.Time {

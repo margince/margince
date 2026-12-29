@@ -55,10 +55,8 @@ export type LinkedProject = Readonly<{
   href?: string;
   // The record's key as the caller draws it, for the reason `phase` is a node.
   key?: ReactNode;
-  // The phase as the CALLER draws it. A node rather than the phase string,
-  // because the badge that renders a phase lives with the projects screen and
-  // this tier may not reach into a screen — and a second badge drawn here would
-  // be exactly the duplication this component exists to end.
+  // The phase as the caller draws it, with `PhaseBadge`. That badge is in
+  // components/, which this folder may not import.
   phase?: ReactNode;
 }>;
 

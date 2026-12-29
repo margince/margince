@@ -26,6 +26,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/blobstore"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
+	opt "github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
 
@@ -279,7 +280,7 @@ func toContractCompany(c contacts.Company) companiesapi.CompanyProfile {
 		profileFields = append(profileFields, companiesapi.CompanyProfileField{
 			Field: companiesapi.CompanyProfileFieldField(field.Field), Value: field.Value,
 			Source: companiesapi.CompanyProfileFieldSource(field.Source), CapturedBy: &field.CapturedBy,
-			EvidenceSnippet: nonEmptyString(field.EvidenceSnippet), SourceUrl: nonEmptyString(field.SourceURL),
+			EvidenceSnippet: opt.NonEmpty(field.EvidenceSnippet), SourceUrl: opt.NonEmpty(field.SourceURL),
 			Confidence: field.Confidence, UpdatedAt: field.UpdatedAt,
 		})
 	}
@@ -290,7 +291,7 @@ func toContractCompany(c contacts.Company) companiesapi.CompanyProfile {
 			Category: companiesapi.CompanyFactCategory(fact.Category),
 			Field:    companiesapi.CompanyFactField(fact.Field), Value: fact.Value, ValueKey: fact.ValueKey,
 			Source: companiesapi.CompanyFactSource(fact.Source), CapturedBy: &fact.CapturedBy,
-			EvidenceSnippet: nonEmptyString(fact.EvidenceSnippet), SourceUrl: nonEmptyString(fact.SourceURL),
+			EvidenceSnippet: opt.NonEmpty(fact.EvidenceSnippet), SourceUrl: opt.NonEmpty(fact.SourceURL),
 			Confidence: fact.Confidence, UpdatedAt: fact.UpdatedAt, Version: &version,
 		})
 	}
@@ -332,7 +333,7 @@ func toContractCompanyContext(c contacts.CompanyContext) companiesapi.CompanyCon
 			items = append(items, companiesapi.CompanyContextItem{
 				Key: item.Key, Value: item.Value,
 				Source: companiesapi.CompanyContextItemSource(item.Source), CapturedBy: &item.CapturedBy,
-				SourceUrl: nonEmptyString(item.SourceURL), Confidence: item.Confidence,
+				SourceUrl: opt.NonEmpty(item.SourceURL), Confidence: item.Confidence,
 			})
 		}
 		scopes = append(scopes, companiesapi.CompanyContextScope{
@@ -343,11 +344,4 @@ func toContractCompanyContext(c contacts.CompanyContext) companiesapi.CompanyCon
 		CompanyId: openapi_types.UUID(c.CompanyID.UUID), SchemaVersion: companiesapi.CompanyContextSchemaVersionN1,
 		Scopes: scopes, Fingerprint: c.Fingerprint, GeneratedAt: c.GeneratedAt,
 	}
-}
-
-func nonEmptyString(value string) *string {
-	if value == "" {
-		return nil
-	}
-	return &value
 }

@@ -27,6 +27,7 @@ import (
 	leadsapi "github.com/margince/margince/backend/internal/contracts/leads"
 	searchapi "github.com/margince/margince/backend/internal/contracts/search"
 	"github.com/margince/margince/backend/internal/platform/httperr"
+	opt "github.com/margince/margince/backend/internal/shared/kernel/optional"
 )
 
 // ListSlippingDeals serves whats_slipping_this_week.
@@ -147,7 +148,7 @@ func (s Server) DescribeRouterActions(w http.ResponseWriter, r *http.Request, pa
 	serveTool(w, r, s.toolRegistry.Invoke, "describe_router_actions", struct {
 		Router string `json:"router"`
 		Action string `json:"action,omitempty"`
-	}{params.Router, actionOf(params.Action)})
+	}{params.Router, opt.OrEmpty(params.Action)})
 }
 
 // DescribeListFilters serves describe_list_filters.
@@ -298,11 +299,4 @@ func writeToolPayload(w http.ResponseWriter, r *http.Request, sealed json.RawMes
 	w.WriteHeader(http.StatusOK)
 	//craft:ignore swallowed-errors WriteHeader already committed the response — nothing can report a write failure to the client anymore
 	_, _ = w.Write(payload)
-}
-
-func actionOf(named *string) string {
-	if named == nil {
-		return ""
-	}
-	return *named
 }

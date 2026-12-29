@@ -4,7 +4,6 @@
 
 import { useState } from "react";
 import type { components } from "../../api/schema";
-import { usePageName } from "../../app/pagemeta";
 import { useRecordOwnerOptions } from "../../components/assigneepicker";
 import { BULK_MAX_ITEMS } from "../../components/bulkchangeapi";
 import { CreateAction } from "../../components/create";
@@ -38,6 +37,7 @@ import {
 } from "../../lib/leadorigins";
 import { leadsOpeningFilters, leadsOpenOnAll } from "../../lib/leads.address";
 import { LEADS_INITIAL_SORT } from "../../lib/listopenings";
+import { useListPageName } from "../../lib/listpagename";
 import { useMe } from "../../lib/session";
 import { readStored, STORAGE_KEYS, writeStored } from "../../lib/storage";
 import { replaceDial, useUrlParams } from "../../lib/urlstate";
@@ -127,7 +127,7 @@ function LeadsWorkbench({
   startCreating: boolean;
 }>) {
   const ownerChips = useOwnerTagChips();
-  const pageName = usePageName("leads");
+  const pageName = useListPageName("leads");
   const savedViews = useSavedViewTabs("leads");
   const assignable = useRecordOwnerOptions();
   const ownerHint = useRosterHint(

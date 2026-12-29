@@ -15,6 +15,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/provider"
 )
@@ -40,7 +41,7 @@ func (s *Store) insertRun(ctx context.Context, tx pgx.Tx, conn admittedConnectio
 		ON CONFLICT DO NOTHING
 		RETURNING id::text`,
 		in.ContactID, in.Provider, string(in.Trigger), fingerprint,
-		conn.version, conn.epoch, snapJSON, categoryStrings(cats), nullableUUID(in.RequestedBy)).Scan(&id)
+		conn.version, conn.epoch, snapJSON, categoryStrings(cats), optional.NonEmpty(in.RequestedBy)).Scan(&id)
 
 	if errors.Is(err, pgx.ErrNoRows) {
 		// The index refused it: a live run for these exact inputs already
@@ -146,7 +147,7 @@ func (s *Store) insertSkipped(ctx context.Context, tx pgx.Tx, conn admittedConne
 		RETURNING id::text`,
 		in.ContactID, in.Provider, string(in.Trigger), string(reason),
 		conn.version, conn.epoch, snapJSON, categoryStrings(cats),
-		nullableUUID(in.RequestedBy)).Scan(&id)
+		optional.NonEmpty(in.RequestedBy)).Scan(&id)
 	if err != nil {
 		return provider.Run{}, fmt.Errorf("integrations: recording the skipped run: %w", err)
 	}
@@ -259,11 +260,4 @@ func ReadRunForContactTx(ctx context.Context, tx pgx.Tx, contactID, runID string
 		return provider.Run{}, apperrors.ErrNotFound
 	}
 	return run, nil
-}
-
-func nullableUUID(s string) *string {
-	if s == "" {
-		return nil
-	}
-	return &s
 }

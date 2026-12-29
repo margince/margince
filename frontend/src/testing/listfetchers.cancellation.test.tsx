@@ -35,7 +35,7 @@ it.each([
   {
     route: "partners",
     path: "/v1/partners",
-    screen: <PartnersScreen name="Partners" />,
+    screen: <PartnersScreen />,
   },
   { route: "products", path: "/v1/products", screen: <ProductsAdmin /> },
   {

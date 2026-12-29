@@ -13,6 +13,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/mailidentity"
 	"github.com/margince/margince/backend/internal/shared/kernel/correspondence"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -102,5 +103,5 @@ func loggedSenderIsMachine(in LogActivityInput) bool {
 	if in.Direction == nil {
 		return false
 	}
-	return mailidentity.InboundFromSendingSystem(in.Kind, *in.Direction, in.EmailFrom, deref(in.Subject))
+	return mailidentity.InboundFromSendingSystem(in.Kind, *in.Direction, in.EmailFrom, optional.OrEmpty(in.Subject))
 }

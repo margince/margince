@@ -22,14 +22,13 @@ import (
 	"fmt"
 	"slices"
 
-	openapi_types "github.com/oapi-codegen/runtime/types"
-
 	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/approvalplan"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	opt "github.com/margince/margince/backend/internal/shared/kernel/optional"
 )
 
 // approvalInbox is the tool surface's read/decide door onto the queue.
@@ -125,7 +124,8 @@ func (i approvalInbox) ReadApproval(ctx context.Context, stagedActionID ids.UUID
 
 // DecideApproval carries one contact's verdict to the engine.
 func (i approvalInbox) DecideApproval(ctx context.Context, stagedActionID ids.UUID, approve bool, reason string) (agents.StagedApproval, error) {
-	a, err := i.svc.DecideWire(ctx, ids.From[ids.ApprovalKind](stagedActionID), approve, decisionReason(reason))
+	// An empty reason is stored as none: a blank quotation in an audit row reads as if somebody wrote it.
+	a, err := i.svc.DecideWire(ctx, ids.From[ids.ApprovalKind](stagedActionID), approve, opt.NonEmpty(reason))
 	if err != nil {
 		return agents.StagedApproval{}, err
 	}
@@ -136,7 +136,7 @@ func (i approvalInbox) DecideApproval(ctx context.Context, stagedActionID ids.UU
 
 // DecideApprovalBundle carries the verdict to every member of one act.
 func (i approvalInbox) DecideApprovalBundle(ctx context.Context, bundleID ids.UUID, approve bool, reason string) ([]agents.DecidedMember, error) {
-	members, err := i.svc.DecideBundleWire(ctx, bundleID, approve, decisionReason(reason))
+	members, err := i.svc.DecideBundleWire(ctx, bundleID, approve, opt.NonEmpty(reason))
 	if err != nil {
 		return nil, err
 	}
@@ -147,16 +147,6 @@ func (i approvalInbox) DecideApprovalBundle(ctx context.Context, bundleID ids.UU
 		out = append(out, agents.DecidedMember{StagedApproval: decided, Outcome: string(member.Outcome)})
 	}
 	return out, nil
-}
-
-// decisionReason maps an omitted reason onto the absent one the engine records.
-// An empty string is a reason nobody gave, and storing it as one would put a
-// blank quotation in an audit row that reads as if somebody wrote it.
-func decisionReason(reason string) *string {
-	if reason == "" {
-		return nil
-	}
-	return &reason
 }
 
 // stagedActionFrom maps the contract shape onto the tool surface's, which calls
@@ -175,9 +165,9 @@ func stagedActionFrom(a commonapi.Approval, withPayload bool) agents.StagedAppro
 		ExpiresAt:      a.ExpiresAt,
 		DecidedAt:      a.DecidedAt,
 		AwaitingAgent:  a.AwaitingAgent != nil && *a.AwaitingAgent,
-		EffectFailure:  derefString(a.EffectFailure),
-		DiffHash:       derefString(a.DiffHash),
-		TargetType:     derefString(a.TargetEntityType),
+		EffectFailure:  opt.OrEmpty(a.EffectFailure),
+		DiffHash:       opt.OrEmpty(a.DiffHash),
+		TargetType:     opt.OrEmpty(a.TargetEntityType),
 	}
 	// A withheld plan stays behind here too, whatever the wire carried.
 	withheld := approvalplan.Withheld(a.Preview)
@@ -185,9 +175,10 @@ func stagedActionFrom(a commonapi.Approval, withPayload bool) agents.StagedAppro
 		out.Summary = *a.Summary
 		out.SummaryParts = a.SummaryParts
 	}
-	out.TargetID = optionalID(a.TargetEntityId)
-	out.BundleID = optionalID(a.BundleId)
-	out.DecidedBy = optionalID(a.DecidedBy)
+	// Absent stays absent: a zero uuid would name a record nobody can look up.
+	out.TargetID = (*ids.UUID)(a.TargetEntityId)
+	out.BundleID = (*ids.UUID)(a.BundleId)
+	out.DecidedBy = (*ids.UUID)(a.DecidedBy)
 	if !withPayload {
 		return out
 	}
@@ -230,26 +221,13 @@ func stagedEvidence(evidence *[]commonapi.ApprovalEvidence) []agents.StagedEvide
 	}
 	out := make([]agents.StagedEvidence, 0, len(*evidence))
 	for _, e := range *evidence {
-		item := agents.StagedEvidence{Snippet: e.EvidenceSnippet, SourceID: optionalID(e.SourceId)}
+		item := agents.StagedEvidence{Snippet: e.EvidenceSnippet, SourceID: (*ids.UUID)(e.SourceId)}
 		if e.SourceType != nil {
 			item.SourceType = string(*e.SourceType)
 		}
 		out = append(out, item)
 	}
 	return out
-}
-
-// optionalID carries an absent id through as absent. The contract's optional
-// uuids are pointers and so are the surface's, for the same reason: a member
-// dropped from the answer says "there is none", and a zero uuid printed in its
-// place names a record nobody can look up — read_approval's decided_by is the
-// one that would have been read as "somebody answered this".
-func optionalID(id *openapi_types.UUID) *ids.UUID {
-	if id == nil {
-		return nil
-	}
-	out := ids.UUID(*id)
-	return &out
 }
 
 // vcardCandidateKey is where a vcard_create card's staged change names the

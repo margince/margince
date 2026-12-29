@@ -3,7 +3,6 @@
 
 import type { ReactNode } from "react";
 import { api } from "../../api/client";
-import { usePageName } from "../../app/pagemeta";
 import { ArchivedBadge } from "../../components/archivedbadge";
 import { CreateAction } from "../../components/create";
 import { EntityRef } from "../../components/entityref";
@@ -16,6 +15,7 @@ import {
   useListQuery,
 } from "../../components/listquery";
 import { useOwnerChips } from "../../components/ownerdials";
+import { PhaseBadge, ProjectKeyTag } from "../../components/projectbadges";
 import { useProjectCreateForm } from "../../components/projectcreateform";
 import {
   PHASE_LABEL,
@@ -29,13 +29,12 @@ import {
   ownerColumn,
   recordListOrder,
 } from "../../components/recordlist";
-import { Badge } from "../../design-system/atoms";
-import { Hash } from "../../design-system/icons";
 import { ListName, WithheldCell } from "../../design-system/listtable";
 import { useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { labelFor } from "../../lib/labelfor";
 import { PROJECTS_INITIAL_SORT } from "../../lib/listopenings";
+import { useListPageName } from "../../lib/listpagename";
 import { unwrap } from "../../lib/problem";
 import { useViewerZone } from "../../lib/viewerzone";
 import {
@@ -97,36 +96,6 @@ function projectCompanyCell(project: Project, asText = false): ReactNode {
   ) : null;
 }
 
-/**
- * The phase as a neutral pill. A phase is where the work stands, not a call to
- * act, so no phase takes a tone.
- */
-export function PhaseBadge({ phase }: Readonly<{ phase: ProjectPhase }>) {
-  const t = useT();
-  return <Badge>{t(labelFor(PHASE_LABEL, phase))}</Badge>;
-}
-
-/**
- * The key as a tag. A key is the handle a human writes in a subject line. It
- * is a fact beside the name, not a status and not a control, so it takes no edge.
- */
-export function ProjectKeyTag({
-  projectKey,
-}: Readonly<{ projectKey: string }>) {
-  const t = useT();
-  return (
-    <Badge job="category" icon={Hash}>
-      {/* What the key is FOR, on the tag rather than as a line of its own.
-        A reader learns it once by hovering the code they are already looking
-        at; a permanent sentence under the title pays every day for a lesson
-        taught once, which is what it was doing. */}
-      <span title={t("project.keyMinted", { key: projectKey })}>
-        {projectKey}
-      </span>
-    </Badge>
-  );
-}
-
 /** The list header's create verb; `#/projects/new` opens its form. */
 function NewProjectAction({ open }: Readonly<{ open: boolean }>) {
   const t = useT();
@@ -156,7 +125,7 @@ export function ProjectsScreen({
   startCreating = false,
 }: Readonly<{ startCreating?: boolean }>) {
   const t = useT();
-  const pageName = usePageName("projects");
+  const pageName = useListPageName("projects");
   const { locale } = useLocale();
   const readerZone = useViewerZone();
   const savedViews = useSavedViewTabs("projects");
