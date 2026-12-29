@@ -67,6 +67,7 @@ type AdviceSummary struct {
 // A pruned generation stays below the head even after its row is gone.
 type AdviceProposal struct {
 	Line       AdviceLine
+	Access     AdviceAccess
 	Expected   int64
 	Generation int64
 	Evidence   []AdviceSource
@@ -207,9 +208,13 @@ func PublishAdvice(ctx context.Context, tx pgx.Tx, p AdviceProposal, now time.Ti
 	if err := checkAdviceSources(ctx, tx, p.Line, p.Evidence); err != nil {
 		return ids.Nil, err
 	}
+	if err := p.checkAccess(ctx, tx, now); err != nil {
+		return ids.Nil, err
+	}
 	args := p.Line.args(seat.reader)
 	args["generation"], args["facts"], args["rules"], args["payload"], args["evidence"] = p.Generation, homereview.AdviceFacts([]string{p.Facts}, p.Summary.When), p.Rules, payload, evidence
 	args["judged"], args["now"], args["until"], args["age"], args["passport"] = p.Judged, now, p.GoodUntil, int64(p.MaxAge/time.Second), seat.passport
+	args["access"] = p.Access[:]
 	id, err := adviceHead(ctx, tx, args, p.Expected, p.Generation)
 	if err != nil || !id.IsZero() {
 		return id, err
@@ -218,9 +223,9 @@ func PublishAdvice(ctx context.Context, tx pgx.Tx, p AdviceProposal, now time.Ti
 	args["id"], args[adviceRevisionKey] = id, p.Expected+1
 	if _, err := tx.Exec(ctx, `INSERT INTO home_advice_revision
  (id,reader_id,passport_id,widget,subject_type,subject_id,purpose,source_id,revision,generation,
- schema_version,facts_key,ruleset,evidence,payload,judged_at,published_at,good_until,max_age_seconds)
+ schema_version,facts_key,ruleset,evidence,payload,judged_at,published_at,good_until,max_age_seconds,access_stamp)
  VALUES (@id,@reader,@passport,@widget,@kind,@subject,@purpose,@source,@revision,@generation,
- 2,@facts,@rules,@evidence,@payload,@judged,@now,@until,@age)`, args); err != nil {
+ 2,@facts,@rules,@evidence,@payload,@judged,@now,@until,@age,@access)`, args); err != nil {
 		return ids.Nil, err
 	}
 	if p.Expected >= adviceDepth {
@@ -238,7 +243,7 @@ func adviceHead(ctx context.Context, tx pgx.Tx, args pgx.NamedArgs, expected, ge
 	var replay, retired bool
 	err := tx.QueryRow(ctx, `SELECT id,revision,generation,withdrawn_at IS NULL AND passport_id=@passport
  AND generation=@generation AND payload=@payload AND evidence=@evidence AND facts_key=@facts AND ruleset=@rules
- AND judged_at=@judged AND good_until=@until AND max_age_seconds=@age,withdrawn_at IS NOT NULL
+ AND judged_at=@judged AND good_until=@until AND max_age_seconds=@age AND access_stamp=@access,withdrawn_at IS NOT NULL
  FROM home_advice_revision WHERE `+adviceKey+` ORDER BY revision DESC LIMIT 1`, args).Scan(&id, &rev, &gen, &replay, &retired)
 	if errors.Is(err, pgx.ErrNoRows) && expected == 0 {
 		return ids.Nil, checkLineBudget(ctx, tx, args)
@@ -281,13 +286,14 @@ func recordAdvice(ctx context.Context, tx pgx.Tx, reader, id ids.UUID, action st
 
 // AdviceAttempt identifies a generation even if it produced no advice.
 type AdviceAttempt struct {
+	Access               AdviceAccess
 	Expected, Generation int64
 	Retired              bool
 }
 
 // PrepareAdvice returns no prior text, even if the previous review expired.
 // Reserve a generation and end this transaction before asking a model.
-func PrepareAdvice(ctx context.Context, tx pgx.Tx, line AdviceLine) (AdviceAttempt, error) {
+func PrepareAdvice(ctx context.Context, tx pgx.Tx, line AdviceLine, now time.Time) (AdviceAttempt, error) {
 	if !line.valid() {
 		return AdviceAttempt{}, apperrors.ErrInvalidArgument
 	}
@@ -303,6 +309,10 @@ func PrepareAdvice(ctx context.Context, tx pgx.Tx, line AdviceLine) (AdviceAttem
 	}
 	args := line.args(seat.reader)
 	var next AdviceAttempt
+	next.Access, err = currentAdviceAccess(ctx, tx, now)
+	if err != nil {
+		return AdviceAttempt{}, err
+	}
 	err = tx.QueryRow(ctx, `SELECT revision,withdrawn_at IS NOT NULL FROM home_advice_revision WHERE `+adviceKey+` ORDER BY revision DESC LIMIT 1`, args).Scan(&next.Expected, &next.Retired)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return AdviceAttempt{}, err

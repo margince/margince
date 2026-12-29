@@ -257,6 +257,13 @@ under the reader lock. A failed review leaves the last good answer in place.
 Removing a source hides its advice. If the reader removes the latest answer,
 an older one cannot take its place.
 
+Each answer keeps a stamp of the access the reader had when the review began.
+If that access changes, such as a new field mask or a smaller role, the page
+hides the answer. Erasing a contact or lead clears all saved advice, because the
+text can name a person it does not cite. Erasing a deal clears only the advice
+that cites it. When the automatic grant renews, the advice moves to the new
+passport. Declining the grant clears it.
+
 The reader checks access, current facts, completed work and time on each read.
 A promise keeps its date. A business deadline follows the business clock.
 A meeting keeps its exact time and zone. Once advice expires, the caller can

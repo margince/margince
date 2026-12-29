@@ -121,7 +121,7 @@ func AdviceHistory(ctx context.Context, tx pgx.Tx, line AdviceLine, at AdviceRea
 	args := line.args(seat.reader)
 	args["limit"] = adviceDepth
 	rows, err := tx.Query(ctx, `SELECT id,revision,generation,passport_id,schema_version,facts_key,ruleset,evidence,payload,judged_at,published_at,
- good_until,max_age_seconds,withdrawn_at IS NOT NULL FROM home_advice_revision WHERE `+adviceKey+` ORDER BY revision DESC LIMIT @limit`, args)
+ good_until,max_age_seconds,withdrawn_at IS NOT NULL,access_stamp FROM home_advice_revision WHERE `+adviceKey+` ORDER BY revision DESC LIMIT @limit`, args)
 	if err != nil {
 		return nil, err
 	}
@@ -129,7 +129,7 @@ func AdviceHistory(ctx context.Context, tx pgx.Tx, line AdviceLine, at AdviceRea
 		var item adviceRecord
 		v := &item.version
 		var seconds int64
-		err := row.Scan(&v.ID, &v.Revision, &v.Generation, &item.passport, &item.schema, &v.Facts, &v.Rules, &v.Evidence, &v.Summary, &v.Judged, &v.Published, &v.GoodUntil, &seconds, &item.withdrawn)
+		err := row.Scan(&v.ID, &v.Revision, &v.Generation, &item.passport, &item.schema, &v.Facts, &v.Rules, &v.Evidence, &v.Summary, &v.Judged, &v.Published, &v.GoodUntil, &seconds, &item.withdrawn, &item.access)
 		v.Line = line
 		v.Expected = v.Revision - 1
 		v.MaxAge = time.Duration(seconds) * time.Second
@@ -143,6 +143,10 @@ func AdviceHistory(ctx context.Context, tx pgx.Tx, line AdviceLine, at AdviceRea
 	if err != nil {
 		return nil, err
 	}
+	access, err := currentAdviceAccess(ctx, tx, at.Now)
+	if err != nil {
+		return nil, err
+	}
 	var history []AdviceVersion
 	for i, item := range records {
 		v := item.version
@@ -150,7 +154,10 @@ func AdviceHistory(ctx context.Context, tx pgx.Tx, line AdviceLine, at AdviceRea
 			break
 		}
 		v.Validity = v.atRead(at, versions.check(v.Evidence, true) != nil)
-		err := versions.check(v.Evidence, false)
+		err := item.checkReader(seat, access)
+		if err == nil {
+			err = versions.check(v.Evidence, false)
+		}
 		if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrConflict) {
 			if i == 0 {
 				break
@@ -193,17 +200,26 @@ func WithdrawAdvice(ctx context.Context, tx pgx.Tx, line AdviceLine, expected in
 	return recordAdvice(ctx, tx, seat.reader, id, "withdrawn", expected)
 }
 
+const eraseAdviceSQL = `UPDATE home_advice_revision AS r
+ SET withdrawn_at=statement_timestamp(),evidence='[]',payload='{}',facts_key=''`
+
 // EraseAdviceCopiesTx runs inside the source's erasure transaction. Keep the
 // revision and generation so delayed work cannot restore a forgotten answer.
+// Prose can name a contact or lead it does not cite, so those clear every answer.
 func EraseAdviceCopiesTx(ctx context.Context, tx pgx.Tx, kind string, records []ids.UUID) error {
 	if len(records) == 0 {
 		return nil
 	}
-	rows, err := tx.Query(ctx, `UPDATE home_advice_revision AS r
- SET withdrawn_at=statement_timestamp(),evidence='[]',payload='{}',facts_key=''
- FROM unnest(@records::uuid[]) AS erased(id)
- WHERE r.withdrawn_at IS NULL AND r.evidence @> jsonb_build_array(jsonb_build_object('kind',@kind::text,'id',erased.id))
- RETURNING r.reader_id,r.id,r.revision`, pgx.StrictNamedArgs{"records": records, "kind": kind})
+	query, args := eraseAdviceSQL+` FROM unnest(@records::uuid[]) AS erased(id)
+ WHERE r.withdrawn_at IS NULL AND r.evidence @> jsonb_build_array(jsonb_build_object('kind',@kind::text,'id',erased.id))`,
+		pgx.StrictNamedArgs{"records": records, "kind": kind}
+	if kind == contactEvidence || kind == leadKind {
+		if _, err := tx.Exec(ctx, `LOCK TABLE home_review IN SHARE ROW EXCLUSIVE MODE`); err != nil {
+			return err
+		}
+		query, args = eraseAdviceSQL+` WHERE r.withdrawn_at IS NULL`, pgx.StrictNamedArgs{}
+	}
+	rows, err := tx.Query(ctx, query+` RETURNING r.reader_id,r.id,r.revision`, args)
 	if err != nil {
 		return err
 	}
@@ -289,6 +305,7 @@ func groupAdviceSources(sources []AdviceSource) (map[string][]ids.UUID, error) {
 type adviceRecord struct {
 	version   AdviceVersion
 	passport  ids.UUID
+	access    []byte
 	schema    int
 	withdrawn bool
 }

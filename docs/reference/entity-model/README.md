@@ -31,7 +31,7 @@ module to put a change in, read [modules.md](../modules.md).
 | | |
 |---|--:|
 | Tables | 384 |
-| Columns | 4701 |
+| Columns | 4703 |
 | Foreign keys | 676 |
 | Owning areas | 40 |
 
@@ -346,9 +346,9 @@ erDiagram
 | [`geocode_country_cache`](contacts.md#geocode_country_cache) | contacts | 4 | 0 |
 | [`graph_contact_edge`](search.md#graph_contact_edge) | search | 10 | 0 |
 | [`graph_interaction_edge`](search.md#graph_interaction_edge) | search | 18 | 0 |
-| [`home_advice_revision`](compose.md#home_advice_revision) | compose | 20 | 0 |
+| [`home_advice_revision`](compose.md#home_advice_revision) | compose | 21 | 0 |
 | [`home_day_version`](compose.md#home_day_version) | compose | 5 | 0 |
-| [`home_day_version_everyone`](compose.md#home_day_version_everyone) | compose | 4 | 0 |
+| [`home_day_version_everyone`](compose.md#home_day_version_everyone) | compose | 5 | 0 |
 | [`home_layout`](compose.md#home_layout) | compose | 6 | 0 |
 | [`home_priority_order`](compose.md#home_priority_order) | compose | 5 | 0 |
 | [`home_read_cache`](compose.md#home_read_cache) | compose | 9 | 0 |
