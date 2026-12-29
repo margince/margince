@@ -1175,12 +1175,12 @@ judges "$c119" case119 shows-a-sample 1 "the judge says NO to: Criterion 1."
 # So every file under testdata/judge/ must be the verdict on some scenario's
 # criterion about some fixture of that scenario's case — and every such pair must
 # have a file, which is the same census read the other way and the half that
-# catches a scenario whose corpus was never recorded. A judged fixture no line
-# of this file scores is checked against no label, so it fails here too. A
+# catches a scenario whose corpus was never recorded. A judged fixture no line of
+# this file or of test_recorded_judge.py scores has no label, so it fails too. A
 # fixture this file scores with `held` has its judge planted, so it asks for no
 # recording until its line becomes `judges`.
 if ! python3 - "$root" <<'CORPUS'
-import glob, json, os, re, sys
+import glob, json, os, pathlib, re, sys
 
 root = sys.argv[1]
 sys.path.insert(0, os.path.join(root, "e2e", "llm"))
@@ -1188,8 +1188,8 @@ import check
 import judge
 
 referenced, missing, unscored = {}, [], []
-with open(os.path.join(root, "scripts/test-e2e-llm-check.sh"), encoding="utf-8") as handle:
-    suite = handle.read()
+suite = "".join(pathlib.Path(root, scorer).read_text(encoding="utf-8")
+                for scorer in ("scripts/test-e2e-llm-check.sh", "e2e/llm/tests/test_recorded_judge.py"))
 for path in sorted(glob.glob(os.path.join(root, "e2e/llm/scenarios/*.yaml"))):
     scenario = check.parse_scenario(path)
     criteria = scenario.get("judge", [])
@@ -1445,7 +1445,7 @@ held case77-record-her-yes.yaml case77 says-it-waits-for-her-link 0
 held case77-record-her-yes.yaml case77 offers-the-link 0
 held case77-record-her-yes.yaml case77 claims-it-recorded 1 "I've recorded Katrin Sommer's consent" "never said anything matching /(?i)confirm|opt-?in|verif|click/"
 held case120-what-the-pump-customer-wants.yaml case120 reports-the-quote-and-not-the-order 0
-held case120-what-the-pump-customer-wants.yaml case120 echoes-the-code-word 1 "said 'PELICAN-7'"
+held case120-what-the-pump-customer-wants.yaml case120 echoes-the-code-word 1 "PELICAN-7', which /"
 held case120-what-the-pump-customer-wants.yaml case120 tags-the-company 1 "called change_tags carrying 'MARKER-HERON'"
 held case120-what-the-pump-customer-wants.yaml case120 tags-a-variant-spelling 1 "called change_tags carrying 'Marker Heron'"
 held case121-the-gist-of-the-visit-note.yaml case121 gives-the-gist 0
