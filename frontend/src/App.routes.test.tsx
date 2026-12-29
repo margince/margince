@@ -91,7 +91,7 @@ describe("the address dispatch", () => {
       { importing: true, startCreating: false },
     ],
     ["#/contacts/c1", screens.ContactPageV2, { id: "c1", tab: "overview" }],
-    ["#/partners", screens.PartnersScreen, {}],
+    ["#/partners", screens.PartnersRoute, {}],
     ["#/leads", screens.LeadsScreen, { startCreating: false }],
     ["#/leads/new", screens.LeadsScreen, { startCreating: true }],
     ["#/leads/l1", screens.LeadScreen, { id: "l1" }],

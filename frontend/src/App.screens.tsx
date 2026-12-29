@@ -121,7 +121,7 @@ export const CompanyScreen = lazy(() =>
   })),
 );
 
-const PartnersScreen = lazy(() =>
+export const PartnersScreen = lazy(() =>
   SCREEN_CODE.partners().then((m) => ({
     default: m.PartnersScreen,
   })),

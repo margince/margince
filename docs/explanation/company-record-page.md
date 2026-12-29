@@ -608,7 +608,7 @@ long run. See [composition-layer.md](composition-layer.md).
 | The scan on the page: `ensure` on open, poll, the pending row | `frontend/src/features/companies/accountscan.tsx`, `companytoday.tsx` |
 | Data layer + cards in the right rail | `frontend/src/features/companies/company360.tsx`, `frontend/src/components/company360.css` |
 | The connections view to compare | `frontend/src/features/companies/companycontacts/coverageexplorer.tsx` on the Contacts tab, with `frontend/src/lib/companygraph.ts` as its read |
-| Header actions (new deal, new project) | `frontend/src/components/newdealaction.tsx`, `frontend/src/features/companies/companyactions.tsx` |
+| The verbs for a new deal and a new project | `frontend/src/components/newdealaction.tsx`, `frontend/src/features/companies/companyactions.tsx` |
 
 ## Where to go next
 

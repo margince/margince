@@ -83,6 +83,7 @@ export function NewDealAction({
     <CreateAction
       label={t("co.deal.new", { name: companyName })}
       requires={{ object: "deal", action: "create" }}
+      // The page that offered the verb has to show the deal.
       invalidate={projectId ? "project" : "company360"}
       screen="deals"
       create={createDeal}

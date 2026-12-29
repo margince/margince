@@ -32,7 +32,11 @@ it.each([
   { route: "contacts", path: "/v1/contacts", screen: <ContactsScreen /> },
   { route: "leads", path: "/v1/leads", screen: <LeadsScreen /> },
   { route: "projects", path: "/v1/projects", screen: <ProjectsScreen /> },
-  { route: "partners", path: "/v1/partners", screen: <PartnersScreen /> },
+  {
+    route: "partners",
+    path: "/v1/partners",
+    screen: <PartnersScreen name="Partners" />,
+  },
   { route: "products", path: "/v1/products", screen: <ProductsAdmin /> },
   {
     route: "offer-templates",
