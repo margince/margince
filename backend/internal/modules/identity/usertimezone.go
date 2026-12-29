@@ -22,6 +22,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
 
@@ -107,7 +108,7 @@ func writeTimezoneTx(ctx context.Context, tx pgx.Tx, user ids.UserID, zone strin
 	if locale != nil {
 		seat.Locale = *locale
 	}
-	seat.Timezone, seat.TimezoneChosen, seat.TimezoneSetBy = optionalValue(before), chosenBefore, setByBefore
+	seat.Timezone, seat.TimezoneChosen, seat.TimezoneSetBy = optional.OrEmpty(before), chosenBefore, setByBefore
 	stored := before != nil && *before != ""
 	if source == TimezoneFromBrowser && stored {
 		return seat, nil
@@ -154,7 +155,7 @@ func readSeatZone(ctx context.Context, tx pgx.Tx, seat *Seat) error {
 		seat.UserID).Scan(&zone, &seat.TimezoneChosen, &seat.TimezoneSetBy); err != nil {
 		return fmt.Errorf("identity: reading the seat's time zone: %w", err)
 	}
-	seat.Timezone = optionalValue(zone)
+	seat.Timezone = optional.OrEmpty(zone)
 	return nil
 }
 
@@ -162,13 +163,6 @@ func readSeatZone(ctx context.Context, tx pgx.Tx, seat *Seat) error {
 // with no stored zone carries JSON null, not "UTC".
 func timezoneImage(zone *string, chosen bool) map[string]any {
 	return map[string]any{fieldWorkTimezone: zone, fieldTimezoneChosen: chosen}
-}
-
-func optionalValue(s *string) string {
-	if s == nil {
-		return ""
-	}
-	return *s
 }
 
 // timezoneSetBy names the agent that set a zone, or nobody for a user's choice

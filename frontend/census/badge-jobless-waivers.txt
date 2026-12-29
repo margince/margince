@@ -211,8 +211,8 @@ src/features/privacy/preferencerow.tsx 1
 src/features/privacy/privacy.corrections.tsx 2
 src/features/privacy/privacy.purposes.tsx 1
 src/features/privacy/retention.tsx 2
-src/features/projects/billingcontacts.tsx 1
-src/features/projects/partnercommissions.tsx 2
+src/features/companies/billingcontacts.tsx 1
+src/features/companies/partnercommissions.tsx 2
 src/features/projects/projectarchived.tsx 1
 src/features/projects/projectcompanies.tsx 1
 src/features/projects/projectphasehistory.tsx 1

@@ -1,13 +1,12 @@
 import { describe, expect, it } from "vitest";
-
-import { de } from "../../i18n/de";
-import { en } from "../../i18n/en";
-import { vi } from "../../i18n/vi";
+import { de } from "../i18n/de";
+import { en } from "../i18n/en";
+import { vi } from "../i18n/vi";
 import {
   COMPANY_ROLE_LABEL,
   COMPANY_ROLES,
   companyRoleLabel,
-} from "./companyprojects";
+} from "./companyroles";
 
 describe("the roles a company holds on a project", () => {
   it("leads with partner, because the first role is the picker's default", () => {

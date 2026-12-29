@@ -59,7 +59,7 @@ import { useT } from "./i18n";
 import { type ReviewActions, ReviewActionsContext } from "./lib/reviewactions";
 
 const NewDealAction = lazy(async () => ({
-  default: (await import("./features/companies/companyactions")).NewDealAction,
+  default: (await import("./components/newdealaction")).NewDealAction,
 }));
 function ComposedNewDealAction(props: ComponentProps<typeof NewDealAction>) {
   return (

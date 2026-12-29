@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: frontend/src/features/projects/partners.form.tsx frontend/src/features/projects/partnerdeals.tsx frontend/src/features/projects/partnercommissions.tsx frontend/src/features/projects/commissiondecide.tsx frontend/src/features/deals/dealpartner.tsx backend/internal/modules/commissions -->
+<!-- describes: frontend/src/features/companies/partners.form.tsx frontend/src/features/companies/partnerdeals.tsx frontend/src/features/companies/partnercommissions.tsx frontend/src/features/companies/commissiondecide.tsx frontend/src/features/deals/dealpartner.tsx backend/internal/modules/commissions -->
 # Partner programs
 
 ## In short
@@ -125,7 +125,7 @@ customers.
 
 **Commission**: what they have earned. There is one line per deal, with the
 amount, the rate, and the deal value it came from. A €10,000 deal at
-**Partner closed (25%)** shows **€2,500.00**.
+**Partner closed (25%)** shows **€2,500**.
 
 Both the deal and the customer are links, so you can follow any number back to
 the work behind it. The line appears a second or two after the win;

@@ -35,7 +35,7 @@ import { DailyAdd, DailyEmptyLine, DailyStrip } from "./daily.empty";
 import { LeadsDue, LeadsMore } from "./daily.leads.more";
 import { type Fold, leadCards, type Prospects } from "./daily.leads.shown";
 import { SectionHead, SeeSection } from "./daily.section";
-import { useSectionView } from "./home.currency";
+import { type SectionRead, useSectionView } from "./home.currency";
 import { FoldedLine, WaitingLines } from "./home.leads";
 import { LeadAction } from "./homeleadaction";
 import {
@@ -52,8 +52,6 @@ import {
   replyOverdue,
 } from "./homeleadrow";
 import { useHomeLeadScore } from "./homeleadscore";
-
-type SectionRead = Parameters<typeof useSectionView>[2];
 
 /** The lead by name, when it came in, and one line of facts. */
 function LeadWho({

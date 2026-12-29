@@ -20,6 +20,7 @@ import (
 	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -74,7 +75,8 @@ func (h Handlers) meResponse(ctx context.Context, id Identity) identityapi.MeRes
 			// The twelve hard-coded "Europe/Berlin" literals on the frontend
 			// are what a caller does when no correct answer is served.
 			// margince/margince#26.
-			Timezone:       optionalString(id.Timezone),
+			// Absent when never stated: the client falls back to the browser's zone only then.
+			Timezone:       optional.NonEmpty(id.Timezone),
 			TimezoneChosen: timezoneChosenFlag(id.Timezone, id.TimezoneChosen),
 			TimezoneSetBy:  id.TimezoneSetBy,
 		},
@@ -146,20 +148,6 @@ func namesOfRoles(live map[string]string, held []string) map[string]string {
 		}
 	}
 	return names
-}
-
-// optionalString omits an empty value rather than sending it.
-//
-// The zone is `omitempty` in the contract, and absent has to stay
-// distinguishable from chosen: UTC is a zone somebody can pick, so a seat that
-// never stated one must not arrive as "UTC" — the client falls back to the
-// browser only when the field is absent, and a default sent as a value takes
-// that decision away from it.
-func optionalString(v string) *string {
-	if v == "" {
-		return nil
-	}
-	return &v
 }
 
 // contractSeatType maps the stored seat onto the contract enum through the

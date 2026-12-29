@@ -32,7 +32,7 @@ export const namespaces = [
   { prefix: "offers-", home: "features/deals/offers.css" },
   {
     prefix: "partnercommissions-",
-    home: "features/projects/partnercommissions.css",
+    home: "features/companies/partnercommissions.css",
   },
   { prefix: "querygate-", home: "design-system/querystates.css" },
   {

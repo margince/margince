@@ -112,7 +112,7 @@ func SuggestionWire(s Suggestion) dealsapi.DealSuggestion {
 	out := dealsapi.DealSuggestion{
 		Id: openapi_types.UUID(s.ID), Kind: dealsapi.DealSuggestionKind(s.Kind),
 		State: dealsapi.DealSuggestionState(s.State), CompanyId: openapi_types.UUID(s.CompanyID),
-		CompanyName: s.CompanyName, OwnerId: uuidPtr(s.OwnerID), PipelineId: openapi_types.UUID(s.PipelineID),
+		CompanyName: s.CompanyName, OwnerId: (*openapi_types.UUID)(s.OwnerID), PipelineId: openapi_types.UUID(s.PipelineID),
 		StageId: openapi_types.UUID(s.StageID), NameHint: dealsapi.DealSuggestionNameHint(s.NameHint), AmountMinor: s.AmountMinor,
 		Currency: s.Currency, Confidence: float32(s.Confidence), CreatedAt: s.CreatedAt,
 		Evidence: make([]dealsapi.DealSuggestionEvidence, 0, len(s.Evidence)),
@@ -124,7 +124,7 @@ func SuggestionWire(s Suggestion) dealsapi.DealSuggestion {
 		out.Evidence = append(out.Evidence, dealsapi.DealSuggestionEvidence{
 			Kind: dealsapi.DealSuggestionEvidenceKind(e.Kind), OccurredAt: e.OccurredAt, Title: e.Title,
 			OccurredPrecision: (*commonapi.OccurredPrecision)(e.Precision),
-			ActivityId:        uuidPtr(e.ActivityID), SignalId: uuidPtr(e.SignalID), AttachmentId: uuidPtr(e.AttachmentID),
+			ActivityId:        (*openapi_types.UUID)(e.ActivityID), SignalId: (*openapi_types.UUID)(e.SignalID), AttachmentId: (*openapi_types.UUID)(e.AttachmentID),
 		})
 	}
 	return out

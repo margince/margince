@@ -30,6 +30,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/platform/keyvault"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 )
 
 // ChannelHandlers is the channel-connection transport slice. The store owns the
@@ -134,8 +135,8 @@ func (h ChannelHandlers) ConnectChannel(w http.ResponseWriter, r *http.Request) 
 	conn, err := h.ConnectBot(r.Context(), ConnectRequest{
 		Provider:     string(req.Provider),
 		BotToken:     req.BotToken,
-		Address:      deref(req.Address),
-		EventsSecret: deref(req.EventsSecret),
+		Address:      optional.OrEmpty(req.Address),
+		EventsSecret: optional.OrEmpty(req.EventsSecret),
 	})
 	if err != nil {
 		writeChannelErr(w, r, err)
@@ -155,7 +156,7 @@ func (h ChannelHandlers) ReplaceChannelToken(w http.ResponseWriter, r *http.Requ
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
-	if err := h.store.ReplaceToken(r.Context(), ids.UUID(id), req.BotToken, deref(req.EventsSecret)); err != nil {
+	if err := h.store.ReplaceToken(r.Context(), ids.UUID(id), req.BotToken, optional.OrEmpty(req.EventsSecret)); err != nil {
 		writeChannelErr(w, r, err)
 		return
 	}
@@ -228,7 +229,7 @@ func wireChannelConnection(c ChannelConnection, now time.Time) connectorsapi.Cha
 		Provider:        connectorsapi.ChannelConnectionProvider(c.Provider),
 		ChannelId:       c.ChannelID,
 		ChannelLabel:    c.ChannelLabel,
-		Address:         optionalString(c.Address),
+		Address:         optional.NonEmpty(c.Address),
 		EventsSecretSet: &c.EventsSecretSet,
 		Status:          connectorsapi.ChannelConnectionStatus(c.Status),
 		Version:         c.Version,
@@ -238,7 +239,7 @@ func wireChannelConnection(c ChannelConnection, now time.Time) connectorsapi.Cha
 		LastUpdateAt:    c.LastUpdateAt,
 		PollingStopped:  &pollingStopped,
 		FailedEvents:    c.FailedEvents,
-		LegalEntityId:   optionalUUID(c.LegalEntityID),
+		LegalEntityId:   (*openapi_types.UUID)(c.LegalEntityID),
 	}
 }
 
@@ -285,20 +286,6 @@ func writeChannelErr(w http.ResponseWriter, r *http.Request, err error) {
 	default:
 		httperr.Write(w, r, err)
 	}
-}
-
-func deref(value *string) string {
-	if value == nil {
-		return ""
-	}
-	return *value
-}
-
-func optionalString(value string) *string {
-	if value == "" {
-		return nil
-	}
-	return &value
 }
 
 // ConnectBot shares bot-connection validation with the composition transport.

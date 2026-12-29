@@ -22,6 +22,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -283,7 +284,8 @@ func (s *Store) replaceDraftLines(ctx context.Context, tx pgx.Tx, current offers
 		return fmt.Errorf("clear the draft's lines: %w", err)
 	}
 	basis := s.draftTaxBasis(ctx, tx, legalEntityIDOf(current))
-	if err := insertOfferLines(ctx, tx, offerID, current.Currency, languageOf(current.Language), basis, rows); err != nil {
+	// An offer written before offers had a language has none, and its lines take product.name.
+	if err := insertOfferLines(ctx, tx, offerID, current.Currency, optional.OrEmpty(current.Language), basis, rows); err != nil {
 		return err
 	}
 	return bindOfferLinesToDeal(ctx, tx, offerID, sources)

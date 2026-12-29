@@ -15,6 +15,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/correspondence"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -68,7 +69,7 @@ func (s *Store) FileTypedRecipientsTx(ctx context.Context, tx pgx.Tx, addresses 
 			Source:      typedRecipientSource,
 		}
 		if name.Confident {
-			in.FirstName, in.LastName = nameColumn(name.First), nameColumn(name.Last)
+			in.FirstName, in.LastName = optional.NonEmpty(name.First), optional.NonEmpty(name.Last)
 		}
 		if _, err := s.CreateContactTx(ctx, tx, in, CustomColumns{}); err != nil {
 			return nil, err

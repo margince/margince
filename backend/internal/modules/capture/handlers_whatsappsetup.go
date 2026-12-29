@@ -13,6 +13,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/capture/whatsapp"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 )
 
 // LookupWhatsAppPhoneNumbers lists the numbers Meta shows for an account and token.
@@ -42,7 +43,7 @@ func (h ChannelHandlers) CheckWhatsAppConnectionSetup(w http.ResponseWriter, r *
 	if !h.composed(w, r) {
 		return
 	}
-	_, setup, err := h.store.CheckWhatsAppSetup(r.Context(), ids.UUID(id), deref(h.webhookURL(whatsappWebhookPath)))
+	_, setup, err := h.store.CheckWhatsAppSetup(r.Context(), ids.UUID(id), optional.OrEmpty(h.webhookURL(whatsappWebhookPath)))
 	if err != nil {
 		writeChannelErr(w, r, err)
 		return
@@ -59,9 +60,9 @@ func wireWhatsAppSetup(s WhatsAppSetup) connectorsapi.WhatsAppSetupResult {
 
 func wirePhoneNumber(n whatsapp.PhoneNumber) connectorsapi.WhatsAppPhoneNumber {
 	return connectorsapi.WhatsAppPhoneNumber{
-		Id: n.ID, DisplayPhoneNumber: n.DisplayPhoneNumber, VerifiedName: optionalString(n.VerifiedName),
-		CodeVerificationStatus: optionalString(n.CodeVerificationStatus), PlatformType: optionalString(n.PlatformType),
-		IsOnBizApp: &n.IsOnBizApp, Status: optionalString(n.Status),
+		Id: n.ID, DisplayPhoneNumber: n.DisplayPhoneNumber, VerifiedName: optional.NonEmpty(n.VerifiedName),
+		CodeVerificationStatus: optional.NonEmpty(n.CodeVerificationStatus), PlatformType: optional.NonEmpty(n.PlatformType),
+		IsOnBizApp: &n.IsOnBizApp, Status: optional.NonEmpty(n.Status),
 	}
 }
 

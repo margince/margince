@@ -3,18 +3,18 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
-import type { components } from "../../api/schema";
-import { en as englishCopy } from "../../i18n/en";
-import { healthScope } from "../../lib/healthscopekey";
-import { pipelinesOptions } from "../../lib/pipelines.queries";
-import { meFixture } from "../../testing/mefixture";
+import type { components } from "../api/schema";
+import { en as englishCopy } from "../i18n/en";
+import { healthScope } from "../lib/healthscopekey";
+import { pipelinesOptions } from "../lib/pipelines.queries";
+import { meFixture } from "../testing/mefixture";
 import {
   installFetchStub,
   jsonResponse,
   StoryProviders,
   storyQueryClient,
-} from "../../testing/story-utils";
-import { NewDealAction } from "./companyactions";
+} from "../testing/story-utils";
+import { NewDealAction } from "./newdealaction";
 
 type Pipeline = components["schemas"]["Pipeline"];
 

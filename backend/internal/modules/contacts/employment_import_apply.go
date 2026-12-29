@@ -111,7 +111,7 @@ func (s *Store) applyEmploymentEpisode(ctx context.Context, tx pgx.Tx, contact i
 		return err
 	}
 	if prior.State == actionDismissed {
-		return recordEmploymentOutcome(ctx, tx, contact, e, actionDismissed, idArg[ids.CompanyKind](prior.CompanyId), uuidArg(prior.RelationshipId))
+		return recordEmploymentOutcome(ctx, tx, contact, e, actionDismissed, idArg[ids.CompanyKind](prior.CompanyId), (*ids.UUID)(prior.RelationshipId))
 	}
 	if prior.State == employmentLinked {
 		return retainEmploymentLink(ctx, tx, contact, e, req, action, prior)
@@ -303,7 +303,7 @@ func retainEmploymentLink(ctx context.Context, tx pgx.Tx, contact ids.ContactID,
 		// employmentImportItem reads a linked outcome whose edge is gone as pending, so a linked item has one.
 		return employmentLinkedRefusal(ids.UUID(*prior.RelationshipId))
 	}
-	return recordEmploymentOutcome(ctx, tx, contact, e, employmentLinked, idArg[ids.CompanyKind](prior.CompanyId), uuidArg(prior.RelationshipId))
+	return recordEmploymentOutcome(ctx, tx, contact, e, employmentLinked, idArg[ids.CompanyKind](prior.CompanyId), (*ids.UUID)(prior.RelationshipId))
 }
 
 func currentEmploymentKeys(episodes []employmentEvidence) map[string]bool {

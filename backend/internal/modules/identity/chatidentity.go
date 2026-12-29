@@ -30,6 +30,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/workforce"
 )
 
@@ -203,7 +204,7 @@ func (s *Service) CancelChatVerification(ctx context.Context, network ChatNetwor
 		if err != nil {
 			return fmt.Errorf("identity: reading the chat code to cancel: %w", err)
 		}
-		left.Account = derefChat(account)
+		left.Account = optional.OrEmpty(account)
 		if !waiting {
 			return nil
 		}
@@ -243,9 +244,9 @@ func (s *Service) MyChatIdentities(ctx context.Context) ([]ChatIdentity, error) 
 			return fmt.Errorf("identity: reading chat accounts: %w", err)
 		}
 		for i, row := range []ChatIdentity{
-			{Network: ChatWhatsApp, Account: derefChat(wa)},
-			{Network: ChatTelegram, Account: derefChat(tg)},
-			{Network: ChatZalo, Account: derefChat(zalo), OAID: derefChat(oa)},
+			{Network: ChatWhatsApp, Account: optional.OrEmpty(wa)},
+			{Network: ChatTelegram, Account: optional.OrEmpty(tg)},
+			{Network: ChatZalo, Account: optional.OrEmpty(zalo), OAID: optional.OrEmpty(oa)},
 		} {
 			row.VerifiedAt = at[i]
 			row.CodeExpiresAt = codes[i]
@@ -256,13 +257,6 @@ func (s *Service) MyChatIdentities(ctx context.Context) ([]ChatIdentity, error) 
 		return nil
 	})
 	return out, err
-}
-
-func derefChat(s *string) string {
-	if s == nil {
-		return ""
-	}
-	return *s
 }
 
 // chatProviders is the capture provider whose messages arrive on each network.
@@ -305,7 +299,7 @@ func ChatAccountTx(ctx context.Context, tx pgx.Tx, network ChatNetwork, member i
 	if err != nil {
 		return ChatAccount{}, false, fmt.Errorf("identity: reading the chat account of a member: %w", err)
 	}
-	out.Locale = derefChat(locale)
+	out.Locale = optional.OrEmpty(locale)
 	return out, true, nil
 }
 

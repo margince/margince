@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 )
 
 // followSignatureDisplay sets the display name to the name as the signature
@@ -44,7 +45,7 @@ func followSignatureDisplay(ctx context.Context, tx pgx.Tx, contactID ids.Contac
 	}
 	// A colleague's pair leaves the columns unchanged. Then the signature has no
 	// say over the display.
-	if previous == display || derefString(storedFirst) != first || derefString(storedLast) != last {
+	if previous == display || optional.OrEmpty(storedFirst) != first || optional.OrEmpty(storedLast) != last {
 		return nil
 	}
 	follows, err := displayNameFollowsSignatureTx(ctx, tx, contactID)

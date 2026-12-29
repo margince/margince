@@ -8,7 +8,7 @@ import { DataTable } from "../../design-system/datatable";
 import { Panel, PanelBody } from "../../design-system/panel";
 import { QueryGate } from "../../design-system/querystates";
 import { FieldGuard } from "../../design-system/rbac";
-import { formatMoney } from "../../format/format";
+import { formatMoneyWhole } from "../../format/format";
 import { type Locale, useLocale, useT } from "../../i18n";
 import { useHealthScope } from "../../lib/healthscope";
 import { unwrap } from "../../lib/problem";
@@ -139,7 +139,7 @@ function SourcedDeals({
             // deal and its customer, which is what this panel is for.
             render: (deal) =>
               deal.amount_minor != null && deal.currency
-                ? formatMoney(deal.amount_minor, deal.currency, locale)
+                ? formatMoneyWhole(deal.amount_minor, deal.currency, locale)
                 : "—",
           },
           {
