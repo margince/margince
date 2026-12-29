@@ -181,12 +181,14 @@ func (e *capEnv) deliveredAdvertising(t *testing.T, sentAt time.Time) {
 }
 
 type plantSpec struct {
-	status   string
-	sentAt   *time.Time
-	phase    string
-	verdict  string
-	category string
-	mode     string
+	status     string
+	sentAt     *time.Time
+	providerID *string
+	decidedAt  *time.Time
+	phase      string
+	verdict    string
+	category   string
+	mode       string
 }
 
 // plant writes one delivery and one decision about it, exactly as the two
@@ -199,20 +201,20 @@ func (e *capEnv) plant(t *testing.T, spec plantSpec) {
 	if _, err := e.owner.Exec(ctx, `
 		INSERT INTO comms_outbound
 		  (id, activity_id, user_id, provider, message_id, recipients, cc, subject, body,
-		   consent_purpose, references_chain, status, sent_at)
+		   consent_purpose, references_chain, status, sent_at, provider_message_id)
 		VALUES ($1, $2, $3, 'gmail', $4, $5, '[]'::jsonb, 'Offer', 'body',
-		        'marketing', '[]'::jsonb, $6, $7)`,
+		        'marketing', '[]'::jsonb, $6, $7, $8)`,
 		deliveryID, e.activity, e.user, "msg-"+deliveryID.String(),
-		`["`+e.address+`"]`, spec.status, spec.sentAt); err != nil {
+		`["`+e.address+`"]`, spec.status, spec.sentAt, spec.providerID); err != nil {
 		t.Fatalf("planting the delivery: %v", err)
 	}
 	if _, err := e.owner.Exec(ctx, `
 		INSERT INTO communication_decision
 		  (delivery_id, attempt, decision_set_id, recipient_address, phase,
-		   resolved_category, verdict, reason_code, mode, actor)
-		VALUES ($1, 1, $2, $3, $4, $5, $6, 'allowed', $7, 'test')`,
+		   resolved_category, verdict, reason_code, mode, actor, decided_at)
+		VALUES ($1, 1, $2, $3, $4, $5, $6, 'allowed', $7, 'test', coalesce($8, now()))`,
 		deliveryID, ids.NewV7(), e.address, spec.phase, spec.category,
-		spec.verdict, spec.mode); err != nil {
+		spec.verdict, spec.mode, spec.decidedAt); err != nil {
 		t.Fatalf("planting the decision: %v", err)
 	}
 }
@@ -292,6 +294,28 @@ func TestAParkedDeliveryDoesNotConsumeTheCap(t *testing.T) {
 	e.deliveredAdvertising(t, sent)
 	if got := e.received(t, 24*time.Hour); got != 1 {
 		t.Fatalf("counted %d, want 1 — only the delivered message counts", got)
+	}
+}
+
+// The recipient holds this mail although its receipt was lost. No send time was
+// recorded, so the time of its transmit decision places it in the window.
+func TestAMessageWhoseReceiptWasLostConsumesTheCap(t *testing.T) {
+	t.Parallel()
+	for name, providerID := range map[string]string{"with the provider's id": "prov-lost", "with an empty id": ""} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			e := setupCap(t)
+			lost := plantSpec{
+				status: "parked", providerID: &providerID, phase: "transmit", verdict: "allow",
+				category: string(commsauthz.CategoryMarketing), mode: "enforce",
+			}
+			e.plant(t, lost)
+			lost.decidedAt = new(time.Now().Add(-25 * time.Hour))
+			e.plant(t, lost)
+			if got := e.received(t, 24*time.Hour); got != 1 {
+				t.Fatalf("counted %d, want 1: the mail decided inside the window", got)
+			}
+		})
 	}
 }
 

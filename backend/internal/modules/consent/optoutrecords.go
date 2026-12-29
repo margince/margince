@@ -17,6 +17,7 @@ import (
 
 	complianceapi "github.com/margince/margince/backend/internal/contracts/compliance"
 	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -91,7 +92,7 @@ func optOutReceiptsTx(ctx context.Context, tx pgx.Tx, contactID ids.ContactID) (
 		prefixes = append(prefixes, withdrawalMessagePrefix(identity))
 	}
 	rows, err := tx.Query(ctx, `
-		SELECT o.message_id, o.status, o.template_version, o.created_at, o.sent_at,
+		SELECT o.message_id, `+storekit.DeliveryStatusSQL("o")+`, o.template_version, o.created_at, o.sent_at,
 		       nullif(o.subject, ''), nullif(o.body, '')
 		  FROM comms_outbound o
 		 WHERE o.sender_kind = 'controller' AND o.template_key = $1

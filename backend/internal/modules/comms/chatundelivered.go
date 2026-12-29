@@ -76,10 +76,6 @@ func (s *Store) RecordChatUndelivered(ctx context.Context, report ChatUndelivere
 	return marked, err
 }
 
-// transmittedSQL holds for the statuses a mail bounce marks, plus a park after
-// the receipt write failed: ParkTransmitted keeps the provider's id on it.
-const transmittedSQL = `status IN ('pending', 'sent', 'parked')`
-
 // markUndeliveredTx sets the bounce mark on the row the report names and
 // returns its activity, or pgx.ErrNoRows when no unmarked row matches.
 func markUndeliveredTx(ctx context.Context, tx pgx.Tx, report ChatUndelivered, recipient string, mark pgx.StrictNamedArgs) (ids.ActivityID, error) {

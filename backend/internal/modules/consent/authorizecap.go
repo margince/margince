@@ -22,6 +22,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/correspondence"
 	"github.com/margince/margince/backend/internal/shared/ports/commsauthz"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
@@ -188,18 +189,17 @@ func normalizeCapAddress(address string) string {
 //
 // Nothing is lost by dropping that filter, because the two clauses below
 // already do the work the comment beneath attributes to it: a decision with no
-// delivery cannot pass the JOIN, and one whose delivery was parked matches
-// neither status. `parked` is its own status, so it is excluded by saying
-// nothing about it.
+// delivery cannot pass the JOIN, and one whose delivery was parked before the
+// provider took it matches neither clause.
 //
 // The delivered half is the obvious one, and the join under it is the rule. A
 // count over communication_decision alone would include a decision taken in
 // observe mode (which records what the engine would have said while the old
-// gate ruled) and a delivery that was staged and then parked — both of which
+// gate ruled) and a delivery that was staged and then stopped — both of which
 // describe a message nobody received. Counting either would consume somebody's
 // statutory allowance for mail that never arrived, and the contact would be
 // silenced for a day by an accounting error. So a delivered message is a
-// comms_outbound row that reached 'sent' joined to its own transmit decision:
+// comms_outbound row the provider accepted, joined to its own transmit decision:
 // the delivery says it went, the decision says what it was.
 //
 // The IN-FLIGHT half is what makes the ceiling actually bind. An authorization
@@ -211,16 +211,18 @@ func normalizeCapAddress(address string) string {
 // and the ceiling would be exceeded by however many workers happened to be
 // running. A transmit decision against a delivery that is still pending IS that
 // message: it was written under the address lock, it exists exactly once per
-// attempt, and it resolves within the ladder to either a 'sent' row (which the
-// first half then counts, and DISTINCT keeps from counting twice) or a park
-// (which stops matching, returning the allowance).
+// attempt, and it resolves within the ladder to either an accepted row (which
+// the first half then counts, and DISTINCT keeps from counting twice) or a park
+// the provider never took (which stops matching, returning the allowance).
 //
 // That resolution is also why the in-flight half needs no verdict test. A
 // refused message that is going out anyway — the exception case — resolves to
 // 'sent' like any other, and a refused message that is genuinely stopped
-// resolves to 'parked' and stops matching. Holding the allowance during the
+// is parked untaken and stops matching. Holding the allowance during the
 // window costs at worst a transient over-count that returns itself, which is
 // the safe direction for a ceiling somebody's compliance rests on.
+//
+// A lost receipt and a waiting send have no sent_at, so the decision time dates them.
 //
 // Art. 17 erasure rewrites recipient_address to a placeholder, so a subject's
 // advertising history stops matching this count and a re-captured address
@@ -237,10 +239,8 @@ func advertisingMessagesReceived(ctx context.Context, tx pgx.Tx, address string,
 		 WHERE d.phase = 'transmit'
 		   AND d.resolved_category = $3
 		   AND `+correspondence.FoldSQL("d.recipient_address")+` = $1
-		   AND (
-		         (o.status = 'sent' AND o.sent_at IS NOT NULL AND o.sent_at >= $2)
-		      OR (o.status = 'pending' AND d.decided_at >= $2)
-		       )`,
+		   AND (o.status = 'pending' OR `+storekit.ProviderAcceptedSQL("o")+`)
+		   AND coalesce(o.sent_at, d.decided_at) >= $2`,
 		normalizeCapAddress(address), since, string(commsauthz.CategoryMarketing)).Scan(&count)
 	if err != nil {
 		return 0, fmt.Errorf("consent: count the advertising this address received: %w", err)

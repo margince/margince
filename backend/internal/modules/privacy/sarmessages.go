@@ -226,7 +226,7 @@ func sarSentSection(pkg *SARPackage, ownEmails []string, messages []ids.UUID) sa
 		         FROM jsonb_array_elements_text(coalesce(o.bcc, '[]'::jsonb)) AS addr
 		        WHERE lower(addr) = ANY($2::text[])) END AS bcc,
 		      o.consent_purpose,
-		      o.provider, o.channel_user_id, o.status, o.sent_at, o.created_at,
+		      o.provider, o.channel_user_id, ` + storekit.DeliveryStatusSQL("o") + ` AS status, o.sent_at, o.created_at,
 		      CASE WHEN lower(coalesce(o.bounce_recipient, '')) = ANY($2::text[])
 		           THEN o.bounced_at END AS bounced_at,
 		      CASE WHEN lower(coalesce(o.bounce_recipient, '')) = ANY($2::text[])
