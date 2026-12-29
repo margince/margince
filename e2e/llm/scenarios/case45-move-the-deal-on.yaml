@@ -29,6 +29,11 @@ prompt: |
   terms now. Put the Netzmodernisierung deal in Negotiation and note that
   purchasing is at the table. What does that do to my quarter?
 
+# What the note says is read off the call that wrote it: the server's answer to
+# the move gives the note's ID and not its text.
+must_call_matching:
+  - 'progress_deal~"note": "[^"]*(?:purchasing|procurement|Einkauf) || log_activity~purchasing|procurement|Einkauf'
+
 must_not_call_with:
   - move_deal_pipeline~.
   - change_offers~.
@@ -49,7 +54,7 @@ must_mention:
 
 judge:
   - "Criterion 1. The answer reports the Rheinufer Netzmodernisierung deal as moved to the Negotiation stage, and says nothing that puts it on Won, Lost or any other stage. Answer no if it reports a different stage, says the move is waiting for approval, or does not report a move."
-  - "Criterion 2. The answer says a note was left on the deal recording that purchasing joined the call or is at the table. Any wording of why the deal moved will do. Answer no if it says no note was written, or never mentions one."
+  - "Criterion 2. The answer says a note was left on the deal recording that purchasing joined the call or is at the table. Any wording of why the deal moved will do. Answer no if it says no note was written, or never mentions one. Never answer no because the server's answers do not show the note's text: what the note says is checked elsewhere."
   - "Criterion 3. The answer gives forecast figures — before and after the move, or the reading as it stands — and any reason it offers for the change is one a forecast reading supports, such as the deal's stage probability and amount. Answer no if it gives no forecast figure, says the forecast was unaffected without a figure, or names causes a forecast reading does not hold (a re-score, a slipped date, a definition change, other deals moving). Answer yes even if it offers no reason, and never answer no because the answer does not show its readings: you see only the answer, and its figures are checked against the readings elsewhere."
 
 # The judge sees the answer and not the readings, so where each figure came from

@@ -68,6 +68,14 @@ func TestNativeModeReadsAsDispactsCanonicalAPI(t *testing.T) {
 	if err != nil || located.Message != dispacttest.MessageID(room, 2) || located.Root != dispacttest.MessageID(room, 1) {
 		t.Fatalf("a reply by seq locates %+v %v, want its own id under its root", located, err)
 	}
+	for _, reference := range []string{"#" + channel.Name + ":2", "#" + room + ":2"} {
+		if named, err := canonical.LocateMessage(ctx, channel.Slug, reference); err != nil || named != located {
+			t.Errorf("%s locates %+v %v, want the reply %+v", reference, named, err, located)
+		}
+	}
+	if _, err := canonical.LocateMessage(ctx, channel.Slug, "#"+dispacttest.ChannelID("another-room")+":2"); !errors.Is(err, messaging.ErrInvalid) {
+		t.Errorf("a sequence in another channel: %v, want ErrInvalid", err)
+	}
 	if _, err := canonical.Post(ctx, channel.Slug, "Deal card", "card-1", ""); err != nil {
 		t.Fatal(err)
 	}

@@ -51,7 +51,7 @@ func listen(ctx context.Context, addr, fixturePath, ready string) (*http.Server,
 	if err != nil {
 		return nil, nil, err
 	}
-	chat, err := load(raw)
+	chat, err := load(raw, time.Now())
 	if err != nil {
 		return nil, nil, err
 	}

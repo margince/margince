@@ -30,6 +30,10 @@ func (c *CanonicalClient) LocateMessage(ctx context.Context, channel, reference 
 	}
 	seq, ok := MessageSequence(ref, room.Name, false)
 	if !ok {
+		// A native link's channel_slug is the channel's ID, so `#slug:seq` may carry it.
+		seq, ok = MessageSequence(ref, room.NativeID, false)
+	}
+	if !ok {
 		seq, err = seqOf(ref)
 	}
 	if err != nil || seq <= 0 {
