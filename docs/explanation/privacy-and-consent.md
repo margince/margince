@@ -164,8 +164,8 @@ That is `deny`, or `review` where the refusal is a reading by the machine. The r
 `execution_authority='instruction'` beside it. So a query can tell a message that is never refused
 from one that is refused and sent all the same.
 
-The legal cap counts mail sent and mail about to go out. It joins each delivery to its transmit
-check, including a send made under an instruction. A parked message does not use the allowance.
+The legal cap counts mail the provider took and mail about to go out. It joins each delivery to its
+transmit check, also under an instruction. Mail parked before the provider took it does not count.
 The count is per address, so one recipient's delivery cannot consume another's allowance.
 
 Using an instruction checks these facts:

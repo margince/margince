@@ -111,7 +111,7 @@ func (s *Store) completeGuardedReviewTx(ctx context.Context, tx pgx.Tx, email id
  WHERE task.id=@review AND task.version=@revision AND task.assignee_id::text=@reviewOwner
  AND task.kind='task' AND NOT task.is_done AND task.archived_at IS NULL AND task.restricted_at IS NULL
  AND EXISTS (SELECT 1 FROM comms_outbound receipt WHERE receipt.activity_id=@sentActivity
-   AND receipt.user_id=task.assignee_id AND receipt.status='sent' AND receipt.bounced_at IS NULL AND receipt.answers_activity_id IS NOT NULL)
+   AND receipt.user_id=task.assignee_id AND `+storekit.ProviderAcceptedSQL("receipt")+` AND receipt.bounced_at IS NULL AND receipt.answers_activity_id IS NOT NULL)
  AND `+overnightReviewSQL("task")+` FOR UPDATE`, pgx.NamedArgs{"sentActivity": email, "review": guard.TaskId, "revision": guard.TaskVersion, "reviewOwner": human}).Scan(&task)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return 0, nil
@@ -129,14 +129,14 @@ func answeringMailSQL(sent string) string {
 }
 
 func deliveredOutreachSQL(sent string) string {
-	return relstrength.WeWroteSQL(sent) + ` AND ` + replyWentSQL(sent) + `
+	return relstrength.WeWroteSQL(sent) + ` AND ` + storekit.DeliveredSQL(sent) + `
  AND (` + sent + `.kind<>'email' OR ` + sent + `.counterparty_outbound_attested)
  AND (` + sent + `.kind<>'message' OR NOT ` + sent + `.sender_is_machine)`
 }
 
 // Prefer the confirmed sender over the mailbox capture stamp.
 func answeringSenderSQL(sent string) string {
-	seat := `coalesce((SELECT d.user_id FROM comms_outbound d WHERE d.activity_id=` + sent + `.id AND d.status='sent' ORDER BY d.id LIMIT 1),(SELECT p.user_id FROM activity_participant p WHERE p.activity_id=` + sent + `.id AND p.role='from' AND p.user_id IS NOT NULL AND ` + auth.ParticipantStandsSQL("p", sent) + ` ORDER BY p.id LIMIT 1),` + sent + `.sent_by_colleague)`
+	seat := `coalesce((SELECT d.user_id FROM comms_outbound d WHERE d.activity_id=` + sent + `.id AND ` + storekit.ProviderAcceptedSQL("d") + ` ORDER BY d.id LIMIT 1),(SELECT p.user_id FROM activity_participant p WHERE p.activity_id=` + sent + `.id AND p.role='from' AND p.user_id IS NOT NULL AND ` + auth.ParticipantStandsSQL("p", sent) + ` ORDER BY p.id LIMIT 1),` + sent + `.sent_by_colleague)`
 	return `coalesce((` + seat + `)::text,` + actingHumanSQL(sent+".captured_by") + `,'')`
 }
 

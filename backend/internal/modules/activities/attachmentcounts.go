@@ -11,6 +11,7 @@ import (
 
 	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -110,7 +111,7 @@ func AttachmentNamesFor(ctx context.Context, tx pgx.Tx, activityIDs []ids.UUID) 
 	rows, err := tx.Query(ctx, `SELECT a.id, delivery.id IS NOT NULL, coalesce(delivery.attachments, '[]'::jsonb),
  ARRAY(SELECT at.filename FROM attachment at WHERE at.entity_type='activity' AND at.entity_id=a.id
  AND at.archived_at IS NULL AND at.captured_by LIKE 'connector:%' AND `+arrivedWithMessage("at")+` ORDER BY at.filename,at.id)
- FROM activity a LEFT JOIN comms_outbound delivery ON delivery.activity_id=a.id AND delivery.status='sent'
+ FROM activity a LEFT JOIN comms_outbound delivery ON delivery.activity_id=a.id AND `+storekit.ProviderAcceptedSQL("delivery")+`
  WHERE a.id=ANY($`+fmt.Sprint(idsPosition)+`) AND `+content, args...)
 	if err != nil {
 		return nil, fmt.Errorf("activities: reading the files carried by messages: %w", err)

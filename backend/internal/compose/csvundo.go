@@ -15,6 +15,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/migration"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
+	"github.com/margince/margince/backend/internal/platform/recordarchive"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -47,6 +48,7 @@ func (w *csvWriters) Reverse(
 	if archived {
 		return nil
 	}
+	ctx = recordarchive.ForgettingTag(ctx, w.contextTag)
 	switch object {
 	case migration.ObjectLead:
 		// The retired lead gives its ref back, so the same file imports again.

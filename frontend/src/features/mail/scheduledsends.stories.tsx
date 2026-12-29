@@ -160,6 +160,7 @@ const HELD_REASONS = [
   "meeting_canceled",
   "recipient_stopped",
   "recipient_replied",
+  "sent_by_hand",
 ] as const;
 
 const LONG_SUBJECT =

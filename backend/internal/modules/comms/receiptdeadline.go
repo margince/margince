@@ -40,7 +40,7 @@ func (s *Store) receiptPageSize() int {
 
 // overdueReceiptSQL is an overdue receipt: a controller message past its
 // deadline, not sent, and not scrubbed by a privacy erasure or retention.
-const overdueReceiptSQL = `o.sender_kind = 'controller' AND o.status <> 'sent'
+var overdueReceiptSQL = `o.sender_kind = 'controller' AND NOT ` + storekit.ProviderAcceptedSQL("o") + `
 	AND cardinality(o.redacted_fields) = 0 AND o.delivery_due_at < `
 
 // OverdueReceipt is one controller receipt past its delivery deadline and not
@@ -155,7 +155,7 @@ func (s *Store) SentReceiptsWithOpenNotice(ctx context.Context, raisedPrefix str
 			  FROM notice n
 			  JOIN comms_outbound o ON o.message_id = substr(n.dedupe_key, length(` + prefix + `) + 1)
 			 WHERE starts_with(n.dedupe_key, ` + prefix + `) AND n.retracted_at IS NULL
-			   AND o.sender_kind = 'controller' AND o.status = 'sent'
+			   AND o.sender_kind = 'controller' AND ` + storekit.ProviderAcceptedSQL("o") + `
 			 ORDER BY o.message_id
 			 LIMIT ` + arg(s.receiptPageSize())
 		rows, err := tx.Query(ctx, query, args...)

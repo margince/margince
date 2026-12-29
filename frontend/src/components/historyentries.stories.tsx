@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { type Locale, translate } from "../i18n";
 import {
   emptyPage,
@@ -169,6 +169,110 @@ export const UndoConfirm: Story = {
       await within(canvasElement).findByRole("button", { name: "Undo" }),
     );
     await within(canvasElement.ownerDocument.body).findByRole("dialog");
+  },
+};
+
+const archivedLead = {
+  ...created,
+  id: "h7",
+  action: "archive",
+  occurred_at: "2026-07-16T10:00:00Z",
+  summary: "Demo Admin archived the record",
+  before: { status: "contacted" },
+  after: { status: "disqualified" },
+};
+const reopenedLead = {
+  ...created,
+  id: "h8",
+  action: "restore",
+  occurred_at: "2026-07-17T10:00:00Z",
+  summary: "Demo Admin restored the record",
+  before: { status: "disqualified" },
+  after: { status: "contacted" },
+  left_behind: [{ kind: "list" }, { kind: "tag" }],
+};
+
+export const ReopenedLeadWithItemsLeftOff: Story = {
+  render: () => {
+    seedWorkspace();
+    installFetchStub({
+      "GET /me": meRoute({}),
+      "GET /records/lead/l1/history": () =>
+        jsonResponse({
+          data: [reopenedLead, archivedLead, created],
+          page: { next_cursor: null, has_more: false },
+        }),
+    });
+    return (
+      <StoryProviders>
+        <div style={{ maxWidth: 720 }}>
+          <RecordHistory kind="lead" id="l1" currency={null} />
+        </div>
+      </StoryProviders>
+    );
+  },
+};
+
+export const ReopenedLeadWithItemsLeftOffDark: Story = {
+  ...ReopenedLeadWithItemsLeftOff,
+  globals: { theme: "dark" },
+};
+
+export const PutBackWithItemsLeftOff: Story = {
+  render: () => {
+    seedWorkspace();
+    const archived = {
+      ...archivedLead,
+      before: null,
+      after: null,
+      undoable: { undoable: true },
+    };
+    const restored = {
+      ...reopenedLead,
+      before: null,
+      after: null,
+      undid_audit_log_id: archived.id,
+    };
+    let pressed = false;
+    installFetchStub({
+      "GET /me": meRoute({}),
+      "GET /records/deal/d1/history": () =>
+        jsonResponse({
+          data: pressed ? [restored, archived] : [archived],
+          page: { next_cursor: null, has_more: false },
+        }),
+      [`POST /records/deal/d1/history/${archived.id}/restore`]: () => {
+        pressed = true;
+        return jsonResponse(restored);
+      },
+    });
+    return (
+      <StoryProviders>
+        <RecordHistory
+          kind="deal"
+          id="d1"
+          currency="EUR"
+          restore={{ version: 7, onRestored: () => {} }}
+        />
+      </StoryProviders>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    // browser: css-visibility, the announcement takes no room beside the entry's line
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole("button", { name: "Undo" }));
+    const dialog = await within(canvasElement.ownerDocument.body).findByRole(
+      "dialog",
+    );
+    await userEvent.click(within(dialog).getByRole("button", { name: "Undo" }));
+    await waitFor(() => {
+      const lines = canvas.getAllByText(/2 items could not come back/);
+      const drawn = lines.filter(
+        (line) => line.getBoundingClientRect().height > 1,
+      );
+      expect(lines).toHaveLength(2);
+      expect(drawn).toHaveLength(1);
+    });
   },
 };
 

@@ -20,12 +20,13 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/deliveryreason"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 )
 
-// DeliveryState is one message's delivery, as the row records it.
+// DeliveryState is one message's delivery.
 //
 // Status and bounce are two fields because the row keeps them apart: a bounce
 // is a later fact about a send the provider DID accept, so the status stays
@@ -61,7 +62,7 @@ type DeliveryState struct {
 func spokenDeliverySQL(activity string) string {
 	return `SELECT spoken.* FROM comms_outbound own
 	  JOIN comms_outbound spoken ON spoken.id = own.id
-	    OR (spoken.resent_from = own.id AND spoken.status = 'sent' AND spoken.bounced_at IS NULL)
+	    OR (spoken.resent_from = own.id AND spoken.bounced_at IS NULL AND ` + storekit.ProviderAcceptedSQL("spoken") + `)
 	 WHERE own.activity_id = ` + activity + `.id
 	 ORDER BY spoken.id = own.id LIMIT 1`
 }
@@ -83,7 +84,7 @@ const confirmedPark = ` AND undelivered.inflight_at IS NULL
       AND undelivered.sent_by_hand_activity_id IS NULL`
 
 var parkedWithoutReceipt = `undelivered.status = 'parked' AND undelivered.sent_at IS NULL
-      AND NOT ` + providerHasItSQL("undelivered")
+      AND NOT ` + storekit.ProviderAcceptedSQL("undelivered")
 
 func deliveryIssueSQL(activity, parkCondition string) string {
 	return `SELECT CASE
@@ -239,7 +240,7 @@ func withMessageDeliveries(ctx context.Context, tx pgx.Tx, page []commonapi.Acti
 	if len(messages) == 0 {
 		return nil
 	}
-	rows, err := tx.Query(ctx, `SELECT a.id, delivery.status, delivery.reason, delivery.sent_at,
+	rows, err := tx.Query(ctx, `SELECT a.id, `+storekit.DeliveryStatusSQL("delivery")+`, delivery.reason, delivery.sent_at,
 	 delivery.bounced_at, delivery.bounce_reason, coalesce(delivery.attachments, '[]'::jsonb)
 	 FROM activity a JOIN LATERAL (`+spokenDeliverySQL("a")+`) delivery ON true
 	 WHERE a.id = ANY($1) AND a.restricted_at IS NULL`, messages)

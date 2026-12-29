@@ -17,6 +17,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/comms"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
+	"github.com/margince/margince/backend/internal/platform/handsent"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
@@ -54,7 +55,7 @@ func stoppedDeliveryOfCensusState(b *requestBuilder, req *censusRequest) {
 		if _, err := store.StageTx(ctx, tx, comms.StageInput{ActivityID: ids.From[ids.ActivityKind](activity), Provider: "gmail", ConnectionID: connection, MessageID: ids.NewV7().String() + "@example.test", Subject: subject, Recipients: []string{"buyer@example.test"}}); err != nil {
 			return err
 		}
-		return store.AdoptHandSentTx(ctx, tx, comms.HandSentCopy{Seat: user, Connection: connection, Activity: ids.From[ids.ActivityKind](captured), Provider: "gmail", Subject: subject, To: []string{"buyer@example.test"}, SentAt: now.Add(time.Minute)})
+		return store.AdoptHandSentTx(ctx, tx, handsent.Copy{Seat: user, Connection: connection, Activity: ids.From[ids.ActivityKind](captured), Provider: "gmail", Subject: subject, To: []string{"buyer@example.test"}, SentAt: now.Add(time.Minute)})
 	}); err != nil {
 		b.t.Fatalf("stopping a hand-sent delivery: %v", err)
 	}

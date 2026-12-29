@@ -41,7 +41,7 @@ func setupLeadForContact(t *testing.T) *leadForContactEnv {
 	e := integration.Setup(t)
 	l := &leadForContactEnv{
 		e:       e,
-		store:   e.Contacts.WithLeadArrivals(newLeadWorkTasks(InstallationDB(e.Pool), slog.Default())),
+		store:   e.Contacts.WithLeadArrivals(newLeadWorkTasks(InstallationDB(e.Pool), slog.Default())).WithArchivedLinks(unarchiveWith(nil)),
 		address: "mara@customer.example",
 	}
 	owner := ids.From[ids.UserKind](e.Rep2)

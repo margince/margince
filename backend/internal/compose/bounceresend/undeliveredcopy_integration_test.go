@@ -63,3 +63,26 @@ func TestADeliveredSendAgainMakesTheBouncedCopyReadAsSent(t *testing.T) {
 		t.Errorf("after the repeat arrived the copy's delivery is %+v, want the repeat's sent delivery", state.Delivery)
 	}
 }
+
+func TestASendAgainWhoseReceiptWasLostAnswersForTheBouncedCopy(t *testing.T) {
+	t.Parallel()
+	for name, providerID := range map[string]string{"with the provider's id": "repeat-1", "with an empty id": ""} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			f := newBounceFixture(t)
+			original := ids.MustParse(f.e.WsScalar(t, `SELECT activity_id::text FROM comms_outbound WHERE id = $1`, f.bounceID))
+			sent, err := f.svc.SendAgain(f.rep, f.bounceID, correctedAddress)
+			if err != nil {
+				t.Fatalf("SendAgain: %v", err)
+			}
+			repeat := ids.MustParse(f.e.WsScalar(t, `SELECT id::text FROM comms_outbound WHERE activity_id = $1`, ids.UUID(sent.Id)))
+			if err := f.svc.Bounces.ParkTransmitted(f.rep, repeat, "receipt not written", providerID); err != nil {
+				t.Fatalf("closing the repeat without its receipt: %v", err)
+			}
+			state := f.copyState(t, original).Delivery
+			if state.Status != "sent" || state.BouncedAt != nil || state.SentAt != nil {
+				t.Errorf("the first copy's delivery is %+v, want the repeat's: sent, with no moment and no bounce", state)
+			}
+		})
+	}
+}

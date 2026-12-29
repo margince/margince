@@ -1599,7 +1599,7 @@ type AuditHistoryEntry struct {
 	Edge *HistoryEdge       `json:"edge,omitempty"`
 	Id   openapi_types.UUID `json:"id"`
 
-	// LeftBehind Set on the answer to putting back an archive, and omitted everywhere else: what the archive took down with the record that the restore could not bring back (a link the record's owner has since replaced, a list or tag archived in between). One entry per thing, by kind only: a caller allowed to restore the record is not thereby allowed to read a list, tag or link, so no id is returned. Absent means nothing was left.
+	// LeftBehind Set on the entry of a restore, in the history and in the answer to putting back an archive: what the archive took down with the record that the restore could not bring back (a link the record's owner has since replaced, a list or tag archived in between). One entry per thing, by kind only: a caller allowed to read the record is not thereby allowed to read a list, tag or link, so no id is returned. The history leaves out a `relationship` for a reader without the relationship grant. Absent means this reader is told of nothing that was left.
 	LeftBehind *[]RestoreLeftBehind `json:"left_behind,omitempty"`
 	OccurredAt time.Time            `json:"occurred_at"`
 

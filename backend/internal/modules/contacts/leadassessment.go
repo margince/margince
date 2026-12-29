@@ -195,8 +195,9 @@ func leadTouchMark(begun, shared string) string {
         WHEN NOT (` + relstrength.WrittenByHumanSQL("a") + `) THEN NULL
         WHEN ` + relstrength.InboundMessageSQL("a") + ` THEN 'inbound'
         WHEN ` + relstrength.WeWroteSQL("a") + ` AND (` + manual + ` OR ` + leadAddressedSQL("lead.id") + `) THEN
-          COALESCE((SELECT CASE WHEN sent.status='parked' OR sent.bounced_at IS NOT NULL THEN 'failed'
-                   WHEN sent.status='sent' THEN 'outbound' ELSE 'pending' END
+          COALESCE((SELECT CASE WHEN sent.bounced_at IS NOT NULL THEN 'failed'
+                   WHEN ` + storekit.ProviderAcceptedSQL("sent") + ` THEN 'outbound'
+                   WHEN sent.status='pending' THEN 'pending' ELSE 'failed' END
                  FROM comms_outbound sent WHERE sent.activity_id=a.id ORDER BY sent.id DESC LIMIT 1),'outbound')
         END`
 }

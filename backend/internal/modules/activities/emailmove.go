@@ -68,7 +68,7 @@ func EmailStatesFor(ctx context.Context, tx pgx.Tx, activityIDs []ids.UUID, asOf
 	retry := mailresend.HandSent(ctx, "delivery", "a", arg).EligibleSQL()
 	rows, err := tx.Query(ctx, candidates+`,
 `+emailStateReadable+` AS MATERIALIZED (`+readable+`)
-SELECT a.id, coalesce(delivery.status, ''), delivery.reason,
+SELECT a.id, coalesce(`+storekit.DeliveryStatusSQL("delivery")+`, ''), delivery.reason,
  delivery.sent_at, delivery.bounced_at, delivery.bounce_reason, coalesce(delivery.attachments, '[]'::jsonb),
  `+ControllerSendSQL+`, `+sendAgain+`,
  `+moveSQL(in, mailKinds)+`, `+openRequestReminderSQL+`,

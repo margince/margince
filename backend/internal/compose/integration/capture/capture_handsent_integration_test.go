@@ -164,3 +164,54 @@ func TestCapturedHandSentMailStopsOnlyOneMatchingWaitingDelivery(t *testing.T) {
 		})
 	}
 }
+
+func TestSyncedHandSentMailHoldsTheScheduledMessageItRepeats(t *testing.T) {
+	t.Parallel()
+	for _, variant := range []string{"repeated", "attestation_missing", "scheduled_later"} {
+		t.Run(variant, func(t *testing.T) {
+			t.Parallel()
+			env := newCaptureEnv(t)
+			e := env.e
+			// Every fixture mail is dated 4 June 2026, 08:00 UTC.
+			scheduledAt := time.Date(2026, 6, 1, 9, 0, 0, 0, time.UTC)
+			if variant == "scheduled_later" {
+				scheduledAt = time.Date(2026, 6, 4, 9, 0, 0, 0, time.UTC)
+			}
+			var id ids.UUID
+			if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+				return tx.QueryRow(t.Context(), `
+					INSERT INTO scheduled_send (scheduled_at, scheduled_tz, origin_kind, origin_links, payload, payload_version, scheduled_by, principal_kind, created_at)
+					SELECT @created::timestamptz + interval '7 days', 'UTC', 'account', '[]',
+					       jsonb_build_object('subject', 'intro', 'body', 'hello', 'consent_purpose', 'transactional', 'from_connection', c.id::text,
+					         'recipients', '["buyer@partner.example","copy@partner.example"]'::jsonb, 'cc', '["copy@partner.example"]'::jsonb),
+					       2, @seat, 'human', @created
+					  FROM capture_connection c WHERE c.user_id = @seat AND c.provider = 'gmail'
+					RETURNING id`, pgx.NamedArgs{"created": scheduledAt, "seat": e.Rep1}).Scan(&id)
+			}); err != nil {
+				t.Fatalf("seeding the scheduled message: %v", err)
+			}
+
+			env.syncSent(t, map[string]bool{"hand-sent@myco.example": variant != "attestation_missing"},
+				emailCC(captureOwner, "Mailbox owner", "buyer@partner.example", "copy@partner.example", "hand-sent@myco.example"))
+
+			var status, reason string
+			var captured, cards int
+			if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+				return tx.QueryRow(t.Context(), `
+					SELECT status, coalesce(held_reason, ''), (SELECT count(*) FROM activity WHERE source_id = 'hand-sent@myco.example'),
+					       (SELECT count(*) FROM approval WHERE proposed_change->>'scheduled_send_id' = s.id::text AND status = 'pending')
+					  FROM scheduled_send s WHERE id = $1`, id).Scan(&status, &reason, &captured, &cards)
+			}); err != nil {
+				t.Fatal(err)
+			}
+			wantStatus, wantReason, wantCards := "scheduled", "", 0
+			if variant == "repeated" {
+				wantStatus, wantReason, wantCards = "held", activities.HeldSentByHand, 1
+			}
+			if status != wantStatus || reason != wantReason || cards != wantCards || captured != 1 {
+				t.Errorf("message %s/%q with %d cards and %d captured mails, want %s/%q, %d and 1",
+					status, reason, cards, captured, wantStatus, wantReason, wantCards)
+			}
+		})
+	}
+}

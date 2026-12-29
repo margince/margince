@@ -17,11 +17,11 @@ import (
 	"github.com/margince/margince/backend/internal/compose/integration"
 	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
-	"github.com/margince/margince/backend/internal/modules/comms"
 	"github.com/margince/margince/backend/internal/modules/privacy"
 	"github.com/margince/margince/backend/internal/modules/search"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/platform/handsent"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
@@ -156,7 +156,7 @@ func discardedThenSentByHand(t *testing.T) (f fixture, delivery ids.UUID) {
 		t.Fatalf("discarding the failed message: %v", err)
 	}
 	if err := database.WithTx(f.rep, f.e.Pool, func(tx pgx.Tx) error {
-		sentCopy := comms.HandSentCopy{Seat: f.e.Rep1, Connection: mailbox, Activity: f.anchor, Provider: "gmail", To: []string{buyerAddress}}
+		sentCopy := handsent.Copy{Seat: f.e.Rep1, Connection: mailbox, Activity: f.anchor, Provider: "gmail", To: []string{buyerAddress}}
 		var created time.Time
 		if err := tx.QueryRow(f.rep, `SELECT subject, created_at FROM comms_outbound WHERE id = $1`, delivery).Scan(&sentCopy.Subject, &created); err != nil {
 			return err

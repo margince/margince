@@ -192,6 +192,31 @@ func TestAnImageTheShapeCannotSpellIsRefusedByNamingTheField(t *testing.T) {
 	}
 }
 
+// Only a lead's qualify and disqualify set a terminal status, so no replay may,
+// whichever verb wrote the row.
+func TestAReplayThatWouldCloseALeadIsRefused(t *testing.T) {
+	for _, c := range []struct {
+		entityType, action, before string
+		want                       Reason
+	}{
+		{entityTypeLead, actionRestore, `{"status":"disqualified"}`, ReasonNotAReplayableVerb},
+		{entityTypeLead, auditActionUpdate, `{"status":"promoted","title":"CTO"}`, ReasonNotAReplayableVerb},
+		{entityTypeLead, auditActionUpdate, `{"status":"new"}`, ReasonNotWritableByCaller},
+		{entityTypeLead, auditActionUpdate, `{"title":"CTO"}`, ReasonNotWritableByCaller},
+		{entityTypeProject, auditActionUpdate, `{"name":"disqualified"}`, ReasonNotWritableByCaller},
+	} {
+		row := AuditRow{
+			ID: ids.NewV7(), EntityType: c.entityType, EntityID: ids.NewV7(), Action: c.action,
+			Before: json.RawMessage(c.before), After: json.RawMessage(`{"status":"contacted","title":"CEO","name":"ERP"}`),
+		}
+		// The next branch refuses every row, so a row this rule lets through answers that reason.
+		past := Evaluator{Writable: func(context.Context, pgx.Tx, string, ids.UUID) error { return errNotYours }}
+		if answer := evaluateWithoutTheTrail(t, past, row); answer.Reason != c.want {
+			t.Errorf("%s of a %s from %s: reason = %q, want %q", c.action, c.entityType, c.before, answer.Reason, c.want)
+		}
+	}
+}
+
 // An archived record's update path refuses on its own terms. Naming it here
 // makes the refusal legible instead of a surprise the reader reads as a bug.
 func TestAnArchivedRecordIsRefusedBeforeTheTrailIsRead(t *testing.T) {

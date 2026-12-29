@@ -3316,8 +3316,8 @@ func (e EmailDeliveryState) Valid() bool {
 // state a reader may see, and not the same as parked.
 //
 // `bounced` is the one state the delivery row does not spell as a status: a bounce
-// is a later fact about a send the provider DID accept, so the row keeps `sent` and
-// records the return beside it. A reader shown `sent` for a message that came back
+// is a later fact about a send the provider DID accept, so the row keeps the status
+// it had and records the return beside it. A reader shown `sent` for a message that came back
 // is told the one thing that row can never say.
 type EmailDeliveryState string
 
@@ -6948,6 +6948,7 @@ const (
 	ScheduledSendHeldReasonRecipientStopped ScheduledSendHeldReason = "recipient_stopped"
 	ScheduledSendHeldReasonSendRefused      ScheduledSendHeldReason = "send_refused"
 	ScheduledSendHeldReasonSenderInactive   ScheduledSendHeldReason = "sender_inactive"
+	ScheduledSendHeldReasonSentByHand       ScheduledSendHeldReason = "sent_by_hand"
 	ScheduledSendHeldReasonTimerExhausted   ScheduledSendHeldReason = "timer_exhausted"
 )
 
@@ -6972,6 +6973,8 @@ func (e ScheduledSendHeldReason) Valid() bool {
 		return true
 	case ScheduledSendHeldReasonSenderInactive:
 		return true
+	case ScheduledSendHeldReasonSentByHand:
+		return true
 	case ScheduledSendHeldReasonTimerExhausted:
 		return true
 	default:
@@ -6989,6 +6992,7 @@ func (e ScheduledSendHeldReason) Valid() bool {
 // `meeting_canceled`: the meeting named as follow-up evidence was canceled.
 // `recipient_stopped`: a recipient stopped marketing after a marketing message was scheduled.
 // `recipient_replied`: new mail came in from a recipient after a deal follow-up or quote was scheduled, on its own thread for a scheduled reply, from any thread for a new message.
+// `sent_by_hand`: after it was scheduled, its author sent an email with the same subject to the same recipients from their own mailbox.
 type ScheduledSendHeldReason string
 
 // Defines values for ScheduledSendStatus.
@@ -14263,7 +14267,8 @@ type EmailDelivery struct {
 	// message that bounced hard qualifies, once, and not one an agent wrote.
 	CanSendAgain *bool `json:"can_send_again,omitempty"`
 
-	// DeliveredAt When the provider accepted it. Null unless the state is `sent`.
+	// DeliveredAt When the provider accepted it. Null unless the state is `sent`, and null on a sent
+	// message whose receipt was lost.
 	DeliveredAt *time.Time `json:"delivered_at,omitempty"`
 
 	// Files What the message was staged with, as it was at that moment. Empty when it carried
@@ -14305,8 +14310,8 @@ type EmailDelivery struct {
 	// state a reader may see, and not the same as parked.
 	//
 	// `bounced` is the one state the delivery row does not spell as a status: a bounce
-	// is a later fact about a send the provider DID accept, so the row keeps `sent` and
-	// records the return beside it. A reader shown `sent` for a message that came back
+	// is a later fact about a send the provider DID accept, so the row keeps the status
+	// it had and records the return beside it. A reader shown `sent` for a message that came back
 	// is told the one thing that row can never say.
 	State EmailDeliveryState `json:"state"`
 }
@@ -18671,6 +18676,7 @@ type ScheduledSend struct {
 	// `meeting_canceled`: the meeting named as follow-up evidence was canceled.
 	// `recipient_stopped`: a recipient stopped marketing after a marketing message was scheduled.
 	// `recipient_replied`: new mail came in from a recipient after a deal follow-up or quote was scheduled, on its own thread for a scheduled reply, from any thread for a new message.
+	// `sent_by_hand`: after it was scheduled, its author sent an email with the same subject to the same recipients from their own mailbox.
 	HeldReason *ScheduledSendHeldReason `json:"held_reason,omitempty"`
 
 	// HtmlBody The frozen markup beside `body`, so an edit keeps the formatting. Absent on a plain message.

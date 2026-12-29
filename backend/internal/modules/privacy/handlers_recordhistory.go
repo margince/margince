@@ -94,6 +94,7 @@ func recordHistoryEntryToWire(e RecordHistoryEntry) complianceapi.AuditHistoryEn
 		AgentClient:       e.AgentClient,
 		Summary:           e.Summary,
 		Reason:            e.Reason,
+		LeftBehind:        leftBehindToWire(e.LeftBehind),
 	}
 	if e.OnBehalfOf != nil {
 		onBehalfOf := openapi_types.UUID(*e.OnBehalfOf)
@@ -133,8 +134,8 @@ func recordHistoryEntryToWire(e RecordHistoryEntry) complianceapi.AuditHistoryEn
 }
 
 // leftBehindToWire names the kinds of thing a restore of the record's archive
-// could not bring back. Their ids stay out: restoring a record does not entitle
-// the caller to read a list, tag or link.
+// could not bring back. Their ids stay out: a reader of the record may have no
+// right to read a list, tag or link.
 func leftBehindToWire(left []storekit.LeftBehind) *[]complianceapi.RestoreLeftBehind {
 	if len(left) == 0 {
 		return nil

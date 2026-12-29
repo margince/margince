@@ -19,6 +19,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/privacy"
 	"github.com/margince/margince/backend/internal/modules/search"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
+	"github.com/margince/margince/backend/internal/platform/handsent"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -34,7 +35,7 @@ func handSentScheduledSend(t *testing.T) (p *preflightEnv, id ids.UUID, store *c
 	p.fire(t, id)
 	ctx := p.privacyAdmin(t)
 	delivery, _ := p.deliveryFor(t, p.releasedActivity(t, id))
-	sentCopy := comms.HandSentCopy{
+	sentCopy := handsent.Copy{
 		Seat: uuidOf(t, p.user), Activity: ids.From[ids.ActivityKind](uuidOf(t, p.activityID)), Provider: "gmail",
 	}
 	var created time.Time

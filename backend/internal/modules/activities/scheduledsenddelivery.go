@@ -6,6 +6,7 @@ package activities
 import (
 	"context"
 
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/mailresend"
 	"github.com/margince/margince/backend/internal/shared/kernel/deliveryreason"
 	"github.com/margince/margince/backend/internal/shared/kernel/deliverystop"
@@ -26,15 +27,10 @@ const currentDeliverySQL = `COALESCE(
 	(SELECT r.id FROM comms_outbound r WHERE r.resent_from = scheduled_send.delivery_id),
 	scheduled_send.delivery_id)`
 
-// An empty id counts: a provider may accept a message and answer with none.
-func providerHasItSQL(delivery string) string {
-	return `(` + delivery + `.status = 'sent' OR (` + delivery + `.status = 'parked' AND ` + delivery + `.provider_message_id IS NOT NULL))`
-}
-
 // A privacy scrub clears reason. A sender's stop still shows by its cancelled message.
 // A resumed send keeps its hand-sent copy, so without a reason it reads as the privacy stop.
 var deliveryStateSQL = `(SELECT CASE
-	WHEN ` + providerHasItSQL("o") + ` THEN '` + deliveryStateSent + `'
+	WHEN ` + storekit.ProviderAcceptedSQL("o") + ` THEN '` + deliveryStateSent + `'
 	WHEN o.status = 'pending' THEN 'in_progress'
 	WHEN o.parked_at IS NOT NULL THEN 'parked'
 	WHEN o.reason = '` + deliveryreason.SentByHand + `' THEN '` + deliveryStateSentByHand + `'
