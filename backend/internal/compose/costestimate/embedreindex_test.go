@@ -64,7 +64,7 @@ func testWorkspaceID(b byte) ids.WorkspaceID {
 // calendar-month baseline), so it is fixed here rather than threaded as
 // a parameter every call site would pass the same value for.
 func newEmbedEstimator(pending fakePending, rates RateResolver, model fakeEmbedModel, budget fakeMonthlyBudget) *EmbedReindexEstimator {
-	return NewEmbedReindexEstimator(pending, rates, model, budget, fakeSpent(0), fixedClock{})
+	return NewEmbedReindexEstimator(pending, rates, model, budget, fakeSpent(0), fixedClock{}.Now)
 }
 
 // Case A — a workspace priced at a known embed ai_model_rate must carry a

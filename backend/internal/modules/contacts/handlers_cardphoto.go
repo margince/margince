@@ -96,15 +96,13 @@ func (h Handlers) ImportCardPhoto(w http.ResponseWriter, r *http.Request) {
 // larger photo is a 413 and never reaches the reading. It writes the refusal
 // itself and reports false.
 func readCardPhotoUpload(w http.ResponseWriter, r *http.Request) ([]byte, bool) {
-	r.Body = http.MaxBytesReader(w, r.Body, CardPhotoUploadBytes)
 	// upload:route /v1/contacts/card-photos
-	// The ceiling is granted to that path in compose.uploadCeilings, and
-	// TestEveryMultipartParseNamesItsRoute holds the two together.
-	//nolint:gosec // G120 wants a bound, and the MaxBytesReader above is it: this argument is the spill threshold.
-	if err := r.ParseMultipartForm(vcardSpillBytes); err != nil {
+	removeTemporary, err := httperr.ParseUpload(w, r, CardPhotoUploadBytes, vcardSpillBytes)
+	if err != nil {
 		httperr.WriteMultipartRefusal(w, r, err, CardPhotoUploadBytes)
 		return nil, false
 	}
+	defer removeTemporary()
 	file, _, err := r.FormFile(cardPhotoField)
 	if err != nil {
 		httperr.Write(w, r, httperr.Validation(cardPhotoField, "missing", "Attach the photo to read as `file`."))

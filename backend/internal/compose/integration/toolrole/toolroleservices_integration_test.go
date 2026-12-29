@@ -143,9 +143,7 @@ var stagedApprovalID = regexp.MustCompile(`repeats with "approval_id": "([0-9a-f
 // approval. So a governed tool is measured where it runs, behind its gate,
 // rather than where it waits. A release a gate refused the human, as a 403 or
 // a hidden row, answers what that gate noted; the stage is then the answer.
-//
-//craft:ignore naked-any an argument takes whichever JSON type its verb's schema names
-func callThroughApproval(t *testing.T, e *apptest.AppEnv, client *apptest.MCPClient, verb string, args map[string]any) (apptest.MCPResult, []string) {
+func callThroughApproval(t *testing.T, e *apptest.AppEnv, client *apptest.MCPClient, verb string, args apptest.ToolArgs) (apptest.MCPResult, []string) {
 	t.Helper()
 	got := client.Call(t, verb, args)
 	staged := stagedApprovalID.FindStringSubmatch(got.Text)
@@ -162,7 +160,7 @@ func callThroughApproval(t *testing.T, e *apptest.AppEnv, client *apptest.MCPCli
 	default:
 		return got, nil
 	}
-	released := map[string]any{"approval_id": staged[1]}
+	released := apptest.ToolArgs{"approval_id": staged[1]}
 	maps.Copy(released, args)
 	return client.Call(t, verb, released), nil
 }

@@ -185,22 +185,13 @@ func (h Handler) upload(w http.ResponseWriter, r *http.Request, op string, provi
 		httperr.Write(w, r, err)
 		return
 	}
-	r.Body = http.MaxBytesReader(w, r.Body, Ceiling)
 	// upload:route /v1/connectors/{provider}/backfill/file, /v1/shared-mailboxes/{id}/backfill/file
-	// granted their ceiling in
-	// compose.uploadCeilings; the bound is the MaxBytesReader above.
-	//nolint:gosec // G120: the bound is the MaxBytesReader above; this argument is the spill threshold.
-	if err := r.ParseMultipartForm(Spill); err != nil {
+	removeTemporary, err := httperr.ParseUpload(w, r, Ceiling, Spill)
+	if err != nil {
 		httperr.Write(w, r, httperr.MultipartRefusal(err, Ceiling))
 		return
 	}
-	// A body past the spill threshold lands in temporary files that closing the
-	// part does not remove, and nothing else removes them on this route.
-	defer func() {
-		if err := r.MultipartForm.RemoveAll(); err != nil {
-			h.Log.WarnContext(ctx, "removing the upload's temporary files", "err", err)
-		}
-	}()
+	defer removeTemporary()
 	file, header, err := r.FormFile("file")
 	if err != nil {
 		httperr.Write(w, r, httperr.Validation("file", "missing", "Attach the Outlook data file as `file`."))

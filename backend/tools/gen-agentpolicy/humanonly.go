@@ -8,12 +8,14 @@ import (
 	"strings"
 
 	"gopkg.in/yaml.v3"
+
+	"github.com/margince/margince/backend/tools/internal/oasschema"
 )
 
 // humanOnlyOffTheDoor names each operation that marks a body member
 // x-human-only without being served_by: route. The agent gate reads the marker
 // from the route-verb table, so on any other operation it would hold for nobody.
-func humanOnlyOffTheDoor(paths map[string]map[string]yaml.Node, rawSchemas map[string]any, policies []policy) []string {
+func humanOnlyOffTheDoor(paths map[string]map[string]yaml.Node, rawSchemas oasschema.Object, policies []policy) []string {
 	var defects []string
 	for _, p := range policies {
 		if p.ServedBy == routeServed {

@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/apptest"
 	"github.com/margince/margince/backend/internal/modules/chatlinks/dispact/dispacttest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -48,25 +49,23 @@ func uniqueChannel() string { return "sweep-" + ids.NewV7().String()[24:] }
 
 // channelFixtures fill the chat channel calls. Each takes a deal of its own,
 // because an unlink or a link changes what the next call would find.
-//
-//craft:ignore naked-any an argument takes whichever JSON type its verb's schema names
-var channelFixtures = map[string]func(p *recordPool) map[string]any{
-	"channel_link": func(p *recordPool) map[string]any {
-		return map[string]any{"record_type": "deal", "id": p.take("channel_deal")}
+var channelFixtures = map[string]fixture{
+	"channel_link": func(p *recordPool) apptest.ToolArgs {
+		return apptest.ToolArgs{"record_type": "deal", "id": p.take("channel_deal")}
 	},
-	"link_channel": func(p *recordPool) map[string]any {
-		return map[string]any{"record_type": "deal", "id": p.take("unlinked_channel_deal"), "request_body": map[string]any{
+	"link_channel": func(p *recordPool) apptest.ToolArgs {
+		return apptest.ToolArgs{"record_type": "deal", "id": p.take("unlinked_channel_deal"), "request_body": map[string]any{
 			"mode": "existing", "channel": uniqueChannel(), "summarize_history": false,
 		}}
 	},
-	"set_channel_verbosity": func(p *recordPool) map[string]any {
-		return map[string]any{"record_type": "deal", "id": p.take("channel_deal"), "request_body": map[string]any{"verbosity": "silent"}}
+	"set_channel_verbosity": func(p *recordPool) apptest.ToolArgs {
+		return apptest.ToolArgs{"record_type": "deal", "id": p.take("channel_deal"), "request_body": map[string]any{"verbosity": "silent"}}
 	},
-	"unlink_channel": func(p *recordPool) map[string]any {
-		return map[string]any{"record_type": "deal", "id": p.take("channel_deal")}
+	"unlink_channel": func(p *recordPool) apptest.ToolArgs {
+		return apptest.ToolArgs{"record_type": "deal", "id": p.take("channel_deal")}
 	},
-	"file_channel_message": func(p *recordPool) map[string]any {
-		return map[string]any{"record_type": "deal", "id": p.take("channel_deal"), "request_body": map[string]any{"message": "1"}}
+	"file_channel_message": func(p *recordPool) apptest.ToolArgs {
+		return apptest.ToolArgs{"record_type": "deal", "id": p.take("channel_deal"), "request_body": map[string]any{"message": "1"}}
 	},
 }
 

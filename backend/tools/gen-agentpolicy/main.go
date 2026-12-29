@@ -26,6 +26,7 @@ import (
 	"gopkg.in/yaml.v3"
 
 	"github.com/margince/margince/backend/tools/internal/oasnode"
+	"github.com/margince/margince/backend/tools/internal/oasschema"
 )
 
 // mutating names the methods the fail-closed drift-lint applies to.
@@ -104,7 +105,7 @@ func main() {
 	}
 	var raw struct {
 		Components struct {
-			Schemas map[string]any `yaml:"schemas"`
+			Schemas oasschema.Object `yaml:"schemas"`
 		} `yaml:"components"`
 	}
 	if err := yaml.Unmarshal(src, &raw); err != nil {

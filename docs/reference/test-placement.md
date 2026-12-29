@@ -20,5 +20,9 @@ A unit or integration test proves that a rule holds, at the smallest size that s
 production cap, it lowers the cap, or copies one written row past it, rather than writing the cap's
 real number of rows. One cheap test keeps each cap's real value.
 
+A test sets the time where code takes a
+[`clock.Clock`](../../backend/internal/shared/kernel/clock/clock.go) or a `func() time.Time`. New code
+that depends on the time takes one of them and does not call `time.Now` itself.
+
 Add a `// integration: <why>` line to an integration test that needs no database. Name the
 boundary it crosses that a unit test cannot see.

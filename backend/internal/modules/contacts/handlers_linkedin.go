@@ -79,15 +79,13 @@ func (h Handlers) ImportLinkedInConnections(w http.ResponseWriter, r *http.Reque
 		httperr.Write(w, r, err)
 		return
 	}
-	r.Body = http.MaxBytesReader(w, r.Body, h.uploadLimit)
-	// upload:route /v1/me/linkedin-connections — the ceiling this parse runs under is granted to that
-	// path in compose.uploadCeilings, and TestEveryMultipartParseNamesItsRoute
-	// holds the two together.
-	//nolint:gosec // G120 wants a bound here, and the bound is the MaxBytesReader above: this argument is only the in-memory/spill threshold, and it is deliberately far below the ceiling so the parse spills rather than holding the upload resident.
-	if err := r.ParseMultipartForm(linkedInSpillBytes); err != nil {
+	// upload:route /v1/me/linkedin-connections
+	removeTemporary, err := httperr.ParseUpload(w, r, h.uploadLimit, linkedInSpillBytes)
+	if err != nil {
 		httperr.WriteMultipartRefusal(w, r, err, h.uploadLimit)
 		return
 	}
+	defer removeTemporary()
 	file, _, err := r.FormFile("file")
 	if err != nil {
 		httperr.Write(w, r, httperr.Validation("file", "required",

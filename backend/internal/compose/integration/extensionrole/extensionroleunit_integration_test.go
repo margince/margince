@@ -80,9 +80,7 @@ func billedLedger(_ context.Context, _ extension.Runtime, _ accounting.Connectio
 // connects its accounting source, as an administrator does. It makes a company
 // to link a customer to, bills another company through a linked customer, and
 // answers the arguments of each verb it serves.
-//
-//craft:ignore naked-any an argument takes whichever JSON type its verb's schema names
-func seedUnitState(t *testing.T, e *apptest.AppEnv) map[string]map[string]any {
+func seedUnitState(t *testing.T, e *apptest.AppEnv) map[string]apptest.ToolArgs {
 	t.Helper()
 	for _, step := range []struct {
 		method, path string
@@ -111,7 +109,7 @@ func seedUnitState(t *testing.T, e *apptest.AppEnv) map[string]map[string]any {
 		  WHERE i.external_id = $1 AND c.status <> 'disconnected'`, billedInvoice).Scan(&invoice); err != nil {
 		t.Fatalf("the sync mirrored no invoice for the billed customer: %v", err)
 	}
-	return map[string]map[string]any{
+	return map[string]apptest.ToolArgs{
 		"download_finance_invoice_pdf":   {"id": invoice},
 		"download_jurisdiction_document": {"documentId": unitDocument},
 		"link_finance_customer":          {"external_id": unitCustomer, "request_body": map[string]any{"company_id": company}},

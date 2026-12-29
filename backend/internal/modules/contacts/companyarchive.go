@@ -22,6 +22,7 @@ import (
 	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
+	"github.com/margince/margince/backend/internal/platform/recordarchive"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/fieldcatalog"
 )
@@ -191,11 +192,10 @@ func retireCompanyCascade(ctx context.Context, tx pgx.Tx, id ids.CompanyID, now 
 		pgx.StrictNamedArgs{archiveRecordKey: id, archiveStateKey: now}); err != nil {
 		return storekit.ArchiveCascade{}, fmt.Errorf("retire company relationships: %w", err)
 	}
-	if err := dropShortlistMemberships(ctx, tx, &cascade, companyArchiveMemberships, id.UUID); err != nil {
+	if err := recordarchive.DropMemberships(ctx, tx, &cascade, companyArchiveMemberships, id.UUID); err != nil {
 		return storekit.ArchiveCascade{}, fmt.Errorf("drop the account's list memberships: %w", err)
 	}
-	if err := cascade.DropTags(ctx, tx,
-		`DELETE FROM taggable WHERE `+companyArchiveMemberships+` RETURNING tag_id, assigned_by, assigned_by_kind, assigned_at`, pgx.StrictNamedArgs{archiveRecordKey: id.UUID}); err != nil {
+	if err := recordarchive.DropTags(ctx, tx, &cascade, companyArchiveMemberships, id.UUID); err != nil {
 		return storekit.ArchiveCascade{}, fmt.Errorf("drop the account's tags: %w", err)
 	}
 	return cascade, nil

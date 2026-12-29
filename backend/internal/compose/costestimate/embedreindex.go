@@ -24,6 +24,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/modules/ai"
+	"github.com/margince/margince/backend/internal/shared/kernel/clock"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -84,13 +85,13 @@ type EmbedReindexEstimator struct {
 	model   EmbedModelResolver
 	budget  BudgetReader
 	spent   SpentReader
-	clock   Clock
+	clock   clock.Clock
 }
 
 // NewEmbedReindexEstimator wires the estimator over its five reads and an
 // injected clock (no time.Now() in the estimator; P3).
 func NewEmbedReindexEstimator(pending PendingReader, rates RateResolver, model EmbedModelResolver,
-	budget BudgetReader, spent SpentReader, clock Clock,
+	budget BudgetReader, spent SpentReader, clock clock.Clock,
 ) *EmbedReindexEstimator {
 	return &EmbedReindexEstimator{pending: pending, rates: rates, model: model, budget: budget, spent: spent, clock: clock}
 }

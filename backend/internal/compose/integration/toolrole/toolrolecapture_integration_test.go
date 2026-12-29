@@ -25,79 +25,76 @@ func uniqueDomain() string { return "sweep-" + ids.NewV7().String()[24:] + ".tes
 
 // captureFixtures fill the capture and connector calls: the user's lists, the
 // workspace's domain decisions and the settings of a connected mailbox.
-//
-//craft:ignore naked-any an argument takes whichever JSON type its verb's schema names
-var captureFixtures = map[string]func(p *recordPool) map[string]any{
-	"add_consumer_mail_domain": func(*recordPool) map[string]any {
-		return map[string]any{"request_body": map[string]any{"domain": uniqueDomain(), "kind": "extra"}}
+var captureFixtures = map[string]fixture{
+	"add_consumer_mail_domain": func(*recordPool) apptest.ToolArgs {
+		return apptest.ToolArgs{"request_body": map[string]any{"domain": uniqueDomain(), "kind": "extra"}}
 	},
 	"remove_consumer_mail_domain": byID("consumer_mail_domain"),
-	"add_counterparty_hold": func(*recordPool) map[string]any {
-		return map[string]any{"request_body": map[string]any{"kind": "domain", "value": uniqueDomain()}}
+	"add_counterparty_hold": func(*recordPool) apptest.ToolArgs {
+		return apptest.ToolArgs{"request_body": map[string]any{"kind": "domain", "value": uniqueDomain()}}
 	},
 	"lift_counterparty_hold": byID("agent_counterparty_hold"),
-	"add_capture_exclusion": func(*recordPool) map[string]any {
-		return map[string]any{"request_body": map[string]any{"scope": "user", "kind": "domain", "value": uniqueDomain()}}
+	"add_capture_exclusion": func(*recordPool) apptest.ToolArgs {
+		return apptest.ToolArgs{"request_body": map[string]any{"scope": "user", "kind": "domain", "value": uniqueDomain()}}
 	},
 	"lift_capture_exclusion": byID("agent_capture_exclusion"),
-	"add_owner_identity": func(*recordPool) map[string]any {
-		return map[string]any{"request_body": map[string]any{"kind": "address", "value": uniqueEmail()}}
+	"add_owner_identity": func(*recordPool) apptest.ToolArgs {
+		return apptest.ToolArgs{"request_body": map[string]any{"kind": "address", "value": uniqueEmail()}}
 	},
 	"withdraw_owner_identity": byID("owner_identity"),
 	"restore_owner_identity":  byID("agent_withdrawn_owner_identity"),
-	"add_workspace_email_domain": func(*recordPool) map[string]any {
-		return map[string]any{"request_body": map[string]any{"domain": uniqueDomain()}}
+	"add_workspace_email_domain": func(*recordPool) apptest.ToolArgs {
+		return apptest.ToolArgs{"request_body": map[string]any{"domain": uniqueDomain()}}
 	},
 	"remove_workspace_email_domain": onDomain("workspace_email_domain"),
 	"discard_domain_question":       onDomain("domain_question"),
 	"keep_domain_as_company":        onDomain("domain_question"),
 	"keep_domain_as_vendor":         onDomain("vendor_question"),
 	"reopen_withheld_domain":        onDomain("withheld_domain"),
-	"set_blocked_domain": func(*recordPool) map[string]any {
-		return map[string]any{"request_body": map[string]any{"domain": uniqueDomain(), "admission": "suppressed", "reason": "Role sweep."}}
+	"set_blocked_domain": func(*recordPool) apptest.ToolArgs {
+		return apptest.ToolArgs{"request_body": map[string]any{"domain": uniqueDomain(), "admission": "suppressed", "reason": "Role sweep."}}
 	},
-	"set_capture_sender_decision": func(*recordPool) map[string]any {
-		return map[string]any{"address": uniqueEmail(), "request_body": map[string]any{"decision": "business"}}
+	"set_capture_sender_decision": func(*recordPool) apptest.ToolArgs {
+		return apptest.ToolArgs{"address": uniqueEmail(), "request_body": map[string]any{"decision": "business"}}
 	},
-	"withdraw_capture_sender_decision": func(p *recordPool) map[string]any {
-		return map[string]any{"address": p.take("agent_sender_decision")}
+	"withdraw_capture_sender_decision": func(p *recordPool) apptest.ToolArgs {
+		return apptest.ToolArgs{"address": p.take("agent_sender_decision")}
 	},
-	"set_connector_context_tag": func(p *recordPool) map[string]any {
-		return map[string]any{"provider": sweepMailbox, "request_body": map[string]any{"tag_id": p.take("tag")}}
+	"set_connector_context_tag": func(p *recordPool) apptest.ToolArgs {
+		return apptest.ToolArgs{"provider": sweepMailbox, "request_body": map[string]any{"tag_id": p.take("tag")}}
 	},
-	"set_connector_history_baseline": func(p *recordPool) map[string]any {
-		return map[string]any{"provider": sweepMailbox, "request_body": map[string]any{"date": pastDay(p), "timezone": "UTC"}}
+	"set_connector_history_baseline": func(p *recordPool) apptest.ToolArgs {
+		return apptest.ToolArgs{"provider": sweepMailbox, "request_body": map[string]any{"date": pastDay(p), "timezone": "UTC"}}
 	},
-	"set_connector_mail_posture": func(*recordPool) map[string]any {
-		return map[string]any{"provider": sweepMailbox, "request_body": map[string]any{"posture": "classified"}}
+	"set_connector_mail_posture": func(*recordPool) apptest.ToolArgs {
+		return apptest.ToolArgs{"provider": sweepMailbox, "request_body": map[string]any{"posture": "classified"}}
 	},
-	"set_connector_signature_enrichment": func(*recordPool) map[string]any {
-		return map[string]any{"provider": sweepMailbox, "request_body": map[string]any{"enabled": false}}
+	"set_connector_signature_enrichment": func(*recordPool) apptest.ToolArgs {
+		return apptest.ToolArgs{"provider": sweepMailbox, "request_body": map[string]any{"enabled": false}}
 	},
-	"dismiss_connector_silence": func(p *recordPool) map[string]any {
-		return map[string]any{"provider": sweepMailbox, "request_body": map[string]any{"since": p.take("silent_mailbox")}}
+	"dismiss_connector_silence": func(p *recordPool) apptest.ToolArgs {
+		return apptest.ToolArgs{"provider": sweepMailbox, "request_body": map[string]any{"since": p.take("silent_mailbox")}}
 	},
-	"preview_connector_backfill": func(*recordPool) map[string]any {
-		return map[string]any{"provider": sweepMailbox, "request_body": map[string]any{"window": "3m"}}
+	"preview_connector_backfill": func(*recordPool) apptest.ToolArgs {
+		return apptest.ToolArgs{"provider": sweepMailbox, "request_body": map[string]any{"window": "3m"}}
 	},
-	"start_connector_backfill": func(*recordPool) map[string]any {
-		return map[string]any{"provider": sweepMailbox, "request_body": map[string]any{"window": "3m"}}
+	"start_connector_backfill": func(*recordPool) apptest.ToolArgs {
+		return apptest.ToolArgs{"provider": sweepMailbox, "request_body": map[string]any{"window": "3m"}}
 	},
-	"cancel_connector_backfill": func(p *recordPool) map[string]any { return map[string]any{"provider": p.take("running_backfill")} },
+	"cancel_connector_backfill": func(p *recordPool) apptest.ToolArgs { return apptest.ToolArgs{"provider": p.take("running_backfill")} },
 	"disconnect_channel":        byID("live_channel"),
-	"update_import_run": func(p *recordPool) map[string]any {
-		return map[string]any{"id": p.take("draft_import_run"), "request_body": map[string]any{"version": 1, "draft_step": "map"}}
+	"update_import_run": func(p *recordPool) apptest.ToolArgs {
+		return apptest.ToolArgs{"id": p.take("draft_import_run"), "request_body": map[string]any{"version": 1, "draft_step": "map"}}
 	},
-	"validate_import_run": func(p *recordPool) map[string]any {
-		return map[string]any{"id": p.take("draft_import_run"), "request_body": map[string]any{"version": 1}}
+	"validate_import_run": func(p *recordPool) apptest.ToolArgs {
+		return apptest.ToolArgs{"id": p.take("draft_import_run"), "request_body": map[string]any{"version": 1}}
 	},
 	"cancel_import_run": byID("draft_import_run"),
 	"undo_import_run":   byID("complete_import_run"),
 }
 
-//craft:ignore naked-any an argument takes whichever JSON type its verb's schema names
-func onDomain(kind string) func(*recordPool) map[string]any {
-	return func(p *recordPool) map[string]any { return map[string]any{"domain": p.take(kind)} }
+func onDomain(kind string) fixture {
+	return func(p *recordPool) apptest.ToolArgs { return apptest.ToolArgs{"domain": p.take(kind)} }
 }
 
 // captureSeeders make the capture lists, domain decisions and import runs the

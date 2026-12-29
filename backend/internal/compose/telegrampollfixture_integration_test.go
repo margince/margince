@@ -349,7 +349,7 @@ func workOneIngestJob(t *testing.T, e *integration.Env, worker *telegramIngestWo
 // queued job has none.
 func workIngestArgs(t *testing.T, worker *telegramIngestWorker, args TelegramIngestArgs) {
 	t.Helper()
-	if err := worker.Work(boundBackground(t), &river.Job[TelegramIngestArgs]{Args: args}); err != nil {
+	if err := worker.Work(boundBackground(t), &river.Job[TelegramIngestArgs]{JobRow: &rivertype.JobRow{}, Args: args}); err != nil {
 		t.Fatalf("ingest Work: %v", err)
 	}
 }
