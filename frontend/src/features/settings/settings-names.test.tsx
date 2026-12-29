@@ -70,8 +70,26 @@ function mount(
   };
   const me = meFixture({});
   if (displayName !== undefined) me.user.display_name = displayName;
+  let heldRead:
+    | Readonly<{ taken: () => void; released: Promise<void> }>
+    | undefined;
+  // Holds back the answer of the next session read.
+  const holdNextRead = () => {
+    const released = Promise.withResolvers<void>();
+    const taken = Promise.withResolvers<void>();
+    heldRead = { taken: taken.resolve, released: released.promise };
+    return { taken: taken.promise, release: released.resolve };
+  };
   installFetchStub({
-    "GET /me": () => jsonResponse(me),
+    "GET /me": async () => {
+      // Answered with what the server held when the read came in, however late.
+      const answer = jsonResponse(structuredClone(me));
+      const slow = heldRead;
+      heldRead = undefined;
+      slow?.taken();
+      await slow?.released;
+      return answer;
+    },
     "PUT /me/display-name": (body) => {
       const name = displayNameIn(body);
       if (rename) return rename(me.user, name);
@@ -92,7 +110,7 @@ function mount(
       </SavePageProvider>
     </StoryProviders>,
   );
-  return { sent, client };
+  return { sent, client, holdNextRead };
 }
 
 afterEach(() => {
@@ -297,6 +315,70 @@ it("shows the name the server holds on Discard when the write landed but its ans
   await user.click(screen.getByRole("button", { name: "Discard" }));
 
   await waitFor(() => expect(display).toHaveValue("Grace Hopper"));
+});
+
+it("keeps the saved name when a session read from before the write answers late", async () => {
+  const user = userEvent.setup();
+  const { client, holdNextRead } = mount(refuseGreeting, "Ada Lovelace");
+  const display = await screen.findByRole("textbox", {
+    name: englishCopy["settings.displayName"],
+  });
+  await waitFor(() => expect(display).toHaveValue("Ada Lovelace"));
+  await user.clear(display);
+  await user.type(display, "Grace Hopper");
+  // Another card's save on the same press reads the session again.
+  const slow = holdNextRead();
+  void client().invalidateQueries({ queryKey: sessionOptions.queryKey });
+  await slow.taken;
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() =>
+    expect(screen.queryByRole("button", { name: "Save" })).toBeNull(),
+  );
+
+  slow.release();
+  await waitFor(() =>
+    expect(client().isFetching({ queryKey: sessionOptions.queryKey })).toBe(0),
+  );
+  expect(display).toHaveValue("Grace Hopper");
+});
+
+it("keeps a retried name when the read after the first refusal answers late", async () => {
+  const user = userEvent.setup();
+  let refused = false;
+  const { holdNextRead } = mount(
+    refuseGreeting,
+    "Ada Lovelace",
+    (held, name) => {
+      if (!refused) {
+        refused = true;
+        return jsonResponse({ status: 503, code: "service_unavailable" }, 503);
+      }
+      held.display_name = name;
+      return jsonResponse(held);
+    },
+  );
+  const display = await screen.findByRole("textbox", {
+    name: englishCopy["settings.displayName"],
+  });
+  await waitFor(() => expect(display).toHaveValue("Ada Lovelace"));
+  await user.clear(display);
+  await user.type(display, "Grace Hopper");
+  const slow = holdNextRead();
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  await screen.findByRole("alert");
+  await slow.taken;
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() =>
+    expect(screen.queryByRole("button", { name: "Save" })).toBeNull(),
+  );
+
+  slow.release();
+  // The keys take longer than the late answer takes to be read.
+  await user.type(
+    screen.getByRole("textbox", { name: englishCopy["settings.greetingName"] }),
+    "Grace",
+  );
+  expect(display).toHaveValue("Grace Hopper");
 });
 
 it("ignores an answer about another user", async () => {

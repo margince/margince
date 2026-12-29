@@ -767,6 +767,21 @@ it("says the signature did not load when Edit is pressed offline", async () => {
   ).toBeNull();
 });
 
+it("reads the signature again on reconnect after it failed offline", async () => {
+  let reachable = false;
+  signatureBackend({
+    read: () => (reachable ? jsonResponse(OWN_TEXT) : answerLost()),
+  });
+  onlineManager.setOnline(false);
+  render(<Row />);
+  await screen.findByRole("alert");
+
+  reachable = true;
+  onlineManager.setOnline(true);
+  await screen.findByText("Ada Lovelace");
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
 it.each([
   ["stays closed when focus moved to another field", "Display name", false],
   ["opens when the pressed button never took focus", undefined, true],

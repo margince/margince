@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { Field, TextInput } from "../../design-system/atoms";
@@ -132,8 +132,8 @@ export function useAccountNames(): AccountNames {
   };
 }
 
-// Writes one name, and drops its draft once the page holds the saved one. The
-// session query is never refetched here: refused, it unmounts every draft.
+// Writes one name, and drops its draft once the page holds the saved one. It
+// starts no session refetch: a refused one unmounts every draft on the page.
 function useNameWrite(
   faults: FieldFaults,
   drop: (field: NameField, saved: string) => void,
@@ -141,14 +141,26 @@ function useNameWrite(
   const t = useT();
   const { locale } = useLocale();
   const queryClient = useQueryClient();
-  const holdUser = (user: User) =>
+  const session = { queryKey: sessionOptions.queryKey, exact: true };
+  const writes = useRef(0);
+  // The names alone: another card's save may be newer than the rest of `user`.
+  const holdNames = ({ id, display_name, greeting_name }: User) =>
     queryClient.setQueryData(sessionOptions.queryKey, (me) =>
-      me?.user.id === user.id ? { ...me, user } : me,
+      me?.user.id === id
+        ? { ...me, user: { ...me.user, display_name, greeting_name } }
+        : me,
     );
   return useMutation({
     mutationFn: ({ field, name }: NameChange) => putName(field, name, t),
+    onMutate: () => {
+      writes.current += 1;
+    },
     onSuccess: (user, { field, name }) => {
-      holdUser(user);
+      holdNames(user);
+      // A read already out holds the old name, so it is asked again.
+      if (queryClient.isFetching(session) > 0) {
+        void queryClient.invalidateQueries(session);
+      }
       void queryClient.invalidateQueries({ queryKey: ["scheduling-profile"] });
       if (field === "display_name") {
         // A closing without a signature signs with this name.
@@ -159,8 +171,12 @@ function useNameWrite(
     onError: (error) => {
       faults.show(problemFieldSentencesOf(error, locale));
       // The write may have landed though its answer was lost.
+      const refused = writes.current;
       void readSession().then(
-        ({ user }) => holdUser(user),
+        ({ user }) => {
+          // A later write knows more than this answer.
+          if (writes.current === refused) holdNames(user);
+        },
         // Silent: the refused write is already on screen, and nothing changed.
         () => undefined,
       );
