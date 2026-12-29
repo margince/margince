@@ -71,6 +71,12 @@
 .drawer-head.notifbell-head {
   gap: var(--space-8);
 }
+/* Under a thumb the title reserves the height of Close itself. */
+@media (pointer: coarse) {
+  .drawer-head.notifbell-head {
+    gap: var(--space-3);
+  }
+}
 .drawer-head > .notifbell-tools {
   justify-content: space-between;
   margin-inline-start: 0;

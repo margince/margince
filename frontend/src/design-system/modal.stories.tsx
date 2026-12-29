@@ -482,6 +482,32 @@ export const PhoneForm: Story = {
   tags: ["uat-phone"],
 };
 
+const SENTENCE =
+  "The filter stays on for everyone in the team until somebody takes it off again.";
+
+/** Text straight under a one-line title starts below the X, which is taller
+ * than the title under a thumb. */
+export const PhoneTextUnderTitle: Story = {
+  render: () => (
+    <IntentDemo intent="form" title="Share this filter" verb="Share">
+      <p className="t-caption">{SENTENCE}</p>
+    </IntentDemo>
+  ),
+  globals: { viewport: { value: "phone" } },
+  tags: ["uat-phone"],
+  play: async () => {
+    // browser: layout, the sentence and the X do not intersect
+    const dialog = within(
+      await screen.findByRole("dialog", { name: "Share this filter" }),
+    );
+    const close = await dialog.findByRole("button", { name: "Close" });
+    const sentence = dialog.getByText(SENTENCE);
+    await expect(sentence.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+      close.getBoundingClientRect().bottom,
+    );
+  },
+};
+
 /** A phone draws every drawer as the full sheet, so it offers no Collapse. */
 export const PhoneDrawerReadingExpanded: Story = {
   render: () => <ReadingDemo expanded />,
