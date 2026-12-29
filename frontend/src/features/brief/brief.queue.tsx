@@ -10,6 +10,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { useHostedWorklist } from "../../components/hostedworklist";
 import { Modal } from "../../design-system/atoms";
 import { DrawerBody, DrawerHead } from "../../design-system/drawerbands";
 import { Heading } from "../../design-system/heading";
@@ -39,10 +40,6 @@ import { Pending } from "./brief.deferred";
 import { useLeaveCall } from "./home.pinned";
 import "./brief.css";
 
-/** The Worklist screen the drawer holds for team and owner views. */
-
-const loadWorklistScreen = () => import("../worklist/worklist");
-
 /** The reader's own day, drawn from Home's read; loaded when Home mounts. */
 type DayDrawer = typeof import("./home.drawer");
 let warmedDrawer: DayDrawer | undefined;
@@ -52,16 +49,6 @@ export async function loadHomeDrawer() {
   warmedDrawer = drawer;
   return drawer;
 }
-
-const WorklistScreen = lazy<
-  NonNullable<
-    ComponentProps<typeof import("../worklist/worklist").WorklistScreen>
-  >
->(
-  async () => ({ default: (await loadWorklistScreen()).WorklistScreen }),
-  "complete",
-  Pending,
-);
 
 type DayProps = ComponentProps<DayDrawer["HomeDrawer"]>;
 const DeferredDay = lazy<DayProps>(async () => ({
@@ -182,6 +169,7 @@ function isOwnDay(params: ReadonlyMap<string, string>) {
 
 export function BriefQueue() {
   const t = useT();
+  const worklist = useHostedWorklist();
   const titleId = useId();
   const body = useRef<HTMLDivElement>(null);
   const [params] = useUrlParams();
@@ -241,7 +229,7 @@ export function BriefQueue() {
             </DrawerHead>
             <DrawerBody className="brief-queue-body" ref={body}>
               <WorklistReturnScope>
-                <WorklistScreen embedded />
+                <Pending>{worklist?.list()}</Pending>
               </WorklistReturnScope>
             </DrawerBody>
           </>

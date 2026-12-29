@@ -22,12 +22,13 @@ const repoDir = resolve(frontendDir, "..");
 // The shell, as far as it loads before any screen: its lazy screens are
 // `import()` edges, which a static walk does not follow.
 export const SHELL_ENTRY = join(frontendDir, "src/main.tsx");
-// The Home screen with everything it can load, lazy parts included.
+// The Home screen with everything it imports, lazy parts included.
 export const HOME_SCREEN = join(frontendDir, "src/features/brief/brief.tsx");
-// The windows the shell hands Home's rows, which load them by `import()`.
+// What the shell hands Home, loaded by `import()`.
 export const WINDOW_HOSTS = [
   join(frontendDir, "src/app/channelreplyhost.tsx"),
   join(frontendDir, "src/app/windowhost.tsx"),
+  join(frontendDir, "src/app/worklisthost.tsx"),
 ];
 // The browser check, with every helper and judge it imports.
 export const BENCH_SPEC = join(frontendDir, "e2e/bench-home.spec.ts");

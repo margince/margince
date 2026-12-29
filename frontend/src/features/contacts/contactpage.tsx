@@ -8,6 +8,7 @@ import {
 } from "../../components/activitygate";
 import { useEmployerSummary } from "../../components/contactemployersummary";
 import { MergedIntoSentence } from "../../components/historymergedref";
+import { HostedWorklistDrawer } from "../../components/hostedworklist";
 import {
   LatestInboundLine,
   useLatestInbound,
@@ -39,7 +40,6 @@ import { HostedEmail } from "../../lib/hostedwindows";
 import { useBriefedMeeting } from "../../lib/meetingbrief.address";
 import { useOpenEmail } from "../../lib/openemail";
 import { useKindWriteRefusal } from "../../lib/writerefusal";
-import { BriefQueue } from "../brief/brief.queue";
 import { useWaitingDraftBand } from "../mail/composewaitingdraft";
 import { useContact360 } from "./contact360";
 import { ContactActions } from "./contactactions";
@@ -424,7 +424,7 @@ export function ContactPageV2({
             {/* The work queue, over the record: the same drawer the Home page
             opens, driven by the same address, so a link to it from here
             and from there is one link. */}
-            <BriefQueue />
+            <HostedWorklistDrawer />
           </ContactRecordView>
         </ContactCallStart>
       </ContactWriteTo>

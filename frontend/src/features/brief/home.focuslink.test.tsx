@@ -3,12 +3,20 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import "@testing-library/jest-dom/vitest";
-import { act, cleanup, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import { type HomeDealRow, homeDealsKey } from "../../lib/homedeals";
-import { readingsDay } from "../../testing/brief.fixtures";
-import { jsonResponse, render, stubApi } from "../../testing/brief.testkit";
+import { meetingRow, readingsDay } from "../../testing/brief.fixtures";
+import {
+  emptyPage,
+  jsonResponse,
+  render,
+  stubApi,
+} from "../../testing/brief.testkit";
 import { dealRow, homeDeals, taskRow } from "../../testing/home.fixtures";
+import "../../testing/homepieces";
+import { CAPTURED_MEETING } from "../../testing/meetingoutcome.testkit";
 import { BriefScreen } from "./brief";
 
 afterEach(() => {
@@ -36,6 +44,49 @@ it("opens the item a morning mail links, then clears the dial", async () => {
     expect(screen.getAllByRole("dialog").length).toBeGreaterThan(0),
   );
   await waitFor(() => expect(window.location.hash).not.toContain("focus="));
+});
+
+const meetingRead = (id: string) => ({
+  [`GET /activities/${id}`]: () => jsonResponse({ ...CAPTURED_MEETING, id }),
+  "GET /attachments": () => jsonResponse(emptyPage),
+  "GET /custom-fields": () => jsonResponse(emptyPage),
+});
+
+it("opens the meeting itself for a linked row that asks for its outcome", async () => {
+  const asked = {
+    ...taskRow("m2", "Record how the call went"),
+    source: "meeting_outcome" as const,
+  };
+  stubApi({
+    "GET /home/deals": () => jsonResponse(homeDeals([], [asked])),
+    ...meetingRead("m2"),
+  });
+  window.location.hash = "#/home?focus=meeting_outcome-m2";
+  render(<BriefScreen />);
+  const dialog = await screen.findByRole("dialog");
+  expect(
+    await within(dialog).findByText(CAPTURED_MEETING.subject ?? ""),
+  ).toBeInTheDocument();
+});
+
+it("opens a meeting from its title and closes it again", async () => {
+  const day = homeDeals([], [], {
+    meetings: [meetingRow("m3", true, new Date().toISOString())],
+  });
+  stubApi({
+    "GET /home/deals": () => jsonResponse(day),
+    ...meetingRead("m3"),
+  });
+  window.location.hash = "#/home?daily=meetings";
+  render(<BriefScreen />);
+  const user = userEvent.setup();
+  await user.click(
+    await screen.findByRole("button", { name: /quarterly review/ }),
+  );
+  const dialog = await screen.findByRole("dialog");
+  await within(dialog).findByText(CAPTURED_MEETING.subject ?? "");
+  await user.keyboard("{Escape}");
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 });
 
 it("opens the deal whose task action is the item a mail links", async () => {

@@ -3,6 +3,7 @@ import { type RenderResult, render as rtlRender } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, expect, vi } from "vitest";
 import type { components } from "../api/schema";
+import { WorklistHost } from "../app/worklisthost";
 import type { Deal, MorningBrief } from "../features/brief/brief.queries";
 import { LocaleProvider } from "../i18n";
 import type { Receipt } from "../lib/handled";
@@ -52,7 +53,9 @@ export function render(ui: ReactNode): RenderResult & { client: QueryClient } {
   const result = rtlRender(ui, {
     wrapper: ({ children }) => (
       <QueryClientProvider client={client}>
-        <LocaleProvider initial="en">{children}</LocaleProvider>
+        <LocaleProvider initial="en">
+          <WorklistHost>{children}</WorklistHost>
+        </LocaleProvider>
       </QueryClientProvider>
     ),
   });
