@@ -67,3 +67,9 @@ export const NotConfirmed: Story = {
       },
     ]),
 };
+
+/** A stopped delivery sent nothing from the queue, so the line says it was stopped. */
+export const Stopped: Story = {
+  render: () =>
+    render([{ ...entry, status: "released", delivery_status: "sent_by_hand" }]),
+};

@@ -23688,6 +23688,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "sched.attentionReview": "Ansehen",
   "sched.loading": "Geplante Nachrichten werden geladen …",
   "sched.zoneNote": "{time} in {zone}",
+  "sched.openMessageFor": "Nachricht öffnen: {subject}",
   "sched.openSentFor": "Gesendete Kopie öffnen: {subject}",
   "sched.confirmTo": "An {recipient} · {when}",
   "sched.confirmChannel": "An das Gespräch, auf das sie antwortet · {when}",
@@ -23740,6 +23741,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "sched.parked": "Nicht gesendet. {outcome}",
   "sched.unconfirmed": "Nicht bestätigt. {outcome}",
   "sched.status.privacyStopped": "Aus Datenschutzgründen gestoppt",
+  "sched.status.stoppedBySender": "Senden abgebrochen",
   "sched.status.notSent": "Nicht gesendet",
   "sched.notSentYet":
     "Noch nicht gesendet. Margince versucht es noch einmal ({attempt} von {max} Versuchen gemacht).",
@@ -23838,6 +23840,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "sched.fromEntry": "Gesendet aus der geplanten Nachricht für {when}",
   "sched.notSentFromEntry": "Nicht gesendet: geplant für {when}",
   "sched.unconfirmedFromEntry": "Nicht bestätigt: geplant für {when}",
+  "sched.stoppedFromEntry": "Gestoppt: geplant für {when}",
   "sched.openQueue": "Geplante Nachrichten öffnen",
   "sched.willSend": "Versand: {when}",
   "outbox.name": "Geplante Nachrichten",

@@ -6,6 +6,7 @@ import { api } from "../../api/client";
 import { Button, OverflowMenu } from "../../design-system/atoms";
 import { useToast } from "../../design-system/toast";
 import { useT } from "../../i18n";
+import { SCHEDULED_SENDS_KEY } from "../../lib/activitykeys";
 import { problemMessageOf, unwrap } from "../../lib/problem";
 import type { ScheduledSend } from "./scheduledqueue";
 import { Named } from "./scheduledsends.parts";
@@ -40,7 +41,7 @@ export function ParkedVerbs({
     onSuccess: () => toast.show(t("sched.sentAgain")),
     onError: (error) => toast.show(problemMessageOf(error, t)),
     onSettled: () =>
-      queryClient.invalidateQueries({ queryKey: ["scheduled-sends"] }),
+      queryClient.invalidateQueries({ queryKey: SCHEDULED_SENDS_KEY }),
   });
   return (
     <>

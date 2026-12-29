@@ -9,7 +9,7 @@ import { ErrorLine } from "../design-system/errorline";
 import { providerName } from "../format/connectorprovider";
 import { formatDateTime } from "../format/format";
 import { useLocale, useT } from "../i18n";
-import { showsAMessage } from "../lib/activitykeys";
+import { SCHEDULED_SENDS_KEY, showsAMessage } from "../lib/activitykeys";
 import { useOpenSource } from "../lib/opensource";
 import { unwrap } from "../lib/problem";
 import { useViewerZone } from "../lib/viewerzone";
@@ -38,6 +38,7 @@ export function HandSentDelivery({
       await Promise.all([
         client.invalidateQueries({ predicate: showsAMessage }),
         client.invalidateQueries({ queryKey: worklistKey }),
+        client.invalidateQueries({ queryKey: SCHEDULED_SENDS_KEY }),
       ]);
     },
   });

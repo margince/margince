@@ -405,6 +405,9 @@ export function emailPresentationKey(activityId: string) {
   return ["email-presentation", activityId] as const;
 }
 
+/** The cache prefix of every read of the sender's own scheduled messages. */
+export const SCHEDULED_SENDS_KEY = ["scheduled-sends"] as const;
+
 /** The cache prefix every deal's watch card reads under. */
 export const DEAL_COMMITMENTS_KEY = ["deal-commitments"] as const;
 

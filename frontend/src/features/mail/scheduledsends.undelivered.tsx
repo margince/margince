@@ -8,7 +8,11 @@ import { TriangleAlert } from "../../design-system/icons";
 import { useToast } from "../../design-system/toast";
 import { formatNumber } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
-import { emailPresentationKey, isTimelineRead } from "../../lib/activitykeys";
+import {
+  emailPresentationKey,
+  isTimelineRead,
+  SCHEDULED_SENDS_KEY,
+} from "../../lib/activitykeys";
 import { problemMessageOf, unwrap } from "../../lib/problem";
 import type { ScheduledSend } from "./scheduledqueue";
 import { Named, RowNote } from "./scheduledsends.parts";
@@ -44,11 +48,14 @@ function offersCancel(send: ScheduledSend): boolean {
 }
 
 /**
- * A message its sender stopped before it left. The saved copy was archived and
- * the words are back in the sender's drafts, so there is no sent copy to open.
+ * A closed message that has not left: its sender stopped it, or discarded it
+ * and its delivery was resumed later. There is no sent copy to open yet.
  */
 export function isStoppedBeforeSending(send: ScheduledSend): boolean {
-  return send.status === "cancelled" && send.delivery_status === "in_progress";
+  return (
+    send.delivery_status === "stopped_by_sender" ||
+    (send.status === "cancelled" && send.delivery_status === "in_progress")
+  );
 }
 
 /** Says the message has not left and which attempt Margince is on. */
@@ -82,7 +89,7 @@ export function UndeliveredVerbs({
   const toast = useToast();
   const queryClient = useQueryClient();
   const refresh = () => {
-    void queryClient.invalidateQueries({ queryKey: ["scheduled-sends"] });
+    void queryClient.invalidateQueries({ queryKey: SCHEDULED_SENDS_KEY });
     void queryClient.invalidateQueries({
       predicate: (query) => isTimelineRead(query.queryKey),
     });
