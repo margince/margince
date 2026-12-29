@@ -3,7 +3,7 @@
 
 import { Field } from "../../design-system/atoms";
 import { MoneyInput } from "../../design-system/moneyinput";
-import { formatMoney } from "../../format/format";
+import { formatMoneyWhole } from "../../format/format";
 import { monthlyEquivalent } from "../../format/recurring";
 import { useLocale, useT } from "../../i18n";
 
@@ -59,7 +59,7 @@ export function ContractArrField({
             <p className="t-caption">
               {t("contracts.form.arrMonthly")}{" "}
               {monthly.approximate && `${t("deal.monthlyApproximate")} `}
-              {formatMoney(monthly.monthlyMinor, currency, locale)}
+              {formatMoneyWhole(monthly.monthlyMinor, currency, locale)}
             </p>
           )}
         </>

@@ -3,7 +3,6 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
-import { usePageName } from "../../app/pagemeta";
 import { ArchivedBadge } from "../../components/archivedbadge";
 import { EntityRef } from "../../components/entityref";
 import { companyReferenceQuery } from "../../components/entityref.queries";
@@ -110,9 +109,9 @@ function PartnerName({ companyId }: Readonly<{ companyId: string }>) {
   );
 }
 
-export function PartnersScreen() {
+/** `name` heads the list: the shell names its pages. */
+export function PartnersScreen({ name }: Readonly<{ name: string }>) {
   const t = useT();
-  const pageName = usePageName("partners");
   const state = useListQuery<Partner>({
     key: "partners",
     fetchPage: fetchPartnersPage,
@@ -134,7 +133,7 @@ export function PartnersScreen() {
   return (
     <div className="wrap">
       <ListTable
-        title={pageName}
+        title={name}
         state={state}
         unit="unit.partners"
         order={recordListOrder(t)}

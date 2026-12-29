@@ -10,7 +10,7 @@ import {
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
-import { formatMoney } from "../../format/format";
+import { formatMoneyWhole } from "../../format/format";
 import { UTC_ZONE } from "../../format/timezone";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
@@ -132,11 +132,11 @@ describe("the commission panel", () => {
     // would pass just as happily with the earned and basis figures swapped.
     // The deal leads, because an entry's first question is "on what?".
     // The day it was written rides under the deal, not in a column of its own.
-    expect(cells[0]).toContain("01/08/2026");
-    expect(cells[1]).toBe("€200.00");
+    expect(cells[0]).toContain("1 Aug 2026");
+    expect(cells[1]).toBe("€200");
     // The rate is the tier a human agreed to, not the basis points stored.
     expect(cells[2]).toBe("20%");
-    expect(cells[3]).toBe("€1,000.00");
+    expect(cells[3]).toBe("€1,000");
     expect(cells[4]).toContain("Accrued");
   });
 
@@ -223,17 +223,19 @@ describe("the commission panel", () => {
     const ledger = await screen.findByTestId("commission-ledger");
     const [reversal, original] = [...ledger.querySelectorAll("tbody tr")];
 
-    const earned = formatMoney(20000, "EUR", "en");
-    expect(reversal?.textContent).toContain(formatMoney(-20000, "EUR", "en"));
+    const earned = formatMoneyWhole(20000, "EUR", "en");
+    expect(reversal?.textContent).toContain(
+      formatMoneyWhole(-20000, "EUR", "en"),
+    );
     expect(reversal?.textContent).toContain(en["commission.status.reversal"]);
     expect(reversal?.textContent).toContain("the deal was reopened");
-    expect(reversal?.textContent).toContain("15/09/2026");
+    expect(reversal?.textContent).toContain("15 Sept 2026");
     expect(original?.textContent).toContain(earned);
     expect(original?.textContent).not.toContain(
-      formatMoney(-20000, "EUR", "en"),
+      formatMoneyWhole(-20000, "EUR", "en"),
     );
     expect(original?.textContent).toContain(en["commission.status.void"]);
-    expect(original?.textContent).toContain("01/08/2026");
+    expect(original?.textContent).toContain("1 Aug 2026");
     expect(original?.textContent).not.toContain("the deal was reopened");
   });
 
@@ -523,7 +525,7 @@ describe("the outstanding figure", () => {
     // To the cent. This is money somebody is OWED, so it keeps every digit —
     // the compact form carries no fraction below ten thousand, and forty cents
     // outstanding would read "€0".
-    expect(strip.textContent).toContain(formatMoney(20000, "EUR", "en"));
+    expect(strip.textContent).toContain(formatMoneyWhole(20000, "EUR", "en"));
   });
 
   // The defect the compact form caused: a balance under €100 lost its cents,
@@ -534,7 +536,7 @@ describe("the outstanding figure", () => {
     render(<PartnerCommissions companyId="o-1" />);
     const strip = await screen.findByTestId("commission-outstanding");
 
-    expect(strip.textContent).toContain(formatMoney(40, "EUR", "en"));
+    expect(strip.textContent).toContain(formatMoneyWhole(40, "EUR", "en"));
     expect(strip.textContent).not.toContain("€0 ");
   });
 

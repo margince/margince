@@ -18,42 +18,13 @@ import {
 import type { RecordPickerCandidate } from "../../design-system/recordpicker";
 import { SurfaceState, sectionState } from "../../design-system/surfacestate";
 import { useT } from "../../i18n";
-import type { MessageKey } from "../../i18n/en";
+import { COMPANY_ROLE_LABEL, COMPANY_ROLES } from "../../lib/companyroles";
 import { unwrap } from "../../lib/problem";
 import { PhaseBadge, ProjectKeyTag } from "../projects/projects";
 import { NewProjectAction } from "./companyactions";
 
 type Company360 = components["schemas"]["Company360"];
 type Company360Project = components["schemas"]["Company360Project"];
-
-// What a company can BE to a project, PARTNER FIRST because the first role is
-// the picker's default and a default is a claim.
-//
-// A project has one customer — the account the work is for — and it already has
-// one by the time anybody reaches this section, since creating a project
-// attaches its company as the customer. So a company joining afterwards is a
-// partner or a subcontractor; defaulting it to customer would hand a project two
-// customers on a reader who took the default, which is what the reports group
-// by and what company_id resolves to.
-export const COMPANY_ROLES = ["partner", "subcontractor", "customer"] as const;
-
-type CompanyRole = (typeof COMPANY_ROLES)[number];
-
-// The words for each role, spelled once so the picker and every row that
-// renders a role agree. Keyed by the role list, so a new role fails the build
-// until it has words.
-export const COMPANY_ROLE_LABEL: Readonly<Record<CompanyRole, MessageKey>> = {
-  partner: "projectRole.partner",
-  subcontractor: "projectRole.subcontractor",
-  customer: "projectRole.customer",
-};
-
-// A role this build has no words for reads as itself rather than as some other
-// role.
-export function companyRoleLabel(role: string): MessageKey | undefined {
-  const known = COMPANY_ROLES.find((value) => value === role);
-  return known && COMPANY_ROLE_LABEL[known];
-}
 
 export function CompanyProjects({
   companyId,

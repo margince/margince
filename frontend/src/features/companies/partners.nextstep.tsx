@@ -8,7 +8,7 @@ import { useTaskUpdate } from "../../components/taskactions";
 import { ErrorLine } from "../../design-system/errorline";
 import { OverviewList } from "../../design-system/overviewcard";
 import { taskDueOnDay } from "../../format/calendarday";
-import { formatDate } from "../../format/format";
+import { formatDateAbbrev } from "../../format/format";
 import { useNow } from "../../format/now";
 import { useLocale, useT } from "../../i18n";
 import { taskWriteKeys } from "../../lib/activitykeys";
@@ -54,7 +54,7 @@ export function PartnerNextStep({
         <p>
           {partner.next_step && <span>{partner.next_step}</span>}
           {partner.next_step && due && " · "}
-          {due && <span>{formatDate(due, locale, zone)}</span>}
+          {due && <span>{formatDateAbbrev(due, locale, zone)}</span>}
           <br />
           <span className="t-caption">{t("partner.nextStepOld")}</span>
         </p>

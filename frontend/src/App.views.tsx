@@ -24,7 +24,7 @@ import {
   OfferScreen,
   OffersRedirect,
   OnboardingScreen,
-  PartnersScreen,
+  PartnersRoute,
   PreferenceCenterScreen,
   ProgressScreen,
   ProjectScreen,
@@ -99,7 +99,7 @@ const SCREEN_VIEWS: Readonly<Record<Screen, (args: ScreenArgs) => ReactNode>> =
       ) : (
         <CompanyScreen id={id} />
       ),
-    partners: () => <PartnersScreen />,
+    partners: () => <PartnersRoute />,
     leads: ({ id }) =>
       !id || opensReservedPage({ screen: "leads", id }) ? (
         <LeadsScreen startCreating={id !== undefined} />

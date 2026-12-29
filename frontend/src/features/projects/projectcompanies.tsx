@@ -27,12 +27,12 @@ import {
 } from "../../design-system/projectlinks";
 import type { RecordPickerCandidate } from "../../design-system/recordpicker";
 import { useLocale, useT } from "../../i18n";
-import { unwrap } from "../../lib/problem";
 import {
   COMPANY_ROLE_LABEL,
   COMPANY_ROLES,
   companyRoleLabel,
-} from "../companies/companyprojects";
+} from "../../lib/companyroles";
+import { unwrap } from "../../lib/problem";
 import { project360Key } from "./project360.key";
 
 type ProjectCompany = components["schemas"]["ProjectCompany"];
