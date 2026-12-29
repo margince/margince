@@ -3547,9 +3547,10 @@ export interface paths {
         put?: never;
         /**
          * Read the company's WHOLE site in the background: a crawl that ends in staged 🟡 proposals.
-         * @description The deep read: discovers up to 12 pages of the
+         * @description The deep read discovers pages from the
          *     company's own site (well-known paths, sitemap, same-registrable-domain nav links, every
-         *     one robots-checked and SSRF-guarded, discovery is deterministic code and NEVER model-chosen),
+         *     one robots-checked and SSRF-guarded). Code discovers links and enforces the configured limits. A model may
+         *     reorder only URLs already discovered. The worker
          *     extracts each page through the shared evidence gate, and stages the merged findings as 🟡
          *     approvals (one `deepread` bundle of company facts; one `site_lead` per contact found on team
          *     pages, published details only). NOTHING is written to real records until a human accepts.

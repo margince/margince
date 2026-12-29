@@ -9,10 +9,14 @@ package compose
 // classifier the priorities and extraction routing both key off.
 
 import (
+	"cmp"
+	"context"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 
+	"github.com/margince/margince/backend/internal/compose/siterank"
 	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 )
 
@@ -418,4 +422,58 @@ func containsAny(s string, subs ...string) bool {
 		}
 	}
 	return false
+}
+
+func (r *crawlRun) initialPriorities(ctx context.Context, ranker completer) []int {
+	scores := make([]int, len(r.queue))
+	for i, candidate := range r.queue {
+		scores[i] = candidatePriority(candidate)
+	}
+	remaining := r.crawler.maxPages - len(r.crawl.Pages)
+	if ranker == nil || len(scores) <= remaining || stopReason(ctx, len(r.crawl.Pages), r.crawler.maxPages, r.totalBytes, r.crawler.maxBytes) != nil {
+		return scores
+	}
+
+	urls, indices := r.rankingCandidates(scores)
+	// Probes and legal pages retain precedence even on short automatic reads.
+	order := siterank.Rank(ctx, ranker, r.seedURL, urls, remaining)
+	if len(order) == 0 {
+		return scores
+	}
+	legal := kindPriority[companiesapi.SiteReadPageKindImpressum] * rankStride
+	for _, i := range indices {
+		if classifyKind(r.queue[i].url) == companiesapi.SiteReadPageKindImpressum {
+			scores[i] = max(scores[i], legal)
+		}
+	}
+	for rank, row := range order {
+		i := indices[row]
+		scores[i] = max(scores[i], legal-1-rank)
+	}
+	return scores
+}
+
+func (r *crawlRun) rankingCandidates(scores []int) ([]string, []int) {
+	var indices []int
+	for i, candidate := range r.queue {
+		if !candidate.probe && scores[i] > priBoilerplate*rankStride {
+			indices = append(indices, i)
+		}
+	}
+	slices.SortStableFunc(indices, func(i, j int) int {
+		if scores[i] == scores[j] && r.queue[i].navigation != r.queue[j].navigation {
+			if r.queue[i].navigation {
+				return -1
+			}
+			return 1
+		}
+		return cmp.Compare(scores[j], scores[i])
+	})
+	urls := make([]string, len(indices))
+	for row, i := range indices {
+		if link, ok := normalizeCandidate(r.queue[i].url); ok && !r.visited[link] {
+			urls[row] = link
+		}
+	}
+	return urls, indices
 }

@@ -106,6 +106,18 @@ The drift gate fails the build if the generated files do not match, so the contr
 anyone seeing it. Adding a task or a site has a check list of its own:
 [how-to/add-an-ai-task.md](../how-to/add-an-ai-task.md).
 
+## Website research cost
+
+When the first list has more links than the read can open, `site_extract/url_rank` can make
+one extra request. It sends up to 128 URLs from the same site within 8 KiB, without query
+strings or fragments. The reply budget is 1,024 tokens. The worker can move up to 12 links
+up the list. It keeps legal pages and its own checks first. If the request fails, the order
+stays the same.
+
+Automatic reads can also make this call. For example, at the [Sonnet 5.5 rates](../../backend/internal/modules/ai/pricing.go),
+a request with 3,000 input and 128 output tokens adds $0.00728 before caching. The actual charge
+depends on the model, token use and retries.
+
 ## The routing config
 
 The **runtime binding** says which real provider and model serves each tier, and nothing about policy.

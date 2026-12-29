@@ -121,7 +121,7 @@ func crawlAndExtract(ctx context.Context, crawler *siteCrawler, x evidenceExtrac
 	}
 
 	crawlStart := time.Now()
-	crawl, crawlErr := crawler.CrawlStream(ctx, seedURL, func(page crawlPage) {
+	crawl, crawlErr := crawler.CrawlStream(ctx, seedURL, x.brain, func(page crawlPage) {
 		committedMu.Lock()
 		committed = append(committed, page)
 		pages := append([]crawlPage(nil), committed...)
