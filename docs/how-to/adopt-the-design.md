@@ -103,7 +103,7 @@ say any of them looks wrong.
 
 | Part | Change |
 |---|---|
-| `Button` | Flat. `primary`: `--accent` fill, `--textOnAccentControl`, 36px, `--r-control` (8px) radius, `font-weight` 500. `ghost`: `--pane` fill, `--line2` outline. Small: 32px. Icon only: 36×36 (the more button). An agent's verb is `variant="aiQuiet"`, a ghost with an indigo ✦. `variant="ai"` is `primary` with the ✦, for the one main step of a form or dialog. No gradient, no `3D`. |
+| `Button` | Flat. `primary`: `--accent` fill, `--textOnAccentControl`, `--controlHeight` (32px, and 36px on a touch screen), `--r-control` (8px) radius, `font-weight` 500. `ghost`: `--pane` fill, `--line2` outline. Icon only: `--controlHeight` on each side (the more button). An agent's verb is `variant="aiQuiet"`, a ghost with an indigo ✦. `variant="ai"` is `primary` with the ✦, for the one main step of a form or dialog. No gradient, no `3D`. |
 | `Badge` | One part, one size (20px: an 18px line inside a 1px edge), capital letters only for `ai`, no dot by default. `soft` is the default: the colour of the tone with its Text ink and a hairline in the tone, for a status beside text and down a column. `primary` is the full fill with a clear edge, for a count, and for the one status that must not be missed. Six tone values (`default`, `accent`, `success`, `warn`, `danger`, `ai`). `ai` always draws `SparksMark` in a chip with no edge, the same one a `Voice` starts with. Others may take an icon left of the label, or `live` for a dot that pulses in the same place. |
 | `Card` | Keep it as it is (`frontend/census/rules/onecard.census.ts`); the pane is `Panel`, not `Card`. |
 | `StatCard` | The reading card. The eyebrow is its label, with a 26px number in the display font, tabular (down to 20px where five share a narrow row). Then a 12.5px basis, `--pane` ground, `--r-lg` (8px) radius and `min-height` 138px. `numeric` for numbers. |
@@ -140,7 +140,7 @@ Stories: update every changed story. The catalog test needs no new rows unless a
    Closed, it is **56px**; open, 256px (`--railW` in `shell.css`). The tooltip rule in `shell.css`
    depends on the closed width.
 
-   Rows are 34px, group labels are `.t-eyebrow` with only the first letter capital, and the orb sits
+   Rows are `--controlHeight`, group labels are `.t-eyebrow` with only the first letter capital, and the orb sits
    last. `rail.test.tsx` and `ac-shell.spec.ts` pin the 10 rows and their order, and those do not change.
 3. **Top bar.** It is 50px with no ground of its own and no hairline above the phone layout, beside the `--pageCard` card. At phone width it is `glass` with a hairline under it.
    A record page's Back control comes first. The `⌘K` field follows, then the actions at the right.
@@ -189,7 +189,6 @@ a light and a dark screenshot in the pull request body, and the `i18n` keys in a
 Facts that the review showed the mock gets wrong. Fix them in the artifact and in `DESIGN.md` before pull
 request 5:
 
-- The closed width of the rail is 64px in the product, for touch targets. The mock draws 52px. Keep 64.
 - The deal's stage stepper is a `fieldset` group, and it moves on with a confirm on a last stage. Each pill in
   the mock is only for looks.
 - The project has no 360 written by an agent, and no tabs. The project verdict word `Slipping` in the mock is

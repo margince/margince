@@ -22,7 +22,7 @@ export function touchLayers(sheets: readonly CensusFile[]): TouchLayer[] {
   return sheets.flatMap((sheet) => {
     const rules = rulesIn(sheet.text);
     return rules.filter(coarse).flatMap((layer) => {
-      const control = /^(.+)::before$/.exec(layer.selector)?.[1];
+      const control = /^(.+)::before$/s.exec(layer.selector)?.[1];
       const holds = rules.some(
         (rule) =>
           coarse(rule) &&
@@ -39,14 +39,16 @@ export function touchLayers(sheets: readonly CensusFile[]): TouchLayer[] {
 
 type Properties = ReadonlyMap<string, string>;
 
-// Every custom property the sheets declare, the first declaration kept.
+// Every custom property the sheets declare, the first declaration kept. A value
+// the root takes under a coarse pointer wins, since a thumb meets that one.
 function propertiesOf(sheets: readonly CensusFile[]): Properties {
   const found = new Map<string, string>();
   for (const rule of sheets.flatMap((sheet) => rulesIn(sheet.text))) {
+    const touchRoot = coarse(rule) && rule.selector === ":root";
     for (const [, name, value] of rule.body.matchAll(
       /(--[\w-]+)\s*:\s*([^;]+)/g,
     )) {
-      if (!found.has(name)) found.set(name, value.trim());
+      if (touchRoot || !found.has(name)) found.set(name, value.trim());
     }
   }
   return found;

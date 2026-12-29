@@ -32,15 +32,9 @@
 
 /* The box shares the frame's row with the tokens and takes what is left, with a
  * floor so it stays clickable when the tokens have nearly filled the line. */
-/* `font: inherit` because the platform does not: the app reset hands a form
- * control the body FAMILY and nothing else, and this box is the one field in the
- * product that does not wear `.input` itself — the frame around it does. Left
- * out, a reader's tokens were typed at the engine's own 13.33px inside a field
- * sized by the house. */
 .token-input .token-box {
   flex: 1 1 6rem;
   min-width: 4rem;
-  font: inherit;
   color: inherit;
   border: 0;
   padding: 0;

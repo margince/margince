@@ -350,7 +350,7 @@ export const TheLineInDark: Story = {
   globals: { theme: "dark" },
 };
 
-/** The same line at 390px, where every control is a 44px target. */
+/** The same line at 390px. */
 export const TheLineOnAPhone: Story = {
   ...AWaitingRowWithEveryVerb,
   globals: { viewport: { value: "phone" } },

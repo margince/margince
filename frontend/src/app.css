@@ -108,6 +108,13 @@ optgroup {
   font-family: inherit;
 }
 
+/* Every field that takes typing. A checkbox and a radio hold no text. */
+input:where(:not([type="checkbox"], [type="radio"])),
+textarea,
+:where([contenteditable]) {
+  font: var(--fontField);
+}
+
 /* The gap between two text blocks is the paragraph spacing of the text
    around them; nothing else separates prose. Zero specificity so a role
    rule may say otherwise. */

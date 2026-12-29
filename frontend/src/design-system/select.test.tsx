@@ -8,7 +8,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { declaredValues } from "../../scripts/lib/css-rules";
+import { declaredValues, selectorList } from "../../scripts/lib/css-rules";
 import { stable } from "../format/collate";
 import { rulesIn } from "../testing/css";
 import { steppedClock } from "../testing/steppedclock";
@@ -233,22 +233,39 @@ describe("the button appearance", () => {
   });
 });
 
-describe("the field face's height", () => {
-  // A field is the control height under a mouse and floors at 44px under a
-  // thumb, as the controls beside it do.
-  it("takes the touch floor every control takes, under a coarse pointer only", () => {
-    const atoms = readFileSync(join(__dirname, "atoms.css"), "utf8");
-    const floors = rulesIn(atoms).filter((rule) =>
-      declaredValues(rule.body, "min-block-size").includes(
-        "max(var(--inputHeight), 44px)",
+const FACES = [".input", ".field-shell", ".select-control"];
+
+const faceHeights = (sheet: string) =>
+  rulesIn(sheet).flatMap((rule) =>
+    selectorList(rule.selector)
+      .filter((one) => FACES.includes(one))
+      .flatMap((one) =>
+        declaredValues(rule.body, "min-block-size").map((value) => [
+          one,
+          value,
+          rule.conditions,
+        ]),
       ),
-    );
+  );
+
+describe("the field face's height", () => {
+  // The token rises under a thumb, so a second floor here would set a field
+  // apart from the controls beside it.
+  it("takes the field height from the token, with no floor of its own for touch", () => {
+    const atoms = readFileSync(join(__dirname, "atoms.css"), "utf8");
+    expect(faceHeights(atoms)).toEqual([
+      [".input", "var(--inputHeight)", []],
+      [".select-control", "var(--inputHeight)", []],
+      [".field-shell", "var(--inputHeight)", []],
+    ]);
+  });
+
+  it("reads a floor set for several fields in one selector list", () => {
     expect(
-      floors.map((rule) => [
-        rule.selector.replaceAll(/\s+/g, " "),
-        rule.conditions,
-      ]),
-    ).toEqual([[".input, .field-shell", ["@media (pointer: coarse)"]]]);
+      faceHeights(
+        "@media (pointer: coarse) { .btn,\n.input { min-block-size: 44px; } }",
+      ),
+    ).toEqual([[".input", "44px", ["@media (pointer: coarse)"]]]);
   });
 });
 

@@ -152,6 +152,9 @@ describe("one menu anatomy", () => {
     it.each(surface.rows)("%s is one --controlHeight tall", (row) => {
       const rowRule = ruleFor(surface.sheet, row);
       expect(blockInset(rowRule)).toBe(expectedInset(rowRule));
+      expect(declaredValue(rowRule, "min-block-size")).toBe(
+        "var(--controlHeight)",
+      );
     });
 
     if (surface.head) {

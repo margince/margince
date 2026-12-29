@@ -152,18 +152,9 @@
   gap: var(--space-2) var(--space-4);
 }
 
-/* The one main action of the pane stands taller than the rest. */
-.home-focus .work-detail-verbs .home-main {
-  --controlHeight: var(--space-10);
-}
-
-/* A task's own step is taller still, and every other verb is a quiet word. */
+/* Beside a task's own step every other verb is a quiet word. */
 .home-task .work-detail-verbs {
   gap: var(--space-2) var(--space-4);
-}
-
-.home-task .work-detail-verbs .btn-primary {
-  --controlHeight: var(--space-12);
 }
 
 .home-task .work-detail-verbs .btn-ghost {
@@ -216,10 +207,6 @@
 
   .home-focus-back {
     display: inline-flex;
-  }
-
-  .home-task .work-detail-verbs > .btn-primary {
-    flex-basis: 100%;
   }
 
   .home-focus-body,

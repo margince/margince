@@ -144,7 +144,7 @@ test("Back keeps the selected row and the place in the queue", async ({
   expect(Math.abs(after - before)).toBeLessThan(2);
 });
 
-test("neighbouring outcomes are separated and each is a 44-pixel target", async ({
+test("neighbouring outcomes are separated and each is a 36-pixel control", async ({
   page,
 }) => {
   const drawer = await openDrawer(page);
@@ -158,7 +158,7 @@ test("neighbouring outcomes are separated and each is a 44-pixel target", async 
     }),
   );
   expect(boxes.length).toBeGreaterThan(3);
-  for (const b of boxes) expect(b.h).toBeGreaterThanOrEqual(44);
+  for (const b of boxes) expect(b.h).toBeGreaterThanOrEqual(36);
   for (const [i, a] of boxes.entries()) {
     for (const b of boxes.slice(i + 1)) {
       const apartX = Math.max(b.x - (a.x + a.w), a.x - (b.x + b.w));

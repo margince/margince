@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { loadLocale } from "../src/i18n/catalogs";
 import { de } from "../src/i18n/de";
 import { expectNoAaViolations, settleAnimations } from "./a11y";
@@ -187,6 +187,10 @@ test.describe("§3.8: 390px mobile", () => {
   // 12vh with a 320px list had about two rows left under a software keyboard.
   // Its rows are thumb targets, which is the half a screenshot cannot assert.
   test("the palette is a workable sheet at 390px", async ({ page }) => {
+    expect(await shortestPaletteRow(page)).toBeGreaterThanOrEqual(44);
+  });
+
+  async function shortestPaletteRow(page: Page): Promise<number> {
     await page.goto("/#/home");
     await page.waitForLoadState("networkidle");
     await expectShellRendered(page);
@@ -195,10 +199,8 @@ test.describe("§3.8: 390px mobile", () => {
     await expect(
       page.getByRole("dialog", { name: "Befehlspalette" }),
     ).toBeVisible();
-    // The sheet ARRIVES — it scales up from 0.96 (atoms.css) — and a row
-    // measured while it is still growing reports the size the box is passing
-    // through rather than the size a thumb meets. 44 × 0.964 is 42.4, which is
-    // what this read before the wait.
+    // The sheet scales up from 0.96 (atoms.css), and a row measured while it
+    // grows reads short.
     await settleAnimations(page);
     expect(await pageOverflow(page)).toEqual([]);
     const rows = page.locator(".palette-row");
@@ -206,8 +208,8 @@ test.describe("§3.8: 390px mobile", () => {
     const heights = await rows.evaluateAll((nodes) =>
       nodes.map((node) => node.getBoundingClientRect().height),
     );
-    expect(Math.min(...heights)).toBeGreaterThanOrEqual(44);
-  });
+    return Math.min(...heights);
+  }
 
   // AC-WORKLIST-SDR-01: the first action is above the phone fold.
   //
@@ -231,7 +233,11 @@ test.describe("§3.8: 390px mobile", () => {
     const first = page.locator(".home-queue .work-row").first();
     await expect(first).toBeVisible();
     await first.click();
-    const main = page.locator(".home-focus .home-main").first();
+    const main = page.locator(".home-focus").getByRole("button", {
+      name: de["home.row.verbFor"]
+        .replace("{verb}", de["notifications.action.openLead"])
+        .replace("{title}", "Jonas Keller"),
+    });
     await expect(main).toBeVisible();
     await settleAnimations(page);
 
@@ -330,6 +336,12 @@ test.describe("§3.8: 390px mobile", () => {
   test.describe("under a coarse pointer", () => {
     test.use({ hasTouch: true });
 
+    test("a palette row is one control high under a thumb", async ({
+      page,
+    }) => {
+      expect(await shortestPaletteRow(page)).toBe(36);
+    });
+
     // The queue is WORKABLE with a thumb, not merely present.
     //
     // What stood here asserted that one text node was visible at 390px, and it
@@ -406,8 +418,8 @@ test.describe("§3.8: 390px mobile", () => {
           const visible = Array.from(new Set(found)).filter(
             (element) => element.getBoundingClientRect().height > 0,
           );
-          // A control drawn short under a thumb takes the press on an empty
-          // ::before that paints nothing; a ::before that draws is no target.
+          // A control is 36px. One drawn as text takes a 44px press on an empty
+          // ::before; a ::before that draws is no target.
           const pressLayerHeight = (element: Element) => {
             const layer = getComputedStyle(element, "::before");
             const unseen = [
@@ -427,10 +439,8 @@ test.describe("§3.8: 390px mobile", () => {
             counted: visible.length,
             small: visible
               .map((element) => ({
-                height: Math.max(
-                  element.getBoundingClientRect().height,
-                  pressLayerHeight(element),
-                ),
+                height: element.getBoundingClientRect().height,
+                layer: pressLayerHeight(element),
                 // A glyph button has no text, so its name is its aria-label.
                 label: (
                   element.getAttribute("aria-label") ||
@@ -438,7 +448,7 @@ test.describe("§3.8: 390px mobile", () => {
                   ""
                 ).trim(),
               }))
-              .filter(({ height }) => height < 44)
+              .filter(({ height, layer }) => height < 36 && layer < 44)
               .map(({ height, label }) => `${label}: ${Math.round(height)}px`),
           };
         };

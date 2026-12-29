@@ -99,7 +99,6 @@ function DealStep({
         otherwise={
           <DealAction
             row={deal}
-            className="home-main"
             onOpen={() => undefined}
             onOpenTask={onOpenTask}
             draftFilled

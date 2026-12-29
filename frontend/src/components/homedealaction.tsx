@@ -57,7 +57,6 @@ export function DealAction({
   row,
   onOpen,
   onOpenTask,
-  className,
   onPress,
   fallback,
   draftFilled,
@@ -65,7 +64,6 @@ export function DealAction({
   row: HomeDealRow;
   onOpen: () => void;
   onOpenTask: (taskId: string) => void;
-  className?: string;
   /** Home's row: the press opens the drawer on this deal, whatever the action is. */
   onPress?: () => void;
   fallback?: boolean;
@@ -82,7 +80,6 @@ export function DealAction({
     return (
       <Button
         variant="primary"
-        className={className}
         aria-label={t("home.row.verbFor", { verb: label, title: row.name })}
         onClick={() => {
           onOpen();
@@ -99,7 +96,6 @@ export function DealAction({
     return (
       <Button
         variant="primary"
-        className={className}
         aria-label={t("home.row.verbFor", { verb: label, title: row.name })}
         onClick={() => {
           onOpen();
@@ -113,7 +109,7 @@ export function DealAction({
   }
   return (
     <AppLink
-      className={className ? `btn btn-primary ${className}` : "btn btn-primary"}
+      className="btn btn-primary"
       href={dealHref(row)}
       aria-label={t("home.row.verbFor", { verb: label, title: row.name })}
       onClick={onOpen}

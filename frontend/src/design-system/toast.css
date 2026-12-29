@@ -84,7 +84,7 @@
  * `.toast-dismiss` beside it is: this sits on the dark ink field, where
  * every one of `Button`'s fills reads as a second surface stacked on the
  * message. It keeps the underline so it is legible as a control without one.
- * Both wear `.iconbtn` (base.css) for their box and its touch floor.
+ * Both wear `.iconbtn` (base.css) for their box.
  */
 .toast-action {
   flex: none;

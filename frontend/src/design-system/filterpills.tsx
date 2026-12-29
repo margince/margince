@@ -10,10 +10,12 @@
 // set. Joined into a single object the counts read as part of one label, and
 // the row stopped saying what it is for.
 
+import { useRef } from "react";
 import { floorFigure } from "../format/figure";
 import { formatNumber } from "../format/format";
 import { useLocale, useT } from "../i18n";
 import { Check } from "./icons";
+import { clippedClass, useClippedEdges } from "./scrollregion";
 import "./filterpills.css";
 
 export type FilterPill<Value extends string> = {
@@ -119,8 +121,14 @@ export function QuickFilters({
   filters,
   label,
 }: Readonly<{ filters: readonly QuickFilter[]; label: string }>) {
+  const strip = useRef<HTMLFieldSetElement>(null);
+  const edges = useClippedEdges(strip);
   return (
-    <fieldset className="filterpills" aria-label={label}>
+    <fieldset
+      ref={strip}
+      className={clippedClass("filterpills", edges)}
+      aria-label={label}
+    >
       {filters.map((filter) => (
         <button
           key={filter.id}

@@ -335,9 +335,9 @@ target for that new build. The shipped sheet may not match it.
   24px apart. A pane has 20px above and below its content and 26px at its sides. A zone title has
   12px under it.
 - **Rows have room**. A list row has 13px above and below its content (about 48px tall with two
-  lines). A table row is 44px, a sidebar row 38px, and a control 32px (28px in a row). The field
-  rows in the details panel are 32px. The test for "gedrungen": if a reader could take two rows
-  for one, the row is too short.
+  lines). A table row is 44px. A control, a menu row and a sidebar row are `--controlHeight`: 32px
+  for a fine pointer, 36px on a touch screen. The test for "gedrungen": if a reader could
+  take two rows for one, the row is too short.
 - **Type at rest is 13.5px on 1.55**, so a row's second line does not touch its first. Prose is 14px
   on 1.65 at 72 letters to a line.
 - **A role with a class uses the class**: `.t-caption`, `.t-sub`, `.t-label`, `.t-eyebrow`, `.t-h3`
@@ -428,10 +428,10 @@ and `min-width: 0`. A page never scrolls to the side; the thing that is too wide
   `--bgInkField` is only for what passes over the page, such as a tooltip. The only accent in the
   column is the current row and the workspace mark of a company that has no logo of its own.
 - **Its parts**: 256px open, 56px folded, and open is the default (the reader's last choice is kept).
-  At the top is the workspace head: the company's mark in a 32px square and its name. The head has the
+  At the top is the workspace head: the company's mark in a `--controlHeight` square and its name. The head has the
   top bar's height, so the mark and the bar's controls share one centre line. No card
   frames it; under the pointer it takes the rows' tint.
-- **Its rows**: they come the rows, 32px each with an 18px icon. Their order is the
+- **Its rows**: `--controlHeight` each with an 18px icon. Their order is the
   one `frontend/src/app/nav.ts` holds, under the group labels Records, Work and Insights.
 - **Its states**: the group labels are quiet sentence case. The current row is an accent tint with
   accent text, in medium weight.
@@ -962,18 +962,18 @@ The primitives in the catalog keep their names and `props`; this is how each one
 
 | Component | Look |
 |---|---|
-| `Button` primary | `--accent` fill, `--textOnAccentControl` text (off-white `#f4faf7` in light, dark ink `#062d26` in dark), `--r-control` (8px) radius, `--controlHeight` (32px), `--fontWeightMedium`. One per view. |
+| `Button` primary | `--accent` fill, `--textOnAccentControl` text (off-white `#f4faf7` in light, dark ink `#062d26` in dark), `--r-control` (8px) radius, `--controlHeight` (32px, 36px on a touch screen), `--fontWeightMedium`. One per view. |
 | `Button` secondary | `--pane` fill, `--line2` outline, `--ink` text, flat. With only an icon, it is the same `--controlHeight` square for the more menu: there is one control size. |
 | `Button` ghost | No outline, `--ink2` text; hover `--bg3`. |
 | `Button` danger | An outline in `--bad`; fills only inside a `ConfirmModal`. |
-| `TextInput` / `Select` | White, `--line2` outline, `--controlHeight`, `--r-control` (8px) radius; focus is a 2px accent ring. Label above at 12px 500; help text below at 12px in `--ink3`. |
+| `TextInput` / `Select` | White, `--line2` outline, `--controlHeight`, `--r-control` (8px) radius; focus is a 2px accent ring. Typed text is `--fontField`: 14px, 16px on a touch screen. A `Select` takes it in a form, and stays at 14px in a toolbar. Label above at 12px 500; help text below at 12px in `--ink3`. |
 | `Badge` | One size (20px: an 18px line inside a 1px edge, 12px 500, full radius), in upper case only for `ai`. `soft` by default: the tint of the tone behind the word, in the ink of the tone, with a hairline of the same tone as its edge (the record's standing badges beside its name, a status in a row). `primary` is the solid fill with its edge left clear, for a count and the one status that must not be missed. A glyph, when there is one, sits left of the word; the agent's badge always carries the `SparksMark`. That `ai` badge is the chip of a `Voice`: 10px 700 in upper case, 9px corners, no edge, on `--aiChipGround`. |
 | `Chip` | A fact a reader can use: a pill on the raised ground with a neutral hairline and a glyph, a link when the fact has a place to go, and a hover that says so. A badge is a tinted status, with an edge in its tone, that nobody presses. |
 | `Panel` | Becomes a **zone pane**: the ground and edge of its level (`--pane` and `--paneEdge` on the page) and an 8px corner; inside, a title in the display face with its count and its verb, a hairline, and rows. `PanelPlate` is a row one level down from the pane. |
 | `StatCard` | The **reading card**: the ground of its level with its hairline and an 8px corner, 138px tall. The eyebrow is its label, with the basis as words with a dotted underline at the end of the label. The figure is at 26px in the display face, tabular (down to 20px where five share a small row). The basis is at 12.5px at the foot. |
 | `FieldGrid` / `FieldRow` | The field row in the details panel: a 96px label with its glyph in `--ink3`, the value in `--ink`, "Add …" in `--ink4` when empty, and the dotted evidence underline when a machine read it. |
 | `ListTable` / `DataTable` | 44px rows; hairlines between rows; figures aligned right. Edge to edge inside its zone. A `ListTable` header is 12px 500 in `--textSecondary`, on one line, cut short with "…"; lines between columns show only in **Compact** rows; the name in the identity cell is 500 beside a 24px chip; a ticked row takes an accent tint. |
-| `QuickFilters` | Outlined pills under a list's toolbar, one per set of filters. A pressed pill takes the inset ground, the control's line and a leading tick, so the state never rests on colour alone. 44px tall on a touch screen. |
+| `QuickFilters` | Outlined pills under a list's toolbar, one per set of filters. A pressed pill takes the inset ground, the control's line and a leading tick, so the state never rests on colour alone. `--controlHeight` tall. |
 | `RecordTabs` | Quiet: the open tab in `--ink` with a 2px accent underline, a neutral one on hover and never a fill; counts as plain tabular figures at the small body size. The page decides the rule under the strip: a record page draws one hairline across its column. |
 | `SegmentedControl` | `--bg3` track, the pressed part white on the resting shadow, 12px. |
 | `Modal` | White, `--r-lg` (8px) radius, `--shadow-pop`, a scrim of `rgba(24,24,27,.4)`. Five intents, each one a fixed width, but never wider than the glass: a confirm at 440px, a form at 600px, a drawer at 560px, a reading drawer at 880px, and the lightbox at 1240px. The drawers come in from the right with the same surface. On a phone a confirm stays a card over the scrim, and the rest become a full-screen sheet. On a desktop, a form, or a drawer with no bands whose body is one form stack followed by its action row, scrolls that stack, so the title and the actions stay put. A drawer with bands scrolls its body between its head and foot. |

@@ -282,11 +282,11 @@ button.work-row-way {
   }
 }
 
-/* A thumb owes each target 44px: the fold's button grows, and a title that is
-   the way in takes the whole row. The checkbox and the actions stay above it. */
+/* Under a thumb the fold's button stands at the control height, and a title that
+   is the way in takes the whole row. The checkbox and the actions stay above it. */
 @media (pointer: coarse) {
   .work-group-more > .btn {
-    min-block-size: max(var(--controlHeight), 44px);
+    min-block-size: var(--controlHeight);
   }
 
   .work-row-plain,
