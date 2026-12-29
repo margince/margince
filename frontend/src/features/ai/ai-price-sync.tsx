@@ -17,6 +17,7 @@ import { useLocale, useT } from "../../i18n";
 import { providerName } from "../../lib/ai-provider-names";
 import { useCan, useCanUpsert, useCanWrite } from "../../lib/capability";
 import { throwProblem, unwrap } from "../../lib/problem";
+import { ModelPriceSheet } from "../settings/ai-price-sheet";
 import {
   ProviderRefreshLine,
   RefreshModelPricesButton,
@@ -24,7 +25,6 @@ import {
   useRefreshModelPrices,
 } from "../settings/rate-catalogue-refresh";
 import { ModelPriceDialog } from "../settings/rate-manual";
-import { ModelPriceSheet } from "../settings/rates";
 import { useProviderKeys } from "./ai-provider-key-hooks";
 import "./ai-settings.css";
 

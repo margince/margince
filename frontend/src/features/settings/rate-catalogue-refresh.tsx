@@ -11,7 +11,7 @@ import { formatNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
 import { valueFor } from "../../lib/labelfor";
 import { unwrap } from "../../lib/problem";
-import "./rates.css";
+import "./ai-prices.css";
 
 type ProviderRefresh = components["schemas"]["AiModelRateProviderRefresh"];
 type Outcome = ProviderRefresh["outcome"];
@@ -122,7 +122,7 @@ export function ProviderRefreshLine({
     return null;
   }
   return (
-    <span className="rates-refresh-detail" role="status">
+    <span className="ai-price-refresh-detail" role="status">
       <Badge tone={valueFor(OUTCOME_TONE, line.outcome, "default")}>
         {t(`aiRates.refresh.outcome.${line.outcome}` as const)}
       </Badge>

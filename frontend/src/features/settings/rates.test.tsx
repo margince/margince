@@ -10,21 +10,13 @@ import {
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { todayIn } from "../../format/calendarday";
 import { formatDate } from "../../format/format";
-import { AI_RATE_DAY_ZONE, browserZone } from "../../format/timezone";
+import { browserZone } from "../../format/timezone";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
+import { useMe } from "../../lib/session";
 import { type GrantSpec, meFixture } from "../../testing/mefixture";
-import { ModelPricesCard } from "../ai/ai-price-sync";
 import { FxRatesCard } from "./rates";
-
-// The reader's zone, real unless a test puts the reader somewhere else.
-const viewer = vi.hoisted(() => ({ zone: undefined as string | undefined }));
-vi.mock("../../format/timezone", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../../format/timezone")>();
-  return { ...actual, browserZone: () => viewer.zone ?? actual.browserZone() };
-});
 
 // Each price sheet has three honest states, and a grant picks which one:
 // WITHHELD without the object's read grant (fx_rate and ai_model_rate are
@@ -37,7 +29,6 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   vi.useRealTimers();
-  viewer.zone = undefined;
 });
 
 function jsonResponse(body: unknown, status = 200) {
@@ -107,73 +98,6 @@ function ratesBackend(allow: GrantSpec, seat: "full" | "read", urls: string[]) {
         ],
       });
     }
-    if (url.endsWith("/v1/ai/price-sync")) {
-      return jsonResponse({ auto_sync: true });
-    }
-    if (url.endsWith("/v1/ai-model-rates/refresh")) {
-      return jsonResponse({
-        providers: [
-          {
-            provider: "anthropic",
-            outcome: "updated",
-            updated: 2,
-            unchanged: 1,
-            models: [],
-            unlisted: [],
-          },
-          {
-            provider: "openai",
-            outcome: "unreachable",
-            updated: 0,
-            unchanged: 0,
-            models: [],
-            unlisted: [],
-          },
-        ],
-      });
-    }
-    if (url.includes("/v1/ai-model-rates")) {
-      return jsonResponse({
-        data: [
-          {
-            provider: "anthropic",
-            model_id: "claude-opus-4-8",
-            input_per_mtok: "5",
-            output_per_mtok: "25",
-            cache_read_per_mtok: "0.5",
-            cache_write_per_mtok: "6.25",
-            effective_date: "2026-07-23",
-          },
-          {
-            provider: "openai",
-            model_id: "gpt-5.2-mini",
-            input_per_mtok: "0.25",
-            output_per_mtok: "2",
-            cache_read_per_mtok: "0.025",
-            cache_write_per_mtok: "0",
-            effective_date: "2026-07-01",
-          },
-          {
-            provider: "anthropic",
-            model_id: "claude-haiku-4-5",
-            input_per_mtok: "1",
-            output_per_mtok: "5",
-            cache_read_per_mtok: "0.1",
-            cache_write_per_mtok: "1.25",
-            effective_date: "2026-07-23",
-          },
-          {
-            provider: "fake",
-            model_id: "",
-            input_per_mtok: "0",
-            output_per_mtok: "0",
-            cache_read_per_mtok: "0",
-            cache_write_per_mtok: "0",
-            effective_date: "2026-07-01",
-          },
-        ],
-      });
-    }
     return jsonResponse({}, 404);
   });
 }
@@ -189,16 +113,9 @@ function render(ui: ReactNode) {
   );
 }
 
-// The two sheets are on different settings pages (FX under Company, model
-// prices under AI models). They are rendered as a pair here because one fixture
-// backend answers both, and every case below asserts on one of them alone.
-function RateSheets() {
-  return (
-    <>
-      <FxRatesCard />
-      <ModelPricesCard />
-    </>
-  );
+/** Shows once /me is in, for the case where the card itself requests nothing. */
+function GrantsRead() {
+  return useMe().data === undefined ? null : <p>grants read</p>;
 }
 
 // One mount, and the request log it produced.
@@ -208,16 +125,21 @@ function mount(
 ): { urls: string[] } {
   const urls: string[] = [];
   vi.stubGlobal("fetch", ratesBackend(allow, seat, urls));
-  render(<RateSheets />);
+  render(
+    <>
+      <FxRatesCard />
+      <GrantsRead />
+    </>,
+  );
   return { urls };
 }
 
-describe("the rate sheets", () => {
+describe("the currency rate sheet", () => {
   beforeEach(() => {
     globalThis.localStorage?.setItem("margince.workspaceSlug", "acme");
   });
 
-  it("renders both price sheets with their current rows", async () => {
+  it("renders the currency sheet with its current rows", async () => {
     mount(RATE_SETTER);
     // trimDecimal turns the numeric(20,10) value into a readable 0.92.
     await waitFor(() => expect(screen.getByText("USD")).toBeTruthy());
@@ -229,55 +151,13 @@ describe("the rate sheets", () => {
       within(fx).getByText(formatDate("2026-07-23", "en", browserZone())),
     ).toBeTruthy();
     expect(within(fx).queryByText("2026-07-23")).toBeNull();
-    expect(screen.getByText("claude-opus-4-8")).toBeTruthy();
-    expect(screen.getByText(/\$6\.25$/)).toBeTruthy();
 
     // The table's name says which rates these are; its headers name columns.
     expect(
-      within(rateCard(en["settings.rates.fxTitle"])).getByRole("table", {
+      within(fx).getByRole("table", {
         name: en["settings.rates.fxTableLabel"],
       }),
     ).toBeTruthy();
-  });
-
-  it("groups the model prices under each vendor's name, leaving the test adapter out", async () => {
-    mount(RATE_READER);
-    await screen.findByText("claude-opus-4-8");
-    const card = rateCard("Model prices");
-    // One fold per vendor, its name in the summary.
-    const anthropic = within(card).getByText("Anthropic").closest("summary");
-    const openai = within(card).getByText("OpenAI").closest("summary");
-    if (!anthropic || !openai) throw new Error("a vendor has no fold");
-    expect(anthropic.compareDocumentPosition(openai)).toBe(
-      Node.DOCUMENT_POSITION_FOLLOWING,
-    );
-    const anthropicTable = within(card)
-      .getByTestId("price-anthropic-claude-opus-4-8-2026-07-23")
-      .closest("table");
-    expect(
-      anthropicTable?.contains(
-        within(card).getByTestId("price-anthropic-claude-haiku-4-5-2026-07-23"),
-      ),
-    ).toBe(true);
-    expect(
-      anthropicTable?.contains(
-        within(card).getByTestId("price-openai-gpt-5.2-mini-2026-07-01"),
-      ),
-    ).toBe(false);
-    expect(within(card).queryByText(/Built-in test provider/)).toBeNull();
-    expect(within(card).queryByTestId(/^price-fake/)).toBeNull();
-  });
-
-  it("sets the four prices against the end and dates each row in words", async () => {
-    mount(RATE_READER);
-    const row = await screen.findByTestId(
-      "price-anthropic-claude-opus-4-8-2026-07-23",
-    );
-    for (const price of [/\$5\.00$/, /\$25\.00$/, /\$0\.50$/, /\$6\.25$/]) {
-      expect(within(row).getByText(price).className).toContain("datatable-end");
-    }
-    expect(within(row).getByText("claude-opus-4-8").tagName).toBe("CODE");
-    expect(row.textContent).not.toContain("2026-07-23");
   });
 
   // The dialogs are where a rate is authored, and every box in them is named by
@@ -318,48 +198,6 @@ describe("the rate sheets", () => {
     );
   });
 
-  it("names every box in the model-price dialog", async () => {
-    const user = userEvent.setup();
-    mount(RATE_SETTER);
-    await waitFor(() =>
-      expect(screen.getByText("claude-opus-4-8")).toBeTruthy(),
-    );
-
-    await user.click(
-      within(rateCard(en["aiPriceSync.title"])).getByRole("button", {
-        name: en["settings.rates.modelAdd"],
-      }),
-    );
-    const dialog = await screen.findByRole("dialog");
-    // The provider is a choice from the vendors the product knows, and only
-    // once one is chosen is there a model box to offer its models.
-    await user.click(
-      within(dialog).getByRole("combobox", { name: "Provider" }),
-    );
-    await user.click(screen.getByRole("option", { name: "gemini" }));
-    for (const label of [
-      "Provider *",
-      "Model *",
-      "Input $/M *",
-      "Output $/M *",
-      "Cache read $/M",
-      "Cache write $/M",
-      "Effective *",
-    ]) {
-      expect(within(dialog).getByLabelText(label)).toBeTruthy();
-    }
-    // Model and the two prices are required; the cache columns default to 0
-    // and are left alone by Save.
-    await user.click(within(dialog).getByRole("button", { name: "Save" }));
-    expect(within(dialog).getByText("Model is required.")).toBeTruthy();
-    expect(within(dialog).getByText("Input $/M is required.")).toBeTruthy();
-    expect(within(dialog).getByText("Output $/M is required.")).toBeTruthy();
-    expect(within(dialog).queryByText(/^Cache .* is required\.$/)).toBeNull();
-    expect(document.activeElement).toBe(
-      within(dialog).getByRole("combobox", { name: "Model" }),
-    );
-  });
-
   it("dates a currency rate on the day picked from the calendar", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-07-20T12:00:00Z"));
@@ -371,7 +209,7 @@ describe("the rate sheets", () => {
       return backend(input);
     });
     const user = userEvent.setup();
-    render(<RateSheets />);
+    render(<FxRatesCard />);
     await waitFor(() => expect(screen.getByText("USD")).toBeTruthy());
 
     await user.click(
@@ -408,7 +246,7 @@ describe("the rate sheets", () => {
       return backend(input);
     });
     const user = userEvent.setup();
-    render(<RateSheets />);
+    render(<FxRatesCard />);
     await waitFor(() => expect(screen.getByText("USD")).toBeTruthy());
     await user.click(
       within(rateCard(en["settings.rates.fxTitle"])).getByRole("button", {
@@ -449,7 +287,7 @@ describe("the rate sheets", () => {
       return backend(input);
     });
     const user = userEvent.setup();
-    render(<RateSheets />);
+    render(<FxRatesCard />);
     await waitFor(() => expect(screen.getByText("USD")).toBeTruthy());
     await user.click(
       within(rateCard(en["settings.rates.fxTitle"])).getByRole("button", {
@@ -505,7 +343,7 @@ describe("the rate sheets", () => {
       return backend(input);
     });
     const user = userEvent.setup();
-    render(<RateSheets />);
+    render(<FxRatesCard />);
     await waitFor(() => expect(screen.getByText("USD")).toBeTruthy());
     await user.click(
       within(rateCard(en["settings.rates.fxTitle"])).getByRole("button", {
@@ -526,89 +364,13 @@ describe("the rate sheets", () => {
     expect(dialog.queryByText(en["settings.rates.notSaved"])).toBeNull();
   });
 
-  it("refuses a model price effective before the reader's today", async () => {
-    vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(new Date("2026-07-20T12:00:00Z"));
-    const user = userEvent.setup();
-    mount(RATE_SETTER);
-    await screen.findByText("claude-opus-4-8");
-
-    await user.click(
-      within(rateCard(en["aiPriceSync.title"])).getByRole("button", {
-        name: en["settings.rates.modelAdd"],
-      }),
-    );
-    const dialog = within(await screen.findByRole("dialog"));
-    await user.click(dialog.getByRole("button", { name: /^Choose date/ }));
-    const lastWeek = await screen.findByRole("button", {
-      name: /^Wednesday, 15 July 2026, Earliest date: /,
-    });
-    expect(lastWeek.getAttribute("aria-disabled")).toBe("true");
-  });
-
-  it("offers the floor as Today, so the marked day is one the price may take", async () => {
-    vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(new Date("2026-07-20T12:00:00Z"));
-    const user = userEvent.setup();
-    mount(RATE_SETTER);
-    await screen.findByText("claude-opus-4-8");
-    await user.click(
-      within(rateCard(en["aiPriceSync.title"])).getByRole("button", {
-        name: en["settings.rates.modelAdd"],
-      }),
-    );
-    const dialog = within(await screen.findByRole("dialog"));
-    const effective = dialog.getByRole<HTMLInputElement>("textbox", {
-      name: "Effective",
-    });
-    await user.tripleClick(effective);
-    await user.keyboard("{Backspace}");
-    await user.click(dialog.getByRole("button", { name: /^Choose date/ }));
-    const pickToday = await screen.findByRole("button", { name: "Today" });
-    expect(pickToday).toHaveProperty("disabled", false);
-    await user.click(pickToday);
-
-    expect(effective.value).toBe(
-      formatDate(todayIn(AI_RATE_DAY_ZONE), "en", browserZone()),
-    );
-  });
-
-  // West of UTC in the evening the server's UTC day is already tomorrow, and it
-  // refuses an earlier day as rate_past. The form opens on the server's day.
-  it("opens a model price on the day the server counts as today", async () => {
-    vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(new Date("2026-07-21T02:00:00Z"));
-    viewer.zone = "America/New_York";
-    const user = userEvent.setup();
-    mount(RATE_SETTER);
-    await screen.findByText("claude-opus-4-8");
-    await user.click(
-      within(rateCard(en["aiPriceSync.title"])).getByRole("button", {
-        name: en["settings.rates.modelAdd"],
-      }),
-    );
-    const dialog = within(await screen.findByRole("dialog"));
-    const effective = dialog.getByRole<HTMLInputElement>("textbox", {
-      name: "Effective",
-    });
-
-    expect(effective.value).toBe(formatDate("2026-07-21", "en", browserZone()));
-  });
-
   it("shows write affordances for an admin", async () => {
     mount(PRICE_ADMIN);
     await waitFor(() => expect(screen.getByText("USD")).toBeTruthy());
     expect(screen.getByRole("button", { name: "Set rate" })).toBeTruthy();
-    expect(
-      screen.getByRole("button", { name: en["settings.rates.modelAdd"] }),
-    ).toBeTruthy();
-    // Each card exposes its own refresh to an admin: the currency sheet asks
-    // for proposals, the model sheet re-prices from the catalogue.
+    // The currency sheet's refresh asks for proposals.
     expect(
       screen.getAllByRole("button", { name: en["settings.rates.refresh"] }),
-    ).toHaveLength(1);
-    expect(
-      screen.getAllByRole("button", { name: en["aiRates.refresh.button"] }),
     ).toHaveLength(1);
     // And nothing about reading is withheld or read-only for them.
     expect(screen.queryByText(/your role cannot change rates/i)).toBeNull();
@@ -646,31 +408,17 @@ describe("the rate sheets", () => {
     expect(screen.queryByRole("button", { name: "Remove USD" })).toBeNull();
   });
 
-  it("reports what a refresh wrote and which vendors it could not reach", async () => {
-    const user = userEvent.setup();
-    mount(PRICE_ADMIN);
-    await user.click(
-      await screen.findByRole("button", { name: en["aiRates.refresh.button"] }),
-    );
-    const report = await screen.findByRole("status");
-    expect(report.textContent).toContain("2 prices written");
-    expect(report.textContent).toContain("Unreachable: openai");
-  });
-
   it("hides write affordances for a role granted the read alone", async () => {
     mount(RATE_READER);
     await waitFor(() => expect(screen.getByText("USD")).toBeTruthy());
     expect(screen.queryByRole("button", { name: "Set rate" })).toBeNull();
-    expect(
-      screen.queryByRole("button", { name: en["settings.rates.modelAdd"] }),
-    ).toBeNull();
   });
 
   // One object at a time. A fixture that grants both sheets at once cannot tell
-  // a correct binding from a transposed one — each card would find its grant
-  // either way — so each case below grants exactly one and requires the OTHER
-  // card to stay read-only.
-  it("opens the FX sheet alone on an fx_rate create grant", async () => {
+  // a correct binding from a transposed one, so each case below grants the write
+  // on exactly one. `ai-price-sheet.test.tsx` holds the model sheet to the same
+  // grants.
+  it("opens on an fx_rate create grant", async () => {
     mount({ fx_rate: ["read", "create"], ai_model_rate: ["read"] });
     await waitFor(() => expect(screen.getByText("USD")).toBeTruthy());
 
@@ -679,41 +427,11 @@ describe("the rate sheets", () => {
     expect(
       within(fx).getByRole("button", { name: en["settings.rates.refresh"] }),
     ).toBeTruthy();
-
-    // The model sheet still renders its rows — it is the WRITING that is
-    // withheld, not the reading.
-    const model = rateCard("Model prices");
-    expect(within(model).getByText("claude-opus-4-8")).toBeTruthy();
-    expect(
-      within(model).queryByRole("button", {
-        name: en["settings.rates.modelAdd"],
-      }),
-    ).toBeNull();
-    expect(
-      within(model).queryByRole("button", {
-        name: en["aiRates.refresh.button"],
-      }),
-    ).toBeNull();
   });
 
-  it("opens the model sheet alone on an ai_model_rate update grant", async () => {
-    // `update` and not `create`: the upsert admits either, so the mirror case
-    // also proves the card asks the union rather than one hard-coded verb.
+  it("stays read-only on an ai_model_rate update grant", async () => {
     mount({ fx_rate: ["read"], ai_model_rate: ["read", "update"] });
     await waitFor(() => expect(screen.getByText("USD")).toBeTruthy());
-
-    const model = rateCard("Model prices");
-    expect(
-      within(model).getByRole("button", {
-        name: en["settings.rates.modelAdd"],
-      }),
-    ).toBeTruthy();
-    // A refresh also adds rows, which an update grant alone would be refused.
-    expect(
-      within(model).queryByRole("button", {
-        name: en["aiRates.refresh.button"],
-      }),
-    ).toBeNull();
 
     const fx = rateCard("Currency rates");
     expect(within(fx).getByText("USD")).toBeTruthy();
@@ -723,36 +441,23 @@ describe("the rate sheets", () => {
     ).toBeNull();
   });
 
-  it("offers no write affordance on either sheet for a read-only grant on both", async () => {
+  it("offers no write affordance for a read-only grant, and says so once", async () => {
     // A read grant is not an absent one: the object IS in the snapshot, with
     // every write verb false. A card that checked only for the object's
     // presence would open here.
     mount(RATE_READER);
     await waitFor(() => expect(screen.getByText("USD")).toBeTruthy());
-    expect(screen.getByText("claude-opus-4-8")).toBeTruthy();
 
     expect(screen.queryByRole("button", { name: "Set rate" })).toBeNull();
     expect(
-      screen.queryByRole("button", { name: en["settings.rates.modelAdd"] }),
-    ).toBeNull();
-    expect(
       screen.queryAllByRole("button", { name: en["settings.rates.refresh"] }),
     ).toEqual([]);
-    expect(
-      screen.queryAllByRole("button", { name: en["aiRates.refresh.button"] }),
-    ).toEqual([]);
 
-    // The read-only posture is stated once per readable sheet, and the withheld
-    // reason is not. Stacking both would explain one denial twice, two ways.
-    // The model prices say it on their switch.
+    // The read-only posture is stated, and the withheld reason is not. Stacking
+    // both would explain one denial twice, two ways.
     expect(
       within(rateCard(en["settings.rates.fxTitle"])).getByText(
         /your role cannot change rates/i,
-      ),
-    ).toBeTruthy();
-    expect(
-      within(rateCard(en["aiPriceSync.title"])).getByText(
-        en["aiPriceSync.adminOnly"],
       ),
     ).toBeTruthy();
     expect(
@@ -765,13 +470,12 @@ describe("the rate sheets", () => {
   // would read as "this installation converts nothing" — and a sheet that
   // fetched its list in order to render the 403 would read as a broken page
   // with a Retry that can only be refused again.
-  it("withholds the FX sheet without fx_rate:read and requests no rates", async () => {
+  it("withholds the sheet without fx_rate:read and requests no rates", async () => {
     const { urls } = mount({ ai_model_rate: ["read"] });
 
-    // Awaited on the sibling's rows, which land after /me and therefore after
-    // the withheld notice: an assertion that stopped at the notice would judge
-    // the FX request log while the model list was still in flight.
-    expect(await screen.findByText("claude-opus-4-8")).toBeTruthy();
+    // Awaited on the grants themselves: the card also shows the notice while
+    // /me is in flight, and the request log says nothing until then.
+    expect(await screen.findByText("grants read")).toBeTruthy();
     expect(
       screen.getByText(
         /only an administrator or operations user can see currency rates/i,
@@ -786,41 +490,23 @@ describe("the rate sheets", () => {
     // reader may actually read.
     expect(within(fx).queryByText(/your role cannot change rates/i)).toBeNull();
     expect(urls.some((url) => url.includes("/v1/fx-rates"))).toBe(false);
-
-    // The model sheet is unaffected — the grants are per object, and a card that
-    // read the wrong one would fail here rather than pass by symmetry.
-    const model = rateCard("Model prices");
-    expect(within(model).getByText("claude-opus-4-8")).toBeTruthy();
-    expect(urls.some((url) => url.includes("/v1/ai-model-rates"))).toBe(true);
   });
 
-  it("withholds the model sheet without ai_model_rate:read and requests no rates", async () => {
+  it("reads its rates without ai_model_rate:read", async () => {
     const { urls } = mount({ fx_rate: ["read"] });
 
-    // Awaited on the readable sibling, for the same reason as above.
     expect(await screen.findByText("USD")).toBeTruthy();
-    expect(screen.getByText(en["aiPriceSync.withheld"])).toBeTruthy();
-    const model = rateCard("Model prices");
-    expect(within(model).queryByText("claude-opus-4-8")).toBeNull();
-    expect(
-      within(model).queryByText(/your role cannot change rates/i),
-    ).toBeNull();
-    expect(urls.some((url) => url.includes("/v1/ai-model-rates"))).toBe(false);
-
-    const fx = rateCard("Currency rates");
-    expect(within(fx).getByText("USD")).toBeTruthy();
     expect(urls.some((url) => url.includes("/v1/fx-rates"))).toBe(true);
   });
 
   // The read SEAT is a write ceiling, not a read one (A62/ADR-0047): the server
-  // clamps it on the HTTP method, so these grants still read both sheets. The
+  // clamps it on the HTTP method, so this grant still reads the sheet. The
   // card must therefore reach for the read grant alone when it decides whether
   // to withhold — telling an admin looking at the table that only an admin may
   // see it would be a lie about which permission ran out.
-  it("keeps both sheets readable for a rate-setter on a read seat", async () => {
+  it("keeps the sheet readable for a rate-setter on a read seat", async () => {
     mount(RATE_SETTER, "read");
     await waitFor(() => expect(screen.getByText("USD")).toBeTruthy());
-    expect(screen.getByText("claude-opus-4-8")).toBeTruthy();
 
     expect(
       screen.queryByText(/only an administrator or operations user can see/i),
@@ -830,16 +516,6 @@ describe("the rate sheets", () => {
         /your role cannot change rates/i,
       ),
     ).toBeTruthy();
-    const model = rateCard("Model prices");
-    expect(within(model).getByText(en["aiPriceSync.adminOnly"])).toBeTruthy();
-    expect(
-      within(model).getByRole("switch", {
-        name: en["aiPriceSync.autoSync.label"],
-      }),
-    ).toHaveProperty("disabled", true);
     expect(screen.queryByRole("button", { name: "Set rate" })).toBeNull();
-    expect(
-      screen.queryByRole("button", { name: en["settings.rates.modelAdd"] }),
-    ).toBeNull();
   });
 });

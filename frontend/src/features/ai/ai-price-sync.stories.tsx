@@ -156,3 +156,16 @@ export const VendorOpen: Story = {
     );
   },
 };
+// The form that adds a price, opened from the head as the reader does.
+export const AddingAPrice: Story = {
+  ...Synced,
+  play: async ({ canvasElement }) => {
+    // state: the card holds its dialog's open state; no prop opens it
+    await userEvent.click(
+      await within(canvasElement).findByRole("button", {
+        name: "Add model rate",
+      }),
+    );
+    await within(canvasElement.ownerDocument.body).findByRole("dialog");
+  },
+};
