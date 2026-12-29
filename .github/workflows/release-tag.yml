@@ -53,7 +53,7 @@ jobs:
   version:
     name: The tag is a version, on main, with a verdict
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 10
+    timeout-minutes: 15
     permissions:
       contents: read
       # merge-attest's verdict on the tagged commit. The Checks API needs its
@@ -68,13 +68,19 @@ jobs:
       prerelease: ${{ steps.v.outputs.prerelease }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        id: checkout
         timeout-minutes: 4
-        with:
+        continue-on-error: true
+        with: &version-checkout
           ref: ${{ github.ref }}
           persist-credentials: false
           # The ancestry check needs main, and a tag push checks out one commit
           # by default.
           fetch-depth: 0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.checkout.outcome == 'failure'
+        timeout-minutes: 4
+        with: *version-checkout
 
       # `make check` leaves the release scripts' tests out, so the release
       # proves the scripts it calls before it uses them.
@@ -328,11 +334,19 @@ jobs:
       # Push the three images to ghcr.io/margince.
       packages: write
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        id: checkout
         timeout-minutes: 4
-        with:
+        continue-on-error: true
+        with: &checkout-inputs
           ref: ${{ github.sha }}
           persist-credentials: false
+      - &checkout-retry
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.checkout.outcome == 'failure'
+        timeout-minutes: 4
+        with: *checkout-inputs
       # qemu runs the amd64 runtime layers on this arm64 runner; the Go and
       # SPA builders run native.
       - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
@@ -403,11 +417,17 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        id: checkout
         timeout-minutes: 4
-        with:
+        continue-on-error: true
+        with: &assets-checkout
           ref: ${{ github.sha }}
           persist-credentials: false
           sparse-checkout: .github/actions
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.checkout.outcome == 'failure'
+        timeout-minutes: 4
+        with: *assets-checkout
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: release-build
@@ -449,11 +469,8 @@ jobs:
       packages: write
       id-token: write
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        timeout-minutes: 4
-        with:
-          ref: ${{ github.sha }}
-          persist-credentials: false
+      - *checkout
+      - *checkout-retry
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: release-assets
@@ -504,14 +521,20 @@ jobs:
       # The merge subjects since the last release, and the script that lists
       # them: full history and tags, no file contents but the script.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        id: checkout
         timeout-minutes: 4
-        with:
+        continue-on-error: true
+        with: &notes-checkout
           ref: ${{ github.sha }}
           persist-credentials: false
           fetch-depth: 0
           filter: blob:none
           sparse-checkout: scripts/release_notes.py
           sparse-checkout-cone-mode: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.checkout.outcome == 'failure'
+        timeout-minutes: 4
+        with: *notes-checkout
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: release-assets

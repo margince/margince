@@ -40,10 +40,16 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        id: checkout
         timeout-minutes: 4
-        with:
+        continue-on-error: true
+        with: &checkout
           ref: ${{ inputs.ref }}
           persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.checkout.outcome == 'failure'
+        timeout-minutes: 4
+        with: *checkout
       # `make check` leaves the release scripts' tests out, so the release
       # proves the scripts it calls before it uses them. release.yml can serve
       # a tag cut before the lane existed; that tag's own `make check` ran the

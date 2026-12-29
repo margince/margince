@@ -586,13 +586,16 @@ const (
 	maxCheckoutMinutes = 4
 
 	// Lower it only in a change that removes a checkout.
-	minCheckoutSteps = 111
+	minCheckoutSteps = 121
 
 	mergeWorkflow = "ci.yml"
 
 	// The merge rules require this job's check, and `ci` does not wait for it.
 	scanJob = "sonarcloud"
 )
+
+// A failed release job means a second run of all jobs, and dist refuses a version that is already out.
+var releaseEntryWorkflows = []string{"release-tag.yml", "release.yml"}
 
 // The limits and continue-on-error stay text, so an expression is a finding and not a decode error.
 type checkoutWorkflow struct {
@@ -620,7 +623,7 @@ type checkoutStep struct {
 
 type workflowJob struct{ file, name string }
 
-func TestEveryCheckoutIsBoundedAndAMergeJobTriesTwice(t *testing.T) {
+func TestEveryCheckoutIsBoundedAndAMergeOrReleaseTriesTwice(t *testing.T) {
 	t.Parallel()
 	workflows := map[string]checkoutWorkflow{}
 	for _, file := range workflowFiles(t) {
@@ -641,7 +644,7 @@ func TestEveryCheckoutIsBoundedAndAMergeJobTriesTwice(t *testing.T) {
 	checkouts, problems := checkoutProblems(workflows, actions)
 	if len(problems) > 0 {
 		t.Errorf("%s\n\nactions/checkout can hang in git fetch with no output. Give each checkout "+
-			"timeout-minutes: %d. In a job a merge waits for, also give it an id and continue-on-error: true, "+
+			"timeout-minutes: %d. In a job that a merge or a release needs, also give it an id and continue-on-error: true, "+
 			"and repeat it in the next step with the same `uses` and `with` (a YAML alias) and "+
 			"if: steps.<id>.outcome == 'failure'",
 			strings.Join(problems, "\n"), maxCheckoutMinutes)
@@ -653,12 +656,12 @@ func TestEveryCheckoutIsBoundedAndAMergeJobTriesTwice(t *testing.T) {
 }
 
 func checkoutProblems(workflows map[string]checkoutWorkflow, actions map[string][]workflowStep) (checkouts int, problems []string) {
-	merge, problems := mergeJobs(workflows)
+	twoTries, problems := twoTryJobs(workflows)
 	for _, file := range slices.Sorted(maps.Keys(workflows)) {
 		for _, name := range slices.Sorted(maps.Keys(workflows[file].Jobs)) {
 			job := workflows[file].Jobs[name]
 			found, wrong := checkoutLimitProblems(job)
-			if merge[workflowJob{file, name}] {
+			if twoTries[workflowJob{file, name}] {
 				wrong = append(wrong, secondTryProblems(job.Steps)...)
 			}
 			for _, problem := range wrong {
@@ -675,8 +678,8 @@ func checkoutProblems(workflows map[string]checkoutWorkflow, actions map[string]
 	return checkouts, problems
 }
 
-// A name it cannot follow is a problem, or a broken reference would shrink the merge jobs with no sign.
-func mergeJobs(workflows map[string]checkoutWorkflow) (jobs map[workflowJob]bool, problems []string) {
+// A name it cannot follow is a problem, or a broken reference would shrink this set with no sign.
+func twoTryJobs(workflows map[string]checkoutWorkflow) (jobs map[workflowJob]bool, problems []string) {
 	jobs = map[workflowJob]bool{}
 	var follow func(file, name string)
 	follow = func(file, name string) {
@@ -685,7 +688,7 @@ func mergeJobs(workflows map[string]checkoutWorkflow) (jobs map[workflowJob]bool
 		}
 		job, exists := workflows[file].Jobs[name]
 		if !exists {
-			problems = append(problems, fmt.Sprintf("%s: a merge waits for job %q, which does not exist", file, name))
+			problems = append(problems, fmt.Sprintf("%s: a merge or a release needs job %q, which does not exist", file, name))
 			return
 		}
 		jobs[workflowJob{file, name}] = true
@@ -707,6 +710,14 @@ func mergeJobs(workflows map[string]checkoutWorkflow) (jobs map[workflowJob]bool
 	follow(mergeWorkflow, scanJob)
 	if len(workflows[mergeWorkflow].Jobs[aggregateJob].Needs) == 0 {
 		problems = append(problems, fmt.Sprintf("%s: job %q needs no job, so no merge job can be derived", mergeWorkflow, aggregateJob))
+	}
+	for _, file := range releaseEntryWorkflows {
+		if len(workflows[file].Jobs) == 0 {
+			problems = append(problems, file+": no jobs here, so no release job can be derived")
+		}
+		for _, name := range slices.Sorted(maps.Keys(workflows[file].Jobs)) {
+			follow(file, name)
+		}
 	}
 	return jobs, problems
 }
@@ -768,7 +779,7 @@ func bareCondition(condition string) string {
 	return normalizeCondition(bare)
 }
 
-func TestTheCheckoutScanFindsEachWayACheckoutCanHoldAMerge(t *testing.T) {
+func TestTheCheckoutScanFindsEachWayACheckoutCanStopAMergeOrARelease(t *testing.T) {
 	t.Parallel()
 	const (
 		first    = "{uses: actions/checkout@v7, id: code, timeout-minutes: 4, continue-on-error: true, with: {fetch-depth: 0}}"
@@ -776,11 +787,14 @@ func TestTheCheckoutScanFindsEachWayACheckoutCanHoldAMerge(t *testing.T) {
 		twoTries = "{timeout-minutes: 10, steps: [" + first + ", " + second + "]}"
 		bounded  = "{timeout-minutes: 5, steps: [{uses: actions/checkout@v7, timeout-minutes: 4}]}"
 	)
-	// No merge waits for the job `other`.
-	type planted struct{ needs, needed, calls, lane, scan, other, action string }
+	// No merge and no release needs the job `other`.
+	type planted struct{ needs, needed, calls, lane, scan, other, action, byTag, byHand, dist string }
 	good := planted{
 		needs: "[needed, called]", needed: twoTries, calls: "./.github/workflows/_lane.yml",
 		lane: twoTries, scan: twoTries, other: bounded, action: "make build",
+		byTag:  "jobs: {tag: " + twoTries + "}",
+		byHand: "jobs: {hand: {uses: ./.github/workflows/_dist.yml}}",
+		dist:   twoTries,
 	}
 	twoTriesWith := func(old, replacement string) string { return strings.Replace(twoTries, old, replacement, 1) }
 	secondWith := func(old, replacement string) string {
@@ -833,6 +847,10 @@ func TestTheCheckoutScanFindsEachWayACheckoutCanHoldAMerge(t *testing.T) {
 		{"no needs", func(p *planted) { p.needs = "[]" }, "no merge job can be derived"},
 		{"a need that does not exist", func(p *planted) { p.needs = "[needed, called, gone]" }, `job "gone", which does not exist`},
 		{"a called workflow that does not exist", func(p *planted) { p.calls = "./.github/workflows/gone.yml" }, "gone.yml, which has no jobs"},
+		{"one try in a release job", func(p *planted) { p.byTag = "jobs: {tag: " + bounded + "}" }, `job "tag" has a checkout (step 1) with no second try`},
+		{"one try in a workflow that a release job calls", func(p *planted) { p.dist = bounded }, `job "dist" has a checkout (step 1) with no second try`},
+		{"a missing release workflow", func(p *planted) { p.byTag = "" }, "release-tag.yml: no jobs here"},
+		{"a release workflow with no jobs", func(p *planted) { p.byHand = "jobs: {}" }, "release.yml: no jobs here"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
@@ -842,8 +860,14 @@ func TestTheCheckoutScanFindsEachWayACheckoutCanHoldAMerge(t *testing.T) {
 			for file, text := range map[string]string{
 				"ci.yml": fmt.Sprintf("jobs:\n  ci: {needs: %s}\n  needed: %s\n  called: {uses: %s}\n  sonarcloud: %s\n  other: %s\n",
 					tree.needs, tree.needed, tree.calls, tree.scan, tree.other),
-				"_lane.yml": "jobs: {lane: " + tree.lane + "}",
+				"_lane.yml":       "jobs: {lane: " + tree.lane + "}",
+				"release-tag.yml": tree.byTag,
+				"release.yml":     tree.byHand,
+				"_dist.yml":       "jobs: {dist: " + tree.dist + "}",
 			} {
+				if text == "" {
+					continue
+				}
 				var wf checkoutWorkflow
 				if err := unmarshalYAML([]byte(text), &wf); err != nil {
 					t.Fatalf("parsing the planted %s: %v", file, err)

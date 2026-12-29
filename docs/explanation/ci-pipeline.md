@@ -465,9 +465,9 @@ What each job of `ci.yml` checks: [ci-jobs.md](../reference/ci-jobs.md). `determ
 
 - **Merge-base readers check out with `filter: blob:none`.** `deterministic-gates`, the strict lint and
   `craftsmanship` get every commit, and git fetches an older file only when a gate reads it.
-- **Each checkout has a limit of 4 minutes**, because `git fetch` can stop with no error. In a job a merge
-  waits for, the next step tries the checkout once more. `backend/gates/workflowtimeouts_test.go` fails a
-  job that breaks either rule.
+- **Each checkout has a limit of 4 minutes**, because `git fetch` can stop with no error. In a job
+  that a merge or a release needs, the next step tries the checkout once more.
+  `backend/gates/workflowtimeouts_test.go` fails a job that breaks either rule.
 - **`craftsmanship` starts beside `deterministic-gates`.** It reads source only, so a red build does
   not change its findings, and both reds show in one round.
 - **`deterministic-gates (unit)` stages `crm-hello` last.** After the merge gate it copies the fixture
