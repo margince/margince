@@ -148,9 +148,20 @@ jobs:
         && (github.event_name != 'pull_request' || github.base_ref != 'develop')
         && (steps.proven.outputs.proven != 'true' || github.event_name == 'pull_request') }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
+      # Two tries, because git can hang with no output and no error.
+      # Not a composite action: a local action does not exist before the checkout.
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        id: checkout
+        timeout-minutes: 4
+        continue-on-error: true
+        with: &checkout-inputs
           persist-credentials: false
+      - &checkout-retry
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.checkout.outcome == 'failure'
+        timeout-minutes: 4
+        with: *checkout-inputs
       - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
         id: filter
         with:
@@ -462,9 +473,8 @@ jobs:
     outputs:
       pinned-image: ${{ steps.image.outputs.pinned-image }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
+      - *checkout
+      - *checkout-retry
       - name: Find or build the CI image
         id: image
         uses: ./.github/actions/ci-image
@@ -521,8 +531,12 @@ jobs:
             census-minimum: "1"
             unit-cover: "on"
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
+      - &checkout-history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        id: checkout
+        timeout-minutes: 4
+        continue-on-error: true
+        with: &checkout-history-inputs
           persist-credentials: false
           # Every commit and ref, for the gates that diff against the merge base
           # with origin/main (contract-breaking, migration-versions, pkg-freeze,
@@ -531,6 +545,11 @@ jobs:
           # the first time a gate asks for it.
           fetch-depth: 0
           filter: blob:none
+      - &checkout-history-retry
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.checkout.outcome == 'failure'
+        timeout-minutes: 4
+        with: *checkout-history-inputs
       # In the image Go is already there, so setup-go asks for no version.
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
@@ -708,10 +727,17 @@ jobs:
     # only its checkout is deep; the baseline legs read the tree alone.
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
+        id: checkout
+        timeout-minutes: 4
+        continue-on-error: true
+        with: &lint-checkout
           persist-credentials: false
           fetch-depth: ${{ matrix.fetch-depth }}
           filter: ${{ matrix.filter }}
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.checkout.outcome == 'failure'
+        timeout-minutes: 4
+        with: *lint-checkout
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: ${{ needs.ci-image.outputs.pinned-image == '' && 'backend/go.mod' || '' }}
@@ -758,13 +784,10 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          # The comment checks judge the lines added since origin/main, which a
-          # shallow checkout does not have. Blobless, as in deterministic-gates.
-          fetch-depth: 0
-          filter: blob:none
+      # The comment checks judge the lines added since origin/main, which a
+      # shallow checkout does not have. Blobless, as in deterministic-gates.
+      - *checkout-history
+      - *checkout-history-retry
       - name: craft static (strict — blocker + major)
         working-directory: .
         run: make craft-static
@@ -790,9 +813,8 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
+      - *checkout
+      - *checkout-retry
       - name: craft residue
         working-directory: .
         run: make craft-residue
@@ -814,9 +836,8 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
+      - *checkout
+      - *checkout-retry
       # The SCANNER needs no install step: scripts/gitleaks-pin.sh fetches the
       # version- and checksum-pinned binary itself, so this job runs the scanner
       # an engineer runs, resolved by the same code. The official gitleaks
@@ -977,6 +998,7 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 4
         with:
           persist-credentials: false
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -1030,12 +1052,19 @@ jobs:
         working-directory: .
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
+        id: checkout
+        timeout-minutes: 4
+        continue-on-error: true
+        with: &license-checkout
           persist-credentials: false
           # Shallow. SBOM_VERSION is the release tag when HEAD sits exactly on
           # one, else the revision. Only a manual dispatch can start on a tag,
           # so only that run fetches the tags.
           fetch-tags: ${{ github.event_name == 'workflow_dispatch' }}
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.checkout.outcome == 'failure'
+        timeout-minutes: 4
+        with: *license-checkout
       # A scan that read part of pnpm-lock.yaml writes a valid SBOM that grant
       # passes, and only the census inside `make sbom` tells it apart. Planted
       # lockfiles, read by the real pinned YAML reader, and short SBOMs prove it
@@ -1157,10 +1186,17 @@ jobs:
       SONAR_HOST_URL: https://sonarcloud.io
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
+        id: checkout
+        timeout-minutes: 4
+        continue-on-error: true
+        with: &sonar-checkout
           persist-credentials: false
           # Full history so SonarCloud can attribute blame / compute new code.
           fetch-depth: 0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.checkout.outcome == 'failure'
+        timeout-minutes: 4
+        with: *sonar-checkout
       # Coverage the integration + frontend + deterministic-gates jobs already
       # produced. Each download is guarded on its producer having run (a
       # skipped area uploaded nothing); if-no-files-found tolerates the gap so
@@ -1291,6 +1327,7 @@ jobs:
         working-directory: .
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 4
         with:
           persist-credentials: false
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -1390,6 +1427,7 @@ jobs:
         working-directory: .
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 4
         with:
           persist-credentials: false
           # The scope step diffs against the pull request's base branch.
@@ -1518,6 +1556,7 @@ jobs:
       BASE_REF: origin/${{ github.base_ref }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 4
         with:
           persist-credentials: false
           # The plan diffs against the merge base with the base branch.
@@ -1605,6 +1644,7 @@ jobs:
         working-directory: .
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 4
         with:
           persist-credentials: false
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -1666,12 +1706,9 @@ jobs:
         shell: bash
         working-directory: .
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          # fe-uat diffs against its merge base with the base branch.
-          fetch-depth: 0
-          filter: blob:none
+      # fe-uat diffs against its merge base with the base branch.
+      - *checkout-history
+      - *checkout-history-retry
       # No version input: the pin is package.json's "packageManager".
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         if: needs.ci-image.outputs.pinned-image == ''
@@ -1771,9 +1808,8 @@ jobs:
         shell: bash
         working-directory: .
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
+      - *checkout
+      - *checkout-retry
       # No version input: the pin is package.json's "packageManager", which pnpm
       # and corepack read too. A second one here is refused as a mismatch.
       # The image's corepack holds that pnpm already.
@@ -1906,9 +1942,8 @@ jobs:
       run:
         working-directory: .
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
+      - *checkout
+      - *checkout-retry
       # The default group is the three roles. No --push and no --set that names
       # a registry: the images stay in the runner's builder and go nowhere.
       - name: Build the role images
@@ -1929,9 +1964,8 @@ jobs:
       run:
         working-directory: .
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
+      - *checkout
+      - *checkout-retry
       - name: The release scripts pass their own tests
         run: make check-release
 
@@ -1998,7 +2032,10 @@ jobs:
       # The verdict reads three files. The whole tree took 12 of this job's 16 s,
       # and this job is the last step to every pull request's result.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
+        id: checkout
+        timeout-minutes: 4
+        continue-on-error: true
+        with: &verdict-checkout
           persist-credentials: false
           filter: blob:none
           sparse-checkout: |
@@ -2007,6 +2044,10 @@ jobs:
             scripts/check-test-budget.sh
             scripts/test-budget-waivers.txt
           sparse-checkout-cone-mode: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.checkout.outcome == 'failure'
+        timeout-minutes: 4
+        with: *verdict-checkout
       - name: Verdict
         env:
           CI_VERDICT_NEEDS: ${{ toJSON(needs) }}

@@ -107,6 +107,7 @@ jobs:
             generator-gates: ""
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 4
         with:
           persist-credentials: false
           # rbacbaselineerafixture_test.go reads the migration baseline commit and
@@ -253,6 +254,7 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 4
         with:
           persist-credentials: false
       - name: Find the CI image
@@ -295,6 +297,7 @@ jobs:
         working-directory: .
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 4
         with:
           persist-credentials: false
       # No version input: the pin is package.json's "packageManager", which pnpm
@@ -369,6 +372,7 @@ jobs:
       SONAR_HOST_URL: https://sonarcloud.io
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 4
         with:
           persist-credentials: false
           # Full history so the scanner can attribute blame and compute new code.
@@ -480,6 +484,7 @@ jobs:
         working-directory: .
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 4
         with:
           persist-credentials: false
           # The whole history, because the range starts at the last green run's
