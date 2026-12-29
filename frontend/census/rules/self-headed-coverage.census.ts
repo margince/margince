@@ -5,13 +5,11 @@
 // is in `SELF_HEADED_SCREENS`, where it stands down. A screen that heads itself
 // and is not in the set gives two page titles; one listed and silent gives none.
 //
-// The tell is `usePageName("<screen>")`: the hook exists only to print the name
+// The tell is `useListPageName("<screen>")`: the hook exists only to print the name
 // the shell would have printed, so calling it is the claim to head yourself.
-// A route in App.screens.tsx may call it for its screen and hand the name on.
 
 import { SELF_HEADED_SCREENS } from "../../src/app/pagemeta";
 import type { CensusFile, CensusRule } from "../tree";
-import { APP_SCREENS } from "./page-gutter-coverage.census";
 import { screenCorpus } from "./screenfiles.census";
 
 // The screens that head themselves without the hook, each with its reason: a
@@ -23,13 +21,15 @@ const HEADS_ITSELF_WITHOUT_THE_HOOK: Readonly<Record<string, string>> = {
   lists: "heads itself with the list",
 };
 
-/** Every screen the `usePageName` hook is called in, by the route it names. */
+/** Every screen the `useListPageName` hook is called in, by the route it names. */
 export function screensThatNameThemselves(
   corpus: readonly CensusFile[],
 ): Set<string> {
   const named = new Set<string>();
   for (const file of corpus) {
-    for (const [, screen] of file.text.matchAll(/usePageName\("([^"]+)"\)/g)) {
+    for (const [, screen] of file.text.matchAll(
+      /useListPageName\("([^"]+)"\)/g,
+    )) {
       named.add(screen);
     }
   }
@@ -61,15 +61,12 @@ export function headingFindings(
 
 export const rule: CensusRule = {
   name: "self-headed-coverage",
-  corpus: (tree) => [
-    ...screenCorpus(tree),
-    ...tree.files.filter((file) => file.path === APP_SCREENS),
-  ],
+  corpus: screenCorpus,
   // A regex that stopped matching would find nothing missing and pass.
   floors: (corpus) =>
     screensThatNameThemselves(corpus).size >= 6
       ? []
-      : ["fewer than 6 screens call usePageName"],
+      : ["fewer than 6 screens call useListPageName"],
   across: (corpus) =>
     headingFindings(screensThatNameThemselves(corpus), SELF_HEADED_SCREENS),
   advice:

@@ -1,7 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
 import { api } from "../../api/client";
-import { usePageName } from "../../app/pagemeta";
 import { BULK_MAX_ITEMS } from "../../components/bulkchangeapi";
 import { useObjectCustomFields } from "../../components/customfields.form";
 import { usePartnerOptions } from "../../components/dealpartnerfields";
@@ -30,6 +29,7 @@ import {
   totalsWithheldBecause,
 } from "../../lib/deals.queries";
 import { useHealthScope } from "../../lib/healthscope";
+import { useListPageName } from "../../lib/listpagename";
 import { usePipelines } from "../../lib/pipelines.queries";
 import { unwrap } from "../../lib/problem";
 import { useReReadMeWhen } from "../../lib/refusedfilters";
@@ -106,7 +106,7 @@ export function DealsScreen({
   startCreating = false,
 }: Readonly<{ startCreating?: boolean }>) {
   const t = useT();
-  const pageName = usePageName("deals");
+  const pageName = useListPageName("deals");
   const { locale } = useLocale();
   const readerZone = useViewerZone();
   const pipelinesQuery = usePipelines();

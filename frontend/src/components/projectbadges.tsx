@@ -1,0 +1,28 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+import { Badge } from "../design-system/atoms";
+import { Hash } from "../design-system/icons";
+import { useT } from "../i18n";
+import { labelFor } from "../lib/labelfor";
+import { PHASE_LABEL, type ProjectPhase } from "./projectform";
+
+/** Where the work on a project is. No phase asks for action, so none is coloured. */
+export function PhaseBadge({ phase }: Readonly<{ phase: ProjectPhase }>) {
+  const t = useT();
+  return <Badge job="status">{t(labelFor(PHASE_LABEL, phase))}</Badge>;
+}
+
+/** The handle people write in a subject line; hovering it says what it is for. */
+export function ProjectKeyTag({
+  projectKey,
+}: Readonly<{ projectKey: string }>) {
+  const t = useT();
+  return (
+    <Badge job="category" icon={Hash}>
+      <span title={t("project.keyMinted", { key: projectKey })}>
+        {projectKey}
+      </span>
+    </Badge>
+  );
+}
