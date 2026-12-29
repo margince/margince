@@ -102,7 +102,7 @@ connects it, so a case that never asks for a channel reads the same records as b
 - `dispact_connected` connects the bot and the admin's own account.
 - `dispact_reply_linked` and `dispact_vorort_linked` also link one deal to its channel.
 
-A link reads only what was posted after it was made. So leave `at` out of a message that a linked
+A link reads only messages sent after it was made. So leave `at` out of a message that a linked
 channel must read: the fake then dates it a day after it starts.
 
 A new channel goes in `fakechat.json`; `backend/tools/fakechat` tests the file against the
