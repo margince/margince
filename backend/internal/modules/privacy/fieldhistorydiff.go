@@ -88,6 +88,7 @@ var writerBookkeepingKeys = entityFieldMask{
 // may have no right to read those lists.
 var linkEvidenceKeys = entityFieldMask{
 	storekit.EvidenceKeyArchiveCascade: {},
+	storekit.EvidenceKeyRelinked:       {},
 	storekit.EvidenceKeyLeftBehind:     {},
 }
 

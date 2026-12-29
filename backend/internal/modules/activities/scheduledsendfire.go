@@ -338,7 +338,7 @@ func (s *Store) claimForFire(ctx context.Context, tx pgx.Tx, id ids.UUID) (claim
 		SELECT `+scheduleInstantSQL+`, origin_kind, anchor_activity_id,
 		       origin_links, also_links, payload, payload_version, version, created_at,
 		       coalesce((payload->>'replies_reviewed_at')::timestamptz, created_at),
-		       payload ? '`+handsent.CopySeenKey+`'
+		       sent_by_hand_at IS NOT NULL
 		  FROM scheduled_send
 		 WHERE id = $1 AND status = 'scheduled'
 		 FOR UPDATE`, id)
@@ -379,7 +379,7 @@ func (s *Store) releaseInTx(ctx context.Context, tx pgx.Tx, id, activityID ids.U
 	tag, err := tx.Exec(ctx, `
 		UPDATE scheduled_send
 		   SET status = 'released', held_reason = NULL,
-		       payload = CASE WHEN status = 'held' THEN `+handsent.ReleasedPayloadSQL("now()")+` ELSE payload END,
+		       `+handsent.LetGoSQL("status = 'held'", "now()")+`,
 		       activity_id = $1, delivery_id = $2,
 		       version = version + 1, updated_at = now()
 		 WHERE id = $3 AND status = $4`, activityID, deliveryID, id, from)

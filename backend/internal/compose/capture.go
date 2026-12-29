@@ -21,6 +21,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/chathooks"
 	"github.com/margince/margince/backend/internal/compose/chatmembers"
 	"github.com/margince/margince/backend/internal/compose/duequestion"
+	"github.com/margince/margince/backend/internal/compose/handsentreconcile"
 	"github.com/margince/margince/backend/internal/compose/historyfile"
 	"github.com/margince/margince/backend/internal/compose/mailhooks"
 	"github.com/margince/margince/backend/internal/modules/activities"
@@ -235,6 +236,16 @@ func NewCaptureRegistry(pool *pgxpool.Pool, vault keyvault.Vault, cfg CaptureCon
 // integration suite captures through the sink production composes.
 func NewCaptureSink(pool *pgxpool.Pool, cfg CaptureConfig) *capture.Sink {
 	return newCaptureSink(pool, cfg)
+}
+
+// NewHandSentReconcile is the hook the capture sink matches a hand-sent copy
+// through, exported so the integration suite drives the composed one.
+func NewHandSentReconcile(pool *pgxpool.Pool) capture.HandSentReconcile {
+	return handsentreconcile.Reconciler{
+		Scheduled:  sendStore(pool, SendPath{}),
+		Deliveries: comms.NewStore(InstallationDB(pool), time.Now, sentIdentity(InstallationDB(pool))),
+		HoldScope:  holdScopeFor,
+	}.Reconcile
 }
 
 // newCaptureSink assembles the ONE fully-guarded Sink over the pool — the

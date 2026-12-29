@@ -10037,8 +10037,8 @@ export interface paths {
          *
          *     The tags and list memberships the disqualification took off come back too. One whose tag
          *     or list was archived since stays off, and the restore entry in the lead's history counts
-         *     it in `left_behind`. A lead disqualified before its audit row recorded them, or erased
-         *     since, comes back without them.
+         *     it in `left_behind`. A lead whose disqualification recorded none, or one erased since,
+         *     comes back without them.
          *
          *     Emits `lead.updated`. Reopening a lead that is not disqualified is a **409**: the verb
          *     answers about a state the lead is not in, and silently succeeding would tell a caller
@@ -34588,8 +34588,8 @@ export interface components {
              *     state a reader may see, and not the same as parked.
              *
              *     `bounced` is the one state the delivery row does not spell as a status: a bounce
-             *     is a later fact about a send the provider DID accept, so the row keeps `sent` and
-             *     records the return beside it. A reader shown `sent` for a message that came back
+             *     is a later fact about a send the provider DID accept, so the row keeps the status
+             *     it had and records the return beside it. A reader shown `sent` for a message that came back
              *     is told the one thing that row can never say.
              * @enum {string}
              */
@@ -34616,7 +34616,8 @@ export interface components {
             reason_code?: string | null;
             /**
              * Format: date-time
-             * @description When the provider accepted it. Null unless the state is `sent`.
+             * @description When the provider accepted it. Null unless the state is `sent`, and null on a sent
+             *     message whose receipt was lost.
              */
             delivered_at?: string | null;
             /**

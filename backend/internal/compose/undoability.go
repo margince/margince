@@ -305,8 +305,8 @@ func (e Evaluator) Evaluate(ctx context.Context, tx pgx.Tx, row AuditRow, mode M
 
 const leadStatusField = "status"
 
-// closesALead reports whether a patch would set a lead's terminal status, which
-// only qualifying or disqualifying the lead may do.
+// closesALead reports whether a patch would set a lead's terminal status, as
+// qualifying or disqualifying the lead does.
 func closesALead(entityType string, patch map[string]json.RawMessage) (bool, error) {
 	raw, writes := patch[leadStatusField]
 	if entityType != entityTypeLead || !writes {

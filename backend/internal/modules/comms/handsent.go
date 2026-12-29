@@ -24,9 +24,6 @@ import (
 // SentByHandReason identifies a delivery stopped after its author sent a copy.
 const SentByHandReason = deliveryreason.SentByHand
 
-// HandSentCopy carries the captured mailbox evidence used to stop a duplicate.
-type HandSentCopy = handsent.Copy
-
 type handSentCandidate struct {
 	ID, Activity               ids.UUID
 	Status                     string
@@ -49,25 +46,34 @@ var repeatedDeliverySQL = `o.user_id = @copy_seat AND o.connection_id = @copy_co
         AND @copy_sent_at <= o.created_at + interval '24 hours'
         AND ` + handsent.Message{Subject: "o.subject", To: "o.recipients", Cc: "o.cc", Bcc: "o.bcc"}.RepeatsSQL()
 
-// HandSentRivalsTx counts the deliveries the captured copy could stand for. One
-// already handed to the provider counts, because the copy may be its echo.
-func (s *Store) HandSentRivalsTx(ctx context.Context, tx pgx.Tx, sentCopy HandSentCopy) (int, error) {
+// HandSentRivals counts the deliveries a captured copy could stand for.
+type HandSentRivals struct {
+	// Pending may be with the provider already, and then the copy may be its echo.
+	Pending int
+	// GivenUp are parked, and send nothing by themselves.
+	GivenUp int
+}
+
+// HandSentRivalsTx counts the deliveries the captured copy could stand for.
+func (s *Store) HandSentRivalsTx(ctx context.Context, tx pgx.Tx, sentCopy handsent.Copy) (HandSentRivals, error) {
 	if err := auth.Require(ctx, handSentActivityField, principal.ActionRead); err != nil {
-		return 0, err
+		return HandSentRivals{}, err
 	}
 	args, err := sentCopy.Args()
 	if err != nil {
-		return 0, err
+		return HandSentRivals{}, err
 	}
-	var rivals int
-	if err := tx.QueryRow(ctx, `SELECT count(*) FROM comms_outbound o WHERE `+repeatedDeliverySQL, args).Scan(&rivals); err != nil {
-		return 0, fmt.Errorf("comms: counting the deliveries a hand-sent copy repeats: %w", err)
+	var rivals HandSentRivals
+	if err := tx.QueryRow(ctx, `
+		SELECT count(*) FILTER (WHERE o.status = 'pending'), count(*) FILTER (WHERE o.status <> 'pending')
+		  FROM comms_outbound o WHERE `+repeatedDeliverySQL, args).Scan(&rivals.Pending, &rivals.GivenUp); err != nil {
+		return HandSentRivals{}, fmt.Errorf("comms: counting the deliveries a hand-sent copy repeats: %w", err)
 	}
 	return rivals, nil
 }
 
 // AdoptHandSentTx stops one unambiguous waiting copy under its delivery lock.
-func (s *Store) AdoptHandSentTx(ctx context.Context, tx pgx.Tx, sentCopy HandSentCopy) error {
+func (s *Store) AdoptHandSentTx(ctx context.Context, tx pgx.Tx, sentCopy handsent.Copy) error {
 	args, err := sentCopy.Args()
 	if err != nil {
 		return err

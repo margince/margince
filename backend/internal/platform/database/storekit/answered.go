@@ -168,9 +168,8 @@ func ourReplySQL(row, inbound, until string) string {
 	    AND ` + answerLater(row, inbound, until)
 }
 
-// DeliveredSQL holds unless our send of the row bounced or the provider never
-// took it: mail that never reached them answers nothing. Captured mail has no
-// send row and stands.
+// DeliveredSQL holds unless our send of the row bounced or the provider never took
+// it. Captured mail has no send row and stands.
 func DeliveredSQL(row string) string {
 	return `NOT EXISTS (SELECT 1 FROM comms_outbound undelivered
 	     WHERE undelivered.activity_id = ` + row + `.id

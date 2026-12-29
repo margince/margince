@@ -3316,8 +3316,8 @@ func (e EmailDeliveryState) Valid() bool {
 // state a reader may see, and not the same as parked.
 //
 // `bounced` is the one state the delivery row does not spell as a status: a bounce
-// is a later fact about a send the provider DID accept, so the row keeps `sent` and
-// records the return beside it. A reader shown `sent` for a message that came back
+// is a later fact about a send the provider DID accept, so the row keeps the status
+// it had and records the return beside it. A reader shown `sent` for a message that came back
 // is told the one thing that row can never say.
 type EmailDeliveryState string
 
@@ -14267,7 +14267,8 @@ type EmailDelivery struct {
 	// message that bounced hard qualifies, once, and not one an agent wrote.
 	CanSendAgain *bool `json:"can_send_again,omitempty"`
 
-	// DeliveredAt When the provider accepted it. Null unless the state is `sent`.
+	// DeliveredAt When the provider accepted it. Null unless the state is `sent`, and null on a sent
+	// message whose receipt was lost.
 	DeliveredAt *time.Time `json:"delivered_at,omitempty"`
 
 	// Files What the message was staged with, as it was at that moment. Empty when it carried
@@ -14309,8 +14310,8 @@ type EmailDelivery struct {
 	// state a reader may see, and not the same as parked.
 	//
 	// `bounced` is the one state the delivery row does not spell as a status: a bounce
-	// is a later fact about a send the provider DID accept, so the row keeps `sent` and
-	// records the return beside it. A reader shown `sent` for a message that came back
+	// is a later fact about a send the provider DID accept, so the row keeps the status
+	// it had and records the return beside it. A reader shown `sent` for a message that came back
 	// is told the one thing that row can never say.
 	State EmailDeliveryState `json:"state"`
 }

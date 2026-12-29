@@ -14,14 +14,6 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-// The bookkeeping keys a scheduled message's payload may carry.
-const (
-	// CopySeenKey is when a copy its author has not answered yet was sent.
-	CopySeenKey = "sent_by_hand_at"
-	// ReviewedKey is when the author last released the message despite a copy.
-	ReviewedKey = "sent_by_hand_reviewed_at"
-)
-
 // Copy is a mail captured from its author's own mailbox.
 type Copy struct {
 	Seat, Connection  ids.UUID
@@ -70,14 +62,14 @@ func addressSetSQL(list string) string {
 }
 
 // SinceSQL is the moment after which a copy counts against the scheduled_send
-// row under alias: when it was scheduled, or last released despite a copy.
+// row under alias: when it was scheduled, or later when its author let it go.
 func SinceSQL(alias string) string {
-	return `coalesce((` + alias + `.payload->>'` + ReviewedKey + `')::timestamptz, ` + alias + `.created_at)`
+	return `coalesce(` + alias + `.sent_by_hand_reviewed_at, ` + alias + `.created_at)`
 }
 
-// ReleasedPayloadSQL is the row's payload once its author releases it. The
+// LetGoSQL sets a scheduled_send row's marks once its author lets it go. The
 // copy's clock may run ahead of ours, so the later of the two moments counts.
-func ReleasedPayloadSQL(released string) string {
-	return `jsonb_set(payload - '` + CopySeenKey + `', '{` + ReviewedKey + `}',
- to_jsonb(greatest(` + released + `, (payload->>'` + CopySeenKey + `')::timestamptz)))`
+func LetGoSQL(letGo, at string) string {
+	return `sent_by_hand_reviewed_at = CASE WHEN ` + letGo + ` THEN greatest(` + at + `, sent_by_hand_at) ELSE sent_by_hand_reviewed_at END,
+		       sent_by_hand_at = CASE WHEN ` + letGo + ` THEN NULL ELSE sent_by_hand_at END`
 }

@@ -15,8 +15,8 @@ import (
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/modules/activities"
-	"github.com/margince/margince/backend/internal/modules/comms"
 	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/platform/handsent"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -47,7 +47,7 @@ func TestSendItAnywayQueuesOneAttemptAndRemembersTheAcknowledgedCopy(t *testing.
 			if err != nil {
 				t.Fatal(err)
 			}
-			handSent := comms.HandSentCopy{Seat: f.e.Rep1, Connection: connection, Activity: ids.From[ids.ActivityKind](ids.UUID(sentCopy.Id)), Provider: "gmail", Subject: "Manual retry message", To: []string{buyerAddress}, SentAt: sentAt}
+			handSent := handsent.Copy{Seat: f.e.Rep1, Connection: connection, Activity: ids.From[ids.ActivityKind](ids.UUID(sentCopy.Id)), Provider: "gmail", Subject: "Manual retry message", To: []string{buyerAddress}, SentAt: sentAt}
 			if err := database.WithTx(f.rep, f.e.Pool, func(tx pgx.Tx) error {
 				return f.svc.Deliveries.AdoptHandSentTx(f.rep, tx, handSent)
 			}); err != nil {
@@ -107,7 +107,7 @@ func TestCapturedCRMDeliveryDoesNotStopAnotherWaitingCopy(t *testing.T) {
 		if err := tx.QueryRow(f.rep, `SELECT created_at FROM comms_outbound WHERE activity_id=@activity`, pgx.NamedArgs{"activity": first.Id}).Scan(&created); err != nil {
 			return err
 		}
-		return f.svc.Deliveries.AdoptHandSentTx(f.rep, tx, comms.HandSentCopy{Seat: f.e.Rep1, Connection: chosen, Activity: ids.From[ids.ActivityKind](ids.UUID(first.Id)), Provider: "gmail", Subject: input.Subject, To: input.Recipients, SentAt: created.Add(time.Minute)})
+		return f.svc.Deliveries.AdoptHandSentTx(f.rep, tx, handsent.Copy{Seat: f.e.Rep1, Connection: chosen, Activity: ids.From[ids.ActivityKind](ids.UUID(first.Id)), Provider: "gmail", Subject: input.Subject, To: input.Recipients, SentAt: created.Add(time.Minute)})
 	}); err != nil {
 		t.Fatal(err)
 	}

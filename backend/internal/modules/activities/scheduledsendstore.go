@@ -269,10 +269,10 @@ func (s *Store) RescheduleInTx(ctx context.Context, tx pgx.Tx, id ids.UUID, sche
  SET (scheduled_wall,scheduled_tz,scheduled_at)=(
   SELECT planned.wall_time,COALESCE(planned.timezone,@zone),planned.instant
   FROM public.update_intent_time(scheduled_wall,scheduled_tz,scheduled_at,@wall::text::timestamp,@zone,@at) AS planned),
-			       payload = CASE held_reason
-			         WHEN @replied THEN jsonb_set(payload, '{replies_reviewed_at}', to_jsonb(@reviewed::timestamptz))
-			         WHEN @by_hand THEN `+handsent.ReleasedPayloadSQL("@reviewed::timestamptz")+`
+			       payload = CASE WHEN held_reason = @replied
+			         THEN jsonb_set(payload, '{replies_reviewed_at}', to_jsonb(@reviewed::timestamptz))
 			         ELSE payload END,
+			       `+handsent.LetGoSQL("held_reason = @by_hand", "@reviewed::timestamptz")+`,
 			       status = 'scheduled', held_reason = NULL, born_held = false,
 			       version = version + 1, updated_at = now()
 			 WHERE id = @id AND status IN ('scheduled','held') AND version = @version

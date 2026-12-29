@@ -200,8 +200,7 @@ func TestALeadErasedSinceItsClosureReopensWithoutItsLinks(t *testing.T) {
 	}
 }
 
-// A closure from before archives recorded their links has an audit row with no
-// evidence.
+// A closure whose audit row has no evidence.
 func TestALeadClosedWithNoRecordOfItsLinksReopensAtItsStatus(t *testing.T) {
 	t.Parallel()
 	e := setupPromoteConsent(t)

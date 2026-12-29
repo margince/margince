@@ -65,16 +65,15 @@ func (s *Store) HandSentMatchesTx(ctx context.Context, tx pgx.Tx, sentCopy hands
 	return matches, nil
 }
 
-// HoldHandSentTx holds the waiting message a captured copy repeats. A message
-// held for another reason keeps that reason, and the fire asks about the copy.
+// HoldHandSentTx holds the waiting message a captured copy repeats. One already
+// held is asked about when it next comes due; "Send anyway" sends without asking.
 func (s *Store) HoldHandSentTx(ctx context.Context, tx pgx.Tx, match HandSentMatch, sentCopy handsent.Copy) error {
 	if err := auth.Require(ctx, "activity", principal.ActionUpdate); err != nil {
 		return err
 	}
 	tag, err := tx.Exec(ctx, `
 		UPDATE scheduled_send
-		   SET payload = jsonb_set(payload, '{`+handsent.CopySeenKey+`}',
-		       to_jsonb(greatest(@sent_at::timestamptz, (payload->>'`+handsent.CopySeenKey+`')::timestamptz)))
+		   SET sent_by_hand_at = greatest(@sent_at::timestamptz, sent_by_hand_at)
 		 WHERE id = @id AND status IN ('scheduled','held')`,
 		pgx.NamedArgs{"id": match.ID, "sent_at": sentCopy.SentAt})
 	if err != nil {

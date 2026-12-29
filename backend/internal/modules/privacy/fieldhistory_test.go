@@ -216,7 +216,7 @@ func TestStringifyStructuredValuesRenderAsJSONNotGoSyntax(t *testing.T) {
 // A closed lead's archive row changes its status, so an agent's row reaches this
 // read with evidence that names lists the reader may not see.
 func TestDiffWithholdsTheListsAndTagsAnAgentsArchiveOrRestoreNames(t *testing.T) {
-	for _, key := range []string{storekit.EvidenceKeyArchiveCascade, storekit.EvidenceKeyLeftBehind} {
+	for _, key := range []string{storekit.EvidenceKeyArchiveCascade, storekit.EvidenceKeyLeftBehind, storekit.EvidenceKeyRelinked} {
 		row := fhRow("agent", map[string]any{"status": "new"}, map[string]any{"status": "disqualified"})
 		row.action = "archive"
 		row.evidence = map[string]any{key: map[string]any{"note": "private list note"}, "confidence": 0.9}

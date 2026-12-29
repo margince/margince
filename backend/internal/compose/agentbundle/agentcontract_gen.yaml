@@ -30816,7 +30816,9 @@ components:
         delivered_at:
           type: [string, 'null']
           format: date-time
-          description: When the provider accepted it. Null unless the state is `sent`.
+          description: |-
+            When the provider accepted it. Null unless the state is `sent`, and null on a sent
+            message whose receipt was lost.
         can_send_again:
           type: boolean
           description: |-

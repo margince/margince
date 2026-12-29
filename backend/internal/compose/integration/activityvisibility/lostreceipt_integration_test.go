@@ -29,6 +29,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
+	"github.com/margince/margince/backend/internal/platform/handsent"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
@@ -266,7 +267,7 @@ func (d *deliveryEnv) sendsByHand(t *testing.T, delivery ids.UUID) {
 	mailbox := ids.MustParse(d.WsScalar(t, `INSERT INTO capture_connection (provider, user_id, status, account_label)
 		VALUES ('gmail', $1, 'connected', 'rep@myco.test') RETURNING id::text`, d.Rep1))
 	d.WsExec(t, `UPDATE comms_outbound SET connection_id = $2 WHERE id = $1`, delivery, mailbox)
-	sentCopy := comms.HandSentCopy{
+	sentCopy := handsent.Copy{
 		Seat: d.Rep1, Connection: mailbox, Activity: ids.From[ids.ActivityKind](d.sent(t, "Proposal")),
 		Provider: "gmail", Subject: "Proposal", To: []string{danaAddress}, SentAt: clocktest.Now(t).Add(time.Minute),
 	}

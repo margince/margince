@@ -18,6 +18,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
 	"github.com/margince/margince/backend/internal/modules/activities"
+	"github.com/margince/margince/backend/internal/modules/comms"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/handsent"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -236,6 +237,98 @@ func TestACopyThatCouldMeanTwoMessagesHoldsNeither(t *testing.T) {
 				t.Errorf("the fired message reads %q, want it still in progress", row.DeliveryStatus)
 			}
 		})
+	}
+}
+
+func TestADeliveryGivenUpOnDoesNotMakeAWaitingMessageAmbiguous(t *testing.T) {
+	t.Parallel()
+	h := setupHandSent(t)
+	chosen := AnyMap{"from_connection_id": h.mailbox.String()}
+	parked, waiting := h.schedule(t, chosen), h.schedule(t, chosen)
+	h.fireDue(t, parked)
+	delivery, _ := h.deliveryFor(t, h.releasedActivity(t, parked))
+	store := comms.NewStore(h.DB(), time.Now, activities.NewStore(h.DB()))
+	if err := store.Park(h.privacyAdmin(t), delivery, "retry ladder exhausted"); err != nil {
+		t.Fatalf("giving up on the first delivery: %v", err)
+	}
+	h.capture(t, h.copyOf(t, waiting, time.Minute))
+	h.wantHeld(t, waiting)
+}
+
+// Mutation: keep the mark in the payload, and the second refusal finds no twin.
+func TestARefusedMessageWithANotedCopyIsStillHeldOnce(t *testing.T) {
+	t.Parallel()
+	h := setupHandSent(t)
+	h.withdrawConsent(t)
+	refuse := func() {
+		if status, code, _ := h.send(t); status != http.StatusConflict {
+			t.Fatalf("sending to a contact who withdrew → %d %q, want 409", status, code)
+		}
+	}
+	refuse()
+	id := uuidOf(t, heldSends(t, h.AppEnv)[0].id)
+	sentCopy := h.copyOf(t, id, time.Minute)
+	sentCopy.Subject = "Re: Inbound question"
+	h.capture(t, sentCopy)
+	refuse()
+
+	if held := heldSends(t, h.AppEnv); len(held) != 1 {
+		t.Errorf("%d held messages after the same send was refused twice, want 1", len(held))
+	}
+	if reviews := openReviews(t, h.AppEnv); len(reviews) != 1 {
+		t.Errorf("%d reviews after the same send was refused twice, want 1", len(reviews))
+	}
+	if seen, _ := h.handSentMarks(t, id); !seen {
+		t.Error("the refused message does not record the copy, so the counts above prove nothing")
+	}
+}
+
+func TestSendAnywayLaterOutlastsACopyItsAuthorReviewed(t *testing.T) {
+	t.Parallel()
+	h := setupHandSent(t)
+	id := h.schedule(t, nil)
+	h.withdrawConsent(t)
+	h.fireDue(t, id)
+	body := confirmationFor(t, h.AppEnv, h.liveReviewFor(t, id))
+	body["scheduled_at"], body["scheduled_tz"] = momentIn(time.Hour), "UTC"
+	if status := h.Call(t, "POST", "/v1/communication-reviews/"+h.liveReviewFor(t, id)+"/direct-send", body, nil, nil); status != http.StatusAccepted {
+		t.Fatalf("Send anyway later → %d, want 202", status)
+	}
+	h.capture(t, h.copyOf(t, id, time.Minute))
+	h.wantHeld(t, id)
+	h.rescheduleTo(t, id, clocktest.Now(t).Add(3*time.Hour))
+	h.fireDue(t, id)
+	if deliveries, authority := h.deliveriesUnderAuthority(t); deliveries != 1 || authority != "instruction" {
+		t.Errorf("%d deliveries under %q, want 1 under the recorded instruction", deliveries, authority)
+	}
+}
+
+func (h handSentEnv) handSentMarks(t *testing.T, id ids.UUID) (seen, reviewed bool) {
+	t.Helper()
+	if err := h.Owner.QueryRow(t.Context(), `
+		SELECT sent_by_hand_at IS NOT NULL, sent_by_hand_reviewed_at IS NOT NULL
+		  FROM scheduled_send WHERE id = $1`, id).Scan(&seen, &reviewed); err != nil {
+		t.Fatalf("reading the marks: %v", err)
+	}
+	return seen, reviewed
+}
+
+func TestErasingTheRecipientClearsWhenACopyWasSent(t *testing.T) {
+	t.Parallel()
+	h := setupHandSent(t)
+	id := h.schedule(t, nil)
+	first := h.copyOf(t, id, time.Minute)
+	h.capture(t, first)
+	h.rescheduleTo(t, id, clocktest.Now(t).Add(3*time.Hour))
+	newer := first
+	newer.SentAt = first.SentAt.Add(time.Hour)
+	h.capture(t, newer)
+	if seen, reviewed := h.handSentMarks(t, id); !seen || !reviewed {
+		t.Fatalf("before the erasure: seen %v, reviewed %v, want both", seen, reviewed)
+	}
+	h.eraseTheRecipient(t)
+	if seen, reviewed := h.handSentMarks(t, id); seen || reviewed {
+		t.Errorf("after the erasure: seen %v, reviewed %v, want neither", seen, reviewed)
 	}
 }
 
