@@ -224,7 +224,9 @@ describe("the commission panel", () => {
     const [reversal, original] = [...ledger.querySelectorAll("tbody tr")];
 
     const earned = formatMoneyWhole(20000, "EUR", "en");
-    expect(reversal?.textContent).toContain(formatMoneyWhole(-20000, "EUR", "en"));
+    expect(reversal?.textContent).toContain(
+      formatMoneyWhole(-20000, "EUR", "en"),
+    );
     expect(reversal?.textContent).toContain(en["commission.status.reversal"]);
     expect(reversal?.textContent).toContain("the deal was reopened");
     expect(reversal?.textContent).toContain("15 Sept 2026");
