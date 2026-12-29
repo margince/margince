@@ -7,7 +7,8 @@
 #   1. a build pointed at a directory that holds other files deletes them;
 #   2. a shard run after an edit tests the code from before the edit;
 #   3. a duration read in a decimal-comma locale loses its fraction;
-#   4. a shard uses the wrong build artifact after a partial rerun.
+#   4. a shard uses the wrong build artifact after a partial rerun;
+#   5. a unit test inside a package the root imports compiles the root again.
 set -euo pipefail
 
 root_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -151,8 +152,26 @@ lane_bin_name 2 "" > /dev/null 2>&1 && fail "a run with no artifacts must fail"
 printf '429' > "$work/code"
 lane_bin_name 2 "" > /dev/null 2>&1 && fail "a refused artifact list must fail"
 
+# 5. root imports seam, and seam's external test imports root. An in-package
+# test file in seam makes go compile root again for seam.test.
+copies="$work/copies"
+mkdir -p "$copies/root" "$copies/seam"
+printf 'module example.com/copies\n\ngo 1.21\n' > "$copies/go.mod"
+printf 'package seam\n\nfunc Seam() int { return 1 }\n' > "$copies/seam/seam.go"
+printf 'package root\n\nimport "example.com/copies/seam"\n\nfunc Root() int { return seam.Seam() }\n' > "$copies/root/root.go"
+printf '//go:build integration\n\npackage root\n\nimport "testing"\n\nfunc TestRoot(t *testing.T) {}\n' > "$copies/root/root_test.go"
+printf '//go:build integration\n\npackage seam_test\n\nimport (\n\t"testing"\n\n\t"example.com/copies/root"\n)\n\nfunc TestSeam(t *testing.T) { _ = root.Root() }\n' > "$copies/seam/outside_test.go"
+printf 'package seam\n\nimport "testing"\n\nfunc TestInside(t *testing.T) {}\n' > "$copies/seam/inside_test.go"
+got="$(lane_recompiled_copies "$copies" integration example.com/copies/root ./root ./seam)"
+[[ "$got" == "example.com/copies/seam.test" ]] || fail "an in-package test in seam must name seam.test, got: ${got:-nothing}"
+printf '//go:build !integration\n\n%s\n' "$(cat "$copies/seam/inside_test.go")" > "$copies/seam/inside_test.go"
+got="$(lane_recompiled_copies "$copies" integration example.com/copies/root ./root ./seam)"
+[[ -z "$got" ]] || fail "with the in-package test left out, root must have no copy, got: $got"
+lane_recompiled_copies "$copies" integration example.com/copies/root ./missing > /dev/null 2>&1 \
+  && fail "a package go list cannot load must fail"
+
 if (( fails > 0 )); then
   echo "test-lane-binaries: $fails failure(s)" >&2
   exit 1
 fi
-echo "OK: test-lane-binaries — a foreign directory survives, stale binaries are refused, and durations read the same with either decimal separator, and shards select the correct build artifact"
+echo "OK: test-lane-binaries — a foreign directory survives, stale binaries are refused, and durations read the same with either decimal separator, shards select the correct build artifact, and a copy of the root is named"

@@ -684,7 +684,6 @@ The eight shapes, what each is for, and how each one silently passes:
 | `commentnamedtests_test.go` | H1 | A test named in a comment exists. |
 | `committedrecording_test.go` | H1 | A recording of the app is attached to its pull request, never committed. |
 | `companyvocabulary_test.go` | H1 | The record type is called company, and its retired name fails here. |
-| `composecompiledonce_test.go` | H2 | TestComposeIsRecompiledOnlyForItsOwnTests holds each build of the module to one copy of internal/compose with test files: its own. |
 | `connectoractor_test.go` | H1 | A connector's actor id is derived from the work, never written down. |
 | `constraintnameleak_test.go` | H2 | A constraint's name goes in the operator's log, never in the caller's refusal. |
 | `contactvocabulary_test.go` | H1 | The record is called a contact, and its retired name fails here. |
