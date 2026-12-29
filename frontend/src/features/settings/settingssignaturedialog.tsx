@@ -10,7 +10,7 @@ import { Heading } from "../../design-system/heading";
 import { useLastSubject } from "../../design-system/presence";
 import { WriteRefused } from "../../design-system/querystates";
 import { useT } from "../../i18n";
-import { useSignOff } from "../mail/composesignoff";
+import { useSignOff } from "../../lib/signoff";
 import { GmailSignatureImport } from "./gmailsignatureimport";
 import type { EmailSignature, useSaveSignature } from "./settingssignature";
 import {

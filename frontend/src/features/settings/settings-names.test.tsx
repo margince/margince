@@ -17,6 +17,7 @@ import { PageSaveBar, SavePageProvider } from "../../design-system/savepage";
 import { SettingList } from "../../design-system/settingrow";
 import { en as englishCopy } from "../../i18n/en";
 import { sessionOptions } from "../../lib/session";
+import { SIGN_OFF_QUERY } from "../../lib/signoff";
 import { TEXT_LIMITS } from "../../lib/textlimits_gen";
 import { meFixture } from "../../testing/mefixture";
 import {
@@ -24,7 +25,6 @@ import {
   jsonResponse,
   StoryProviders,
 } from "../../testing/story-utils";
-import { SIGN_OFF_QUERY } from "../mail/composesignoff";
 import { NameSettingRows, useAccountNames } from "./settings-names";
 
 function Rows() {

@@ -4,13 +4,13 @@ import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
-import { SIGN_OFF_QUERY } from "../../features/mail/composesignoff";
 import { drawsComponent } from "../../features/settings/drawn-testing";
 import { AuditLogCard } from "../../features/settings/settings-audit";
 import { healthReport } from "../../features/settings/systemhealth.fixtures";
 import { translate } from "../../i18n";
 import { SETTINGS_PAGES, type SettingsPageId } from "../../lib/settingscatalog";
 import { settingsHref } from "../../lib/settingsrouting";
+import { SIGN_OFF_QUERY } from "../../lib/signoff";
 import { allowance } from "../../testing/ai-admin.testkit";
 import { type GrantSpec, meFixture } from "../../testing/mefixture";
 import {

@@ -24,6 +24,7 @@ import {
   NO_SIGNATURE,
   SIGNATURE_ROUTES,
 } from "../../testing/emailsignature.fixtures";
+import { openSignatureEditor } from "../../testing/emailsignature.play";
 import {
   FIXTURE_TIMEZONE,
   type GrantSpec,
@@ -230,13 +231,7 @@ export const AccountSignatureDialog: Story = {
   }),
   play: async ({ canvasElement }) => {
     // state: the editor dialog opens only on the Edit click.
-    const canvas = within(canvasElement);
-    await userEvent.click(
-      await canvas.findByRole("button", {
-        name: englishCopy["settings.signatureEdit"],
-      }),
-    );
-    await within(canvasElement.ownerDocument.body).findByRole("dialog");
+    await openSignatureEditor(canvasElement);
   },
 };
 

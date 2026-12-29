@@ -18,8 +18,8 @@ import { characterCount } from "../../lib/charactercount";
 import { isImeCommit } from "../../lib/imecommit";
 import { problemFieldSentencesOf, unwrap } from "../../lib/problem";
 import { readSession, sessionOptions, useMe } from "../../lib/session";
+import { SIGN_OFF_QUERY } from "../../lib/signoff";
 import { TEXT_LIMITS } from "../../lib/textlimits_gen";
-import { SIGN_OFF_QUERY } from "../mail/composesignoff";
 
 // The two names on the Profile card: the one colleagues see you by and the one
 // they greet you by. They commit together through the page's save bar.

@@ -90,7 +90,11 @@ describe("a member under a workspace template", () => {
       translate("en", "settings.signatureTitle"),
       translate("en", "settings.signaturePhone"),
     ]);
-    expect(await within(dialog).findByTitle("Signature preview")).toBeTruthy();
+    expect(
+      await within(dialog).findByTitle(
+        translate("en", "settings.signaturePreview"),
+      ),
+    ).toBeTruthy();
     await user.type(
       within(dialog).getByRole("textbox", { name: "Phone" }),
       "+49 30 1234",
@@ -201,7 +205,9 @@ describe("a rendered signature", () => {
         title="Signature preview"
       />,
     );
-    const frame = await screen.findByTitle("Signature preview");
+    const frame = await screen.findByTitle(
+      translate("en", "settings.signaturePreview"),
+    );
     await waitFor(() =>
       expect(frame.getAttribute("srcdoc")).toContain(
         'src="data:image/png;base64,',

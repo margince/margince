@@ -54,8 +54,8 @@ const ACROSS_PAGE_STORIES = new Set([
 // of the corpus, and only an exact count notices it go. A move rewrites the
 // line directly below this one (pinned-count.ts says why).
 // Account attention, archive review and a new subject request each have a story.
-// Both lines of work together: the merged tree holds each side's new stories.
-export const SETTINGS_STORY_COUNT = 346;
+// The email signature dialog has a story file beside its row's.
+export const SETTINGS_STORY_COUNT = 347;
 
 // Read off Storybook's own globs, so a new kind of story file joins the corpus.
 const mainPath = join(frontendRoot, ".storybook", "main.ts");

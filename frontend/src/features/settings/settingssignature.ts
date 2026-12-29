@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { unwrap } from "../../lib/problem";
-import { SIGN_OFF_QUERY, SIGNATURE_QUERY } from "../mail/composesignoff";
+import { SIGN_OFF_QUERY, SIGNATURE_QUERY } from "../../lib/signoff";
 
 export type EmailSignature = components["schemas"]["EmailSignature"];
 

@@ -8,7 +8,7 @@ import { ErrorLine } from "../../design-system/errorline";
 import { SettingRow } from "../../design-system/settingrow";
 import type { Toast } from "../../design-system/toast";
 import { useT } from "../../i18n";
-import { closingLine, useSignOff } from "../mail/composesignoff";
+import { closingLine, useSignOff } from "../../lib/signoff";
 import {
   type EmailSignature,
   useSaveSignature,

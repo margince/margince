@@ -11,8 +11,8 @@ import { useT } from "../../i18n";
 import { useCanWrite } from "../../lib/capability";
 import { throwProblem, unwrap } from "../../lib/problem";
 import { useMe } from "../../lib/session";
+import { SIGN_OFF_QUERY, SIGNATURE_QUERY, useSignOff } from "../../lib/signoff";
 import { TEXT_LIMITS } from "../../lib/textlimits_gen";
-import { SIGN_OFF_QUERY, SIGNATURE_QUERY, useSignOff } from "./composesignoff";
 
 const TEMPLATE_KEY = ["email-signature-template"] as const;
 
