@@ -11,7 +11,7 @@ import {
   within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeAll, expect, it, vi } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { en } from "../../i18n/en";
 import type { HomeDealRow } from "../../lib/homedeals";
 import { hideHomeRows } from "../../lib/homerows";
@@ -32,14 +32,7 @@ import {
 import { meFixture, WRITES_RECORDS } from "../../testing/mefixture";
 import { BriefScreen } from "./brief";
 import { loadHomeDrawer } from "./brief.queue";
-import { loadTaskPanes } from "./home.focus";
-
-// The task pane's chunks load once, here. A case then waits on its render, not
-// on a cold import on a slow runner.
-beforeAll(async () => {
-  await import("./home.drawer");
-  await loadTaskPanes();
-});
+import "../../testing/homepieces";
 
 afterEach(() => {
   cleanup();

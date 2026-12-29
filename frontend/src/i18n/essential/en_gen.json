@@ -3490,7 +3490,7 @@
   "mfa.copied": "Copied",
   "mfa.copyKeyFailed": "Copy failed. Select the key above and copy it manually.",
   "mfa.code": "Code from the app",
-  "mfa.signsOut": "Turning it on signs out all other devices.",
+  "mfa.signsOut": "Turning it on signs out all other devices and disconnects the apps and agents that act for you.",
   "mfa.turnOn": "Turn on",
   "mfa.turningOn": "Turning on…",
   "mfa.codeRefused": "The code was not accepted. Check it and retry.",

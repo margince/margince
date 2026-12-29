@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { cleanup, screen, within } from "@testing-library/react";
-import { afterEach, beforeAll, expect, it, vi } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { en } from "../../i18n/en";
 import { jsonResponse, render, stubApi } from "../../testing/brief.testkit";
 import {
@@ -15,16 +15,11 @@ import {
 } from "../../testing/home.fixtures";
 import { meFixture, WRITES_RECORDS } from "../../testing/mefixture";
 import { BriefScreen } from "./brief";
-import { loadTaskPanes } from "./home.focus";
+import "../../testing/homepieces";
 
 // The drawer is Home's paper too: what Margince says there is print.
 
 const TASK = "456f07ca-bbe2-47d6-98a5-6ef1fad00abc";
-
-beforeAll(async () => {
-  await import("./home.drawer");
-  await loadTaskPanes();
-});
 
 afterEach(() => {
   cleanup();

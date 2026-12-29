@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { type ReactNode, useEffect, useState } from "react";
+import { useHostedWorklist } from "../../components/hostedworklist";
 import { VoicePaper } from "../../design-system/voice";
 import { greetingNameOf } from "../../format/greetingname";
 import { loadLocale, useLocale } from "../../i18n";
@@ -98,6 +99,7 @@ function HomeMorning({
   firstName: string | null;
 }>) {
   const canReadDeals = useCan("deal", "read");
+  const worklist = useHostedWorklist();
   const [meetingId, setMeetingId] = useState<string | null>(null);
   const [params] = useUrlParams();
   // A task named by the address, as a reminder notification opens it, opens in
@@ -130,10 +132,12 @@ function HomeMorning({
         onOpenMeeting={setMeetingId}
       />
       {meetingId && (
-        <ActivityDetailModal
-          activityId={meetingId}
-          onClose={() => setMeetingId(null)}
-        />
+        <Quiet>
+          {worklist?.activity({
+            activityId: meetingId,
+            onClose: () => setMeetingId(null),
+          })}
+        </Quiet>
       )}
     </>
   );
@@ -148,32 +152,13 @@ function FocusDetails({
   item: WorklistItem;
   onClose: () => void;
 }>) {
-  if (item.source === "meeting_outcome") {
-    return <MeetingDetailModal item={item} onClose={onClose} />;
-  }
-  return <ItemDetailModal item={item} onClose={onClose} />;
+  const worklist = useHostedWorklist();
+  const open =
+    item.source === "meeting_outcome" ? worklist?.meeting : worklist?.item;
+  return <Quiet>{open?.({ item, onClose })}</Quiet>;
 }
 
-const loadDetails = () => import("../worklist/taskdetailmodal");
 const loadApproval = () => import("../automations/approvaldrawer");
-
-const MeetingDetailModal = lazy(
-  async () => ({ default: (await loadDetails()).MeetingDetailModal }),
-  "complete",
-  Quiet,
-);
-
-const ActivityDetailModal = lazy(
-  async () => ({ default: (await loadDetails()).ActivityDetailModal }),
-  "complete",
-  Quiet,
-);
-
-const ItemDetailModal = lazy(
-  async () => ({ default: (await loadDetails()).ItemDetailModal }),
-  "complete",
-  Quiet,
-);
 
 const ApprovalDrawer = lazy(
   async () => ({ default: (await loadApproval()).LinkedApprovalDrawer }),

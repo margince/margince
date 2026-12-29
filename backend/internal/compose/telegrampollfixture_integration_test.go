@@ -18,6 +18,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"slices"
+	"strings"
 	"sync"
 	"testing"
 
@@ -243,6 +244,15 @@ func telegramPrivateUpdate(updateID, senderID, messageID int64, text string) jso
 			`"from":{"id":%d,"username":"sender%d","first_name":"Sender %d"},`+
 			`"date":1785000000,"text":%q}}`,
 		updateID, messageID, senderID, senderID, senderID, senderID, text))
+}
+
+// telegramForwardedUpdate renders a private message its sender forwarded from
+// a named author.
+func telegramForwardedUpdate(updateID, senderID, messageID, authorID int64) json.RawMessage {
+	return json.RawMessage(strings.Replace(
+		string(telegramPrivateUpdate(updateID, senderID, messageID, "their words")), `"date":1785000000`,
+		fmt.Sprintf(`"date":1785000000,"forward_origin":{"type":"user","date":1784000000,`+
+			`"sender_user":{"id":%d,"first_name":"Author %d"}}`, authorID, authorID), 1))
 }
 
 // telegramGroupUpdate renders a message in a GROUP chat — out of scope by design

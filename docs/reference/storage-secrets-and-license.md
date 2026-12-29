@@ -256,7 +256,9 @@ When the trial ends, the installation stops working until a token is set up:
 
 - the api refuses every change with `403 trial_ended`. Sign-in, a seat's own password, MFA and
   sessions, `/installation/license*`, `POST /exports` and `/data-subject-requests*` stay open, and
-  so does every read;
+  so does every read. A signed-in member can still end access, and an agent cannot:
+  `POST /users/{id}/deactivate`, `DELETE /users/{id}/sessions/{sessionId}`, `DELETE /passports/{id}`,
+  `POST /deal-rooms/{id}/participants/{participantId}/revoke` and `DELETE /forecast/shares/{id}`;
 - every agent tool call is refused with `trial_ended`;
 - no role does background work, except the retention sweeps. A job is snoozed, an event lane
   stops reading, and the outbox relay stops shipping. Events wait in the outbox, so nothing is

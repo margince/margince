@@ -362,7 +362,8 @@ func (h Handlers) PublicStopContact(w http.ResponseWriter, r *http.Request, toke
 	if !httperr.Decode(w, r, &body) {
 		return
 	}
-	contactID, err := h.publicStopSubject(r.Context(), token)
+	action := PublicStopAction(body.Action)
+	contactID, err := h.publicStopSubject(r.Context(), token, action)
 	if err != nil {
 		writeConsentErr(w, r, err)
 		return
@@ -372,7 +373,7 @@ func (h Handlers) PublicStopContact(w http.ResponseWriter, r *http.Request, toke
 		statement = *body.Statement
 	}
 	result, err := h.store.PublicStop(
-		r.Context(), contactID, PublicStopAction(body.Action), statement)
+		r.Context(), contactID, action, statement)
 	if err != nil {
 		writeConsentErr(w, r, err)
 		return
@@ -398,9 +399,13 @@ func (h Handlers) PublicStopContact(w http.ResponseWriter, r *http.Request, toke
 // against an address that belongs to no contact would write a stop nothing
 // evaluates — worse than saying no, because the subject would be told it
 // worked.
-func (h Handlers) publicStopSubject(ctx context.Context, token string) (ids.ContactID, error) {
-	if ref, err := h.store.ResolvePreferenceToken(ctx, token); err == nil {
-		return ref.ContactID, nil
+func (h Handlers) publicStopSubject(ctx context.Context, token string, action PublicStopAction) (ids.ContactID, error) {
+	live, err := h.store.ResolvePreferenceToken(ctx, token)
+	if err == nil {
+		return live.ContactID, nil
+	}
+	if !errors.Is(err, apperrors.ErrNotFound) {
+		return ids.ContactID{}, err
 	}
 	ref, err := h.store.ResolveWithdrawalToken(ctx, token)
 	if err != nil {
@@ -427,6 +432,16 @@ func (h Handlers) publicStopSubject(ctx context.Context, token string) (ids.Cont
 			Field: "action",
 			Reason: "this link stops one named subscription, and both of these stops are " +
 				"broader than it carries — use the preferences page it links to",
+		}
+	}
+	// An all-marketing link, or a preference link that has expired, is in every
+	// copy of an old message. It may end marketing. Ending invoices and replies
+	// too takes the live preference link, which reads the whole record.
+	if action == StopAllContact {
+		return ids.ContactID{}, &ValidationError{
+			Field: "action",
+			Reason: "this link stops marketing only. To stop all contact, open the preferences page " +
+				"from the latest message, or reply to it",
 		}
 	}
 	return ref.ContactID, nil

@@ -2,26 +2,19 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { DealSay } from "../../components/dealsay";
+import { useHostedWorklist } from "../../components/hostedworklist";
 import { useItemHead } from "../../components/itemhead";
 import { WorkDetailHead } from "../../components/workdetail";
 import { useT } from "../../i18n";
-import { lazy } from "../../i18n/lazy";
 import type { DealWords } from "../../lib/homedealrow";
 import type { WorklistItem } from "../../lib/worklisttypes";
 import { titleByMargince } from "../../lib/worklistvoice";
 import { entryWait, useWorkWords } from "../../lib/workrow";
 import { Quiet } from "./brief.deferred";
-import { loadTaskPanes } from "./home.focus";
 import { kindWord } from "./home.kind";
 import { useWhen } from "./home.otherdue";
 import { useOtherVerbs } from "./home.otherverbs";
 import type { QueueEntry } from "./home.queue";
-
-const WorklistDetailPane = lazy(
-  async () => ({ default: (await loadTaskPanes()).WorklistDetailPane }),
-  "complete",
-  Quiet,
-);
 
 // A legal duty is a fact, and a typed title is somebody's own words.
 function titleWords(
@@ -39,6 +32,7 @@ export function OtherItemFocus({
 }: Readonly<{ entry: Extract<QueueEntry, { kind: "other" }> }>) {
   const words = useWorkWords();
   const t = useT();
+  const worklist = useHostedWorklist();
   const { item } = entry;
   const when = useWhen()(item);
   const { aside } = useOtherVerbs(item, () => {});
@@ -58,7 +52,7 @@ export function OtherItemFocus({
       <div className="home-lead-say">
         <DealSay words={titleWords(item, title, said)} />
       </div>
-      <WorklistDetailPane item={item} beside={aside} />
+      <Quiet>{worklist?.itemPane({ item, beside: aside })}</Quiet>
     </>
   );
 }

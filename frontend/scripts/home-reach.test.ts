@@ -33,6 +33,7 @@ describe("which changes can reach Home's first load", () => {
       "mail/openemaildrawer.tsx",
       "mail/composewindow.tsx",
       "worklist/taskdetailmodal.tsx",
+      "worklist/worklist.tsx",
     ])
       expect(homeReach([`frontend/src/features/${window}`])).not.toBeNull();
   });

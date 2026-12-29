@@ -4,12 +4,15 @@
 import type { ReactNode } from "react";
 import { ChannelReplyHost } from "../app/channelreplyhost";
 import { WindowHost } from "../app/windowhost";
+import { WorklistHost } from "../app/worklisthost";
 
-/** Serves a part the composer, the task window and the email drawer, as App does. */
+/** Serves the composer, the hosted windows and the Worklist's views, as App does. */
 export function ShellWindows({ children }: Readonly<{ children: ReactNode }>) {
   return (
     <ChannelReplyHost>
-      <WindowHost>{children}</WindowHost>
+      <WindowHost>
+        <WorklistHost>{children}</WorklistHost>
+      </WindowHost>
     </ChannelReplyHost>
   );
 }

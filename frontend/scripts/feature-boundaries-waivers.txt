@@ -30,10 +30,7 @@ reach features/brief/brief.decisions.tsx features/automations/approvaldisplay.ts
 reach features/brief/brief.decisions.tsx features/automations/approvalevidence.tsx
 reach features/brief/brief.decisions.tsx features/automations/approvalkind.ts
 reach features/brief/brief.decisions.tsx features/automations/approvalresponsibility.ts
-reach features/brief/brief.queue.tsx features/worklist/worklist.tsx
 reach features/brief/brief.tsx features/automations/approvaldrawer.tsx
-reach features/brief/brief.tsx features/worklist/taskdetailmodal.tsx
-reach features/brief/home.focus.tsx features/worklist/taskdetailmodal.tsx
 reach features/capture/connection-outcomes.tsx features/import/linkedin-reach.tsx
 reach features/companies/companies.archived.test.tsx app/queryclient.ts
 reach features/companies/companies.body.tsx features/projects/billingcontacts.tsx
@@ -56,7 +53,6 @@ reach features/contacts/contactimportaction.tsx features/import/importaddress.ts
 reach features/contacts/contactnetwork/index.tsx features/companies/companycontacts/summary.tsx
 reach features/contacts/contactpage.drawers.stories.tsx features/capture/integrations-provider.tsx
 reach features/contacts/contactpage.reads.test.tsx app/queryclient.ts
-reach features/contacts/contactpage.tsx features/brief/brief.queue.tsx
 reach features/contacts/contactpage.tsx features/mail/composewaitingdraft.tsx
 reach features/contacts/contactresearch.tsx features/records/recordlists.tsx
 reach features/contacts/contacts.tsx app/pagemeta.ts
@@ -158,6 +154,5 @@ reach features/worklist/worklist.bundle.tsx features/brief/brief.decisions.tsx
 reach features/worklist/worklist.noticesource.tsx features/voice-knowledge/activitydrawer.tsx
 reach features/worklist/worklist.pane.tsx features/contacts/contact360.ts
 reach features/worklist/worklist.pane.tsx features/privacy/noticeduty.tsx
-reach features/worklist/worklist.return.test.tsx features/brief/brief.queue.tsx
 reach features/worklist/worklist.return.test.tsx features/contacts/contactpage.tsx
 reach features/worklist/worklist.row.answer.tsx features/automations/approvaldrawer.tsx

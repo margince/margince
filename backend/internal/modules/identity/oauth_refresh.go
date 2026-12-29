@@ -16,6 +16,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -156,7 +157,7 @@ func (s *Service) rotateRefreshTokenTx(
 		}
 		return IssuedPassport{}, "", false, err
 	}
-	wsID, err := s.InstallationWorkspace(ctx)
+	wsID, err := database.WorkspaceTx(ctx, tx)
 	if err != nil {
 		return IssuedPassport{}, "", false, err
 	}

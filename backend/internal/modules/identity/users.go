@@ -379,14 +379,21 @@ func (s *Service) revokeBorrowedAuthority(ctx context.Context, tx pgx.Tx, userID
 // principal for a caller with no live Identity): the audit rows this writes
 // and the passport.revoked event both name who ended the authority.
 func endCredentialAuthority(ctx context.Context, tx pgx.Tx, userID ids.UserID, reason string) error {
+	_, err := endOtherCredentialAuthority(ctx, tx, userID, "", reason)
+	return err
+}
+
+// endOtherCredentialAuthority is the same cascade, sparing the session whose
+// token hashes to keepTokenHash. It returns how many sessions it ended.
+func endOtherCredentialAuthority(ctx context.Context, tx pgx.Tx, userID ids.UserID, keepTokenHash, reason string) (int64, error) {
 	// Held first, against holdConsentAgainstRevocation. A consent for this member
 	// either commits first and its code is ended below, or waits and finds its
 	// session gone.
 	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(`+credentialAuthorityLock+`)`, userID.String()); err != nil {
-		return err
+		return 0, err
 	}
 	if err := revokeGrantsOfUserTx(ctx, tx, userID, reason); err != nil {
-		return err
+		return 0, err
 	}
 	// A code committed after this transaction began was created later than
 	// now(). Ending it at now() would date its expiry before its creation, and
@@ -397,17 +404,18 @@ func endCredentialAuthority(ctx context.Context, tx pgx.Tx, userID ids.UserID, r
 		    SET expires_at = greatest(now(), created_at + interval '1 microsecond')
 		  WHERE user_id = $1 AND consumed_at IS NULL AND expires_at > now()`,
 		userID); err != nil {
-		return err
+		return 0, err
 	}
-	if _, err := tx.Exec(ctx,
-		`UPDATE session SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL`,
-		userID); err != nil {
-		return err
+	sessions, err := tx.Exec(ctx,
+		`UPDATE session SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL AND token_hash <> $2`,
+		userID, keepTokenHash)
+	if err != nil {
+		return 0, err
 	}
 	if _, err := tx.Exec(ctx,
 		`UPDATE passport SET revoked_at = now() WHERE on_behalf_of = $1 AND revoked_at IS NULL`,
 		userID); err != nil {
-		return err
+		return 0, err
 	}
 	// An unredeemed set-password token is a credential like any other here: it
 	// needs nothing but itself to set an arbitrary password on this account,
@@ -423,14 +431,14 @@ func endCredentialAuthority(ctx context.Context, tx pgx.Tx, userID ids.UserID, r
 		`UPDATE auth_token SET used_at = now()
 		  WHERE user_id = $1 AND purpose = 'password_reset' AND used_at IS NULL`,
 		userID); err != nil {
-		return err
+		return 0, err
 	}
 	// A merge confirmation speaks for the credentials the account had, so it ends with them.
-	_, err := tx.Exec(ctx,
+	_, err = tx.Exec(ctx,
 		`UPDATE auth_token SET `+expireNowSQL+`
 		  WHERE (user_id = $1 OR counterpart_user_id = $1) AND purpose = $2 AND expires_at > now()`,
 		userID, purposeMemberMergeConfirm)
-	return err
+	return sessions.RowsAffected(), err
 }
 
 // userDeactivatedPayload builds user.deactivated's typed payload. reason

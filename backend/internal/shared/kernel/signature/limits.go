@@ -9,17 +9,29 @@ import (
 	"fmt"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
 
 // MaxHTMLRunes bounds stored markup and every preview draft, counted on the raw
 // input: the size a mail client's signature editor produces, as Gmail caps it.
 const MaxHTMLRunes = 10000
 
+// MaxTemplateRunes bounds the template of a workspace or a legal entity.
+const MaxTemplateRunes = values.TextDocumentCharacters
+
+// MaxFieldRunes bounds the title and the phone a template fills in.
+const MaxFieldRunes = 120
+
 // ValidateHTML applies the saved-field limit to a draft as well.
 func ValidateHTML(markup string) error {
-	count := utf8.RuneCountInString(strings.TrimSpace(markup))
-	if count > MaxHTMLRunes {
-		return &TooLongError{Field: "html", Max: MaxHTMLRunes, Runes: count}
+	return ValidateField("html", markup, MaxHTMLRunes)
+}
+
+// ValidateField holds one field to its limit, counted without outer spaces.
+func ValidateField(name, value string, limit int) error {
+	if count := utf8.RuneCountInString(strings.TrimSpace(value)); count > limit {
+		return &TooLongError{Field: name, Max: limit, Runes: count}
 	}
 	return nil
 }

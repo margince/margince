@@ -3,18 +3,15 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { cleanup, screen } from "@testing-library/react";
-import { afterEach, beforeAll, expect, it, vi } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
 import { wholeEnd } from "../../design-system/voiceend";
 import { jsonResponse, render, stubApi } from "../../testing/brief.testkit";
 import { meFixture } from "../../testing/mefixture";
-import { HomeTaskPane, loadTaskPanes } from "./home.focus";
+import { HomeTaskPane } from "./home.focus";
+import "../../testing/homepieces";
 
 type WorklistItem = components["schemas"]["WorklistItem"];
-
-beforeAll(async () => {
-  await loadTaskPanes();
-});
 
 afterEach(() => {
   cleanup();

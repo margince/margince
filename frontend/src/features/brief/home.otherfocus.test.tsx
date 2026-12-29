@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { cleanup, screen } from "@testing-library/react";
-import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
 import { en } from "../../i18n/en";
 import { jsonResponse, render, stubApi } from "../../testing/brief.testkit";
@@ -13,14 +13,10 @@ import {
   NOTICE_DUTY_GRANTS,
   noticeDutyRoutes,
 } from "../../testing/noticeduty.fixtures";
-import { loadTaskPanes } from "./home.focus";
 import { OtherItemFocus } from "./home.otherfocus";
+import "../../testing/homepieces";
 
 type WorklistItem = components["schemas"]["WorklistItem"];
-
-beforeAll(async () => {
-  await loadTaskPanes();
-});
 
 beforeEach(() => {
   // After the duty's deadline and in its year, so the date prints without one.

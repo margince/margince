@@ -251,7 +251,7 @@ func (h Handlers) consumeAuthCode(r *http.Request, tx pgx.Tx, clientID, code, ve
 	// then off the human the code was issued to until phase D reached app_user.
 	// It is the installation's now — the same value each time, and the only one
 	// a single-company installation has.
-	wsID, err := h.svc.InstallationWorkspace(r.Context())
+	wsID, err := database.WorkspaceTx(r.Context(), tx)
 	if err != nil {
 		return redeemedCode{}, err
 	}
