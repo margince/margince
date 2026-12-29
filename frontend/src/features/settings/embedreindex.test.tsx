@@ -133,6 +133,7 @@ afterEach(() => {
 });
 
 it("shows the estimate + utilization disclosure and disables confirm until the estimate loads", async () => {
+  const user = userEvent.setup();
   let resolvePreview: (value: Response) => void = () => {};
   const previewPromise = new Promise<Response>((resolve) => {
     resolvePreview = resolve;
@@ -142,7 +143,7 @@ it("shows the estimate + utilization disclosure and disables confirm until the e
     "GET /embeddings/reindex/preview": () => previewPromise,
   });
 
-  await userEvent.click(
+  await user.click(
     await screen.findByText(englishCopy["embedreindex.reviewCta"]),
   );
 
@@ -162,6 +163,7 @@ it("shows the estimate + utilization disclosure and disables confirm until the e
 });
 
 it("states a failed estimate as the dialog's own refusal rather than as red text", async () => {
+  const user = userEvent.setup();
   mount(REINDEX_OPERATOR, {
     "GET /embeddings/reindex/status": () => json(STATUS_NEEDED),
     "GET /embeddings/reindex/preview": () =>
@@ -177,7 +179,7 @@ it("states a failed estimate as the dialog's own refusal rather than as red text
       ),
   });
 
-  await userEvent.click(
+  await user.click(
     await screen.findByText(englishCopy["embedreindex.reviewCta"]),
   );
 
@@ -195,7 +197,31 @@ it("states a failed estimate as the dialog's own refusal rather than as red text
   ).toBeDisabled();
 });
 
+it.each([
+  ["normal", "embedreindex.impact.normal", "badge"],
+  ["degraded", "embedreindex.impact.degraded", "badge badge-warning"],
+  ["queued", "embedreindex.impact.queued", "badge badge-danger"],
+] as const)(
+  "colours the %s budget band the reindex would land in",
+  async (impact, label, tone) => {
+    const user = userEvent.setup();
+    mount(REINDEX_OPERATOR, {
+      "GET /embeddings/reindex/status": () => json(STATUS_NEEDED),
+      "GET /embeddings/reindex/preview": () =>
+        json({ ...PREVIEW, utilization_impact: impact }),
+    });
+    await user.click(
+      await screen.findByText(englishCopy["embedreindex.reviewCta"]),
+    );
+    const badge = (await screen.findByText(englishCopy[label])).closest(
+      ".badge",
+    );
+    expect(badge?.className).toBe(tone);
+  },
+);
+
 it("posts previewed_identity from the status read and force:false on a plain confirm", async () => {
+  const user = userEvent.setup();
   const { requests, client } = mount(REINDEX_OPERATOR, {
     "GET /embeddings/reindex/status": () => json(STATUS_NEEDED),
     "GET /embeddings/reindex/preview": () => json(PREVIEW),
@@ -203,14 +229,14 @@ it("posts previewed_identity from the status read and force:false on a plain con
       json({ ...STATUS_NEEDED, status: "reembedding" }, 202),
   });
 
-  await userEvent.click(
+  await user.click(
     await screen.findByText(englishCopy["embedreindex.reviewCta"]),
   );
   const confirmButton = await screen.findByRole("button", {
     name: englishCopy["embedreindex.confirmCta"],
   });
   await waitFor(() => expect(confirmButton).toBeEnabled());
-  await userEvent.click(confirmButton);
+  await user.click(confirmButton);
 
   await waitFor(() =>
     expect(
@@ -241,6 +267,7 @@ it("posts previewed_identity from the status read and force:false on a plain con
 });
 
 it("Rebuild index stays available even when no reindex is needed, and posts force:true", async () => {
+  const user = userEvent.setup();
   const { requests } = mount(REINDEX_OPERATOR, {
     "GET /embeddings/reindex/status": () => json(STATUS_IDLE),
     "GET /embeddings/reindex/preview": () => json(PREVIEW),
@@ -265,15 +292,13 @@ it("Rebuild index stays available even when no reindex is needed, and posts forc
     screen.queryByText(englishCopy["embedreindex.reindexLabel"]),
   ).toBeNull();
 
-  await userEvent.click(
-    screen.getByText(englishCopy["embedreindex.rebuildCta"]),
-  );
+  await user.click(screen.getByText(englishCopy["embedreindex.rebuildCta"]));
   const confirmButton = await screen.findByRole("button", {
     name: "Rebuild now",
   });
   await waitFor(() => expect(confirmButton).toBeEnabled());
   expect(screen.getByText(/12,000/)).toBeTruthy();
-  await userEvent.click(confirmButton);
+  await user.click(confirmButton);
 
   await waitFor(() =>
     expect(

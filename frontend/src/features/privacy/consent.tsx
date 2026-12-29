@@ -14,12 +14,12 @@ import { Panel, PanelBody, PanelRow } from "../../design-system/panel";
 import { PanelNotices } from "../../design-system/panelnotices";
 import { QueryStates } from "../../design-system/querystates";
 import { formatDateTime } from "../../format/format";
+import { humanizeToken } from "../../format/humanizetoken";
 import { useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { useCanWriteRecord } from "../../lib/capability";
 import { unwrap } from "../../lib/problem";
 import { isUuid } from "../../lib/uuid";
-import { humanizeToken } from "../settings/audit";
 import { ConfirmDetailsAction } from "./confirmdetailsaction";
 import "./consent.css";
 
