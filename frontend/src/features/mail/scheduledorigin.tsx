@@ -14,6 +14,7 @@ import {
   type ScheduledSend,
   useScheduledEntryOf,
 } from "./scheduledqueue";
+import { stoppedLabel } from "./scheduledsends.status";
 import {
   isUndelivered,
   offersTryAgain,
@@ -76,6 +77,7 @@ function originKey(
   status: ScheduledSend["delivery_status"],
   reasonCode: ScheduledSend["delivery_reason_code"],
 ): MessageKey {
+  if (stoppedLabel(status)) return "sched.stoppedFromEntry";
   if (status !== "parked") return "sched.fromEntry";
   return deliveryUnconfirmed(reasonCode)
     ? "sched.unconfirmedFromEntry"

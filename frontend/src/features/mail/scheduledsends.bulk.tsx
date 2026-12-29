@@ -3,6 +3,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Checkbox } from "../../design-system/atoms";
+import { focusDropped } from "../../design-system/focushandoff";
 import { IconAction } from "../../design-system/iconaction";
 import type { ListSelection } from "../../design-system/listcolumn";
 import { useRowFocus } from "../../design-system/listgrid.rowfocus";
@@ -27,7 +28,6 @@ import {
 } from "./scheduledqueue";
 import { sharedZone, useBulkMove } from "./scheduledsends.bulkmove";
 import {
-  focusDropped,
   queueStop,
   rescheduleTriggerOf,
   rowOf,

@@ -9,6 +9,7 @@ import {
 import { undoAction, useToast } from "../../design-system/toast";
 import { formatNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
+import { SCHEDULED_SENDS_KEY } from "../../lib/activitykeys";
 import { logUnexpectedError } from "../../lib/problem";
 import { writtenId } from "../../lib/writtenid";
 import type { ScheduleFields } from "./composeschedule";
@@ -72,7 +73,7 @@ type Batch = Readonly<
   )
 >;
 
-const BULK_MOVE = ["scheduled-sends", "bulk-move"] as const;
+const BULK_MOVE = [...SCHEDULED_SENDS_KEY, "bulk-move"] as const;
 
 /** The messages a cached bulk Undo writes, or null when it is a bulk move. */
 function undoneIds(variables: unknown): readonly string[] | null {

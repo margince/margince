@@ -29,10 +29,8 @@ import (
 // projection and the filter must agree: rendering a derived state while
 // filtering the raw column makes `?status=sent` return nothing and
 // `?status=released` return rows that read "sent".
-const scheduledSendStatusExpr = `
-	CASE WHEN status = 'released'
-	       AND EXISTS (SELECT 1 FROM comms_outbound o
-	                    WHERE o.id = ` + currentDeliverySQL + ` AND o.status = 'sent')
+var scheduledSendStatusExpr = `
+	CASE WHEN ` + deliveryStateSQL + ` = '` + deliveryStateSent + `'
 	     THEN 'sent' ELSE status END`
 
 // scheduledSendColumns is the read shape. The list, the history and the detail

@@ -11,6 +11,7 @@ import { api } from "../../api/client";
 import { undoAction, useToast } from "../../design-system/toast";
 import { formatNumber } from "../../format/format";
 import { type Translator, useLocale, usePlural, useT } from "../../i18n";
+import { SCHEDULED_SENDS_KEY } from "../../lib/activitykeys";
 import {
   isVersionSkewOf,
   problemMessageOf,
@@ -35,7 +36,7 @@ type FailedMove = Readonly<{ id: string; failure: Failure }>;
 // `from` is the row as it stood, for the toast and its Undo; an undo has none.
 type RowMove = Move & Readonly<{ from?: ScheduledSend; fallbackZone: string }>;
 
-const ROW_MOVE = ["scheduled-sends", "row-move"] as const;
+const ROW_MOVE = [...SCHEDULED_SENDS_KEY, "row-move"] as const;
 
 /** What the page says of a failed move, under its row and at the page's top. */
 function failureWords({ id, failure }: FailedMove, t: Translator) {
@@ -158,11 +159,11 @@ export function useQueueWrites(
       onDeleted();
       // The failed move may be the row just deleted; its banner would name nothing on screen.
       setFailed(undefined);
-      queryClient.invalidateQueries({ queryKey: ["scheduled-sends"] });
+      queryClient.invalidateQueries({ queryKey: SCHEDULED_SENDS_KEY });
     },
     onError: (error) => {
       if (writeMayHaveLanded(error)) {
-        queryClient.invalidateQueries({ queryKey: ["scheduled-sends"] });
+        queryClient.invalidateQueries({ queryKey: SCHEDULED_SENDS_KEY });
       }
     },
   });

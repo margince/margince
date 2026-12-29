@@ -81,8 +81,8 @@ const confirmedPark = ` AND undelivered.inflight_at IS NULL
       AND undelivered.reason IS DISTINCT FROM 'sent_by_hand'
       AND undelivered.sent_by_hand_activity_id IS NULL`
 
-const parkedWithoutReceipt = `undelivered.status = 'parked' AND undelivered.sent_at IS NULL
-      AND coalesce(undelivered.provider_message_id, '') = ''`
+var parkedWithoutReceipt = `undelivered.status = 'parked' AND undelivered.sent_at IS NULL
+      AND NOT ` + providerHasItSQL("undelivered")
 
 func deliveryIssueSQL(activity, parkCondition string) string {
 	return `SELECT CASE

@@ -31,7 +31,7 @@ func TestAFiredMessageIsStoppedOnlyBeforeTheHandoverAndTriedAgainAfterIt(t *test
 		"an attempt began the handover":             {handedOver, ErrSendOnItsWay, nil},
 		"the provider confirmed it":                 {ScheduledSend{Status: ScheduledStatusSent, DeliveryStatus: "sent"}, ErrSendNotWaiting, ErrSendNotWaiting},
 		"the delivery gave up":                      {ScheduledSend{Status: ScheduledStatusReleased, DeliveryStatus: "parked"}, ErrSendNotWaiting, ErrSendNotWaiting},
-		"the sender already stopped it":             {ScheduledSend{Status: ScheduledStatusCancelled, DeliveryStatus: "in_progress"}, ErrSendNotWaiting, ErrSendNotWaiting},
+		"the sender already stopped it":             {ScheduledSend{Status: ScheduledStatusCancelled, DeliveryStatus: "stopped_by_sender"}, ErrSendNotWaiting, ErrSendNotWaiting},
 		"it has not fired":                          {ScheduledSend{Status: ScheduledStatusScheduled}, ErrSendNotWaiting, ErrSendNotWaiting},
 		"a channel reply":                           {channelReply, ErrSendNotWaiting, ErrSendNotWaiting},
 		"a message an agent wrote":                  {agentWrote, ErrSendNotWaiting, ErrSendNotWaiting},

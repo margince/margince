@@ -642,4 +642,22 @@ describe("AuditLogCard", () => {
     expect(auditLogUrls(backend).at(-1)).toContain("cursor=c-2");
     expect(screen.queryByRole("button", { name: "Load more" })).toBeNull();
   });
+
+  it("puts focus on the first new row once the last page loads by key", async () => {
+    vi.stubGlobal(
+      "fetch",
+      auditLogBackend(
+        { entries: [auditEntry], next: "c-2" },
+        { entries: [{ ...created, id: "al-next" }] },
+      ),
+    );
+    const user = userEvent.setup();
+    render(<AuditLogCard />);
+    (await screen.findByRole("button", { name: "Load more" })).focus();
+
+    await user.keyboard("{Enter}");
+
+    const added = await screen.findByText("Anna Weber");
+    await waitFor(() => expect(added.closest("tr")).toHaveFocus());
+  });
 });

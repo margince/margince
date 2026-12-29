@@ -23052,6 +23052,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "sched.attentionReview": "Xem",
   "sched.loading": "Đang tải tin nhắn hẹn giờ…",
   "sched.zoneNote": "{time} theo {zone}",
+  "sched.openMessageFor": "Mở tin nhắn: {subject}",
   "sched.openSentFor": "Mở bản đã gửi: {subject}",
   "sched.confirmTo": "Đến {recipient} · {when}",
   "sched.confirmChannel": "Gửi tới cuộc trò chuyện mà nó trả lời · {when}",
@@ -23105,6 +23106,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "sched.parked": "Ch\u01b0a g\u1eedi. {outcome}",
   "sched.unconfirmed": "Chưa xác nhận. {outcome}",
   "sched.status.privacyStopped": "Đã dừng để bảo vệ quyền riêng tư",
+  "sched.status.stoppedBySender": "Đã hủy gửi",
   "sched.status.notSent": "Ch\u01b0a g\u1eedi",
   "sched.notSentYet":
     "Chưa gửi. Margince sẽ thử lại (đã thử {attempt}/{max} lần).",
@@ -23202,6 +23204,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "sched.notSentFromEntry":
     "Ch\u01b0a g\u1eedi: \u0111\u00e3 h\u1eb9n gi\u1edd l\u00fac {when}",
   "sched.unconfirmedFromEntry": "Chưa xác nhận: đã hẹn giờ lúc {when}",
+  "sched.stoppedFromEntry": "Đã dừng: đã hẹn giờ lúc {when}",
   "sched.openQueue": "M\u1edf tin nh\u1eafn \u0111\u00e3 h\u1eb9n gi\u1edd",
   "sched.willSend": "G\u1eedi l\u00fac {when}",
   "outbox.name": "Tin nhắn hẹn giờ gửi",
