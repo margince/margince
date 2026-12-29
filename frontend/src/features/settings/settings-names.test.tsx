@@ -422,6 +422,43 @@ it("keeps a retried name when the read after the first refusal answers late", as
   expect(display).toHaveValue("Grace Hopper");
 });
 
+it("takes the read after the last lost answer, though an earlier one answers first", async () => {
+  const user = userEvent.setup();
+  let saves = 0;
+  const { holdNextRead } = mount(
+    refuseGreeting,
+    "Ada Lovelace",
+    (held, name) => {
+      saves += 1;
+      if (saves === 2) held.display_name = name;
+      return jsonResponse({ status: 503, code: "service_unavailable" }, 503);
+    },
+  );
+  const display = await screen.findByRole("textbox", {
+    name: englishCopy["settings.displayName"],
+  });
+  await waitFor(() => expect(display).toHaveValue("Ada Lovelace"));
+  await user.clear(display);
+  await user.type(display, "Grace Hopper");
+  const first = holdNextRead();
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  await first.taken;
+  await screen.findByRole("alert");
+  const second = holdNextRead();
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  await second.taken;
+
+  first.release();
+  // The keys take longer than the first answer takes to be read.
+  await user.type(
+    screen.getByRole("textbox", { name: englishCopy["settings.greetingName"] }),
+    "Grace",
+  );
+  second.release();
+  await user.click(screen.getByRole("button", { name: "Discard" }));
+  await waitFor(() => expect(display).toHaveValue("Grace Hopper"));
+});
+
 it("ignores an answer about another user", async () => {
   const user = userEvent.setup();
   const { client } = mount(refuseGreeting, "Ada Lovelace", (held) =>

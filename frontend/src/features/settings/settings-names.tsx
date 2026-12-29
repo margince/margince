@@ -145,12 +145,17 @@ function useNameWrite(
   const sessionUpdates = () =>
     queryClient.getQueryState(sessionOptions.queryKey)?.dataUpdateCount;
   // The names alone: another card's save may be newer than the rest of `user`.
+  // `undefined` writes nothing; the same object would still count as an update.
   const holdNames = ({ id, display_name, greeting_name }: User) =>
-    queryClient.setQueryData(sessionOptions.queryKey, (me) =>
-      me?.user.id === id
-        ? { ...me, user: { ...me.user, display_name, greeting_name } }
-        : me,
-    );
+    queryClient.setQueryData(sessionOptions.queryKey, (me) => {
+      const held = me?.user;
+      const known =
+        held?.display_name === display_name &&
+        (held.greeting_name ?? null) === (greeting_name ?? null);
+      return !me || me.user.id !== id || known
+        ? undefined
+        : { ...me, user: { ...me.user, display_name, greeting_name } };
+    });
   return useMutation({
     mutationFn: ({ field, name }: NameChange) => putName(field, name, t),
     onSuccess: (user, { field, name }) => {
