@@ -629,7 +629,7 @@
   --fontFamilySerif: "Aleo", ui-serif, serif;
   /* The serif is set tight. In em, so each size takes its own share. */
   --letterSpacingSerif: -0.035em;
-  --fontFeaturesSerif: "liga" 1, "case" 1;
+  --fontFeaturesSerif: "liga" 1;
 
   /* L — comfortable reading: marketing and blog prose, rare in the product. */
   --fontBodyLarge: var(--fontWeightRegular) 1rem / 1.5rem var(--fontFamilyBody);
