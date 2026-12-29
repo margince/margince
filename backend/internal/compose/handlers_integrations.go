@@ -31,6 +31,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/keyvault"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	opt "github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/ports/provider"
 )
 
@@ -75,9 +76,10 @@ func (h integrationsHandlers) ConnectProvider(w http.ResponseWriter, r *http.Req
 	if !httperr.Decode(w, r, &body) {
 		return
 	}
+	// An omitted key becomes empty, and the store refuses an empty one by name.
 	conn, err := h.store.Connect(r.Context(), integrations.ConnectInput{
 		Provider: string(name),
-		APIKey:   derefString(body.ApiKey),
+		APIKey:   opt.OrEmpty(body.ApiKey),
 		Config:   fromProviderConfig(body.Configuration),
 	})
 	if err != nil {

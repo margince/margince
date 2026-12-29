@@ -38,6 +38,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
 
@@ -297,8 +298,8 @@ func (said suggestionCopy) staleThread(
 		// the quote — each only where the reader may read them, which is
 		// where the read left them empty otherwise. The channel and the date
 		// need no such grant: that we spoke, and when, is the rule's own fact.
-		Name:   nonEmpty(newest.Subject),
-		Quote:  nonEmpty(newest.Excerpt),
+		Name:   optional.NonEmpty(newest.Subject),
+		Quote:  optional.NonEmpty(newest.Excerpt),
 		At:     new(newest.At),
 		Origin: new(receiptcopy.Origin(said.Spoken, newest.Kind, newest.Direction)),
 	}}
@@ -375,10 +376,11 @@ func lifecycleConflict(
 	if !in.contractEnded || !values.EngagedLifecycle(in.lifecycle) {
 		return nil
 	}
+	// Absent words draw no quote block: an empty one reads as a record that said nothing.
 	evidence := []commonapi.CompanyBriefEvidence{{
 		EntityType: commonapi.CompanyBriefEvidenceEntityTypeCompany,
 		EntityId:   openapi_types.UUID(companyID.UUID),
-		Quote:      nonEmpty(in.contractEndedSaid),
+		Quote:      optional.NonEmpty(in.contractEndedSaid),
 		Origin:     new(said.Say(suggestionWords.OriginContractEnded)),
 	}}
 	if !in.contractEndedSource.IsZero() {

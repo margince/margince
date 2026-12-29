@@ -8,6 +8,7 @@ import (
 
 	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 )
 
 // addTeamWeekToWire puts the roster, quality, coverage, summary and the live
@@ -39,7 +40,7 @@ func addTeamWeekToWire(out *briefapi.TeamWeeklyReview, review TeamReview) {
 		replan := review.ReplanRecommended()
 		out.ReplanRecommended = &replan
 	}
-	out.Summary = nullableText(review.Summary)
+	out.Summary = optional.NonEmpty(review.Summary)
 	if review.Attention.Read {
 		exceptions := review.Attention.Exceptions
 		if exceptions == nil {
@@ -97,7 +98,7 @@ func funnelToWire(funnel []FunnelDeviation) *[]briefapi.TeamWeeklyFunnelDeviatio
 		out = append(out, briefapi.TeamWeeklyFunnelDeviation{
 			PipelineId: openapi_types.UUID(f.PipelineID), PipelineName: f.PipelineName,
 			StageId: openapi_types.UUID(f.StageID), StageName: f.StageName,
-			NextStageName: nullableText(f.NextStageName),
+			NextStageName: optional.NonEmpty(f.NextStageName),
 			RepEntered:    f.RepEntered, RepConverted: f.RepConverted,
 			TeamEntered: f.TeamEntered, TeamConverted: f.TeamConverted,
 			DeviationBp: f.DeviationBp,

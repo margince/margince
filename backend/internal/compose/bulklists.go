@@ -84,8 +84,8 @@ func applyMembership(
 	before, after := !add, add
 	sample := bulkapi.BulkSampleRow{
 		Id: item.Id, Label: row.label,
-		Before: bulkapi.BulkRecordState{OwnerId: wireOwner(row.ownerID), Listed: &before},
-		After:  bulkapi.BulkRecordState{OwnerId: wireOwner(row.ownerID), Listed: &after},
+		Before: bulkapi.BulkRecordState{OwnerId: (*openapi_types.UUID)(row.ownerID), Listed: &before},
+		After:  bulkapi.BulkRecordState{OwnerId: (*openapi_types.UUID)(row.ownerID), Listed: &after},
 	}
 	outcome := bulkOutcome{ID: item.Id, Version: row.version}
 	if !add {

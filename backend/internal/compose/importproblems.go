@@ -17,6 +17,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/migration"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/formulacell"
+	opt "github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
 
@@ -95,7 +96,7 @@ func writeImportProblems(w io.Writer, rep importapi.ImportRunReport, lang textla
 	}
 	for _, issue := range rep.Issues {
 		row := []string{
-			derefString(issue.File), lineText(issue.Line), derefString(issue.Column), problemText(issue, lang), derefString(issue.Value),
+			opt.OrEmpty(issue.File), lineText(issue.Line), opt.OrEmpty(issue.Column), problemText(issue, lang), opt.OrEmpty(issue.Value),
 		}
 		for i := range row {
 			row[i] = formulacell.Guard(row[i])

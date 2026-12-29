@@ -12,6 +12,7 @@ import (
 
 	importapi "github.com/margince/margince/backend/internal/contracts/import"
 	"github.com/margince/margince/backend/internal/modules/migration"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 )
 
 // IssueKey is what makes two reported rows one. The object joins it because
@@ -49,10 +50,10 @@ func AppendIssues(
 			Reason:     row.Reason,
 			ReasonCode: ReasonCodeOrAbsent(row.Code),
 			Params:     ParamsOrAbsent(row.Params),
-			File:       TextOrAbsent(o.File),
-			Column:     TextOrAbsent(row.Column),
+			File:       optional.NonEmpty(o.File),
+			Column:     optional.NonEmpty(row.Column),
 			Kind:       kindOrAbsent(row.Kind),
-			Value:      TextOrAbsent(row.Value),
+			Value:      optional.NonEmpty(row.Value),
 		})
 	}
 }
@@ -95,14 +96,6 @@ func lineOrAbsent(line int) *int {
 		return nil
 	}
 	return &line
-}
-
-// TextOrAbsent leaves an empty text off the wire.
-func TextOrAbsent(text string) *string {
-	if text == "" {
-		return nil
-	}
-	return &text
 }
 
 func kindOrAbsent(kind string) *importapi.ImportProblemKind {

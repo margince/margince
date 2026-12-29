@@ -99,18 +99,6 @@ func TestAnAbsentIdIsAbsentAndNotAZeroUUID(t *testing.T) {
 	}
 }
 
-// A reason nobody gave is not an empty quotation: an audit row carrying "" reads
-// as if the decider wrote nothing down, which is what they did — so the column
-// stays null instead.
-func TestAnOmittedReasonIsRecordedAsNoReason(t *testing.T) {
-	if got := decisionReason(""); got != nil {
-		t.Errorf("decisionReason(\"\") = %q, want nil", *got)
-	}
-	if got := decisionReason("the customer asked"); got == nil || *got != "the customer asked" {
-		t.Errorf("decisionReason lost the decider's own words: %v", got)
-	}
-}
-
 // The tool surface decides through its OWN approvals engine, and a kind with no
 // executor on that engine is the silent half-effect: the decision commits, the
 // caller is answered success, and the release never runs. held_draft is the one

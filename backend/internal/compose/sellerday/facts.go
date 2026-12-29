@@ -31,6 +31,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/deadline"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
@@ -187,7 +188,7 @@ func reviewLead(l contacts.HomeLead, reader ids.UUID, now time.Time, record *tim
 	detail := cmp.Or(string(state), l.AssessmentStatus, "no action due")
 	loc := now.Location()
 	var b strings.Builder
-	fmt.Fprintf(&b, "%s %s (%s) status %s", l.Name, derefString(l.Company), l.Source, l.Status)
+	fmt.Fprintf(&b, "%s %s (%s) status %s", l.Name, optional.OrEmpty(l.Company), l.Source, l.Status)
 	if l.LastInboundAt == nil && l.LastOutboundAt == nil {
 		b.WriteString("; no messages yet")
 	}
@@ -205,7 +206,7 @@ func reviewLead(l contacts.HomeLead, reader ids.UUID, now time.Time, record *tim
 		Summary: b.String(),
 	}
 	if l.NextTaskSubject != nil || l.NextTaskDueAt != nil {
-		f.Summary += "; linked task (assignee unverified) " + derefString(l.NextTaskSubject)
+		f.Summary += "; linked task (assignee unverified) " + optional.OrEmpty(l.NextTaskSubject)
 		if due := taskDue(l.NextTaskDueAt, l.NextTaskHasTime, l.NextTaskDueIntent, record, now.Location()); due != "" {
 			f.Summary += " due " + due
 			if state == briefapi.HomeLeadRowStateAttemptDue {
@@ -243,13 +244,6 @@ func bindReview(in *homereview.Input, stamp reviewStamp, local time.Time, prior 
 		in.Prior = &previous.Result
 	}
 	return nil
-}
-
-func derefString(s *string) string {
-	if s == nil {
-		return ""
-	}
-	return *s
 }
 
 // personalMail is the reader's direct and sent mail as facts.
@@ -327,7 +321,7 @@ func (s Scheduler) reviewMail(ctx context.Context, reader ids.UUID, now time.Tim
 			continue
 		}
 		sender := row.Sender
-		if name := derefString(mail.Counterparty); name != "" && name != sender {
+		if name := optional.OrEmpty(mail.Counterparty); name != "" && name != sender {
 			sender = name + " <" + sender + ">"
 		}
 		m.facts = append(m.facts, homereview.Fact{
@@ -437,7 +431,7 @@ func (m *personalMail) addSent(sent []attention.AwaitedReply, now time.Time) {
 		m.facts = append(m.facts, homereview.Fact{
 			ID: "sent:" + id, Kind: sentKind, Owner: "me", Record: id, Thread: row.ThreadKey,
 			Summary: fmt.Sprintf("%s sent by me to %s; no reply visible: %.180s", row.SentAt.In(now.Location()).Format(time.DateOnly),
-				derefString(mail.Counterparty), row.Subject),
+				optional.OrEmpty(mail.Counterparty), row.Subject),
 			Entries: mailText(row.ActivityID, mail.Preview, homereview.Entry{Head: entrySent}),
 		})
 		m.activities = append(m.activities, row.ActivityID)
@@ -463,7 +457,7 @@ func (m personalMail) bindContact(in *homereview.Input, key, mail string) {
 
 // A quoted promise in a reply is not evidence that the sender kept it.
 func mailText(id ids.UUID, preview *string, e homereview.Entry) []homereview.Entry {
-	e.Text = entryText(textlang.OwnWords(derefString(preview)), "")
+	e.Text = entryText(textlang.OwnWords(optional.OrEmpty(preview)), "")
 	if e.Text == "" {
 		return nil
 	}
