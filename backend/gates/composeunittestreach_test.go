@@ -5,17 +5,12 @@
 
 package gates
 
-// The integration build compiles compose's own test binary with the
-// integration tag, and a tag only adds files: every untagged test file of the
-// root package is compiled there too, though the lane never runs its tests.
-// So an untagged test file there must declare something an integration-built
-// file uses, directly or through another such file; the rest carry
-// //go:build !integration and stay in the unit build.
+// A build tag only adds files, so the integration build compiles every
+// untagged test file of the compose root, and never runs its tests. Such a
+// file must declare something an integration-built file reaches.
 //
-// Use is matched by name. A name an integration test spells for something
-// else keeps a file in, so the gate can pass a file it should fail, never the
-// reverse. Only the compose root is held: its test binary is the compile the
-// build waits on.
+// Use is matched by name, so the gate can pass a file it should fail, never
+// the reverse. Only the root is held: its test binary is the slow compile.
 
 import (
 	"go/ast"

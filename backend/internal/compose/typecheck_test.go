@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-//go:build !integration
-
 package compose
 
 // The censuses in this package read source with its types resolved. What they

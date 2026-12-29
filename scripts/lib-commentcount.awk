@@ -19,6 +19,9 @@
 function classify(line,   c) {
 	if (line ~ /^[ \t]*$/) return "blank"
 	if (line ~ /^[ \t]*\/\/ SPDX-/) return "blank"
+	# A Go directive (//go:build, //nolint:…) instructs the toolchain and is
+	# not prose; Go spells one with no space after the slashes.
+	if (line ~ /^[ \t]*\/\/[a-z0-9]+:[a-z0-9]/ && (SRCPATH != "" ? SRCPATH : FILENAME) ~ /\.go$/) return "blank"
 	c = codeOf(line)
 	gsub(/^[ \t]+|[ \t]+$/, "", c)
 	return (c == "") ? "comment" : "code"

@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-//go:build !integration
-
 package compose
 
 // The Google-app surface tells an operator which callback URLs to register on

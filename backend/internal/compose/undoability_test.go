@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-//go:build !integration
-
 package compose
 
 // The refusals that read the row and the image, and nothing else. Each is

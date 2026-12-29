@@ -161,6 +161,24 @@ fixture "$dir"
 git -C "$dir" add -A && git -C "$dir" commit -q -m goraw
 expect "a diff is read with the string rules of its file's language" 1
 
+# Go directives instruct the toolchain, so twenty of them buy no prose; the
+# same words with a space after the slashes are prose and still count.
+for form in directive prose; do
+	dir="$tmp/$form"
+	fixture "$dir"
+	slashes="//"
+	[[ "$form" == prose ]] && slashes="// "
+	{
+		for i in $(seq 1 20); do echo "${slashes}go:build tag${i}"; done
+		for i in $(seq 1 12); do echo "x${i} := ${i}"; done
+	} > "$dir/backend/tags.go"
+	git -C "$dir" add -A && git -C "$dir" commit -q -m "$form"
+done
+dir="$tmp/directive"
+expect "Go directives are not comment lines" 0
+dir="$tmp/prose"
+expect "a directive's words after a space are prose" 1
+
 if (( fails )); then
 	echo "FAIL: test-check-comment-budget — ${fails} of ${ran} case(s) failed"
 	exit 1
