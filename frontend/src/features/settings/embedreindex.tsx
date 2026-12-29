@@ -20,7 +20,6 @@ import { useHealthScope, useHealthVisible } from "../../lib/healthscope";
 import { problemMessageOf, unwrap } from "../../lib/problem";
 import { routeHash } from "../../lib/router";
 import { useMe } from "../../lib/session";
-import { bandTone } from "../ai/aiusage";
 import "./embedreindex.css";
 import { useNow } from "../../format/now";
 import { settingsHref } from "../../lib/settingsrouting";
@@ -53,8 +52,7 @@ const embedReindexPreviewQueryKey = ["embed-reindex-preview"];
 // impactLabel names the HYPOTHETICAL post-reindex band the estimator
 // disclosed (utilization_impact) — distinct copy from aiusage's bandLabel,
 // which names the workspace's CURRENT band ("economy mode" reads wrong for
-// a state nothing has entered yet). bandTone is reused verbatim: same
-// three-value enum, same colour semantics.
+// a state nothing has entered yet).
 function impactLabel(
   impact: UtilizationImpact,
   t: ReturnType<typeof useT>,
@@ -62,6 +60,14 @@ function impactLabel(
   if (impact === "degraded") return t("embedreindex.impact.degraded");
   if (impact === "queued") return t("embedreindex.impact.queued");
   return t("embedreindex.impact.normal");
+}
+
+function impactTone(
+  impact: UtilizationImpact,
+): "warning" | "danger" | undefined {
+  if (impact === "normal") return undefined;
+  if (impact === "degraded") return "warning";
+  return "danger";
 }
 
 function dialogTitle(
@@ -196,7 +202,7 @@ function EstimateBody({
         <>
           <p>{t("embedreindex.utilizationTitle")}</p>
           <p>
-            <Badge tone={bandTone(preview.utilization_impact)}>
+            <Badge tone={impactTone(preview.utilization_impact)}>
               {impactLabel(preview.utilization_impact, t)}
             </Badge>{" "}
             <span className="t-caption">

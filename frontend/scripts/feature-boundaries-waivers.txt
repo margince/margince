@@ -14,7 +14,6 @@ reach features/analytics/analytics.questions.builder.tsx features/lists/filterva
 reach features/automations/agent-token-settings.tsx features/sign-in/installation-settings.tsx
 reach features/automations/agentallowances.tsx features/sign-in/installation-settings.tsx
 reach features/automations/agentusage.tsx features/settings/settings-agents.css
-reach features/automations/automations.recipe.ts features/settings/audit.tsx
 reach features/automations/connected-agents.tsx features/settings/settings-agents.css
 reach features/automations/extension-access.tsx features/settings/grantmatrix.tsx
 reach features/booking/booking-preview.test.tsx app/queryclient.ts
@@ -35,7 +34,6 @@ reach features/contacts/contactpage.reads.test.tsx app/queryclient.ts
 reach features/contacts/contactpage.tsx features/mail/composewaitingdraft.tsx
 reach features/contacts/contactresearch.tsx features/records/recordlists.tsx
 reach features/contacts/contacts.tsx features/lists/savedviews.tsx
-reach features/deals/dealroomaccess.tsx features/settings/audit.tsx
 reach features/deals/deals.details.tsx features/records/recordlists.tsx
 reach features/deals/deals.list.tsx features/lists/savedviews.tsx
 reach features/deals/deals.list.tsx features/privacy/legalreviews.tsx
@@ -70,7 +68,6 @@ reach features/onboarding/onboarding-conversation/use-linkedin-account.test.tsx 
 reach features/onboarding/onboarding-conversation/voice-act.tsx features/voice-knowledge/voice-insights.tsx
 reach features/onboarding/onboarding-conversation/voice-scenes.result.tsx features/voice-knowledge/voice-insights.tsx
 reach features/onboarding/onboarding.tsx features/companies/company-context.tsx
-reach features/privacy/consent.tsx features/settings/audit.tsx
 reach features/privacy/legalreviews.stories.tsx features/settings/legalreviewsettings.tsx
 reach features/privacy/legalreviews.test.tsx features/settings/legalreviewsettings.tsx
 reach features/projects/projects.tsx features/lists/savedviews.tsx
@@ -96,7 +93,6 @@ reach features/records/recordroles.tsx features/leads/leadvocab.rows.tsx
 reach features/settings/account-settings.tsx features/sign-in/mfacard.tsx
 reach features/settings/account-settings.tsx features/sign-in/passwordcard.tsx
 reach features/settings/acquisitionsources.tsx features/leads/leadvocab.rows.tsx
-reach features/settings/embedreindex.tsx features/ai/aiusage.tsx
 reach features/settings/financesource.tsx features/contacts/contactemployers.tsx
 reach features/settings/operationsettings.tsx features/sign-in/installation-settings.tsx
 reach features/settings/settings-audit.tsx app/nav.ts

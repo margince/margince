@@ -40,12 +40,6 @@ import "./aiusage.css";
 type AiUsage = components["schemas"]["AiUsage"];
 export type Month = { from: string; to: string };
 
-export function bandTone(band: string): "warning" | "danger" | undefined {
-  if (band === "normal") return undefined;
-  if (band === "degraded") return "warning";
-  return "danger";
-}
-
 // monthAround is the first and last day of the month `offset` months from the
 // one `seed` names.
 //

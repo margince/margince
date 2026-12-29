@@ -195,6 +195,28 @@ it("states a failed estimate as the dialog's own refusal rather than as red text
   ).toBeDisabled();
 });
 
+it.each([
+  ["normal", "embedreindex.impact.normal", "badge"],
+  ["degraded", "embedreindex.impact.degraded", "badge badge-warning"],
+  ["queued", "embedreindex.impact.queued", "badge badge-danger"],
+] as const)(
+  "colours the %s budget band the reindex would land in",
+  async (impact, label, tone) => {
+    mount(REINDEX_OPERATOR, {
+      "GET /embeddings/reindex/status": () => json(STATUS_NEEDED),
+      "GET /embeddings/reindex/preview": () =>
+        json({ ...PREVIEW, utilization_impact: impact }),
+    });
+    await userEvent.click(
+      await screen.findByText(englishCopy["embedreindex.reviewCta"]),
+    );
+    const badge = (await screen.findByText(englishCopy[label])).closest(
+      ".badge",
+    );
+    expect(badge?.className).toBe(tone);
+  },
+);
+
 it("posts previewed_identity from the status read and force:false on a plain confirm", async () => {
   const { requests, client } = mount(REINDEX_OPERATOR, {
     "GET /embeddings/reindex/status": () => json(STATUS_NEEDED),
