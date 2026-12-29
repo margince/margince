@@ -1,17 +1,28 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  type QueryClient,
+  useMutation,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "../../api/client";
+import type { components } from "../../api/schema";
 import { Field, TextInput } from "../../design-system/atoms";
 import { describedByIds } from "../../design-system/describedby";
-import { useSaveDraft, useSavePage } from "../../design-system/savepage";
+import {
+  type FieldFaults,
+  useFieldFaults,
+  useSaveDraft,
+  useSavePage,
+} from "../../design-system/savepage";
 import { SettingRow } from "../../design-system/settingrow";
 import { formatNumber } from "../../format/format";
 import { greetingNameOf } from "../../format/greetingname";
 import { type Locale, useLocale, useT } from "../../i18n";
 import { characterCount } from "../../lib/charactercount";
 import { isImeCommit } from "../../lib/imecommit";
-import { problemMessageOf, unwrap } from "../../lib/problem";
-import { useMe } from "../../lib/session";
+import { problemFieldSentencesOf, unwrap } from "../../lib/problem";
+import { readSession, sessionOptions, useMe } from "../../lib/session";
+import { SIGN_OFF_QUERY } from "../../lib/signoff";
 import { TEXT_LIMITS } from "../../lib/textlimits_gen";
 
 // The two names on the Profile card: the one colleagues see you by and the one
@@ -19,6 +30,8 @@ import { TEXT_LIMITS } from "../../lib/textlimits_gen";
 
 const DISPLAY_MAX_RUNES = TEXT_LIMITS.label;
 const GREETING_MAX_RUNES = TEXT_LIMITS.label;
+
+type User = components["schemas"]["User"];
 
 type NameDraft = Readonly<{
   shown: string;
@@ -31,10 +44,14 @@ export type AccountNames = Readonly<{
   display: NameDraft;
   greeting: NameDraft;
   greetingFallback: string | undefined;
+  /** The display name as typed, or the saved one while the draft is no name. */
+  shownName: string;
 }>;
 
-type NamesPatch = Readonly<{ display?: string; greeting?: string }>;
-type NameField = "display" | "greeting";
+// The names by their wire field, which is how a refusal names them.
+const NAME_FIELDS = ["display_name", "greeting_name"] as const;
+type NameField = (typeof NAME_FIELDS)[number];
+type NameChange = Readonly<{ field: NameField; name: string }>;
 
 /**
  * The drafts of both names, handed to the page's save bar. A null draft means
@@ -44,7 +61,6 @@ export function useAccountNames(): AccountNames {
   const t = useT();
   const { locale } = useLocale();
   const me = useMe();
-  const queryClient = useQueryClient();
   const storedDisplay = me.data?.user.display_name ?? "";
   const storedGreeting = me.data?.user.greeting_name ?? "";
   const [displayDraft, setDisplay] = useState<string | null>(null);
@@ -56,41 +72,41 @@ export function useAccountNames(): AccountNames {
   const displayChanged = display !== storedDisplay;
   const greetingChanged = greeting !== storedGreeting;
 
-  const { refusedText, attempt, setRefusal } = useNameRefusal();
-  const save = useMutation({
-    mutationFn: async (patch: NamesPatch) => {
-      setRefusal(null);
-      await sendNames(patch, attempt, t);
-    },
-    onSuccess: async () => {
-      // Awaited before the drafts drop, so the fields never flash the old names.
-      await queryClient.invalidateQueries({ queryKey: ["me"] });
-      void queryClient.invalidateQueries({ queryKey: ["scheduling-profile"] });
-      setDisplay(null);
-      setGreeting(null);
-    },
-  });
+  const [faults] = useFieldFaults();
+  const drop = (field: NameField, saved: string) => {
+    const set = field === "display_name" ? setDisplay : setGreeting;
+    // A name typed on while the write was out stays a draft.
+    set((draft) => (draft?.trim() === saved ? null : draft));
+  };
+  const save = useNameWrite(faults, drop);
+  // One write per name: a refused greeting name leaves the display name saved.
+  const saveChanged = async () => {
+    const changes: NameChange[] = [];
+    if (displayChanged) changes.push({ field: "display_name", name: display });
+    if (greetingChanged) {
+      changes.push({ field: "greeting_name", name: greeting });
+    }
+    faults.show(new Map());
+    for (const change of changes) await save.mutateAsync(change);
+  };
 
-  const displayInvalid = !displayChanged
-    ? undefined
-    : display === ""
-      ? t("record.fieldRequired")
-      : tooLong(display, DISPLAY_MAX_RUNES, t, locale);
-  const greetingInvalid = tooLong(greeting, GREETING_MAX_RUNES, t, locale);
+  // A draft's own fault shows only once it is edited; a server refusal stays.
+  const displayInvalid = displayChanged
+    ? displayFault(display, t, locale)
+    : undefined;
+  const greetingInvalid = greetingChanged
+    ? tooLong(greeting, GREETING_MAX_RUNES, t, locale)
+    : undefined;
+  const displayShown = displayInvalid ?? faults.of("display_name");
   useSaveDraft({
     dirty: displayChanged || greetingChanged,
     // The field already says what is wrong; the bar holds Save until it is fixed.
-    invalid:
-      (displayChanged && displayInvalid !== undefined) ||
-      (greetingChanged && greetingInvalid !== undefined),
-    save: () =>
-      save.mutateAsync({
-        display: displayChanged ? display : undefined,
-        greeting: greetingChanged ? greeting : undefined,
-      }),
+    invalid: displayInvalid !== undefined || greetingInvalid !== undefined,
+    save: saveChanged,
+    placed: NAME_FIELDS,
     discard: () => {
       save.reset();
-      setRefusal(null);
+      faults.show(new Map());
       setDisplay(null);
       setGreeting(null);
     },
@@ -100,83 +116,145 @@ export function useAccountNames(): AccountNames {
     display: {
       shown: displayDraft ?? storedDisplay,
       set: (next) => {
-        setRefusal(null);
+        faults.edited("display_name");
         setDisplay(next);
       },
-      invalid: shownInvalid(
-        displayChanged,
-        displayInvalid,
-        refusedText("display"),
-      ),
+      invalid: displayShown,
     },
     greeting: {
       shown: greetingDraft ?? storedGreeting,
       set: (next) => {
-        setRefusal(null);
+        faults.edited("greeting_name");
         setGreeting(next);
       },
-      invalid: shownInvalid(
-        greetingChanged,
-        greetingInvalid,
-        refusedText("greeting"),
-      ),
+      invalid: greetingInvalid ?? faults.of("greeting_name"),
     },
     // What greetings fall back to while the greeting name is empty.
     greetingFallback:
       greetingNameOf({ display_name: me.data?.user.display_name }) ?? undefined,
+    shownName: displayShown === undefined ? display : storedDisplay,
   };
 }
 
-// The field the server refused, so its sentence stands under that field and the
-// other one is not blamed. The bar still carries the one summary error.
-function useNameRefusal() {
+// Per name, the number of its last write or recovery read, over every visit to
+// the page. An answer counts only while its number is last; else a read decides.
+const lastTurns = new WeakMap<QueryClient, Map<NameField, number>>();
+
+type Turn = Readonly<{ number: number; sessionAnswers: number | undefined }>;
+
+// How many answers the session has taken in, from any source.
+const sessionAnswers = (client: QueryClient) =>
+  client.getQueryState(sessionOptions.queryKey)?.dataUpdateCount;
+
+function takeTurn(client: QueryClient, field: NameField): Turn {
+  const turns = lastTurns.get(client) ?? new Map<NameField, number>();
+  const number = (turns.get(field) ?? 0) + 1;
+  lastTurns.set(client, turns.set(field, number));
+  return { number, sessionAnswers: sessionAnswers(client) };
+}
+
+const isLastTurn = (client: QueryClient, field: NameField, turn: Turn) =>
+  lastTurns.get(client)?.get(field) === turn.number;
+
+// An answer the session took in during the turn may be newer than the turn's own.
+const sessionMoved = (client: QueryClient, turn: Turn) =>
+  sessionAnswers(client) !== turn.sessionAnswers;
+
+// Puts one name of the server's answer in the session. A session read already
+// out may hold the old one, so it is asked again.
+function holdName(client: QueryClient, field: NameField, user: User) {
+  const session = { queryKey: sessionOptions.queryKey, exact: true };
+  client.setQueryData(sessionOptions.queryKey, (me) =>
+    me?.user.id === user.id
+      ? { ...me, user: { ...me.user, [field]: user[field] } }
+      : me,
+  );
+  if (client.isFetching(session) > 0) void client.invalidateQueries(session);
+}
+
+// Asks again for what the server builds from a name.
+function refreshNameUses(client: QueryClient, field: NameField) {
+  void client.invalidateQueries({ queryKey: ["scheduling-profile"] });
+  if (field === "display_name") {
+    // A closing without a signature signs with this name.
+    void client.invalidateQueries({ queryKey: [SIGN_OFF_QUERY] });
+  }
+}
+
+// Beside the session query, whose refusal unmounts every draft on the page.
+function recoverName(client: QueryClient, field: NameField) {
+  const turn = takeTurn(client, field);
+  void readSession().then(
+    ({ user }) => {
+      if (!isLastTurn(client, field, turn)) return;
+      if (sessionMoved(client, turn)) {
+        recoverName(client, field);
+        return;
+      }
+      holdName(client, field, user);
+      refreshNameUses(client, field);
+    },
+    // Silent: a refused write is already on screen, and nothing changed.
+    () => undefined,
+  );
+}
+
+// Writes one name, and drops its draft once the server has it.
+function useNameWrite(
+  faults: FieldFaults,
+  drop: (field: NameField, saved: string) => void,
+) {
   const t = useT();
-  const [refusal, setRefusal] = useState<{
-    field: NameField;
-    error: unknown;
-  } | null>(null);
-  const attempt = async (field: NameField, write: () => Promise<unknown>) => {
-    try {
-      await write();
-    } catch (error) {
-      setRefusal({ field, error });
-      throw error;
-    }
-  };
-  const refusedText = (field: NameField) =>
-    refusal?.field === field ? problemMessageOf(refusal.error, t) : undefined;
-  return { refusedText, attempt, setRefusal };
+  const { locale } = useLocale();
+  const queryClient = useQueryClient();
+  return useMutation({
+    onMutate: ({ field }: NameChange) => takeTurn(queryClient, field),
+    mutationFn: ({ field, name }: NameChange) => putName(field, name, t),
+    onSuccess: (user, { field, name }, turn) => {
+      const last = isLastTurn(queryClient, field, turn);
+      const settled = last && !sessionMoved(queryClient, turn);
+      // Held even when a read follows, so the field never flashes the old name.
+      if (last) holdName(queryClient, field, user);
+      if (!settled) recoverName(queryClient, field);
+      refreshNameUses(queryClient, field);
+      drop(field, name);
+    },
+    onError: (error, { field }) => {
+      faults.show(problemFieldSentencesOf(error, locale));
+      // The write may have landed though its answer was lost.
+      recoverName(queryClient, field);
+    },
+  });
 }
 
-// A draft's own fault shows only once it is edited; a server refusal stays.
-function shownInvalid(
-  changed: boolean,
-  own: string | undefined,
-  refused: string | undefined,
-) {
-  return (changed ? own : undefined) ?? refused;
-}
-
-async function sendNames(
-  patch: NamesPatch,
-  attempt: (field: NameField, write: () => Promise<unknown>) => Promise<void>,
+async function putName(
+  field: NameField,
+  name: string,
   t: ReturnType<typeof useT>,
-) {
-  if (patch.display !== undefined) {
-    const display_name = patch.display;
-    await attempt("display", async () =>
-      unwrap(await api.PUT("/me/display-name", { body: { display_name } }), t),
+): Promise<User> {
+  if (field === "display_name") {
+    return unwrap(
+      await api.PUT("/me/display-name", { body: { display_name: name } }),
+      t,
     );
   }
-  if (patch.greeting !== undefined) {
-    const greeting_name = patch.greeting === "" ? null : patch.greeting;
-    await attempt("greeting", async () =>
-      unwrap(
-        await api.PUT("/me/greeting-name", { body: { greeting_name } }),
-        t,
-      ),
-    );
-  }
+  // Empty clears the choice, and the greeting falls back to the display name.
+  return unwrap(
+    await api.PUT("/me/greeting-name", {
+      body: { greeting_name: name === "" ? null : name },
+    }),
+    t,
+  );
+}
+
+function displayFault(
+  name: string,
+  t: ReturnType<typeof useT>,
+  locale: Locale,
+): string | undefined {
+  return name === ""
+    ? t("record.fieldRequired")
+    : tooLong(name, DISPLAY_MAX_RUNES, t, locale);
 }
 
 function tooLong(
@@ -231,7 +309,7 @@ function NameSettingRow({
           label={label}
           labelHidden
           error={draft.invalid}
-          className="settingrow-measure"
+          className="settingrow-measure settings-name-field"
         >
           {(field) => (
             <TextInput
@@ -248,14 +326,8 @@ function NameSettingRow({
               onKeyDown={(event) => {
                 // Enter commits a changed name, as a rename does elsewhere. The
                 // Enter that ends an IME composition picks the word instead.
-                if (
-                  event.key === "Enter" &&
-                  !isImeCommit(event) &&
-                  page?.dirty &&
-                  !page.invalid &&
-                  !page.pending
-                ) {
-                  void page.save();
+                if (event.key === "Enter" && !isImeCommit(event)) {
+                  page?.commit();
                 }
               }}
             />

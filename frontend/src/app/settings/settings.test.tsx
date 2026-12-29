@@ -4,13 +4,13 @@ import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
-import { SIGN_OFF_QUERY } from "../../features/mail/composesignoff";
 import { drawsComponent } from "../../features/settings/drawn-testing";
 import { AuditLogCard } from "../../features/settings/settings-audit";
 import { healthReport } from "../../features/settings/systemhealth.fixtures";
 import { translate } from "../../i18n";
 import { SETTINGS_PAGES, type SettingsPageId } from "../../lib/settingscatalog";
 import { settingsHref } from "../../lib/settingsrouting";
+import { SIGN_OFF_QUERY } from "../../lib/signoff";
 import { allowance } from "../../testing/ai-admin.testkit";
 import { type GrantSpec, meFixture } from "../../testing/mefixture";
 import {
@@ -53,6 +53,14 @@ afterEach(() => {
   vi.unstubAllGlobals();
   globalThis.localStorage.clear();
 });
+
+async function openSignatureEditor(user: ReturnType<typeof userEvent.setup>) {
+  const edit = await screen.findByRole("button", {
+    name: en["settings.signatureEdit"],
+  });
+  await waitFor(() => expect(edit).toBeEnabled());
+  await user.click(edit);
+}
 
 // A principal holding the allowance read and the model-price grants, without
 // `ai_diagnostics:read`. Shared by the cases below, one claim on two addresses.
@@ -164,14 +172,16 @@ describe("SettingsScreen RBAC surfaces", () => {
     render(<SettingsScreen route={settingsHref("account")} />);
     await waitFor(() => expect(screen.getByText("ada@acme.test")).toBeTruthy());
 
-    await user.click(screen.getByRole("button", { name: /signature/ }));
-    const draft = await screen.findByRole("textbox", { name: "Sign-off" });
+    await openSignatureEditor(user);
+    const draft = await screen.findByRole("textbox", {
+      name: en["settings.signatureLabel"],
+    });
     await user.type(draft, "half a sign-off nobody meant to keep");
     await user.click(screen.getByRole("button", { name: "Cancel" }));
 
-    await user.click(screen.getByRole("button", { name: /signature/ }));
+    await openSignatureEditor(user);
     const reopened = await screen.findByRole("textbox", {
-      name: "Sign-off",
+      name: en["settings.signatureLabel"],
     });
     if (!(reopened instanceof HTMLTextAreaElement)) {
       throw new Error("the sign-off box is not a textarea");
@@ -194,13 +204,11 @@ describe("SettingsScreen RBAC surfaces", () => {
       kind: "closing",
     });
 
-    await user.click(
-      screen.getByRole("button", {
-        name: en["settings.signatureEdit"],
-      }),
-    );
+    await openSignatureEditor(user);
     await user.type(
-      await screen.findByRole("textbox", { name: "Sign-off" }),
+      await screen.findByRole("textbox", {
+        name: en["settings.signatureLabel"],
+      }),
       "Ada Lovelace",
     );
     await user.click(
@@ -230,11 +238,9 @@ describe("SettingsScreen RBAC surfaces", () => {
           // openapi-fetch passes a Request, so the body is read off it rather
           // than off `init` — `init.method` is undefined for this client.
           const raw = request ? await request.text() : String(init?.body ?? "");
-          sent.push({ path: "/me/display-name", body: JSON.parse(raw) });
-          return new Response(JSON.stringify({}), {
-            status: 200,
-            headers: { "content-type": "application/json" },
-          });
+          const body = JSON.parse(raw);
+          sent.push({ path: "/me/display-name", body });
+          return jsonResponse({ ...meFixture().user, ...body });
         }
         return backend(input);
       }),
@@ -260,7 +266,7 @@ describe("SettingsScreen RBAC surfaces", () => {
     });
   });
 
-  it("shows a refused name on the save bar and under its field, keeping the draft", async () => {
+  it("shows a refused name once, under the field the refusal names, keeping the draft", async () => {
     const user = userEvent.setup();
     const backend = settingsBackend();
     vi.stubGlobal(
@@ -274,7 +280,16 @@ describe("SettingsScreen RBAC surfaces", () => {
             JSON.stringify({
               status: 422,
               code: "validation_error",
-              detail: "Display name is too long.",
+              detail: "The request is invalid.",
+              details: {
+                errors: [
+                  {
+                    field: "display_name",
+                    code: "invalid",
+                    message: "Display name is too long.",
+                  },
+                ],
+              },
             }),
             {
               status: 422,
@@ -295,11 +310,12 @@ describe("SettingsScreen RBAC surfaces", () => {
     await user.type(field, "Ada Lovelace");
     await user.click(pressProfileSave());
 
-    // The bar carries the summary; the refused field names its own refusal.
-    const lines = await screen.findAllByText("Display name is too long.");
-    expect(lines).toHaveLength(2);
-    const named = (field.getAttribute("aria-describedby") ?? "").split(" ");
-    expect(lines.some((line) => named.includes(line.id))).toBe(true);
+    expect(
+      await screen.findAllByText("Display name is too long."),
+    ).toHaveLength(1);
+    expect(field).toHaveAccessibleDescription(
+      expect.stringContaining("Display name is too long."),
+    );
     expect(field).toHaveValue("Ada Lovelace");
     expect(profileSave()).not.toBeNull();
   });
@@ -356,9 +372,9 @@ describe("SettingsScreen RBAC surfaces", () => {
       const method = request?.method ?? init?.method ?? "GET";
       if (url.includes("/me/greeting-name") && method === "PUT") {
         const raw = request ? await request.text() : String(init?.body ?? "");
-        const body: unknown = JSON.parse(raw);
+        const body = JSON.parse(raw);
         sent.push(body);
-        return jsonResponse(body);
+        return jsonResponse({ ...meFixture().user, ...body });
       }
       const answer = await backend(input);
       if (!url.endsWith("/v1/me")) {

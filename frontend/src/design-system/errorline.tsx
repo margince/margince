@@ -5,6 +5,7 @@ import { type ReactNode, useEffect, useRef } from "react";
 import { useT } from "../i18n";
 import { problemMessageOf } from "../lib/problem";
 import { usePrefersReducedMotion } from "./motion";
+import { scrolls } from "./scrollregion";
 
 type ErrorLineProps = Readonly<
   (
@@ -124,9 +125,4 @@ function pinnedFootOver(line: HTMLElement, dialog: Element): number {
     }
   }
   return over;
-}
-
-function scrolls(element: Element): boolean {
-  const { overflowY } = getComputedStyle(element);
-  return overflowY === "auto" || overflowY === "scroll";
 }

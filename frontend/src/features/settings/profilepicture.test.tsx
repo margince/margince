@@ -4,8 +4,15 @@
 /** @vitest-environment happy-dom */
 import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
+import type { ReactNode } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
 import {
@@ -22,7 +29,7 @@ import {
   PICTURE_TYPES,
 } from "./picturelimits";
 import { SHRINKABLE_MAX_BYTES } from "./pictureshrink";
-import { ProfilePictureRow, pictureProblem } from "./profilepicture";
+import { ProfilePicture, pictureProblem } from "./profilepicture";
 
 type User = components["schemas"]["User"];
 
@@ -68,8 +75,16 @@ function json(body: unknown, status = 200) {
   });
 }
 
-function Row({ user }: Readonly<{ user: User }>) {
-  return <ProfilePictureRow user={user} toast={useToast()} />;
+function Head({
+  user,
+  children,
+}: Readonly<{ user: User; children?: ReactNode }>) {
+  return (
+    <ProfilePicture user={user} name={user.display_name} toast={useToast()}>
+      <p>{user.display_name}</p>
+      {children}
+    </ProfilePicture>
+  );
 }
 
 function show(user: User = ME) {
@@ -77,7 +92,7 @@ function show(user: User = ME) {
     <QueryClientProvider client={client}>
       <LocaleProvider initial="en">
         <ToastProvider>
-          <Row user={user} />
+          <Head user={user} />
           <ToastRegion />
         </ToastProvider>
       </LocaleProvider>
@@ -85,7 +100,10 @@ function show(user: User = ME) {
   );
 }
 
-const picker = () => screen.getByLabelText(englishCopy["account.pictureLabel"]);
+const picker = () =>
+  screen.getByLabelText(englishCopy["account.pictureLabel"], {
+    selector: "input",
+  });
 
 const openEdit = (user: UserEvent) =>
   user.click(
@@ -123,6 +141,9 @@ it("refuses a file that is not PNG, JPEG or WebP before it is sent", async () =>
   expect(
     await screen.findByText(englishCopy["account.pictureWrongType"]),
   ).toBeInTheDocument();
+  expect(
+    screen.getByRole("button", { name: englishCopy["account.pictureAdd"] }),
+  ).toHaveAccessibleDescription(englishCopy["account.pictureWrongType"]);
   expect(sent).toEqual([]);
 });
 
@@ -168,7 +189,7 @@ it("uploads the picked file and reads every chip of the seat again", async () =>
   expect(client.getQueryState(COLLEAGUE_NAME)?.isInvalidated).toBe(true);
 });
 
-it("removes the picture on one press, with no question first", async () => {
+it("sends a removal only once its question is confirmed", async () => {
   serve(() => json(ME));
   const user = userEvent.setup();
   show({ ...ME, avatar_url: PICTURE });
@@ -176,33 +197,62 @@ it("removes the picture on one press, with no question first", async () => {
   await user.click(
     screen.getByRole("button", { name: englishCopy["account.pictureRemove"] }),
   );
+  const dialog = await screen.findByRole("dialog");
+  expect(sent).toEqual([]);
+  await user.click(
+    within(dialog).getByRole("button", {
+      name: englishCopy["account.pictureRemove"],
+    }),
+  );
 
   expect(
     await screen.findByText(englishCopy["account.pictureRemoved"]),
   ).toBeInTheDocument();
-  expect(screen.queryByRole("dialog")).toBeNull();
   expect(sent.map(({ method, path }) => `${method} ${path}`)).toEqual([
     "DELETE /v1/me/avatar",
   ]);
   expect(client.getQueryState(["me"])?.isInvalidated).toBe(true);
 });
 
-it("offers no removal while the seat shows initials", async () => {
+it("returns focus to the slot's own button, not to one among the identity lines", async () => {
   serve(() => json(ME));
   const user = userEvent.setup();
-  show();
+  render(
+    <QueryClientProvider client={client}>
+      <LocaleProvider initial="en">
+        <ToastProvider>
+          <Head user={{ ...ME, avatar_url: PICTURE }}>
+            <button type="button">Copy email</button>
+          </Head>
+        </ToastProvider>
+      </LocaleProvider>
+    </QueryClientProvider>,
+  );
   await openEdit(user);
-  expect(
-    screen.getByRole("button", { name: englishCopy["account.pictureAdd"] }),
-  ).toBeVisible();
-  expect(
-    screen.queryByRole("button", {
-      name: englishCopy["account.pictureRemove"],
-    }),
-  ).toBeNull();
+  await user.click(
+    screen.getByRole("button", { name: englishCopy["account.pictureRemove"] }),
+  );
+  const dialog = await screen.findByRole("dialog");
+  await user.click(
+    within(dialog).getByRole("button", { name: englishCopy["create.cancel"] }),
+  );
+
+  await waitFor(() =>
+    expect(
+      screen.getByRole("button", { name: englishCopy["account.pictureEdit"] }),
+    ).toHaveFocus(),
+  );
 });
 
-it("holds the Edit pill busy while an upload is out", async () => {
+it("offers one upload button and no menu while the seat shows initials", () => {
+  serve(() => json(ME));
+  show();
+  expect(screen.getAllByRole("button")).toEqual([
+    screen.getByRole("button", { name: englishCopy["account.pictureAdd"] }),
+  ]);
+});
+
+it("holds the verb busy while an upload is out", async () => {
   serve(() => new Promise<Response>(() => undefined));
   const user = userEvent.setup();
   show();
@@ -211,10 +261,10 @@ it("holds the Edit pill busy while an upload is out", async () => {
     new File(["png"], "me.png", { type: "image/png" }),
   );
 
-  const pill = screen.getByRole("button", {
-    name: englishCopy["account.pictureEdit"],
+  const verb = screen.getByRole("button", {
+    name: englishCopy["account.pictureAdd"],
   });
-  await waitFor(() => expect(pill).toHaveAttribute("aria-busy", "true"));
+  await waitFor(() => expect(verb).toHaveAttribute("aria-busy", "true"));
   expect(picker()).toBeDisabled();
 });
 

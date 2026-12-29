@@ -54,6 +54,8 @@ export type SavePage = Readonly<{
   errorPlaced: boolean;
   /** Resolves true once every waiting draft is written. */
   save: () => Promise<boolean>;
+  /** The bar's Save, for the Enter of a field: a refusal moves focus to its field. */
+  commit: () => void;
   discard: () => void;
 }>;
 
@@ -142,6 +144,15 @@ export function SavePageProvider({
     toast.show(translate(locale, "settings.saved"));
     return true;
   }, [toast, locale]);
+  const commit = useCallback(() => {
+    // Read from the drafts: `open` trails a key pressed right after the typing.
+    if (![...drafts.current.values()].some(waiting)) return;
+    void save().then((saved) => {
+      if (!saved) {
+        globalThis.requestAnimationFrame(() => focusFirstRefused(document));
+      }
+    });
+  }, [save]);
   const discard = useCallback(() => {
     for (const draft of drafts.current.values()) {
       if (waiting(draft)) draft.discard();
@@ -168,6 +179,9 @@ export function SavePageProvider({
         error,
         errorPlaced: error !== null && errorPlaced,
         save,
+        commit: () => {
+          if (!pending) commit();
+        },
         discard,
       },
       register,
@@ -182,6 +196,7 @@ export function SavePageProvider({
       error,
       errorPlaced,
       save,
+      commit,
       discard,
       register,
       mark,
@@ -327,15 +342,7 @@ export function PageSaveBar() {
             variant="primary"
             pending={page.pending}
             reason={page.invalid ? t("saveBar.invalid") : undefined}
-            onClick={() => {
-              void page.save().then((saved) => {
-                if (!saved) {
-                  globalThis.requestAnimationFrame(() =>
-                    focusFirstRefused(document),
-                  );
-                }
-              });
-            }}
+            onClick={page.commit}
           >
             {t("saveBar.save")}
           </Button>

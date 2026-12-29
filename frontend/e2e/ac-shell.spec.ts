@@ -5,9 +5,10 @@ import { expect, type Page, test } from "@playwright/test";
 import { loadLocale } from "../src/i18n/catalogs";
 import { de } from "../src/i18n/de";
 import { en } from "../src/i18n/en";
+import { meFixture } from "../src/testing/mefixture";
 import { expectNoAaViolations, settleAnimations } from "./a11y";
 import { expectShellRendered } from "./screens";
-import { mockApi } from "./seed";
+import { mockApi, servePrincipal } from "./seed";
 import { completeCopyLoaded, pageOverflow } from "./waits";
 
 test.beforeAll(async () => {
@@ -545,6 +546,96 @@ test("Tab closes the language list and carries on", async ({ page }) => {
   // It must land neither on the trigger nor nowhere.
   await expect(trigger).not.toBeFocused();
   await expect(page.locator("body")).not.toBeFocused();
+});
+
+test("the question before a picture is removed on Settings → Account meets AA", async ({
+  page,
+}) => {
+  test.skip(!!process.env.BASE_URL, "The stored picture is a mock fixture.");
+  const me = meFixture({ roles: ["rep"] });
+  me.user.avatar_url = "/v1/users/me/avatar?v=1";
+  me.user.locale = "de";
+  await servePrincipal(page, me);
+  await page.goto("/#/settings/account");
+  await page.getByRole("button", { name: de["account.pictureEdit"] }).click();
+  await page.getByRole("button", { name: de["account.pictureRemove"] }).click();
+  const dialog = page.getByRole("dialog", {
+    name: de["account.pictureRemoveTitle"],
+  });
+  await expect(dialog).toBeVisible();
+  await expectNoAaViolations(page, "settings/account: remove picture asked");
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: de["account.pictureEdit"] }),
+  ).toBeFocused();
+});
+
+test.describe("the Email signature dialog under a thumb", () => {
+  test.use({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  });
+
+  test("its close button stands clear of the text below the title", async ({
+    page,
+  }) => {
+    test.skip(!!process.env.BASE_URL, "The empty signature is a mock fixture.");
+    await page.goto("/#/settings/account");
+    await page
+      .getByRole("button", { name: de["settings.signatureEdit"] })
+      .tap();
+    const dialog = page.getByRole("dialog", { name: de["settings.signature"] });
+    await expect(dialog).toBeVisible();
+    await settleAnimations(page);
+    const close = await dialog
+      .getByRole("button", { name: de["common.close"], exact: true })
+      .boundingBox();
+    // By line: the paragraph's own box is as wide as the dialog's body.
+    const lines = await dialog
+      .getByText(de["settings.signatureChoicePlain"])
+      .evaluate((text) => {
+        const range = document.createRange();
+        range.selectNodeContents(text);
+        return [...range.getClientRects()].map(({ top, right }) => ({
+          top,
+          right,
+        }));
+      });
+    if (close === null) throw new Error("the close button has no box");
+    expect(lines.length).toBeGreaterThan(0);
+    expect(
+      lines.filter(
+        ({ top, right }) => top < close.y + close.height && right > close.x,
+      ),
+    ).toEqual([]);
+  });
+});
+
+test("the save bar leaves the display name field clear on a phone", async ({
+  page,
+}) => {
+  // Short enough that the bar comes to stand on the field.
+  await page.setViewportSize({ width: 390, height: 600 });
+  await page.goto("/#/settings/account");
+  const field = page.getByRole("textbox", { name: de["settings.displayName"] });
+  await expect(field).not.toHaveValue("");
+  await field.focus();
+  const start = await field.boundingBox();
+  await field.fill(`${await field.inputValue()} Junior`);
+  const bar = page.getByRole("region", { name: de["saveBar.unsaved"] });
+  await expect(bar).toBeVisible();
+  const stands = await bar.boundingBox();
+  if (start === null || stands === null) throw new Error("a box is missing");
+  expect(start.y + start.height).toBeGreaterThan(stands.y);
+  await expect
+    .poll(async () => {
+      const [box, over] = [await field.boundingBox(), await bar.boundingBox()];
+      return box && over ? box.y + box.height <= over.y : false;
+    })
+    .toBe(true);
+  expect(await pageOverflow(page)).toEqual([]);
 });
 
 test("a chat account's code on Settings → Account meets AA", async ({

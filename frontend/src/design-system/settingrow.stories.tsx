@@ -425,7 +425,7 @@ export const LongAnswerInNarrowCard: Story = {
         <SettingList bleed="settings">
           <SettingRow
             label="Email signature"
-            description="Sits under every message you send, above the unsubscribe footer."
+            description="Closes every email you send."
             value="Kind regards, Alice Müller, Head of Sales"
             control={<Button variant="ghost">Edit signature</Button>}
           />
@@ -453,6 +453,33 @@ export const LongAnswerInNarrowCard: Story = {
     );
     const beside = rowBoxes(short);
     await expect(beside.control.top).toBeLessThan(beside.naming.bottom);
+  },
+};
+
+export const LongAnswerOnPhone: Story = {
+  render: () => (
+    <Panel title="Konto">
+      <SettingList bleed="settings">
+        <SettingRow
+          label="E-Mail-Signatur"
+          value="Mit freundlichen Grüßen, Alice Müller, Head of Sales"
+          control={<Button variant="ghost">Signatur bearbeiten</Button>}
+        />
+      </SettingList>
+    </Panel>
+  ),
+  globals: { viewport: { value: "phone" } },
+  tags: ["uat-phone"],
+  play: async ({ canvasElement }) => {
+    // browser: layout, the button keeps its padding beside a wrapping value
+    const button = within(canvasElement).getByRole("button");
+    const label = document.createRange();
+    label.selectNodeContents(button);
+    await expect(
+      label.getBoundingClientRect().left - button.getBoundingClientRect().left,
+    ).toBeGreaterThanOrEqual(
+      Number.parseFloat(getComputedStyle(button).paddingInlineStart),
+    );
   },
 };
 

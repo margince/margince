@@ -53,13 +53,15 @@
 }
 
 /* A fact and its glyph stay on one line together, and the fact can be narrower
-   than its content so a long one truncates inside the row rather than widening
+   than its content so a long one wraps inside the row rather than widening
    it. */
 .identity-fact {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
   min-width: 0;
+  /* Not break-word: that leaves the fact as wide as its longest word. */
+  overflow-wrap: anywhere;
 }
 
 /* A phone has no width for a sentence of facts, so each fact takes its own line

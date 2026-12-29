@@ -216,6 +216,12 @@
   max-width: 22rem;
 }
 
+/* The value takes the wrap. `.btn` has a width floor of its own, so it would
+ * shrink through its padding until the label touched its edges. */
+.settingrow-value ~ .btn:not(.btn-valuelabel) {
+  flex-shrink: 0;
+}
+
 /* A control with an intrinsic width — a dropdown over four languages, a
  * number box — held to a legible measure so the right column does not become
  * a 600px field on a wide screen. A floor as well as a ceiling, because a

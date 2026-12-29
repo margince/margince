@@ -38,9 +38,13 @@
   border-radius: var(--r-full);
 }
 
+.image-slot-zone {
+  display: contents;
+}
+
 /* The zone covers the picture and draws nothing until a file is dragged over
-   it: dropping is a shortcut, and the Edit pill is the way in. */
-.image-slot-tile > .fdz {
+   it: dropping is a shortcut, and the slot's verb is the way in. */
+.image-slot-tile .fdz {
   position: absolute;
   inset: 0;
   min-height: 0;
@@ -48,13 +52,13 @@
   border-radius: inherit;
 }
 
-.image-slot .image-slot-tile > .fdz:not(.dragover) {
+.image-slot .image-slot-tile .fdz:not(.dragover) {
   border-color: transparent;
   background: none;
   outline: none;
 }
 
-.image-slot-tile > .fdz > .fdz-text {
+.image-slot-tile .fdz > .fdz-text {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -103,4 +107,79 @@
   width: 100%;
   aspect-ratio: auto;
   border-radius: 0;
+}
+
+/* The compact slot: the picture, what the caller sets beside it, and the verb
+   at the row's end. A refusal takes a line of its own, so the verb stays put. */
+.image-slot-compact {
+  --imageSlotSize: calc(var(--space-12) * 1.5);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  column-gap: var(--space-4);
+  row-gap: 0;
+  inline-size: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.image-slot-beside {
+  min-width: 0;
+}
+.image-slot-refusal {
+  grid-column: 2 / -1;
+}
+.image-slot-refusal:not(:empty) {
+  margin-block-start: var(--space-2);
+}
+.image-slot-compact .image-slot-mark .avatar {
+  font: var(--fontHeadingMedium);
+}
+
+/* What a press or a drop on the picture does, shown under a pointer. Deaf to
+   it, like the mark, so the zone under it keeps the press. */
+.image-slot-veil {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: inherit;
+  background: var(--overlayScrim);
+  color: var(--overlayLight);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-state) var(--ease-out);
+}
+@media (hover: hover) {
+  .image-slot-tile:not([aria-busy="true"]):hover .image-slot-veil {
+    opacity: 1;
+  }
+}
+.image-slot-tile:has(.dragover) .image-slot-veil {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .image-slot-veil {
+    transition: none;
+  }
+}
+
+/* The step SettingRow stacks at: the verb drops under the caller's content. */
+@media (max-width: 640px) {
+  .image-slot-compact {
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: var(--space-3);
+  }
+  .image-slot-compact .image-slot-tile {
+    grid-row: 1 / span 3;
+    align-self: start;
+  }
+  .image-slot-verb {
+    grid-column: 2;
+    justify-self: start;
+    margin-block-start: var(--space-3);
+  }
+  .image-slot-refusal {
+    grid-column: 2;
+  }
 }

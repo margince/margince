@@ -4,9 +4,16 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { en as englishCopy } from "../i18n/en";
 import { TextInput } from "./atoms";
+import { Field } from "./field";
 import { Panel } from "./panel";
-import { PageSaveBar, SavePageProvider, useSaveDraft } from "./savepage";
+import {
+  PageSaveBar,
+  SavePageProvider,
+  useSaveDraft,
+  useSavePage,
+} from "./savepage";
 import { SettingList, SettingRow } from "./settingrow";
 
 // A settings page saves through one bar at its foot, drawn only while some card
@@ -146,4 +153,110 @@ export const Failed: Story = {
 export const Phone: Story = {
   ...Dirty,
   globals: { viewport: { value: "phone" } },
+};
+
+const ROWS = Array.from({ length: 14 }, (_, at) => `Field ${at + 1}`);
+
+// A page taller than its scroller, so the bar pins over rows the reader edits.
+function TallPage() {
+  const [values, setValues] = useState<Readonly<Record<string, string>>>({});
+  const [refused, setRefused] = useState<string>();
+  useSaveDraft({
+    dirty: Object.keys(values).length > 0,
+    save: async () => {
+      setRefused(Object.keys(values).at(-1));
+      throw new Error("The server refused the change.");
+    },
+    discard: () => setValues({}),
+  });
+  const page = useSavePage();
+  return (
+    <Panel title="Profile">
+      <SettingList bleed="settings">
+        {ROWS.map((label) => (
+          <SettingRow
+            key={label}
+            label={label}
+            control={
+              <Field
+                label={label}
+                labelHidden
+                error={refused === label ? "Use a shorter name." : undefined}
+              >
+                {(field) => (
+                  <TextInput
+                    {...field}
+                    value={values[label] ?? ""}
+                    onChange={(event) =>
+                      setValues({ ...values, [label]: event.target.value })
+                    }
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter") page?.commit();
+                    }}
+                  />
+                )}
+              </Field>
+            }
+          />
+        ))}
+      </SettingList>
+    </Panel>
+  );
+}
+
+const barOf = (canvas: HTMLElement) =>
+  within(canvas).findByRole("region", { name: englishCopy["saveBar.unsaved"] });
+
+async function expectClearOfBar(canvas: HTMLElement, field: HTMLElement) {
+  const bar = await barOf(canvas);
+  const box = field.closest(".field") ?? field;
+  await waitFor(() =>
+    expect(box.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+      bar.getBoundingClientRect().top,
+    ),
+  );
+}
+
+// The focused field and its error stay clear of the pinned bar.
+export const FieldStaysClear: Story = {
+  render: () => (
+    <SavePageProvider>
+      <div style={{ blockSize: "30rem", overflowY: "auto" }}>
+        <TallPage />
+        <PageSaveBar />
+      </div>
+    </SavePageProvider>
+  ),
+  play: async ({ canvasElement }) => {
+    // browser: layout, the bar appears, focus moves under it, and Enter is refused
+    const user = userEvent.setup();
+    const canvas = within(canvasElement);
+    const scroller = canvasElement.querySelector<HTMLElement>("[style]");
+    if (!scroller) throw new Error("the page drew no scroller");
+    const fold = () => scroller.getBoundingClientRect().bottom;
+    const low = canvas
+      .getAllByRole("textbox")
+      .findLast((field) => field.getBoundingClientRect().bottom < fold());
+    if (!low) throw new Error("no field stands above the fold");
+
+    await user.click(low);
+    await user.keyboard("Ada");
+    await expectClearOfBar(canvasElement, low);
+
+    await user.tab();
+    const next = document.activeElement;
+    if (!(next instanceof HTMLElement)) throw new Error("Tab focused nothing");
+    await expect(next).not.toBe(low);
+    await expectClearOfBar(canvasElement, next);
+
+    await user.keyboard("Grace{Enter}");
+    await canvas.findByText("Use a shorter name.");
+    await expectClearOfBar(canvasElement, next);
+  },
+};
+
+export const FieldStaysClearPhone: Story = {
+  ...FieldStaysClear,
+  globals: { viewport: { value: "phone" } },
+  tags: ["uat-phone"],
 };

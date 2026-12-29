@@ -26,6 +26,12 @@ type ScrollRegion = Readonly<{
   "aria-labelledby"?: string;
 }>;
 
+/** Whether a box scrolls its overflow up and down, full or not. */
+export function scrolls(element: Element): boolean {
+  const { overflowY } = getComputedStyle(element);
+  return overflowY === "auto" || overflowY === "scroll";
+}
+
 /** Whether a box is holding more than it is showing along `axis`. */
 function overflows(element: HTMLElement | null, axis: ScrollAxis): boolean {
   if (element === null) {
@@ -203,7 +209,7 @@ export function useScrollRegion(
   name: ScrollRegionName,
   axis: ScrollAxis = "inline",
 ): ScrollRegion {
-  const [scrolls, setScrolls] = useState(false);
+  const [reachable, setReachable] = useState(false);
   const [watched, setWatched] = useState<HTMLElement | null>(null);
   // Measured after every render rather than when the rows change: the answer
   // moves for reasons this hook never sees — a column the reader dragged, a
@@ -213,7 +219,7 @@ export function useScrollRegion(
   // between a board and a table) is re-watched rather than leaving the observer
   // below holding a node that is no longer on the page.
   useLayoutEffect(() => {
-    setScrolls(overflows(boxRef.current, axis));
+    setReachable(overflows(boxRef.current, axis));
     setWatched(boxRef.current);
   });
   // A window resize is only one of the ways the box changes size, and the least
@@ -230,7 +236,7 @@ export function useScrollRegion(
       return;
     }
     const observer = new ResizeObserver(() =>
-      setScrolls(overflows(watched, axis)),
+      setReachable(overflows(watched, axis)),
     );
     observer.observe(watched);
     for (const child of watched.children) {
@@ -238,7 +244,7 @@ export function useScrollRegion(
     }
     return () => observer.disconnect();
   }, [watched, axis]);
-  if (!scrolls) {
+  if (!reachable) {
     return {};
   }
   return typeof name === "string"
