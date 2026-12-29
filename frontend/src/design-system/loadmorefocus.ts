@@ -84,8 +84,8 @@ function madeFocusable(target: HTMLElement): HTMLElement {
 /**
  * Keeps the reader's place when a list's last page takes its "Load more" away.
  * Give the result each press. After a press by key, focus still on the button
- * lands on the first row of the last new ones, or on the last row when the page
- * brought none. A pointer press moves no focus.
+ * lands on the first row of the last run of new ones. A page that brought none
+ * sends it to the last row. A pointer press moves no focus.
  */
 export function useLoadMoreFocus(
   button: RefObject<HTMLButtonElement | null>,
