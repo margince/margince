@@ -32,9 +32,9 @@ import {
 } from "../../lib/ai-models";
 import { labelFor } from "../../lib/labelfor";
 import { blankRequired, problemMessageOf, unwrap } from "../../lib/problem";
-import { DECISION_PROVIDERS, PROVIDERS } from "../ai/ai-routing-fields";
+import { DECISION_PROVIDERS, PROVIDERS } from "./ai-routing-fields";
 import { PER_MTOK_PRICE } from "./priceinput";
-import "./rates.css";
+import "./ai-prices.css";
 
 type SheetRow = components["schemas"]["AiModelRate"];
 type PriceWrite = components["schemas"]["SetAiModelRateRequest"];
@@ -376,7 +376,7 @@ function inlineFrame(fields: ReactNode, actions: ReactNode) {
   return (
     <div data-date-scope>
       {fields}
-      <div className="actions rates-manual-actions">{actions}</div>
+      <div className="actions ai-price-actions">{actions}</div>
     </div>
   );
 }

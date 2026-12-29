@@ -957,7 +957,6 @@ frontend/src/features/mail/composereachability.ts 1
 frontend/src/features/onboarding/onboarding-backread.tsx 1
 frontend/src/features/settings/embedreindex.stories.tsx 1
 frontend/src/features/settings/embedreindex.tsx 2
-frontend/src/features/settings/rates.test.tsx 1
 frontend/src/features/settings/users-password-link.tsx 1
 frontend/src/features/sign-in/auth-login.tsx 1
 frontend/src/features/sign-in/auth.stories.tsx 2

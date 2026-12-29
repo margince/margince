@@ -364,7 +364,7 @@ const pinnedZones: { file: string; why: string }[] = [
     why: "The story of a sent edition's bound card carries the calendar basis its question was kept in, which names a zone.",
   },
   {
-    file: "features/settings/rates.test.tsx",
+    file: "features/ai/ai-price-sheet.test.tsx",
     why: "The model price form opens on the UTC day its server counts. Only a reader west of UTC, in the evening, makes that day differ from the reader's own.",
   },
   {

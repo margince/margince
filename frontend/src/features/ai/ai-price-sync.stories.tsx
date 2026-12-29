@@ -3,6 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { en as englishCopy } from "../../i18n/en";
 import { type GrantSpec, meFixture } from "../../testing/mefixture";
 import {
   installFetchStub,
@@ -154,5 +155,18 @@ export const VendorOpen: Story = {
     await waitFor(() =>
       expect(canvas.getByText("claude-opus-4-8")).toBeVisible(),
     );
+  },
+};
+// The form that adds a price, opened from the head as the reader does.
+export const AddingAPrice: Story = {
+  ...Synced,
+  play: async ({ canvasElement }) => {
+    // state: the card holds its dialog's open state; no prop opens it
+    await userEvent.click(
+      await within(canvasElement).findByRole("button", {
+        name: englishCopy["settings.rates.modelAdd"],
+      }),
+    );
+    await within(canvasElement.ownerDocument.body).findByRole("dialog");
   },
 };

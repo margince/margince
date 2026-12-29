@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { humanizeToken } from "../../format/humanizetoken";
 import type { Translator } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { WEBSITE_INQUIRY_RECIPE } from "../../lib/websiteinquiries";
-import { humanizeToken } from "../settings/audit";
 import { ACTION_WORDS } from "./automations.actionwords";
 
 // The catalog's trigger and action vocabularies, in the words a reader uses.
