@@ -7,6 +7,7 @@ import type {
   PressTable,
 } from "./daily.press.edition";
 import { COLUMN_ROWS } from "./daily.press.edition";
+import { LETTERS, LETTERS_BOX } from "./daily.wordmark.outline";
 
 /** An A4 page in PDF points; the canvas draws it at twice that. */
 export const PAGE = { width: 595, height: 842 } as const;
@@ -54,7 +55,7 @@ export function pressLook(root: Element): {
       tint: read("--printTint"),
       band: read("--printBand"),
     },
-    faces: { serif: read("--fontFamilyPaper"), sans: read("--fontFamilyBody") },
+    faces: { serif: read("--fontFamilySerif"), sans: read("--fontFamilyBody") },
   };
 }
 
@@ -119,6 +120,17 @@ function pen(inks: PressInks, faces: PressFaces) {
     }
     return at;
   };
+  /** Draws the name from the outlines the screen uses, centred on the page. */
+  const nameplate = (baseline: number, width: number) => {
+    if (!g) return;
+    const scale = width / LETTERS_BOX.width;
+    g.save();
+    g.translate((PAGE.width - width) / 2 - LETTERS_BOX.x * scale, baseline);
+    g.scale(scale, scale);
+    g.fillStyle = inks.ink;
+    g.fill(new Path2D(LETTERS));
+    g.restore();
+  };
   const page = () => {
     const sheet = document.createElement("canvas");
     sheet.width = PAGE.width * SCALE;
@@ -131,7 +143,7 @@ function pen(inks: PressInks, faces: PressFaces) {
   const select = (sheet: HTMLCanvasElement) => {
     g = sheet.getContext("2d");
   };
-  return { sheets, box, line, text, paragraph, page, select };
+  return { sheets, box, line, text, paragraph, nameplate, page, select };
 }
 
 type Pen = ReturnType<typeof pen>;
@@ -141,12 +153,8 @@ function masthead(p: Pen, ed: PressEdition, inks: PressInks, front: boolean) {
   p.page();
   p.line(29, LEFT, WIDTH, 1.8, inks.ink);
   p.line(33, LEFT, WIDTH, 0.6, inks.ink);
-  p.text(ed.name, PAGE.width / 2, front ? 92 : 63, {
-    size: front ? 56 : 25,
-    face: "serif",
-    max: 495,
-    align: "center",
-  });
+  if (front) p.nameplate(92, 376);
+  else p.nameplate(63, 168);
   const y = front ? 111 : 75;
   p.line(y, LEFT, WIDTH, 0.55, inks.ink);
   p.text(ed.date, LEFT, y + 14, { size: 9, color: inks.muted, max: 300 });

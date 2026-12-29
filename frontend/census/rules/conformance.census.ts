@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 // The source-wide design gates. The type families are Outfit, Geist, Geist Mono,
-// Aleo for the sentences Margince wrote, and Newsreader for Home's paper. Every
+// and Aleo for the sentences Margince wrote and for Home's paper. Every
 // colour reads a token, and copy comes from the i18n catalogs. No emoji, and one
 // spelling each for the button and the card.
 
@@ -19,8 +19,6 @@ const allowedFamilies = new Set([
   // The serif for Margince's own sentences (decision D5 of #14855). Aleo has
   // Latin and Vietnamese letters, so it needs no switch for Vietnamese.
   "Aleo",
-  // The face of Home's paper. It has the same letters as Aleo.
-  "Newsreader",
   // Stack fallbacks named in the token definitions.
   "system-ui",
   "sans-serif",
@@ -318,7 +316,7 @@ export const rule: CensusRule = {
   ],
   visit: conformanceFindings,
   advice:
-    "Type families are Outfit, Geist, Geist Mono, Aleo and Newsreader. Colours read a token; " +
+    "Type families are Outfit, Geist, Geist Mono and Aleo. Colours read a token; " +
     "literal colours live only in tokens.css. Copy comes from the i18n " +
     "catalogs. No emoji: use a line icon or a Material glyph. Buttons render " +
     "through Button and cards through Card.",

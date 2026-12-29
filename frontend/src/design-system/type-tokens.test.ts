@@ -52,7 +52,6 @@ describe("the type scale and the control geometry", () => {
       "--fontAiChip",
       "--fontFamilyBody",
       "--fontFamilySerif",
-      "--fontFamilyPaper",
       "--fontPaper",
       "--controlHeight",
       "--controlPaddingX",

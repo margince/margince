@@ -259,7 +259,7 @@ then `[data-theme="dark"]`.
 
 ## 4. Type
 
-Four families on every screen, and a fifth for Home's paper alone. That is the limit `check-font-lock.sh` holds. The third is for code alone. A mono
+Four families. That is the limit `check-font-lock.sh` holds. The third is for code alone. A mono
 face made an amount or a date look like machine text. In a full row, it pulled the eye too much. `tabular-nums` gives a column the lined-up figures that mono was once used for.
 
 The fourth is `Aleo`: **Margince speaks in its own face**, on every screen. It sets what Margince says to the reader: a reason, advice, a suggestion, a summary or a brief. It also sets the task Margince puts forward as the next step. The place on the screen decides, and the writer does not. A model, a fixed rule and the catalog all speak there in the same bubble, so all rows of one list look alike. One exception is the company overview: it is in the bubble only when a model wrote it.
@@ -280,13 +280,13 @@ A bubble is 34rem wide at most. It is drawn as a pane inside a pane, with the sa
 
 In both bubbles, words that wrap go on under the chip or the mark. A name, a link or a citation chip inside such a sentence keeps the sans. The title of a task that Margince puts forward as a next step is in the bubble, also when a user typed or edited it. In the task's own detail outside Home, the title is in the bubble only while the words are Margince's (`subjectByMargince`).
 
-`Aleo` loads weights 400 and 700, with the Latin and Vietnamese letters, so it covers English, German and Vietnamese. It does not switch for Vietnamese the way the heading face does. A rare letter it has no glyph for comes from a system font. Margince's words are 400.
+`Aleo` loads weights 400, 500 and 700, with the Latin and Vietnamese letters, so it covers English, German and Vietnamese. It does not switch for Vietnamese the way the heading face does. A rare letter it has no glyph for comes from a system font. In a bubble, Margince's words are 400.
 
-On Home, Margince's words are print, as in a paper. The Daily holds more of these sentences than any other page, and a bubble for each made the page hard to read. `VoicePaper` (`voice.tsx`) sets every `Voice` on the page in the paper's face and the page's own ink, with no bubble, chip or mark. The foot of the page says once that Margince wrote them and that a task keeps its own words. No row repeats either.
+On Home, Margince's words are print, as in a paper. The Daily holds more of these sentences than any other page, and a bubble for each made the page hard to read. `VoicePaper` (`voice.tsx`) sets every `Voice` on the page in `Aleo` at 16 or larger and in the page's own ink, with no bubble, chip or mark. The size, the ink and the missing bubble set Home apart, and the face is the same everywhere. The foot of the page says once that Margince wrote them and that a task keeps its own words. No row repeats either.
 
 The Worklist, the list of changes and the story behind a won deal open from Home as drawers of the same paper. Every other dialog and screen keeps the bubble.
 
-The paper's face is `Newsreader`, the fifth family, read as `--fontFamilyPaper`. Home also sets its date line, tabs and titles in it, as a paper does. There the face is only the look of a paper, and Margince does not speak. The titles and the open tab are 700. The names of deals and leads stay in the sans face. No other screen reads this token.
+Home also sets its date line, tabs and titles in `Aleo`, as a paper does. There the face is only the look of a paper, and Margince does not speak. The titles and the open tab are 700, and the date line and the other tabs are 500. The names of deals and leads stay in the sans face.
 
 Only `voice.css` reads the token `--fontVoice` (13 on a line of 18); a feature uses the component instead. `frontend/census/rules/voice.census.ts` fails a token read or the family's name anywhere else, and `check-font-lock.sh` refuses the family outside the tokens. The product serves the face from its own origin and never loads a font from a third-party host.
 
@@ -326,7 +326,7 @@ target for that new build. The shipped sheet may not match it.
 | Display figure | **Outfit**, tabular | The one figure a report view leads with, such as Sales won, at `--fontDisplayFigure`. It sits beside the line of how it was reached. It stays smaller than the greeting, so the readings and the first action fit the first screen. |
 | Body and UI | **Geist** | Everything else, prose included. |
 | Figures | **Geist**, tabular (`.t-num`) | Every amount, count, share in %, length of time and date in a row or a cell. An id is plain body type. |
-| Margince's words | **Aleo**, weight 400 | What Margince says to the reader, on every screen, through the `Voice` component: at 13 on a line of 18, in a bubble or in the small inline one. On Home it is print without a bubble, in **Newsreader** (400, and 700 for titles). Never a label, a button, or typed text that the app only lists. |
+| Margince's words | **Aleo**, weight 400 | What Margince says to the reader, on every screen, through the `Voice` component: at 13 on a line of 18, in a bubble or in the small inline one. On Home it is print without a bubble, at 16 or larger, in 400, 500 or 700. Home's date line, tabs and titles take it too. Never any other label, a button, or typed text that the app only lists. |
 | Code | **Geist** `Mono` | `<pre>`, `<code>` and `<samp>` through one rule in `base.css`, and the `.code-block` surface; nothing else. A `<kbd>` is body type. |
 
 ## 5. Space, shape, depth
@@ -1027,7 +1027,7 @@ The current times stay: `--dur-tap` 90ms, `--dur-state` 140ms, `--dur-move` 200m
 - Does not centre a title, a section or a table.
 - Does not use upper case outside an eyebrow, a reading label, the `ai` badge (the chip of a `Voice`) and the kind in the timeline. Does not use
   weight 700 outside a heading and a few cases of emphasis.
-- Does not add another typeface, and does not use `Newsreader` outside Home's paper. Does not set a label, a buyer's word or the user's own words in `Aleo`. Does not read a `--fontVoice*` token outside `voice.css`.
+- Does not add another typeface. Does not set a buyer's word or the user's own words in `Aleo`, nor a label outside Home's date line, tabs and titles. Does not read a `--fontVoice*` token outside `voice.css`.
 - Does not use an emoji glyph, a gradient hero, or a shadow under a shadow.
 - Does not make a component that the catalog already names. Search the tree first.
 

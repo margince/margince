@@ -3,6 +3,7 @@
 
 /** @vitest-environment happy-dom */
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { parseBlock, tokenDecls } from "../../design-system/tokens-testing";
 import { browserZone } from "../../format/timezone";
 import {
   type PluralTranslator,
@@ -16,7 +17,8 @@ import { dealRow, homeDeals } from "../../testing/home.fixtures";
 import { dailyFront } from "./daily.model";
 import { pressEdition } from "./daily.press.edition";
 import { pdfOf } from "./daily.press.pdf";
-import { drawEdition } from "./daily.press.sheet";
+import { drawEdition, PAGE, pressLook } from "./daily.press.sheet";
+import { LETTERS, LETTERS_BOX } from "./daily.wordmark.outline";
 
 const t: Translator = (key, params) => translate("en", key, params);
 const plural: PluralTranslator = (key, count, params) =>
@@ -151,16 +153,39 @@ describe("pressEdition", () => {
 });
 
 /**
- * The words the press draws. jsdom has no canvas, so a context that records
- * each fillText stands in at that boundary; every glyph is five points wide.
+ * What the press draws. jsdom has no canvas, so a context that records each
+ * fillText and filled path stands in there; every glyph is five points wide.
  */
-function drawnWords(data: HomeDeals): string {
+function drawn(data: HomeDeals) {
   const said: string[] = [];
+  const plates: { path: string; left: number; right: number }[] = [];
+  vi.stubGlobal(
+    "Path2D",
+    class {
+      constructor(readonly path: string) {}
+    },
+  );
+  let at = { x: 0, scale: 1 };
   const context = {
     font: "",
     fillStyle: "",
     textAlign: "left",
-    scale: () => undefined,
+    save: () => undefined,
+    translate: (x: number) => {
+      at = { x, scale: 1 };
+    },
+    scale: (scale: number) => {
+      at = { ...at, scale };
+    },
+    fill: ({ path }: { path: string }) => {
+      const left = at.x + LETTERS_BOX.x * at.scale;
+      plates.push({
+        path,
+        left,
+        right: left + LETTERS_BOX.width * at.scale,
+      });
+    },
+    restore: () => undefined,
     fillRect: () => undefined,
     measureText: (words: string) => ({ width: words.length * 5 }),
     fillText: (words: string) => {
@@ -171,7 +196,7 @@ function drawnWords(data: HomeDeals): string {
     () => context as unknown as CanvasRenderingContext2D,
   );
   const ink = "#000";
-  drawEdition(
+  const pages = drawEdition(
     editionOf(data),
     {
       ink,
@@ -184,14 +209,48 @@ function drawnWords(data: HomeDeals): string {
     },
     { serif: "serif", sans: "sans-serif" },
   );
-  return said.join(" | ");
+  return { said, plates, pages: pages.length };
 }
+
+const drawnWords = (data: HomeDeals) => drawn(data).said.join(" | ");
+
+describe("the look of the press", () => {
+  it("reads every ink and both faces from tokens the sheet declares", () => {
+    const light = parseBlock(tokenDecls, ":root");
+    const root = document.createElement("div");
+    for (const [name, value] of Object.entries(light))
+      root.style.setProperty(name, value);
+    document.body.append(root);
+    const { inks, faces } = pressLook(root);
+    root.remove();
+    expect(Object.values(inks)).not.toContain("");
+    expect(faces).toEqual({
+      serif: light["--fontFamilySerif"],
+      sans: light["--fontFamilyBody"],
+    });
+  });
+});
 
 describe("what the press draws", () => {
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
   const failed = { state: "failed" as const, failed_sources: ["calendar"] };
+
+  it("draws the nameplate from the screen's outlines on every page, and types it on none", () => {
+    const rows = Array.from({ length: 12 }, (_, at) =>
+      dealRow(`deal-${at}`, "act_now"),
+    );
+    const { said, plates, pages } = drawn(homeDeals(rows));
+    expect(pages).toBeGreaterThan(1);
+    expect(plates).toHaveLength(pages);
+    for (const { path, left, right } of plates) {
+      expect(path).toBe(LETTERS);
+      expect((left + right) / 2).toBeCloseTo(PAGE.width / 2);
+    }
+    expect(said).not.toContain(t("daily.name"));
+  });
 
   it("never prints an unread calendar as a free day", () => {
     const empty = homeDeals();
