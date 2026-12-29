@@ -8,11 +8,12 @@ import { en } from "../../i18n/en";
 import { ViewerZoneProvider } from "../../lib/viewerzone";
 import { jsonResponse, stubApi } from "../../testing/brief.testkit";
 import { meeting } from "../../testing/meetingfixture";
+import { FIXTURE_TIMEZONE } from "../../testing/mefixture";
 import { StoryProviders, storyQueryClient } from "../../testing/story-utils";
 import { DailyCalendar } from "./daily.calendar";
 import { DailyWeek } from "./daily.week";
 
-// Mid-morning UTC, so meetings hours apart stay on one day for a UTC reader.
+// Mid-morning in the fixture zone, so meetings hours apart stay on one day.
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2026-06-15T09:00:00Z"));
@@ -107,7 +108,7 @@ it("marks the meetings that overlap in the list", async () => {
   });
   render(
     <StoryProviders client={storyQueryClient()}>
-      <ViewerZoneProvider zone="UTC">
+      <ViewerZoneProvider zone={FIXTURE_TIMEZONE}>
         <DailyCalendar meetings={[]} onOpenMeeting={() => {}} />
       </ViewerZoneProvider>
     </StoryProviders>,
