@@ -47,12 +47,13 @@ export function SignatureSettingRow({ toast }: Readonly<{ toast: Toast }>) {
   );
   // Another tab or an agent may have saved since the page read the signature.
   const readAndOpen = async () => {
+    const pressedFrom = document.activeElement;
     setReading(true);
     const fresh = await read.refetch();
     setReading(false);
     if (fresh.isError) {
       setRefusal(fresh.errorUpdateCount);
-    } else if (fresh.data) {
+    } else if (fresh.data && !focusMoved(pressedFrom)) {
       save.reset();
       setOpenings(openings + 1);
       setOpened({ signature: fresh.data, nth: openings });
@@ -89,6 +90,12 @@ export function SignatureSettingRow({ toast }: Readonly<{ toast: Toast }>) {
       />
     </>
   );
+}
+
+// iOS Safari focuses no tapped button, so the body or no focus is no move.
+function focusMoved(from: Element | null): boolean {
+  const now = document.activeElement;
+  return now !== null && now !== document.body && now !== from;
 }
 
 // In the order the server picks a sign-off: own HTML, the company template,

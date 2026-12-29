@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 /** @vitest-environment happy-dom */
+import { onlineManager } from "@tanstack/react-query";
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
@@ -18,6 +19,7 @@ function Row() {
 }
 afterEach(() => {
   cleanup();
+  onlineManager.setOnline(true);
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
@@ -327,8 +329,10 @@ const CLOSING: SignOff = {
 function signatureBackend({
   read,
   signOff = () => jsonResponse(CLOSING),
+  saved = (value) => jsonResponse({ ...NO_SIGNATURE, ...value }),
 }: Readonly<{
   read: () => Response | Promise<Response>;
+  saved?: (value: SignatureWrite) => Response | Promise<Response>;
   signOff?: () => Response | Promise<Response>;
 }>) {
   const writes: SignatureWrite[] = [];
@@ -347,7 +351,7 @@ function signatureBackend({
       if (path.endsWith("/me/email-signature") && input.method === "PUT") {
         const value: SignatureWrite = await input.clone().json();
         writes.push(value);
-        return jsonResponse({ ...NO_SIGNATURE, ...value });
+        return saved(value);
       }
       if (path.endsWith("/me/email-signature")) return read();
       throw new Error(`Unexpected request ${path}`);
@@ -670,4 +674,160 @@ it("asks before a close drops the typed signature", async () => {
   );
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   expect(writes).toEqual([]);
+});
+
+const OWN_HTML: EmailSignature = { ...OWN_TEXT, html: "<p>Ada</p>" };
+const answerLost = () => Promise.reject(new TypeError("Failed to fetch"));
+
+it("sends every field again once an answer was lost, however often", async () => {
+  const user = steppedClock();
+  const { writes } = signatureBackend({
+    read: () => jsonResponse(OWN_HTML),
+    saved: answerLost,
+  });
+  render(<Row />);
+  await screen.findByText(englishCopy["settings.signatureOwnHtml"]);
+  await user.click(await editButton());
+  const dialog = within(await screen.findByRole("dialog"));
+  const save = dialog.getByRole("button", { name: "Save" });
+  await user.click(dialog.getByRole("button", { name: "Plain text" }));
+  await user.click(save);
+  await dialog.findByText(englishCopy["settings.saveFailed"]);
+  await user.click(dialog.getByRole("button", { name: "HTML" }));
+  await user.click(save);
+  await waitFor(() => expect(writes).toHaveLength(2));
+  await dialog.findByText(englishCopy["settings.saveFailed"]);
+  await user.click(save);
+  await waitFor(() => expect(writes).toHaveLength(3));
+  const everything = {
+    body: OWN_HTML.body,
+    html: OWN_HTML.html,
+    title: OWN_HTML.title,
+    phone: OWN_HTML.phone,
+  };
+  expect(writes).toEqual([
+    { body: OWN_HTML.body, html: "" },
+    everything,
+    everything,
+  ]);
+});
+
+it("can put the opening's HTML back after an answer was lost", async () => {
+  const user = steppedClock();
+  let reachable = false;
+  const { writes } = signatureBackend({
+    read: () => jsonResponse(OWN_HTML),
+    saved: (value) =>
+      reachable ? jsonResponse({ ...OWN_HTML, ...value }) : answerLost(),
+  });
+  render(<Row />);
+  await screen.findByText(englishCopy["settings.signatureOwnHtml"]);
+  await user.click(await editButton());
+  const dialog = within(await screen.findByRole("dialog"));
+  const html = dialog.getByRole("textbox", {
+    name: englishCopy["settings.signatureHtmlLabel"],
+  });
+  const save = dialog.getByRole<HTMLButtonElement>("button", { name: "Save" });
+  await user.type(html, "!");
+  await user.click(save);
+  await dialog.findByText(englishCopy["settings.saveFailed"]);
+  await user.type(html, "{Backspace}");
+  expect(save.disabled).toBe(false);
+  await user.keyboard("{Escape}");
+  const question = within(
+    await screen.findByRole("dialog", { name: englishCopy["unsaved.title"] }),
+  );
+  await user.click(
+    question.getByRole("button", { name: englishCopy["unsaved.keepEditing"] }),
+  );
+  reachable = true;
+  await user.click(save);
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(writes.at(-1)?.html).toBe(OWN_HTML.html);
+});
+
+it("says the signature did not load when Edit is pressed offline", async () => {
+  const user = steppedClock();
+  let reachable = true;
+  signatureBackend({
+    read: () => (reachable ? jsonResponse(OWN_TEXT) : answerLost()),
+  });
+  render(<Row />);
+  await screen.findByText("Ada Lovelace");
+  reachable = false;
+  onlineManager.setOnline(false);
+  await user.click(await editButton());
+  expect((await screen.findByRole("alert")).textContent).toBe(
+    englishCopy["settings.signatureLoadFailed"],
+  );
+  expect(
+    screen
+      .getByRole("button", { name: englishCopy["common.retry"] })
+      .getAttribute("aria-busy"),
+  ).toBeNull();
+});
+
+it.each([
+  ["stays closed when focus moved to another field", "Display name", false],
+  ["opens when the pressed button never took focus", undefined, true],
+] as const)("%s", async (_, focusOn, opens) => {
+  const user = steppedClock();
+  let stored = OWN_TEXT;
+  let answer: (() => void) | undefined;
+  let reads = 0;
+  signatureBackend({
+    read: () => {
+      reads += 1;
+      return reads === 1
+        ? jsonResponse(stored)
+        : new Promise<Response>((resolve) => {
+            answer = () => resolve(jsonResponse(stored));
+          });
+    },
+  });
+  render(
+    <>
+      <input aria-label="Display name" />
+      <Row />
+    </>,
+  );
+  await screen.findByText("Ada Lovelace");
+  const edit = await editButton();
+  await user.click(edit);
+  await waitFor(() => expect(answer).toBeDefined());
+  edit.blur();
+  if (focusOn) await user.click(screen.getByLabelText(focusOn));
+  stored = { ...OWN_TEXT, body: "Grace Hopper" };
+  answer?.();
+  await screen.findByText("Grace Hopper", { selector: "span" });
+  await waitFor(() => expect(edit.getAttribute("aria-busy")).toBeNull());
+  expect(screen.queryByRole("dialog") !== null).toBe(opens);
+  if (focusOn) {
+    expect(document.activeElement).toBe(screen.getByLabelText(focusOn));
+  }
+});
+
+it("keeps Edit when a background read fails after an earlier refusal", async () => {
+  const user = steppedClock();
+  let reachable = true;
+  signatureBackend({
+    read: () => (reachable ? jsonResponse(OWN_TEXT) : refused()),
+  });
+  const { client } = render(<Row />);
+  const readInBackground = () =>
+    client.refetchQueries({ queryKey: ["me-email-signature"] });
+  await screen.findByText("Ada Lovelace");
+  reachable = false;
+  await user.click(await editButton());
+  await screen.findByRole("alert");
+  reachable = true;
+  await readInBackground();
+  await screen.findByText("Ada Lovelace");
+  reachable = false;
+  await readInBackground();
+  await waitFor(() =>
+    expect(client.getQueryState(["me-email-signature"])?.status).toBe("error"),
+  );
+  expect((await editButton()).disabled).toBe(false);
+  expect(screen.queryByRole("alert")).toBeNull();
 });

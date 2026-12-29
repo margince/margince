@@ -13,6 +13,9 @@ export function useSignature() {
   return useQuery({
     queryKey: [SIGNATURE_QUERY],
     queryFn: async () => unwrap(await api.GET("/me/email-signature")),
+    // Edit waits for this read, so offline it fails at once instead of pausing.
+    networkMode: "always",
+    refetchOnReconnect: true,
   });
 }
 

@@ -105,7 +105,9 @@ function SignatureForm({
     next.title !== stored.title ||
     next.phone !== stored.phone ||
     next.html !== stored.html;
-  useUnsavedGuard(open && dirty);
+  // A failed save may still have landed, so nothing here is known to be stored.
+  const unknown = save.error !== null;
+  useUnsavedGuard(open && (dirty || unknown || save.isPending));
   const dropsHtml = draft.format === "text" && stored.html !== "";
   // Preview uses the same draft fields the save submits.
   const rendered = useSignOff("", "", {
@@ -122,7 +124,9 @@ function SignatureForm({
         className="form-stack"
         onSubmit={(event) => {
           event.preventDefault();
-          if (dirty && !save.isPending) save.mutate(changesOf(stored, next));
+          if (save.isPending) return;
+          if (unknown) save.mutate(next);
+          else if (dirty) save.mutate(changesOf(stored, next));
         }}
       >
         <WriteRefused titleKey="settings.saveFailed" error={save.error} />
@@ -196,7 +200,7 @@ function SignatureForm({
           type="submit"
           form={id}
           variant="primary"
-          disabled={!save.isPending && !dirty}
+          disabled={!save.isPending && !dirty && !unknown}
           pending={save.isPending}
           busyLabel={t("settings.signatureSaving")}
         >
