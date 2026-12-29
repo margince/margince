@@ -634,7 +634,7 @@ describe("PartnersScreen", () => {
         page: { next_cursor: null, has_more: false },
       }),
     );
-    render(<PartnersScreen />);
+    render(<PartnersScreen name={englishCopy["nav.partners"]} />);
 
     await waitFor(() => expect(screen.getByText("o-1")).toBeTruthy());
     expect(screen.getByText("Live")).toBeTruthy();
@@ -657,7 +657,7 @@ describe("PartnersScreen", () => {
         page: { next_cursor: null, has_more: false },
       }),
     );
-    render(<PartnersScreen />);
+    render(<PartnersScreen name={englishCopy["nav.partners"]} />);
 
     await waitFor(() => expect(screen.getByText("o-1")).toBeTruthy());
 
@@ -698,7 +698,7 @@ describe("PartnersScreen", () => {
         page: { next_cursor: null, has_more: false },
       }),
     );
-    render(<PartnersScreen />);
+    render(<PartnersScreen name={englishCopy["nav.partners"]} />);
 
     expect(
       await screen.findByRole("columnheader", { name: "Margin tier" }),
@@ -711,7 +711,7 @@ describe("PartnersScreen", () => {
     stubFetch(async () =>
       jsonResponse({ data: [], page: { next_cursor: null, has_more: false } }),
     );
-    render(<PartnersScreen />);
+    render(<PartnersScreen name={englishCopy["nav.partners"]} />);
 
     expect(
       await screen.findByRole("cell", {
@@ -728,7 +728,7 @@ describe("PartnersScreen", () => {
         page: { next_cursor: null, has_more: false },
       }),
     );
-    render(<PartnersScreen />);
+    render(<PartnersScreen name={englishCopy["nav.partners"]} />);
 
     await waitFor(() => expect(screen.getByText("o-1")).toBeTruthy());
     await user.click(screen.getByText("o-1"));
@@ -745,7 +745,7 @@ describe("PartnersScreen — a row on a phone", () => {
         page: { next_cursor: null, has_more: false },
       }),
     );
-    render(<PartnersScreen />);
+    render(<PartnersScreen name={englishCopy["nav.partners"]} />);
   }
 
   it("ends the name's line in the stage, then the kinds as words and the certification", async () => {

@@ -121,11 +121,15 @@ export const CompanyScreen = lazy(() =>
   })),
 );
 
-export const PartnersScreen = lazy(() =>
+const PartnersScreen = lazy(() =>
   SCREEN_CODE.partners().then((m) => ({
     default: m.PartnersScreen,
   })),
 );
+
+export function PartnersRoute() {
+  return <PartnersScreen name={usePageName("partners")} />;
+}
 
 export const ContactsScreen = lazy(() =>
   SCREEN_CODE.contacts().then((m) => ({

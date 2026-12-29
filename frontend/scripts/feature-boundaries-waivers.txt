@@ -92,8 +92,6 @@ reach features/onboarding/onboarding.tsx features/companies/company-context.tsx
 reach features/privacy/consent.tsx features/settings/audit.tsx
 reach features/privacy/legalreviews.stories.tsx features/settings/legalreviewsettings.tsx
 reach features/privacy/legalreviews.test.tsx features/settings/legalreviewsettings.tsx
-reach features/projects/billingcontacts.test.tsx features/contacts/contactbillingroles.tsx
-reach features/projects/partners.tsx app/pagemeta.ts
 reach features/projects/projectcompanies.tsx features/companies/companyprojects.tsx
 reach features/projects/projectnewdeal.tsx features/companies/companyactions.tsx
 reach features/projects/projects.tsx app/pagemeta.ts
