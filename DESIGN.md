@@ -336,7 +336,7 @@ target for that new build. The shipped sheet may not match it.
   12px under it.
 - **Rows have room**. A list row has 13px above and below its content (about 48px tall with two
   lines). A table row is 44px. A control, a menu row and a sidebar row are `--controlHeight`: 32px
-  for a mouse, 36px on a touch screen. The field rows in the details panel are 32px. The test for
+  for a fine pointer, 36px on a touch screen. The field rows in the details panel are 32px. The test for
   "gedrungen": if a reader could take two rows for one, the row is too short.
 - **Type at rest is 13.5px on 1.55**, so a row's second line does not touch its first. Prose is 14px
   on 1.65 at 72 letters to a line.

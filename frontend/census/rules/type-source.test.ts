@@ -437,9 +437,9 @@ describe("a field's text on a touch screen", () => {
     expect(small(".my-field { font: var(--fontField); }")).toEqual([]);
     expect(small(".my-field { font: var(--fontBodyLarge); }")).toEqual([]);
     expect(small(".box input + span { font: var(--fontBody); }")).toEqual([]);
-    expect(small(".my-field { font-weight: var(--fontWeightMedium); }")).toEqual(
-      [],
-    );
+    expect(
+      small(".my-field { font-weight: var(--fontWeightMedium); }"),
+    ).toEqual([]);
   });
 
   it("reads a field's classes off its element, its component and an editor", () => {

@@ -86,7 +86,6 @@ export function ListViewMenu({
         label={<ViewLabel filterCount={filterCount} changed={changed} />}
         title={t("list.viewMenu")}
         variant="ghost"
-        className="lt-vtrigger"
         align="end"
         panelClassName="lt-vpopover"
         fit

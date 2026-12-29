@@ -426,6 +426,6 @@ function HeadCount({
 function rescueOf(chromeless: boolean, barClosed: boolean): string {
   if (chromeless) return ".lt-tools .lt-vtoggle";
   return barClosed
-    ? ".lt-tools :is(.lt-search-input, .lt-vtrigger)"
-    : ".lt-tools .lt-vtrigger";
+    ? ".lt-tools :is(.lt-search-input, .lt-viewmenu button)"
+    : ".lt-tools .lt-viewmenu button";
 }

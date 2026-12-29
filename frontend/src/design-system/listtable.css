@@ -1581,12 +1581,7 @@
  * is on screen the toast stands above the pager's row, leaving the pages usable. */
 :root:has(.lt-foot) .toast-region {
   /* The strip, and the range and the page size under it where the row folds. */
-  --lt-foot-height: calc(
-    2 *
-    var(--controlHeight) +
-    3 *
-    var(--space-3)
-  );
+  --lt-foot-height: calc(2 * var(--controlHeight) + 3 * var(--space-3));
   bottom: calc(
     var(--stickyBottomInset) +
     var(--lt-foot-height) +

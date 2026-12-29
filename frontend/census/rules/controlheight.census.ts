@@ -302,9 +302,7 @@ function readingOf(modules: readonly CensusFile[], tree: CensusTree): Reading {
   const pressable = pressableClasses(sheets);
   const buttons = buttonClasses(modules);
   const corpus = new Set([...pressable, ...buttons]);
-  const tokens = sheets.find((sheet) =>
-    sheet.rel.endsWith(TOKENS_SHEET),
-  );
+  const tokens = sheets.find((sheet) => sheet.rel.endsWith(TOKENS_SHEET));
   const heights = heightsIn(tokens?.text ?? "");
   const reading = {
     pressable,

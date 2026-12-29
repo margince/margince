@@ -245,10 +245,11 @@
       .topbar-search,
       .topbar-home,
       .topbar-lead .btn,
-      .topbar-trail .btn-bare,
       .setup-reminder,
       .topbar-worklist
-    ) {
+    ),
+  .topbar .topbar-trail .iconbtn,
+  .topbar .topbar-trail .btn.btn-bare {
     position: relative;
   }
   .topbar
@@ -256,10 +257,11 @@
       .topbar-search,
       .topbar-home,
       .topbar-lead .btn,
-      .topbar-trail .btn-bare,
       .setup-reminder,
       .topbar-worklist
-    )::before {
+    )::before,
+  .topbar .topbar-trail .iconbtn::before,
+  .topbar .topbar-trail .btn.btn-bare::before {
     content: "";
     position: absolute;
     inset-block: calc((100% - max(44px, 100%)) / 2);

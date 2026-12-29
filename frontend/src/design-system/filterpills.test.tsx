@@ -11,6 +11,7 @@ import {
   screen,
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { en } from "../i18n/en";
 import { QuickFilters } from "./filterpills";
 
 afterEach(() => {
@@ -30,14 +31,14 @@ describe("QuickFilters marks only an end that hides pills", () => {
     );
     render(
       <QuickFilters
-        label="Quick filters"
+        label={en["list.quickFilters"]}
         filters={[
           { id: "hot", label: "Hot", pressed: false, onToggle: vi.fn() },
           { id: "new", label: "New", pressed: false, onToggle: vi.fn() },
         ]}
       />,
     );
-    return screen.getByRole("group", { name: "Quick filters" });
+    return screen.getByRole("group", { name: en["list.quickFilters"] });
   }
 
   it("marks the far end of a strip wider than its row", () => {
