@@ -102,8 +102,8 @@ func moveOneStage(
 	from, toWire := openapi_types.UUID(move.From), openapi_types.UUID(to)
 	sample := bulkapi.BulkSampleRow{
 		Id: item.Id, Label: row.label,
-		Before: bulkapi.BulkRecordState{OwnerId: wireOwner(row.ownerID), StageId: &from},
-		After:  bulkapi.BulkRecordState{OwnerId: wireOwner(row.ownerID), StageId: &toWire},
+		Before: bulkapi.BulkRecordState{OwnerId: (*openapi_types.UUID)(row.ownerID), StageId: &from},
+		After:  bulkapi.BulkRecordState{OwnerId: (*openapi_types.UUID)(row.ownerID), StageId: &toWire},
 	}
 	applied, skip, err := appliedAt(ctx, tx, recordType, sample)
 	history := openapi_types.UUID(move.HistoryID)

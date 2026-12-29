@@ -186,7 +186,7 @@ func (e *bulkEngine) Execute(ctx context.Context, change bulkChange) (bulkapi.Bu
 		out.LeftBehind = &leftBehind
 	}
 	if change.undo != nil {
-		out.UndoOf = wireOwner(&change.undo.batchID)
+		out.UndoOf = (*openapi_types.UUID)(&change.undo.batchID)
 	}
 	return out, nil
 }
@@ -410,8 +410,8 @@ func applyOne(
 	}
 	sample := bulkapi.BulkSampleRow{
 		Id: item.Id, Label: row.label,
-		Before: bulkapi.BulkRecordState{OwnerId: wireOwner(row.ownerID)},
-		After:  bulkapi.BulkRecordState{OwnerId: wireOwner(row.ownerID)},
+		Before: bulkapi.BulkRecordState{OwnerId: (*openapi_types.UUID)(row.ownerID)},
+		After:  bulkapi.BulkRecordState{OwnerId: (*openapi_types.UUID)(row.ownerID)},
 	}
 	var err error
 	switch change.verb {
@@ -419,7 +419,7 @@ func applyOne(
 		if row.ownerID != nil && *row.ownerID == *change.ownerID {
 			return bulkApplied{}, skipped(bulkapi.BulkSkipReasonNoChange), nil
 		}
-		sample.After.OwnerId = wireOwner(change.ownerID)
+		sample.After.OwnerId = (*openapi_types.UUID)(change.ownerID)
 		owner := ids.From[ids.UserKind](*change.ownerID)
 		var reassigner bulkReassigner
 		if held, ok := target.(bulkHeldReassigner); ok {

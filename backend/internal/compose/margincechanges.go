@@ -35,6 +35,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	opt "github.com/margince/margince/backend/internal/shared/kernel/optional"
 )
 
 // dealChangesPage is how many changes one page of a deal's list carries.
@@ -362,7 +363,7 @@ func (h marginceChangeHandlers) revertPending(
 	ctx context.Context, item dealsapi.UndoMarginceChangeItem, pending []deals.DealCorrection,
 	undos []deals.BundleUndo, result *dealsapi.UndoMarginceChangeResult,
 ) error {
-	reversal, err := h.deals.RevertBundle(ctx, ids.UUID(item.DealId), item.Version, undos, derefString(item.ArchiveConfirmedFor))
+	reversal, err := h.deals.RevertBundle(ctx, ids.UUID(item.DealId), item.Version, undos, opt.OrEmpty(item.ArchiveConfirmedFor))
 	if err == nil {
 		err = reversal.Abort
 	}

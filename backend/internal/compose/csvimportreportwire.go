@@ -18,6 +18,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/importwire"
 	importapi "github.com/margince/margince/backend/internal/contracts/import"
 	"github.com/margince/margince/backend/internal/modules/migration"
+	opt "github.com/margince/margince/backend/internal/shared/kernel/optional"
 )
 
 func toContractImportReport(run migration.Run) importapi.ImportRunReport {
@@ -301,7 +302,7 @@ func toContractUndoReport(id migration.RunID, status string, rep migration.UndoR
 	for _, k := range rep.Kept {
 		kept = append(kept, undoKeptRow{
 			Id: openapi_types.UUID(k.ID), Object: importapi.ImportObject(k.Object),
-			Reason: importwire.TextOrAbsent(k.Reason), ReasonCode: importwire.ReasonCodeOrAbsent(k.Code), Params: importwire.ParamsOrAbsent(k.Params),
+			Reason: opt.NonEmpty(k.Reason), ReasonCode: importwire.ReasonCodeOrAbsent(k.Code), Params: importwire.ParamsOrAbsent(k.Params),
 		})
 	}
 	errored := make([]undoErroredRow, 0, len(rep.Errored))

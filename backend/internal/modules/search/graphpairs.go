@@ -13,6 +13,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/relstrength"
 	"github.com/margince/margince/backend/internal/shared/kernel/workforce"
 )
@@ -112,8 +113,9 @@ func scanPairDates(ctx context.Context, tx pgx.Tx, query string, args []any, out
 			&pair.LastMetAt, &metPrecision, &withheld); err != nil {
 			return fmt.Errorf("search: reading a pair of colleague and contact: %w", err)
 		}
+		// No precision means no date of that kind.
 		pair.InboundPrecision, pair.OutboundPrecision, pair.MetPrecision =
-			stated(inPrecision), stated(outPrecision), stated(metPrecision)
+			optional.OrEmpty(inPrecision), optional.OrEmpty(outPrecision), optional.OrEmpty(metPrecision)
 		if pair.LastInboundAt != nil || pair.LastOutboundAt != nil || pair.LastMetAt != nil {
 			out.Pairs = append(out.Pairs, pair)
 			out.Reach[pair.ContactID] = ReachReached
@@ -122,12 +124,4 @@ func scanPairDates(ctx context.Context, tx pgx.Tx, query string, args []any, out
 		}
 	}
 	return rows.Err()
-}
-
-// stated reads a nullable precision column; "" means no date of that kind.
-func stated(s *string) string {
-	if s == nil {
-		return ""
-	}
-	return *s
 }

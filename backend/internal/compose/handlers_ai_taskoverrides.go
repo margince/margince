@@ -15,6 +15,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/httperr"
+	opt "github.com/margince/margince/backend/internal/shared/kernel/optional"
 )
 
 func (h aiRoutingHandlers) GetAiTaskOverrides(w http.ResponseWriter, r *http.Request) {
@@ -120,7 +121,7 @@ func taskOverridesPreviewToWire(p ai.TaskOverridesPreview) aiapi.AiTaskOverrides
 
 func taskSettingsToWire(s ai.EffectiveTask) aiapi.AiTaskSettings {
 	return aiapi.AiTaskSettings{
-		Thinking:          optionalString(s.Thinking),
+		Thinking:          opt.NonEmpty(s.Thinking),
 		DecisionTimeoutMs: int(s.DecisionTimeout.Milliseconds()),
 		AttemptTimeoutMs:  int(s.AttemptTimeout.Milliseconds()),
 	}

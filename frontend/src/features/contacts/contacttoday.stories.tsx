@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
+import { expect, screen, waitFor, within } from "storybook/test";
 import type { components } from "../../api/schema";
 import { en } from "../../i18n/en";
 import {
@@ -142,6 +142,18 @@ export const DraftNotOfferedWithoutGrant: Story = {
 // A contact shared read-only: the send would file under it, so the verb is
 // drawn refused with the reason.
 export const DraftRefusedOnReadShareContact: Story = {
+  // A role that may change contacts, so the refusal is this contact's read share and not the role.
+  decorators: [
+    (Story) => {
+      installFetchStub({
+        "GET /me": meRoute({
+          activity: ["read", "create"],
+          contact: ["read", "update"],
+        }),
+      });
+      return <Story />;
+    },
+  ],
   args: {
     view: withMoment(
       {
@@ -166,21 +178,25 @@ export const DraftRefusedOnReadShareContact: Story = {
     ),
   },
   play: async ({ canvasElement }) => {
-    // browser: layout, the refusal sentence wraps at a readable width and keeps clear of the set-aside
+    // browser: layout, the refusal tip wraps at a readable width and keeps clear of the set-aside
     const canvas = within(canvasElement);
     const verb = await canvas.findByRole("button", {
       name: "Draft a follow-up",
     });
-    // The verb is shut while the grant read is out, before the refusal lands.
-    const reason = (
-      await canvas.findByText(en["contact.attachRefused"])
-    ).getBoundingClientRect();
-    await expect(verb).toHaveProperty("disabled", true);
+    // Refused with a sentence, the verb keeps its tab stop, and focus opens the tip that says why.
+    await expect(verb).toHaveAttribute("aria-disabled", "true");
+    verb.focus();
+    const tip = await screen.findByRole("tooltip");
+    await waitFor(() =>
+      expect(tip).toHaveTextContent(en["contact.attachRefused"]),
+    );
+    await waitFor(() => expect(getComputedStyle(tip).opacity).toBe("1"));
+    const reason = tip.getBoundingClientRect();
     // A contact the reader may only read sets the moment aside for them alone.
     const snooze = canvas
       .getByRole("button", { name: en["record.setAside.forMe"] })
       .getBoundingClientRect();
-    // The sentence wraps at a readable width and keeps clear of the set-aside.
+    // The tip wraps at a readable width and keeps clear of the set-aside.
     await expect(reason.width).toBeGreaterThan(120);
     const overlaps =
       reason.left < snooze.right &&

@@ -22,6 +22,7 @@ import (
 	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 )
 
 const captureReconnectSentence = "magic.action.capture_reauth_required"
@@ -169,7 +170,7 @@ func concernLine(c CaptureConcern, asOf time.Time) (commonapi.MagicLine, bool) {
 			// The mailbox as its owner named it. Absent rather than invented
 			// when the connection carries none: a seat with one mailbox never
 			// labelled it, and "capture_connection" is not a name.
-			Label: labelOrNil(c.AccountLabel),
+			Label: optional.NonEmpty(c.AccountLabel),
 		},
 		Consequence: &condition.consequence,
 		Actor: commonapi.MagicActor{
@@ -179,13 +180,4 @@ func concernLine(c CaptureConcern, asOf time.Time) (commonapi.MagicLine, bool) {
 		// A condition is not a change, so there is nothing to put back.
 		Undo: &commonapi.MagicUndo{Undoable: false, Reason: &nothingToUndo},
 	}, true
-}
-
-// labelOrNil answers a name only where there is one, which is what the contract
-// asks of every entity reference: absent beats a blank a client would draw.
-func labelOrNil(label string) *string {
-	if label == "" {
-		return nil
-	}
-	return &label
 }

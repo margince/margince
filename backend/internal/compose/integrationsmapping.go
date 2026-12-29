@@ -181,16 +181,6 @@ func fromProviderBudgets(in *map[string]commonapi.ProviderPoolBudget) []integrat
 	return out
 }
 
-// derefString reads an optional contract string. The generated ApiKey is a
-// pointer because the schema marks it writeOnly; absent is empty, which the
-// store then refuses by name.
-func derefString(s *string) string {
-	if s == nil {
-		return ""
-	}
-	return *s
-}
-
 // catalogWire renders the category price list. Present on every connection,
 // including a disconnected one: an admin deciding whether to connect at all is
 // exactly who needs to know what it would cost.

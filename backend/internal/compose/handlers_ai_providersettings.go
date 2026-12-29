@@ -10,6 +10,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/httperr"
+	opt "github.com/margince/margince/backend/internal/shared/kernel/optional"
 )
 
 // SetAiProviderSettings replaces one provider's entry. Human-only for the same
@@ -44,7 +45,7 @@ func providersToWire(in map[string]ai.ProviderSettings) *map[string]aiapi.AiProv
 	}
 	out := make(map[string]aiapi.AiProviderSettings, len(in))
 	for name, p := range in {
-		out[name] = aiapi.AiProviderSettings{BaseUrl: optionalString(p.BaseURL), Upstream: upstreamToWire(p.Upstream), Location: optionalString(p.Location)}
+		out[name] = aiapi.AiProviderSettings{BaseUrl: opt.NonEmpty(p.BaseURL), Upstream: upstreamToWire(p.Upstream), Location: opt.NonEmpty(p.Location)}
 	}
 	return &out
 }

@@ -749,6 +749,15 @@ it.each([false, undefined])(
 );
 
 describe("the drafting verb on a contact the reader may only read", () => {
+  // A role that may change contacts, so the refusal is this contact's read share and not the role.
+  beforeEach(() =>
+    installFetchStub({
+      "GET /me": meRoute({
+        activity: ["read", "create"],
+        contact: ["read", "update"],
+      }),
+    }),
+  );
   // The send files the mail under this contact, which a read share refuses.
   const draft: ContactMoment = {
     ...THIN,
