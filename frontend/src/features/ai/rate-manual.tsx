@@ -32,7 +32,7 @@ import {
 } from "../../lib/ai-models";
 import { labelFor } from "../../lib/labelfor";
 import { blankRequired, problemMessageOf, unwrap } from "../../lib/problem";
-import { DECISION_PROVIDERS, PROVIDERS } from "../ai/ai-routing-fields";
+import { DECISION_PROVIDERS, PROVIDERS } from "./ai-routing-fields";
 import { PER_MTOK_PRICE } from "./priceinput";
 import "./ai-prices.css";
 

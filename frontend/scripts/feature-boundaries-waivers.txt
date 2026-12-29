@@ -8,12 +8,6 @@
 # Format: reach <from> <to>        <from> may not import <to>: only the shell imports a
 #                                  feature, and a feature never imports the shell
 #         owned <path> <feature>   a file in components/, lib/ or format/ that one feature uses
-reach features/ai/ai-price-sync.tsx features/settings/rate-catalogue-refresh.tsx
-reach features/ai/ai-price-sync.tsx features/settings/rate-manual.tsx
-reach features/ai/ai-price-sync.tsx features/settings/rates.tsx
-reach features/ai/ai-provider-sheet.tsx features/settings/rate-catalogue-refresh.tsx
-reach features/ai/ai-provider-sheet.tsx features/settings/rate-manual.tsx
-reach features/ai/ai-provider-sheet.tsx features/settings/rate-remove.tsx
 reach features/ai/aiscope.test.tsx features/companies/companies.tsx
 reach features/ai/aiscope.test.tsx features/companies/company360.tsx
 reach features/analytics/analytics.questions.builder.tsx features/lists/filtervalue.tsx
@@ -105,9 +99,6 @@ reach features/settings/acquisitionsources.tsx features/leads/leadvocab.rows.tsx
 reach features/settings/embedreindex.tsx features/ai/aiusage.tsx
 reach features/settings/financesource.tsx features/contacts/contactemployers.tsx
 reach features/settings/operationsettings.tsx features/sign-in/installation-settings.tsx
-reach features/settings/rate-manual.tsx features/ai/ai-routing-fields.tsx
-reach features/settings/rates.stories.tsx features/ai/ai-price-sync.tsx
-reach features/settings/rates.test.tsx features/ai/ai-price-sync.tsx
 reach features/settings/settings-audit.tsx app/nav.ts
 reach features/settings/settings-passports.tsx features/automations/agentusage.tsx
 reach features/settings/settingsnav.stories.tsx app/shell.tsx

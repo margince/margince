@@ -24,12 +24,12 @@ import { providerName } from "../../lib/ai-provider-names";
 import type { ProviderUse } from "../../lib/ai-routing-query";
 import { useCan, useCanUpsert } from "../../lib/capability";
 import { useViewerZone } from "../../lib/viewerzone";
-import { RemovePriceDialog } from "../settings/ai-price-remove";
-import { ProviderRefreshLine } from "../settings/rate-catalogue-refresh";
-import { type BoundModel, PriceForm } from "../settings/rate-manual";
+import { RemovePriceDialog } from "./ai-price-remove";
 import { usePriceSync } from "./ai-price-sync";
 import { pricingPageFor } from "./ai-provider-links";
 import { TierChips } from "./ai-terms";
+import { ProviderRefreshLine } from "./rate-catalogue-refresh";
+import { type BoundModel, PriceForm } from "./rate-manual";
 import "./ai-settings.css";
 
 type ProviderStatus = components["schemas"]["AiProviderKeyStatus"];

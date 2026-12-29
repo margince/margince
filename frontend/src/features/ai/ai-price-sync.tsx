@@ -17,15 +17,15 @@ import { useLocale, useT } from "../../i18n";
 import { providerName } from "../../lib/ai-provider-names";
 import { useCan, useCanUpsert, useCanWrite } from "../../lib/capability";
 import { throwProblem, unwrap } from "../../lib/problem";
-import { ModelPriceSheet } from "../settings/ai-price-sheet";
+import { ModelPriceSheet } from "./ai-price-sheet";
+import { useProviderKeys } from "./ai-provider-key-hooks";
 import {
   ProviderRefreshLine,
   RefreshModelPricesButton,
   RefreshSummary,
   useRefreshModelPrices,
-} from "../settings/rate-catalogue-refresh";
-import { ModelPriceDialog } from "../settings/rate-manual";
-import { useProviderKeys } from "./ai-provider-key-hooks";
+} from "./rate-catalogue-refresh";
+import { ModelPriceDialog } from "./rate-manual";
 import "./ai-settings.css";
 
 type PriceSyncRun = components["schemas"]["AiPriceSyncRun"];

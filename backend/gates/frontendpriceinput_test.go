@@ -27,7 +27,7 @@ import (
 )
 
 const (
-	frontendPriceInput = "../frontend/src/features/settings/priceinput.ts"
+	frontendPriceInput = "../frontend/src/features/ai/priceinput.ts"
 	crmContractPath    = "api/crm.yaml"
 )
 

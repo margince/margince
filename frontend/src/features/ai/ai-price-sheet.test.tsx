@@ -17,7 +17,7 @@ import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
 import { useMe } from "../../lib/session";
 import { type GrantSpec, meFixture } from "../../testing/mefixture";
-import { ModelPricesCard } from "../ai/ai-price-sync";
+import { ModelPricesCard } from "./ai-price-sync";
 
 // The reader's zone, real unless a test puts the reader somewhere else.
 const viewer = vi.hoisted(() => ({ zone: undefined as string | undefined }));
