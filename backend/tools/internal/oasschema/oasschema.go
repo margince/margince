@@ -16,7 +16,8 @@ import (
 
 const componentPrefix = "#/components/schemas/"
 
-// Node is one value of a schema: Object, List, Text, Integer, Number or Flag.
+// Node is one value of a schema: Object, List, Text, Integer, Unsigned, Number or
+// Flag.
 // A YAML null is a nil Node, so a key written as null reads as an absent one.
 type Node interface{ schemaNode() }
 
@@ -26,16 +27,19 @@ type (
 	List    []Node
 	Text    string
 	Integer int64
-	Number  float64
-	Flag    bool
+	// Unsigned is an integer above the largest Integer.
+	Unsigned uint64
+	Number   float64
+	Flag     bool
 )
 
-func (Object) schemaNode()  {}
-func (List) schemaNode()    {}
-func (Text) schemaNode()    {}
-func (Integer) schemaNode() {}
-func (Number) schemaNode()  {}
-func (Flag) schemaNode()    {}
+func (Object) schemaNode()   {}
+func (List) schemaNode()     {}
+func (Text) schemaNode()     {}
+func (Integer) schemaNode()  {}
+func (Unsigned) schemaNode() {}
+func (Number) schemaNode()   {}
+func (Flag) schemaNode()     {}
 
 // Decode reads a YAML node, its aliases and merge keys resolved. A node that was
 // never written is nil.
@@ -108,6 +112,8 @@ func decodeScalar(node *yaml.Node) (Node, error) {
 		return Integer(v), nil
 	case int64:
 		return Integer(v), nil
+	case uint64:
+		return Unsigned(v), nil
 	case float64:
 		return Number(v), nil
 	case bool:

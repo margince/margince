@@ -20,10 +20,10 @@ page is generated from the schema and from `tableOwners` in `backend/gates/table
 is the one list of which module owns which table. `backend/gates/tableownership_test.go` checks the writes
 in the code against that map.
 
-Some packages also write tables they do not own. Each such write has an entry with its reason in
-`crossStoreWrites` in `backend/gates/tableownershipwaivers_test.go`. The privacy module has the most,
-because it erases a subject's data from many tables in one transaction. Others move rows when two
-records merge, clear the lists and tags of an archived record, or file captured mail on a record.
+Some packages also write tables they do not own. Outside `platform/database/storekit`, each such write
+has an entry with its reason in `crossStoreWrites` in `backend/gates/tableownershipwaivers_test.go`. The
+privacy module has the most, because it erases a subject's data from many tables in one transaction.
+Other examples are merges, archives, captured mail and a user who leaves.
 
 The import, owner and spine rules are in
 [architecture.md](../explanation/architecture.md); the gates that hold them are listed in

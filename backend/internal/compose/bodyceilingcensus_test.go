@@ -30,6 +30,8 @@ import (
 	"testing"
 
 	"gopkg.in/yaml.v3"
+
+	"github.com/margince/margince/backend/internal/shared/gatekit"
 )
 
 // contractOperation is the slice of one OpenAPI operation these gates read:
@@ -386,17 +388,11 @@ func unnamedParses(file string, sites int, markers []string) string {
 
 const rawFormParse = "ParseMultipartForm"
 
-// uploadParsers are the functions of httperr a handler parses an upload through.
-var uploadParsers = []string{"ParseUpload", "ParseUploadUnderRouteCeiling"}
-
-// uploadParserFile declares uploadParsers, so its own parse serves no one route.
-var uploadParserFile = filepath.Join("internal", "platform", "httperr", "multipart.go")
-
 // uploadParsesIn reads one file for its multipart parses: how many go through
-// uploadParsers, and how many reach net/http's own and so skip the cleanup.
-func uploadParsesIn(path string, source []byte) (sites, raw int, err error) {
+// parsers, and how many reach net/http's own and so skip the cleanup.
+func uploadParsesIn(path string, source []byte, parsers []string) (sites, raw int, err error) {
 	if !strings.Contains(string(source), rawFormParse) &&
-		!slices.ContainsFunc(uploadParsers, func(name string) bool { return strings.Contains(string(source), name) }) {
+		!slices.ContainsFunc(parsers, func(name string) bool { return strings.Contains(string(source), name) }) {
 		return 0, 0, nil
 	}
 	file, err := parser.ParseFile(token.NewFileSet(), path, source, parser.SkipObjectResolution)
@@ -411,7 +407,7 @@ func uploadParsesIn(path string, source []byte) (sites, raw int, err error) {
 		if name.Name == rawFormParse {
 			raw++
 		}
-		if slices.Contains(uploadParsers, name.Name) {
+		if slices.Contains(parsers, name.Name) {
 			sites++
 		}
 		return true
@@ -425,7 +421,8 @@ func parseSitesAndMarkers(t *testing.T) (map[string]int, map[string][]string) {
 	t.Helper()
 	sites := map[string]int{}
 	markers := map[string][]string{}
-	root := filepath.Join("..", "..")
+	parsers := gatekit.UploadParsers(t)
+	root := gatekit.ModuleRoot(t)
 	err := filepath.WalkDir(root, func(path string, entry os.DirEntry, err error) error {
 		if err != nil {
 			return err
@@ -438,10 +435,10 @@ func parseSitesAndMarkers(t *testing.T) (map[string]int, map[string][]string) {
 		if readErr != nil {
 			return readErr
 		}
-		if strings.HasSuffix(path, uploadParserFile) {
+		if path == filepath.Join(root, filepath.FromSlash(gatekit.UploadParserFile)) {
 			return nil
 		}
-		parses, raw, parseErr := uploadParsesIn(path, source)
+		parses, raw, parseErr := uploadParsesIn(path, source, parsers)
 		if parseErr != nil {
 			return parseErr
 		}
@@ -468,6 +465,7 @@ func parseSitesAndMarkers(t *testing.T) (map[string]int, map[string][]string) {
 }
 
 func TestAPlantedUploadParseIsFound(t *testing.T) {
+	parsers := gatekit.UploadParsers(t)
 	const handler = `package p
 import (
 	"net/http"
@@ -504,7 +502,7 @@ func h(w http.ResponseWriter, r *http.Request) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			source := fmt.Appendf(nil, handler, tc.body)
-			sites, raw, err := uploadParsesIn("probe.go", source)
+			sites, raw, err := uploadParsesIn("probe.go", source, parsers)
 			if err != nil {
 				t.Fatal(err)
 			}

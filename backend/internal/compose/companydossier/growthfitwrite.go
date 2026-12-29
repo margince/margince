@@ -30,6 +30,7 @@ import (
 	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/ai"
+	"github.com/margince/margince/backend/internal/shared/kernel/clock"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy"
 	"github.com/margince/margince/backend/internal/shared/kernel/promptfence"
 	"github.com/margince/margince/backend/internal/shared/kernel/promptlang"
@@ -177,7 +178,7 @@ func keepSubScores(
 // down sees "here is what I would need to know" rather than a band nobody
 // stands behind — and `generated_by` says which of the two they are reading.
 func WriteGrowthFit(ctx context.Context, lane Completer, in Input,
-	selfConfirmed bool, now nowFunc, lang string,
+	selfConfirmed bool, now clock.Clock, lang string,
 ) (Assessment, commonapi.WrittenBy, bool) {
 	floor := Assess(in, companiesapi.GrowthFitBandUnknown, selfConfirmed, AbstainedNoWriter, now())
 	// Below the floor Assess abstains whatever band is proposed, so asking the
@@ -213,7 +214,7 @@ func WriteGrowthFit(ctx context.Context, lane Completer, in Input,
 }
 
 func assessWithModel(ctx context.Context, lane Completer, in Input,
-	selfConfirmed bool, now nowFunc, lang string,
+	selfConfirmed bool, now clock.Clock, lang string,
 ) (Assessment, error) {
 	resp, err := ai.Ask(ctx, lane, GrowthFitRequest(in, lang), func(text string) error {
 		_, _, err := ParseGrowthFit(text, in)

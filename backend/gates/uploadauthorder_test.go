@@ -42,15 +42,12 @@ import (
 )
 
 // The ways a handler takes a multipart body apart. Each is the cost this gate is
-// about: uploadParsers and ParseMultipartForm read the whole body, and
+// about: the upload parsers and ParseMultipartForm read the whole body, and
 // MultipartReader hands back a stream the caller then reads.
-var multipartParsers = append([]string{"ParseMultipartForm", "MultipartReader"}, uploadParsers...)
-
-// uploadParsers are the functions of uploadParserFile a handler parses through.
-// They decode for their callers, so each call to one is judged and they are not.
-var uploadParsers = []string{"ParseUpload", "ParseUploadUnderRouteCeiling"}
-
-const uploadParserFile = "internal/platform/httperr/multipart.go"
+func multipartParsers(t *testing.T) []string {
+	t.Helper()
+	return append([]string{"ParseMultipartForm", "MultipartReader"}, gatekit.UploadParsers(t)...)
+}
 
 // gatekit:fixture the parses whose authorization is their CALLER's, not their
 // own — a waiver, and each entry names the caller that holds the grant so the
@@ -65,13 +62,14 @@ var uploadParseAuthorizedByCaller = map[string]string{
 	"readImageUpload": "its callers ask first: uploadCompanyMark reads the anchor company, which " +
 		"requires an administrator (auth.RequireAdmin); UploadLegalEntityLogo asks EnsureLegalEntityLogoWritable, which requires " +
 		"legal_entity.update; UploadMyAvatar requires a human seat, the only principal that may set its picture",
-	"readImportUpload": "its only caller, stageImportSource, requires import_run.create before it calls this",
+	"readImportUpload": "its only caller, UploadImportSource, requires import_run.create before it calls this",
 	"readCardPhotoUpload": "its only caller, ImportCardPhoto, requires contact.create and contact.update " +
 		"before it calls this",
 }
 
 func TestEveryMultipartParseRefusesBeforeItReads(t *testing.T) {
 	t.Parallel()
+	parsers := multipartParsers(t)
 	parses := 0
 	waived := map[string]bool{}
 	err := gatekit.WalkDir(".", func(path string, d fs.DirEntry, err error) error {
@@ -99,11 +97,12 @@ func TestEveryMultipartParseRefusesBeforeItReads(t *testing.T) {
 			if !ok || fn.Body == nil {
 				continue
 			}
-			parse := firstMultipartParse(fn.Body)
+			parse := firstMultipartParse(fn.Body, parsers)
 			if parse == token.NoPos {
 				continue
 			}
-			if filepath.ToSlash(path) == uploadParserFile && slices.Contains(uploadParsers, fn.Name.Name) {
+			// An upload parser decodes for its callers, so each call to it is judged instead.
+			if filepath.ToSlash(path) == gatekit.UploadParserFile && slices.Contains(parsers, fn.Name.Name) {
 				continue
 			}
 			parses++
@@ -142,7 +141,7 @@ func TestEveryMultipartParseRefusesBeforeItReads(t *testing.T) {
 
 // firstMultipartParse is where in this function the body starts being read, or
 // NoPos if it never is.
-func firstMultipartParse(body *ast.BlockStmt) token.Pos {
+func firstMultipartParse(body *ast.BlockStmt, parsers []string) token.Pos {
 	at := token.NoPos
 	ast.Inspect(body, func(n ast.Node) bool {
 		call, ok := n.(*ast.CallExpr)
@@ -156,7 +155,7 @@ func firstMultipartParse(body *ast.BlockStmt) token.Pos {
 		case *ast.Ident:
 			callee = fun.Name
 		}
-		if slices.Contains(multipartParsers, callee) && (at == token.NoPos || call.Pos() < at) {
+		if slices.Contains(parsers, callee) && (at == token.NoPos || call.Pos() < at) {
 			at = call.Pos()
 		}
 		return true
@@ -195,6 +194,7 @@ func skipUploadAuthDir(name string) bool {
 
 func TestAPlantedUploadIsJudgedOnItsOrder(t *testing.T) {
 	t.Parallel()
+	parsers := multipartParsers(t)
 	const (
 		grant   = "if err := auth.Require(r.Context(), \"widget\", \"create\"); err != nil { return }\n"
 		bounded = "remove, err := httperr.ParseUpload(w, r, 1, 1)\n"
@@ -224,7 +224,7 @@ func TestAPlantedUploadIsJudgedOnItsOrder(t *testing.T) {
 			if !ok {
 				t.Fatal("the probe declares no function")
 			}
-			parse := firstMultipartParse(fn.Body)
+			parse := firstMultipartParse(fn.Body, parsers)
 			if parse == token.NoPos {
 				t.Fatal("the parse was not found")
 			}

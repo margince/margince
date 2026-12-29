@@ -158,6 +158,11 @@ func (h Handlers) ImportVCards(w http.ResponseWriter, r *http.Request, params co
 	}(r.Context())
 
 	entries, err := ParseVCards(file)
+	if errors.Is(err, errVCardUnread) {
+		slog.WarnContext(r.Context(), "reading the uploaded vCard part", "err", err)
+		httperr.Write(w, r, httperr.Validation("file", "unreadable", "The file could not be read; send it again."))
+		return
+	}
 	if err != nil {
 		// The parser's own words, not a generic refusal: it says which shape it
 		// could not read, which is what a reader with a forty-card file needs

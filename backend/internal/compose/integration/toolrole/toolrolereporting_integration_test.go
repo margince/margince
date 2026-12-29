@@ -38,7 +38,7 @@ func ownScope(me string) map[string]any {
 // collide on one metric, scope and period.
 var targetMonths atomic.Int32
 
-func targetInput(p *recordPool, me string, months int32) apptest.ToolArgs {
+func targetInput(p *recordPool, me string, months int32) map[string]any {
 	start := time.Date(p.sweepStart.Year(), p.sweepStart.Month(), 1, 0, 0, 0, 0, time.UTC).AddDate(0, int(months), 0)
 	return map[string]any{
 		"metric": "meetings_held", "scope": ownScope(me), "period_kind": "month",

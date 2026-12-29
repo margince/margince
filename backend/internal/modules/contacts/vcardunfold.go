@@ -5,10 +5,14 @@ package contacts
 
 import (
 	"bufio"
+	"errors"
 	"fmt"
 	"io"
 	"strings"
 )
+
+// errVCardUnread marks a failed read, whose cause may name a file of the server.
+var errVCardUnread = errors.New("reading the vCard file")
 
 // unfoldVCardLines joins continuation lines before anything parses them. A long
 // value is split across lines, and each continuation starts with a space or tab.
@@ -68,7 +72,7 @@ func unfoldVCardLines(r io.Reader) ([]string, error) {
 	}
 	flush()
 	if err := scanner.Err(); err != nil {
-		return nil, fmt.Errorf("reading the vCard file: %w", err)
+		return nil, fmt.Errorf("%w: %w", errVCardUnread, err)
 	}
 	return lines, nil
 }

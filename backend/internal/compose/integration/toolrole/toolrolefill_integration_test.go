@@ -127,7 +127,11 @@ func (c toolRoleCall) args(pool *recordPool) apptest.ToolArgs {
 	}
 	if fixture, ok := fixtureOf(c.verb); ok {
 		for name, value := range fixture(pool) {
-			if body, isBody := value.(map[string]any); isBody && name == routeBodyArgument {
+			body, isBody := value.(map[string]any)
+			if named, isNamed := value.(apptest.ToolArgs); isNamed {
+				body, isBody = named, true
+			}
+			if isBody && name == routeBodyArgument {
 				merged, _ := args[routeBodyArgument].(map[string]any)
 				args[routeBodyArgument] = mergedBody(merged, body)
 				continue

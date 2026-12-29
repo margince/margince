@@ -166,7 +166,7 @@ func (h Handlers) UploadCorpusDocument(w http.ResponseWriter, r *http.Request, i
 	// it again where it decides — but it asks after the parse, so without this
 	// a session that may not file a document still made the server take one
 	// apart and spill it to disk before being refused. The import lane
-	// (compose.stageImportSource) has always had it in this order.
+	// (compose.UploadImportSource) has always had it in this order.
 	if err := auth.Require(r.Context(), "knowledge_document", principal.ActionCreate); err != nil {
 		httperr.Write(w, r, err)
 		return

@@ -617,3 +617,10 @@ func TestABodyFieldKeepsItsDescription(t *testing.T) {
 		t.Errorf("body schema %s, want the referenced schema's description on the field", got)
 	}
 }
+
+func TestAnEnumKeepsANumberAboveTheSignedRange(t *testing.T) {
+	members := oasschema.List{oasschema.Integer(1), oasschema.Unsigned(1 << 63), nil}
+	if kept, closed := enumValues(members); !closed || !slices.Equal(kept, members[:2]) {
+		t.Errorf("enumValues = %v, %t; want both numbers", kept, closed)
+	}
+}

@@ -64,6 +64,16 @@ func TestAVerbTwoCallsServeIsRefused(t *testing.T) {
 	}
 }
 
+func TestARequestBodyIsReadUnderEitherTypeAFixtureGivesIt(t *testing.T) {
+	t.Parallel()
+	for _, call := range toolRoleCalls(compose.NewRegistry(nil, compose.SendPath{}).Specs(), routeShapes()) {
+		body, takesBody := call.args(countingPool(t))[routeBodyArgument]
+		if _, read := body.(map[string]any); takesBody && !read {
+			t.Errorf("%s's request body is a %T, so the sweep neither merges it nor varies its kinds", call.verb, body)
+		}
+	}
+}
+
 // seedEntry is one kind's seed as this package's source writes it.
 type seedEntry struct {
 	kind, at string

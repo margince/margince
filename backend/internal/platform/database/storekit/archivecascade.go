@@ -10,8 +10,9 @@ package storekit
 // record's list memberships and tags, which have no archived_at. The archive's
 // own audit row is the one place that survives, so it records all of it in its
 // evidence, and an un-archive reads it back from there. The statements that
-// retire and restore stay in each owning module; this file holds the shape they
-// agree on.
+// retire child rows and restore them stay in each owning module, and those that
+// delete the memberships and tags are in platform/recordarchive. This file holds
+// the shape they agree on.
 
 import (
 	"context"

@@ -385,7 +385,7 @@ func enumValues(members oasschema.List) (oasschema.List, bool) {
 	for _, member := range members {
 		switch member.(type) {
 		case nil:
-		case oasschema.Text, oasschema.Integer, oasschema.Number:
+		case oasschema.Text, oasschema.Integer, oasschema.Unsigned, oasschema.Number:
 			kept = append(kept, member)
 		default:
 			return nil, false

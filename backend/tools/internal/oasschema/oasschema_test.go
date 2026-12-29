@@ -25,7 +25,7 @@ const everyKind = `
 shared: &shared { type: string, x-unknown: [kept, 1] }
 alias: *shared
 merged: { <<: *shared, title: '2026-01-02' }
-numbers: [1, 1.0, 0.25, 9007199254740993]
+numbers: [1, 1.0, 0.25, 9007199254740993, -9223372036854775808, 18446744073709551615]
 flags: [true, false]
 nothing: null
 empty: { properties: {}, required: [] }

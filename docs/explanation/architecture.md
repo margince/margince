@@ -73,7 +73,7 @@ What each directory owns, and the rule that goes with it:
 - `backend/migrations/core|custom/`: the two migration folders. The migration runner loads both. `migrations/custom/` belongs to a fork, and upstream never writes there. A fork's own
   migration goes there. A SQL file under `modules/<name>/custom/` is not in a loaded directory, so it is
   never applied, and no error says so.
-- `backend/tools/`: the tools that generate code (`contract-overlay`, `gen-stubs`, `gen-agentpolicy`).
+- `backend/tools/`: the tools that generate and check code, one folder each.
   It is its own Go module, so the code those tools depend on stays out of the product module's `go.mod`.
 - `frontend/`: the Vite and React web UI. It is a static build of its own, served apart from the API
   binary, which embeds no SPA.
