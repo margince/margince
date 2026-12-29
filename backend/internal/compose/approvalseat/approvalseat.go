@@ -15,6 +15,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/identity"
+	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -40,7 +41,7 @@ func Context(ctx context.Context, ident *identity.Service, wsID, seat ids.UUID) 
 func StillDecidable(
 	ctx context.Context, tx pgx.Tx, ident *identity.Service, svc *approvals.Service, approval ids.ApprovalID, seat ids.UUID,
 ) (bool, error) {
-	ws, err := ident.InstallationWorkspace(ctx)
+	ws, err := database.WorkspaceTx(ctx, tx)
 	if err != nil {
 		return false, err
 	}

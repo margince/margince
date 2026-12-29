@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/provider"
@@ -111,7 +112,7 @@ func (s *Store) claimCategories(ctx context.Context, tx pgx.Tx, runID string, in
 // ever executed it. A missing enqueue is a wiring bug, so it fails here
 // rather than committing a row that looks queued and is inert.
 func (s *Store) handOff(ctx context.Context, tx pgx.Tx, runID string) error {
-	ws, err := s.db.Workspace(ctx)
+	ws, err := database.WorkspaceTx(ctx, tx)
 	if err != nil {
 		return fmt.Errorf("integrations: resolving the workspace for the submit job: %w", err)
 	}

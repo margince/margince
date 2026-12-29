@@ -8,7 +8,6 @@ import {
   type Approval,
   usePendingApprovals,
 } from "../../lib/approvals.queries";
-import { deckItems } from "../../lib/brief.decisions.items";
 import {
   jsonResponse,
   pendingPage,
@@ -19,6 +18,7 @@ import {
   writes,
 } from "../../testing/brief.testkit";
 import { DecisionsSection } from "./brief.decisions";
+import { deckItems } from "./brief.decisions.items";
 
 afterEach(() => {
   cleanup();

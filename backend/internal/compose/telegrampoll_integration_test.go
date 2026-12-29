@@ -163,6 +163,7 @@ func TestAPollPersistsNothingForAnErasedSubject(t *testing.T) {
 		held: []json.RawMessage{
 			telegramPrivateUpdate(6301, erasedAccount, 31, "hello again"),
 			telegramPrivateUpdate(6302, 780302, 32, "an unrelated customer"),
+			telegramForwardedUpdate(6303, 780302, 33, erasedAccount),
 		},
 	}
 	conn := connectTestTelegramBot(t, e, vault, api, 92000003, "erased_bot")
@@ -175,6 +176,10 @@ func TestAPollPersistsNothingForAnErasedSubject(t *testing.T) {
 	if n := rawCaptureCount(t, e, conn, 6301); n != 0 {
 		t.Errorf("%d raw rows for an erased subject's message, want 0 — their id, handle, name and words were stored where no erasure can reach them", n)
 	}
+	// The same author's words forwarded by somebody else are still theirs.
+	if n := rawCaptureCount(t, e, conn, 6303); n != 0 {
+		t.Errorf("%d raw rows for an erased subject's message that somebody forwarded, want 0", n)
+	}
 	// The unrelated customer in the same batch must be unaffected: one refusal is
 	// not a reason to drop everybody's messages.
 	if n := rawCaptureCount(t, e, conn, 6302); n != 1 {
@@ -183,8 +188,8 @@ func TestAPollPersistsNothingForAnErasedSubject(t *testing.T) {
 	if jobs := telegramEnqueuedRawIDs(t, e, conn.ID.String()); len(jobs) != 1 {
 		t.Errorf("%d ingest jobs, want 1 — an update that must not be stored must not be queued for capture either", len(jobs))
 	}
-	if offset := telegramStoredPollOffset(t, e, conn); offset != 6303 {
-		t.Errorf("poll_offset = %d, want 6303 — a cursor wedged behind an erased subject blocks every later customer", offset)
+	if offset := telegramStoredPollOffset(t, e, conn); offset != 6304 {
+		t.Errorf("poll_offset = %d, want 6304 — a cursor wedged behind an erased subject blocks every later customer", offset)
 	}
 }
 

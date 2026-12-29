@@ -33,16 +33,26 @@ const (
 	sqlArgSubjectKeys = "subject_keys"
 )
 
-// namedSubjectSQL is true for a raw row whose recorded subjects name one of the
-// contact's identities. The row says whose message it is when it is stored, so no
+// namedSubjectSQL is true for a raw row whose recorded subjects or quoted authors
+// name one of the contact's identities. The row says whose message it is when it is stored, so no
 // network's payload is read to find it.
 const namedSubjectSQL = `coalesce(channel_subjects && @subject_keys::text[], false)`
 
-// subjectKeysOf spells the contact's identities as raw rows record them.
+// subjectKeysOf spells the contact's identities as raw rows record them, for
+// the rows that are theirs and those that quote them.
 func subjectKeysOf(identities []channelIdentity) []string {
-	keys := make([]string, 0, len(identities))
+	keys := authorKeysOf(identities)
 	for _, identity := range identities {
 		keys = append(keys, storekit.ChannelRawSubjectKey(identity.Provider, identity.AccountScope, identity.ChannelUserID))
+	}
+	return keys
+}
+
+// authorKeysOf spells them as a row records an author it only quotes.
+func authorKeysOf(identities []channelIdentity) []string {
+	keys := make([]string, 0, 2*len(identities))
+	for _, identity := range identities {
+		keys = append(keys, storekit.ChannelRawAuthorKey(identity.Provider, identity.AccountScope, identity.ChannelUserID))
 	}
 	return keys
 }
@@ -74,11 +84,21 @@ func rawChannelMatchSQL(payload, source, provider, account string) string {
  OR (` + payload + `)->'my_chat_member'->'chat'->>'id' = ` + account + `))`
 }
 
+// rawAuthorMatchSQL is true for an update that quotes the account's words, in a
+// row stored before rows recorded it. An erasure asks it and an export does not.
+func rawAuthorMatchSQL(payload, source, provider, account string) string {
+	return `(` + source + ` = ` + provider + ` AND EXISTS (
+ SELECT 1 FROM unnest(ARRAY['message', 'edited_message', 'business_message', 'edited_business_message']) AS k(kind)
+ WHERE ` + account + ` IN ((` + payload + `)->k.kind->'forward_origin'->'sender_user'->>'id',
+  (` + payload + `)->k.kind->'reply_to_message'->'forward_origin'->'sender_user'->>'id',
+  (` + payload + `)->k.kind->'external_reply'->'origin'->'sender_user'->>'id')))`
+}
+
 func rawSubjectMatchSQL(payload, source string) string {
 	return `EXISTS (SELECT 1 FROM unnest(@email_patterns::text[]) AS e(pattern)
  WHERE ` + rawEmailMatchSQL(payload, "e.pattern") + `)
  OR EXISTS (SELECT 1 FROM unnest(@providers::text[], @accounts::text[]) AS i(provider, account)
- WHERE ` + rawChannelMatchSQL(payload, source, "i.provider", "i.account") + `)`
+ WHERE ` + rawChannelMatchSQL(payload, source, "i.provider", "i.account") + ` OR ` + rawAuthorMatchSQL(payload, source, "i.provider", "i.account") + `)`
 }
 
 type originalSubjectPattern struct {

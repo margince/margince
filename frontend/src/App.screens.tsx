@@ -413,12 +413,10 @@ export function CustomRoute({ name }: Readonly<{ name?: string }>) {
 export function HomeRoute() {
   const home = useHomeReplacement();
   if (home === "pending") return <ScreenPending />;
-  if (!home) return <BriefScreen />;
-  return (
-    <UnitHomeScreen {...home}>
-      <LinkedApprovalDrawer />
-    </UnitHomeScreen>
-  );
+  // A link to one decision, from a notice or a receipt, opens it here.
+  const linked = <LinkedApprovalDrawer />;
+  if (home) return <UnitHomeScreen {...home}>{linked}</UnitHomeScreen>;
+  return <BriefScreen>{linked}</BriefScreen>;
 }
 
 // A unit's app, at `#/app/<unit>`, drawn in the home layout with no Settings

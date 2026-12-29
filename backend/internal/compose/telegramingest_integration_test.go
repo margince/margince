@@ -254,3 +254,47 @@ func TestIngestWorkerCapturesNothingFromAGroupChat(t *testing.T) {
 		t.Errorf("%d channel identities minted for a group member, want 0", n)
 	}
 }
+
+// An erasure can land between the poll and this job. The refused filing then
+// destroys the stored original, or the sender's words stay in it.
+func TestIngestWorkerDestroysTheOriginalItMayNotFile(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	connID, rawID := telegramIngestFixture(t, e)
+	suppressChannelAccount(t, e, "555")
+
+	workIngestArgs(t, newTelegramIngestWorker(e.Pool, CaptureConfig{}, quietTestLogger()),
+		TelegramIngestArgs{ConnectionID: connID.String(), BotID: "42", RawCaptureID: rawID.String()})
+
+	if n := e.WsCount(t, `SELECT count(*) FROM activity WHERE source_system = 'telegram'`); n != 0 {
+		t.Errorf("%d activities filed for an erased sender, want 0", n)
+	}
+	if n := e.WsCount(t, `SELECT count(*) FROM raw_capture WHERE id = $1`, rawID); n != 0 {
+		t.Error("the original of a message that may not be filed is still stored")
+	}
+}
+
+// The same holds for an edit whose original never landed, and an original that a
+// filed message was read from is kept.
+func TestIngestWorkerDestroysARefusedEditAndKeepsAFiledOriginal(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	connID, filedID := telegramIngestFixture(t, e)
+	worker := newTelegramIngestWorker(e.Pool, CaptureConfig{}, quietTestLogger())
+	args := TelegramIngestArgs{ConnectionID: connID.String(), BotID: "42", RawCaptureID: filedID.String()}
+	workIngestArgs(t, worker, args)
+	editID := e.SeedRawCapture(t, "telegram", "101", []byte(strings.NewReplacer(`"message":`, `"edited_message":`,
+		`"message_id": 7`, `"message_id": 8`, `"date": 1690000000`, `"date": 1690000000, "edit_date": 1690000100`).Replace(telegramIngestUpdateJSON)))
+	suppressChannelAccount(t, e, "555")
+
+	workIngestArgs(t, worker, args)
+	args.RawCaptureID = editID.String()
+	workIngestArgs(t, worker, args)
+
+	if n := e.WsCount(t, `SELECT count(*) FROM raw_capture WHERE id = $1`, editID); n != 0 {
+		t.Error("the original of an edit that may not be filed is still stored")
+	}
+	if n := e.WsCount(t, `SELECT count(*) FROM raw_capture WHERE id = $1`, filedID); n != 1 {
+		t.Error("the original of a filed message was destroyed by a job that ran twice")
+	}
+}

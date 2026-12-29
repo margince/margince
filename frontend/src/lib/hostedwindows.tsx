@@ -30,15 +30,26 @@ export type HostedEmailProps = Readonly<{
   activity?: components["schemas"]["Activity"];
 }>;
 
+/** What the decision drawer is handed. It stays in the caller's tree while closed. */
+export type HostedDecisionProps = Readonly<{
+  approvalId: string;
+  open: boolean;
+  onClose: () => void;
+  returnFocusTo?: () => HTMLElement | null;
+}>;
+
 /**
  * The windows the shell draws for a page or a shared part, which do not import
  * the feature that owns them. Each is a render function: the caller draws the
- * window in its own place and keeps its state. Drawn closed, its code loads.
+ * window in its own place and keeps its state.
  * The host is `WindowHost` in `app/windowhost.tsx`.
  */
 export type HostedWindows = Readonly<{
   task: (props: HostedTaskProps) => ReactNode;
   email: (props: HostedEmailProps) => ReactNode;
+  decision: (props: HostedDecisionProps) => ReactNode;
+  /** The decision itself, for a surface that already has the room. */
+  decisionCard: (approvalId: string) => ReactNode;
 }>;
 
 const HostedWindowsContext = createContext<HostedWindows | null>(null);
@@ -56,6 +67,18 @@ export function HostedEmail(props: HostedEmailProps) {
 /** The task window, for a page that opens tasks. Nothing where no shell hosts it. */
 export function HostedTask(props: HostedTaskProps) {
   return useHostedWindows()?.task(props) ?? null;
+}
+
+/** One approval's drawer, for a row that asks for it. Nothing where no shell hosts it. */
+export function HostedDecision(props: HostedDecisionProps) {
+  return useHostedWindows()?.decision(props) ?? null;
+}
+
+/** One approval, answered where it is drawn. Nothing where no shell hosts it. */
+export function HostedDecisionCard({
+  approvalId,
+}: Readonly<{ approvalId: string }>) {
+  return useHostedWindows()?.decisionCard(approvalId) ?? null;
 }
 
 export function HostedWindowsProvider({

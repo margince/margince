@@ -162,7 +162,7 @@ func decodeCompanyLogoUpload(w http.ResponseWriter, r *http.Request) (png []byte
 	}
 	png, err = imagenorm.FitPNG(img, companyLogoEdge)
 	if err != nil {
-		httperr.Write(w, r, err)
+		picturerefusal.WriteMarkDecode(w, r, err)
 		return nil, "", false
 	}
 	return png, boundedFilename(filename), true

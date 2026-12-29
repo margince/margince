@@ -4,6 +4,7 @@
 package activities
 
 import (
+	"errors"
 	"strings"
 	"testing"
 )
@@ -227,5 +228,26 @@ func TestHiddenTextBecomesVisibleAndThatIsTheKnownTrade(t *testing.T) {
 	}
 	if got != "Hidden note<p>Visible</p>" {
 		t.Fatalf("the unwrap rule changed: %q", got)
+	}
+}
+
+// Formatting left open is copied into every block after it, so a small message
+// could make a very large tree. It is refused by the field that carried it.
+func TestMarkupThatMultipliesIsRefusedBeforeItIsParsed(t *testing.T) {
+	t.Parallel()
+	markup := strings.Repeat("<b a b c d e f g h>", 100) + strings.Repeat("<p>x", 2000)
+	var refused *MarkupTooComplexError
+	if _, err := SanitizeOutboundHTML(markup); !errors.As(err, &refused) {
+		t.Fatalf("a body answered %v, want MarkupTooComplexError", err)
+	}
+	if field, code, _ := refused.FieldFault(); field != "html_body" || code != "markup_too_complex" {
+		t.Errorf("refused %q with %q", field, code)
+	}
+	if _, _, err := sanitizeSignature(markup); !errors.As(err, &refused) || refused.Field != "html" {
+		t.Errorf("a signature answered %v, want MarkupTooComplexError on html", err)
+	}
+	closed := strings.Repeat("<p><b a b c d e f g h>x</b></p>", 2000)
+	if got, err := SanitizeOutboundHTML(closed); err != nil || strings.Count(got, "<b>x</b>") != 2000 {
+		t.Errorf("a long message that closes its formatting was refused: %v", err)
 	}
 }

@@ -24,7 +24,7 @@ import (
 // query set is compliance-critical — adding or dropping a source changes what
 // the export owes the data subject. It is assembled chapter by chapter, and the
 // order the chapters concatenate in is the order the export runs them in.
-func sarSections(ctx context.Context, pkg *SARPackage, contactID ids.ContactID, emails, ownEmails []string, leads, identities, authored, messages, external []ids.UUID) ([]sarSection, error) {
+func sarSections(ctx context.Context, pkg *SARPackage, contactID ids.ContactID, emails, ownEmails []string, leads, identities, authored, messages []ids.UUID, external subjectOriginals) ([]sarSection, error) {
 	sections := sarIdentitySections(pkg)
 	retained, err := sarRetainedCopySections(ctx, pkg, identities, emails, leads)
 	if err != nil {
@@ -297,8 +297,8 @@ func sarConsentSections(pkg *SARPackage, contactID ids.ContactID, emails []strin
 // sarProvenanceSections gather where the held data CAME FROM: the raw provider
 // payloads the subject was captured out of, and the per-field record of who
 // captured what from where.
-func sarProvenanceSections(pkg *SARPackage, contactID ids.ContactID, emails []string, external []ids.UUID) []sarSection {
-	rawArgs, externalIDs, patterns := sarOriginalArgs(contactID, emails, external)
+func sarProvenanceSections(pkg *SARPackage, contactID ids.ContactID, emails []string, external subjectOriginals) []sarSection {
+	rawArgs, externalIDs, patterns, quoted := sarOriginalArgs(contactID, emails, external)
 	return []sarSection{
 		// Why the installation holds this contact at all: what they did, or
 		// what was done to obtain them. Art. 15(1)(g) asks for the source of
@@ -383,12 +383,12 @@ func sarProvenanceSections(pkg *SARPackage, contactID ids.ContactID, emails []st
 		       (EXISTS (SELECT 1 FROM activity a
 		                 WHERE ` + sarRawCaptureLink + ` AND ` + sarContentDisclosed + `)
 		        AND NOT EXISTS (SELECT 1 FROM activity a
-		                         WHERE ` + sarRawCaptureLink + ` AND NOT ` + sarContentDisclosed + `)
+		                         WHERE ` + sarRawCaptureLink + ` AND NOT ` + sarContentDisclosed + `) AND NOT ` + quoted + `
 		       ) AS content_disclosed,
 		       CASE WHEN EXISTS (SELECT 1 FROM activity a
 		                          WHERE ` + sarRawCaptureLink + ` AND ` + sarContentDisclosed + `)
 		             AND NOT EXISTS (SELECT 1 FROM activity a
-		                              WHERE ` + sarRawCaptureLink + ` AND NOT ` + sarContentDisclosed + `)
+		                              WHERE ` + sarRawCaptureLink + ` AND NOT ` + sarContentDisclosed + `) AND NOT ` + quoted + `
 		            THEN ` + originalstore.SQL("rc") + ` END AS payload
 		   FROM raw_capture rc
 		   WHERE EXISTS (SELECT 1 FROM unnest(` + patterns + `) AS p(pattern)

@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { type ReactNode, Suspense, useRef, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { ConversationSuggestionRows } from "../../components/conversationsuggestions";
-import { lazyWhenAsked } from "../../components/lazywhenasked";
 import { MeetingOutcome } from "../../components/meetingoutcome";
 import { hasMoveControl, MoveButton } from "../../components/movebutton";
 import { useClaimSettle, useTaskDone } from "../../components/taskactions";
@@ -11,7 +10,7 @@ import { ReviewConversation } from "../../components/tasknextsteps.review";
 import { Button } from "../../design-system/atoms";
 import { useToast } from "../../design-system/toast";
 import { useT } from "../../i18n";
-import { lazy } from "../../i18n/lazy";
+import { HostedDecision, HostedDecisionCard } from "../../lib/hostedwindows";
 import { panelFor, salesActions } from "../../lib/salesactions";
 import { useSeatUndo } from "../../lib/seatundo";
 import {
@@ -331,16 +330,6 @@ function NudgeDismiss({
   );
 }
 
-// The decision's card loads when a surface draws it or the reader opens it.
-const loadApproval = () => import("../automations/approvaldrawer");
-const ApprovalDecision = lazy(async () => ({
-  default: (await loadApproval()).ApprovalDecision,
-}));
-const ApprovalDecisionDrawer = lazyWhenAsked(
-  async () => ({ default: (await loadApproval()).ApprovalDecisionDrawer }),
-  (props) => props.open,
-);
-
 // Whether this row is a decision a reader answers here.
 //
 // The queue holds no authority of its own: the card is the one the record page
@@ -356,9 +345,7 @@ function decidable(item: WorklistItem): boolean {
  */
 export function inlineDecision(item: WorklistItem): ReactNode {
   return decidable(item) ? (
-    <Suspense fallback={null}>
-      <ApprovalDecision approvalId={item.id} />
-    </Suspense>
+    <HostedDecisionCard approvalId={item.id} />
   ) : undefined;
 }
 
@@ -392,7 +379,7 @@ function RowDecision({ item }: Readonly<{ item: WorklistItem }>) {
       >
         {t(salesActions.decide.label)}
       </Button>
-      <ApprovalDecisionDrawer
+      <HostedDecision
         approvalId={item.id}
         open={open}
         onClose={() => setOpen(false)}

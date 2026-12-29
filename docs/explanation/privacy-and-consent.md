@@ -264,9 +264,9 @@ Three records exist so a subject's own acts do not rest on a mailbox, a session 
   purpose. So no marketing send without a purpose exists for a narrow stop to miss.
 - **A stop records its maker and its reach.** An Article 21 objection to direct marketing and a
   request to stop all contact are different legal acts with different reach. The objection binds
-  marketing alone; the request binds everything but the three categories above.
-  `communication_suppression` records the kind, `source`, seat, deciding level and `recorded_through`,
-  which every copy keeps. `lift.go` refuses any lift that the level of the user who lifts it cannot override.
+  marketing alone; the request binds everything but the three categories above. Of the public links,
+  only a live preference link can make it. `communication_suppression` records the kind, `source`,
+  seat, deciding level and `recorded_through`, which every copy keeps. `lift.go` refuses any lift that the level of the user who lifts it cannot override.
 
   A passed-on **marketing objection** is marked `decided_by_level='subject'`, because Article 21 is
   the subject's own act. An admin may still correct one a user typed in error, with a reason the
