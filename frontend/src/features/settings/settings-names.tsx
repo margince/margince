@@ -140,16 +140,25 @@ export function useAccountNames(): AccountNames {
 // the page. An answer counts only while its number is last; else a read decides.
 const lastTurns = new WeakMap<QueryClient, Map<NameField, number>>();
 
-function takeTurn(client: QueryClient, field: NameField): number {
+type Turn = Readonly<{ number: number; sessionAnswers: number | undefined }>;
+
+// How many answers the session has taken in, from any source.
+const sessionAnswers = (client: QueryClient) =>
+  client.getQueryState(sessionOptions.queryKey)?.dataUpdateCount;
+
+function takeTurn(client: QueryClient, field: NameField): Turn {
   const turns = lastTurns.get(client) ?? new Map<NameField, number>();
-  const turn = (turns.get(field) ?? 0) + 1;
-  lastTurns.set(client, turns.set(field, turn));
-  return turn;
+  const number = (turns.get(field) ?? 0) + 1;
+  lastTurns.set(client, turns.set(field, number));
+  return { number, sessionAnswers: sessionAnswers(client) };
 }
 
-function isLastTurn(client: QueryClient, field: NameField, turn: number) {
-  return lastTurns.get(client)?.get(field) === turn;
-}
+const isLastTurn = (client: QueryClient, field: NameField, turn: Turn) =>
+  lastTurns.get(client)?.get(field) === turn.number;
+
+// An answer the session took in during the turn may be newer than the turn's own.
+const sessionMoved = (client: QueryClient, turn: Turn) =>
+  sessionAnswers(client) !== turn.sessionAnswers;
 
 // Puts one name of the server's answer in the session. A session read already
 // out may hold the old one, so it is asked again.
@@ -163,18 +172,27 @@ function holdName(client: QueryClient, field: NameField, user: User) {
   if (client.isFetching(session) > 0) void client.invalidateQueries(session);
 }
 
-// Beside the session query, whose refusal unmounts every draft on the page. An
-// answer the session took in meanwhile may be newer, so the name is read again.
+// Asks again for what the server builds from a name.
+function refreshNameUses(client: QueryClient, field: NameField) {
+  void client.invalidateQueries({ queryKey: ["scheduling-profile"] });
+  if (field === "display_name") {
+    // A closing without a signature signs with this name.
+    void client.invalidateQueries({ queryKey: [SIGN_OFF_QUERY] });
+  }
+}
+
+// Beside the session query, whose refusal unmounts every draft on the page.
 function recoverName(client: QueryClient, field: NameField) {
   const turn = takeTurn(client, field);
-  const sessionAnswers = () =>
-    client.getQueryState(sessionOptions.queryKey)?.dataUpdateCount;
-  const before = sessionAnswers();
   void readSession().then(
     ({ user }) => {
       if (!isLastTurn(client, field, turn)) return;
-      if (sessionAnswers() === before) holdName(client, field, user);
-      else recoverName(client, field);
+      if (sessionMoved(client, turn)) {
+        recoverName(client, field);
+        return;
+      }
+      holdName(client, field, user);
+      refreshNameUses(client, field);
     },
     // Silent: a refused write is already on screen, and nothing changed.
     () => undefined,
@@ -193,16 +211,12 @@ function useNameWrite(
     onMutate: ({ field }: NameChange) => takeTurn(queryClient, field),
     mutationFn: ({ field, name }: NameChange) => putName(field, name, t),
     onSuccess: (user, { field, name }, turn) => {
-      if (isLastTurn(queryClient, field, turn)) {
-        holdName(queryClient, field, user);
-      } else {
-        recoverName(queryClient, field);
-      }
-      void queryClient.invalidateQueries({ queryKey: ["scheduling-profile"] });
-      if (field === "display_name") {
-        // A closing without a signature signs with this name.
-        void queryClient.invalidateQueries({ queryKey: [SIGN_OFF_QUERY] });
-      }
+      const last = isLastTurn(queryClient, field, turn);
+      const settled = last && !sessionMoved(queryClient, turn);
+      // Held even when a read follows, so the field never flashes the old name.
+      if (last) holdName(queryClient, field, user);
+      if (!settled) recoverName(queryClient, field);
+      refreshNameUses(queryClient, field);
       drop(field, name);
     },
     onError: (error, { field }) => {

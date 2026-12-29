@@ -116,8 +116,10 @@ function mount(
     heldRead = slowAnswer();
     return heldRead;
   };
+  let reads = 0;
   installFetchStub({
     "GET /me": () => {
+      reads += 1;
       // Answered with what the server held when the read came in, however late.
       const then = structuredClone(me);
       const slow = heldRead;
@@ -159,7 +161,7 @@ function mount(
     const user = client().getQueryData(sessionOptions.queryKey)?.user;
     return [user?.display_name, user?.greeting_name];
   };
-  return { sent, client, holdNextRead, names };
+  return { sent, client, holdNextRead, names, reads: () => reads };
 }
 
 afterEach(() => {
@@ -567,11 +569,19 @@ it.each(["display name", "greeting name"])(
     const user = userEvent.setup();
     const [display, greeting] = [slowAnswer(), slowAnswer()];
     const { names } = mount(
-      (held) =>
-        greeting.hold(() => jsonResponse({ ...held, greeting_name: "G" })),
+      (held) => {
+        const old = { ...held, display_name: "Ada Lovelace" };
+        held.greeting_name = "G";
+        return greeting.hold(() =>
+          jsonResponse({ ...old, greeting_name: "G" }),
+        );
+      },
       "Ada Lovelace",
-      (held, name) =>
-        display.hold(() => jsonResponse({ ...held, display_name: name })),
+      (held, name) => {
+        const answer = { ...held, display_name: name };
+        held.display_name = name;
+        return display.hold(() => jsonResponse(answer));
+      },
     );
     await waitFor(() => expect(displayField()).toHaveValue("Ada Lovelace"));
     await saveAs(user, displayField(), "Grace Hopper");
@@ -678,6 +688,83 @@ it("reads again when another answer reached the page during the read after a ref
   expect(again.wasAsked()).toBe(true);
   await again.arrive();
   expect(names()[0]).toBe("Ada King");
+});
+
+it("reads again when another answer reached the page while a save was out", async () => {
+  const user = userEvent.setup();
+  const slow = slowAnswer();
+  let server: User | undefined;
+  const { client, holdNextRead, names } = mount(
+    refuseGreeting,
+    "Ada Lovelace",
+    (held, name) => {
+      server = held;
+      held.display_name = name;
+      const answer = jsonResponse(held);
+      return slow.hold(() => answer);
+    },
+  );
+  await waitFor(() => expect(displayField()).toHaveValue("Ada Lovelace"));
+  await saveAs(user, displayField(), "Grace Hopper");
+  await slow.taken;
+
+  // Renamed in another tab after the save landed, and this one refetches.
+  if (!server) throw new Error("the save never reached the server");
+  server.display_name = "Ada King";
+  await act(() =>
+    client().refetchQueries({ queryKey: sessionOptions.queryKey }),
+  );
+  const again = holdNextRead();
+  await slow.arrive();
+  expect(again.wasAsked()).toBe(true);
+  await again.arrive();
+  expect(names()[0]).toBe("Ada King");
+  await waitFor(() => expect(displayField()).toHaveValue("Ada King"));
+});
+
+it.each([
+  { saved: "one name", greeting: "" },
+  { saved: "both names", greeting: "Grace" },
+])(
+  "reads the session no more often for saving $saved",
+  async ({ greeting }) => {
+    const user = userEvent.setup();
+    const { names, reads } = mount((held) => {
+      held.greeting_name = greeting;
+      return jsonResponse(held);
+    }, "Ada Lovelace");
+    await waitFor(() => expect(displayField()).toHaveValue("Ada Lovelace"));
+    const before = reads();
+    if (greeting) await user.type(greetingField(), greeting);
+    await saveAs(user, displayField(), "Grace Hopper");
+    await waitFor(() =>
+      expect(screen.queryByRole("button", { name: "Save" })).toBeNull(),
+    );
+    expect(names()).toEqual(["Grace Hopper", greeting || undefined]);
+    expect(reads()).toBe(before);
+  },
+);
+
+it("asks again for what a name is shown in when a refused save may have landed", async () => {
+  const user = userEvent.setup();
+  const { client, holdNextRead } = mount(
+    refuseGreeting,
+    "Ada Lovelace",
+    (held, name) => {
+      held.display_name = name;
+      return unavailable();
+    },
+  );
+  const shownIn = [[SIGN_OFF_QUERY, "user-a"], ["scheduling-profile"]];
+  for (const key of shownIn) client().setQueryData(key, {});
+  await waitFor(() => expect(displayField()).toHaveValue("Ada Lovelace"));
+  const read = holdNextRead();
+  await saveAs(user, displayField(), "Grace Hopper");
+  await read.taken;
+  await read.arrive();
+  for (const key of shownIn) {
+    expect(client().getQueryState(key)?.isInvalidated).toBe(true);
+  }
 });
 
 it("ignores an answer about another user", async () => {
