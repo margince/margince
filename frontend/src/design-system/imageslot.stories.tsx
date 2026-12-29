@@ -243,10 +243,22 @@ export const CompactMenuOpen: Story = {
 
 // Fullscreen: a padded frame leaves the card too narrow for the menu to start there.
 export const CompactMenuOpenPhone: Story = {
-  ...CompactPhone,
+  ...CompactFilled,
   parameters: { layout: "fullscreen" },
+  // Written out, not spread: fe-uat reads a story's tags from its own literal.
+  globals: { viewport: { value: "phone" } },
+  tags: ["uat-phone"],
   play: async (context) => {
     // browser: layout, under the content the menu starts where its button starts
+    const slot = within(context.canvasElement);
+    const facts = slot.getByRole("heading").parentElement;
+    const button = slot.getByRole("button", {
+      name: englishCopy["account.pictureEdit"],
+    });
+    if (!facts) throw new Error("nothing stands beside the picture");
+    await expect(button.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+      facts.getBoundingClientRect().bottom,
+    );
     await expectMenuEdge(context, "left");
   },
 };
