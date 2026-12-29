@@ -456,6 +456,33 @@ export const LongAnswerInNarrowCard: Story = {
   },
 };
 
+export const LongAnswerOnPhone: Story = {
+  render: () => (
+    <Panel title="Konto">
+      <SettingList bleed="settings">
+        <SettingRow
+          label="E-Mail-Signatur"
+          value="Mit freundlichen Grüßen, Alice Müller, Head of Sales"
+          control={<Button variant="ghost">Signatur bearbeiten</Button>}
+        />
+      </SettingList>
+    </Panel>
+  ),
+  globals: { viewport: { value: "phone" } },
+  tags: ["uat-phone"],
+  play: async ({ canvasElement }) => {
+    // browser: layout, the button keeps its padding beside a wrapping value
+    const button = within(canvasElement).getByRole("button");
+    const label = document.createRange();
+    label.selectNodeContents(button);
+    await expect(
+      label.getBoundingClientRect().left - button.getBoundingClientRect().left,
+    ).toBeGreaterThanOrEqual(
+      Number.parseFloat(getComputedStyle(button).paddingInlineStart),
+    );
+  },
+};
+
 // 32rem is the pane beside the rail at 768px. A story cannot set that viewport,
 // and the collapse depends only on the row's own width.
 export const LongValueInNarrowPane: Story = {
