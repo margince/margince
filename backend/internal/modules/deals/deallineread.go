@@ -349,7 +349,7 @@ func dealAmountBasis(ctx context.Context, tx pgx.Tx, dealID ids.DealID, head dea
 // get no number, because a quantity beside a catalogue price rebuilds the amount.
 func dealLineWire(line dealLineRow, figures DealLineFigures, readable bool) (dealsapi.DealLine, error) {
 	out := dealsapi.DealLine{
-		Id: openapi_types.UUID(line.ID), Position: line.Position, ProductId: uuidPtr(line.ProductID),
+		Id: openapi_types.UUID(line.ID), Position: line.Position, ProductId: (*openapi_types.UUID)(line.ProductID),
 		CatalogName: line.CatalogName, Sku: line.SKU, Description: line.Description, Unit: line.Unit,
 		Currency: line.Currency, Version: &line.Version, CreatedAt: line.CreatedAt, UpdatedAt: line.UpdatedAt,
 		Missing: make([]dealsapi.DealLineMissing, 0, len(figures.Missing)),

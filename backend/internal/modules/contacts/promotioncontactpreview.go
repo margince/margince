@@ -37,7 +37,7 @@ func promotionContactSpec(lead commonapi.Lead, employer EmployerChoice, name, by
 		Acquisition:         Acquisition{Kind: AcquiredUnknownLegacy},
 		Title:               lead.Title,
 		Salutation:          lead.Salutation,
-		OwnerID:             ownerFromUUID(uuidPtrToIDs(lead.OwnerId)),
+		OwnerID:             ownerFromUUID((*ids.UUID)(lead.OwnerId)),
 		ConvertedFromLeadID: &leadID,
 		converting:          []ids.LeadID{ids.From[ids.LeadKind](leadID)},
 		Emails:              leadEmails,

@@ -237,7 +237,7 @@ func (h Handlers) PromoteLead(w http.ResponseWriter, r *http.Request, id commona
 	}
 	leadID := id
 	httperr.WriteJSON(w, http.StatusOK, leadsapi.PromoteLeadResponse{
-		LeadId: &leadID, Merged: out.Merged, Contact: out.Contact, DealId: uuidPtr(out.DealID),
+		LeadId: &leadID, Merged: out.Merged, Contact: out.Contact, DealId: (*openapi_types.UUID)(out.DealID),
 	})
 }
 

@@ -22,6 +22,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/namematch"
 	"github.com/margince/margince/backend/internal/platform/owndomain"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 )
 
 // entityLead is the dedupe_candidate discriminator for a lead pair.
@@ -67,7 +68,7 @@ type leadNearMatch struct {
 // review trail commit or roll back together. A lead with no name has nothing
 // to be near — the exact keys are its whole identity, and those are 409s.
 func (s *Store) recordLeadNearMatch(ctx context.Context, tx pgx.Tx, lead commonapi.Lead, by string) error {
-	if deref(lead.FullName) == "" {
+	if optional.OrEmpty(lead.FullName) == "" {
 		return nil
 	}
 	match, err := s.fuzzyLead(ctx, tx, lead)
@@ -78,7 +79,7 @@ func (s *Store) recordLeadNearMatch(ctx context.Context, tx pgx.Tx, lead commona
 		return nil
 	}
 	_, err = recordNearMatch(ctx, tx, entityLead, ids.UUID(lead.Id), match.id.UUID, match.confidence,
-		nearMatchEvidence(fieldFullName, deref(lead.FullName), match.incumbent, match.confidence), lead.Source, by)
+		nearMatchEvidence(fieldFullName, optional.OrEmpty(lead.FullName), match.incumbent, match.confidence), lead.Source, by)
 	return err
 }
 
@@ -100,8 +101,8 @@ func (s *Store) fuzzyLead(ctx context.Context, tx pgx.Tx, lead commonapi.Lead) (
 	if err != nil {
 		return leadNearMatch{}, err
 	}
-	name := deref(lead.FullName)
-	company := strings.TrimSpace(deref(lead.CompanyName))
+	name := optional.OrEmpty(lead.FullName)
+	company := strings.TrimSpace(optional.OrEmpty(lead.CompanyName))
 	domain := ""
 	if lead.Email != nil {
 		domain = emailDomain(string(*lead.Email))
@@ -134,7 +135,7 @@ func (s *Store) fuzzyLead(ctx context.Context, tx pgx.Tx, lead commonapi.Lead) (
 		// queue does not shuffle between runs.
 		if confidence > best.confidence ||
 			(confidence == best.confidence && best.found && row.id.String() < best.id.String()) {
-			best = leadNearMatch{found: true, id: row.id, confidence: confidence, incumbent: deref(row.fullName)}
+			best = leadNearMatch{found: true, id: row.id, confidence: confidence, incumbent: optional.OrEmpty(row.fullName)}
 		}
 	}
 	if err := rows.Err(); err != nil {
@@ -157,7 +158,7 @@ func leadConfidence(name, company, domain string, row leadCandidateRow) float64 
 	case domain != "" && normalizeDomain(row.domain) == domain:
 		employer = 0.8
 	}
-	other := deref(row.fullName)
+	other := optional.OrEmpty(row.fullName)
 	if !namematch.Corroborate(name, other) {
 		employer = 0
 	}

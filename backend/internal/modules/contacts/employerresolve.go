@@ -13,6 +13,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/freemail"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -38,7 +39,7 @@ func (s *Store) attachCreatedEmployer(ctx context.Context, tx pgx.Tx, id ids.Con
 			return err
 		}
 		if len(domains) == 0 && choice.Source == vcardSource && spec.newContact {
-			domains, err = s.cardEmployerDomains(ctx, tx, id, deref(choice.CompanyName), nil)
+			domains, err = s.cardEmployerDomains(ctx, tx, id, optional.OrEmpty(choice.CompanyName), nil)
 			if err != nil {
 				return err
 			}

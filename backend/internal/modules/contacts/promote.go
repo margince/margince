@@ -11,7 +11,6 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
-	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
@@ -421,16 +420,6 @@ func (s *Store) mergeLeadIntoContact(ctx context.Context, tx pgx.Tx, lead common
 		return nil, err
 	}
 	return p.After(), nil
-}
-
-// uuidPtrToIDs converts the contract's optional UUID back to the kernel
-// type for SQL args.
-func uuidPtrToIDs(u *openapi_types.UUID) *ids.UUID {
-	if u == nil {
-		return nil
-	}
-	converted := ids.UUID(*u)
-	return &converted
 }
 
 // carryLeadPhone lands a promoted lead's number on the contact it merged into.

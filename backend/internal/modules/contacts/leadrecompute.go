@@ -16,6 +16,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/relstrength"
 	"github.com/margince/margince/backend/internal/shared/ports/mcp"
@@ -144,7 +145,7 @@ func scoreLeadFor(
 	if err != nil {
 		return LeadScoring{}, err
 	}
-	return scoreReadiness(deref(title), intents.Of(origin), signals, manual, now), nil
+	return scoreReadiness(optional.OrEmpty(title), intents.Of(origin), signals, manual, now), nil
 }
 
 // fieldKeyScoreComputed names the machine score on the audit trail and

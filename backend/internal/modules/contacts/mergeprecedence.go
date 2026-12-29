@@ -29,6 +29,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/employment"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 )
 
 // MergeField is a single slot a reviewer may fill from a chosen member.
@@ -128,7 +129,7 @@ func takeName(p *storekit.Patch, target, source commonapi.Contact) {
 		column         string
 		target, source *string
 	}{{columnFirstName, target.FirstName, source.FirstName}, {columnLastName, target.LastName, source.LastName}} {
-		if derefString(part.target) == derefString(part.source) {
+		if optional.OrEmpty(part.target) == optional.OrEmpty(part.source) {
 			continue
 		}
 		var before, after any

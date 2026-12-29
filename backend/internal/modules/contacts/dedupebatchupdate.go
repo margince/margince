@@ -16,6 +16,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/employment"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 )
 
 // CompanyAfterUpdate is the stored company current as an update leaves it. An
@@ -26,7 +27,7 @@ func CompanyAfterUpdate(id ids.UUID, current []byte, displayName, legalName, dom
 		return NewCompany{}, fmt.Errorf("contacts: reading the stored company: %w", err)
 	}
 	held := NewCompany{
-		ID: id, DisplayName: cmp.Or(displayName, stored.DisplayName), LegalName: cmp.Or(legalName, derefString(stored.LegalName)),
+		ID: id, DisplayName: cmp.Or(displayName, stored.DisplayName), LegalName: cmp.Or(legalName, optional.OrEmpty(stored.LegalName)),
 		Address: cmp.Or(address, stored.Address), Domains: []string{domain},
 	}
 	if stored.Domains != nil {

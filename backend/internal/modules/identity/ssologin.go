@@ -32,6 +32,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/httpserver"
 	"github.com/margince/margince/backend/internal/platform/ratelimit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/textcut"
 )
 
@@ -289,7 +290,7 @@ func (h Handlers) OidcSignInCallback(w http.ResponseWriter, r *http.Request, pro
 		httperr.Write(w, r, ratelimit.Refused(h.oidcPerIP))
 		return
 	}
-	code, state := sentText(params.Code), sentText(params.State)
+	code, state := optional.OrEmpty(params.Code), optional.OrEmpty(params.State)
 	// Read first so every later refusal of a consent-screen sign-in lands back on
 	// that screen. A state that does not verify cannot vouch for its own flag.
 	st, stateRefusal, stateErr := h.verifiedLoginState(r, provider, state)
@@ -350,7 +351,7 @@ func (h Handlers) OidcSignInCallback(w http.ResponseWriter, r *http.Request, pro
 	// Google sends `error` instead of `code` when the user denies consent —
 	// e.g. access_denied. Checked here, now that the state above has proven
 	// this is genuinely the browser's own pending flow.
-	if denial := sentText(params.Error); denial != "" {
+	if denial := optional.OrEmpty(params.Error); denial != "" {
 		// A rune-safe cut, because Postgres refuses invalid UTF-8 in the
 		// system_log row and the refusal record would be lost.
 		fail(ctx, "provider error: "+textcut.Bytes(denial, oidcLoggedErrorMaxLen), nil)
@@ -370,14 +371,6 @@ func (h Handlers) OidcSignInCallback(w http.ResponseWriter, r *http.Request, pro
 	}
 	setSessionCookie(w, token, h.svc.sessionLifetimes().Absolute)
 	http.Redirect(w, r, h.oidcRoutes.landingURL(st.ReturnToConsent), http.StatusFound)
-}
-
-// sentText is a query value the provider sent back, empty when it sent none.
-func sentText(value *string) string {
-	if value == nil {
-		return ""
-	}
-	return *value
 }
 
 // verifiedLoginState reads the login-state cookie and checks it belongs to this
