@@ -76,6 +76,30 @@ describe("OverflowMenu", () => {
     expect(trigger).toHaveAccessibleDescription("");
   });
 
+  it.each([
+    { face: "three dots", text: undefined },
+    { face: "a printed verb", text: "Edit" },
+  ])("points $face at a refusal while one stands", ({ text }) => {
+    const menu = (describedBy?: string) => (
+      <LocaleProvider initial="en">
+        <OverflowMenu
+          label="Edit picture"
+          text={text}
+          describedBy={describedBy}
+        >
+          <Button>Upload picture</Button>
+        </OverflowMenu>
+        <p id="refusal">Use a file up to 5 MB.</p>
+      </LocaleProvider>
+    );
+    const { rerender } = render(menu("refusal"));
+    const trigger = screen.getByRole("button", { name: "Edit picture" });
+    expect(trigger).toHaveAccessibleDescription("Use a file up to 5 MB.");
+
+    rerender(menu());
+    expect(trigger).not.toHaveAttribute("aria-describedby");
+  });
+
   it("stays open while a nested list opens, then closes and refocuses its trigger on a pick", async () => {
     const user = userEvent.setup({ delay: null });
     render(

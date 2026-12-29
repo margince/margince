@@ -82,20 +82,16 @@
   color: var(--warningText);
 }
 
-/* The profile block: the mark, then the name with its standing badges on the
-   same line, then the two meta lines that qualify it. Three loose items in a
-   wide box said nothing about which of them was the subject. */
-.settings-identity {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
+/* The head of the Profile card: its list's first item, at a pane body's inset. */
+.settings-profile {
+  padding-block: var(--padPanel);
 }
-.settings-identity-id {
+
+/* The name with its badges on one line, then the facts that qualify it. */
+.settings-identity {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
-  /* So a long address wraps inside the row rather than widening it. */
-  min-width: 0;
 }
 .settings-identity-name {
   display: flex;
@@ -197,14 +193,13 @@
   gap: var(--space-1);
 }
 
-/* The picture and its verbs keep the control column's right edge when a
-   refusal under them is wider; a phone row starts every control at the left. */
-.settings-picture {
-  align-items: flex-end;
+/* Both name fields at one width where the row has room, so their edges line up. */
+.settings-name-field {
+  inline-size: 20rem;
 }
 @media (max-width: 640px) {
-  .settings-picture {
-    align-items: flex-start;
+  .settings-name-field {
+    inline-size: 100%;
   }
 }
 

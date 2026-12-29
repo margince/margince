@@ -4,13 +4,9 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useId, useState } from "react";
 import { api } from "../../api/client";
+import type { components } from "../../api/schema";
 import { useExitAsking } from "../../components/unsaved";
-import {
-  Avatar,
-  Badge,
-  Button,
-  SegmentedControl,
-} from "../../design-system/atoms";
+import { Badge, Button, SegmentedControl } from "../../design-system/atoms";
 import { describedByIds } from "../../design-system/describedby";
 import { ErrorLine } from "../../design-system/errorline";
 import { Heading } from "../../design-system/heading";
@@ -60,11 +56,13 @@ import {
 } from "./aiinstructions";
 import { ChatIdentitiesPanel } from "./chatidentities";
 import { reloadReaderLanguageReads } from "./languagereads";
-import { ProfilePictureRow } from "./profilepicture";
+import { ProfilePicture } from "./profilepicture";
 import { NameSettingRows, useAccountNames } from "./settings-names";
 import { SignatureSettingRow } from "./settingssignaturerow";
 import { SignedInDevicesPanel } from "./signeddevices";
 import { InstallSettingRow } from "./thisdevice";
+
+type MeResponse = components["schemas"]["MeResponse"];
 
 // The Account page as task cards, each one job a reader comes here to do. They
 // cover how colleagues see you, how you sign in, the language that follows the
@@ -95,48 +93,46 @@ function ProfilePanel({ toast }: Readonly<{ toast: Toast }>) {
   const names = useAccountNames();
   return (
     <Panel title={t("account.profileCard")}>
-      <PanelBody>
-        <QueryGate query={query} pendingLabel={t("account.profileCard")}>
-          {(me) => (
-            <div className="settings-identity">
-              {/* Both halves are required on the wire, so `|| ""` is the promise
-                  that a server answering with neither costs an unnamed chip. */}
-              <Avatar
-                size="lg"
-                identity={me.user.id}
-                name={me.user.display_name || me.user.email || ""}
-                photo={me.user.avatar_url}
-              />
-              <div className="settings-identity-id">
-                <div className="settings-identity-name">
-                  <Heading size="medium">
-                    {me.user.display_name || me.user.email}
-                  </Heading>
-                  {me.roles.map((role) => (
-                    <RoleBadge
-                      key={role}
-                      roleKey={role}
-                      name={me.role_names?.[role]}
-                    />
-                  ))}
-                </div>
-                <IdentityLine>
-                  <IdentityFact>{me.user.email}</IdentityFact>
-                  <IdentityFact quiet>{me.workspace_name}</IdentityFact>
-                </IdentityLine>
-              </div>
-            </div>
-          )}
-        </QueryGate>
-      </PanelBody>
       <SettingList bleed="settings">
-        {query.data && (
-          <ProfilePictureRow user={query.data.user} toast={toast} />
-        )}
+        <div className="settings-profile">
+          <QueryGate query={query} pendingLabel={t("account.profileCard")}>
+            {(me) => (
+              <ProfileHead me={me} shownName={names.shownName} toast={toast} />
+            )}
+          </QueryGate>
+        </div>
         <NameSettingRows names={names} />
         <SignatureSettingRow toast={toast} />
       </SettingList>
     </Panel>
+  );
+}
+
+// The picture, its verb and the identity it stands for. Name and initials
+// follow the display name as it is typed.
+function ProfileHead({
+  me,
+  shownName,
+  toast,
+}: Readonly<{ me: MeResponse; shownName: string; toast: Toast }>) {
+  // Both halves are required on the wire, so `|| ""` is the promise that a
+  // server answering with neither costs an unnamed chip.
+  const name = shownName || me.user.email || "";
+  return (
+    <ProfilePicture user={me.user} name={name} toast={toast}>
+      <div className="settings-identity">
+        <div className="settings-identity-name">
+          <Heading size="medium">{name}</Heading>
+          {me.roles.map((role) => (
+            <RoleBadge key={role} roleKey={role} name={me.role_names?.[role]} />
+          ))}
+        </div>
+        <IdentityLine>
+          <IdentityFact>{me.user.email}</IdentityFact>
+          <IdentityFact quiet>{me.workspace_name}</IdentityFact>
+        </IdentityLine>
+      </div>
+    </ProfilePicture>
   );
 }
 

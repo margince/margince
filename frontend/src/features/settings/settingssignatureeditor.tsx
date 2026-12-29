@@ -73,22 +73,17 @@ export function SignatureFields({
   return (
     <>
       {(mode === "plain" || mode === "retained") && (
-        <>
-          <Field label={t("settings.signatureLabel")}>
-            {(control) => (
-              <Textarea
-                {...control}
-                disabled={disabled}
-                value={shown.body}
-                placeholder={t("settings.signaturePlaceholder")}
-                onChange={(event) => change("body", event.target.value)}
-              />
-            )}
-          </Field>
-          {mode === "plain" && (
-            <p className="t-caption">{t("settings.signatureHint")}</p>
+        <Field label={t("settings.signatureLabel")}>
+          {(control) => (
+            <Textarea
+              {...control}
+              disabled={disabled}
+              value={shown.body}
+              placeholder={t("settings.signaturePlaceholder")}
+              onChange={(event) => change("body", event.target.value)}
+            />
           )}
-        </>
+        </Field>
       )}
       {(mode === "html" || mode === "retained") && (
         <>

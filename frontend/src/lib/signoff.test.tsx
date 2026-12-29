@@ -6,10 +6,10 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, expect, it, vi } from "vitest";
-import type { components } from "../../api/schema";
-import { meFixture } from "../../testing/mefixture";
-import { steppedClock } from "../../testing/steppedclock";
-import { useSignOff } from "./composesignoff";
+import type { components } from "../api/schema";
+import { meFixture } from "../testing/mefixture";
+import { steppedClock } from "../testing/steppedclock";
+import { useSignOff } from "./signoff";
 
 type Draft = components["schemas"]["EmailSignatureDraft"];
 type Answer = components["schemas"]["EmailSignOff"];

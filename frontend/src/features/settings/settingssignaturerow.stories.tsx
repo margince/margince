@@ -2,12 +2,13 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { userEvent, within } from "storybook/test";
+import { within } from "storybook/test";
 import { Panel } from "../../design-system/panel";
 import { SettingList } from "../../design-system/settingrow";
 import { useToast } from "../../design-system/toast";
 import { type Locale, translate } from "../../i18n";
-import { en as englishCopy } from "../../i18n/en";
+import { NO_SIGNATURE } from "../../testing/emailsignature.fixtures";
+import { openSignatureEditor } from "../../testing/emailsignature.play";
 import {
   installFetchStub,
   jsonResponse,
@@ -63,16 +64,51 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 export const Saved: Story = { render };
+
+type Read = () => Response | Promise<Response>;
+function rowStory(read: Read, locale: Locale = "en"): Story {
+  return {
+    render: () => {
+      installFetchStub({
+        "GET /me": meRoute({}),
+        "GET /me/email-signature": read,
+        "POST /emails:sign-off": () =>
+          jsonResponse({ text: "Best regards,\nMira Voss", kind: "closing" }),
+      });
+      return (
+        <StoryProviders locale={locale}>
+          <SignatureRow />
+        </StoryProviders>
+      );
+    },
+  };
+}
+export const Pending: Story = rowStory(() => new Promise<Response>(() => {}));
+export const LoadFailed: Story = rowStory(() =>
+  jsonResponse({ status: 500 }, 500),
+);
+export const LoadFailedGerman: Story = rowStory(
+  () => jsonResponse({ status: 500 }, 500),
+  "de",
+);
+export const Closing: Story = rowStory(() => jsonResponse(NO_SIGNATURE));
+export const ClosingPhone: Story = {
+  ...Closing,
+  globals: { viewport: { value: "phone" } },
+  tags: ["uat-phone"],
+};
+export const OwnText: Story = rowStory(() =>
+  jsonResponse({ ...NO_SIGNATURE, body: "Mira Voss\nNorthwind Energy" }),
+);
+export const OwnHtml: Story = rowStory(() =>
+  jsonResponse({ ...NO_SIGNATURE, html: "<p><b>Mira Voss</b></p>" }),
+);
+
 export const TemplateEditor: Story = {
   render,
   play: async ({ canvasElement }) => {
     // state: the editor dialog opens only on the Edit click.
-    await userEvent.click(
-      await within(canvasElement).findByRole("button", {
-        name: englishCopy["settings.signatureEdit"],
-      }),
-    );
-    await within(canvasElement.ownerDocument.body).findByRole("dialog");
+    await openSignatureEditor(canvasElement);
   },
 };
 
@@ -86,11 +122,7 @@ function ownHtmlEditor(locale: Locale): Story {
     render: signatureStory("<p><b>Mira Voss</b><br>Head of Sales</p>", locale),
     play: async ({ canvasElement }) => {
       // state: the editor dialog opens only on the Edit click.
-      await userEvent.click(
-        await within(canvasElement).findByRole("button", {
-          name: translate(locale, "settings.signatureEdit"),
-        }),
-      );
+      await openSignatureEditor(canvasElement, locale);
       await within(document.body).findByTitle(
         translate(locale, "settings.signaturePreview"),
       );

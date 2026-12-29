@@ -133,8 +133,14 @@ function namingElements(root: HTMLElement): Element[] {
   return [...titles, ...root.querySelectorAll(NAMING)];
 }
 
+// A compact image slot prints no name, so its group's accessible one is read.
+const slotNames = (root: HTMLElement) =>
+  [...root.querySelectorAll("fieldset.image-slot-compact[aria-label]")]
+    .map((slot) => slot.getAttribute("aria-label") ?? "")
+    .filter((name) => name !== "");
+
 const drawnNames = (root: HTMLElement) =>
-  new Set(namingElements(root).map(visibleText));
+  new Set([...namingElements(root).map(visibleText), ...slotNames(root)]);
 
 // A provider row names a network or an account someone set up. Only the page
 // knows which, so a row's name counts where search offers it.
