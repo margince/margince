@@ -199,9 +199,8 @@ test.describe("§3.8: 390px mobile", () => {
     await expect(
       page.getByRole("dialog", { name: "Befehlspalette" }),
     ).toBeVisible();
-    // The sheet ARRIVES — it scales up from 0.96 (atoms.css) — and a row
-    // measured while it is still growing reports the size the box is passing
-    // through rather than the size a thumb meets.
+    // The sheet scales up from 0.96 (atoms.css), and a row measured while it
+    // grows reads short.
     await settleAnimations(page);
     expect(await pageOverflow(page)).toEqual([]);
     const rows = page.locator(".palette-row");
@@ -419,8 +418,8 @@ test.describe("§3.8: 390px mobile", () => {
           const visible = Array.from(new Set(found)).filter(
             (element) => element.getBoundingClientRect().height > 0,
           );
-          // A control is 36px, and one drawn as text takes a 44px press on an
-          // empty ::before that paints nothing; one that draws is no target.
+          // A control is 36px. One drawn as text takes a 44px press on an empty
+          // ::before; a ::before that draws is no target.
           const pressLayerHeight = (element: Element) => {
             const layer = getComputedStyle(element, "::before");
             const unseen = [

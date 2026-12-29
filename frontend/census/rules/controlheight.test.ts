@@ -117,6 +117,9 @@ describe("what a second height looks like", () => {
   it("passes a value that asks for no height", () => {
     expect(found(".thing { height: auto; min-block-size: 0; }")).toEqual([]);
     expect(found(".thing { block-size: 100%; }")).toEqual([]);
+    expect(
+      found(".thing { height: auto !important; min-height: 0rem; }"),
+    ).toEqual([]);
     expect(found(".thing { height: 0; }")).toEqual(["height:0"]);
   });
 

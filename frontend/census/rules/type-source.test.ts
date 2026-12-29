@@ -455,6 +455,20 @@ describe("a field's text on a touch screen", () => {
     }
   });
 
+  it("reads a field that only excludes or stands before a box to tick", () => {
+    for (const selector of [
+      'input:not([type="checkbox"])',
+      'input:where(:not([type="checkbox"], [type="radio"]))',
+      ".my-field:not([type=radio])",
+      ".my-field:has(+ input[type=checkbox])",
+    ]) {
+      expect(small(`${selector} { font: inherit; }`), selector).toEqual([
+        `${sheet}: ${selector} sets a field's text by font: inherit`,
+      ]);
+      expect(small(`${selector} { font: var(--fontField); }`)).toEqual([]);
+    }
+  });
+
   it("takes the field token, a larger one, and any size on what holds no typing", () => {
     expect(small(".my-field { font: var(--fontField); }")).toEqual([]);
     expect(small(".my-field { font: var(--fontBodyLarge); }")).toEqual([]);

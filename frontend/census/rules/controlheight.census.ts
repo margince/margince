@@ -70,9 +70,8 @@ const PROPERTY = /(?<![\w-])(--[\w-]+)\s*:([^;}]+)/g;
 
 /** A value that asks for no height of its own. */
 const asksNothing = (property: string, value: string) =>
-  value === "auto" ||
-  value === "100%" ||
-  (property.startsWith("min-") && /^0(px)?$/.test(value));
+  /^(auto|100%)(\s*!important)?$/.test(value) ||
+  (property.startsWith("min-") && /^0(px|rem)?(\s*!important)?$/.test(value));
 
 /** A touch layer draws nothing; census/rules/touchtargets.census.ts holds it. */
 const isLayer = (rule: CssRule) =>
@@ -108,10 +107,10 @@ type Finding = {
 };
 
 /**
- * Every height in one sheet that a pressable thing declares, or anything under a
- * coarse pointer, and that is not `--controlHeight` or a token declared as it.
- * `keys` is what ACCEPTED is looked up by: the selector, and for a rule every
- * pointer reads the classes it selects too.
+ * Every height in one sheet that is not `--controlHeight` or a token declared
+ * as it. It reads what a reader can press, and everything under a thumb.
+ * `keys` is what ACCEPTED is looked up by: the selector. A rule every pointer
+ * reads adds the classes it selects.
  */
 export function findingsIn(
   where: string,

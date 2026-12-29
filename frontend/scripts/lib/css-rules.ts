@@ -436,6 +436,25 @@ export function functionCall(text: string): Call | undefined {
   return undefined;
 }
 
+/** A compound with every `:name(…)` call of the given names taken out. */
+export function withoutCalls(
+  compound: string,
+  names: readonly string[],
+): string {
+  let out = "";
+  for (let at = 0; at < compound.length; ) {
+    const call =
+      compound[at] === ":" ? functionCall(compound.slice(at + 1)) : undefined;
+    if (call && names.includes(call.name.toLowerCase())) {
+      at += 1 + call.end;
+    } else {
+      out += compound[at];
+      at += 1;
+    }
+  }
+  return out;
+}
+
 type Kind = "id" | "class" | "pseudo-element" | "type" | "other";
 
 const KINDS: readonly (readonly [RegExp, Kind])[] = [

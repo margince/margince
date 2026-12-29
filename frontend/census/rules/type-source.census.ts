@@ -16,6 +16,7 @@ import {
   classesOf,
   selectorList,
   subjectsOf,
+  withoutCalls,
 } from "../../scripts/lib/css-rules";
 import { classNameLiterals, parseSource } from "../../scripts/lib/source-tree";
 import {
@@ -337,7 +338,7 @@ export function styledSerifFindings(
     );
 }
 
-// The elements a person types in, and the components that hand one a class.
+// The elements that take typing, and the components that hand one a class.
 const FIELD_TAGS: ReadonlySet<string> = new Set([
   "input",
   "textarea",
@@ -352,7 +353,7 @@ const HOLDS_NO_TYPING =
 // iOS Safari zooms the page when a focused field's text is smaller.
 const FIELD_REM = 1;
 
-/** The classes one module puts on a box a person types in. */
+/** The classes one module puts on a field that takes typing. */
 export function fieldClasses(source: ts.SourceFile): string[] {
   const found: string[] = [];
   const visit = (node: ts.Node): void => {
@@ -403,7 +404,7 @@ export function fieldFindings(
   tokens: string,
 ): string[] {
   const isField = (subject: string) =>
-    !HOLDS_NO_TYPING.test(subject) &&
+    !HOLDS_NO_TYPING.test(withoutCalls(subject, ["not", "has"])) &&
     (/^(input|textarea)(?![\w-])|\[contenteditable/.test(subject) ||
       [...classesOf(subject)].some((name) => classes.has(name)));
   return declarationsOf(source)
@@ -582,8 +583,8 @@ export const rule: CensusRule = {
     "Type comes from tokens.css and from nowhere else: wear a `--font*` token " +
     "(a `font` shorthand, or a `--fontWeight*` for a weight) or inherit. A rule " +
     "that sets the serif also reads `--letterSpacingSerif` and " +
-    "`--fontFeaturesSerif`, and a style object uses a class for it. A field a " +
-    "person types in takes `--fontField` from app.css: a rule on one sets no " +
+    "`--fontFeaturesSerif`, and a style object uses a class for it. A field that " +
+    "takes typing reads `--fontField` from app.css: a rule on one sets no " +
     "`font` under 16px for touch, `inherit` included, and no `font-size`. Draw no capitals by " +
     "casing a string or by small caps.",
 };

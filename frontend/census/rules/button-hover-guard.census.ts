@@ -10,8 +10,8 @@
 
 import {
   compounds,
-  functionCall,
   rulesOfText,
+  withoutCalls,
 } from "../../scripts/lib/css-rules";
 import { stable } from "../../src/format/collate";
 import type { CensusFile, CensusRule } from "../tree";
@@ -35,22 +35,6 @@ const GUARD =
   /:not\((?=[^)]*:disabled\b)(?=[^)]*\[aria-disabled="true"\])[^)]*\)/;
 
 const isSheet = (file: CensusFile) => file.rel.endsWith(".css");
-
-/** A compound with every `:name(…)` call of the given names taken out. */
-function withoutCalls(compound: string, names: readonly string[]) {
-  let out = "";
-  for (let at = 0; at < compound.length; ) {
-    const call =
-      compound[at] === ":" ? functionCall(compound.slice(at + 1)) : undefined;
-    if (call && names.includes(call.name.toLowerCase())) {
-      at += 1 + call.end;
-    } else {
-      out += compound[at];
-      at += 1;
-    }
-  }
-  return out;
-}
 
 /** Whether a hover skips both refusals. A `:has()` names another element, so
  * a guard inside one guards nothing. */

@@ -1372,8 +1372,8 @@ span.error-line {
   border-top: 1px solid var(--borderSubtle);
 }
 
-/* No type here: the field rule in app.css sets it for every element a person
-   types in, at body weight, so an answer is never heavier than its question.
+/* No type here: the field rule in app.css sets it for every element that takes
+   typing, at body weight, so an answer is never heavier than its question.
    `color: inherit` leaves the placeholder, the one run of text in this control
    that nobody typed, as the only thing here with a tone of its own. */
 .input {
