@@ -173,7 +173,8 @@ func (c ComposedSubscription) handlerOver(db *database.DB, log *slog.Logger) fun
 						panic(r)
 					}
 				}()
-				return c.Sub.Handle(ctx, rt, deliveryOf(env))
+				binding := extension.HomeBinding{Kind: "subscription", Name: c.Sub.Name}
+				return c.composed.runHomeHandler(ctx, rt, binding, 0, log.With("event_id", env.EventID.String()), func() error { return c.Sub.Handle(ctx, rt, deliveryOf(env)) })
 			})
 	}
 }

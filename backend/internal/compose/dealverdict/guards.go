@@ -74,11 +74,6 @@ func Decide(in Input, state State, payload Payload, rates Rates) ([]Decision, er
 
 func decideOne(in Input, state State, action Action, rates Rates) (Decision, error) {
 	correction := correctionOf(action.Kind)
-	newest := newestCited(in, action.Cited)
-	change := deals.VerdictChange{
-		Correction: correction, NewestCitedAt: newest,
-		Evidence: map[string]any{"basis": action.Reason, deals.CitedActivitiesEvidenceKey: action.Cited},
-	}
 	drop := func(why string) (Decision, error) { return Decision{Action: action, Outcome: why}, nil }
 	switch {
 	case float64(action.Confidence) < ConfidenceFloor:
@@ -89,8 +84,24 @@ func decideOne(in Input, state State, action Action, rates Rates) (Decision, err
 		return drop(DroppedSwitchOff)
 	case state.Held[correction]:
 		return drop(DroppedUndoHold)
-	case editedAfter(state.HumanEditedAt, correction, newest):
+	}
+	// A later message about another topic cannot renew an old quote.
+	var newest time.Time
+	if action.Kind == KindSetAmount || action.Kind == KindSetProbability {
+		var found bool
+		newest, found = buyerQuoteTime(in, action.Cited, action.QuotedWords)
+		if !found {
+			return drop(DroppedQuoteNotFound)
+		}
+	} else {
+		newest = newestCited(in, action.Cited)
+	}
+	if editedAfter(state.HumanEditedAt, correction, newest) {
 		return drop(DroppedHumanEdit)
+	}
+	change := deals.VerdictChange{
+		Correction: correction, NewestCitedAt: newest,
+		Evidence: map[string]any{"basis": action.Reason, deals.CitedActivitiesEvidenceKey: action.Cited},
 	}
 	var why string
 	var err error
@@ -156,9 +167,7 @@ func decideProbability(in Input, state State, action Action, change *deals.Verdi
 	if in.Probability == action.Probability {
 		return DroppedUnchanged
 	}
-	if !buyerQuoteFound(in, action.Cited, action.QuotedWords) {
-		return DroppedQuoteNotFound
-	}
+
 	if action.Probability > raiseCeiling(in) {
 		return DroppedAboveStage
 	}
@@ -224,19 +233,27 @@ func buyerMail(a Activity) bool {
 	return a.Kind == string(commonapi.ActivityKindEmail) && a.Direction == string(commonapi.ActivityDirectionInbound) && !a.FromOurSide
 }
 
-func buyerQuoteFound(in Input, cited []string, quote string) bool {
+func buyerQuoteTime(in Input, cited []string, quote string) (time.Time, bool) {
 	want := normalize(quote)
 	if want == "" {
-		return false
+		return time.Time{}, false
 	}
+	var latest time.Time
+	found := false
 	known := in.activityByID()
 	for _, id := range cited {
 		a := known[id]
 		if a.AuthenticatedInbound && buyerMail(a) && strings.Contains(normalize(textlang.OwnWords(a.Body)), want) {
-			return true
+			at := a.ArrivedAt
+			if a.OccurredAt.Before(at) {
+				at = a.OccurredAt
+			}
+			if !found || at.After(latest) {
+				latest, found = at, true
+			}
 		}
 	}
-	return false
+	return latest, found
 }
 
 func normalize(text string) string {

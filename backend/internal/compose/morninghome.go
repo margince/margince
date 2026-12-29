@@ -47,6 +47,16 @@ type homeMailPlan struct {
 // top Suggested deal. A deal with no permitted channel does not count for the
 // day and is left out, as Home leaves it out of its counts.
 func planHomeMail(rows []commonapi.HomeDealRow) homeMailPlan {
+	plan := homeMailCandidates(rows)
+	if over := len(plan.obligations) - morningDealLines; over > 0 {
+		plan.rest += over
+		plan.obligations = plan.obligations[:morningDealLines]
+	}
+	return plan
+}
+
+// Keep the complete eligible set separate from the space available in an email.
+func homeMailCandidates(rows []commonapi.HomeDealRow) homeMailPlan {
 	var plan homeMailPlan
 	var suggested []commonapi.HomeDealRow
 	for _, row := range rows {
@@ -63,10 +73,6 @@ func planHomeMail(rows []commonapi.HomeDealRow) homeMailPlan {
 	if len(suggested) > 0 {
 		plan.suggestion = &suggested[0]
 		plan.rest += len(suggested) - 1
-	}
-	if over := len(plan.obligations) - morningDealLines; over > 0 {
-		plan.rest += over
-		plan.obligations = plan.obligations[:morningDealLines]
 	}
 	return plan
 }

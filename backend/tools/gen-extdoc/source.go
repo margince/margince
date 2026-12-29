@@ -19,6 +19,7 @@ import (
 // published lists come from the package itself. The source adds what a value
 // cannot say: which struct holds which field, and the comment beside a name.
 type pkgSource struct {
+	erased []string
 	types  map[string]*ast.TypeSpec
 	consts map[string]constDecl
 	// recordKinds are the values of the RecordKind constants.
@@ -176,5 +177,57 @@ func firstSentence(doc string) string {
 }
 
 func parseDir(root string) (*pkgSource, error) {
-	return parsePackage(filepath.Join(root, "backend", "pkg", "extension"))
+	src, err := parsePackage(filepath.Join(root, "backend", "pkg", "extension"))
+	if err != nil {
+		return nil, err
+	}
+	paths, err := filepath.Glob(filepath.Join(root, "backend", "internal", "modules", "privacy", "*.go"))
+	if err != nil {
+		return nil, err
+	}
+	for _, path := range paths {
+		if strings.HasSuffix(path, "_test.go") {
+			continue
+		}
+		file, err := parser.ParseFile(token.NewFileSet(), path, nil, 0)
+		if err != nil {
+			return nil, err
+		}
+		ast.Inspect(file, func(node ast.Node) bool {
+			call, ok := node.(*ast.CallExpr)
+			if ok {
+				if kind := erasureKind(call); kind != "" {
+					src.erased = append(src.erased, kind)
+				}
+			}
+			return true
+		})
+	}
+	return src, nil
+}
+
+// A retention event carries the affected kind on the envelope. Its name
+// alone cannot distinguish an archive from an erasure.
+func erasureKind(call *ast.CallExpr) string {
+	emit, ok := call.Fun.(*ast.SelectorExpr)
+	if !ok || emit.Sel.Name != "EmitEventForEntity" || len(call.Args) != 6 {
+		return ""
+	}
+	payload, ok := call.Args[5].(*ast.CallExpr)
+	if !ok || len(payload.Args) == 0 {
+		return ""
+	}
+	fn, ok := payload.Fun.(*ast.Ident)
+	if !ok || fn.Name != "retentionAppliedPayload" {
+		return ""
+	}
+	action, ok := payload.Args[0].(*ast.SelectorExpr)
+	if !ok || action.Sel.Name != "RetentionAppliedErase" {
+		return ""
+	}
+	kind, ok := call.Args[3].(*ast.BasicLit)
+	if !ok || kind.Kind != token.STRING {
+		return ""
+	}
+	return strings.Trim(kind.Value, "\"")
 }

@@ -19,6 +19,10 @@ import (
 // A later reversal or demotion invalidates the original milestone. Ownership
 // comes from the recorded event, so reassignment cannot manufacture credit.
 func queueHomeMilestones(ctx context.Context, tx pgx.Tx, batch *pgx.Batch, now time.Time, out *[]briefapi.HomeMilestone) error {
+	return queueMilestonePage(ctx, tx, batch, now, nil, 30, out)
+}
+
+func queueMilestonePage(ctx context.Context, tx pgx.Tx, batch *pgx.Batch, now time.Time, after *MilestoneCursor, limit int, out *[]briefapi.HomeMilestone) error {
 	actor, ok := principal.Actor(ctx)
 	if !ok || actor.UserID.IsZero() {
 		return auth.RequireMember(ctx)
@@ -76,7 +80,11 @@ func queueHomeMilestones(ctx context.Context, tx pgx.Tx, batch *pgx.Batch, now t
 		return nil
 	}
 	query := "SELECT * FROM (" + strings.Join(queries, " UNION ALL ") + ") progress"
-	batch.Queue(query+" ORDER BY (kind='won') DESC,occurred_at DESC,event_id DESC LIMIT 30", b.values...).Query(func(rows pgx.Rows) error {
+	if after != nil {
+		query += " WHERE (kind='won',occurred_at,event_id)<(" + b.add(after.Won) + "," + b.add(after.Occurred) + "," + b.add(after.Event) + ")"
+	}
+	query += " ORDER BY (kind='won') DESC,occurred_at DESC,event_id DESC LIMIT " + b.add(limit)
+	batch.Queue(query, b.values...).Query(func(rows pgx.Rows) error {
 		var err error
 		*out, err = pgx.CollectRows(rows, pgx.RowToStructByName[briefapi.HomeMilestone])
 		return err

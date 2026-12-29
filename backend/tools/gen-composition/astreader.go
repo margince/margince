@@ -361,6 +361,9 @@ func (r *unitReader) readExtensionField(elt ast.Expr, file *ast.File, m *unitMan
 		// a malformed set, compose's preflightMessagingRules refuses a
 		// duplicate jurisdiction before any is registered, and the registry's
 		// own Register panics on either as the wiring-defect backstop.
+	case "HomeComponents":
+		// Home borrows declared objects and handlers. It grants no new capability.
+		return nil
 	case "FailureClasses":
 		// Recognized and deliberately skipped, for the reason a jurisdiction
 		// pack is: a failure vocabulary is inert operator-facing text — the

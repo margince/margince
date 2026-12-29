@@ -40,10 +40,11 @@ var note = reach.Table{
 // table puts a migrations layer, a Reach and a Privacy declaration there.
 func New() extension.Extension {
 	return extension.Extension{
-		Name:          "crm-hello",
-		Version:       "0.1.0",
-		Description:   "The tier's smoke fixture: one jurisdiction pack, and a note of each deal change.",
-		Jurisdictions: []jurisdiction.Pack{pack{}},
+		Name:           "crm-hello",
+		Version:        "0.1.0",
+		Description:    "The tier's smoke fixture: one jurisdiction pack, and a note of each deal change.",
+		Jurisdictions:  []jurisdiction.Pack{pack{}},
+		HomeComponents: []extension.HomeComponent{greeting{}, stageNotes{}},
 		Subscriptions: []extension.Subscription{
 			{Name: "note_deal_change", Events: []string{"deal.updated"}, Handle: noteDealChange},
 		},
@@ -112,6 +113,9 @@ func noteDealChange(ctx context.Context, rt extension.Runtime, d extension.Deliv
 		return err
 	}
 	slog.InfoContext(ctx, "crm-hello: a deal changed", "deal", deal.ID, "stage", deal.StageName)
+	if reporter, ok := rt.(extension.HomeReporter); ok {
+		return reporter.ReportHome(extension.HomeOutcome{Code: "logged", Port: "notes"}, 1)
+	}
 	return nil
 }
 
@@ -122,3 +126,29 @@ type pack struct{}
 func (pack) Code() jurisdiction.Code { return "zz" }
 
 func (pack) Retention() jurisdiction.Retention { return nil }
+
+type greeting struct{}
+
+func (greeting) Definition() extension.HomeDefinition {
+	return extension.HomeDefinition{Name: "greeting", Object: "ext_crm_hello_ping", Scope: "personal", Version: 1, Capabilities: []string{"content"}}
+}
+
+func (greeting) Content(context.Context, extension.HomeReader) ([]extension.HomeRow, error) {
+	return []extension.HomeRow{{ID: "welcome", Title: "Hello"}}, nil
+}
+
+type stageNotes struct{}
+
+func (stageNotes) Definition() extension.HomeDefinition {
+	return extension.HomeDefinition{Name: "stage-notes", Object: "ext_crm_hello_ping", Scope: "company", Version: 1, Capabilities: []string{"subscription"},
+		Binding: extension.HomeBinding{Kind: "subscription", Name: "note_deal_change"},
+		Outputs: []extension.HomePort{{Name: "notes", Version: 1, Unit: "note"}}}
+}
+
+func (stageNotes) Activation() extension.HomeActivation {
+	return extension.HomeActivation{Control: "notes", Default: "on", Resume: "checkpoint"}
+}
+
+func (stageNotes) Diagnostics() []extension.HomeOutcome {
+	return []extension.HomeOutcome{{Code: "logged", Port: "notes"}}
+}

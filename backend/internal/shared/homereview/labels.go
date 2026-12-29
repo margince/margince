@@ -116,3 +116,17 @@ func (r *Review) AdmitReplay(ref string) bool {
 	}
 	return false
 }
+
+// Documents cannot be opened or cited as activity records.
+func documentLabels(rows []Fact) *promptref.Refs {
+	versions := promptref.New("d")
+	for _, row := range rows {
+		for _, doc := range row.Documents {
+			versions.For(doc.Version.String())
+			if doc.Replaces != "" {
+				versions.For(doc.Replaces)
+			}
+		}
+	}
+	return versions
+}

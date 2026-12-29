@@ -2136,6 +2136,7 @@ public.audit_log.before jsonb gen=- def=-
 public.audit_log.entity_id uuid NOT NULL gen=- def=-
 public.audit_log.entity_type text NOT NULL gen=- def=-
 public.audit_log.evidence jsonb gen=- def=-
+public.audit_log.forget_advice_sources CREATE TRIGGER forget_advice_sources AFTER INSERT ON public.audit_log FOR EACH ROW WHEN (((new.entity_type = ANY (ARRAY['activity'::text, 'lead'::text, 'deal'::text, 'contact'::text, 'company'::text, 'offer'::text, 'attachment'::text])) AND home_scrub_required(new.action, new.entity_type, new.actor_type, new.evidence))) EXECUTE FUNCTION forget_advice_sources()
 public.audit_log.forget_home_on_scrub CREATE TRIGGER forget_home_on_scrub AFTER INSERT ON public.audit_log FOR EACH ROW WHEN (home_scrub_required(new.action, new.entity_type, new.actor_type, new.evidence)) EXECUTE FUNCTION forget_home_reviews()
 public.audit_log.home_read_fence_scrub CREATE TRIGGER home_read_fence_scrub AFTER INSERT ON public.audit_log FOR EACH ROW WHEN (home_scrub_required(new.action, new.entity_type, new.actor_type, new.evidence)) EXECUTE FUNCTION advance_home_read_fence()
 public.audit_log.id uuid NOT NULL gen=- def=uuidv7()
@@ -7300,6 +7301,33 @@ BEGIN
 END
 
 public.forecast_snapshot_pkey CREATE UNIQUE INDEX forecast_snapshot_pkey ON public.forecast_snapshot USING btree (id)
+public.forget_advice_on_revocation() secdef=false cfg=- acl=- 
+BEGIN
+    IF NOT EXISTS (
+        SELECT FROM agent_standing_grant g JOIN passport p ON p.id=g.passport_id
+        WHERE g.user_id=OLD.on_behalf_of AND g.agent_spec='home_review' AND g.state='granted'
+          AND g.defaulted AND p.revoked_at IS NULL AND p.expires_at>clock_timestamp()
+    ) THEN
+        UPDATE home_advice_revision SET evidence='[]',payload='{}',facts_key='',withdrawn_at=statement_timestamp()
+        WHERE reader_id=OLD.on_behalf_of AND passport_id=OLD.id AND withdrawn_at IS NULL;
+    END IF;
+    RETURN NULL;
+END
+public.forget_advice_sources() secdef=false cfg=- acl=- 
+BEGIN
+    WITH RECURSIVE affected(kind,id) AS (
+        SELECT NEW.entity_type::text, NEW.entity_id
+        UNION
+        SELECT 'activity'::text,a.id FROM activity a JOIN affected p
+          ON p.kind='activity' AND a.source_activity_id=p.id
+    )
+    UPDATE home_advice_revision AS r
+       SET evidence='[]',payload='{}',facts_key='',withdrawn_at=statement_timestamp()
+      FROM affected
+     WHERE r.withdrawn_at IS NULL AND r.evidence @>
+           jsonb_build_array(jsonb_build_object('kind',affected.kind,'id',affected.id));
+    RETURN NULL;
+END
 public.forget_home_reviews() secdef=false cfg=- acl=- DECLARE
     message_id uuid;
     erased_id uuid;
@@ -7509,6 +7537,47 @@ public.home_access_on_changes() secdef=false cfg=- acl=- BEGIN
     RETURN NULL;
 END;
 
+public.home_advice_evidence CREATE INDEX home_advice_evidence ON public.home_advice_revision USING gin (evidence jsonb_path_ops)
+public.home_advice_generation_seq acl=margince_owner=rwU/margince_owner,margince_app=U/margince_owner rls=false force=false
+public.home_advice_passport CREATE INDEX home_advice_passport ON public.home_advice_revision USING btree (passport_id)
+public.home_advice_revision acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
+public.home_advice_revision.evidence jsonb NOT NULL gen=- def=-
+public.home_advice_revision.facts_key text NOT NULL gen=- def=-
+public.home_advice_revision.generation bigint NOT NULL gen=- def=-
+public.home_advice_revision.good_until timestamp with time zone NOT NULL gen=- def=-
+public.home_advice_revision.home_advice_revision_check CHECK (((judged_at <= published_at) AND (judged_at < good_until)))
+public.home_advice_revision.home_advice_revision_check1 CHECK (((octet_length((payload)::text) + octet_length((evidence)::text)) <= 16384))
+public.home_advice_revision.home_advice_revision_evidence_check CHECK ((jsonb_typeof(evidence) = 'array'::text))
+public.home_advice_revision.home_advice_revision_generation_check CHECK ((generation > 0))
+public.home_advice_revision.home_advice_revision_max_age_seconds_check CHECK ((max_age_seconds > 0))
+public.home_advice_revision.home_advice_revision_passport_id_fkey FOREIGN KEY (passport_id) REFERENCES passport(id) ON DELETE CASCADE
+public.home_advice_revision.home_advice_revision_payload_check CHECK ((jsonb_typeof(payload) = 'object'::text))
+public.home_advice_revision.home_advice_revision_pkey PRIMARY KEY (id)
+public.home_advice_revision.home_advice_revision_reader_id_fkey FOREIGN KEY (reader_id) REFERENCES app_user(id) ON DELETE CASCADE
+public.home_advice_revision.home_advice_revision_reader_id_widget_subject_type_subject__key UNIQUE (reader_id, widget, subject_type, subject_id, purpose, source_id, revision)
+public.home_advice_revision.home_advice_revision_revision_check CHECK ((revision > 0))
+public.home_advice_revision.home_advice_revision_safe CHECK (((revision >= '-9007199254740991'::bigint) AND (revision <= '9007199254740991'::bigint)))
+public.home_advice_revision.home_advice_revision_schema_version_check CHECK ((schema_version > 0))
+public.home_advice_revision.id uuid NOT NULL gen=- def=uuidv7()
+public.home_advice_revision.judged_at timestamp with time zone NOT NULL gen=- def=-
+public.home_advice_revision.max_age_seconds integer NOT NULL gen=- def=-
+public.home_advice_revision.passport_id uuid NOT NULL gen=- def=-
+public.home_advice_revision.payload jsonb NOT NULL gen=- def=-
+public.home_advice_revision.published_at timestamp with time zone NOT NULL gen=- def=-
+public.home_advice_revision.purpose text NOT NULL gen=- def=-
+public.home_advice_revision.reader_id uuid NOT NULL gen=- def=-
+public.home_advice_revision.revision bigint NOT NULL gen=- def=-
+public.home_advice_revision.ruleset text NOT NULL gen=- def=-
+public.home_advice_revision.schema_version integer NOT NULL gen=- def=-
+public.home_advice_revision.source_id uuid NOT NULL gen=- def=-
+public.home_advice_revision.subject_id uuid NOT NULL gen=- def=-
+public.home_advice_revision.subject_type text NOT NULL gen=- def=-
+public.home_advice_revision.text_bound_insert CREATE TRIGGER text_bound_insert AFTER INSERT ON public.home_advice_revision FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL::jsonb, '{"widget": 120, "purpose": 20000, "ruleset": 20000, "facts_key": 20000, "subject_type": 120}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"facts_key":20000,"purpose":20000,"ruleset":20000,"subject_type":120,"widget":120}')
+public.home_advice_revision.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE ON public.home_advice_revision FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"widget": 120, "purpose": 20000, "ruleset": 20000, "facts_key": 20000, "subject_type": 120}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"facts_key":20000,"purpose":20000,"ruleset":20000,"subject_type":120,"widget":120}')
+public.home_advice_revision.widget text NOT NULL gen=- def=-
+public.home_advice_revision.withdrawn_at timestamp with time zone gen=- def=-
+public.home_advice_revision_pkey CREATE UNIQUE INDEX home_advice_revision_pkey ON public.home_advice_revision USING btree (id)
+public.home_advice_revision_reader_id_widget_subject_type_subject__key CREATE UNIQUE INDEX home_advice_revision_reader_id_widget_subject_type_subject__key ON public.home_advice_revision USING btree (reader_id, widget, subject_type, subject_id, purpose, source_id, revision)
 public.home_day_version acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.home_day_version.backend integer NOT NULL gen=- def=-
 public.home_day_version.bumped_at timestamp with time zone NOT NULL gen=- def=now()
@@ -7683,6 +7752,16 @@ BEGIN
     PERFORM bump_home_day_version(sellers);
     RETURN NULL;
 END 
+public.home_day_version_offer_line() secdef=false cfg=- acl=- 
+DECLARE affected uuid;
+BEGIN
+    FOR affected IN
+        SELECT DISTINCT deal_id FROM offer WHERE id IN (OLD.offer_id, NEW.offer_id) ORDER BY deal_id
+    LOOP
+        PERFORM bump_home_day_version(home_day_version_owners_of_deal(affected));
+    END LOOP;
+    RETURN NULL;
+END 
 public.home_day_version_on_first_link() secdef=false cfg=- acl=- 
 BEGIN
     PERFORM queue_home_review_sources(ARRAY(
@@ -7711,6 +7790,11 @@ public.home_day_version_owners_of_deal(deal uuid) secdef=false cfg=- acl=-
         UNION SELECT c.owner_id FROM deal d JOIN company c ON c.id = d.company_id WHERE d.id = deal
     ) s
 
+public.home_day_version_passport() secdef=false cfg=- acl=- 
+BEGIN
+    PERFORM bump_home_day_version(ARRAY[OLD.on_behalf_of, NEW.on_behalf_of]);
+    RETURN NULL;
+END 
 public.home_day_version_pkey CREATE UNIQUE INDEX home_day_version_pkey ON public.home_day_version USING btree (seller_id, backend)
 public.home_day_version_reader_state() secdef=false cfg=- acl=- 
 BEGIN
@@ -7760,6 +7844,25 @@ BEGIN
     END IF;
     RETURN NULL;
 END
+public.home_layout acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
+public.home_layout.home_day_version_layout CREATE TRIGGER home_day_version_layout AFTER INSERT OR DELETE OR UPDATE ON public.home_layout FOR EACH ROW EXECUTE FUNCTION home_day_version_dismissal()
+public.home_layout.home_layout_panels_check CHECK (((jsonb_typeof(panels) = 'array'::text) AND (jsonb_array_length(panels) <= 64) AND (octet_length((panels)::text) <= 32768)))
+public.home_layout.home_layout_pkey PRIMARY KEY (user_id)
+public.home_layout.home_layout_preset_check CHECK (((octet_length(preset) >= 1) AND (octet_length(preset) <= 64)))
+public.home_layout.home_layout_preset_version_check CHECK ((preset_version > 0))
+public.home_layout.home_layout_revision_check CHECK ((revision > 0))
+public.home_layout.home_layout_revision_safe CHECK (((revision >= '-9007199254740991'::bigint) AND (revision <= '9007199254740991'::bigint)))
+public.home_layout.home_layout_schema_version_check CHECK ((schema_version > 0))
+public.home_layout.home_layout_user_id_fkey FOREIGN KEY (user_id) REFERENCES app_user(id) ON DELETE CASCADE
+public.home_layout.panels jsonb gen=- def=-
+public.home_layout.preset text NOT NULL gen=- def=-
+public.home_layout.preset_version integer NOT NULL gen=- def=-
+public.home_layout.revision bigint NOT NULL gen=- def=-
+public.home_layout.schema_version integer NOT NULL gen=- def=-
+public.home_layout.text_bound_insert CREATE TRIGGER text_bound_insert AFTER INSERT ON public.home_layout FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL::jsonb, '{"preset": 120}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"preset":120}')
+public.home_layout.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE ON public.home_layout FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"preset": 120}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"preset":120}')
+public.home_layout.user_id uuid NOT NULL gen=- def=-
+public.home_layout_pkey CREATE UNIQUE INDEX home_layout_pkey ON public.home_layout USING btree (user_id)
 public.home_priority_order acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.home_priority_order.choices jsonb NOT NULL gen=- def=-
 public.home_priority_order.grant_id uuid NOT NULL gen=- def=-
@@ -9428,6 +9531,17 @@ BEGIN
   END LOOP;
 END;
 
+public.mail_choice acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
+public.mail_choice.assess boolean NOT NULL gen=- def=true
+public.mail_choice.home_day_version_mail_choice CREATE TRIGGER home_day_version_mail_choice AFTER INSERT OR DELETE OR UPDATE ON public.mail_choice FOR EACH ROW EXECUTE FUNCTION home_day_version_dismissal()
+public.mail_choice.mail_choice_pkey PRIMARY KEY (user_id)
+public.mail_choice.mail_choice_revision_check CHECK ((revision > 0))
+public.mail_choice.mail_choice_revision_safe CHECK (((revision >= '-9007199254740991'::bigint) AND (revision <= '9007199254740991'::bigint)))
+public.mail_choice.mail_choice_user_id_fkey FOREIGN KEY (user_id) REFERENCES app_user(id) ON DELETE CASCADE
+public.mail_choice.revision bigint NOT NULL gen=- def=-
+public.mail_choice.suggest boolean NOT NULL gen=- def=true
+public.mail_choice.user_id uuid NOT NULL gen=- def=-
+public.mail_choice_pkey CREATE UNIQUE INDEX mail_choice_pkey ON public.mail_choice USING btree (user_id)
 public.mail_draft acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.mail_draft.agent_drafted boolean NOT NULL gen=- def=false
 public.mail_draft.anchor_id uuid NOT NULL gen=- def=-
@@ -9908,6 +10022,7 @@ public.offer.deal_id uuid NOT NULL gen=- def=-
 public.offer.fx_rate_date date gen=- def=-
 public.offer.fx_rate_to_base numeric(20,10) gen=- def=-
 public.offer.gross_minor bigint NOT NULL gen=- def=0
+public.offer.home_day_version_offer CREATE TRIGGER home_day_version_offer AFTER INSERT OR DELETE OR UPDATE ON public.offer FOR EACH ROW EXECUTE FUNCTION home_day_version_stage_history()
 public.offer.id uuid NOT NULL gen=- def=uuidv7()
 public.offer.intro_text text gen=- def=-
 public.offer.issuer_snapshot jsonb gen=- def=-
@@ -9959,6 +10074,7 @@ public.offer_line_item.created_at timestamp with time zone NOT NULL gen=- def=no
 public.offer_line_item.description text NOT NULL gen=- def=-
 public.offer_line_item.discount_pct numeric(5,2) NOT NULL gen=- def=0
 public.offer_line_item.evidence jsonb gen=- def=-
+public.offer_line_item.home_day_version_offer_line CREATE TRIGGER home_day_version_offer_line AFTER INSERT OR DELETE OR UPDATE ON public.offer_line_item FOR EACH ROW EXECUTE FUNCTION home_day_version_offer_line()
 public.offer_line_item.id uuid NOT NULL gen=- def=uuidv7()
 public.offer_line_item.interval_count integer gen=- def=-
 public.offer_line_item.offer_id uuid NOT NULL gen=- def=-
@@ -10153,8 +10269,11 @@ public.passport.app_issuer text gen=- def=-
 public.passport.app_subject text gen=- def=-
 public.passport.created_at timestamp with time zone NOT NULL gen=- def=now()
 public.passport.expires_at timestamp with time zone NOT NULL gen=- def=-
+public.passport.forget_advice_on_revocation CREATE CONSTRAINT TRIGGER forget_advice_on_revocation AFTER UPDATE ON public.passport DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (((old.revoked_at IS NULL) AND (new.revoked_at IS NOT NULL))) EXECUTE FUNCTION forget_advice_on_revocation()
+public.passport.forget_advice_on_revocation TRIGGER DEFERRABLE INITIALLY DEFERRED
 public.passport.forget_home_on_revocation CREATE TRIGGER forget_home_on_revocation AFTER UPDATE OF revoked_at, expires_at ON public.passport FOR EACH ROW WHEN (((new.revoked_at IS NOT NULL) OR (new.expires_at <= now()))) EXECUTE FUNCTION forget_home_reviews()
 public.passport.granted_by uuid NOT NULL gen=- def=-
+public.passport.home_day_version_passport CREATE TRIGGER home_day_version_passport AFTER INSERT OR DELETE OR UPDATE OF on_behalf_of, revoked_at, expires_at, scopes, work_areas ON public.passport FOR EACH ROW EXECUTE FUNCTION home_day_version_passport()
 public.passport.id uuid NOT NULL gen=- def=uuidv7()
 public.passport.label text gen=- def=-
 public.passport.last_used_at timestamp with time zone gen=- def=-
@@ -12564,7 +12683,7 @@ BEGIN
           'capture_sync_error', 'capture_ensure_fault', 'capture_deal_attribution_fault',
           'capture_project_attribution_fault', 'data_task.batch_failed', 'home_repair.skipped',
           'contact_employer_repair.skipped', 'dedupe_recheck', 'dedupe_near_match',
-          'comms_identity_reconcile_failed', 'ai_task.state_changed'))
+          'comms_identity_reconcile_failed', 'ai_task.state_changed', 'home_processor_attempt'))
     OR (entry_age > interval '400 days' AND OLD.action IN (
           'login', 'capture.credential_rotated')
         AND NOT (OLD.action = 'login' AND OLD.detail ? 'email_hash' AND NOT OLD.detail ? 'email_key_id'))) THEN

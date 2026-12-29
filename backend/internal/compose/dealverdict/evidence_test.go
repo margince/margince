@@ -43,7 +43,7 @@ func TestChangesNeedTheBuyersOwnCurrentWords(t *testing.T) {
 func TestAnInboundCopyFromOurSideCannotSupplyTheBuyersQuote(t *testing.T) {
 	in := guardInput()
 	in.Activities[0].FromOurSide = true
-	if buyerQuoteFound(in, []string{in.Activities[0].ID}, in.Activities[0].Body) {
+	if _, found := buyerQuoteTime(in, []string{in.Activities[0].ID}, in.Activities[0].Body); found {
 		t.Fatal("our own inbound copy supplied a buyer quote")
 	}
 }

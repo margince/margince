@@ -117,25 +117,12 @@ func serviceMailbox(t *testing.T) (*integration.Env, context.Context, context.Co
 
 func TestMailServiceAssignmentSurvivesCaptureAndRespectsCorrection(t *testing.T) {
 	t.Parallel()
-	e, reader, id, at := importedReview(t, "noreply@docusign.net", "Complete with Docusign: Order", "", "Hello Reader,\r\nCustomer has sent you a new Docusign document to view and sign. Please review.\r\nReview Document\r\nhttps://na1.docusign.net/Signing/EmailStart.aspx?example")
-	if activityAudience(t, e, id) != "participants" {
-		t.Fatal("shared a signing invitation")
-	}
-
-	snap := reviewSnapshot(reader, t, e, id)
-	result := localMail(snap, at)
-	if result.Stop != mailLocal || result.Assessment.Work != "work" || result.Assessment.Suggestions.Requests != 1 {
-		t.Fatalf("assignment: stop %s role %s origin %s suggestions %+v", result.Stop, snap.Evidence.Role.Role, snap.Evidence.Origin, result.Assessment.Suggestions)
-	}
-	key := activities.MailDecisionKey{Digest: snap.Evidence.Digest, Version: snap.Version}
-	if err := e.Activities.SaveMailPrediction(reader, id, key, result.Assessment); err != nil {
-		t.Fatal(err)
-	}
+	e, reader, id, at := savedAssignment(t)
 	saved := reviewSnapshot(reader, t, e, id)
+	key := activities.MailDecisionKey{Digest: saved.Evidence.Digest, Version: saved.Version}
 	if saved.Decision.Suggestions.Requests != 1 || saved.ExistingWork {
 		t.Fatal("lost the request or created a task")
 	}
-	key.Version = saved.Version
 	if err := e.Activities.CorrectMailWork(reader, id, key, new("automation")); err != nil {
 		t.Fatal(err)
 	}
@@ -183,6 +170,11 @@ func importedReview(t *testing.T, from, subject, headers, body string) (*integra
 	e.GrantRole(t, e.Rep1, "rep")
 	_, domain, _ := strings.Cut(from, "@")
 	raw := []byte(fmt.Sprintf("Message-ID: <review@example.test>\r\nFrom: %s\r\nTo: %s\r\nDate: %s\r\n%sSubject: %s\r\n\r\n%s", from, address, at.Format(time.RFC1123Z), headers, subject, body))
+	return e, reader, deliverReview(ctx, t, e, at, raw, address, domain, headers != ""), at
+}
+
+func deliverReview(ctx context.Context, t *testing.T, e *integration.Env, at time.Time, raw []byte, address, domain string, files bool) ids.UUID {
+	t.Helper()
 	msg, err := mailmap.Parse(raw, address)
 	if err != nil {
 		t.Fatal(err)
@@ -191,14 +183,14 @@ func importedReview(t *testing.T, from, subject, headers, body string) (*integra
 	rec.ProviderReceivedAt = at
 	rec.SenderAuthentication = connector.SenderAuthentication{Server: connector.GmailAuthServer, DMARCPassDomain: domain}
 	sink := capture.NewSink(e.DB())
-	if headers != "" {
+	if files {
 		sink = sink.WithFileKeeper(fileKeeper(e.DB(), blobstore.NewMemory()))
 	}
 	ref, err := sink.Upsert(ctx, rec)
 	if err != nil {
 		t.Fatal(err)
 	}
-	return e, reader, ref.ID, at
+	return ref.ID
 }
 
 func TestImportedMeetingNotesReachTheModelAndAssignNothing(t *testing.T) {
@@ -292,6 +284,7 @@ func TestOwnerMailDispatch(t *testing.T) {
 func TestOwnerMailWorkerStoresOnlyPrivateEvidenceAndReusesIt(t *testing.T) {
 	t.Parallel()
 	e, reader, id, at := queuedReview(t)
+	reader = config.WithBound(reader, config.Bound(revisionContext(t)))
 	audience := activityAudience(t, e, id)
 	fixture := &ownerFixture{id: id}
 	lease := capture.MailLease{Activity: id, Reader: e.Rep1, Until: time.Date(2100, 1, 1, 0, 0, 0, 0, time.UTC)}
@@ -345,5 +338,54 @@ func TestOwnerMailWorkerStoresOnlyPrivateEvidenceAndReusesIt(t *testing.T) {
 	s := reviewSnapshot(reader, t, e, id)
 	if fixture.calls != 2 || s.Decision.Work != "work" || !s.Decision.Fresh || s.ExistingWork || activityAudience(t, e, id) != audience {
 		t.Fatalf("calls %d, decision %+v, existing task %t", fixture.calls, s.Decision, s.ExistingWork)
+	}
+}
+
+func savedAssignment(t *testing.T) (*integration.Env, context.Context, ids.UUID, time.Time) {
+	t.Helper()
+	e, reader, id, at := importedReview(t, "noreply@docusign.net", "Complete with Docusign: Order", "", "Hello Reader,\r\nCustomer has sent you a new Docusign document to view and sign. Please review.\r\nReview Document\r\nhttps://na1.docusign.net/Signing/EmailStart.aspx?example")
+	if activityAudience(t, e, id) != "participants" {
+		t.Fatal("shared a signing invitation")
+	}
+
+	snap := reviewSnapshot(reader, t, e, id)
+	result := localMail(snap, at)
+	if result.Stop != mailLocal || result.Assessment.Work != "work" || result.Assessment.Suggestions.Requests != 1 {
+		t.Fatalf("assignment: stop %s role %s origin %s suggestions %+v", result.Stop, snap.Evidence.Role.Role, snap.Evidence.Origin, result.Assessment.Suggestions)
+	}
+	key := activities.MailDecisionKey{Digest: snap.Evidence.Digest, Version: snap.Version}
+	if err := e.Activities.SaveMailPrediction(reader, id, key, result.Assessment); err != nil {
+		t.Fatal(err)
+	}
+	return e, reader, id, at
+}
+
+func TestMailControlsSharedMessage(t *testing.T) {
+	t.Parallel()
+	e, reader, first, address, at := serviceMailbox(t)
+	reader = config.WithBound(reader, config.Bound(revisionContext(t)))
+	e.GrantRole(t, e.Rep1, "rep")
+	e.GrantRole(t, e.AdminUser, "admin")
+	controls := MailControls{DB: e.DB()}
+	off, err := controls.Preview(reader, MailChange{Step: PrivateAssessment})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := controls.Confirm(reader, off); err != nil {
+		t.Fatal(err)
+	}
+	const secondAddress = "buyer-team@ourco.test"
+	e.WsExec(t, `INSERT INTO capture_connection(user_id,provider,status,mail_posture,credential_ref,account_label,account_bound_at)
+ VALUES (@seat,'gmail','connected','shared','vault:two',@address,@bound)`, pgx.StrictNamedArgs{"seat": e.AdminUser, "address": secondAddress, "bound": at.Add(-time.Hour)})
+	second := principal.WithActor(e.Admin(), principal.Principal{Type: principal.PrincipalConnector, ID: "connector:gmail", UserID: e.AdminUser, OnBehalfOf: e.AdminUser, Permissions: integration.AdminPerms})
+	raw := []byte(fmt.Sprintf("Message-ID: <both@example.test>\r\nFrom: editor@example.test\r\nTo: %s, %s\r\nDate: %s\r\nSubject: Scheduling\r\n\r\nPlease approve the revised schedule.", address, secondAddress, at.Format(time.RFC1123Z)))
+	id := deliverReview(first, t, e, at, raw, address, "example.test", false)
+	other := deliverReview(second, t, e, at, raw, secondAddress, "example.test", false)
+	if other != id {
+		t.Fatal("expected one shared message")
+	}
+	result := passOver(e.Admin(), t, e, other, &ownerFixture{id: other})
+	if !result.Decision.Fresh || reviewSnapshot(reader, t, e, id).Decision.Fresh {
+		t.Fatal("one reader's choice affected the other reader")
 	}
 }

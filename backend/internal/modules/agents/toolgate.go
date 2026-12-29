@@ -5,6 +5,7 @@ package agents
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 
 	"github.com/margince/margince/backend/internal/platform/auth"
@@ -42,7 +43,7 @@ func (r *Registry) gatedFor(ctx context.Context, all []mcp.ToolSpec) []mcp.ToolS
 // gateAdmits reports a Gated tool the gate offers this caller.
 func (r *Registry) gateAdmits(ctx context.Context, spec mcp.ToolSpec) bool {
 	p, _ := principal.Actor(ctx)
-	return spec.Gated && invocableByCaller(ctx, spec) && auth.AreasAdmit(p, spec) && r.offersGated(ctx)
+	return spec.Gated && invocableByCaller(ctx, spec) && auth.AreasAdmit(p, spec) && r.permitsGated(ctx, spec)
 }
 
 // assertGatedShape refuses a Gated tool that is listed: the tool list and the
@@ -65,5 +66,45 @@ func assertProtocolOnlyShape(spec mcp.ToolSpec) {
 		//craft:ignore panic-in-domain composition-time registration assertion — fires only while cmd wiring runs, never on a request path
 		panic(fmt.Sprintf("crmagents: %s is ProtocolOnly, which needs Gated, Unlisted and no OpenAPIOp: "+
 			"a verb with a REST route is held to it, and a listed verb is not a protocol probe", spec.Name))
+	}
+}
+
+// WithGatedAccess narrows the evaluation audience separately for each operation.
+func WithGatedAccess(check func(context.Context, mcp.ToolSpec) bool) RegistryOption {
+	return func(r *Registry) { r.gatedAccess = check }
+}
+
+func (r *Registry) permitsGated(ctx context.Context, spec mcp.ToolSpec) bool {
+	return r.offersGated(ctx) && (r.gatedAccess == nil || r.gatedAccess(ctx, spec))
+}
+
+type atomicApproval interface {
+	WithApprovalTx(context.Context, func(context.Context) error) error
+}
+
+func (r *Registry) runApproved(ctx context.Context, t mcp.Tool, spec mcp.ToolSpec, res reserved) (json.RawMessage, int, error) {
+	writer, ok := t.(atomicApproval)
+	if !ok || res.ApprovalID.IsZero() {
+		return r.runClaimed(ctx, t, spec, res)
+	}
+	var result json.RawMessage
+	var count int
+	err := writer.WithApprovalTx(ctx, func(held context.Context) error {
+		var err error
+		result, count, err = r.runClaimed(held, t, spec, res)
+		return err
+	})
+	if err != nil {
+		return nil, 0, err
+	}
+	return result, count, nil
+}
+
+// GatedSpec keeps the wire shapes of an evaluation tool tied to its typed handler.
+func GatedSpec[Input, Output any](name, title, description string) mcp.ToolSpec {
+	return mcp.ToolSpec{
+		Name: name, Title: title, Description: description, Version: toolVersionV1,
+		RequiredScope: principal.ScopeRead, Tier: mcp.TierAutoExecute, Unlisted: true, Gated: true,
+		InputSchema: derivedSchema[Input](), OutputSchema: derivedSchema[Output](),
 	}
 }

@@ -324,7 +324,7 @@ admin can also change under Settings. One that also says kept by a reset keeps i
 
 | Key | Env | Flag | Type | Default | Programs | Doc |
 |---|---|---|---|---|---|---|
-| `capture.assess_mail` | `MARGINCE_CAPTURE_ASSESS_MAIL` | — | `bool` | `false` | worker | Check queued mail for each reader with both models. Requires the mail queue and both model bindings. |
+| `capture.assess_mail` | `MARGINCE_CAPTURE_ASSESS_MAIL` | — | `bool` | `false` | api, worker | Check queued mail for each reader with both models. Requires the mail queue and both model bindings. |
 | `capture.auto_enrich` | `MARGINCE_CAPTURE_AUTO_ENRICH` | — | `bool`, stored | `true` | api, worker | Read a new contact's company web page automatically. |
 | `capture.auto_enrich_daily_cap` | `MARGINCE_CAPTURE_AUTO_ENRICH_DAILY_CAP` | — | `int`, `1` to `20000`, stored | `500` | api, worker | Automatic company web-page reads the installation may start in one UTC day. |
 | `capture.check_mail_revisions` | `MARGINCE_CAPTURE_CHECK_MAIL_REVISIONS` | — | `bool` | `true` | api, worker | Require a separate privacy check for each new classified email, including replies from known senders. |

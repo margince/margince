@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -46,7 +47,13 @@ func (w *captureClassifyWorker) classifyWorkspace(ctx context.Context, workspace
 		Type: principal.PrincipalSystem, ID: "system:capture_classify",
 		Permissions: principal.Permissions{RowScope: principal.RowScopeAll},
 	})
+	started := time.Now()
 	shared := w.classifier.RunWorkspace(wsCtx, 0)
+	status := processorCompleted
+	if shared != nil {
+		status = processorFailed
+	}
+	recordMailAttempt(wsCtx, InstallationDB(w.pool), sharedLabels, status, 0, started)
 	if wsCtx.Err() != nil {
 		return errors.Join(shared, wsCtx.Err())
 	}

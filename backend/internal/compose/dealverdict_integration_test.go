@@ -100,13 +100,18 @@ type dealVerdictEnv struct {
 
 func setupDealVerdict(t *testing.T) *dealVerdictEnv {
 	t.Helper()
+	return setupVerdictWithForecast(t, nil)
+}
+
+func setupVerdictWithForecast(t *testing.T, forecast *time.Time) *dealVerdictEnv {
+	t.Helper()
 	e := integration.Setup(t)
 	e.GrantRole(t, e.Rep1, "rep")
 	pipeline, open, _ := integration.DealFixture(t, e)
 	owner, amount, currency := ids.From[ids.UserKind](e.Rep1), int64(4_000_000), "EUR"
 	created, err := e.Deals.CreateDeal(e.Admin(), deals.CreateDealInput{
 		Source: "manual",
-		Name:   "Support rollout", PipelineID: pipeline, StageID: open, OwnerID: &owner,
+		Name:   "Support rollout", ExpectedClose: forecast, PipelineID: pipeline, StageID: open, OwnerID: &owner,
 		AmountMinor: &amount, Currency: &currency,
 	})
 	if err != nil {
@@ -117,6 +122,9 @@ func setupDealVerdict(t *testing.T) *dealVerdictEnv {
 	// newer than the evidence until a test makes one.
 	v.now = v.dbNow(t)
 	signing := v.now.AddDate(0, 2, 0).Format(time.DateOnly)
+	if forecast != nil {
+		signing = forecast.AddDate(0, 0, 7).Format(time.DateOnly)
+	}
 	v.note = v.logBuyerMessage(t, "The board agreed to 45,000 EUR a year. We sign on "+signing+".")
 	// The buyer's cited confirmation supports a lower probability than the stage's.
 	stagePct, err := strconv.Atoi(v.WsScalar(t, `SELECT `+deals.StageWinProbabilitySQL("d")+` FROM deal d WHERE d.id = $1`, v.deal))
@@ -492,10 +500,14 @@ func TestANewRateMakesANoRateDropDueAgain(t *testing.T) {
 		t.Fatal("a deal with nothing new was read again")
 	}
 	v.WsExec(t, `INSERT INTO fx_rate (from_currency, to_currency, rate, rate_date, created_at)
-		VALUES ('GBP', 'EUR', '1.1500000000', CURRENT_DATE, $1)`, v.now.Add(time.Hour))
+		VALUES ('GBP', 'EUR', '1.1500000000', CURRENT_DATE, clock_timestamp())`)
 	v.run(t)
-	if v.lane.calls != calls+1 {
-		t.Fatal("a stored rate did not make the no-rate deal due again")
+	if v.lane.calls != calls+1 || v.field(t, "amount_minor") != "4600000" || !strings.Contains(v.outcomes(t), "set_amount="+deals.VerdictApplied) {
+		t.Fatalf("the stored rate must allow the conversion: %s", v.outcomes(t))
+	}
+	v.run(t)
+	if v.lane.calls != calls+1 || v.amountCorrections(t) != 1 {
+		t.Fatal("the same exchange rate triggered another correction")
 	}
 }
 

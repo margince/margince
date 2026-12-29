@@ -73,29 +73,29 @@ func laterEntry(row, prev commonapi.Activity, zone *time.Location) bool {
 	return days > 0 || days == 0 && prior.DateOnly && !next.DateOnly
 }
 
-func addLaterMeeting(in *homereview.Input, f *homereview.Fact, touches []commonapi.Activity, meetings map[ids.UUID]commonapi.Activity, zone *time.Location) {
+func addLaterMeeting(in *homereview.Input, f *homereview.Fact, touches []commonapi.Activity, meetings map[ids.UUID]commonapi.Activity, zone *time.Location) bool {
 	for _, a := range touches {
 		if a.Kind != commonapi.ActivityKindEmail || activities.WriterSide(a) != string(commonapi.ActivityDirectionInbound) {
 			continue
 		}
 		mail := a.EmailSummary
 		if mail == nil || mail.DisplayStatus == commonapi.EmailAccessStatusWithheld || mail.CounterpartyContactId == nil {
-			return
+			return false
 		}
 		contact := ids.UUID(*mail.CounterpartyContactId)
 		m, ok := meetings[contact]
 		if !ok {
-			return
+			return false
 		}
 		entry := momentOf(m)
 		message := momentOf(a)
 		// A date alone cannot put two events on the same day in order.
 		if entry.DateOnly || message.DateOnly {
 			if occurredday.DaysBetween(message, entry, zone) <= 0 {
-				return
+				return false
 			}
 		} else if !entry.At.After(message.At) {
-			return
+			return false
 		}
 		when := occurredday.When(entry)
 		f.Summary += fmt.Sprintf("\nLater calendar entry with sender of %s on %s. Context only, attendance and deal link unconfirmed.", a.Id, when)
@@ -103,6 +103,7 @@ func addLaterMeeting(in *homereview.Input, f *homereview.Fact, touches []commona
 		depend(in, f.ID, "contact", contact)
 		in.Subjects.Contacts = append(in.Subjects.Contacts, contact)
 		in.Subjects.Activities = append(in.Subjects.Activities, ids.UUID(m.Id))
-		return
+		return true
 	}
+	return false
 }

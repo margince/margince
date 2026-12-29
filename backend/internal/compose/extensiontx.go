@@ -16,6 +16,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/extcapability"
 	"github.com/margince/margince/backend/internal/compose/unitsql"
 	"github.com/margince/margince/backend/internal/modules/ai"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/pkg/extension"
 )
 
@@ -97,9 +98,19 @@ func (r *callRuntime) Models() extension.Models {
 		},
 		Unit:       r.unit,
 		Unattended: r.unattended,
-		Gate:       func(ctx context.Context) (context.Context, error) { return r.needed(ctx, extension.CapabilityModels) },
+		Gate: func(ctx context.Context) (context.Context, error) {
+			scoped, err := r.needed(ctx, extension.CapabilityModels)
+			if err == nil && r.home != nil {
+				scoped = principal.WithCorrelationID(scoped, r.home.trace)
+			}
+			return scoped, err
+		},
 		Trace: func(ctx context.Context, task ai.Task) error {
-			return extcapability.Trace(ctx, r.deps.pool, r.unit, task)
+			var component string
+			if r.home != nil {
+				component = r.home.id
+			}
+			return extcapability.Trace(ctx, r.deps.pool, r.unit, task, component)
 		},
 		PDF: processPDFReader,
 	}

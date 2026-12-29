@@ -56,6 +56,7 @@ func processOwnerMail(ctx context.Context, db *database.DB, users *identity.Serv
 	start := time.Now()
 	reader := ctx
 	var snapshot activities.MailSnapshot
+	var policy mailChoice
 	var claimed bool
 	var stop string
 	var itemErr error
@@ -68,13 +69,22 @@ func processOwnerMail(ctx context.Context, db *database.DB, users *identity.Serv
 			}
 			return err
 		}
+		policy, err = loadMailChoice(ctx, tx, l.Reader, false)
+		if err != nil {
+			return err
+		}
+		state := policy.resolve(currentLimits(ctx, mailWorkRights(reader)))
+		if !state.Assessment.Allowed {
+			stop = mailBlocked
+			return l.Checkpoint(ctx, tx, capture.RetryMail)
+		}
 		held := database.WithHeldTx(reader, tx)
 		snapshot, itemErr = store.MailSnapshot(held, l.Activity)
 		if itemErr != nil {
 			return itemErr
 		}
 		decision := localMail(snapshot, start)
-		if decision.Stop == mailDisabled && owner != nil {
+		if decision.Stop == mailDisabled && owner != nil && state.Model.Allowed {
 			if snapshot.Evidence.Delivery.Original {
 				claimed = true
 				return l.Claim(ctx, tx)
@@ -101,6 +111,7 @@ func processOwnerMail(ctx context.Context, db *database.DB, users *identity.Serv
 		itemErr = err
 	}
 	logMailResult(ctx, l, start, stop, itemErr)
+	recordMailAttempt(ctx, db, string(PrivateAssessment), stop, policy.Revision, start)
 	return err
 }
 
@@ -122,7 +133,7 @@ func mailAccessDenied(err error) bool {
 
 func mailOutcome(stop string, err error) (string, capture.MailDisposition) {
 	switch {
-	case mailAccessDenied(err), errors.Is(err, ai.ErrMailNotAttempted):
+	case errors.Is(err, errMailPaused), mailAccessDenied(err), errors.Is(err, ai.ErrMailNotAttempted):
 		return mailBlocked, capture.RetryMail
 	case errors.Is(err, apperrors.ErrConflict):
 		return "stale", capture.RetryMail
@@ -156,22 +167,24 @@ func reviewOwnerMail(ctx context.Context, db *database.DB, store *activities.Sto
 	}
 	key := mailReviewKey(s.Evidence.Digest, applicableGuidance(s, guidance))
 	decision, err := runOwnerAssessmentFor(call, brain, s, l.Activity, now, func() error {
-		live, err := store.MailSnapshot(call, l.Activity)
+		checks++
+		err := withCurrentMailPolicy(call, db, l.Reader, func(held context.Context, tx pgx.Tx) error {
+			live, err := store.MailSnapshot(held, l.Activity)
+			if err != nil {
+				return err
+			}
+			if !sameMailRevision(live, s) {
+				return apperrors.ErrConflict
+			}
+			if checks == 1 {
+				reserved, err = l.ReserveReview(held, tx, key)
+			}
+			return err
+		})
 		if err != nil {
 			return err
 		}
-		if !sameMailRevision(live, s) {
-			return apperrors.ErrConflict
-		}
-		checks++
 		if checks == 1 {
-			if err := db.Tx(call, func(tx pgx.Tx) error {
-				var err error
-				reserved, err = l.ReserveReview(call, tx, key)
-				return err
-			}); err != nil {
-				return err
-			}
 			if !reserved {
 				return errReviewSpent
 			}
@@ -184,19 +197,23 @@ func reviewOwnerMail(ctx context.Context, db *database.DB, store *activities.Sto
 	if errors.Is(err, errReviewSpent) {
 		return mailSpent, nil
 	}
-	if err != nil {
-		if reserved && checks == 1 && errors.Is(err, ai.ErrMailNotAttempted) {
-			cleanup, stop := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
-			defer stop()
-			release := db.Tx(cleanup, func(tx pgx.Tx) error { return l.ReleaseReview(cleanup, tx, key) })
-			if release != nil {
-				return mailFailed, fmt.Errorf("return unused mail review after %v: %w", err, release)
-			}
-			return mailBlocked, err
-		}
-		return mailFailed, err
+	stop := mailFailed
+	if err == nil {
+		err = withCurrentMailPolicy(call, db, l.Reader, func(held context.Context, tx pgx.Tx) error {
+			var saveErr error
+			stop, saveErr = saveOwnerResult(held, store, l, s, decision)
+			return saveErr
+		})
 	}
-	return saveOwnerResult(call, store, l, s, decision)
+	if reserved && (errors.Is(err, errMailPaused) || checks == 1 && errors.Is(err, ai.ErrMailNotAttempted)) {
+		cleanup, cancelCleanup := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+		defer cancelCleanup()
+		if release := db.Tx(cleanup, func(tx pgx.Tx) error { return l.ReleaseReview(cleanup, tx, key) }); release != nil {
+			return mailFailed, fmt.Errorf("return mail review after %v: %w", err, release)
+		}
+		return mailBlocked, err
+	}
+	return stop, err
 }
 
 func saveOwnerResult(ctx context.Context, store *activities.Store, l capture.MailLease, s activities.MailSnapshot, decision mailResult) (string, error) {

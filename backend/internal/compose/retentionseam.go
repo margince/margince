@@ -27,6 +27,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/margince/margince/backend/internal/compose/sellerday"
 
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
@@ -104,6 +105,9 @@ func (p capturedTextPurger) PurgeRawCaptureTx(ctx context.Context, tx pgx.Tx, ac
 
 // PurgeTextCopiesTx empties the voice samples read from the activities.
 func (capturedTextPurger) PurgeTextCopiesTx(ctx context.Context, tx pgx.Tx, activityIDs []ids.UUID) error {
+	if err := sellerday.EraseAdviceCopiesTx(ctx, tx, "activity", activityIDs); err != nil {
+		return err
+	}
 	return ai.EraseSamplesCopiedFromTx(ctx, tx, activityIDs, time.Now().UTC())
 }
 
@@ -132,6 +136,9 @@ func (capturedTextPurger) ClearDeliveryCopiesTx(ctx context.Context, tx pgx.Tx, 
 
 // ScrubDeliveryCopiesTx empties the bodies rendered from erased records.
 func (capturedTextPurger) ScrubDeliveryCopiesTx(ctx context.Context, tx pgx.Tx, entityType string, records []ids.UUID) error {
+	if err := sellerday.EraseAdviceCopiesTx(ctx, tx, entityType, records); err != nil {
+		return err
+	}
 	return webhooks.ScrubSubjectDeliveriesTx(ctx, tx, entityType, records)
 }
 

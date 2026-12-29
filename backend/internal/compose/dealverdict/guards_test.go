@@ -342,19 +342,22 @@ func TestAQuoteWithSeveralNumbersNamesThePriceByItsCurrency(t *testing.T) {
 
 // A sender dates their mail; the server dates its arrival. A colleague's edit
 // made after the mail arrived wins, whatever date the mail carries.
-func TestAColleaguesEditOutranksAMailThatArrivedBeforeIt(t *testing.T) {
+func TestAColleaguesEditOutranksAnOlderMessage(t *testing.T) {
 	t.Parallel()
-	in := guardInput()
-	in.Activities[0].ArrivedAt = today.Add(-2 * time.Hour)
-	in.Activities[0].OccurredAt = today.Add(-time.Minute)
-	state := guardState()
-	state.HumanEditedAt = map[string]time.Time{deals.VerdictProbabilityCorrection: today.Add(-time.Hour)}
-	got, err := Decide(in, state, Payload{Actions: []Action{probabilityAction(20)}}, fixedRates{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got[0].Outcome != DroppedHumanEdit {
-		t.Fatalf("outcome = %q, want the colleague's edit kept", got[0].Outcome)
+	earlier, later := today.Add(-2*time.Hour), today.Add(-time.Minute)
+	for _, times := range []struct{ sent, arrived time.Time }{{earlier, later}, {later, earlier}} {
+		in := guardInput()
+		in.Activities[0].ArrivedAt = times.arrived
+		in.Activities[0].OccurredAt = times.sent
+		state := guardState()
+		state.HumanEditedAt = map[string]time.Time{deals.VerdictProbabilityCorrection: today.Add(-time.Hour)}
+		got, err := Decide(in, state, Payload{Actions: []Action{probabilityAction(20)}}, fixedRates{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got[0].Outcome != DroppedHumanEdit {
+			t.Fatalf("outcome = %q, want the colleague's edit kept", got[0].Outcome)
+		}
 	}
 }
 

@@ -18,6 +18,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/mailidentity"
+	"github.com/margince/margince/backend/internal/shared/homereview"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -258,8 +259,8 @@ func markSignature(ctx context.Context, tx pgx.Tx, id, mail ids.UUID, day string
 	return announceAttachmentUpdate(ctx, tx, id, kind, before, patch)
 }
 
-// SignedDealFilesTx shares the reader’s transaction and access checks across deals.
-func SignedDealFilesTx(ctx context.Context, tx pgx.Tx, deals []ids.UUID) (map[ids.UUID][]string, error) {
+// DealDocumentsTx shares the reader’s transaction and access checks across deals.
+func DealDocumentsTx(ctx context.Context, tx pgx.Tx, deals []ids.UUID) (map[ids.UUID][]homereview.DealDocument, error) {
 	if err := auth.Require(ctx, linkEntityDeal, principal.ActionRead); err != nil {
 		return nil, err
 	}
@@ -273,24 +274,31 @@ func SignedDealFilesTx(ctx context.Context, tx pgx.Tx, deals []ids.UUID) (map[id
 			allowed = append(allowed, id)
 		}
 	}
-	out := map[ids.UUID][]string{}
+	out := map[ids.UUID][]homereview.DealDocument{}
 	if len(allowed) == 0 {
 		return out, nil
 	}
-	rows, err := tx.Query(ctx, `SELECT entity_id,filename||' ('||to_char(signed_on,'YYYY-MM-DD')||')' FROM attachment
- WHERE entity_type='deal' AND entity_id=ANY(@deals) AND archived_at IS NULL AND signed_on IS NOT NULL
- ORDER BY signed_on DESC,id`, pgx.StrictNamedArgs{"deals": allowed})
+	rows, err := tx.Query(ctx, `WITH listed AS (
+ SELECT at.id,at.entity_id,at.supersedes_id,at.filename,at.signed_on,at.doc_state,at.created_at
+ FROM attachment at
+ WHERE at.entity_type='deal' AND at.entity_id=ANY(@deals) AND at.archived_at IS NULL
+ AND NOT at.bytes_withheld AND at.url IS NULL AND NOT at.stored_for_send
+ AND NOT `+hiddenDealFile("at.entity_id")+`
+)
+ SELECT f.entity_id,f.id,COALESCE(previous.id::text,''),f.filename,COALESCE(to_char(f.signed_on,'YYYY-MM-DD'),''),f.doc_state
+ FROM listed f LEFT JOIN listed previous ON previous.id=f.supersedes_id AND previous.entity_id=f.entity_id
+ ORDER BY f.signed_on DESC NULLS LAST,CASE WHEN f.signed_on IS NULL THEN f.created_at END DESC,f.id`, pgx.StrictNamedArgs{"deals": allowed})
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
 	for rows.Next() {
 		var id ids.UUID
-		var name string
-		if err := rows.Scan(&id, &name); err != nil {
+		var file homereview.DealDocument
+		if err := rows.Scan(&id, &file.Version, &file.Replaces, &file.Name, &file.SignedOn, &file.State); err != nil {
 			return nil, err
 		}
-		out[id] = append(out[id], name)
+		out[id] = append(out[id], file)
 	}
 	return out, rows.Err()
 }
@@ -299,8 +307,12 @@ func SignedDealFilesTx(ctx context.Context, tx pgx.Tx, deals []ids.UUID) (map[id
 func (s *Store) SignedDealFiles(ctx context.Context, deal ids.UUID) ([]string, error) {
 	var files []string
 	err := s.tx(ctx, func(tx pgx.Tx) error {
-		byDeal, err := SignedDealFilesTx(ctx, tx, []ids.UUID{deal})
-		files = byDeal[deal]
+		byDeal, err := DealDocumentsTx(ctx, tx, []ids.UUID{deal})
+		for _, file := range byDeal[deal] {
+			if file.SignedOn != "" {
+				files = append(files, file.Name+" ("+file.SignedOn+")")
+			}
+		}
 		return err
 	})
 	return files, err

@@ -853,3 +853,15 @@ func New() extension.Extension {
 		t.Fatalf("a unit declaring only failure classes must request no risk tier:\n%s", derived)
 	}
 }
+
+func TestHomeComponentsReuseExistingGrants(t *testing.T) {
+	const src = `package hello
+import "github.com/margince/margince/backend/pkg/extension"
+func New() extension.Extension {
+ return extension.Extension{Name:"hello",Version:"1.0.0",Description:"Shows departures.",HomeComponents:[]extension.HomeComponent{}}
+}`
+	manifest, err := deriveSynthetic(t, "hello", src)
+	if err != nil || !strings.Contains(string(manifest), `"risk_tiers": []`) {
+		t.Fatalf("Home requested its own grant: %s, %v", manifest, err)
+	}
+}

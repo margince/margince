@@ -75,6 +75,7 @@ func newDealVerdictPass(pool *pgxpool.Pool, brain completer, log *slog.Logger) d
 
 // verdictCandidate is one open deal and what its last verdict stored.
 type verdictCandidate struct {
+	started  time.Time
 	deal     ids.UUID
 	owner    ids.UUID
 	switched map[string]bool
@@ -148,8 +149,12 @@ func installationToday(ctx context.Context, tx pgx.Tx, now time.Time) (time.Time
 // verdict, or its close date passed. A deal nobody can act for waits on the
 // team list for an owner.
 func dueVerdictCandidates(ctx context.Context, tx pgx.Tx, now time.Time) ([]verdictCandidate, error) {
+	on, err := config.StoredApplyTx(ctx, tx, config.Bound(ctx), deals.MaintenanceWritesEnabled)
+	if err != nil || !on {
+		return nil, err
+	}
 	rows, err := tx.Query(ctx, `
-		SELECT d.id, d.owner_id, `+dealVerdictChecksumSQL()+`, r.verdict_input_checksum,
+        SELECT statement_timestamp(), d.id, d.owner_id, `+dealVerdictChecksumSQL()+`, r.verdict_input_checksum,
 		       r.verdict_basis_digest,
 		       r.verdict_next_due_at <= $1
  OR (d.expected_close_date < $1::timestamptz::date AND r.verdict_assessed_at <= $1 - interval '14 days')
@@ -170,7 +175,7 @@ func dueVerdictCandidates(ctx context.Context, tx pgx.Tx, now time.Time) ([]verd
 	}
 	scanned, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (row, error) {
 		var out row
-		err := r.Scan(&out.candidate.deal, &out.candidate.owner, &out.checksum, &out.storedChecksum,
+		err := r.Scan(&out.candidate.started, &out.candidate.deal, &out.candidate.owner, &out.checksum, &out.storedChecksum,
 			&out.storedBy, &out.clockDue, &out.candidate.prior)
 		return out, err
 	})

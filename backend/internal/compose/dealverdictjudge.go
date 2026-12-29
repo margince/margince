@@ -284,6 +284,19 @@ func (p dealVerdictPass) record(
 			next := closeDate.AddDate(0, 0, 1)
 			verdict.NextDueAt = &next
 		}
+		for _, d := range decisions {
+			switch d.Outcome {
+			case dealverdict.DroppedNoRate:
+				// Include rates stored between the rate lookup and this receipt.
+				verdict.AssessedAt = c.started
+			case deals.VerdictDroppedPaused, droppedNoOwner:
+				// Candidate selection excludes these deals until the block lifts.
+				verdict.NextDueAt = &read.in.Today
+			case deals.VerdictDroppedOwnerCannotEdit:
+				next := read.in.Today.AddDate(0, 0, 1)
+				verdict.NextDueAt = &next
+			}
+		}
 		return p.assurance.RecordVerdict(ctx, tx, verdict)
 	})
 }

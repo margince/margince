@@ -29,6 +29,7 @@ import (
 // A nil *Extensions is a composition with no units: every read answers empty
 // and the runtime refuses as unwired.
 type Extensions struct {
+	home  homeDirectory
 	units []extension.Extension
 	verbs []extension.Verb
 	tools []mcp.Tool

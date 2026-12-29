@@ -25,7 +25,7 @@ var QueueMail = config.Define(config.Spec[bool]{
 
 // AssessMail is separate from queuing so an operator can keep local assessment during a rollback.
 var AssessMail = config.Define(config.Spec[bool]{
-	Key: "capture.assess_mail", Env: "MARGINCE_CAPTURE_ASSESS_MAIL", Roles: []config.Role{config.RoleWorker}, Type: config.Bool, Default: config.Some(false),
+	Key: "capture.assess_mail", Env: "MARGINCE_CAPTURE_ASSESS_MAIL", Roles: []config.Role{config.RoleAPI, config.RoleWorker}, Type: config.Bool, Default: config.Some(false),
 	Doc: "Check queued mail for each reader with both models. Requires the mail queue and both model bindings.",
 })
 
@@ -68,15 +68,17 @@ func DueOwnerMail(ctx context.Context, db *database.DB, pressure func(*database.
 // outside the batch. Lock the activity too so a concurrent restore
 // cannot be overwritten with an archive decision from an old snapshot.
 func PendingOwnerMail(ctx context.Context, tx pgx.Tx) ([]MailLease, error) {
+	const due = `SELECT id FROM capture_import WHERE mail_due_at<=now() AND user_id IS NOT NULL
+ AND NOT EXISTS(SELECT 1 FROM mail_choice c WHERE c.user_id=capture_import.user_id AND NOT c.assess)`
 	rows, err := tx.Query(ctx, `
 WITH page AS (
  SELECT id,activity_id,user_id,imported_at,mail_due_at,
  coalesce(provider_received_at,source_occurred_at)>=imported_at-interval '24 hours' AS live
- FROM capture_import WHERE id IN (
- (SELECT id FROM capture_import WHERE mail_due_at<=now() AND user_id IS NOT NULL
+ FROM capture_import WHERE user_id IS NOT NULL AND id IN (
+ (`+due+`
  ORDER BY mail_due_at,user_id LIMIT 64)
  UNION ALL
- (SELECT id FROM capture_import WHERE mail_due_at<=now() AND user_id IS NOT NULL
+ (`+due+`
  ORDER BY mail_due_at DESC,user_id DESC LIMIT 64)
  ) AND mail_due_at<=now() FOR UPDATE SKIP LOCKED
 ), eligible AS (

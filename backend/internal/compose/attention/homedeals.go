@@ -26,6 +26,7 @@ import (
 // HomeDealsRead is what the deal source answers: the finished rows in the
 // order Home lists them, the header values, and the optional parts that failed.
 type HomeDealsRead struct {
+	TaskOwners    map[ids.UUID]ids.UUID
 	MailCovered   bool
 	RefreshState  *briefapi.HomeDealsRefreshState
 	NoPublication bool

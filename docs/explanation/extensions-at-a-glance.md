@@ -167,7 +167,7 @@ stale page.
 | **Filter** it by an admin's custom field | ✅ | ✅ | · | ✅ | · |
 | **Tell** a member or a role about it (a notice) | ✅ | ✅ | ✅ | · | · |
 | **Hear** its events | ✅ | ✅ | ✅ | ✅ | ✅ |
-| **Hear** that it was erased | ✅ | ✅ | · | · | · |
+| **Hear** that it was erased | · | · | ✅ | ✅ | · |
 | **Hear** that it was merged | ✅ | ✅ | ✅ | · | · |
 | **Add a button** to its page | ✅ | ✅ | ✅ | ✅ | · |
 | **Add a small note** to its page | ✅ | ✅ | ✅ | · | · |
@@ -197,7 +197,7 @@ Every field of `Extension` that brings something to the core.
 | `FinanceSources` | Accounting systems this unit can read into the core's finance mirror. |
 | `Secrets` | Secret keys the unit declares it will use, by name and scope. |
 | `MailHooks` | Two mail-capture hooks. |
-| `ChatHooks` | Chat-capture hook and channel-recap hooks. |
+| `ChatHooks` | Chat-capture hook. |
 | `Jobs` | Scheduled background jobs the unit contributes: named cadenced passes that fan out over the fleet, one workspace per tick. |
 | `Subscriptions` | Events the unit reacts to: named listeners over the installation's own event bus, each naming the types it wants and the function one delivery runs. |
 | `Ingress` | Providers this unit brings records IN from, and the record kinds it lands through the core's own capture pipeline. |
@@ -211,6 +211,8 @@ Every field of `Extension` that brings something to the core.
 | `Settings` | Values an admin can change for the unit, drawn by the core on the unit's card of the Extensions page. |
 | `Panels` | Unit's components drawn inline on core pages, such as a deal page's side column. |
 | `App` | Unit's own screen in the home side drawer. |
+| `Home` | Home tailors the Home screen: hide, move or add sections, or replace it. |
+| `HomeComponents` | HomeComponents declares the panels and background work that Home can discover. |
 | `Instrumentation` | Instrumentation observes the whole process and the browser: logs, requests, jobs, panics, errors and navigation. |
 
 ### Slots on a core page

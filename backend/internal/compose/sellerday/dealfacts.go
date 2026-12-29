@@ -59,7 +59,7 @@ func (s Scheduler) includeDeals(ctx context.Context, tx pgx.Tx, reader ids.UUID,
 			in.Subjects.Contacts = append(in.Subjects.Contacts, seat.ContactID)
 		}
 	}
-	signed, err := activities.SignedDealFilesTx(ctx, tx, keys)
+	documents, err := activities.DealDocumentsTx(ctx, tx, keys)
 	if err != nil {
 		return err
 	}
@@ -94,12 +94,9 @@ func (s Scheduler) includeDeals(ctx context.Context, tx pgx.Tx, reader ids.UUID,
 		}
 		fact := reviewDeal(d, reader, now, touches[d.ID].Activities, filings, openTasks, record, zones.For(d.OwnerID))
 		nameDealOwner(&fact, d, names)
-		before := fact.Summary
-		if len(signed[d.ID]) > 0 {
-			fact.Summary += " Signed documents: " + strings.Join(signed[d.ID], ", ") + ". Do not chase signatures for these files."
-		}
-		addLaterMeeting(in, &fact, touches[d.ID].Activities, meetings, record)
-		if before == fact.Summary && notRight[d.ID].Reason == "" && quietDeal(d, reader, now, touches[d.ID].Activities, filings) {
+		fact.Documents = documents[d.ID]
+		laterMeeting := addLaterMeeting(in, &fact, touches[d.ID].Activities, meetings, record)
+		if !laterMeeting && notRight[d.ID].Reason == "" && quietDeal(d, reader, now, touches[d.ID].Activities, filings) {
 			if in.QuietDeals == nil {
 				in.QuietDeals = map[string]string{}
 			}

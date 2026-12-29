@@ -19,6 +19,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/agents/runner"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/homereview"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
 
@@ -377,4 +378,42 @@ func TestHomeReusesAnOpenedLeadOnlyWhileTheRecordStillMatches(t *testing.T) {
 			t.Fatalf("unverified evidence survived: %+v %v", fresh, err)
 		}
 	}
+}
+
+func TestHomeReusesTheDealBriefUntilItsDocumentsChange(t *testing.T) {
+	now, in := reviewMorning()
+	deal, note := ids.NewV7(), ids.NewV7()
+	in.QuietDeals = map[string]string{"order": "colleague"}
+	in.Policy = "rank"
+	in.Subjects = &model.Subjects{Deals: []ids.UUID{deal}, Activities: []ids.UUID{note}}
+	in.Facts = []homereview.Fact{{
+		ID: "order", Kind: "deal", Record: deal.String(), ReaderRole: "account_owner", Owner: "colleague",
+		Summary: "Order", Entries: []homereview.Entry{{Record: note.String(), Text: "Budget frozen."}},
+		Documents: []homereview.DealDocument{{Version: ids.NewV7(), Name: "Order.pdf", SignedOn: "2026-05-05"}},
+	}}
+	const reply = `{"final":{"first":"","decisions":[{"id":"f1","action":"routine","why":"Buyer paused spending.","evidence":"r2","review":""}]}}`
+	calls := 0
+	replay := agentLoopReplay{replies: []string{reply, reply, reply, reply}, next: &calls}
+	service := RunnerService{home: runner.New(agentLoopToolSurface{}, replay)}
+	check := func(revision string, want int) {
+		t.Helper()
+		in.Revision = revision
+		result, err := service.reviewHome(t.Context(), now, in)
+		if err != nil || calls != want || len(result.Decisions) != 1 || result.Decisions[0].Evidence != note.String() {
+			t.Fatalf("%s: requests=%d, want %d, decisions=%v, err=%v", revision, calls, want, result.Decisions, err)
+		}
+		in.Prior = &result
+		now = now.Add(15 * time.Minute)
+	}
+	check("initial", 1)
+	check("same order", 1)
+	in.Facts[0].Documents[0].Version = ids.NewV7()
+	check("replacement", 2)
+	check("same replacement", 2)
+	in.Facts[0].Documents = append(in.Facts[0].Documents, homereview.DealDocument{Version: ids.NewV7(), Name: "Signed addendum.pdf"})
+	check("unknown addendum", 3)
+	check("still unknown", 3)
+	in.Facts[0].Documents[1].SignedOn = "2026-06-17"
+	check("verified addendum", 4)
+	check("same signature", 4)
 }

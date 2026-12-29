@@ -157,8 +157,22 @@ func (h homeDealSource) read(ctx context.Context, tx pgx.Tx, reader ids.UUID, on
 	if only == nil {
 		workNext = f.priorities.WorkNext(rows, f.lastExchange, f.now)
 	}
+	var owners map[ids.UUID]ids.UUID
+	for _, row := range rows {
+		if row.Action == nil || row.Action.TaskId == nil {
+			continue
+		}
+		id := ids.UUID(*row.Action.TaskId)
+		if src := f.sources[id]; src.TaskAssignee != nil {
+			if owners == nil {
+				owners = make(map[ids.UUID]ids.UUID)
+			}
+			owners[id] = *src.TaskAssignee
+		}
+	}
 	return attention.HomeDealsRead{
-		Review: &f.priorities.Review, Progress: f.progress, Rows: rows, Currency: base, TotalMinor: total, MaskedLeftOut: masked, Unpriced: unpriced,
+		TaskOwners: owners,
+		Review:     &f.priorities.Review, Progress: f.progress, Rows: rows, Currency: base, TotalMinor: total, MaskedLeftOut: masked, Unpriced: unpriced,
 		MailCovered: f.mailCovered, RefreshState: f.refresh, NoPublication: f.noPublication, BriefGeneratedAt: f.brief, Failed: failed, WorkNext: workNext,
 	}, nil
 }

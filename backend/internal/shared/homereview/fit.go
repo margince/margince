@@ -227,6 +227,9 @@ func (r *Review) rotateLeads(pending map[string]bool, slots int) {
 // Budget six bytes per alias without issuing labels for dropped records.
 func (f Fact) labelSavings() int {
 	saved := max(0, len(f.ID)-6)
+	for _, doc := range f.Documents {
+		saved += len(doc.Version.String()) - 6 + max(0, len(doc.Replaces)-6)
+	}
 	for _, id := range f.sources() {
 		if _, err := ids.Parse(id); err == nil {
 			saved += len(id) - 6
@@ -237,6 +240,13 @@ func (f Fact) labelSavings() int {
 
 // Cut again after a drop so another copy gets the text of a dropped message.
 func (r *Review) fit(rows []Fact) ([]Fact, error) {
+	const documentsPerDeal = 8
+	for i, row := range rows {
+		if len(row.Documents) > documentsPerDeal {
+			r.input.Partial = true
+			rows[i].Documents = row.Documents[:documentsPerDeal]
+		}
+	}
 	limit := EvidenceLimit
 	// Bound the link index before allocating labels. A fact label is no
 	// longer than the six bytes already allowed for its record alias.

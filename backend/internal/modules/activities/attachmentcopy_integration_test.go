@@ -208,8 +208,41 @@ func TestCompletedEnvelopeRequiresAuthenticatedSenderAndOneMatchingDeal(t *testi
 	audience("participants")
 	check(true, "Completed: Acme", 0)
 	audience("workspace")
+	addendum, err := store.UploadAttachment(ctx, AttachmentInput{
+		EntityType: "deal", EntityID: deal, Filename: "Signed addendum.pdf",
+		ContentType: "application/pdf", Content: bytes.NewReader([]byte("%PDF-1.4 addendum")),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
 	check(true, "Abgeschlossen: Acme", 1)
 	check(true, "Completed: Acme", 1)
+	if err := store.tx(ctx, func(tx pgx.Tx) error {
+		documents, err := DealDocumentsTx(ctx, tx, []ids.UUID{deal})
+		if err != nil {
+			return err
+		}
+		files := documents[deal]
+		if len(files) != 3 || files[0].SignedOn == "" || files[0].Version.IsZero() || files[0].Version == ids.UUID(draft.Id) ||
+			files[1].Version != ids.UUID(addendum.Id) || files[1].SignedOn != "" || files[2].State != "superseded" {
+			t.Errorf("only the completed envelope should have a verified date: %+v", files)
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.HideDealDocument(ctx, deal, ids.UUID(addendum.Id)); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.tx(ctx, func(tx pgx.Tx) error {
+		documents, err := DealDocumentsTx(ctx, tx, []ids.UUID{deal})
+		if err == nil && (len(documents[deal]) != 2 || documents[deal][1].Version != ids.UUID(draft.Id)) {
+			t.Error("a hidden file reached Home")
+		}
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
 	var state string
 	if err := e.owner.QueryRow(ctx, `SELECT doc_state FROM attachment WHERE id=@id`, pgx.StrictNamedArgs{"id": draft.Id}).Scan(&state); err != nil || state != "superseded" {
 		t.Fatalf("draft %s, err %v", state, err)

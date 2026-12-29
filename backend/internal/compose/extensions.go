@@ -69,6 +69,10 @@ func RegisterExtensions(exts []extension.Extension, verbs []extension.Verb, jobD
 	if err != nil {
 		return nil, err
 	}
+	composed.subs = buildExtensionSubscriptions(composed, exts)
+	if composed.home, err = buildHomeDirectory(exts, verbs, composedSet, composed.subs); err != nil {
+		return nil, err
+	}
 	// The composed job kinds and their failure vocabulary, settled before any
 	// runner is built. The runner reads a composed kind's wall clock, queue,
 	// attempt cap and totality from this table. A unit's class that collides
@@ -118,7 +122,7 @@ func RegisterExtensions(exts []extension.Extension, verbs []extension.Verb, jobD
 		return nil, err
 	}
 	composed.tools, composed.jobs = tools, composedSet
-	composed.subs = buildExtensionSubscriptions(composed, exts)
+
 	return composed, nil
 }
 

@@ -23,6 +23,7 @@ import (
 // notAnActivityTime: elapsed.Days callers whose start is never an activity's
 // time, keyed by `path:function`.
 var notAnActivityTime = gatekit.Waive(map[string]string{
+	"internal/shared/homereview/validity.go:boundary":               "a deadline or meeting instant, measured against the reader’s day",
 	"internal/shared/kernel/occurredday/occurredday.go:DaysSince":   "the precision-aware count itself; it hands elapsed.Days the noon of the date it read",
 	"internal/compose/forecastcallbaseline.go:callWindow":           "a forecast period's bounds, not an activity time",
 	"internal/compose/accountcoverage.go:silentDays":                "a won deal's closed_at; the exchange arm counts through contactDays with its precision",
@@ -45,7 +46,7 @@ var notAnActivityTime = gatekit.Waive(map[string]string{
 var storedClockStillCounted = gatekit.Waive(map[string]string{})
 
 // elapsedDaysCallerCount is how many functions call elapsed.Days today.
-const elapsedDaysCallerCount = 15
+const elapsedDaysCallerCount = 16
 
 func TestEveryDayCountFromATimeSaysWhetherItIsAnActivitysTime(t *testing.T) {
 	t.Parallel()

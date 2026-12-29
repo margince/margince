@@ -151,7 +151,11 @@ func (w *extJobWorkspaceWorker) Work(ctx context.Context, job *river.Job[extJobW
 	// declared for this kind is honoured.
 	//
 	// On wsCtx: FaultForKind logs the correlation id and workspace from it.
-	return jobs.FaultForKind(wsCtx, w.composed.declaredJobs(), w.decl.ChildKind(), w.tick(wsCtx))
+	attempt := 0
+	if job != nil && job.JobRow != nil {
+		attempt = job.Attempt
+	}
+	return jobs.FaultForKind(wsCtx, w.composed.declaredJobs(), w.decl.ChildKind(), w.tick(wsCtx, attempt))
 }
 
 // tick mints the call-scoped Runtime, runs the unit's handler with it, and
@@ -178,7 +182,7 @@ func (w *extJobWorkspaceWorker) Work(ctx context.Context, job *river.Job[extJobW
 //     straight into that fleet-visible column. A third-party unit's panic value
 //     is precisely the text that must not land there. Converting it to an error
 //     here puts it back on the path every other worker's failure takes.
-func (w *extJobWorkspaceWorker) tick(ctx context.Context) (err error) {
+func (w *extJobWorkspaceWorker) tick(ctx context.Context, attempt int) (err error) {
 	deps := w.composed.binding()
 	// No version: a job declaration carries none, and a tick writes no core
 	// record to attribute (Core refuses one outright), so the surface alone is
@@ -189,9 +193,10 @@ func (w *extJobWorkspaceWorker) tick(ctx context.Context) (err error) {
 		if r := recover(); r != nil {
 			instrument.Panic(ctx, r, debug.Stack())
 			w.log.Error("extension job tick panicked",
-				"unit", string(w.decl.Unit), "job", w.decl.Job, "kind", w.decl.ChildKind(), "panic", r)
+				"unit", string(w.decl.Unit), homeJobBinding, w.decl.Job, "kind", w.decl.ChildKind(), "panic", r)
 			err = fmt.Errorf("compose: extension %q job %q panicked: %v", w.decl.Unit, w.decl.Job, r)
 		}
 	}()
-	return w.handle(ctx, rt)
+	binding := extension.HomeBinding{Kind: homeJobBinding, Name: w.decl.Job}
+	return w.composed.runHomeHandler(ctx, rt, binding, attempt, w.log, func() error { return w.handle(ctx, rt) })
 }
