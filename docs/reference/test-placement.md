@@ -25,5 +25,5 @@ boundary it crosses that a unit test cannot see.
 
 A unit test inside a package that `internal/compose` imports carries `//go:build !integration`, or
 goes in the external `_test` package. Otherwise the integration build compiles `compose` again for
-that package's test binary, about 20 s of CPU on every build. `backend/gates/composecompiledonce_test.go`
+that package's test binary, about 20 seconds of CPU on every build. `backend/gates/composecompiledonce_test.go`
 fails such a file.
