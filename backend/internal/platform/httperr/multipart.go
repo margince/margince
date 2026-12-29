@@ -22,12 +22,13 @@ func ParseUpload(w http.ResponseWriter, r *http.Request, limit, spill int64) (re
 // ParseUploadUnderRouteCeiling is ParseUpload for a route whose bound is the
 // ceiling the chassis put on its body.
 func ParseUploadUnderRouteCeiling(r *http.Request, spill int64) (remove func(), err error) {
+	ctx := r.Context()
 	remove = func() {
 		if r.MultipartForm == nil {
 			return
 		}
 		if err := r.MultipartForm.RemoveAll(); err != nil {
-			slog.WarnContext(r.Context(), "removing the upload's temporary files", "err", err)
+			slog.WarnContext(ctx, "removing the upload's temporary files", "err", err)
 		}
 	}
 	//nolint:gosec // G120 sees neither bound: ParseUpload's MaxBytesReader or the chassis's route ceiling.

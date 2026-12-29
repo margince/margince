@@ -190,6 +190,8 @@ func (p attentionPins) PinnedRows(ctx context.Context) (map[attention.RowRef]boo
 }
 
 // newAttentionService is the feed at its production scan bounds.
+//
+//nolint:revive // confusing-naming: NewAttentionService is the same door for tests outside this package.
 func newAttentionService(pool *pgxpool.Pool, svc *approvals.Service, now clock.Clock) *attention.Service {
 	return newAttentionServiceCapped(pool, svc, now, laneScanCaps{})
 }

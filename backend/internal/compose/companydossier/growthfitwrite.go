@@ -188,22 +188,16 @@ func WriteGrowthFit(ctx context.Context, lane Completer, in Input,
 	}
 	assessed, err := assessWithModel(ctx, lane, in, selfConfirmed, now, lang)
 	if err != nil {
-		// The interactive degrade posture (execution_mode: interactive), not a
-		// swallowed error. A lane that is unavailable, over budget, or
-		// answering unparseable JSON must not take the panel down: the reader
-		// gets the floor's abstention, labelled as the floor's.
+		// A lane that is unavailable, over budget or unparseable must not take
+		// the panel down, so the reader gets the floor's abstention instead.
 		//
-		// The third return says the lane FAILED rather than being absent. The
-		// caller needs that to decide whether this answer may replace a good
-		// cached one — a transient outage must not overwrite a real assessment.
+		// The third return says the lane failed rather than being absent, so the
+		// caller does not overwrite a good cached assessment after an outage.
 		return Assess(in, companiesapi.GrowthFitBandUnknown, selfConfirmed, AbstainedLaneFailed, now()),
 			commonapi.WrittenByDeterministic, true
 	}
-	// An assessment the counting reduced to an abstention is the FLOOR's
-	// answer, not the model's: its band was discarded and its claims withheld,
-	// so nothing the model produced survives to be attributed to it. Labelling
-	// it `model` would pass the floor's answer off as the model's, which is the
-	// same dishonesty as the reverse (DOSS-AC-7).
+	// An assessment the counting reduced to an abstention is the floor's answer:
+	// nothing the model produced survives to be attributed to it (DOSS-AC-7).
 	if assessed.Band == companiesapi.GrowthFitBandUnknown {
 		return assessed, commonapi.WrittenByDeterministic, false
 	}

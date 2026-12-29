@@ -181,9 +181,8 @@ var crossStoreWrites = gatekit.Waive(map[string]string{
 		" — the UPDATE fills in the display name an invitation gave, where none was recorded",
 	"internal/modules/capture:lead:sinklead.go:Sink.upsertLead:INSERT INTO lead (full_name, email, company_name, title, source_system, source_id, source, captured_by, owner_id, …":   "the connector sink materializes inbound leads in the same transaction as their raw_capture original",
 	"internal/modules/deals:relationship:dealarchive.go:archiveDealInTx:UPDATE relationship SET archived_at = @archived WHERE deal_id = @record AND archived_at IS NULL RETURNING id": "archiving a deal archives its stakeholder relationships in the archive transaction — a live relationship to an archived deal would leak it into row-scope walks",
-	// The edges are attributes of the grouping being archived, and must go in
-	// the SAME transaction or a reader sees a live edge to a record that no
-	// longer exists.
+	// The edges belong to the project being archived. They go in the same
+	// transaction, or a reader sees a live edge to an archived record.
 	"internal/modules/projects:relationship:project.go:Store.ArchiveProject:UPDATE relationship SET archived_at = @archived WHERE project_id = @record AND kind = 'project_stakeholder' AND archived_at IS NULL": "archiving a project archives its stakeholder relationships in the archive transaction — a live relationship to an archived project would leak it into row-scope walks",
 	// privacy is the module whose JOB is crossing stores: a data-subject
 	// obligation (erasure Art. 17, retention ADR-0011) must reach every

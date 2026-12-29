@@ -41,9 +41,8 @@ import (
 	"github.com/margince/margince/backend/internal/shared/gatekit"
 )
 
-// The ways a handler takes a multipart body apart. Each is the cost this gate is
-// about: the upload parsers and ParseMultipartForm read the whole body, and
-// MultipartReader hands back a stream the caller then reads.
+// Each of these is the cost this gate is about. MultipartReader reads nothing
+// itself, but hands back a stream the caller then reads.
 func multipartParsers(t *testing.T) []string {
 	t.Helper()
 	return append([]string{"ParseMultipartForm", "MultipartReader"}, gatekit.UploadParsers(t)...)

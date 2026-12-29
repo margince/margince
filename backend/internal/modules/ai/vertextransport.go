@@ -11,10 +11,10 @@ import (
 	"net/url"
 	"regexp"
 	"strings"
+	"time"
 
 	"github.com/margince/margince/backend/internal/platform/config"
 	"github.com/margince/margince/backend/internal/platform/netguard"
-	"github.com/margince/margince/backend/internal/shared/kernel/clock"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
 
@@ -107,7 +107,7 @@ func selectVertex(cfg ProviderConfig, keys config.Lookup, httpc *http.Client) (m
 			host:      vertexHost(cfg.Location),
 			projectID: account.ProjectID,
 			location:  cfg.Location,
-			tokens:    newVertexTokenSource(account, strict, clock.System),
+			tokens:    newVertexTokenSource(account, strict, wallClock{}),
 		},
 		defaultModel:    cfg.Model,
 		attachmentMIMEs: narrowedCarriage(geminiCarries, cfg.Input),
@@ -204,3 +204,9 @@ func (c *geminiClient) predictEmbedding(ctx context.Context, t vertexTransport, 
 	}
 	return out.Predictions[0].Embeddings.Values, nil
 }
+
+// wallClock is the production Clock for a token cache built inside
+// SelectBrain, which has no caller-supplied clock to take.
+type wallClock struct{}
+
+func (wallClock) Now() time.Time { return time.Now() }

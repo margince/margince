@@ -33,17 +33,9 @@ func formFlag(r *http.Request, name string) (bool, *httperr.DetailedError) {
 	}
 }
 
-// multipartSpillBytes is how much of an upload is held in memory before the
-// rest goes to a temp file.
-//
-// Deliberately far below the ceiling. This is the in-memory threshold, not a
-// cap: passing the ceiling means nothing ever spills, so concurrent uploads
-// scale resident memory by their own size with no admission control anywhere.
-// The upload limit bounds the body either way.
-//
-// So a file this size or smaller IS held in memory, by design: below a
-// megabyte the spill costs more than it saves. What the threshold removes is
-// the case that scales — a handful of concurrent uploads at the ceiling.
+// multipartSpillBytes is how much of an upload stays in memory; the rest goes to
+// a temp file. At the upload limit nothing would spill, and a few large uploads
+// at once would fill the memory. Below a megabyte a spill costs more than it saves.
 const multipartSpillBytes = 1 << 20
 
 // entityTypeRefusal answers a file or a link sent with no record kind it can
