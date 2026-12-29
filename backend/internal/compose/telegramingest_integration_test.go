@@ -22,6 +22,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/riverqueue/river"
+	"github.com/riverqueue/river/rivertype"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/modules/identity"
@@ -303,15 +304,17 @@ func TestIngestWorkerDestroysARefusedEditAndKeepsAFiledOriginal(t *testing.T) {
 }
 
 // botMessage stores what sender 555 wrote to the bot at sentAt and works its job.
-func botMessage(t *testing.T, e *integration.Env, connID ids.UUID, message int, sentAt time.Time, text string) (rawID ids.UUID, work func() error) {
+// more is appended to the message as Telegram's own JSON fields.
+func botMessage(t *testing.T, e *integration.Env, connID ids.UUID, message int, sentAt time.Time, text string, more ...string) (rawID ids.UUID, work func() error) {
 	t.Helper()
 	rawID = e.SeedRawCapture(t, "telegram", fmt.Sprint(message), fmt.Appendf(nil, `{"update_id": %d, "message": {
 		"message_id": %[1]d, "date": %d, "text": %q,
-		"chat": {"id": 555, "type": "private"}, "from": {"id": 555, "first_name": "Ann"}}}`, message, sentAt.Unix(), text))
+		"chat": {"id": 555, "type": "private"}, "from": {"id": 555, "first_name": "Ann"}%s}}`, message, sentAt.Unix(), text, strings.Join(more, "")))
 	worker := newTelegramIngestWorker(e.Pool, CaptureConfig{}, quietTestLogger())
 	return rawID, func() error {
 		return worker.Work(boundBackground(t), &river.Job[TelegramIngestArgs]{
-			Args: TelegramIngestArgs{ConnectionID: connID.String(), BotID: "42", RawCaptureID: rawID.String()},
+			JobRow: &rivertype.JobRow{},
+			Args:   TelegramIngestArgs{ConnectionID: connID.String(), BotID: "42", RawCaptureID: rawID.String()},
 		})
 	}
 }
@@ -325,14 +328,14 @@ func startCodeAsAdmin(t *testing.T, e *integration.Env) string {
 	return code
 }
 
-func wantHeldStart(t *testing.T, err error) {
+func wantHeld(t *testing.T, err error) {
 	t.Helper()
 	held, ok := errors.AsType[*river.JobSnoozeError](err)
 	if !ok {
-		t.Fatalf("a Start press while a code waits = %v, want it held", err)
+		t.Fatalf("an update that must wait = %v, want it held", err)
 	}
-	if held.Duration <= 0 || held.Duration > identity.ChatCodeLifetime {
-		t.Errorf("the press is held for %v, want no longer than the code can be sent", held.Duration)
+	if held.Duration <= 0 || held.Duration > heldUpdateRecheck {
+		t.Errorf("the update is held for %v, want another look within %v", held.Duration, heldUpdateRecheck)
 	}
 }
 
@@ -343,7 +346,7 @@ func TestAColleaguesStartPressIsNeverFiled(t *testing.T) {
 	code := startCodeAsAdmin(t, e)
 
 	pressID, press := botMessage(t, e, connID, 11, databaseNow(t, e), "/start")
-	wantHeldStart(t, press())
+	wantHeld(t, press())
 	_, send := botMessage(t, e, connID, 12, databaseNow(t, e), code)
 	if err := send(); err != nil {
 		t.Fatalf("sending the code: %v", err)
@@ -374,7 +377,7 @@ func TestACustomersStartPressIsFiledOnceNoCodeCanCome(t *testing.T) {
 
 	sentAt := databaseNow(t, e).Add(-time.Minute).Truncate(time.Second)
 	_, press := botMessage(t, e, connID, 11, sentAt, "/start")
-	wantHeldStart(t, press())
+	wantHeld(t, press())
 	e.WsExec(t, `UPDATE app_user SET chat_telegram_code_expires_at = now() - interval '1 second' WHERE chat_telegram_code_hash IS NOT NULL`)
 	if err := press(); err != nil {
 		t.Fatalf("the press after the code expired: %v", err)
@@ -387,16 +390,56 @@ func TestACustomersStartPressIsFiledOnceNoCodeCanCome(t *testing.T) {
 	}
 }
 
+// A customer can press Start and block the bot while the press is held. The
+// block names an account with no contact yet, so it must outlast the press.
+func TestABlockWaitsForTheHeldStartPressOfANewCustomer(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	integration.ApplyRiverSchema(t)
+	connID, _ := telegramIngestFixture(t, e)
+	startCodeAsAdmin(t, e)
+	pressID, press := botMessage(t, e, connID, 11, databaseNow(t, e), "/start")
+	wantHeld(t, press())
+	var heldJob int64
+	if err := e.Pool.QueryRow(context.Background(), `INSERT INTO river_job (kind, args, max_attempts, state, scheduled_at)
+		VALUES ('telegram_ingest', jsonb_build_object('bot_id', '42', 'raw_capture_id', $1::text), 25, 'scheduled', now()) RETURNING id`,
+		pressID.String()).Scan(&heldJob); err != nil {
+		t.Fatalf("queueing the held press: %v", err)
+	}
+	blockID := e.SeedRawCapture(t, "telegram", "200", []byte(strings.ReplaceAll(telegramIngestKickedJSON, "556", "555")))
+	block := func() error {
+		return newTelegramIngestWorker(e.Pool, CaptureConfig{}, quietTestLogger()).Work(boundBackground(t), &river.Job[TelegramIngestArgs]{
+			JobRow: &rivertype.JobRow{ID: heldJob + 1},
+			Args:   TelegramIngestArgs{ConnectionID: connID.String(), BotID: "42", RawCaptureID: blockID.String()},
+		})
+	}
+	wantHeld(t, block())
+
+	e.WsExec(t, `UPDATE app_user SET chat_telegram_code_expires_at = now() - interval '1 second' WHERE chat_telegram_code_hash IS NOT NULL`)
+	if err := press(); err != nil {
+		t.Fatalf("the press after the code expired: %v", err)
+	}
+	if err := block(); err != nil {
+		t.Fatalf("the block after the press was filed: %v", err)
+	}
+	if n := e.WsCount(t, `SELECT count(*) FROM contact_channel_identity WHERE channel_user_id = '555' AND blocked_at IS NOT NULL`); n != 1 {
+		t.Errorf("%d identities read as blocked, want the customer who blocked the bot", n)
+	}
+}
+
 func TestAStartPressIsFiledAtOnceWhenItCannotBeAColleagues(t *testing.T) {
 	t.Parallel()
 	for name, c := range map[string]struct {
 		text      string
 		age       time.Duration
 		codeWaits bool
+		more      string
 	}{
 		"no code waits":                       {text: "/start"},
 		"older than a code can be":            {text: "/start", age: 2 * identity.ChatCodeLifetime, codeWaits: true},
 		"a link's value names what they want": {text: "/start spring-offer", codeWaits: true},
+		"someone else's press, forwarded": {text: "/start", codeWaits: true,
+			more: `, "forward_origin": {"type": "hidden_user", "sender_user_name": "Anna", "date": 1690000000}`},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
@@ -405,7 +448,7 @@ func TestAStartPressIsFiledAtOnceWhenItCannotBeAColleagues(t *testing.T) {
 			if c.codeWaits {
 				startCodeAsAdmin(t, e)
 			}
-			_, press := botMessage(t, e, connID, 11, databaseNow(t, e).Add(-c.age), c.text)
+			_, press := botMessage(t, e, connID, 11, databaseNow(t, e).Add(-c.age), c.text, c.more)
 			if err := press(); err != nil {
 				t.Fatalf("the press: %v", err)
 			}
@@ -413,5 +456,29 @@ func TestAStartPressIsFiledAtOnceWhenItCannotBeAColleagues(t *testing.T) {
 				t.Errorf("%d presses are filed, want 1", n)
 			}
 		})
+	}
+}
+
+func TestAConfirmedColleaguesStartPressIsAnsweredAtOnce(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	connID, _ := telegramIngestFixture(t, e)
+	code := startCodeAsAdmin(t, e)
+	_, send := botMessage(t, e, connID, 11, databaseNow(t, e), code)
+	if err := send(); err != nil {
+		t.Fatalf("sending the code: %v", err)
+	}
+	e.WsExec(t, `UPDATE app_user SET chat_telegram_verified_at = now() - interval '1 day' WHERE chat_telegram_user_id = '555'`)
+	startCodeAsAdmin(t, e)
+
+	_, press := botMessage(t, e, connID, 12, databaseNow(t, e), "/start")
+	if err := press(); err != nil {
+		t.Fatalf("a confirmed colleague's press while a code waits: %v, want no wait", err)
+	}
+	if n := e.WsCount(t, `SELECT count(*) FROM activity WHERE source_system = 'telegram'`); n != 0 {
+		t.Errorf("the press filed %d messages, want none", n)
+	}
+	if n := e.WsCount(t, `SELECT count(*) FROM capture_chat_notice WHERE kind = 'guide'`); n != 1 {
+		t.Errorf("the press earned %d guides, want 1", n)
 	}
 }

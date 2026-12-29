@@ -366,7 +366,8 @@ type TelegramConfirming struct {
 	// Confirmed is true when a member confirmed the account after it wrote.
 	Confirmed bool
 	// Wait is how long the account's owner can still send a waiting code. It is
-	// zero when no code waits, or the message is older than a code can be.
+	// zero when no code waits or the message is older than a code can be. An
+	// account that is a member's already has nothing to wait for.
 	Wait time.Duration
 }
 
@@ -377,8 +378,9 @@ func TelegramConfirmingTx(ctx context.Context, tx pgx.Tx, account string, sentAt
 	var wait float64
 	if err := tx.QueryRow(ctx, `SELECT
 			coalesce(bool_or(chat_telegram_user_id = $1 AND chat_telegram_verified_at >= $2), false),
+			CASE WHEN coalesce(bool_or(chat_telegram_user_id = $1), false) THEN 0 ELSE
 			greatest(0, coalesce(extract(epoch FROM max(least(chat_telegram_code_expires_at, $2 + make_interval(secs => $3)))
-				FILTER (WHERE chat_telegram_code_expires_at > now()) - now()), 0))::float8
+				FILTER (WHERE chat_telegram_code_expires_at > now()) - now()), 0)) END::float8
 		FROM app_user WHERE `+workforce.LiveMemberSQL("")+` AND NOT is_agent`,
 		account, sentAt, ChatCodeLifetime.Seconds()).Scan(&out.Confirmed, &wait); err != nil {
 		return TelegramConfirming{}, fmt.Errorf("identity: reading who may be confirming a Telegram account: %w", err)

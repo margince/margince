@@ -33,7 +33,7 @@ Send it to an account your network's row names. Every member sees these names, a
 
 An account that is disconnected or paused is not named, because it does not read your code. If none is left, the row reads **No company WhatsApp account yet** (or Telegram, or Zalo) and offers no code. An administrator can add one.
 
-A Telegram bot you have never written to shows only a **Start** button. Click **Get code** first, then press **Start** and send the code. **Start** also sends the bot the word "/start". Margince does not file it once your code confirms your account. If you press **Start** before you get a code, Margince files that word as a customer message from you.
+A Telegram bot you have never written to shows only a **Start** button. Click **Get code** first, then press **Start** and send the code. **Start** also sends the bot the word "/start". Margince does not file it once your code confirms your account. If no code waits when you press **Start**, Margince files that word as a customer message from you.
 
 While a colleague's Telegram code waits, a customer's **Start** can show up to 10 minutes late. It keeps the time the customer pressed it.
 Also called: company WhatsApp number, where to send the code, no company account yet.
