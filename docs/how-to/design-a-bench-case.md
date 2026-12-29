@@ -177,6 +177,59 @@ The Overview and Diagnostics have their own budget IDs in the [budget registry](
 The app-shell flow and the rep and manager flows keep their own budgets.
 HTTP timings do not measure browser rendering, cache return or hidden-page polling. Check those with the browser tests as well.
 
+## Repeat a Home measurement
+
+Start in a fresh linked worktree. Keep the commit, the browser build, the machine, the reader
+and the model settings fixed for both runs. Use demo records only. Save the results outside the
+checkout. With services from `make db-up`, run these commands from the repository root.
+
+```sh
+base=38c96bf40ed1867f3da6221091795eb94f2d7c80
+python3 scripts/home_baseline.py "$base"
+python3 -B scripts/home_baseline_test.py
+IT_TAGS=integration,bench make test-it DIR=backend/internal/compose/integration RUN='^TestHome(DayReplay|ReplayRejectsAnOmittedOrRepeatedObligation|ReplayDistinguishesAnEmptyDayFromMissingSources)$'
+make test-it DIR=backend/internal/compose/integration RUN='^Test(HomeDealsKeepsEveryDealRowWhenALaneFails|HomeDealsLeavesAMaskedAmountOutOfTheSum|ARequestMadeInACallIsClosedByALaterBuyerMail)$'
+make test-it DIR=backend/internal/compose/integration/jobfanout RUN='^TestHomeReview(FollowsThePersonalGrantDayAndChanges|LimitsAttemptsAcrossWorkersFailuresAndRenewal|RefreshReplacesOnlyAfterSuccess)$'
+```
+
+Keep the base commit in your local history. Save the CSV. Each row covers every symbol in one
+file so shared functions count once. The package owner checks deletions with each consumer.
+Count `A+B` once in the replacement total and once in the wider total. Add `B` only to the
+wider total. Keep the owner directory and the reason for including each file. The
+[selection rules](../../scripts/home_baseline.py) apply to the original tree. Follow renames
+with `python3 scripts/home_baseline.py "$base" HEAD` on a branch with only the work under study.
+Both totals include changed paths outside the list. Add their net change to the frozen totals.
+Exclude unrelated edits and give no credit for deleting unrelated lines. Check files split between
+scopes by hand. Count configuration, contracts and migrations.
+Report tests, generated files and documentation separately. Check moves against the diff before
+crediting a deletion.
+
+The [replay](../../backend/internal/compose/integration/home_replay_bench_test.go) uses the same
+signed-in reader before and after adding work. Check the recorded identities before comparing
+times. One missing overdue task invalidates the busy day. A separate case makes a source fail
+and checks that both deals remain visible. The review cases use a scripted model and a fixed
+clock. Record real provider usage as unmeasured for these runs.
+
+For the browser, start `make dev` with offline AI in that fresh worktree. Use its API port for
+`BENCH_API_PORT`. Run `bash scripts/seed-dev.sh --empty` before adding any demo records.
+This sets the demo administrator password and company details. Use a disposable database. Set `BENCH_HOME_EXPECT=none`
+for the empty run only. Run `make seed-dev` for the busy day.
+
+```sh
+BENCH_HOME_SAMPLES=30 make bench-home BENCH_API_PORT="$BENCH_API_PORT"
+```
+
+Repeat each case before changing its records. Save the log and the phase files before each
+new run. Report sample counts, failures and missing results beside the median and p95.
+A readiness mark alone cannot prove that the reader saw a record. Check the other sections
+through the API. Run `make home-budget BENCH_API_PORT="$BENCH_API_PORT"` on the busy day
+for the separate cold and warm limits.
+
+The empty browser check looks for `.surfacestate-empty` inside `#home-deals`. If the screen
+uses a different empty message, report the degraded journey. Do not count it as a fast load.
+The replay logs its start time and dates tasks relative to that instant. Keep both runs on the
+same working day. Only the scripted review fixes the clock.
+
 ## Separate browser phases on Home
 
 `make bench-home` attaches a JSON phase record for each load, return and refresh.

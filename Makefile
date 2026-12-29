@@ -1043,6 +1043,7 @@ home-budget:
 ## the merge base still reads the check's lines. A parser that stopped reading
 ## them finds no metric and reports no slowdown.
 test-home-budget-compare:
+	@python3 -B scripts/home_baseline_test.py
 	@bash scripts/home-budget-compare.test.sh
 
 ## bench-mobile-check — the same measurement, writing NOTHING: a check run by
