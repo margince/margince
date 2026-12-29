@@ -36,8 +36,7 @@ export function useSaveSignature(onSaved: () => void) {
         }),
       );
     },
-    onSuccess: (saved) => {
-      if (saved) queryClient.setQueryData([SIGNATURE_QUERY], saved);
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [SIGNATURE_QUERY] });
       queryClient.invalidateQueries({ queryKey: [SIGN_OFF_QUERY] });
       onSaved();

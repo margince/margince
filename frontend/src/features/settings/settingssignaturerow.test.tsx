@@ -2,12 +2,21 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 /** @vitest-environment happy-dom */
-import { onlineManager } from "@tanstack/react-query";
-import { cleanup, screen, waitFor, within } from "@testing-library/react";
+import { onlineManager, QueryClientProvider } from "@tanstack/react-query";
+import {
+  act,
+  cleanup,
+  render as renderBare,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
 import { useToast } from "../../design-system/toast";
+import { LocaleProvider } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
+import { resetToSignedOut } from "../../lib/session";
 import { NO_SIGNATURE } from "../../testing/emailsignature.fixtures";
 import { meFixture } from "../../testing/mefixture";
 import { jsonResponse, render } from "../../testing/settings.testkit";
@@ -424,15 +433,14 @@ it("keeps the editor when a refetch fails", async () => {
   expect(screen.getByText("Ada Lovelace")).toBeTruthy();
 });
 
-it("shows the text just saved before the refetch answers", async () => {
+it("shows the new text once a save lands", async () => {
   const user = steppedClock();
-  let reads = 0;
+  let stored = OWN_TEXT;
   signatureBackend({
-    read: () => {
-      reads += 1;
-      return reads <= 2
-        ? jsonResponse(OWN_TEXT)
-        : new Promise<Response>(() => undefined);
+    read: () => jsonResponse(stored),
+    saved: (value) => {
+      stored = { ...stored, ...value };
+      return jsonResponse(stored);
     },
   });
   render(<Row />);
@@ -444,6 +452,55 @@ it("shows the text just saved before the refetch answers", async () => {
   await user.clear(text);
   await user.type(text, "Grace Hopper");
   await user.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(await screen.findByText("Grace Hopper")).toBeTruthy();
+  expect(screen.queryByText("Ada Lovelace")).toBeNull();
+});
+
+it("never shows the next member a save the last one left in flight", async () => {
+  const user = steppedClock();
+  let answerSave: (() => void) | undefined;
+  let answerRead: (() => void) | undefined;
+  let signedInNext = false;
+  signatureBackend({
+    read: () =>
+      signedInNext
+        ? new Promise<Response>((resolve) => {
+            answerRead = () =>
+              resolve(jsonResponse({ ...OWN_TEXT, body: "Grace Hopper" }));
+          })
+        : jsonResponse(OWN_TEXT),
+    saved: (value) =>
+      new Promise<Response>((resolve) => {
+        answerSave = () => resolve(jsonResponse({ ...OWN_TEXT, ...value }));
+      }),
+  });
+  const { client, unmount } = render(<Row />);
+  await screen.findByText("Ada Lovelace");
+  await openEditor(user);
+  const text = await screen.findByRole("textbox", {
+    name: englishCopy["settings.signatureLabel"],
+  });
+  await user.clear(text);
+  await user.type(text, "Ada, just typed");
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(answerSave).toBeDefined());
+  await act(() => resetToSignedOut(client));
+  unmount();
+  signedInNext = true;
+  renderBare(
+    <QueryClientProvider client={client}>
+      <LocaleProvider initial="en">
+        <Row />
+      </LocaleProvider>
+    </QueryClientProvider>,
+  );
+  await waitFor(() => expect(answerRead).toBeDefined());
+  answerSave?.();
+  await waitFor(() => expect(client.isMutating()).toBe(0));
+  expect(client.getQueryData(["me-email-signature"])).toBeUndefined();
+  expect(screen.queryByText(/Ada/)).toBeNull();
+  answerRead?.();
   expect(await screen.findByText("Grace Hopper")).toBeTruthy();
 });
 
