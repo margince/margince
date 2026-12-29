@@ -64,13 +64,21 @@ func TestAVerbTwoCallsServeIsRefused(t *testing.T) {
 	}
 }
 
-func TestARequestBodyIsReadUnderEitherTypeAFixtureGivesIt(t *testing.T) {
+func TestEveryRequestBodyIsAPlainMap(t *testing.T) {
 	t.Parallel()
+	bodies := 0
 	for _, call := range toolRoleCalls(compose.NewRegistry(nil, compose.SendPath{}).Specs(), routeShapes()) {
 		body, takesBody := call.args(countingPool(t))[routeBodyArgument]
-		if _, read := body.(map[string]any); takesBody && !read {
+		if !takesBody {
+			continue
+		}
+		bodies++
+		if _, plain := body.(map[string]any); !plain {
 			t.Errorf("%s's request body is a %T, so the sweep neither merges it nor varies its kinds", call.verb, body)
 		}
+	}
+	if bodies == 0 {
+		t.Error("no call takes a request body, so this judged nothing")
 	}
 }
 

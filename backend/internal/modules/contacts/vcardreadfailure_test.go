@@ -29,7 +29,7 @@ func TestAnUploadedVCardThatCannotBeReadIsAnsweredWithoutTheCause(t *testing.T) 
 	dir := t.TempDir()
 	t.Setenv("TMPDIR", dir)
 	body := "--x\r\nContent-Disposition: form-data; name=\"file\"; filename=\"cards.vcf\"\r\n\r\n" +
-		strings.Repeat("x", 11<<20) + "\r\n--x--\r\n"
+		"BEGIN:VCARD\r\n--x--\r\n"
 	ctx := principal.WithActor(context.Background(), principal.Principal{
 		Type:        principal.PrincipalHuman,
 		Permissions: principal.Permissions{Objects: map[string]principal.ObjectGrant{entityContact: {Create: true, Update: true}}},

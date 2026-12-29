@@ -25,6 +25,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/riverqueue/river"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/modules/capture"
@@ -344,5 +345,26 @@ func TestARetriedStagingFailureRaisesOnlyOneNotice(t *testing.T) {
 	}
 	if count != 1 {
 		t.Errorf("notice rows after 3 retried attempts = %d, want 1 — the dedupe key must collapse them", count)
+	}
+}
+
+func TestAMailedCardIsStoredOnceWhenItsFirstReadBreaksOff(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	ctx := e.Admin()
+	e.WsExec(t, `INSERT INTO role_assignment (role_id, user_id) SELECT id, $1 FROM role WHERE key = 'rep'`, e.Rep1)
+	worker := newVCardIngestWorker(e.Pool, &cutStore{cuts: 1}, quietIngestLog())
+	job := &river.Job[VCardIngestArgs]{Args: VCardIngestArgs{Activity: seedCardMail(ctx, t, e, e.Rep1, "workspace")}}
+
+	for i, attempt := range []struct {
+		fails  bool
+		stored int
+	}{{fails: true}, {stored: 1}, {stored: 1}} {
+		if err := worker.Work(ctx, job); (err != nil) != attempt.fails {
+			t.Fatalf("attempt %d answered %v, want a fault: %t", i+1, err, attempt.fails)
+		}
+		if n := e.WsCount(t, `SELECT count(*) FROM contact_email WHERE email = 'mailed.card@example.test'`); n != attempt.stored {
+			t.Errorf("attempt %d left %d contact addresses, want %d", i+1, n, attempt.stored)
+		}
 	}
 }

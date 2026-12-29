@@ -17,8 +17,7 @@ import (
 const componentPrefix = "#/components/schemas/"
 
 // Node is one value of a schema: Object, List, Text, Integer, Unsigned, Number or
-// Flag.
-// A YAML null is a nil Node, so a key written as null reads as an absent one.
+// Flag. A YAML null is a nil Node, so a key written as null reads as an absent one.
 type Node interface{ schemaNode() }
 
 type (

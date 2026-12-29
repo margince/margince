@@ -158,7 +158,7 @@ func (h Handlers) ImportVCards(w http.ResponseWriter, r *http.Request, params co
 	}(r.Context())
 
 	entries, err := ParseVCards(file)
-	if errors.Is(err, errVCardUnread) {
+	if errors.Is(err, ErrVCardUnread) {
 		slog.WarnContext(r.Context(), "reading the uploaded vCard part", "err", err)
 		httperr.Write(w, r, httperr.Validation("file", "unreadable", "The file could not be read; send it again."))
 		return
