@@ -123,13 +123,13 @@ func (s *Store) StageChannelTx(ctx context.Context, tx pgx.Tx, in StageChannelIn
 //
 // A transport whose retries cannot discover a prior send cannot record that
 // receipt later. This park is the last chance to write down that the message went.
-// IMAP is such a transport. Other mail records the receipt on its next attempt.
+// IMAP and the installation's own mail are such transports.
 //
 // The id is the whole reason this is not Park. Once the receipt write failed,
 // nothing else in this installation holds the identity the provider filed the
 // message under, and nothing can go and ask for it. Parked without it, the send
 // log would carry a message the recipient is holding with no way to point at it.
-// An empty id is stored as given: readers take any non-null id as accepted.
+// An empty id is stored as given, because null means the provider took nothing.
 //
 // It runs DETACHED from the caller's context for commitReceipt's reason, one
 // step further along: the message is out, this is the second attempt to write

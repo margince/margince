@@ -48,8 +48,8 @@ function offersCancel(send: ScheduledSend): boolean {
 }
 
 /**
- * A closed message whose saved copy was archived and has not left: its sender
- * stopped it, or discarded it and its delivery was resumed later.
+ * A closed message that has not left: its sender stopped it, or discarded it
+ * and its delivery was resumed later. There is no sent copy to open yet.
  */
 export function isStoppedBeforeSending(send: ScheduledSend): boolean {
   return (
