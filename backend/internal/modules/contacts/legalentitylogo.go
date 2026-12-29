@@ -21,6 +21,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/storedobjects"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -83,7 +84,7 @@ func (s *Store) writeLegalEntityLogo(ctx context.Context, id ids.LegalEntityID, 
 	}
 	err = s.tx(ctx, func(tx pgx.Tx) error {
 		superseded, err = lockedLogo(ctx, tx, id, ifVersion)
-		if err != nil || derefString(superseded) == derefString(objectKey) {
+		if err != nil || optional.OrEmpty(superseded) == optional.OrEmpty(objectKey) {
 			return err
 		}
 		var args legalEntityArgs
@@ -105,7 +106,7 @@ func (s *Store) writeLegalEntityLogo(ctx context.Context, id ids.LegalEntityID, 
 	if err != nil {
 		return nil, err
 	}
-	return supersededObject(superseded, derefString(objectKey)), nil
+	return supersededObject(superseded, optional.OrEmpty(objectKey)), nil
 }
 
 // handOverLogoKeys moves the ledger along with the column, on the write's own
@@ -145,11 +146,4 @@ func (s *Store) LegalEntityLogoKey(ctx context.Context, id ids.LegalEntityID) (s
 		return "", apperrors.ErrNotFound
 	}
 	return *key, nil
-}
-
-func derefString(s *string) string {
-	if s == nil {
-		return ""
-	}
-	return *s
 }

@@ -37,6 +37,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/relationshipmark"
 	"github.com/margince/margince/backend/internal/shared/ports/fieldcatalog"
 )
@@ -351,7 +352,7 @@ func createCompany(ctx context.Context, tx pgx.Tx, match CompanyMatch, spec Comp
 		         coalesce(NULLIF($18, ''), 'workspace'), $19, $20, $21, $22, $23`+provenanceHolders+cfHolders+`)`,
 		args); err != nil {
 		if constraint, ok := storekit.UniqueViolation(err); ok && constraint == companyLinkedInKey {
-			return ids.CompanyID{}, &DuplicateCompanyLinkedInError{URL: deref(spec.LinkedInURL)}
+			return ids.CompanyID{}, &DuplicateCompanyLinkedInError{URL: optional.OrEmpty(spec.LinkedInURL)}
 		}
 		return ids.CompanyID{}, fmt.Errorf("insert company: %w", err)
 	}

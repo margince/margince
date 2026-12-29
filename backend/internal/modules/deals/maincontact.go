@@ -15,6 +15,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/dealrole"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -89,7 +90,7 @@ func attachMainContact(ctx context.Context, tx pgx.Tx, deals []commonapi.Deal) e
 		deals[i].MainContact = &commonapi.DealMainContact{
 			ContactId: openapi_types.UUID(main.ContactID),
 			Name:      names[main.ContactID],
-			Role:      wireSeatRole(main.Role),
+			Role:      optional.NonEmpty(main.Role),
 			Others:    distinctContacts(seats[deal]) - 1,
 		}
 	}
@@ -104,13 +105,6 @@ func distinctContacts(committee []DealStakeholder) int {
 		seen[seat.ContactID] = struct{}{}
 	}
 	return len(seen)
-}
-
-func wireSeatRole(role string) *string {
-	if role == "" {
-		return nil
-	}
-	return &role
 }
 
 // contactNames reads the names of contacts StakeholderSeats already admitted

@@ -17,6 +17,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 )
 
 // OfferingSelector names the offering to read. The zero value is the main
@@ -121,6 +122,6 @@ func readEntityOffering(ctx context.Context, tx pgx.Tx, id ids.LegalEntityID) (r
 		})
 	}
 	company.MinimumComplete = offeringMinimumComplete(entity.DisplayName,
-		deref(offering.OfferSummary), deref(offering.ICP))
+		optional.OrEmpty(offering.OfferSummary), optional.OrEmpty(offering.ICP))
 	return readOfferingResult{company: company, id: id, name: entity.DisplayName}, nil
 }

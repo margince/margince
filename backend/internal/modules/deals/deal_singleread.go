@@ -126,12 +126,12 @@ func scanDealColumns(row pgx.Row, active []fieldcatalog.Column, lead []any, extr
 	d.PipelineId = &pid
 	sid := openapi_types.UUID(stageID)
 	d.StageId = &sid
-	d.CompanyId = uuidPtr(companyID)
-	d.ArrSourceOfferId = uuidPtr(arrSource)
-	d.MergedIntoId = uuidPtr(mergedInto)
-	d.ProjectId = uuidPtr(projectID)
-	d.OwnerId = uuidPtr(ownerID)
-	d.PartnerCompanyId = uuidPtr(partnerID)
+	d.CompanyId = (*openapi_types.UUID)(companyID)
+	d.ArrSourceOfferId = (*openapi_types.UUID)(arrSource)
+	d.MergedIntoId = (*openapi_types.UUID)(mergedInto)
+	d.ProjectId = (*openapi_types.UUID)(projectID)
+	d.OwnerId = (*openapi_types.UUID)(ownerID)
+	d.PartnerCompanyId = (*openapi_types.UUID)(partnerID)
 	d.Status = commonapi.DealStatus(status)
 	setDealDays(&d, workStarts, expectedClose, fxRateDate, waitUntil)
 	d.CloseDateProvisional = &closeDateProvisional

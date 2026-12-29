@@ -14,6 +14,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 )
 
 const (
@@ -348,13 +349,13 @@ func splitConfirmedProfile(proposed []DeepReadField, legalEntities []SiteReadLeg
 // would refuse the pick for every entity whose printed identity carries a run
 // of whitespace, and file the page's own words as that human's assertion.
 func selectedLegalEntityFields(entities []SiteReadLegalEntity, in ConfirmCompanySiteReadInput) []DeepReadField {
-	legalName := PrintedSiteReadValue(pointerValue(in.Fields[fieldLegalName]))
+	legalName := PrintedSiteReadValue(optional.OrEmpty(in.Fields[fieldLegalName]))
 	if legalName == "" {
 		return nil
 	}
-	address := PrintedSiteReadValue(pointerValue(in.Fields[fieldRegisteredAddress]))
-	register := PrintedSiteReadValue(pointerValue(in.Fields[fieldRegisterNumber]))
-	vat := PrintedSiteReadValue(pointerValue(in.Fields[fieldRegisterVat]))
+	address := PrintedSiteReadValue(optional.OrEmpty(in.Fields[fieldRegisteredAddress]))
+	register := PrintedSiteReadValue(optional.OrEmpty(in.Fields[fieldRegisterNumber]))
+	vat := PrintedSiteReadValue(optional.OrEmpty(in.Fields[fieldRegisterVat]))
 	var selected *SiteReadLegalEntity
 	for i := range entities {
 		entity := &entities[i]
@@ -395,13 +396,6 @@ func selectedLegalEntityFields(entities []SiteReadLegalEntity, in ConfirmCompany
 		}
 	}
 	return fields
-}
-
-func pointerValue(value *string) string {
-	if value == nil {
-		return ""
-	}
-	return *value
 }
 
 func selectSiteReadFacts(proposed []DeepReadFact, selected []string) ([]DeepReadFact, error) {

@@ -22,6 +22,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/employment"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
 
@@ -185,13 +186,13 @@ func readCompanyEvidence(ctx context.Context, tx pgx.Tx, subject *ids.CompanyID,
 // included, so two suites at one street are two addresses. It is asked only of
 // an address with a street line: one city or postal code is not one door.
 func streetAddressKey(a commonapi.Address) string {
-	if foldedNameKey(derefOr(a.Line1)) == "" {
+	if foldedNameKey(optional.OrEmpty(a.Line1)) == "" {
 		return ""
 	}
 	parts := []*string{a.Line1, a.Line2, a.PostalCode, a.City, a.Region, a.Country}
 	folded := make([]string, 0, len(parts))
 	for _, part := range parts {
-		folded = append(folded, foldedNameKey(derefOr(part)))
+		folded = append(folded, foldedNameKey(optional.OrEmpty(part)))
 	}
 	return strings.Join(folded, "|")
 }

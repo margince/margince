@@ -15,6 +15,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -88,7 +89,7 @@ func addressColumnParts(a commonapi.Address) []addressColumnPart {
 	}
 	out := make([]addressColumnPart, 0, len(companyAddressColumns))
 	for _, column := range companyAddressColumns {
-		out = append(out, addressColumnPart{column: column, value: pointerValue(values[column])})
+		out = append(out, addressColumnPart{column: column, value: optional.OrEmpty(values[column])})
 	}
 	return out
 }

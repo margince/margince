@@ -10,6 +10,7 @@ import (
 
 	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/platform/httperr"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 )
 
 // GetMyWorkingHours implements GET /me/working-hours.
@@ -43,7 +44,7 @@ func (h Handlers) SaveMyWorkingHours(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	saved, err := h.svc.SaveMyWorkingHours(r.Context(), WorkingHours{
-		StartMinute: start, EndMinute: end, Days: body.Days, Timezone: optionalValue(body.Timezone),
+		StartMinute: start, EndMinute: end, Days: body.Days, Timezone: optional.OrEmpty(body.Timezone),
 	})
 	if err != nil {
 		// No branch for WorkingHoursError: it implements apperrors.FieldFault,
