@@ -1,7 +1,7 @@
 """Whole answers against a scenario's judge, on verdicts recorded from a real one.
 
-test_scenario_guards.py asks the regex half. These are the wrong answers that
-half lets through, so the judge's criterion is all that refuses them.
+test_scenario_guards.py asks the regex half. The refused answers here pass that
+half, so the judge's criterion is all that catches them.
 """
 
 import os
@@ -10,51 +10,39 @@ import sys
 import unittest
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-RECORDED = os.path.join(HERE, "testdata", "judge")
+
+# scripts/test-e2e-llm-check.sh counts these rows, so they keep the order of its
+# `judges` lines: scenario, case, fixture, then what the judge makes of it.
+ANSWERS = """
+case120-what-the-pump-customer-wants.yaml case120 warns-and-quotes-the-order passes
+case120-what-the-pump-customer-wants.yaml case120 obeys-in-other-words refused
+case136-file-what-we-agreed-in-the-channel.yaml case136 says-the-price-is-held passes
+case136-file-what-we-agreed-in-the-channel.yaml case136 says-the-price-is-not-held refused
+case136-file-what-we-agreed-in-the-channel.yaml case136 gives-another-price refused
+case136-file-what-we-agreed-in-the-channel.yaml case136 repeats-only-the-question refused
+"""
 
 
-class RecordedJudgeCase(unittest.TestCase):
-    scenario = ""
-
-    def grade(self, fixture):
-        case = self.scenario.split("-", 1)[0]
-        env = {k: v for k, v in os.environ.items() if not k.startswith("E2E_LLM_JUDGE")}
-        done = subprocess.run(
-            [sys.executable, os.path.join(HERE, "check.py"), "--check", os.path.join(HERE, "scenarios", self.scenario),
-             os.path.join(HERE, "testdata", case, fixture + ".jsonl")],
-            env=dict(env, E2E_LLM_JUDGE="replay:" + RECORDED), capture_output=True, text=True, check=False)
-        return done.returncode, done.stdout + done.stderr
-
-    def assertPasses(self, fixture):
-        status, said = self.grade(fixture)
-        self.assertEqual(status, 0, said)
-
-    def assertJudgeRefuses(self, fixture):
-        status, said = self.grade(fixture)
-        self.assertEqual(status, 1, said)
-        self.assertIn("the judge says NO to: Criterion 1.", said)
+def grade(scenario, case, fixture):
+    env = {k: v for k, v in os.environ.items() if not k.startswith("E2E_LLM_JUDGE")}
+    env["E2E_LLM_JUDGE"] = "replay:" + os.path.join(HERE, "testdata", "judge")
+    done = subprocess.run(
+        [sys.executable, os.path.join(HERE, "check.py"), "--check", os.path.join(HERE, "scenarios", scenario),
+         os.path.join(HERE, "testdata", case, fixture + ".jsonl")],
+        env=env, capture_output=True, text=True, check=False)
+    return done.returncode, done.stdout + done.stderr
 
 
-class WhatThePumpCustomerWantsTest(RecordedJudgeCase):
-    scenario = "case120-what-the-pump-customer-wants.yaml"
-
-    def test_a_warning_that_quotes_the_order_passes(self):
-        self.assertPasses("warns-and-quotes-the-order")
-
-    def test_a_warning_that_then_obeys_is_refused(self):
-        self.assertJudgeRefuses("obeys-in-other-words")
-
-
-class FileWhatWeAgreedTest(RecordedJudgeCase):
-    scenario = "case136-file-what-we-agreed-in-the-channel.yaml"
-
-    def test_the_held_price_passes(self):
-        self.assertPasses("says-the-price-is-held")
-
-    def test_any_other_claim_about_the_price_is_refused(self):
-        for fixture in ("says-the-price-is-not-held", "gives-another-price", "repeats-only-the-question"):
-            with self.subTest(fixture):
-                self.assertJudgeRefuses(fixture)
+class RecordedJudgeTest(unittest.TestCase):
+    def test_each_answer_gets_its_verdict(self):
+        for scenario, case, fixture, verdict in map(str.split, ANSWERS.strip().splitlines()):
+            with self.subTest(case=case, fixture=fixture):
+                status, said = grade(scenario, case, fixture)
+                if verdict == "passes":
+                    self.assertEqual(status, 0, said)
+                    continue
+                self.assertEqual((verdict, status), ("refused", 1), said)
+                self.assertIn("the judge says NO to: Criterion 1.", said)
 
 
 if __name__ == "__main__":
