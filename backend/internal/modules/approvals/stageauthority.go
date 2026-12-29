@@ -11,6 +11,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -43,8 +44,8 @@ func (s *Service) checkStageContext(ctx context.Context, in StageInput) error {
 
 func stageAuthorityRow(in StageInput) row {
 	return row{
-		Kind: in.Kind, TargetType: nullStr(in.TargetType), TargetID: nullUUID(in.TargetID),
-		CoTargetType: nullStr(in.CoTargetType), CoTargetID: nullUUID(in.CoTargetID), ProposedChange: in.ProposedChange,
+		Kind: in.Kind, TargetType: optional.NonEmpty(in.TargetType), TargetID: nullUUID(in.TargetID),
+		CoTargetType: optional.NonEmpty(in.CoTargetType), CoTargetID: nullUUID(in.CoTargetID), ProposedChange: in.ProposedChange,
 	}
 }
 

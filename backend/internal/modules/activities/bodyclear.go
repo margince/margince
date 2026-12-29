@@ -6,6 +6,7 @@ package activities
 import (
 	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/mailquote"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 )
 
 // spellClearedBody reads a body sent as null as the empty text, so every rule
@@ -31,5 +32,5 @@ func patchedOwnEnd(current commonapi.Activity, in UpdateActivityInput) *int {
 	if body == nil || *body == "" {
 		return nil
 	}
-	return mailquote.OwnEnd(string(current.Kind), deref(subject), body)
+	return mailquote.OwnEnd(string(current.Kind), optional.OrEmpty(subject), body)
 }

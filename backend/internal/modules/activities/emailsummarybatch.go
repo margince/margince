@@ -14,6 +14,7 @@ import (
 	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -198,7 +199,7 @@ func RowEmailSummary(a commonapi.Activity) *commonapi.EmailSummary {
 	}
 	summary.Subject = a.Subject
 	if a.Body != nil {
-		if preview := EmailSummaryText(*a.Body, deref(a.Subject)); preview != "" {
+		if preview := EmailSummaryText(*a.Body, optional.OrEmpty(a.Subject)); preview != "" {
 			summary.Preview = &preview
 		}
 	}

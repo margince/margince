@@ -22,6 +22,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 )
 
 // StageControllerInput is one message from the installation itself.
@@ -127,7 +128,7 @@ func (s *Store) StageControllerTx(ctx context.Context, tx pgx.Tx, in StageContro
 		stagedAt = s.now()
 	}
 	id := ids.NewV7()
-	args := []any{id, in.ActivityID, ProviderOperatorRelay, in.MessageID, recipients, empty, empty, in.Subject, in.Body, in.HTMLBody, empty, "pending", stagedAt.UTC(), files, "controller", in.TemplateKey, in.TemplateVersion, nullableText(in.PayloadRef), in.PayloadExpiresAt, nullableID(in.LinkID), in.DueAt, nullableText(in.FromAddress), nullableText(in.InlineLogoKey), in.KeptUntil}
+	args := []any{id, in.ActivityID, ProviderOperatorRelay, in.MessageID, recipients, empty, empty, in.Subject, in.Body, in.HTMLBody, empty, "pending", stagedAt.UTC(), files, "controller", in.TemplateKey, in.TemplateVersion, optional.NonEmpty(in.PayloadRef), in.PayloadExpiresAt, nullableID(in.LinkID), in.DueAt, optional.NonEmpty(in.FromAddress), optional.NonEmpty(in.InlineLogoKey), in.KeptUntil}
 	query := `INSERT INTO comms_outbound
  (id,activity_id,provider,message_id,recipients,cc,bcc,subject,body,html_body,references_chain,status,created_at,attachments,sender_kind,template_key,template_version,payload_ref,payload_expires_at,link_id,delivery_due_at,from_address,inline_logo_key,kept_until)
  VALUES (` + storekit.Placeholders(args) + `)`
@@ -283,10 +284,3 @@ var ErrTemplateNotRegistered = errors.New("comms: the controller template is not
 var ErrTemplateShape = errors.New("comms: the rendered template does not match its link material")
 
 func placeholderCount(body string) int { return strings.Count(body, LinkPlaceholder) }
-
-func nullableText(value string) *string {
-	if value == "" {
-		return nil
-	}
-	return &value
-}

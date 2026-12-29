@@ -32,6 +32,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/employment"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/ports/commsauthz"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 	"github.com/margince/margince/backend/internal/shared/ports/jurisdiction"
@@ -321,5 +322,5 @@ func (s *Store) dataProtectionStamp(ctx context.Context, tx pgx.Tx, entity ids.U
 		return nil, nil //nolint:nilnil // a NULL stamp is the answer for a decision with no entity
 	}
 	code, err := s.dataProtectionCountryTx(ctx, tx, entity)
-	return nullableText(string(code)), err
+	return optional.NonEmpty(string(code)), err
 }

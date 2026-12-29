@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 )
 
 // enqueueRow is one subscription's delivery of an event: the body rendered
@@ -30,7 +31,7 @@ func renderFor(cands []subCandidate, envelope []byte) []enqueueRow {
 		row := enqueueRow{subID: c.id, ownerID: c.ownerID, payload: envelope}
 		if c.bodyTemplate != nil {
 			row.contentType = c.bodyContentType
-			tpl, err := parseBodyTemplate(*c.bodyTemplate, deref(c.bodyContentType))
+			tpl, err := parseBodyTemplate(*c.bodyTemplate, optional.OrEmpty(c.bodyContentType))
 			if err == nil {
 				row.payload, err = tpl.render(envelope)
 			}
@@ -107,18 +108,11 @@ func (s *Store) enqueueForSubscriptions(ctx context.Context, rows []enqueueRow, 
 			if err := res.Scan(&t.deliveryID, &t.subID, &t.targetURL, &t.sealedSecret, &t.headers, &contentType, &t.claim); err != nil {
 				return err
 			}
-			t.payload, t.contentType = bodies[t.subID], deref(contentType)
+			t.payload, t.contentType = bodies[t.subID], optional.OrEmpty(contentType)
 			t.entityType, t.entityID, t.ownerID = entityType, entityID, ownersBySub[t.subID]
 			targets = append(targets, t)
 		}
 		return res.Err()
 	})
 	return targets, err
-}
-
-func deref(s *string) string {
-	if s == nil {
-		return ""
-	}
-	return *s
 }

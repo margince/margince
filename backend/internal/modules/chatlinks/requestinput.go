@@ -7,6 +7,7 @@ import (
 	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 )
 
 func messengerSendInput(in connectorsapi.MessengerSendRequest) (MessengerSend, error) {
@@ -20,7 +21,7 @@ func messengerSendInput(in connectorsapi.MessengerSendRequest) (MessengerSend, e
 			return MessengerSend{}, err
 		}
 	}
-	return MessengerSend{AcknowledgedRequestID: ack, RequestID: ids.UUID(in.RequestId), GrantVersion: in.GrantVersion, Conversation: in.ConversationId, Root: optionalString(in.RootId), Text: in.Text, AudienceKey: in.AudienceKey}, nil
+	return MessengerSend{AcknowledgedRequestID: ack, RequestID: ids.UUID(in.RequestId), GrantVersion: in.GrantVersion, Conversation: in.ConversationId, Root: optional.OrEmpty(in.RootId), Text: in.Text, AudienceKey: in.AudienceKey}, nil
 }
 
 func deliveryReviewInput(in connectorsapi.ReviewChannelDeliveryRequest) (DeliveryReviewInput, error) {

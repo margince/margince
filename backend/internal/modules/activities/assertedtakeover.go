@@ -16,6 +16,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/mailquote"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -158,7 +159,7 @@ func takenOverOwnEnd(ctx context.Context, tx pgx.Tx, activityID ids.ActivityID, 
 		return nil, fmt.Errorf("activities: reading the asserted row %s for its own text: %w", activityID, err)
 	}
 	if subject == "" {
-		subject = deref(storedSubject)
+		subject = optional.OrEmpty(storedSubject)
 	}
 	if body != "" {
 		storedBody = &body

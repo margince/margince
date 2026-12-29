@@ -12,6 +12,7 @@ import (
 
 	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -33,7 +34,7 @@ func TestATaskSubjectIsStoredTrimmed(t *testing.T) {
 	e := setupSend(t)
 	activity := loggedTask(e.as(principal.RowScopeAll), t, e, "  Call the buyer \n")
 	if activity.Subject == nil || *activity.Subject != "Call the buyer" {
-		t.Errorf("subject = %v, want the trimmed text", deref(activity.Subject))
+		t.Errorf("subject = %v, want the trimmed text", optional.OrEmpty(activity.Subject))
 	}
 }
 
@@ -57,7 +58,7 @@ func TestABlankSubjectPatchOnATaskIsRefusedAndAPaddedOneIsTrimmed(t *testing.T) 
 		t.Fatalf("UpdateActivity: %v", err)
 	}
 	if updated.Subject == nil || *updated.Subject != "Call the buyer back" {
-		t.Errorf("subject = %v, want the trimmed text", deref(updated.Subject))
+		t.Errorf("subject = %v, want the trimmed text", optional.OrEmpty(updated.Subject))
 	}
 }
 

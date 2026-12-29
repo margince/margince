@@ -25,6 +25,7 @@ import (
 	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/threadverdict"
 )
 
@@ -147,7 +148,7 @@ func RecomputeAudienceTx(ctx context.Context, tx pgx.Tx, activityID ids.Activity
 	// there after a human opens it: the seat's import row still records the
 	// posture it was captured under, and deriving from that would re-narrow the
 	// row on the very next sync, silently undoing what the contact did.
-	if deref(storedReason) == ReasonManual {
+	if optional.OrEmpty(storedReason) == ReasonManual {
 		manual, err := manualDecisionStands(ctx, tx, activityID, stored)
 		if err != nil || manual {
 			return err
@@ -316,7 +317,7 @@ func rowCarriedHold(stored string, storedReason *string) (bool, string) {
 	if stored != audienceParticipants {
 		return false, ""
 	}
-	why := deref(storedReason)
+	why := optional.OrEmpty(storedReason)
 	if privateReasons[why].carried {
 		return true, why
 	}
@@ -369,7 +370,7 @@ func noRecordHoldStands(ctx context.Context, tx pgx.Tx, activityID ids.ActivityI
 // why is the verdict's own account of itself — the word the reader is shown when
 // this contribution is the strictest one (`legal`, `personnel`).
 func contributionOf(posture, status, why *string) (audience, reason string) {
-	switch deref(status) {
+	switch optional.OrEmpty(status) {
 	case "held", "held_by_owner":
 		// Never ReasonManual as the fallback: that word tells the next recompute
 		// to stop deriving entirely, so a verdict that held without recording a
@@ -383,7 +384,7 @@ func contributionOf(posture, status, why *string) (audience, reason string) {
 		// to hold the message until something judged it, and something has.
 		return audienceWorkspace, ""
 	}
-	switch deref(posture) {
+	switch optional.OrEmpty(posture) {
 	case "held", "classified":
 		// reasonOr, not a flat ReasonPosture. The capture records WHY this seat's
 		// mailbox held the message — a counterparty hold, the sender's own
@@ -406,7 +407,7 @@ func writeDerivedAudienceTx(
 	ctx context.Context, tx pgx.Tx, activityID ids.ActivityID,
 	stored string, storedReason *string, derived, reason string,
 ) error {
-	before := map[string]any{auditFieldAudience: stored, auditFieldAudienceReason: deref(storedReason)}
+	before := map[string]any{auditFieldAudience: stored, auditFieldAudienceReason: optional.OrEmpty(storedReason)}
 	// The audience pin is the concurrency guard, re-stating what the caller read
 	// under its row lock.
 	tag, err := tx.Exec(ctx, `
@@ -441,22 +442,15 @@ func writeDerivedAudienceTx(
 	return keepTranscriptReadersTx(ctx, tx, activityID)
 }
 
-func deref(s *string) string {
-	if s == nil {
-		return ""
-	}
-	return *s
-}
-
 func reasonOr(s *string, fallback string) string {
-	if v := deref(s); v != "" {
+	if v := optional.OrEmpty(s); v != "" {
 		return v
 	}
 	return fallback
 }
 
 func sameReason(stored *string, derived string) bool {
-	return deref(stored) == derived
+	return optional.OrEmpty(stored) == derived
 }
 
 // manualDecisionStands answers whether a human's audience decision survives

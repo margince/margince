@@ -14,6 +14,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/reportsetup"
 	"github.com/margince/margince/backend/internal/compose/rewrite"
 	"github.com/margince/margince/backend/internal/compose/searchplan"
+	"github.com/margince/margince/backend/internal/compose/siterank"
 	"github.com/margince/margince/backend/internal/compose/standingline"
 	"github.com/margince/margince/backend/internal/modules/ai"
 )
@@ -72,9 +73,7 @@ func NewTaskCensus() (*aitasks.Registry, error) {
 	oneShot(ai.TaskOfferDraft, "draft", offerDraftCases{})
 	oneShot(ai.TaskSignalExtract, "thread_events", signalExtractCases{})
 	oneShot(ai.TaskStageEvidenceExtract, "criteria", stageEvidenceCases{})
-	oneShot(ai.TaskSiteExtract, "profile", siteProfileCases{})
-	oneShot(ai.TaskSiteFactExtract, "page_facts", sitePageFactsCases{})
-	oneShot(ai.TaskSiteTriage, "triage", siteTriageCases{})
+	registerWebsiteResearch(oneShot)
 	oneShot(ai.TaskDealHealth, "deal_status", dealStatusCases{})
 	oneShot(ai.TaskAccountScan, "company_scan", companyScanCases{})
 	oneShot(ai.TaskCorpusAsk, "corpus_ask", corpusAskCases{})
@@ -109,4 +108,11 @@ func registerReviewerSites(register func(string, ai.Task, string, aitasks.CaseFa
 	for _, agent := range ai.AgentsFor(ai.TaskAgentLoop) {
 		register(ai.SiteKindAgentLoop, ai.TaskAgentLoop, agent.Name, agentLoopCases{agent: agent.Name})
 	}
+}
+
+func registerWebsiteResearch(oneShot func(ai.Task, string, aitasks.CaseFactory)) {
+	oneShot(ai.TaskSiteExtract, "profile", siteProfileCases{})
+	oneShot(ai.TaskSiteExtract, "url_rank", siterank.Cases{})
+	oneShot(ai.TaskSiteFactExtract, "page_facts", sitePageFactsCases{})
+	oneShot(ai.TaskSiteTriage, "triage", siteTriageCases{})
 }

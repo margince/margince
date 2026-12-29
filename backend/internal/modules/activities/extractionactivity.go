@@ -14,6 +14,7 @@ import (
 	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 )
 
 // ExtractionActivitySource names this source to the AI-activity projection. It
@@ -62,7 +63,7 @@ func emitExtractionActivity(ctx context.Context, tx pgx.Tx, ledgerID ids.UUID, r
 		StartedAt:    read.StartedAt,
 		FinishedAt:   read.FinishedAt,
 		LeaseSeconds: &lease,
-		SubjectType:  ptrOrNil("attachment"),
+		SubjectType:  optional.NonEmpty("attachment"),
 		SubjectId:    contractUUID(read.AttachmentID),
 		// What the reader calls the document, so the rail can say WHICH one it
 		// read. Resolved here rather than carried on ExtractionRead: every emit
@@ -70,7 +71,7 @@ func emitExtractionActivity(ctx context.Context, tx pgx.Tx, ledgerID ids.UUID, r
 		// threaded through the eight loaders instead would go missing on
 		// whichever one a later author forgot — and a label-less event
 		// overwrites a labelled row through the projection's upsert.
-		SubjectLabel: ptrOrNil(label),
+		SubjectLabel: optional.NonEmpty(label),
 		// StatusDetail is this module's own closed vocabulary on the failure
 		// path and a rep-facing sentence on the empty-but-correct one. It is
 		// never a provider's message — FinishExtractionRead's callers own that
@@ -148,15 +149,6 @@ func logExtractionActivity(ctx context.Context, tx pgx.Tx, read ExtractionRead) 
 // two carriers in this package write the same field, and a second spelling
 // would file one of them under a key nothing reads.
 const ledgerSourceKey = "source"
-
-// ptrOrNil is the payload's optional-string spelling: absent means absent, and
-// an empty string in an optional field reads as present to every consumer.
-func ptrOrNil(s string) *string {
-	if s == "" {
-		return nil
-	}
-	return &s
-}
 
 // contractUUID crosses the one type boundary between the kernel's id and the
 // generated payload's — both are [16]byte, and the generator names its own.

@@ -39,13 +39,13 @@ func WireForm(f Form) webformsapi.WebForm {
 		AllowedOrigins:       origins,
 		SecretConfigured:     f.SecretConfigured(),
 		LeadOrigin:           f.LeadOrigin,
-		OwnerId:              wireUUID(f.OwnerID),
-		ClaimTeamId:          wireUUID(f.ClaimTeamID),
+		OwnerId:              (*openapi_types.UUID)(f.OwnerID),
+		ClaimTeamId:          (*openapi_types.UUID)(f.ClaimTeamID),
 		ClaimantIds:          wireUUIDs(f.ClaimantIDs),
 		IdleOwnerIds:         idle,
-		HandlingAutomationId: wireUUID(f.HandlingAutomationID),
+		HandlingAutomationId: (*openapi_types.UUID)(f.HandlingAutomationID),
 		HandlingCutoverAt:    f.HandlingCutoverAt,
-		ProductId:            wireUUID(f.ProductID),
+		ProductId:            (*openapi_types.UUID)(f.ProductID),
 		FieldMap:             fieldMap,
 		ConsentRequired:      f.ConsentRequired,
 		NotifyOwner:          new(f.NotifyOwner),
@@ -84,14 +84,6 @@ func wireCreated(f Form, secret string) webformsapi.WebFormCreated {
 	return out
 }
 
-func wireUUID(id *ids.UUID) *openapi_types.UUID {
-	if id == nil {
-		return nil
-	}
-	v := openapi_types.UUID(*id)
-	return &v
-}
-
 // wireUUIDs is never null, so a reader can tell a form that names nobody from a
 // server that does not know the field.
 func wireUUIDs(named []ids.UUID) *[]openapi_types.UUID {
@@ -111,14 +103,6 @@ func uuidsOf(named *[]openapi_types.UUID) *[]ids.UUID {
 		out = append(out, ids.UUID(id))
 	}
 	return &out
-}
-
-func uuidOf(id *openapi_types.UUID) *ids.UUID {
-	if id == nil {
-		return nil
-	}
-	v := ids.UUID(*id)
-	return &v
 }
 
 // refusal states the module's own errors in the wire taxonomy. A bad field is

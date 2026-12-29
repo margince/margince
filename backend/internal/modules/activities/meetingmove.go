@@ -24,6 +24,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
 )
@@ -131,7 +132,7 @@ func moveCapturedMeetingTx(
 		}
 	}
 	return true, recordMeetingTransition(ctx, tx, meetingTransition{
-		ActivityID: id, Status: changedStatus(deref(stored.status), deref(moved.status)), Scheduled: scheduledAs(moved.start, moved.precision),
+		ActivityID: id, Status: changedStatus(optional.OrEmpty(stored.status), optional.OrEmpty(moved.status)), Scheduled: scheduledAs(moved.start, moved.precision),
 	})
 }
 
@@ -150,8 +151,8 @@ func (p meetingPlace) image(other meetingPlace) map[string]any {
 	image := map[string]any{
 		auditFieldOccurredAt: p.start, auditFieldDuration: derefOrNil(p.duration), fieldOccurredPrecision: p.precision,
 	}
-	if deref(other.status) != deref(p.status) {
-		image[auditFieldMeetingStatus] = deref(p.status)
+	if optional.OrEmpty(other.status) != optional.OrEmpty(p.status) {
+		image[auditFieldMeetingStatus] = optional.OrEmpty(p.status)
 	}
 	if other.agenda != p.agenda {
 		image[auditFieldAgenda] = p.agenda
@@ -170,7 +171,7 @@ func (p meetingPlace) changedFields(before meetingPlace) (eventsapi.PublicEventA
 		precision := eventsapi.PublicEventActivityChangedFieldsOccurredPrecision(p.precision)
 		fields.OccurredPrecision = &precision
 	}
-	if status := changedStatus(deref(before.status), deref(p.status)); status != "" {
+	if status := changedStatus(optional.OrEmpty(before.status), optional.OrEmpty(p.status)); status != "" {
 		fields.MeetingStatus = new(eventsapi.PublicEventActivityChangedFieldsMeetingStatus(status))
 	}
 	if before.agenda != p.agenda {

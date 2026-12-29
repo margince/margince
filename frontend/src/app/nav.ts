@@ -23,6 +23,7 @@ import {
 } from "../lib/extensionapps";
 import { EXTENSION_SCREEN } from "../lib/extensionscreen";
 import { opensAFocusedFiltersPage } from "../lib/filtersaddress";
+import { LIST_PAGE_NAMES } from "../lib/listpagename";
 import type { Route, Screen } from "../lib/router";
 import { NO_URL_PARAMS, type UrlParams } from "../lib/urlstate";
 import { drawerOpen } from "../lib/worklistrouting";
@@ -112,12 +113,16 @@ export const NAV_GROUPS: readonly NavGroup[] = [
     items: [
       {
         screen: "contacts",
-        labelKey: "nav.contacts",
+        labelKey: LIST_PAGE_NAMES.contacts,
         icon: Users,
         aliases: ["contacts"],
       },
-      { screen: "companies", labelKey: "nav.companies", icon: Building2 },
-      { screen: "leads", labelKey: "nav.leads", icon: UserPlus },
+      {
+        screen: "companies",
+        labelKey: LIST_PAGE_NAMES.companies,
+        icon: Building2,
+      },
+      { screen: "leads", labelKey: LIST_PAGE_NAMES.leads, icon: UserPlus },
       // A deal is one of the records this group names: it is created, owned,
       // listed, opened and reported on exactly as the three rows above it are,
       // and the board this route draws is a VIEW of that record type rather
@@ -131,7 +136,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       // has only the shape to go on.
       {
         screen: "deals",
-        labelKey: "nav.deals",
+        labelKey: LIST_PAGE_NAMES.deals,
         icon: Handshake,
         aliases: ["pipeline"],
       },
@@ -147,7 +152,11 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       // outlives close-won, so what it belongs to is the work rather than the
       // record of the sale: a project in delivery has no deal column to stand
       // in.
-      { screen: "projects", labelKey: "nav.projects", icon: Briefcase },
+      {
+        screen: "projects",
+        labelKey: LIST_PAGE_NAMES.projects,
+        icon: Briefcase,
+      },
       // Closes the group as the AUTHORING surface over lists: a filter written
       // here becomes a dynamic list, a saved view or an export, and writing one
       // is work somebody does rather than a record they keep. Nothing on this

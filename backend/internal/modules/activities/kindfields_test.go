@@ -13,6 +13,7 @@ import (
 	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 )
 
 // An import and the create wire refuse the same fields of the same kind with
@@ -54,7 +55,7 @@ func TestTheImportAndTheWireRefuseTheSameKindFields(t *testing.T) {
 			if c.outcome != nil {
 				outcome = new(string(*c.outcome))
 			}
-			imported := CheckKindFields(c.kind, c.duration, status, outcome, providerOf(c.provider))
+			imported := CheckKindFields(c.kind, c.duration, status, outcome, optional.OrEmpty(c.provider))
 			if fmt.Sprintf("%T", wire) != fmt.Sprintf("%T", imported) {
 				t.Fatalf("wire refused with %T (%v), import with %T (%v)", wire, wire, imported, imported)
 			}
