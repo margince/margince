@@ -193,9 +193,9 @@ func (c *OwedClassifier) drain(ctx context.Context, maxVerdicts, group int, what
 	judged := 0
 	calls := newSweepCalls(maxVerdicts, owedBatchSize)
 	for judged < maxVerdicts && calls.remain() {
-		// The instant this group was read, on the DATABASE's clock, which the
-		// write compares against so a slow call cannot overwrite a verdict
-		// reached while it was thinking.
+		// The instant this group was read, on the database's clock. The write
+		// compares against it, so a slow call cannot overwrite a verdict reached
+		// while it was thinking.
 		messages, readAt, err := next(min(group, maxVerdicts-judged))
 		if err != nil {
 			return fmt.Errorf("owed classify: reading %s: %w", what, err)

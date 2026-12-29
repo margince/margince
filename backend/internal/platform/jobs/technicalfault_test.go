@@ -244,7 +244,11 @@ func databaseDeadline(t *testing.T) error {
 	}
 	cfg.DialFunc = func(context.Context, string, string) (net.Conn, error) {
 		client, server := net.Pipe()
-		t.Cleanup(func() { _ = server.Close() })
+		t.Cleanup(func() {
+			if err := server.Close(); err != nil {
+				t.Logf("closing the silent peer: %v", err)
+			}
+		})
 		return client, nil
 	}
 	cfg.LookupFunc = func(context.Context, string) ([]string, error) { return []string{"127.0.0.1"}, nil }

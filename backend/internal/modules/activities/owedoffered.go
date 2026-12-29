@@ -21,9 +21,8 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 )
 
-// owedUnjudgedSQL is what makes message a one the backlog offers. The read that
-// finds the messages and the check that they still qualify both ask it, so a
-// message one offers is a message the other accepts.
+// owedUnjudgedSQL is what makes a message one the backlog offers. The read and
+// the recheck both ask it. A message one offers is a message the other accepts.
 func owedUnjudgedSQL(arg func(any) int, asOf time.Time, ruleset string, private bool) string {
 	return occurredday.FromSQL("a", fmt.Sprintf("$%d", arg(owedBacklogFloor(asOf)))) + " AND " +
 		`a.owed_verdict IS NULL AND ` + owedVerdictDecline.offeredSQL("a.", fmt.Sprintf("$%d", arg(ruleset))) +
@@ -52,8 +51,9 @@ func (s *Store) OwedStillOffered(ctx context.Context, ruleset string, asOf time.
 		}
 		args := []any{messages}
 		arg := func(v any) int { args = append(args, v); return len(args) }
-		rows, err := tx.Query(ctx, `SELECT a.id FROM activity a WHERE a.id = ANY($1) AND a.archived_at IS NULL AND `+
-			owedUnjudgedSQL(arg, asOf, ruleset, private), args...)
+		query := `SELECT a.id FROM activity a WHERE a.id = ANY($1) AND a.archived_at IS NULL AND ` +
+			owedUnjudgedSQL(arg, asOf, ruleset, private)
+		rows, err := tx.Query(ctx, query, args...)
 		if err != nil {
 			return err
 		}
