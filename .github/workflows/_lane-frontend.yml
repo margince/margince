@@ -80,10 +80,17 @@ jobs:
         working-directory: .
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
+        id: checkout
+        timeout-minutes: 4
+        continue-on-error: true
+        with: &quality-checkout
           persist-credentials: false
           # A pull request's merge commit and the base it merged onto.
           fetch-depth: 2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.checkout.outcome == 'failure'
+        timeout-minutes: 4
+        with: *quality-checkout
       - name: Choose the base to compare with
         id: base
         env:
@@ -193,9 +200,18 @@ jobs:
         shell: bash
         working-directory: .
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        id: checkout
+        timeout-minutes: 4
+        continue-on-error: true
+        with: &checkout-inputs
           persist-credentials: false
+      - &checkout-retry
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.checkout.outcome == 'failure'
+        timeout-minutes: 4
+        with: *checkout-inputs
       # No version input: the pin is package.json's "packageManager", which pnpm
       # and corepack read too. A second one here is refused as a mismatch.
       # In the image corepack holds that pnpm and Node is installed, so only
@@ -240,9 +256,8 @@ jobs:
         shell: bash
         working-directory: .
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
+      - *checkout
+      - *checkout-retry
       # No version input: the pin is package.json's "packageManager", which pnpm
       # and corepack read too. A second one here is refused as a mismatch.
       # In the image corepack holds that pnpm and Node is installed, so only
@@ -328,9 +343,8 @@ jobs:
           echo "fe-quality, fe-unit and fe-bundle all passed"
       # Everything below builds the coverage report, and only runs because the
       # step above did not exit.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
+      - *checkout
+      - *checkout-retry
       # No version input: the pin is package.json's "packageManager", which pnpm
       # and corepack read too. A second one here is refused as a mismatch.
       # In the image corepack holds that pnpm and Node is installed, so only

@@ -76,6 +76,7 @@ jobs:
       pinned-image: ${{ steps.image.outputs.pinned-image }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 4
         with:
           persist-credentials: false
       - name: Find or build the CI image
@@ -111,6 +112,7 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 4
         with:
           persist-credentials: false
           # The gate this mirrors diffs against CHECK_BASE_REF; a shallow checkout
@@ -248,6 +250,7 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 4
         with:
           persist-credentials: false
           fetch-depth: 0
@@ -293,6 +296,7 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 4
         with:
           persist-credentials: false
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -349,6 +353,7 @@ jobs:
         working-directory: .
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 4
         with:
           persist-credentials: false
       # The image holds pnpm (through corepack), Node and Go, so setup-node only
@@ -401,6 +406,7 @@ jobs:
         working-directory: .
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 4
         with:
           persist-credentials: false
       - name: Delete this branch's superseded entries

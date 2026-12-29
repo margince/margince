@@ -47,6 +47,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 4
         with:
           persist-credentials: false
           # SBOM_VERSION is the release tag when HEAD is exactly on one (`git
@@ -98,6 +99,7 @@ jobs:
       id-token: write # keyless cosign signing via the GitHub OIDC token
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 4
         with:
           persist-credentials: false
       - name: Fetch generated SBOMs
