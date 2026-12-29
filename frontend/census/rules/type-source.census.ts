@@ -16,8 +16,8 @@ import {
   classesOf,
   selectorList,
   subjectsOf,
-  withoutCalls,
 } from "../../scripts/lib/css-rules";
+import { withoutCalls } from "../../scripts/lib/css-selectors";
 import { classNameLiterals, parseSource } from "../../scripts/lib/source-tree";
 import {
   type CensusFile,

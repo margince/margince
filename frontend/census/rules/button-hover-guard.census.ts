@@ -8,11 +8,8 @@
 // Each folder of src/ has a floor of hovers found, so a scan that stops
 // finding them fails instead of passing on fewer.
 
-import {
-  compounds,
-  rulesOfText,
-  withoutCalls,
-} from "../../scripts/lib/css-rules";
+import { compounds, rulesOfText } from "../../scripts/lib/css-rules";
+import { withoutCalls } from "../../scripts/lib/css-selectors";
 import { stable } from "../../src/format/collate";
 import type { CensusFile, CensusRule } from "../tree";
 
