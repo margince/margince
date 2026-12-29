@@ -27,6 +27,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/owedverdict"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -310,5 +311,76 @@ func TestOwedSingletonStaysUnsureAfterOneCall(t *testing.T) {
 	runOwedWorker(t, e, brain)
 	if len(brain.prompts) != 1 || verdictOf(t, e, id) != nil {
 		t.Fatalf("want one call and no verdict, got %d calls", len(brain.prompts))
+	}
+}
+
+// A message that stops qualifying between the backlog read and its own batch is
+// never sent to a model.
+
+func TestAMessageThatStopsQualifyingAfterTheReadIsNeverSentToTheModel(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	kept := seedWaitingMail(t, e, "Kept subject for the recheck")
+	archived := seedWaitingMail(t, e, "Archived subject for the recheck")
+	brain := &owedBrainStub{verdict: activities.OwedVerdictAsksUs, confidence: 0.95}
+	classifier := NewOwedClassifier(e.Pool, brain, nil, slog.New(slog.DiscardHandler))
+	ctx := owedSweepContext(e)
+
+	batch, readAt, err := classifier.store.ForOwedReads().OwedBacklog(ctx, owedverdict.Ruleset, classifier.now(), owedBatchSize, owedBodyLimit, owedPriorBodyLimit)
+	if err != nil || len(batch) != 2 {
+		t.Fatalf("reading the backlog: %v (%d rows), want both messages", err, len(batch))
+	}
+	err = database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+		_, execErr := tx.Exec(context.Background(), `UPDATE activity SET archived_at = now() WHERE id = $1`, archived)
+		return execErr
+	})
+	if err != nil {
+		t.Fatalf("archiving the second message: %v", err)
+	}
+
+	n, err := classifier.judgeStillOffered(ctx, batch, readAt, newSweepCalls(owedBatchSize, owedBatchSize))
+	if err != nil {
+		t.Fatalf("judging the batch: %v", err)
+	}
+
+	if n != 2 {
+		t.Errorf("the batch counted %d messages as handled, want both so a dropped one is not a stall", n)
+	}
+	for _, p := range brain.prompts {
+		if strings.Contains(p.Messages[0].Content, "Archived subject") {
+			t.Error("a message archived after the read was sent to the model")
+		}
+	}
+	if got := verdictOf(t, e, kept); got == nil || *got != activities.OwedVerdictAsksUs {
+		t.Errorf("the message that still qualified was left %v, want %q", got, activities.OwedVerdictAsksUs)
+	}
+}
+
+func TestABatchWhoseEveryMessageStoppedQualifyingCallsNoModel(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	only := seedWaitingMail(t, e, "Only subject for the recheck")
+	brain := &owedBrainStub{verdict: activities.OwedVerdictAsksUs, confidence: 0.95}
+	classifier := NewOwedClassifier(e.Pool, brain, nil, slog.New(slog.DiscardHandler))
+	ctx := owedSweepContext(e)
+	batch, readAt, err := classifier.store.ForOwedReads().OwedBacklog(ctx, owedverdict.Ruleset, classifier.now(), owedBatchSize, owedBodyLimit, owedPriorBodyLimit)
+	if err != nil || len(batch) != 1 {
+		t.Fatalf("reading the backlog: %v (%d rows)", err, len(batch))
+	}
+	err = database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+		_, execErr := tx.Exec(context.Background(), `UPDATE activity SET archived_at = now() WHERE id = $1`, only)
+		return execErr
+	})
+	if err != nil {
+		t.Fatalf("archiving the message: %v", err)
+	}
+
+	n, err := classifier.judgeStillOffered(ctx, batch, readAt, newSweepCalls(owedBatchSize, owedBatchSize))
+
+	if err != nil || n != 1 {
+		t.Errorf("a batch dropped whole returned %d, %v; want 1 so the pass does not read it as a stall", n, err)
+	}
+	if len(brain.prompts) != 0 {
+		t.Errorf("the model was called %d times for a batch with nothing left to judge", len(brain.prompts))
 	}
 }

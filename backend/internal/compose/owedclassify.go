@@ -12,6 +12,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -173,7 +174,7 @@ func (c *OwedClassifier) judgeWorkspace(ctx context.Context, maxVerdicts int) er
 	}
 	if err := c.drain(ctx, maxVerdicts, owedReadGroup, "backlog", func(limit int) ([]owedCandidate, time.Time, error) {
 		return c.store.ForOwedReads().OwedBacklog(ctx, owedverdict.Ruleset, c.now(), limit, owedBodyLimit, owedPriorBodyLimit)
-	}, c.judgeBatch); err != nil {
+	}, c.judgeStillOffered); err != nil {
 		return err
 	}
 	return c.drain(ctx, owedRestaleCap, owedBatchSize, "re-judge", func(limit int) ([]owedCandidate, time.Time, error) {
@@ -182,21 +183,17 @@ func (c *OwedClassifier) judgeWorkspace(ctx context.Context, maxVerdicts int) er
 }
 
 // drain judges one population until it is empty, its budget is spent, or it
-// stops making progress. `what` names it in the log, so a pass that ends early
-// says which half ended.
+// stops making progress. `what` names it in the log.
 //
-// One read returns up to `group` messages, which are judged in batches of
-// owedBatchSize before the next read. A message judged or declined in the
-// group is stamped, so the next read does not offer it again.
-//
-// A message the models decline or stay unsure about is stamped and counts as
-// progress, so it is not read again under this prompt. sweepCalls still bounds
-// the calls, because a declined batch splits into one call per message.
+// One read returns up to `group` messages, judged in batches of owedBatchSize
+// before the next read. A message judged, declined or left unsure is stamped, so
+// the next read does not offer it again. sweepCalls still bounds the calls,
+// because a declined batch splits into one call per message.
 func (c *OwedClassifier) drain(ctx context.Context, maxVerdicts, group int, what string, next func(limit int) ([]owedCandidate, time.Time, error), judge func(context.Context, []owedCandidate, time.Time, *sweepCalls) (int, error)) error {
 	judged := 0
 	calls := newSweepCalls(maxVerdicts, owedBatchSize)
 	for judged < maxVerdicts && calls.remain() {
-		// The instant this group was READ, on the DATABASE's clock, which the
+		// The instant this group was read, on the DATABASE's clock, which the
 		// write compares against so a slow call cannot overwrite a verdict
 		// reached while it was thinking.
 		messages, readAt, err := next(min(group, maxVerdicts-judged))
@@ -235,6 +232,27 @@ type owedPredictionSink struct {
 	accept   func(context.Context, owedCandidate, owedResult) (bool, error)
 	decline  func(context.Context, owedCandidate, error) (bool, error)
 	unsure   func(context.Context, owedCandidate) (bool, error)
+}
+
+// judgeStillOffered judges the batch minus any message the backlog no longer
+// offers. A batch is read with its group, so a message can have become private
+// or restricted by the time its turn comes. A dropped message counts as progress,
+// which keeps a batch that was dropped whole from reading as one that stalled.
+func (c *OwedClassifier) judgeStillOffered(ctx context.Context, batch []owedCandidate, readAt time.Time, calls *sweepCalls) (int, error) {
+	asked := make([]ids.UUID, len(batch))
+	for i, m := range batch {
+		asked[i] = m.ID
+	}
+	offered, err := c.store.ForOwedReads().OwedStillOffered(ctx, owedverdict.Ruleset, c.now(), asked)
+	if err != nil {
+		return 0, fmt.Errorf("owed classify: rechecking a batch: %w", err)
+	}
+	kept := slices.DeleteFunc(slices.Clone(batch), func(m owedCandidate) bool { return !offered[m.ID] })
+	if len(kept) == 0 {
+		return len(batch), nil
+	}
+	n, err := c.judgeBatch(ctx, kept, readAt, calls)
+	return n + len(batch) - len(kept), err
 }
 
 // judgeBatch sends the model only messages with words of their own. One that is
