@@ -215,6 +215,14 @@ describe("the gate sees what it claims to see", () => {
       expect(
         styled('const s = { "--fontPrint": "var(--fontAlias)" };'),
       ).toEqual([]);
+      expect(
+        styled(
+          '// never font: "var(--fontPrint)"\nconst s = 1; /* font: "var(--fontPrint)" */',
+        ),
+      ).toEqual([]);
+      expect(
+        styled('const u = "https://a.test", s = { font: "var(--fontPrint)" };'),
+      ).toHaveLength(1);
     });
   });
 

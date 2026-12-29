@@ -58,7 +58,7 @@ export function MeetingsPage({
       {view.currency === "confirmed_empty" ? (
         <DailyStrip
           title={t("daily.empty.meetings")}
-          titleLevel={3}
+          titleAs="h3"
           words={{ plain: clear }}
           action={
             <button

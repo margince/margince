@@ -29,6 +29,26 @@ const meta: Meta<typeof BriefScreen> = {
       "GET /weekly-reviews": () =>
         jsonResponse({ weeks: [WEEK_START, PRIOR_WEEK_START] }),
       "GET /weekly-reviews/latest": () => jsonResponse(narratedWeek),
+      "GET /weekly-plans/current": () =>
+        jsonResponse({
+          id: "p1",
+          local_week_start: "2026-07-06",
+          status: "open",
+          commitments: [
+            {
+              id: "c1",
+              label: "Call the Aster buyer back",
+              state: "open",
+              position: 1,
+              due_on: "2026-07-09",
+              help_requested: null,
+              manager_response: null,
+              manager_user_id: null,
+              responded_at: null,
+              completed_at: null,
+            },
+          ],
+        }),
     });
     return () => {
       globalThis.location.hash = before;
@@ -63,5 +83,6 @@ export const OneSheet: Story = {
 };
 export const OneSheetDark: Story = { globals: { theme: "dark" } };
 export const OneSheetPhone: Story = {
+  tags: ["uat-phone"],
   globals: { viewport: { value: "phone" } },
 };

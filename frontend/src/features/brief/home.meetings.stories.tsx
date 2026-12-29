@@ -67,6 +67,7 @@ type Story = StoryObj<typeof MeetingsPage>;
 export const Filled: Story = {};
 export const FilledDark: Story = { globals: { theme: "dark" } };
 export const FilledPhone: Story = {
+  tags: ["uat-phone"],
   globals: { viewport: { value: "phone" } },
 };
 

@@ -33,7 +33,7 @@ export function DailyStrip({
   facts,
   action,
   titleId,
-  titleLevel = 2,
+  titleAs = "h2",
   loading = false,
 }: Readonly<{
   title: string;
@@ -45,8 +45,8 @@ export function DailyStrip({
   action?: ReactNode;
   /** The front page's lead keeps its anchor and paint mark on this title. */
   titleId?: string;
-  /** 3 where a section head already stands over the band. */
-  titleLevel?: 2 | 3;
+  /** An h3 where a section head already stands over the band. */
+  titleAs?: "h2" | "h3";
   /** The day is still on its way, so this title marks no lead and no paint. */
   loading?: boolean;
 }>) {
@@ -56,7 +56,7 @@ export function DailyStrip({
         {above && <p className="daily-strip-above">{above}</p>}
         <Heading
           size="large"
-          as={`h${titleLevel}`}
+          as={titleAs}
           id={titleId}
           className="daily-strip-title t-editorial"
           data-testid={loading ? undefined : "daily-strip-title"}

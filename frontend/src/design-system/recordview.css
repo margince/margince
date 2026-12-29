@@ -125,7 +125,8 @@
   overflow: hidden;
 }
 /* The pencil hangs off the name's end into the head's side padding, 4px clear of
-   its edge, so the name keeps the full width and stays centred. */
+   its edge. The name stays centred, 8px narrower than the head's content and 24px
+   narrower on a phone. */
 .record-split-head:not([data-folded]) .record-split-rename .editable-value {
   --nameReach: calc(var(--padPanel) - var(--space-3) - var(--space-1));
   margin-inline: calc(-1 * var(--nameReach));
@@ -143,6 +144,20 @@
   inset-block-start: 0;
   inset-inline-start: 100%;
   inline-size: var(--space-3);
+}
+/* The pencil starts where the pill ends, so the focus ring stands inside it, on
+   the face, whose fill would cover a ring drawn on the button. */
+.record-split-head:not([data-folded])
+  .record-split-rename
+  .editable-value-press:focus-visible {
+  outline-offset: -2px;
+  box-shadow: none;
+}
+.record-split-head:not([data-folded])
+  .record-split-rename
+  .editable-value-press:focus-visible
+  .editable-value-face {
+  box-shadow: inset var(--focus-glow);
 }
 /* Who the record is, as one line: each fact a part, a dot between two parts
    that a screen reader does not read. */

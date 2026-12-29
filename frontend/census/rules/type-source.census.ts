@@ -11,7 +11,9 @@
 
 import { join } from "node:path";
 import ts from "typescript";
+import { commentRanges } from "../../scripts/ext-imports";
 import { selectorList } from "../../scripts/lib/css-rules";
+import { parseSource } from "../../scripts/lib/source-tree";
 import {
   type CensusFile,
   type CensusRule,
@@ -316,13 +318,19 @@ export function styledSerifFindings(
   source: string,
   serif: ReadonlySet<string>,
 ): string[] {
-  return [...source.matchAll(STYLE_FACE)].flatMap((match) =>
-    readsAny(match[2], serif)
-      ? [
-          `${file}:${lineOf(source, match.index)}: ${match[1]}: ${match[2]} sets the serif on a style object: use a class`,
-        ]
-      : [],
+  const named = [...source.matchAll(STYLE_FACE)].filter((match) =>
+    readsAny(match[2], serif),
   );
+  if (named.length === 0) return [];
+  const comments = commentRanges(parseSource(file, source), source);
+  return named
+    .filter(({ index }) =>
+      comments.every(({ pos, end }) => index < pos || index >= end),
+    )
+    .map(
+      (match) =>
+        `${file}:${lineOf(source, match.index)}: ${match[1]}: ${match[2]} sets the serif on a style object: use a class`,
+    );
 }
 
 /** Every style-object declaration in one module that spells type by value. */
