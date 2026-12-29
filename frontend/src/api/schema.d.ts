@@ -51672,9 +51672,10 @@ export interface components {
              *     `meeting_canceled`: the meeting named as follow-up evidence was canceled.
              *     `recipient_stopped`: a recipient stopped marketing after a marketing message was scheduled.
              *     `recipient_replied`: new mail came in from a recipient after a deal follow-up or quote was scheduled, on its own thread for a scheduled reply, from any thread for a new message.
+             *     `sent_by_hand`: after it was scheduled, its author sent an email with the same subject to the same recipients from their own mailbox.
              * @enum {string|null}
              */
-            held_reason?: "consent_withdrawn" | "sender_inactive" | "passport_revoked" | "missed_window" | "timer_exhausted" | "send_refused" | "followup_settled" | "meeting_canceled" | "recipient_stopped" | "recipient_replied" | null;
+            held_reason?: "consent_withdrawn" | "sender_inactive" | "passport_revoked" | "missed_window" | "timer_exhausted" | "send_refused" | "followup_settled" | "meeting_canceled" | "recipient_stopped" | "recipient_replied" | "sent_by_hand" | null;
             /**
              * Format: uuid
              * @description The review this message's refusal opened, when one stands. Null on every message

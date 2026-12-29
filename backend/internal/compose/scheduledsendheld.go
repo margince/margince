@@ -182,6 +182,7 @@ var heldReasonCodes = map[string]string{
 	activities.HeldMeetingCanceled:  "approval.heldMeetingCanceled",
 	activities.HeldRecipientStopped: "approval.heldRecipientStopped",
 	activities.HeldRecipientReplied: "approval.heldRecipientReplied",
+	activities.HeldSentByHand:       "approval.heldSentByHand",
 }
 
 func heldReasonText(said approvalSummaryCopy, reason string) string {

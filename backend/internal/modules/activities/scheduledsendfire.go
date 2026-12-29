@@ -20,6 +20,7 @@ import (
 
 	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
+	"github.com/margince/margince/backend/internal/platform/handsent"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/heldreason"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -115,7 +116,7 @@ func (s *Store) FireScheduledSend(ctx context.Context, id ids.UUID, grace time.D
 		if err != nil {
 			return err
 		}
-		reason, contextErr := changedScheduledContext(ctx, tx, in, origin.anchor.UUID, claimed.CreatedAt, claimed.RepliesSince)
+		reason, contextErr := changedScheduledContext(ctx, tx, in, origin.anchor.UUID, claimed)
 		if done, err := s.holdForContextTx(ctx, tx, id, reason, contextErr, &out); done || err != nil {
 			return err
 		}
@@ -273,8 +274,10 @@ const UnobservedVersion int64 = -1
 
 // claimedSend is one scheduled row locked for firing.
 type claimedSend struct {
-	CreatedAt      time.Time
-	RepliesSince   time.Time
+	CreatedAt    time.Time
+	RepliesSince time.Time
+	// SentByHand holds while a copy its author sent waits for their answer.
+	SentByHand     bool
 	ScheduledBy    ids.UUID
 	PendingDraftID *ids.UUID
 	ScheduledAt    time.Time
@@ -334,7 +337,8 @@ func (s *Store) claimForFire(ctx context.Context, tx pgx.Tx, id ids.UUID) (claim
 	rows, err := tx.Query(ctx, `
 		SELECT `+scheduleInstantSQL+`, origin_kind, anchor_activity_id,
 		       origin_links, also_links, payload, payload_version, version, created_at,
-		       coalesce((payload->>'replies_reviewed_at')::timestamptz, created_at)
+		       coalesce((payload->>'replies_reviewed_at')::timestamptz, created_at),
+		       payload ? '`+handsent.CopySeenKey+`'
 		  FROM scheduled_send
 		 WHERE id = $1 AND status = 'scheduled'
 		 FOR UPDATE`, id)
@@ -352,7 +356,7 @@ func (s *Store) claimForFire(ctx context.Context, tx pgx.Tx, id ids.UUID) (claim
 	}
 	var c claimedSend
 	if err := rows.Scan(&c.ScheduledAt, &c.OriginKind, &c.Anchor,
-		&c.OriginLinks, &c.AlsoLinks, &c.Payload, &c.Version, &c.RowVersion, &c.CreatedAt, &c.RepliesSince); err != nil {
+		&c.OriginLinks, &c.AlsoLinks, &c.Payload, &c.Version, &c.RowVersion, &c.CreatedAt, &c.RepliesSince, &c.SentByHand); err != nil {
 		return claimedSend{}, false, fmt.Errorf("scheduled send: claiming: %w", err)
 	}
 	return c, true, nil
@@ -375,6 +379,7 @@ func (s *Store) releaseInTx(ctx context.Context, tx pgx.Tx, id, activityID ids.U
 	tag, err := tx.Exec(ctx, `
 		UPDATE scheduled_send
 		   SET status = 'released', held_reason = NULL,
+		       payload = CASE WHEN status = 'held' THEN `+handsent.ReleasedPayloadSQL("now()")+` ELSE payload END,
 		       activity_id = $1, delivery_id = $2,
 		       version = version + 1, updated_at = now()
 		 WHERE id = $3 AND status = $4`, activityID, deliveryID, id, from)

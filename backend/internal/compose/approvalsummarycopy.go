@@ -73,6 +73,7 @@ type approvalSummaryCopy struct {
 	heldMeetingCanceled  string
 	heldRecipientStopped string
 	heldRecipientReplied string
+	heldSentByHand       string
 
 	// reviewSendRefused: %s is reviewOneRecipient or reviewRecipients, then the
 	// refusal's reason code, which is an identifier and stays untranslated.
@@ -134,6 +135,7 @@ var approvalSummaryByLang = map[textlang.Lang]approvalSummaryCopy{
 		heldMeetingCanceled:  systemtext.Copy("approval.heldMeetingCanceled", textlang.English),
 		heldRecipientStopped: systemtext.Copy("approval.heldRecipientStopped", textlang.English),
 		heldRecipientReplied: systemtext.Copy("approval.heldRecipientReplied", textlang.English),
+		heldSentByHand:       systemtext.Copy("approval.heldSentByHand", textlang.English),
 
 		reviewSendRefused:  systemtext.Copy("approval.reviewSendRefused", textlang.English),
 		reviewOneRecipient: systemtext.Copy("approval.reviewOneRecipient", textlang.English),
@@ -179,6 +181,7 @@ var approvalSummaryByLang = map[textlang.Lang]approvalSummaryCopy{
 		heldMeetingCanceled:  systemtext.Copy("approval.heldMeetingCanceled", textlang.German),
 		heldRecipientStopped: systemtext.Copy("approval.heldRecipientStopped", textlang.German),
 		heldRecipientReplied: systemtext.Copy("approval.heldRecipientReplied", textlang.German),
+		heldSentByHand:       systemtext.Copy("approval.heldSentByHand", textlang.German),
 
 		reviewSendRefused:  systemtext.Copy("approval.reviewSendRefused", textlang.German),
 		reviewOneRecipient: systemtext.Copy("approval.reviewOneRecipient", textlang.German),
@@ -224,6 +227,7 @@ var approvalSummaryByLang = map[textlang.Lang]approvalSummaryCopy{
 		heldMeetingCanceled:  systemtext.Copy("approval.heldMeetingCanceled", textlang.Vietnamese),
 		heldRecipientStopped: systemtext.Copy("approval.heldRecipientStopped", textlang.Vietnamese),
 		heldRecipientReplied: systemtext.Copy("approval.heldRecipientReplied", textlang.Vietnamese),
+		heldSentByHand:       systemtext.Copy("approval.heldSentByHand", textlang.Vietnamese),
 
 		reviewSendRefused:  systemtext.Copy("approval.reviewSendRefused", textlang.Vietnamese),
 		reviewOneRecipient: systemtext.Copy("approval.reviewOneRecipient", textlang.Vietnamese),

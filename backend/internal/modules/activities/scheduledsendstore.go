@@ -19,6 +19,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
+	"github.com/margince/margince/backend/internal/platform/handsent"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -268,15 +269,16 @@ func (s *Store) RescheduleInTx(ctx context.Context, tx pgx.Tx, id ids.UUID, sche
  SET (scheduled_wall,scheduled_tz,scheduled_at)=(
   SELECT planned.wall_time,COALESCE(planned.timezone,@zone),planned.instant
   FROM public.update_intent_time(scheduled_wall,scheduled_tz,scheduled_at,@wall::text::timestamp,@zone,@at) AS planned),
-			       payload = CASE WHEN held_reason = @replied
-			         THEN jsonb_set(payload, '{replies_reviewed_at}', to_jsonb(@reviewed::timestamptz))
+			       payload = CASE held_reason
+			         WHEN @replied THEN jsonb_set(payload, '{replies_reviewed_at}', to_jsonb(@reviewed::timestamptz))
+			         WHEN @by_hand THEN `+handsent.ReleasedPayloadSQL("@reviewed::timestamptz")+`
 			         ELSE payload END,
 			       status = 'scheduled', held_reason = NULL, born_held = false,
 			       version = version + 1, updated_at = now()
 			 WHERE id = @id AND status IN ('scheduled','held') AND version = @version
  RETURNING scheduled_wall,scheduled_at`, pgx.NamedArgs{
 			"at": sched.At.UTC(), argZone: sched.TZ, argWall: sched.wallClock(), "id": id, fieldVersion: expectedVersion,
-			"replied": HeldRecipientReplied, "reviewed": s.now(),
+			"replied": HeldRecipientReplied, "by_hand": HeldSentByHand, "reviewed": s.now(),
 		}).Scan(&keptWall, &keptAt)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return apperrors.ErrVersionSkew

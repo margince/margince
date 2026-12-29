@@ -5,32 +5,27 @@ package comms
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"log/slog"
-	"time"
 
 	"github.com/jackc/pgx/v5"
 
 	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
+	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
+	"github.com/margince/margince/backend/internal/platform/handsent"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/deliveryreason"
 	"github.com/margince/margince/backend/internal/shared/kernel/deliverystop"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 // SentByHandReason identifies a delivery stopped after its author sent a copy.
 const SentByHandReason = deliveryreason.SentByHand
 
 // HandSentCopy carries the captured mailbox evidence used to stop a duplicate.
-type HandSentCopy struct {
-	Seat, Connection  ids.UUID
-	Activity          ids.ActivityID
-	Provider, Subject string
-	To, Cc, Bcc       []string
-	SentAt            time.Time
-}
+type HandSentCopy = handsent.Copy
 
 type handSentCandidate struct {
 	ID, Activity               ids.UUID
@@ -41,43 +36,46 @@ type handSentCandidate struct {
 }
 
 const (
-	handSentProviderField = "provider"
 	handSentActivityField = "activity"
 	handSentStatusField   = "status"
 )
 
+// The window opens when the message was scheduled, if it was, and not when its
+// delivery was staged. So a copy sent just before the fire still counts.
+var repeatedDeliverySQL = `o.user_id = @copy_seat AND o.connection_id = @copy_connection AND o.provider = @copy_provider
+        AND o.channel_user_id IS NULL AND o.sender_kind = 'user' AND o.activity_id <> @copy_activity
+        AND (o.status = 'pending' OR o.parked_at IS NOT NULL) AND o.sent_by_hand_activity_id IS DISTINCT FROM @copy_activity
+        AND @copy_sent_at > coalesce((SELECT ` + handsent.SinceSQL("ss") + ` FROM scheduled_send ss WHERE ss.delivery_id = o.id), o.created_at)
+        AND @copy_sent_at <= o.created_at + interval '24 hours'
+        AND ` + handsent.Message{Subject: "o.subject", To: "o.recipients", Cc: "o.cc", Bcc: "o.bcc"}.RepeatsSQL()
+
+// HandSentRivalsTx counts the deliveries the captured copy could stand for. One
+// already handed to the provider counts, because the copy may be its echo.
+func (s *Store) HandSentRivalsTx(ctx context.Context, tx pgx.Tx, sentCopy HandSentCopy) (int, error) {
+	if err := auth.Require(ctx, handSentActivityField, principal.ActionRead); err != nil {
+		return 0, err
+	}
+	args, err := sentCopy.Args()
+	if err != nil {
+		return 0, err
+	}
+	var rivals int
+	if err := tx.QueryRow(ctx, `SELECT count(*) FROM comms_outbound o WHERE `+repeatedDeliverySQL, args).Scan(&rivals); err != nil {
+		return 0, fmt.Errorf("comms: counting the deliveries a hand-sent copy repeats: %w", err)
+	}
+	return rivals, nil
+}
+
 // AdoptHandSentTx stops one unambiguous waiting copy under its delivery lock.
 func (s *Store) AdoptHandSentTx(ctx context.Context, tx pgx.Tx, sentCopy HandSentCopy) error {
-	to, err := json.Marshal(append([]string{}, sentCopy.To...))
+	args, err := sentCopy.Args()
 	if err != nil {
 		return err
 	}
-	cc, err := json.Marshal(append([]string{}, sentCopy.Cc...))
-	if err != nil {
-		return err
-	}
-	bcc, err := json.Marshal(append([]string{}, sentCopy.Bcc...))
-	if err != nil {
-		return err
-	}
-	rows, err := tx.Query(ctx, `SELECT id, activity_id, status, reason, sent_by_hand_activity_id, status = 'pending' OR parked_at IS NOT NULL,
-        inflight_at IS NOT NULL, handover_at IS NOT NULL
-        FROM comms_outbound o WHERE user_id = @seat AND connection_id = @connection AND provider = @provider
-        AND channel_user_id IS NULL AND sender_kind = 'user' AND activity_id <> @activity
-        AND (status = 'pending' OR parked_at IS NOT NULL) AND sent_by_hand_activity_id IS DISTINCT FROM @activity
-        AND NOT EXISTS (SELECT 1 FROM comms_outbound own WHERE own.activity_id = @activity)
-        AND handover_at IS NULL AND @sent_at > created_at AND @sent_at <= created_at + interval '24 hours'
-        AND lower(btrim(subject)) = lower(btrim(@subject))
-        AND ARRAY(SELECT DISTINCT lower(btrim(value)) FROM jsonb_array_elements_text(recipients) ORDER BY 1)
-          = ARRAY(SELECT DISTINCT lower(btrim(value)) FROM jsonb_array_elements_text(@recipients::jsonb) ORDER BY 1)
-        AND ARRAY(SELECT DISTINCT lower(btrim(value)) FROM jsonb_array_elements_text(coalesce(cc, '[]'::jsonb)) ORDER BY 1)
-          = ARRAY(SELECT DISTINCT lower(btrim(value)) FROM jsonb_array_elements_text(@cc::jsonb) ORDER BY 1)
-        AND ARRAY(SELECT DISTINCT lower(btrim(value)) FROM jsonb_array_elements_text(coalesce(bcc,'[]'::jsonb)) ORDER BY 1)
- = ARRAY(SELECT DISTINCT lower(btrim(value)) FROM jsonb_array_elements_text(@bcc::jsonb) ORDER BY 1)
- ORDER BY id FOR UPDATE`, pgx.NamedArgs{
-		"seat": sentCopy.Seat, "connection": sentCopy.Connection, handSentProviderField: sentCopy.Provider, handSentActivityField: sentCopy.Activity,
-		"sent_at": sentCopy.SentAt, "subject": sentCopy.Subject, "recipients": to, "cc": cc, "bcc": bcc,
-	})
+	rows, err := tx.Query(ctx, `SELECT o.id, o.activity_id, o.status, o.reason, o.sent_by_hand_activity_id, o.status = 'pending' OR o.parked_at IS NOT NULL,
+        o.inflight_at IS NOT NULL, o.handover_at IS NOT NULL
+        FROM comms_outbound o WHERE o.handover_at IS NULL AND `+repeatedDeliverySQL+`
+        ORDER BY o.id FOR UPDATE`, args)
 	if err != nil {
 		return fmt.Errorf("comms: matching a hand-sent copy: %w", err)
 	}
