@@ -360,6 +360,35 @@ func RedeemChatCodeTx(ctx context.Context, tx pgx.Tx, network ChatNetwork, scope
 	return member, true, recordChatChange(ctx, tx, member, map[string]any{"chat_identity_verified": string(network)})
 }
 
+// TelegramConfirming says whether a message an account sent belongs to a member
+// confirming that account.
+type TelegramConfirming struct {
+	// Confirmed is true when a member confirmed the account after it wrote.
+	Confirmed bool
+	// Wait is how long the account's owner can still send a waiting code. It is
+	// zero when no code waits or the message is older than a code can be. An
+	// account that is a member's already has nothing to wait for.
+	Wait time.Duration
+}
+
+// TelegramConfirmingTx reads where the account that wrote at sentAt stands. A
+// waiting code names no account, so any live member's code counts.
+func TelegramConfirmingTx(ctx context.Context, tx pgx.Tx, account string, sentAt time.Time) (TelegramConfirming, error) {
+	var out TelegramConfirming
+	var wait float64
+	if err := tx.QueryRow(ctx, `SELECT
+			coalesce(bool_or(chat_telegram_user_id = $1 AND chat_telegram_verified_at >= $2), false),
+			CASE WHEN coalesce(bool_or(chat_telegram_user_id = $1), false) THEN 0 ELSE
+			greatest(0, coalesce(extract(epoch FROM max(least(chat_telegram_code_expires_at, $2 + make_interval(secs => $3)))
+				FILTER (WHERE chat_telegram_code_expires_at > now()) - now()), 0)) END::float8
+		FROM app_user WHERE `+workforce.LiveMemberSQL("")+` AND NOT is_agent`,
+		account, sentAt, ChatCodeLifetime.Seconds()).Scan(&out.Confirmed, &wait); err != nil {
+		return TelegramConfirming{}, fmt.Errorf("identity: reading who may be confirming a Telegram account: %w", err)
+	}
+	out.Wait = time.Duration(wait * float64(time.Second))
+	return out, nil
+}
+
 // recordChatChange audits a change to a member's chat accounts and announces
 // the member as updated. The image names the network and never the account.
 func recordChatChange(ctx context.Context, tx pgx.Tx, user ids.UUID, image map[string]any) error {

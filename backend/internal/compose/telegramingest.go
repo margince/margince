@@ -17,6 +17,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -25,6 +26,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/capture/telegram"
 	"github.com/margince/margince/backend/internal/modules/contacts"
+	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/jobs"
@@ -148,7 +150,7 @@ func (w *telegramIngestWorker) Work(ctx context.Context, job *river.Job[Telegram
 		return jobs.FaultContext(ctx, fmt.Errorf("telegram_ingest: parsing membership: %w", err))
 	}
 	if isMembership {
-		return jobs.FaultContext(ctx, w.applyMembership(actorCtx, job.Args.BotID, membership))
+		return jobs.FaultContext(ctx, w.applyMembership(actorCtx, job, membership))
 	}
 
 	return jobs.FaultContext(ctx, w.fileChatUpdate(actorCtx, job.Args.BusinessLinkID, rawID, raw))
@@ -190,8 +192,40 @@ func (w *telegramIngestWorker) parseAndFile(actorCtx context.Context, raw connec
 	// lets a retention purge destroy the original, because raw_capture and the
 	// activity are keyed differently and nothing else joins them.
 	msg.StoredOriginal = rawID
+	if link == nil && msg.Forward == nil && telegram.IsBareStart(msg.Body) {
+		if err := w.settleStart(actorCtx, msg); err != nil {
+			return err
+		}
+	}
 	if _, err := capture.FileChatMessage(actorCtx, w.sink, binding, msg); err != nil {
 		return w.settleFilingError(actorCtx, err)
+	}
+	return nil
+}
+
+// heldUpdateRecheck is how soon an update that waits for another is tried again.
+const heldUpdateRecheck = time.Minute
+
+// settleStart keeps a colleague's Start press from being filed as a customer's
+// message. A colleague must press Start before they can send their code, and
+// nothing on the press says who they are. So it waits while a code can still
+// come, and is destroyed once its sender is confirmed. A customer's press is
+// then filed with the time it was sent. Looking again each minute ends the wait
+// soon after the last code was used or canceled.
+func (w *telegramIngestWorker) settleStart(ctx context.Context, msg connector.ChatMessage) error {
+	var sender identity.TelegramConfirming
+	if err := database.WithTx(ctx, w.pool, func(tx pgx.Tx) error {
+		var err error
+		sender, err = identity.TelegramConfirmingTx(ctx, tx, msg.Counterparty.UserID, msg.OccurredAt)
+		return err
+	}); err != nil {
+		return fmt.Errorf("telegram_ingest: reading who pressed Start: %w", err)
+	}
+	if sender.Confirmed {
+		return capture.ErrDiscardOriginal
+	}
+	if sender.Wait > 0 {
+		return river.JobSnooze(min(sender.Wait, heldUpdateRecheck))
 	}
 	return nil
 }
@@ -267,7 +301,8 @@ func (w *telegramIngestWorker) changeChat(actorCtx context.Context, raw connecto
 // the same reason the envelope reads it from there: the connection row's
 // channel_id is mutable, and the watermark this write orders itself by is that
 // bot's own update sequence.
-func (w *telegramIngestWorker) applyMembership(actorCtx context.Context, botID string, m telegram.Membership) error {
+func (w *telegramIngestWorker) applyMembership(actorCtx context.Context, job *river.Job[TelegramIngestArgs], m telegram.Membership) error {
+	botID := job.Args.BotID
 	var blocked bool
 	switch m.Status {
 	case telegram.StatusKicked:
@@ -287,6 +322,21 @@ func (w *telegramIngestWorker) applyMembership(actorCtx context.Context, botID s
 			{Provider: m.Identity.Provider, ChannelUserID: m.Identity.ChannelUserID},
 		}); err != nil {
 			return err
+		}
+		// An earlier update still being worked, such as a held Start press, may
+		// yet make this account's contact. Applied now, the change is lost.
+		earlier, err := jobs.EarlierUnfinishedTx(actorCtx, tx, job, "bot_id", botID)
+		if err != nil {
+			return err
+		}
+		if earlier {
+			known, err := contacts.ChannelIdentityBoundTx(actorCtx, tx, m.Identity)
+			if err != nil {
+				return err
+			}
+			if !known {
+				return river.JobSnooze(heldUpdateRecheck)
+			}
 		}
 		return w.contacts.SetChannelIdentityBlocked(actorCtx, tx, m.Identity, blocked, botID, m.UpdateID)
 	})
