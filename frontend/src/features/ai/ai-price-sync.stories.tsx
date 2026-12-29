@@ -3,6 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { en as englishCopy } from "../../i18n/en";
 import { type GrantSpec, meFixture } from "../../testing/mefixture";
 import {
   installFetchStub,
@@ -163,7 +164,7 @@ export const AddingAPrice: Story = {
     // state: the card holds its dialog's open state; no prop opens it
     await userEvent.click(
       await within(canvasElement).findByRole("button", {
-        name: "Add model rate",
+        name: englishCopy["settings.rates.modelAdd"],
       }),
     );
     await within(canvasElement.ownerDocument.body).findByRole("dialog");

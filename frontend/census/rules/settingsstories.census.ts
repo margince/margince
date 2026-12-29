@@ -42,7 +42,6 @@ const SURFACE_STORIES = new Set([
 // an edit to this list, and one that stops crossing pages fails here.
 const ACROSS_PAGES = "Across pages";
 const ACROSS_PAGE_STORIES = new Set([
-  "Settings/Across pages/Rates and model costs",
   "Settings/Across pages/Refresh from sources",
   "Settings/Across pages/Signature fields",
   // A unit's declared secret scope decides which of two pages offers it, so
@@ -55,7 +54,7 @@ const ACROSS_PAGE_STORIES = new Set([
 // line directly below this one (pinned-count.ts says why).
 // Account attention, archive review and a new subject request each have a story.
 // Both lines of work together: the merged tree holds each side's new stories.
-export const SETTINGS_STORY_COUNT = 346;
+export const SETTINGS_STORY_COUNT = 348;
 
 // Read off Storybook's own globs, so a new kind of story file joins the corpus.
 const mainPath = join(frontendRoot, ".storybook", "main.ts");

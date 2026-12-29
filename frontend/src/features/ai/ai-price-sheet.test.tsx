@@ -26,12 +26,8 @@ vi.mock("../../format/timezone", async (importOriginal) => {
   return { ...actual, browserZone: () => viewer.zone ?? actual.browserZone() };
 });
 
-// Each price sheet has three honest states, and a grant picks which one:
-// WITHHELD without the object's read grant (fx_rate and ai_model_rate are
-// admin/ops-only, so most roles land here), READ-ONLY with the read but no
-// upsert — the table plus one caption, write affordances simply absent — and
-// EDITABLE with a write verb on a full seat. The server stays the authority
-// regardless; these cases pin what the card SAYS.
+// A grant picks the state of the sheet: withheld without the read, read-only
+// without a write verb, editable with one on a full seat.
 
 afterEach(() => {
   cleanup();
@@ -47,15 +43,8 @@ function jsonResponse(body: unknown, status = 200) {
   });
 }
 
-// Setting a rate is an UPSERT: it inserts on a (pair, day) the sheet has never
-// carried and replaces the row when it has. The server admits the call on
-// either write grant and then demands the specific one inside the transaction,
-// so each card asks the same union — hence a `create`-only fixture and an
-// `update`-only one both have to open the card they name.
-//
-// The read rides along in every write fixture because the two are separate
-// grants and the card asks for each: a rate-setter who could not read the sheet
-// would get the withheld card, and there would be no table to assert against.
+// The read rides along in every write fixture: without it the card is withheld
+// and there is no table to assert against.
 const RATE_SETTER: GrantSpec = {
   fx_rate: ["read", "create"],
   ai_model_rate: ["read", "create"],
@@ -73,10 +62,7 @@ const RATE_READER: GrantSpec = {
   ai_model_rate: ["read"],
 };
 
-// The card a heading names, so an affordance can be attributed to ONE sheet.
-// Both cards spell "Refresh from sources" identically, and a screen-wide query
-// for it cannot tell which card offered it — which is precisely the confusion
-// a transposed `useCanUpsert` object would hide in.
+// The card a heading names, so a query reads the card and not an open dialog.
 function rateCard(title: string): HTMLElement {
   const card = screen.getByRole("heading", { name: title }).closest("section");
   if (!(card instanceof HTMLElement)) {
@@ -85,9 +71,8 @@ function rateCard(title: string): HTMLElement {
   return card;
 }
 
-// Every URL the cards asked for. A withheld card's defining property is that it
-// requests NOTHING — a settled denial needs no round trip to be rendered — and
-// no assertion about the DOM can show that; only the call log can.
+// Every URL the card asked for. Only this log shows that a withheld card
+// requests nothing.
 function ratesBackend(allow: GrantSpec, seat: "full" | "read", urls: string[]) {
   return vi.fn(async (input: RequestInfo | URL) => {
     const url = String(input instanceof Request ? input.url : input);
@@ -233,7 +218,9 @@ describe("the model price sheet", () => {
         within(card).getByTestId("price-openai-gpt-5.2-mini-2026-07-01"),
       ),
     ).toBe(false);
-    expect(within(card).queryByText(/Built-in test provider/)).toBeNull();
+    expect(
+      within(card).queryByText(en["aiProviders.name.fake"], { exact: false }),
+    ).toBeNull();
     expect(within(card).queryByTestId(/^price-fake/)).toBeNull();
   });
 

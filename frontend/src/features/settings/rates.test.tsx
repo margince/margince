@@ -64,10 +64,7 @@ const RATE_READER: GrantSpec = {
   ai_model_rate: ["read"],
 };
 
-// The card a heading names, so an affordance can be attributed to ONE sheet.
-// Both cards spell "Refresh from sources" identically, and a screen-wide query
-// for it cannot tell which card offered it — which is precisely the confusion
-// a transposed `useCanUpsert` object would hide in.
+// The card a heading names, so a query reads the card and not an open dialog.
 function rateCard(title: string): HTMLElement {
   const card = screen.getByRole("heading", { name: title }).closest("section");
   if (!(card instanceof HTMLElement)) {

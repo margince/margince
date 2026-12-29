@@ -257,7 +257,6 @@ src/features/settings/autonomy-settings.test.tsx	2a40f8b20b5f70eb83ca 407894a61b
 src/features/settings/embedreindex.test.tsx	5376431d54fa7e6333f0
 src/features/settings/homerepair.test.tsx	ce8ffb48590973d71cd9
 src/features/settings/legalentities.test.tsx	222649f2abbbc1263613 34e65e5a1197fd7de2f3 3e1866503aed18ed372a 73afd0883bb7550eacb1 d3fc4540aea266da3ee6
-src/features/settings/rates.test.tsx	a46cb324f1dff13dc90f
 src/features/settings/roles-settings.stories.tsx	501156621e263a9a25d3
 src/features/settings/roles-settings.test.tsx	42072054714b4817a659 7275fe927efafdcb0458 9ff49a424e2decfa41ae d380742ba798c519c5d0
 src/features/settings/settings-exitcriteria.test.tsx	76f66337ace1f514a1da d11b9b2488d6b4a52d6b
