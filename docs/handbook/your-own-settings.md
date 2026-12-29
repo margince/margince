@@ -153,7 +153,7 @@ Also called: my name, profile name, rename myself.
 
 ### How do I change my profile picture?
 <!-- opens: settings/account -->
-To change your profile picture in Margince, open Settings → **Account**. Your picture is at the top of the **Profile** panel, next to your name. If it shows only your first letters, choose **Upload picture**. If it shows a picture, choose **Edit picture**, then **Upload picture**. You can also choose the picture itself, or drop a file on it.
+To change your profile picture in Margince, open Settings → **Account**. Your picture is at the top of the **Profile** panel, next to your name. If the button reads **Upload picture**, choose it. If it reads **Edit picture**, choose it, then **Upload picture**. You can also choose the picture itself, or drop a file on it.
 
 Pick a PNG, JPEG or WebP file of up to 5 MB. Margince cuts the middle square out of it, and colleagues see it next to your name. Your browser tries to make a larger phone photo of up to 25 MB smaller before it sends it. If the picture is still over 5 MB, pick a smaller file.
 Also called: photo, avatar, profile photo.

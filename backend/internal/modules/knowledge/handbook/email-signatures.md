@@ -14,8 +14,8 @@ The **Email signature** row shows how your emails end:
 - the first line of your plain text;
 - **Closes with** and the greeting Margince adds, when you have no signature.
 
-The greeting in the row is an example in the installation's language. Each email
-closes in its own language.
+The greeting in the row is an example in the installation's language. In an email,
+it follows the language of your message when Margince can tell which one that is.
 
 If the row says **Signature did not load**, choose **Retry**. You can edit your
 signature once it has loaded.
@@ -38,8 +38,8 @@ If that company has its own template, it takes the place of the company template
 The logo is then that company's, and one without a logo shows none. The template
 can also show that company's imprint.
 
-The greeting follows the message's language. When the message is too short to
-tell, Margince uses the installation's language, then English.
+To find the language of a message, Margince reads its text, then its subject. When
+both are too short to tell, it uses the installation's language, then English.
 
 Personal HTML can be up to 10,000 characters, counted as you typed or pasted
 it. Past 8,000 characters the field shows a count, and it turns red past the
@@ -59,9 +59,11 @@ To show the logo of the company you work for without hosting it yourself, write
 `<img src="cid:signature-logo@margince">`. Margince embeds that logo in the
 mail itself.
 
-If no text remains, the usual fallback signs the mail.
-The settings row still says **Your HTML signature**; check the preview for the
-result.
+If your HTML shows no text, Margince signs with the company template. Without one,
+it uses your saved plain text, then the greeting and your name. The settings row
+still says **Your HTML signature**. In that case the dialog shows a preview only
+if a template signs. The composer shows what a send adds.
+
 Fields such as `{name}` stay as typed in personal HTML. A plain message
 also has a formatted version when the signature uses HTML.
 
