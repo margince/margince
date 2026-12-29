@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -209,6 +210,28 @@ func TestStringifyStructuredValuesRenderAsJSONNotGoSyntax(t *testing.T) {
 	list := stringifyFieldValue([]any{"a", "b"})
 	if list == nil || *list != `["a","b"]` {
 		t.Errorf("array value = %v, want compact JSON", list)
+	}
+}
+
+// A closed lead's archive row changes its status, so an agent's row reaches this
+// read with evidence that names lists the reader may not see.
+func TestDiffWithholdsTheListsAndTagsAnAgentsArchiveOrRestoreNames(t *testing.T) {
+	for _, key := range []string{storekit.EvidenceKeyArchiveCascade, storekit.EvidenceKeyLeftBehind} {
+		row := fhRow("agent", map[string]any{"status": "new"}, map[string]any{"status": "disqualified"})
+		row.action = "archive"
+		row.evidence = map[string]any{key: map[string]any{"note": "private list note"}, "confidence": 0.9}
+
+		entries := diffAuditRowFields(row, nil, nil)
+
+		if len(entries) != 1 {
+			t.Fatalf("%s: entries = %d, want the status change alone", key, len(entries))
+		}
+		if _, shown := entries[0].Evidence[key]; shown {
+			t.Errorf("%s reached the field history: %v", key, entries[0].Evidence)
+		}
+		if entries[0].Evidence["confidence"] != 0.9 {
+			t.Errorf("%s: the rest of the evidence went with it: %v", key, entries[0].Evidence)
+		}
 	}
 }
 

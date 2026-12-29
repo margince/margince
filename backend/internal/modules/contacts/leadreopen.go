@@ -47,8 +47,21 @@ func (e *NotDisqualifiedError) Error() string {
 // a dead row, and the audit trail is retained on its own schedule.
 const reopenFallbackStatus = string(commonapi.LeadStatusEngaged)
 
+// WithArchivedLinks wires what a reopen needs to put a lead's tags and list
+// memberships back. A reopen without it is refused.
+func (s *Store) WithArchivedLinks(with storekit.RestoreWith) *Store {
+	s.archivedLinks = with
+	return s
+}
+
+// WithArchivedLinks wires the link restore into the transport's own store.
+func (h Handlers) WithArchivedLinks(with storekit.RestoreWith) Handlers {
+	h.store = h.store.WithArchivedLinks(with)
+	return h
+}
+
 // ReopenLead puts a disqualified lead back on the open ladder at the status it
-// held when it was closed.
+// held when it was closed, with the tags and list memberships the closure took off.
 //
 // It takes both grants the disqualify took — update AND delete — because it is
 // that act's reverse, and a caller who may not close a lead has no business
@@ -118,9 +131,13 @@ func (s *Store) ReopenLead(ctx context.Context, id ids.LeadID) (commonapi.Lead, 
 			}
 			return fmt.Errorf("reopen the lead: %w", err)
 		}
-		auditID, err := storekit.Audit(ctx, tx, "restore", "lead", id.UUID,
+		evidence, err := storekit.RestoreArchivedLinks(ctx, tx, entityLead, id.UUID, s.archivedLinks)
+		if err != nil {
+			return err
+		}
+		auditID, err := storekit.AuditWithEvidence(ctx, tx, "restore", "lead", id.UUID,
 			map[string]any{leadStatusColumn: string(commonapi.LeadStatusDisqualified)},
-			map[string]any{leadStatusColumn: restored})
+			map[string]any{leadStatusColumn: restored}, evidence)
 		if err != nil {
 			return err
 		}
