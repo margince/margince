@@ -22,19 +22,19 @@ import { type Locale, useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { useCan, useCanWrite } from "../../lib/capability";
 import { unwrap } from "../../lib/problem";
-import { ContractForm } from "../projects/contractform";
-import {
-  ContractCancelModal,
-  ContractRenewModal,
-  ContractStatusModal,
-  isTerminalContractStatus,
-} from "../projects/contractlifecycle";
-import { ContractPaper } from "../projects/contractpaperchip";
 import {
   ContractSuccessor,
   ContractTerm,
   ContractTermState,
 } from "./companycontracts.state";
+import { ContractForm } from "./contractform";
+import {
+  ContractCancelModal,
+  ContractRenewModal,
+  ContractStatusModal,
+  isTerminalContractStatus,
+} from "./contractlifecycle";
+import { ContractPaper } from "./contractpaperchip";
 import { CustomFieldsPanel } from "./customfields.card";
 import "../../components/company360.css";
 import { CONTRACT_STATUS_LABEL } from "../../lib/contractstatus";

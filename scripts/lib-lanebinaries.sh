@@ -60,6 +60,23 @@ lane_source_stamp() { # module-dir tags package...
   printf 'files=%s digest=%s\n' "$(grep -c . <<<"$sorted")" "$digest"
 }
 
+# lane_recompiled_copies MODULE_DIR TAGS PACKAGE BUILT... — print each test
+# binary of BUILT, other than PACKAGE's own, that compiles a copy of PACKAGE.
+# Go makes one when the binary's package compiles test files of its own package
+# and PACKAGE imports it. PACKAGE is a directory as go list takes it, because
+# in a workspace go list -m names every module, not this one.
+lane_recompiled_copies() { # module-dir tags package-dir built...
+  local dir="$1" tags="$2" package listed
+  package="$(cd "$dir" && go list -f '{{.ImportPath}}' "$3")" || return 1
+  shift 3
+  listed="$(cd "$dir" && go list -deps -test -tags="$tags" -f '{{.ImportPath}}' "$@")" || return 1
+  awk -v package="$package" 'index($0, package " [") == 1 {
+    binary = substr($0, length(package) + 3)
+    sub(/]$/, "", binary)
+    if (binary != package ".test") print binary
+  }' <<<"$listed" | LC_ALL=C sort -u
+}
+
 # lane_build_dir_prepare DIR STAMP — empty DIR for a build and write STAMP
 # into it. A directory that holds files and no stamp is not the build's to
 # delete.

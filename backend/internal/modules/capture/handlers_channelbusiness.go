@@ -95,20 +95,12 @@ func wireBusinessConnection(c BusinessConnection) connectorsapi.TelegramBusiness
 		Status:           connectorsapi.TelegramBusinessConnectionStatus(c.Status),
 		ConnectedAt:      c.ConnectedAt,
 		ApprovedAt:       c.ApprovedAt,
-		SeatId:           optionalUUID(c.SeatID),
-		ReaderTeamId:     optionalUUID(c.ReaderTeam),
+		SeatId:           (*openapi_types.UUID)(c.SeatID),
+		ReaderTeamId:     (*openapi_types.UUID)(c.ReaderTeam),
 		MailVisibility:   optionalVisibility(c.Visibility),
 		LinkChangedAt:    c.LinkChangedAt,
 		HeldForApproval:  c.HeldForApproval,
 	}
-}
-
-func optionalUUID(id *ids.UUID) *openapi_types.UUID {
-	if id == nil {
-		return nil
-	}
-	wire := openapi_types.UUID(*id)
-	return &wire
 }
 
 func optionalVisibility(v *string) *connectorsapi.TelegramBusinessConnectionMailVisibility {

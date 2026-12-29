@@ -24,6 +24,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
 
@@ -54,15 +55,6 @@ func fitsGreetingBound(name string) bool {
 	return utf8.RuneCountInString(name) <= greetingNameMaxRunes
 }
 
-// greetingNameColumn is the column's value for a normalized name: NULL for
-// none, so "never said" is one state rather than two.
-func greetingNameColumn(name string) *string {
-	if name == "" {
-		return nil
-	}
-	return &name
-}
-
 // SaveMyGreetingName records the name the CALLER's colleagues greet them by.
 // Nil or blank clears it.
 //
@@ -79,7 +71,8 @@ func (s *Service) SaveMyGreetingName(ctx context.Context, raw *string) (Seat, er
 	if err != nil {
 		return Seat{}, err
 	}
-	name := greetingNameColumn(typed)
+	// NULL for none, so "never said" is one state and not two.
+	name := optional.NonEmpty(typed)
 	seat := Seat{UserID: human, GreetingName: name}
 	err = s.db.Tx(ctx, func(tx pgx.Tx) error {
 		var before *string

@@ -26,7 +26,7 @@ import {
   startOf,
   useCalendarRange,
 } from "./daily.week.range";
-import { useSectionView } from "./home.currency";
+import { type SectionRead, useSectionView } from "./home.currency";
 import "./daily.week.css";
 
 type WorklistItem = components["schemas"]["WorklistItem"];
@@ -44,7 +44,7 @@ export function DailyWeek({
 }: Readonly<{
   meetings: readonly WorklistItem[] | undefined;
   section: Parameters<typeof useSectionView>[0];
-  read: Parameters<typeof useSectionView>[2];
+  read: SectionRead;
   onOpenMeeting: (activityId: string) => void;
 }>) {
   const t = useT();

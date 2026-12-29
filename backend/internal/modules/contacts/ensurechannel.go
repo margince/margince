@@ -15,6 +15,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
@@ -423,7 +424,7 @@ func refreshChannelUsername(ctx context.Context, tx pgx.Tx, ci connector.Channel
 	if err != nil {
 		return fmt.Errorf("contacts: reading the channel identity handle: %w", err)
 	}
-	current := emptyToNil(ci.Username)
+	current := optional.NonEmpty(ci.Username)
 	if sameHandle(previous, current) {
 		// The ordinary case, every message after the first.
 		return nil
@@ -449,16 +450,6 @@ func handleImage(provider string, handle *string) map[string]any {
 	return map[string]any{fieldChannelUsername: map[string]any{
 		"provider": provider, "username": handle,
 	}}
-}
-
-// emptyToNil mirrors the columns' NULLIF: absent is one state, not two. Shared
-// by the channel handle and the company name columns, both of which read
-// NULL as "not set" and would otherwise grow a second, silent spelling of it.
-func emptyToNil(value string) *string {
-	if value == "" {
-		return nil
-	}
-	return &value
 }
 
 // channelCounterpartyName is the display name we can honestly store for a

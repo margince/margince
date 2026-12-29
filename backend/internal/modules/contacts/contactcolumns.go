@@ -142,7 +142,7 @@ func attachContactCreatedFrom(ctx context.Context, tx pgx.Tx, contacts []commona
 		return err
 	}
 	for i := range contacts {
-		contacts[i].CreatedFromActivityId = uuidPtr(found[contacts[i].Id])
+		contacts[i].CreatedFromActivityId = (*openapi_types.UUID)(found[contacts[i].Id])
 	}
 	return nil
 }

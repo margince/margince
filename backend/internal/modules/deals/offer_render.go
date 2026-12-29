@@ -24,6 +24,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/storedobjects"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -88,7 +89,7 @@ func (s *Store) PrepareRender(ctx context.Context, id ids.OfferID) (RenderIngred
 		if err != nil {
 			return err
 		}
-		locale, layout, err := resolveRenderTemplate(ctx, tx, offer.TemplateId, languageOf(offer.Language))
+		locale, layout, err := resolveRenderTemplate(ctx, tx, offer.TemplateId, optional.OrEmpty(offer.Language))
 		if err != nil {
 			return err
 		}

@@ -340,15 +340,6 @@ func languageOfLocale(locale string) string {
 	return strings.ToLower(fallback)
 }
 
-// languageOf is an offer's language, empty for an offer written before
-// offers had one, whose lines take product.name.
-func languageOf(language *string) string {
-	if language == nil {
-		return ""
-	}
-	return *language
-}
-
 // issuerPatch adds an edit's language and issuing entity to the offer's patch,
 // and answers the rendering the edit retires. Naming the language or entity
 // the draft already names is no edit. Another issuer retires the rendering,

@@ -2,7 +2,7 @@
    that runs through every day, and the day's next meeting as a chip. */
 .daily-cal {
   position: relative;
-  border-bottom: 1px solid var(--daily-ink);
+  border-bottom: 1px solid var(--textPrimary);
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -52,7 +52,7 @@
   font: inherit;
 }
 .daily-cal-day[data-today] .daily-cal-name {
-  color: var(--accent);
+  color: var(--accentText);
   font-weight: var(--fontWeightBold);
 }
 /* The axis joins the days; a day gone by is dashed, and today turns from

@@ -362,13 +362,13 @@ func scanContact(row pgx.Row, active []fieldcatalog.Column, extra ...any) (commo
 	}
 
 	p.Id = openapi_types.UUID(id)
-	p.CreatedFromActivityId = uuidPtr(createdFrom)
-	p.OwnerId = uuidPtr(ownerID)
+	p.CreatedFromActivityId = (*openapi_types.UUID)(createdFrom)
+	p.OwnerId = (*openapi_types.UUID)(ownerID)
 	if v := commonapi.ContactVisibility(visibility); v != "" {
 		p.Visibility = &v
 	}
-	p.MergedIntoId = uuidPtr(mergedInto)
-	p.ConvertedFromLeadId = uuidPtr(fromLead)
+	p.MergedIntoId = (*openapi_types.UUID)(mergedInto)
+	p.ConvertedFromLeadId = (*openapi_types.UUID)(fromLead)
 	if a := addressOrNil(addr); a != nil {
 		p.Address = a
 	}

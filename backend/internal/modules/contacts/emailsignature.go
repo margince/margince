@@ -20,6 +20,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/signature"
 	"github.com/margince/margince/backend/internal/shared/kernel/workforce"
@@ -107,12 +108,12 @@ func signingEntityTx(ctx context.Context, tx pgx.Tx, user, sending ids.UUID) (si
 	if err != nil {
 		return signingEntity{}, err
 	}
-	out := signingEntity{template: workspace, imprint: deref(entity.Imprint), isDefault: entity.IsDefault}
-	if own := strings.TrimSpace(deref(entity.SignatureTemplate)); own != "" {
+	out := signingEntity{template: workspace, imprint: optional.OrEmpty(entity.Imprint), isDefault: entity.IsDefault}
+	if own := strings.TrimSpace(optional.OrEmpty(entity.SignatureTemplate)); own != "" {
 		out.template = own
 	}
 	if !entity.IsDefault {
-		out.logoKey = deref(entity.LogoObjectKey)
+		out.logoKey = optional.OrEmpty(entity.LogoObjectKey)
 	}
 	return out, nil
 }

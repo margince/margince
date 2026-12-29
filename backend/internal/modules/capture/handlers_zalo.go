@@ -23,6 +23,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/platform/ratelimit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 )
 
 // zaloWebhookPath is the route Zalo delivers every Official Account's events to.
@@ -192,7 +193,7 @@ func (h ChannelHandlers) CheckZaloOAConnectionSetup(w http.ResponseWriter, r *ht
 		return
 	}
 	httperr.WriteJSON(w, http.StatusOK, connectorsapi.ZaloOASetupResult{
-		OaId: setup.OA.ID, OaName: optionalString(setup.OA.Name), TokenExpiresAt: setup.ExpiresAt, Renewed: setup.Renewed,
+		OaId: setup.OA.ID, OaName: optional.NonEmpty(setup.OA.Name), TokenExpiresAt: setup.ExpiresAt, Renewed: setup.Renewed,
 	})
 }
 
@@ -201,16 +202,16 @@ func (h ChannelHandlers) wireZaloOAConnection(c ZaloOAConnection) connectorsapi.
 		Id:             openapi_types.UUID(c.ID),
 		CaptureEnabled: &c.CaptureEnabled, LastReceivedAt: c.LastReceivedAt, LastProcessedAt: c.LastProcessedAt, LastErrorClass: c.LastErrorClass, FailedEvents: &c.FailedEvents,
 		RefusedDeliveries: &c.RefusedDeliveries, RefusedSince: c.RefusedSince, LastRefusedAt: c.LastRefusedAt, LastEchoAt: c.LastEchoAt,
-		FailedMediaDownloads: &c.FailedMediaDownloads, FailedMediaSince: c.FailedMediaSince, LastFailedMediaActivityId: optionalUUID(c.LastFailedMedia),
+		FailedMediaDownloads: &c.FailedMediaDownloads, FailedMediaSince: c.FailedMediaSince, LastFailedMediaActivityId: (*openapi_types.UUID)(c.LastFailedMedia),
 		OaId:           c.OAID,
 		AppId:          c.AppID,
 		DisplayName:    c.DisplayName,
-		OaName:         optionalString(c.OAName),
+		OaName:         optional.NonEmpty(c.OAName),
 		Status:         connectorsapi.ZaloOAConnectionStatus(c.Status),
 		ConnectedAt:    c.ConnectedAt,
 		WebhookUrl:     h.webhookURL(zaloWebhookPath),
-		SeatId:         optionalUUID(c.SeatID),
-		ReaderTeamId:   optionalUUID(c.ReaderTeam),
+		SeatId:         (*openapi_types.UUID)(c.SeatID),
+		ReaderTeamId:   (*openapi_types.UUID)(c.ReaderTeam),
 		TokenExpiresAt: c.TokenExpiresAt, LastRenewedAt: c.TokenRenewedAt,
 		HeldColleagueBatches: new(c.HeldColleagueBatches()), ExpiredColleagueBatches: new(c.ExpiredColleagueBatches()),
 	}

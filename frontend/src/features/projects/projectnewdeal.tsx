@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { NewDealAction } from "../../components/newdealaction";
 import { omitted } from "../../design-system/surfacestate";
 import { useT } from "../../i18n";
 import { useCanWrite } from "../../lib/capability";
-import { NewDealAction } from "../companies/companyactions";
 import type { Project360 } from "./projectsections";
 
 // New deal on a project binds the deal to the project's customer company. With

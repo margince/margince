@@ -16,6 +16,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 )
 
 // A display name that is the plain join of the parts follows a change to them.
@@ -220,7 +221,7 @@ func TestRenamingToAnotherNameClearsTheOldNameParts(t *testing.T) {
 			if err != nil {
 				t.Fatalf("read: %v", err)
 			}
-			if got.FullName != "Maria Neumann" || derefString(got.FirstName) != derefString(tc.wantFirst) || got.LastName != nil {
+			if got.FullName != "Maria Neumann" || optional.OrEmpty(got.FirstName) != optional.OrEmpty(tc.wantFirst) || got.LastName != nil {
 				t.Fatalf("got %q / %v / %v, want Maria Neumann / %v / no last name", got.FullName, got.FirstName, got.LastName, tc.wantFirst)
 			}
 		})

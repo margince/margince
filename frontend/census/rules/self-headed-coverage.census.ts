@@ -7,9 +7,11 @@
 //
 // The tell is `usePageName("<screen>")`: the hook exists only to print the name
 // the shell would have printed, so calling it is the claim to head yourself.
+// A route in App.screens.tsx may call it for its screen and hand the name on.
 
 import { SELF_HEADED_SCREENS } from "../../src/app/pagemeta";
 import type { CensusFile, CensusRule } from "../tree";
+import { APP_SCREENS } from "./page-gutter-coverage.census";
 import { screenCorpus } from "./screenfiles.census";
 
 // The screens that head themselves without the hook, each with its reason: a
@@ -59,7 +61,10 @@ export function headingFindings(
 
 export const rule: CensusRule = {
   name: "self-headed-coverage",
-  corpus: screenCorpus,
+  corpus: (tree) => [
+    ...screenCorpus(tree),
+    ...tree.files.filter((file) => file.path === APP_SCREENS),
+  ],
   // A regex that stopped matching would find nothing missing and pass.
   floors: (corpus) =>
     screensThatNameThemselves(corpus).size >= 6

@@ -38,6 +38,8 @@ span.voice {
   display: inline-flex;
   margin: -1px 3px -1px -5px;
   vertical-align: top;
+  letter-spacing: normal;
+  font-feature-settings: normal;
   user-select: none;
 }
 /* Three steps of weight, to outrank the icon size a button gives an svg. */
@@ -72,6 +74,8 @@ span.voice {
   > .voice-words
   :is(a, button, .entity-link, .co-brief-cites) {
   font-family: var(--fontFamilyBody);
+  letter-spacing: normal;
+  font-feature-settings: normal;
 }
 /* An inline voice is one label, so a link in it is that label. */
 .voice[data-inline] .voice-words a {
@@ -104,11 +108,17 @@ span.voice[data-paper] {
   color: inherit;
   font: var(--fontPaper);
 }
-:is(h1, h2, h3, h4) .voice[data-paper] > .voice-bubble {
-  font: inherit;
+/* After both bubbles' type: a `font` shorthand below this resets the features. */
+.voice-bubble,
+.voice[data-paper] > .voice-bubble {
+  letter-spacing: var(--letterSpacingSerif);
+  font-feature-settings: var(--fontFeaturesSerif);
 }
+:is(h1, h2, h3, h4) .voice[data-paper] > .voice-bubble,
 :where(h1, h2, h3, h4).voice[data-paper] > .voice-bubble {
   font: inherit;
+  letter-spacing: inherit;
+  font-feature-settings: inherit;
 }
 
 /* VoiceBlock: the space between a bubble and what belongs to it. Its holder

@@ -21,6 +21,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -239,8 +240,8 @@ func TestALeadListsUnderTheFactsOfItsLinkedCompanyElseItsOwnIndustry(t *testing.
 	if err != nil {
 		t.Fatal(err)
 	}
-	if read.CompanyFacts == nil || deref((*string)(read.CompanyFacts.Industry)) != "logistics_transport" ||
-		deref(read.CompanyFacts.Country) != "DE" || deref((*string)(read.CompanyFacts.SizeBand)) != "51-200" {
+	if read.CompanyFacts == nil || optional.OrEmpty((*string)(read.CompanyFacts.Industry)) != "logistics_transport" ||
+		optional.OrEmpty(read.CompanyFacts.Country) != "DE" || optional.OrEmpty((*string)(read.CompanyFacts.SizeBand)) != "51-200" {
 		t.Errorf("company_facts = %+v, want the linked company's industry, country and size band", read.CompanyFacts)
 	}
 	if read.Industry == nil || *read.Industry != commonapi.LeadIndustryManufacturing {
@@ -403,7 +404,7 @@ func TestQualifyingCarriesTheTypedIndustryOnlyToACompanyWithNone(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if deref((*string)(after.Industry)) != deref(tc.want) {
+			if optional.OrEmpty((*string)(after.Industry)) != optional.OrEmpty(tc.want) {
 				t.Errorf("the company's industry = %v, want %v", after.Industry, tc.want)
 			}
 			carried := tc.held == nil && tc.want != nil
@@ -453,10 +454,10 @@ func TestQualifyingCarriesTheLinkedInProfileAndIndustryToWhatItCreates(t *testin
 			}); err != nil {
 				t.Fatalf("read what the promotion created: %v", err)
 			}
-			if deref(industry) != "software" {
+			if optional.OrEmpty(industry) != "software" {
 				t.Errorf("the created company's industry = %v, want software", industry)
 			}
-			if deref(held) != profile {
+			if optional.OrEmpty(held) != profile {
 				t.Errorf("the contact's LinkedIn profile = %v, want %s", held, profile)
 			}
 		})

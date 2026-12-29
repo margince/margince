@@ -3,7 +3,7 @@
 
 import { EntityRef } from "../../components/entityref";
 import { FieldGuard } from "../../design-system/rbac";
-import { formatDate } from "../../format/format";
+import { formatDateAbbrev } from "../../format/format";
 import { useT } from "../../i18n";
 import type { Locale } from "../../i18n/locale";
 import { labelFor } from "../../lib/labelfor";
@@ -52,7 +52,7 @@ export function ActivationNote({
     <span className="t-caption">
       {" · "}
       {t("partner.activated", {
-        date: formatDate(partner.activated_at, locale, zone),
+        date: formatDateAbbrev(partner.activated_at, locale, zone),
       })}
       {partner.activation_lead_id && (
         <>

@@ -10,6 +10,7 @@ import (
 
 	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/platform/httperr"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 )
 
 // SaveMyGreetingName implements PUT /me/greeting-name.
@@ -45,7 +46,8 @@ func SeatUser(seat Seat) identityapi.User {
 		GreetingName: seat.GreetingName,
 		Status:       "active",
 		Locale:       contractLocale(seat.Locale),
-		Timezone:     optionalString(seat.Timezone),
+		// Absent when never stated: the client falls back to the browser's zone only then.
+		Timezone: optional.NonEmpty(seat.Timezone),
 		// The flag rides only with the zone it describes.
 		TimezoneChosen: timezoneChosenFlag(seat.Timezone, seat.TimezoneChosen),
 		TimezoneSetBy:  seat.TimezoneSetBy,

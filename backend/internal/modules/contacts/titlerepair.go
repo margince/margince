@@ -16,6 +16,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -102,7 +103,7 @@ func RepairTitleNameTx(
 		return false, err
 	}
 	return rewriteNameTx(ctx, tx, candidate.ContactID, stored,
-		contactNameColumns{full: reading.Full, first: nameColumn(reading.First), last: nameColumn(reading.Last)})
+		contactNameColumns{full: reading.Full, first: optional.NonEmpty(reading.First), last: optional.NonEmpty(reading.Last)})
 }
 
 // agreedReading is the name today's parser reads from every header name and the
@@ -127,7 +128,7 @@ type contactNameColumns struct {
 // losesOnlyItsTitle reports whether reading is the stored name without its title. A
 // stored name with other words came from elsewhere, and reading says nothing of it.
 func (n contactNameColumns) losesOnlyItsTitle(reading ParsedName) bool {
-	first, last := derefString(n.first), derefString(n.last)
+	first, last := optional.OrEmpty(n.first), optional.OrEmpty(n.last)
 	if !isOnlyATitle(first) || reading.First == first {
 		return false
 	}

@@ -25,6 +25,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/employment"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/provider"
 )
@@ -223,7 +224,7 @@ func SubjectNameOnly(ctx context.Context, tx pgx.Tx, contactID string) (provider
 	// The stored parts FIRST. full_name is a display string that may hold a
 	// title, a suffix or a company; splitting it when the real columns are
 	// populated invents a worse answer than the one already on the record.
-	id.FirstName, id.LastName = derefOr(first), derefOr(last)
+	id.FirstName, id.LastName = optional.OrEmpty(first), optional.OrEmpty(last)
 	if id.FirstName == "" && id.LastName == "" {
 		// Nothing rather than a guess when the order is unknown. The LinkedIn
 		// address and company still identify the subject.
@@ -302,13 +303,6 @@ func SubjectIdentifiers(ctx context.Context, tx pgx.Tx, contactID string) (provi
 		return provider.ContactIdentifiers{}, fmt.Errorf("contacts: reading the subject's LinkedIn handle: %w", err)
 	}
 	return id, nil
-}
-
-func derefOr(s *string) string {
-	if s == nil {
-		return ""
-	}
-	return *s
 }
 
 // employerReadable reports whether this caller may read companies at all.

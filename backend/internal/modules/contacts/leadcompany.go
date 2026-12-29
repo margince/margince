@@ -23,6 +23,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/owndomain"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/fieldcatalog"
 )
@@ -254,7 +255,7 @@ func leadCompanyMatch(ctx context.Context, tx pgx.Tx, lead commonapi.Lead) (*com
 	if err != nil || match != nil {
 		return match, err
 	}
-	return uniqueCompanyMatch(ctx, tx, deref(lead.CompanyName))
+	return uniqueCompanyMatch(ctx, tx, optional.OrEmpty(lead.CompanyName))
 }
 
 // leadDomain is the registrable domain a lead's candidate_company_key holds,

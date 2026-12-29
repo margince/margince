@@ -244,19 +244,19 @@ type leadRefs struct {
 }
 
 func (r leadRefs) applyTo(l *commonapi.Lead) {
-	l.OwnerId = uuidPtr(r.owner)
-	l.ProjectId = uuidPtr(r.project)
-	l.ProductId = uuidPtr(r.product)
-	l.PromotedContactId = uuidPtr(r.promoted)
+	l.OwnerId = (*openapi_types.UUID)(r.owner)
+	l.ProjectId = (*openapi_types.UUID)(r.project)
+	l.ProductId = (*openapi_types.UUID)(r.product)
+	l.PromotedContactId = (*openapi_types.UUID)(r.promoted)
 	// MergedIntoId tells a merged-away lead from a disqualified one: both are
 	// archived with no promoted contact. Without it the page says
 	// "Disqualified", which claims a human judged the lead not worth pursuing.
-	l.MergedIntoId = uuidPtr(r.mergedInto)
-	l.FromContactId = uuidPtr(r.fromContact)
-	l.CompanyId = uuidPtr(r.company)
-	l.PartnerCompanyId = uuidPtr(r.partner)
-	l.DisqualifyReasonId = uuidPtr(r.disqualifyReason)
-	l.QualifiedDealId = uuidPtr(r.qualifiedDeal)
+	l.MergedIntoId = (*openapi_types.UUID)(r.mergedInto)
+	l.FromContactId = (*openapi_types.UUID)(r.fromContact)
+	l.CompanyId = (*openapi_types.UUID)(r.company)
+	l.PartnerCompanyId = (*openapi_types.UUID)(r.partner)
+	l.DisqualifyReasonId = (*openapi_types.UUID)(r.disqualifyReason)
+	l.QualifiedDealId = (*openapi_types.UUID)(r.qualifiedDeal)
 }
 
 // scanLead scans core + active custom columns, plus whatever trailing
@@ -302,7 +302,7 @@ func scanLead(row pgx.Row, active []fieldcatalog.Column, policy leadSLAPolicy, n
 	}
 
 	l.Id = openapi_types.UUID(id)
-	l.FirstResponseMarkedBy = uuidPtr(markedBy)
+	l.FirstResponseMarkedBy = (*openapi_types.UUID)(markedBy)
 	refs.applyTo(&l)
 	if err := scanLeadCompanyFacts(&l, companyFacts); err != nil {
 		return l, err

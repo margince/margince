@@ -6,8 +6,6 @@ package contacts
 import (
 	"net/http"
 
-	openapi_types "github.com/oapi-codegen/runtime/types"
-
 	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -48,18 +46,10 @@ func (h Handlers) BackfillEmploymentImport(w http.ResponseWriter, r *http.Reques
 	if req.Limit != nil {
 		limit = *req.Limit
 	}
-	report, err := h.store.BackfillEmploymentImport(r.Context(), uuidArg(req.After), limit, req.Apply != nil && *req.Apply)
+	report, err := h.store.BackfillEmploymentImport(r.Context(), (*ids.UUID)(req.After), limit, req.Apply != nil && *req.Apply)
 	if err != nil {
 		writeStoreErr(w, r, err)
 		return
 	}
 	httperr.WriteJSON(w, http.StatusOK, report)
-}
-
-func uuidArg(value *openapi_types.UUID) *ids.UUID {
-	if value == nil {
-		return nil
-	}
-	id := ids.UUID(*value)
-	return &id
 }

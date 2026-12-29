@@ -17,6 +17,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/employment"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -43,7 +44,7 @@ type EmployerAttached struct {
 // named reports whether the choice names an employer at all. A blank name is a
 // box the reader left alone, never a company called "".
 func (c EmployerChoice) named() bool {
-	return c.CompanyID != nil || strings.TrimSpace(deref(c.CompanyName)) != ""
+	return c.CompanyID != nil || strings.TrimSpace(optional.OrEmpty(c.CompanyName)) != ""
 }
 
 // employerChoiceFromRequest maps a request's company_id / company_name pair,
@@ -132,7 +133,7 @@ func (s *Store) resolveNamedEmployer(ctx context.Context, tx pgx.Tx, choice Empl
 	if found != nil {
 		return *found, false, nil
 	}
-	company, err := s.CreateCompanyTx(ctx, tx, CreateCompanyInput{DisplayName: strings.TrimSpace(deref(choice.CompanyName)), Domains: choice.Domains, Industry: choice.Industry, Source: choice.Source}, CustomColumns{})
+	company, err := s.CreateCompanyTx(ctx, tx, CreateCompanyInput{DisplayName: strings.TrimSpace(optional.OrEmpty(choice.CompanyName)), Domains: choice.Domains, Industry: choice.Industry, Source: choice.Source}, CustomColumns{})
 	if err != nil {
 		return ids.CompanyID{}, false, err
 	}
@@ -149,7 +150,7 @@ func matchNamedEmployer(ctx context.Context, tx pgx.Tx, choice EmployerChoice) (
 		}
 		return choice.CompanyID, nil
 	}
-	name := strings.TrimSpace(deref(choice.CompanyName))
+	name := strings.TrimSpace(optional.OrEmpty(choice.CompanyName))
 	domains := make([]string, 0, len(choice.Domains))
 	for _, domain := range choice.Domains {
 		domains = append(domains, domain.Domain)

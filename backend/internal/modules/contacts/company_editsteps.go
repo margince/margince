@@ -17,6 +17,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/ports/fieldcatalog"
 )
 
@@ -68,7 +69,7 @@ func companyPatchRefusal(err error, in UpdateCompanyInput) error {
 		return &RequiredFieldError{Field: filterOwnerID}
 	}
 	if constraint, ok := storekit.UniqueViolation(err); ok && constraint == companyLinkedInKey {
-		return &DuplicateCompanyLinkedInError{URL: deref(in.LinkedInURL)}
+		return &DuplicateCompanyLinkedInError{URL: optional.OrEmpty(in.LinkedInURL)}
 	}
 	if constraint, ok := storekit.UniqueViolation(err); ok && constraint == companySourceKey {
 		return fmt.Errorf("a company with this source_system and source_id already exists: %w", apperrors.ErrConflict)
