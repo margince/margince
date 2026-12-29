@@ -194,12 +194,6 @@ func newAttentionHandlers(pool *pgxpool.Pool, svc *approvals.Service, cfg Captur
 	return attention.NewHandlers(newAttentionServiceCapped(pool, svc, func() time.Time { return time.Now().UTC() }, laneScanCaps{}, cfg))
 }
 
-// NewAttentionService is the production attention binding, for a test outside
-// this package.
-func NewAttentionService(pool *pgxpool.Pool, svc *approvals.Service, now clock.Clock) *attention.Service {
-	return newAttentionService(pool, svc, now)
-}
-
 // Tests use the route's wiring so an omitted Worklist source fails there too.
 func newAttentionServiceCapped(pool *pgxpool.Pool, svc *approvals.Service, now clock.Clock, caps laneScanCaps, cfg ...CaptureConfig) *attention.Service {
 	db := InstallationDB(pool)

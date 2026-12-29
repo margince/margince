@@ -190,10 +190,15 @@ func (p attentionPins) PinnedRows(ctx context.Context) (map[attention.RowRef]boo
 }
 
 // newAttentionService is the feed at its production scan bounds.
-//
-//nolint:revive // confusing-naming: NewAttentionService is the same door for tests outside this package.
 func newAttentionService(pool *pgxpool.Pool, svc *approvals.Service, now clock.Clock) *attention.Service {
 	return newAttentionServiceCapped(pool, svc, now, laneScanCaps{})
+}
+
+// NewAttentionService is newAttentionService for a test outside this package.
+//
+//nolint:revive // confusing-naming: a rename would touch each test of the feed for no reader's gain.
+func NewAttentionService(pool *pgxpool.Pool, svc *approvals.Service, now clock.Clock) *attention.Service {
+	return newAttentionService(pool, svc, now)
 }
 
 // laneScanCaps lowers the feed's scan bounds, so a test crosses one by seeding a
