@@ -413,11 +413,14 @@ export function CustomRoute({ name }: Readonly<{ name?: string }>) {
 export function HomeRoute() {
   const home = useHomeReplacement();
   if (home === "pending") return <ScreenPending />;
-  if (!home) return <BriefScreen />;
+  // A link to one decision, from a notice or a receipt, opens it here.
+  const linked = <LinkedApprovalDrawer />;
+  if (home) return <UnitHomeScreen {...home}>{linked}</UnitHomeScreen>;
   return (
-    <UnitHomeScreen {...home}>
-      <LinkedApprovalDrawer />
-    </UnitHomeScreen>
+    <>
+      {linked}
+      <BriefScreen />
+    </>
   );
 }
 

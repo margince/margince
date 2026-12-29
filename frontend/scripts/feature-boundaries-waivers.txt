@@ -25,7 +25,6 @@ reach features/automations/connected-agents.tsx features/settings/settings-agent
 reach features/automations/extension-access.tsx features/settings/grantmatrix.tsx
 reach features/booking/booking-preview.test.tsx app/queryclient.ts
 reach features/booking/booking-review.tsx features/contacts/contactmeetings.waiting.tsx
-reach features/brief/brief.tsx features/automations/approvaldrawer.tsx
 reach features/capture/connection-outcomes.tsx features/import/linkedin-reach.tsx
 reach features/companies/companies.archived.test.tsx app/queryclient.ts
 reach features/companies/companies.body.tsx features/projects/billingcontacts.tsx
@@ -149,4 +148,3 @@ reach features/worklist/worklist.noticesource.tsx features/voice-knowledge/activ
 reach features/worklist/worklist.pane.tsx features/contacts/contact360.ts
 reach features/worklist/worklist.pane.tsx features/privacy/noticeduty.tsx
 reach features/worklist/worklist.return.test.tsx features/contacts/contactpage.tsx
-reach features/worklist/worklist.row.answer.tsx features/automations/approvaldrawer.tsx
