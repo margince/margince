@@ -58,6 +58,8 @@ env:
   # The test order of the run, as ci.yml states it; a called workflow reads the
   # caller's run number.
   TEST_SHUFFLE_SEED: ${{ github.run_number }}
+  GIT_HTTP_LOW_SPEED_LIMIT: "1000"
+  GIT_HTTP_LOW_SPEED_TIME: "60"
 
 # A job in the CI image runs `sh` unless told otherwise, and the steps use bash.
 defaults:

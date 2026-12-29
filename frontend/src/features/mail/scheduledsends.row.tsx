@@ -28,6 +28,7 @@ import {
 import { zoneNameAndOffset } from "../../format/timezone";
 import { useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
+import { SCHEDULED_SENDS_KEY } from "../../lib/activitykeys";
 import {
   deliveryReasonSentence,
   deliveryUnconfirmed,
@@ -130,7 +131,7 @@ function HeldReview({ send }: Readonly<{ send: ScheduledSend }>) {
         laterZone={messageZone(send, readerZone)}
         onSent={(outcome) => {
           toast.show(t(directSendOutcomeKey(outcome)));
-          void queryClient.invalidateQueries({ queryKey: ["scheduled-sends"] });
+          void queryClient.invalidateQueries({ queryKey: SCHEDULED_SENDS_KEY });
         }}
       />
     </div>
@@ -202,7 +203,7 @@ function previewOf(body: string | undefined): string | null {
   return line ? line : null;
 }
 
-/** The subject, which opens the sent copy once there is one. */
+/** The subject, which opens the message's saved copy once there is one. */
 function Subject({ send, id }: Readonly<{ send: ScheduledSend; id: string }>) {
   const t = useT();
   const openSource = useOpenSource();
@@ -219,8 +220,11 @@ function Subject({ send, id }: Readonly<{ send: ScheduledSend; id: string }>) {
     <Button
       variant="link"
       align="start"
-      className="scheduledsends-subject"
-      aria-label={t("sched.openSentFor", { subject: title })}
+      className="scheduledsends-subject btn-valuelabel"
+      aria-label={t(
+        send.status === "sent" ? "sched.openSentFor" : "sched.openMessageFor",
+        { subject: title },
+      )}
       onClick={() => openSource(copyId)}
     >
       <span id={id}>{title}</span>

@@ -5,6 +5,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { ifMatch } from "../../api/version";
 import type { Translator } from "../../i18n";
+import { SCHEDULED_SENDS_KEY } from "../../lib/activitykeys";
 import {
   logUnexpectedError,
   problemCodeOf,
@@ -108,28 +109,26 @@ export function outcomeOf(
     : { kind: "unconfirmed", error };
 }
 
-const QUEUE_KEY = ["scheduled-sends"] as const;
-
 /** The queue from a read that starts now, or undefined when that read failed. */
 export async function rereadQueue(
   queryClient: QueryClient,
 ): Promise<readonly ScheduledSend[] | undefined> {
   const readCount = () =>
-    queryClient.getQueryState(QUEUE_KEY)?.dataUpdateCount ?? 0;
+    queryClient.getQueryState(SCHEDULED_SENDS_KEY)?.dataUpdateCount ?? 0;
   const before = readCount();
   // The move waits for the list alone, not for History's pages.
   void queryClient.invalidateQueries({
-    queryKey: QUEUE_KEY,
-    predicate: ({ queryKey }) => queryKey.length > QUEUE_KEY.length,
+    queryKey: SCHEDULED_SENDS_KEY,
+    predicate: ({ queryKey }) => queryKey.length > SCHEDULED_SENDS_KEY.length,
   });
   // Not trusted by itself: invalidateQueries resolves on a failed or paused
   // read too, and leaves the old rows in the cache.
   await queryClient.invalidateQueries({
-    queryKey: QUEUE_KEY,
+    queryKey: SCHEDULED_SENDS_KEY,
     exact: true,
     refetchType: "all",
   });
   return readCount() > before
-    ? queryClient.getQueryData<ScheduledSend[]>(QUEUE_KEY)
+    ? queryClient.getQueryData<ScheduledSend[]>(SCHEDULED_SENDS_KEY)
     : undefined;
 }

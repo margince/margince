@@ -112,6 +112,20 @@ const settled = [
     status: "cancelled",
     subject: "The price change note",
   },
+  {
+    ...waiting,
+    id: "019f7e65-fbf7-7114-b114-40af4af63aee",
+    status: "released",
+    delivery_status: "sent_by_hand",
+    subject: "The pilot agenda",
+  },
+  {
+    ...waiting,
+    id: "019f7e65-fbf7-7114-b114-40af4af63aef",
+    status: "cancelled",
+    delivery_status: "stopped_by_sender",
+    subject: "The workshop invitation",
+  },
 ];
 
 const MAILBOX = {
@@ -440,7 +454,7 @@ async function openHistory(canvasElement: HTMLElement) {
   );
 }
 
-// History: what was sent or deleted.
+// History: what was sent, deleted or stopped.
 export const History: Story = {
   render: () => {
     stubQueue([waiting, ...settled]);

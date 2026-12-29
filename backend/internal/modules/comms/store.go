@@ -307,7 +307,7 @@ func marshalList(values []string) ([]byte, error) {
 // recorded, one duplicate timeline row", which is exactly the behaviour that
 // existed before the re-key did.
 //
-// That reasoning covers MAIL, whose prior-send lookup makes a failed receipt
+// That reasoning covers a transport whose prior-send lookup makes a failed receipt
 // recoverable on the next attempt. It does not cover a transport that has none:
 // there, a failed receipt is unrecoverable by any later attempt, so the
 // dispatcher parks the delivery against the receipt (ParkTransmitted) instead of

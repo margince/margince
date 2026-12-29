@@ -28,6 +28,7 @@ import {
   useT,
 } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
+import { SCHEDULED_SENDS_KEY } from "../../lib/activitykeys";
 import { useNoMailboxConnected } from "../../lib/connectors";
 import { deliveryUnconfirmed } from "../../lib/deliveryreason";
 import { problemMessageOf } from "../../lib/problem";
@@ -422,7 +423,7 @@ export function ScheduledSendsScreen() {
           void query.refetch();
         }}
         onReplaced={() => {
-          void queryClient.invalidateQueries({ queryKey: ["scheduled-sends"] });
+          void queryClient.invalidateQueries({ queryKey: SCHEDULED_SENDS_KEY });
         }}
       />
       {/* Deleting is confirmed and rescheduling is not: a moved message can be

@@ -369,6 +369,20 @@
     display: contents;
   }
 
+  /* A date and the longest German status do not fit one phone line. */
+  .scheduledsends-send-log {
+    grid-template-areas:
+      "rail time time"
+      "rail head head"
+      "rail caption caption"
+      "rail notes notes"
+      "rail verbs verbs";
+  }
+
+  .scheduledsends-send-log .scheduledsends-head {
+    display: flex;
+  }
+
   .scheduledsends-send-log .scheduledsends-time {
     flex-direction: row;
     align-items: baseline;
