@@ -10035,6 +10035,11 @@ export interface paths {
          *     lead somebody is choosing to pursue again is: `new` would claim nobody had touched it,
          *     and refusing would leave a lead nothing can reopen because of a record it does not own.
          *
+         *     The tags and list memberships the disqualification took off come back too. One whose tag
+         *     or list was archived since stays off, and the restore entry in the lead's history counts
+         *     it in `left_behind`. A lead disqualified before its audit row recorded them, or erased
+         *     since, comes back without them.
+         *
          *     Emits `lead.updated`. Reopening a lead that is not disqualified is a **409**: the verb
          *     answers about a state the lead is not in, and silently succeeding would tell a caller
          *     it had undone something.
@@ -59910,7 +59915,7 @@ export interface components {
             undid_audit_log_id?: string | null;
             edge?: components["schemas"]["HistoryEdge"];
             undoable?: components["schemas"]["Undoability"];
-            /** @description Set on the answer to putting back an archive, and omitted everywhere else: what the archive took down with the record that the restore could not bring back (a link the record's owner has since replaced, a list or tag archived in between). One entry per thing, by kind only: a caller allowed to restore the record is not thereby allowed to read a list, tag or link, so no id is returned. Absent means nothing was left. */
+            /** @description Set on the entry of a restore, in the history and in the answer to putting back an archive: what the archive took down with the record that the restore could not bring back (a link the record's owner has since replaced, a list or tag archived in between). One entry per thing, by kind only: a caller allowed to read the record is not thereby allowed to read a list, tag or link, so no id is returned. The history leaves out a `relationship` for a reader without the relationship grant. Absent means this reader is told of nothing that was left. */
             left_behind?: components["schemas"]["RestoreLeftBehind"][];
         };
         /** @description One thing a restore of an archive could not bring back with the record. */
