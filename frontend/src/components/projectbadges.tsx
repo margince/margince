@@ -14,7 +14,7 @@ export function PhaseBadge({ phase }: Readonly<{ phase: ProjectPhase }>) {
   return <StatusBadge kind="neutral" label={t(labelFor(PHASE_LABEL, phase))} />;
 }
 
-/** The handle people write in a subject line; hovering it says what it is for. */
+/** The handle for a mail's subject line; hovering it says what it is for. */
 export function ProjectKeyTag({
   projectKey,
 }: Readonly<{ projectKey: string }>) {

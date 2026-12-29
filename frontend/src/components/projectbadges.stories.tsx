@@ -17,7 +17,7 @@ function Badges() {
   );
 }
 
-/** Every phase of a project, and the key people write in a subject line. */
+/** Every phase of a project, and the key for a mail's subject line. */
 const meta: Meta<typeof Badges> = {
   title: "Records/Project badges",
   component: Badges,
