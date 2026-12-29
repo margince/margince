@@ -18,6 +18,7 @@ import {
 import {
   ListViewMenu,
   ToggleRow,
+  VIEW_BUTTON,
   type ViewRow,
   type ViewToggle,
 } from "./listviewmenu";
@@ -127,9 +128,7 @@ export function Toolbar({
       ".lt-applied :is(.lt-frow-value, .lt-frow-flag .lt-frow-more)",
     );
     const row = rows.map((index) => targets?.[index]).find(Boolean);
-    (
-      row ?? root.current?.querySelector<HTMLElement>(".lt-viewmenu button")
-    )?.focus();
+    (row ?? root.current?.querySelector<HTMLElement>(VIEW_BUTTON))?.focus();
   };
 
   const rows: ViewRow[] = [

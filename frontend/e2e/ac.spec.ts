@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { loadLocale } from "../src/i18n/catalogs";
 import { de } from "../src/i18n/de";
 import { expectNoAaViolations, settleAnimations } from "./a11y";
@@ -186,8 +186,11 @@ test.describe("§3.8: 390px mobile", () => {
   // The palette is a full-height SHEET at this width — a 560px box floated at
   // 12vh with a 320px list had about two rows left under a software keyboard.
   // Its rows are thumb targets, which is the half a screenshot cannot assert.
-  // This window has a mouse; a thumb's row is one control high.
   test("the palette is a workable sheet at 390px", async ({ page }) => {
+    expect(await shortestPaletteRow(page)).toBeGreaterThanOrEqual(44);
+  });
+
+  async function shortestPaletteRow(page: Page): Promise<number> {
     await page.goto("/#/home");
     await page.waitForLoadState("networkidle");
     await expectShellRendered(page);
@@ -206,8 +209,8 @@ test.describe("§3.8: 390px mobile", () => {
     const heights = await rows.evaluateAll((nodes) =>
       nodes.map((node) => node.getBoundingClientRect().height),
     );
-    expect(Math.min(...heights)).toBeGreaterThanOrEqual(36);
-  });
+    return Math.min(...heights);
+  }
 
   // AC-WORKLIST-SDR-01: the first action is above the phone fold.
   //
@@ -231,7 +234,11 @@ test.describe("§3.8: 390px mobile", () => {
     const first = page.locator(".home-queue .work-row").first();
     await expect(first).toBeVisible();
     await first.click();
-    const main = page.locator(".home-focus .home-main").first();
+    const main = page.locator(".home-focus").getByRole("button", {
+      name: de["home.row.verbFor"]
+        .replace("{verb}", de["notifications.action.openLead"])
+        .replace("{title}", "Jonas Keller"),
+    });
     await expect(main).toBeVisible();
     await settleAnimations(page);
 
@@ -329,6 +336,12 @@ test.describe("§3.8: 390px mobile", () => {
   // without it measures the desktop sizes and reports them as a phone's.
   test.describe("under a coarse pointer", () => {
     test.use({ hasTouch: true });
+
+    test("a palette row is one control high under a thumb", async ({
+      page,
+    }) => {
+      expect(await shortestPaletteRow(page)).toBe(36);
+    });
 
     // The queue is WORKABLE with a thumb, not merely present.
     //

@@ -433,6 +433,28 @@ describe("a field's text on a touch screen", () => {
     }
   });
 
+  it("refuses a font-size on a field, and lets a reset hand one down", () => {
+    const css = ".box .my-field { font-size: inherit; }";
+    expect(small(css)).toEqual([
+      `${sheet}: .box .my-field sets a field's text by font-size: inherit`,
+    ]);
+    expect(
+      fieldFindings(RESETS[0], "input { font-size: inherit; }", fields, tokens),
+    ).toEqual([]);
+  });
+
+  it("leaves a box to tick and a file button alone", () => {
+    for (const selector of [
+      'input[type="checkbox"]',
+      "input[type=radio]",
+      ".my-field::file-selector-button",
+    ]) {
+      for (const says of ["font: inherit", "font-size: inherit"]) {
+        expect(small(`${selector} { ${says}; }`), selector).toEqual([]);
+      }
+    }
+  });
+
   it("takes the field token, a larger one, and any size on what holds no typing", () => {
     expect(small(".my-field { font: var(--fontField); }")).toEqual([]);
     expect(small(".my-field { font: var(--fontBodyLarge); }")).toEqual([]);

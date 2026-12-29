@@ -8,7 +8,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { declaredValues } from "../../scripts/lib/css-rules";
+import { declaredValues, selectorList } from "../../scripts/lib/css-rules";
 import { stable } from "../format/collate";
 import { rulesIn } from "../testing/css";
 import { steppedClock } from "../testing/steppedclock";
@@ -233,27 +233,39 @@ describe("the button appearance", () => {
   });
 });
 
+const FACES = [".input", ".field-shell", ".select-control"];
+
+const faceHeights = (sheet: string) =>
+  rulesIn(sheet).flatMap((rule) =>
+    selectorList(rule.selector)
+      .filter((one) => FACES.includes(one))
+      .flatMap((one) =>
+        declaredValues(rule.body, "min-block-size").map((value) => [
+          one,
+          value,
+          rule.conditions,
+        ]),
+      ),
+  );
+
 describe("the field face's height", () => {
   // The token rises under a thumb, so a second floor here would set a field
   // apart from the controls beside it.
   it("takes the field height from the token, with no floor of its own for touch", () => {
     const atoms = readFileSync(join(__dirname, "atoms.css"), "utf8");
-    const heights = rulesIn(atoms)
-      .filter((rule) =>
-        [".input", ".field-shell", ".select-control"].includes(rule.selector),
-      )
-      .flatMap((rule) =>
-        declaredValues(rule.body, "min-block-size").map((value) => [
-          rule.selector,
-          value,
-          rule.conditions,
-        ]),
-      );
-    expect(heights).toEqual([
+    expect(faceHeights(atoms)).toEqual([
       [".input", "var(--inputHeight)", []],
       [".select-control", "var(--inputHeight)", []],
       [".field-shell", "var(--inputHeight)", []],
     ]);
+  });
+
+  it("reads a floor set for several fields in one selector list", () => {
+    expect(
+      faceHeights(
+        "@media (pointer: coarse) { .btn,\n.input { min-block-size: 44px; } }",
+      ),
+    ).toEqual([[".input", "44px", ["@media (pointer: coarse)"]]]);
   });
 });
 

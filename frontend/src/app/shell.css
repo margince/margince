@@ -948,20 +948,9 @@
 .sectionpickgroup h3 {
   margin: 0 0 var(--space-1);
 }
-/* The phone menu's row (`.rail .railmenu .navitem`): one row in both sheets. */
 .sectionpickgroup a {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-height: var(--controlHeight);
-  padding: 0 var(--space-3);
   border-radius: var(--r-sm);
   text-decoration: none;
-}
-.sectionpickgroup a svg {
-  flex: none;
-  width: 18px;
-  height: 18px;
 }
 /* The entry the reader came from, on a neutral inset ground like every selected
    state. */
@@ -1566,14 +1555,7 @@
   }
   .rail .railmenu .navitem {
     justify-content: flex-start;
-    min-height: var(--controlHeight);
-    gap: var(--space-3);
-    padding: 0 var(--space-3);
     border-radius: var(--r-md);
-  }
-  .rail .railmenu .navitem svg {
-    width: var(--railGlyph);
-    height: var(--railGlyph);
   }
   .rail .railmenu .navlabel {
     display: block;
@@ -1609,6 +1591,23 @@
   .app.railless .scroll {
     padding-bottom: 0;
   }
+}
+
+/* One row in both phone sheets, the section list's and the menu's. After the
+   bar's block, whose `.rail.expanded .navitem` ties with it. */
+.sectionpickgroup a,
+.rail .railmenu .navitem {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--controlHeight);
+  padding: 0 var(--space-3);
+}
+.sectionpickgroup a svg,
+.rail .railmenu .navitem svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
 }
 
 /* A list screen is one full-height surface: the page itself does not scroll,

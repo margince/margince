@@ -3,7 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { screen, userEvent, within } from "storybook/test";
+import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import { LocaleProvider } from "../i18n";
 import { TOOLBAR_CHIPS } from "../testing/listtoolbarchips";
 import { playOpenViewStep } from "../testing/listview.play";
@@ -113,17 +113,45 @@ export const FiltersPhone: Story = {
   args: { initialFilters: { stage: "qualified", owner: "u1" } },
 };
 
-// Alone on a bare list's toolbar it is as wide as its words. It draws no check
-// in either state, so a press changes only the On or Off word.
-/** Quick filters wider than a phone scroll, and the end that hides some fades. */
+// Quick filters wider than a phone scroll, and the end that hides some fades.
+// The keyboard brings the last one clear of that end.
 export const QuickFiltersFadePhone: Story = {
   tags: ["uat-phone"],
   globals: { viewport: { value: "phone" } },
   args: {
     quickLabels: ["Inbound", "Outbound", "Hot", "New", "Dormant", "Unassigned"],
   },
+  decorators: [
+    (Story) => (
+      <div style={{ inlineSize: 320 }}>
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    // browser: layout, each pill the keyboard reaches stands clear of the fades
+    const canvas = within(canvasElement);
+    const names = ["Inbound", "Outbound", "Hot", "New", "Dormant"];
+    canvas.getByRole("button", { name: names[0] }).focus();
+    for (const name of [...names.slice(1), "Unassigned"]) {
+      await userEvent.tab();
+      const pill = canvas.getByRole("button", { name });
+      await expect(pill).toHaveFocus();
+      const strip = pill.parentElement as HTMLElement;
+      const box = pill.getBoundingClientRect();
+      const row = strip.getBoundingClientRect();
+      const fade = (end: string) =>
+        strip.classList.contains(`is-clipped-${end}`) ? 32 : 0;
+      await waitFor(() => {
+        expect(box.left - row.left).toBeGreaterThanOrEqual(fade("start") - 1);
+        expect(row.right - box.right).toBeGreaterThanOrEqual(fade("end") - 1);
+      });
+    }
+  },
 };
 
+// Alone on a bare list's toolbar it is as wide as its words. It draws no check
+// in either state, so a press changes only the On or Off word.
 export const ArchivedSwitchAloneOff: Story = {
   render: () => <ArchivedAlone initial={false} />,
 };

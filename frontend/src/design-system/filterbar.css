@@ -114,8 +114,8 @@
   background: none;
   box-shadow: none;
 }
-/* The calendar button keeps its whole 32px target and overlaps the chip's
-   edges, so a date chip stays the height of every other chip. */
+/* The calendar button stands at --controlHeight and overlaps the chip's edges,
+   so a date chip stays the height of every other chip. */
 .filter-bar[data-labels="inside"] .field .date-input > .icon-action {
   margin-block: -1px;
 }

@@ -97,6 +97,29 @@ describe("what a second height looks like", () => {
     ).toHaveLength(1);
   });
 
+  it("reads a height a thumb gets through a property the sheet sizes a box by", () => {
+    const sheet = (value: string) =>
+      ".mark { --hit: 24px; block-size: var(--hit); }\n" +
+      `@media (pointer: coarse) { .mark { --hit: ${value}; --gap: 44px; } }`;
+    expect(found(sheet("44px"))).toEqual(["--hit:44px"]);
+    expect(found(sheet("var(--controlHeight)"))).toEqual([]);
+  });
+
+  it("reads a pointer that cannot hover as a thumb", () => {
+    expect(
+      found("@media (hover: none) { .plate { min-height: 44px; } }"),
+    ).toEqual(["min-height:44px"]);
+    expect(
+      found("@media (any-hover: none) { .plate { min-height: 44px; } }"),
+    ).toEqual([]);
+  });
+
+  it("passes a value that asks for no height", () => {
+    expect(found(".thing { height: auto; min-block-size: 0; }")).toEqual([]);
+    expect(found(".thing { block-size: 100%; }")).toEqual([]);
+    expect(found(".thing { height: 0; }")).toEqual(["height:0"]);
+  });
+
   it("passes a touch layer, which draws nothing", () => {
     expect(
       found(

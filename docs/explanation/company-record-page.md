@@ -477,9 +477,9 @@ slot.
 
 ### The installation's second mark
 
-The record above shows one picture. The installation's own company stores two. The sidebar head draws
-only a **square icon**, open or closed. A wordmark scaled into its `32px` square is a row of lines nobody
-can read. The wide lockup is kept for the places that draw a company as a full lockup.
+The record above shows one picture. The installation's own company stores two. The sidebar head draws only a
+**square icon**, open or closed. A wordmark scaled into its small square, `--controlHeight` on each side, is a
+row of lines nobody can read. The wide lockup is kept for the places that draw a company as a full lockup.
 
 The icon is a second pair of columns on the same row (`logo_icon_object_key`, `logo_icon_source`). It is
 read back as `CompanyProfile.logo_icon_url`, and served from `GET /companies/{id}/logo/icon` under the

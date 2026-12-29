@@ -346,6 +346,9 @@ const FIELD_TAGS: ReadonlySet<string> = new Set([
   "SearchField",
 ]);
 
+const HOLDS_NO_TYPING =
+  /\[type=["']?(checkbox|radio)["']?\]|::file-selector-button/;
+
 // iOS Safari zooms the page when a focused field's text is smaller.
 const FIELD_REM = 1;
 
@@ -400,18 +403,21 @@ export function fieldFindings(
   tokens: string,
 ): string[] {
   const isField = (subject: string) =>
-    /^(input|textarea)(?![\w-])|\[contenteditable/.test(subject) ||
-    [...classesOf(subject)].some((name) => classes.has(name));
+    !HOLDS_NO_TYPING.test(subject) &&
+    (/^(input|textarea)(?![\w-])|\[contenteditable/.test(subject) ||
+      [...classesOf(subject)].some((name) => classes.has(name)));
   return declarationsOf(source)
     .filter(
-      (declared) =>
-        declared.property === "font" &&
-        selectorsOf(declared).flatMap(subjectsOf).some(isField) &&
-        !(touchRem(declared.value, tokens) >= FIELD_REM),
+      ({ property, value }) =>
+        (property === "font" && !(touchRem(value, tokens) >= FIELD_REM)) ||
+        (property === "font-size" && !RESETS.includes(file)),
+    )
+    .filter((declared) =>
+      selectorsOf(declared).flatMap(subjectsOf).some(isField),
     )
     .map(
       (declared) =>
-        `${file}: ${selectorsOf(declared).join(", ").replace(/\s+/g, " ")} sets a field's text by font: ${declared.value}`,
+        `${file}: ${selectorsOf(declared).join(", ").replace(/\s+/g, " ")} sets a field's text by ${declared.property}: ${declared.value}`,
     );
 }
 
@@ -578,6 +584,6 @@ export const rule: CensusRule = {
     "that sets the serif also reads `--letterSpacingSerif` and " +
     "`--fontFeaturesSerif`, and a style object uses a class for it. A field a " +
     "person types in takes `--fontField` from app.css: a rule on one sets no " +
-    "`font` under 16px for touch, `inherit` included. Draw no capitals by " +
+    "`font` under 16px for touch, `inherit` included, and no `font-size`. Draw no capitals by " +
     "casing a string or by small caps.",
 };

@@ -38,6 +38,9 @@ export type ViewToggle = Readonly<{
   onChange: (next: boolean) => void;
 }>;
 
+/** The View button in a list's toolbar, for a caller that hands it focus. */
+export const VIEW_BUTTON = ".lt-viewmenu button";
+
 /** Every dial of a list behind one View button. A row opens its dial's step in
  * place of the rows, so the panel never holds a second panel. */
 export function ListViewMenu({

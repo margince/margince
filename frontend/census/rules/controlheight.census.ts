@@ -46,12 +46,33 @@ function selectsButton(compound: string): boolean {
 const HEIGHT =
   /(?<![\w-])(min-height|height|min-block-size|block-size|--controlHeight|--inputHeight)\s*:([^;}]+)/g;
 
+/** The two tokens HEIGHT already reads wherever they are set. */
+const CONTROL_TOKEN = /^--(control|input)Height$/;
+
 const TOKENS_SHEET = "design-system/tokens.css";
 
-const COARSE = /(?<!any-)pointer:\s*coarse/;
+const THUMB = /(?<!any-)(pointer:\s*coarse|hover:\s*none)/;
 
 const underThumb = (rule: CssRule) =>
-  rule.conditions.some((condition) => COARSE.test(condition));
+  rule.conditions.some((condition) => THUMB.test(condition));
+
+/** The custom properties a sheet reads to stand something at a height. */
+const sizersIn = (rules: readonly CssRule[]) =>
+  new Set(
+    rules.flatMap((rule) =>
+      [...rule.body.matchAll(HEIGHT)].flatMap(([, , value]) =>
+        [...value.matchAll(/var\(\s*(--[\w-]+)/g)].map(([, name]) => name),
+      ),
+    ),
+  );
+
+const PROPERTY = /(?<![\w-])(--[\w-]+)\s*:([^;}]+)/g;
+
+/** A value that asks for no height of its own. */
+const asksNothing = (property: string, value: string) =>
+  value === "auto" ||
+  value === "100%" ||
+  (property.startsWith("min-") && /^0(px)?$/.test(value));
 
 /** A touch layer draws nothing; census/rules/touchtargets.census.ts holds it. */
 const isLayer = (rule: CssRule) =>
@@ -99,7 +120,9 @@ export function findingsIn(
   heights: ReadonlySet<string> = new Set([THE_HEIGHT]),
 ): Finding[] {
   const out: Finding[] = [];
-  for (const rule of rulesIn(css)) {
+  const rules = rulesIn(css);
+  const sizers = sizersIn(rules);
+  for (const rule of rules) {
     const subjects = subjectsIn(rule.selector);
     const names = subjects.flatMap((subject) => [...classesOf(subject)]);
     const thumb = underThumb(rule);
@@ -108,10 +131,14 @@ export function findingsIn(
       thumb ||
       subjects.some(selectsButton) ||
       names.some((name) => corpus.has(name));
-    const said = [...rule.body.matchAll(HEIGHT)]
+    const sized = [...rule.body.matchAll(PROPERTY)].filter(
+      ([, name]) => thumb && sizers.has(name) && !CONTROL_TOKEN.test(name),
+    );
+    const said = [...rule.body.matchAll(HEIGHT), ...sized]
       .filter(([, property, value]) => {
         const token = property.startsWith("--");
         if (token && where.endsWith(TOKENS_SHEET)) return false;
+        if (asksNothing(property, value.trim())) return false;
         return (token || everyHeight) && !heights.has(value.trim());
       })
       .map((found) => `${found[1]}:${found[2].trim()}`);
@@ -135,15 +162,6 @@ function saysWhere(finding: Finding): string {
 export const ACCEPTED = new Map<string, string>([
   // Fields and shapes that are not a verb's box.
   [
-    ".field-shell > .input",
-    "the text box inside a shell gives its height to the shell, which is the " +
-      "field's box",
-  ],
-  [
-    '.filter-bar[data-labels="inside"] .field > .input, .filter-bar[data-labels="inside"] .field .input-icon > .input',
-    "a filter row's field gives its height to the chip it sits in",
-  ],
-  [
     ".standing-timeline-mark",
     "a glyph chip on the How it stands line: it marks one logged item among " +
       "others a few pixels apart, so it is a mark on an axis and not a verb in a row",
@@ -153,17 +171,12 @@ export const ACCEPTED = new Map<string, string>([
     "a dated event's dot on the How it stands axis, and a won or lost deal's " +
       "pole and pennant drawn from it: a mark on an axis, not a verb in a row",
   ],
-  // Text, not boxes. The link variant and the affordances that sit inside a
-  // running line: a 32px box there sets the height of the line around it.
+  // Text, not boxes. An affordance inside a running line: a box at the control
+  // height there sets the height of the line around it.
   [
     "link-button",
     "the text affordance: the quietest rung is not a box at all, and the width " +
       "and height floors come straight back off",
-  ],
-  [
-    "btn-link",
-    "the same affordance, worn by Button's link variant; a thumb presses it " +
-      "through a touch layer",
   ],
   ["stat-card-open", "the card's own 'open' link, not a control on it"],
   // Shares of the height, inside a control that stands at it.
@@ -207,18 +220,11 @@ export const ACCEPTED = new Map<string, string>([
   ],
   ["commstatus-dense", "the same target, overflowing a short row instead"],
   // Not controls at all: a menu row, a card, an area, a hit box.
-  [
-    "compose-choice",
-    "a Button turned into a thread ROW of two lines, as tall as its subject " +
-      "and its summary need",
-  ],
   ["stat-card", "a card: the strip's tile, and the tile filling its cell"],
   [
     "arhit",
     "the agent's rail row: its line and its spend, two lines beside the orb",
   ],
-  ["fdz", "a drop ZONE is an area to aim at, not a control"],
-  ["fdz-input", "the invisible file input covering that zone"],
   [
     "chip-dense",
     "a fact chip at the badge's geometry, sharing a line with badges; as a " +
@@ -228,11 +234,6 @@ export const ACCEPTED = new Map<string, string>([
     ".record-split-pills .chip",
     "a stage chip among the record head's pills stands at the badge's 20px " +
       "box, so it reads as one more status beside them",
-  ],
-  [
-    ".recordtabs-more .overflow-menu-labelled",
-    "the tab strip's More menu reads as one more tab, so it takes the tab's " +
-      "height rather than a button's",
   ],
   [
     ".record-split-verbs .btn:not(.btn-primary):has(svg)",
@@ -249,12 +250,16 @@ export const ACCEPTED = new Map<string, string>([
     ".brief-rail .stat-strip:has(.stat-card-narrow-row) .stat-card-narrow-row",
     "a row round its door: the door's --controlHeight and the row's own padding",
   ],
-  // The filter row's own segments, which fill the row they stand in.
-  ["lt-frow-seg", "fills the filter row's height, whatever that row stands at"],
+  [
+    '.stat-strip:is([data-density="plate"], [data-density="tray"]) .stat-card-basis',
+    "a finger's target round a receipt mark that stays 1rem; negative margins " +
+      "keep the cell's layout",
+  ],
   [
     "lt-frow-more",
-    "the same, with a floor under the percentage: the pill is 32 OUTSIDE its " +
-      "border, so a segment claiming the control height would push it to 34",
+    "fills the filter row's height, with a floor under the percentage: the pill stands at " +
+      "--controlHeight OUTSIDE its border, so a segment that claimed it too " +
+      "would push the pill past it",
   ],
 ]);
 

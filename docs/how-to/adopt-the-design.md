@@ -140,7 +140,7 @@ Stories: update every changed story. The catalog test needs no new rows unless a
    Closed, it is **56px**; open, 256px (`--railW` in `shell.css`). The tooltip rule in `shell.css`
    depends on the closed width.
 
-   Rows are 34px, group labels are `.t-eyebrow` with only the first letter capital, and the orb sits
+   Rows are `--controlHeight`, group labels are `.t-eyebrow` with only the first letter capital, and the orb sits
    last. `rail.test.tsx` and `ac-shell.spec.ts` pin the 10 rows and their order, and those do not change.
 3. **Top bar.** It is 50px with no ground of its own and no hairline above the phone layout, beside the `--pageCard` card. At phone width it is `glass` with a hairline under it.
    A record page's Back control comes first. The `⌘K` field follows, then the actions at the right.
@@ -189,7 +189,6 @@ a light and a dark screenshot in the pull request body, and the `i18n` keys in a
 Facts that the review showed the mock gets wrong. Fix them in the artifact and in `DESIGN.md` before pull
 request 5:
 
-- The closed width of the rail is 64px in the product, for touch targets. The mock draws 52px. Keep 64.
 - The deal's stage stepper is a `fieldset` group, and it moves on with a confirm on a last stage. Each pill in
   the mock is only for looks.
 - The project has no 360 written by an agent, and no tabs. The project verdict word `Slipping` in the mock is

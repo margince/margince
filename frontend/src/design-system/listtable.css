@@ -169,8 +169,8 @@
   border-bottom: 1px solid var(--borderSubtle);
 }
 
-/* The toolbar's field, as tall as View beside it at every pointer (the coarse
-   floor ends this sheet). A `tools` verb that does not fit wraps under it. */
+/* The toolbar's field, as tall as View beside it. A `tools` verb that does not
+   fit wraps under it. */
 .lt-search {
   display: inline-flex;
   flex: 1 1 10rem;

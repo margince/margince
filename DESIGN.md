@@ -336,8 +336,8 @@ target for that new build. The shipped sheet may not match it.
   12px under it.
 - **Rows have room**. A list row has 13px above and below its content (about 48px tall with two
   lines). A table row is 44px. A control, a menu row and a sidebar row are `--controlHeight`: 32px
-  for a fine pointer, 36px on a touch screen. The field rows in the details panel are 32px. The test for
-  "gedrungen": if a reader could take two rows for one, the row is too short.
+  for a fine pointer, 36px on a touch screen. The test for "gedrungen": if a reader could
+  take two rows for one, the row is too short.
 - **Type at rest is 13.5px on 1.55**, so a row's second line does not touch its first. Prose is 14px
   on 1.65 at 72 letters to a line.
 - **A role with a class uses the class**: `.t-caption`, `.t-sub`, `.t-label`, `.t-eyebrow`, `.t-h3`
@@ -966,7 +966,7 @@ The primitives in the catalog keep their names and `props`; this is how each one
 | `Button` secondary | `--pane` fill, `--line2` outline, `--ink` text, flat. With only an icon, it is the same `--controlHeight` square for the more menu: there is one control size. |
 | `Button` ghost | No outline, `--ink2` text; hover `--bg3`. |
 | `Button` danger | An outline in `--bad`; fills only inside a `ConfirmModal`. |
-| `TextInput` / `Select` | White, `--line2` outline, `--controlHeight`, `--r-control` (8px) radius; focus is a 2px accent ring. Text `--fontField`: 14px, 16px on a touch screen. Label above at 12px 500; help text below at 12px in `--ink3`. |
+| `TextInput` / `Select` | White, `--line2` outline, `--controlHeight`, `--r-control` (8px) radius; focus is a 2px accent ring. Typed text is `--fontField`: 14px, 16px on a touch screen. A `Select` takes it in a form, and stays at 14px in a toolbar. Label above at 12px 500; help text below at 12px in `--ink3`. |
 | `Badge` | One size (20px: an 18px line inside a 1px edge, 12px 500, full radius), in upper case only for `ai`. `soft` by default: the tint of the tone behind the word, in the ink of the tone, with a hairline of the same tone as its edge (the record's standing badges beside its name, a status in a row). `primary` is the solid fill with its edge left clear, for a count and the one status that must not be missed. A glyph, when there is one, sits left of the word; the agent's badge always carries the `SparksMark`. That `ai` badge is the chip of a `Voice`: 10px 700 in upper case, 9px corners, no edge, on `--aiChipGround`. |
 | `Chip` | A fact a reader can use: a pill on the raised ground with a neutral hairline and a glyph, a link when the fact has a place to go, and a hover that says so. A badge is a tinted status, with an edge in its tone, that nobody presses. |
 | `Panel` | Becomes a **zone pane**: the ground and edge of its level (`--pane` and `--paneEdge` on the page) and an 8px corner; inside, a title in the display face with its count and its verb, a hairline, and rows. `PanelPlate` is a row one level down from the pane. |
