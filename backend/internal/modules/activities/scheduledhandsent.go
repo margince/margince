@@ -16,8 +16,8 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
-// HeldSentByHand: its author sent a copy from their own mailbox after it was
-// scheduled, so they decide whether this one goes too.
+// HeldSentByHand holds a message whose author sent a copy from their own mailbox
+// after it was scheduled. They decide whether this one goes too.
 const HeldSentByHand = deliveryreason.SentByHand
 
 // HandSentMatch is one message a captured copy repeats.

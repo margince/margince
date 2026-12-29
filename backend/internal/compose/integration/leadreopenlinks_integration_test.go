@@ -22,7 +22,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/integration/importjobtest"
 )
 
-// linksOf is every tag and Shortlist of a record, with who put it there, when
+// linksOf reads a record's tags and Shortlists, with who put each there, when
 // and the member's note.
 func linksOf(t *testing.T, e *apptest.AppEnv, id string) string {
 	t.Helper()

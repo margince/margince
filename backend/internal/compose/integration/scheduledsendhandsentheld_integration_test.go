@@ -116,11 +116,16 @@ func TestAScheduledMailItsAuthorSentByHandWaitsForThem(t *testing.T) {
 		message func(handSentEnv) AnyMap
 		copied  func(*handsent.Copy)
 	}{
-		{"from the mailbox they chose", func(h handSentEnv) AnyMap {
-			return AnyMap{"from_connection_id": h.mailbox.String()}
-		}, func(*handsent.Copy) {}},
-		{"from any of their mailboxes when they chose none", func(handSentEnv) AnyMap { return nil },
-			func(c *handsent.Copy) { c.Connection = ids.NewV7() }},
+		{
+			"from the mailbox they chose",
+			func(h handSentEnv) AnyMap { return AnyMap{"from_connection_id": h.mailbox.String()} },
+			func(*handsent.Copy) {},
+		},
+		{
+			"from any of their mailboxes when they chose none",
+			func(handSentEnv) AnyMap { return nil },
+			func(c *handsent.Copy) { c.Connection = ids.NewV7() },
+		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
@@ -253,7 +258,8 @@ func (h handSentEnv) fireAndPark(t *testing.T, id ids.UUID, end park) {
 	t.Helper()
 	h.fireDue(t, id)
 	delivery, _ := h.deliveryFor(t, h.releasedActivity(t, id))
-	if err := end(h.privacyAdmin(t), comms.NewStore(h.DB(), time.Now, activities.NewStore(h.DB())), delivery); err != nil {
+	now := clocktest.Now(t)
+	if err := end(h.privacyAdmin(t), comms.NewStore(h.DB(), func() time.Time { return now }, activities.NewStore(h.DB())), delivery); err != nil {
 		t.Fatalf("parking the delivery: %v", err)
 	}
 }

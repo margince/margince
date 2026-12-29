@@ -40,7 +40,10 @@ const (
 	lostReceiptReason = "the provider accepted this message and its receipt could not be recorded"
 )
 
-var lostReceiptIDs = map[string]string{"with the provider's id": "prov-lost", "with an empty id": ""}
+var lostReceiptIDs = []struct{ name, providerID string }{
+	{"with the provider's id", "prov-lost"},
+	{"with an empty id", ""},
+}
 
 // takenWithoutReceipt closes a delivery as the dispatcher does when the
 // provider took the message and the receipt write failed.
@@ -94,8 +97,8 @@ func assertPlainlySent(t *testing.T, got *commonapi.EmailDelivery) {
 
 func TestAMailWhoseReceiptWasLostReadsSentAndAnswersTheirs(t *testing.T) {
 	t.Parallel()
-	for name, providerID := range lostReceiptIDs {
-		t.Run(name, func(t *testing.T) {
+	for _, lost := range lostReceiptIDs {
+		t.Run(lost.name, func(t *testing.T) {
 			t.Parallel()
 			d := setupDelivery(t)
 			asked := clocktest.Now(t).Add(-time.Hour)
@@ -109,7 +112,7 @@ func TestAMailWhoseReceiptWasLostReadsSentAndAnswersTheirs(t *testing.T) {
 				EmailFrom: "rep@myco.test", EmailTo: []string{danaAddress}, ThreadKey: "lost-receipt", Links: links,
 			}).Id)
 			delivery := d.stage(t, answer, "lost@myco.test", []comms.OutboundFile{{AttachmentID: seedAttachment(t, answer, "live.pdf"), Filename: "staged.pdf"}})
-			d.takenWithoutReceipt(t, delivery, providerID)
+			d.takenWithoutReceipt(t, delivery, lost.providerID)
 
 			if !d.reached(t, answer) {
 				t.Error("the reply logic counts the mail as one that never arrived")
@@ -160,12 +163,12 @@ func (d *deliveryEnv) exportedStatus(t *testing.T) string {
 
 func TestAChatReplyWhoseReceiptWasLostReadsSent(t *testing.T) {
 	t.Parallel()
-	for name, providerID := range lostReceiptIDs {
-		t.Run(name, func(t *testing.T) {
+	for _, lost := range lostReceiptIDs {
+		t.Run(lost.name, func(t *testing.T) {
 			t.Parallel()
 			d := setupDelivery(t)
 			reply := d.chatMessage(t, "outbound")
-			d.takenWithoutReceipt(t, d.stageChat(t, reply), providerID)
+			d.takenWithoutReceipt(t, d.stageChat(t, reply), lost.providerID)
 			assertPlainlySent(t, d.chatDelivery(t, reply))
 		})
 	}
@@ -407,8 +410,8 @@ func TestAnonymizingALeadKeepsAMailWhoseReceiptWasLost(t *testing.T) {
 // An admin logged the mail, so only its delivery names the colleague who sent it.
 func TestAMailWhoseReceiptWasLostAnswersItsSendersTask(t *testing.T) {
 	t.Parallel()
-	for name, providerID := range lostReceiptIDs {
-		t.Run(name, func(t *testing.T) {
+	for _, lost := range lostReceiptIDs {
+		t.Run(lost.name, func(t *testing.T) {
 			t.Parallel()
 			d := setupDelivery(t)
 			d.WsExec(t, `INSERT INTO contact_email (contact_id, email, email_type, is_primary, source, captured_by)
@@ -422,7 +425,7 @@ func TestAMailWhoseReceiptWasLostAnswersItsSendersTask(t *testing.T) {
 				Kind: "email", Subject: new("Your answer"), Direction: new("outbound"), OccurredAt: &later, Source: "manual",
 				EmailFrom: "sales@myco.test", EmailTo: []string{danaAddress}, CounterpartyOutboundAttested: true, Links: links,
 			}).Id))
-			d.takenWithoutReceipt(t, d.stage(t, mail.UUID, "task@myco.test", nil), providerID)
+			d.takenWithoutReceipt(t, d.stage(t, mail.UUID, "task@myco.test", nil), lost.providerID)
 
 			system := principal.SystemActing(d.author, "system:completion-test")
 			var closed int

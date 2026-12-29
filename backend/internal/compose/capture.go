@@ -242,7 +242,8 @@ func NewCaptureSink(pool *pgxpool.Pool, cfg CaptureConfig) *capture.Sink {
 // through, exported so the integration suite drives the composed one.
 func NewHandSentReconcile(pool *pgxpool.Pool) capture.HandSentReconcile {
 	return handsentreconcile.Reconciler{
-		Scheduled:  sendStore(pool, SendPath{}),
+		Scheduled: activities.NewStore(InstallationDB(pool)).
+			WithHeldNotifier(NewScheduledSendHeldNotifier(NewApprovalsService(InstallationDB(pool)))),
 		Deliveries: comms.NewStore(InstallationDB(pool), time.Now, sentIdentity(InstallationDB(pool))),
 		HoldScope:  holdScopeFor,
 	}.Reconcile

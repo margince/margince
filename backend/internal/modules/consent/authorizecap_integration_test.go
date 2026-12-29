@@ -25,6 +25,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/testdb"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -310,7 +311,7 @@ func TestAMessageWhoseReceiptWasLostConsumesTheCap(t *testing.T) {
 				category: string(commsauthz.CategoryMarketing), mode: "enforce",
 			}
 			e.plant(t, lost)
-			lost.decidedAt = new(time.Now().Add(-25 * time.Hour))
+			lost.decidedAt = new(clocktest.Now(t).Add(-25 * time.Hour))
 			e.plant(t, lost)
 			if got := e.received(t, 24*time.Hour); got != 1 {
 				t.Fatalf("counted %d, want 1: the mail decided inside the window", got)
