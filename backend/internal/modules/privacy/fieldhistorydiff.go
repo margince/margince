@@ -84,6 +84,14 @@ var writerBookkeepingKeys = entityFieldMask{
 	"captured_by":   {},
 }
 
+// linkEvidenceKeys hold list and tag ids and list notes. A reader of the record
+// may have no right to read those lists.
+var linkEvidenceKeys = entityFieldMask{
+	storekit.EvidenceKeyArchiveCascade: {},
+	storekit.EvidenceKeyRelinked:       {},
+	storekit.EvidenceKeyLeftBehind:     {},
+}
+
 // auditDiffRow carries the columns of one audit_log row the diff needs.
 type auditDiffRow struct {
 	id         ids.UUID
@@ -136,7 +144,7 @@ func diffAuditRowFields(row auditDiffRow, mask entityFieldMask, fieldFilter *str
 	before := applyFieldMask(applyFieldMask(row.before, mask), writerBookkeepingKeys)
 	after := applyFieldMask(applyFieldMask(row.after, mask), writerBookkeepingKeys)
 	// An agent's evidence surfaces with the entry, so it meets the same mask.
-	row.evidence = applyFieldMask(row.evidence, mask)
+	row.evidence = applyFieldMask(applyFieldMask(row.evidence, mask), linkEvidenceKeys)
 
 	keyset := make(map[string]struct{}, len(before)+len(after))
 	for k := range before {

@@ -77,6 +77,7 @@ const HELD_REASON_LABEL: Record<
   meeting_canceled: "sched.held.meetingCanceled",
   recipient_stopped: "sched.held.recipientStopped",
   recipient_replied: "sched.held.recipientReplied",
+  sent_by_hand: "sched.held.sentByHand",
 };
 
 /**

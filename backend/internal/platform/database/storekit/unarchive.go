@@ -72,18 +72,25 @@ type RestoreWith struct {
 	PendingLinks []LeftBehind
 }
 
+// complete refuses a RestoreWith that would skip a question or lose a link.
+func (w RestoreWith) complete() error {
+	if w.Erased == nil {
+		return errors.New("store: an un-archive needs the erasure boundary to ask")
+	}
+	if w.Links.Membership == nil || w.Links.Tag == nil {
+		return errors.New("store: an un-archive needs the list and tag restores to put links back")
+	}
+	return nil
+}
+
 // Unarchive asks the refusals, and then writes the record, what it can of its
 // cascade, the restore audit row and the event. The authority gates are the
 // caller's: each module asks its own object and row gates before it gets here.
 func Unarchive(
 	ctx context.Context, tx pgx.Tx, shape UnarchiveShape, id ids.UUID, ifVersion *int64, with RestoreWith,
 ) (RestoreReport, error) {
-	erased := with.Erased
-	if erased == nil {
-		return RestoreReport{}, errors.New("store: an un-archive needs the erasure boundary to ask")
-	}
-	if with.Links.Membership == nil || with.Links.Tag == nil {
-		return RestoreReport{}, errors.New("store: an un-archive needs the list and tag restores to put links back")
+	if err := with.complete(); err != nil {
+		return RestoreReport{}, err
 	}
 	var report RestoreReport
 	var archivedAt *time.Time
@@ -96,7 +103,7 @@ func Unarchive(
 	if err != nil {
 		return RestoreReport{}, fmt.Errorf("lock %s %s to restore it: %w", shape.Table, id, err)
 	}
-	archive, err := refuseUnarchive(ctx, tx, shape, id, archivedAt, merged, erased)
+	archive, err := refuseUnarchive(ctx, tx, shape, id, archivedAt, merged, with.Erased)
 	if err != nil {
 		return RestoreReport{}, err
 	}
@@ -195,8 +202,43 @@ func restoreCascade(
 			}
 		}
 	}
+	leftLinks, err := restoreLinks(ctx, tx, shape.Table, id, links, cascade)
+	return append(left, leftLinks...), err
+}
+
+// RestoreArchivedLinks puts back the memberships and tags the newest archive took
+// off, and answers the restore row's evidence. An erased record gets none back.
+func RestoreArchivedLinks(
+	ctx context.Context, tx pgx.Tx, entityType string, id ids.UUID, with RestoreWith,
+) (map[string]any, error) {
+	var none map[string]any
+	if err := with.complete(); err != nil {
+		return none, err
+	}
+	archive, err := LatestArchive(ctx, tx, entityType, id)
+	if refusal, ok := errors.AsType[*RestoreRefusal](err); ok && refusal.Reason == RestoreNoArchiveRecord {
+		return none, nil
+	}
+	if err != nil {
+		return none, err
+	}
+	behind, err := with.Erased(ctx, tx, archive.AuditID)
+	if err != nil || behind {
+		return none, err
+	}
+	left, err := restoreLinks(ctx, tx, entityType, id, with.Links, archive.Cascade)
+	if err != nil {
+		return none, err
+	}
+	return RestoreReport{LeftBehind: left}.Evidence(archive.AuditID), nil
+}
+
+func restoreLinks(
+	ctx context.Context, tx pgx.Tx, entityType string, id ids.UUID, links LinkRestore, cascade ArchiveCascade,
+) ([]LeftBehind, error) {
+	var left []LeftBehind
 	for _, m := range cascade.Memberships {
-		back, err := links.Membership(ctx, tx, shape.Table, id, m)
+		back, err := links.Membership(ctx, tx, entityType, id, m)
 		if err != nil {
 			return nil, fmt.Errorf("restore the membership of list %s: %w", m.ListID, err)
 		}
@@ -205,7 +247,7 @@ func restoreCascade(
 		}
 	}
 	for _, tag := range cascade.Tags {
-		back, err := links.Tag(ctx, tx, shape.Table, id, tag)
+		back, err := links.Tag(ctx, tx, entityType, id, tag)
 		if err != nil {
 			return nil, fmt.Errorf("restore tag %s: %w", tag.TagID, err)
 		}

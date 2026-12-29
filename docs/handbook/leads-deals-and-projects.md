@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: frontend/src/components/relationships.tsx frontend/src/lib/relationshipcandidates.ts frontend/src/design-system/editablevalue.tsx frontend/src/design-system/fieldeditdialog.tsx frontend/src/components/railfield.tsx backend/internal/compose/leadworktasks.go frontend/src/features/leads frontend/src/features/deals frontend/src/features/projects backend/internal/modules/contacts/promoteexistingdeal.go backend/internal/compose/leadqualifydeal.go backend/internal/modules/contacts/leadstatus.go backend/internal/modules/contacts/leadscore.go backend/internal/modules/contacts/leadcompanyfacts.go backend/internal/modules/deals/deal_create.go backend/internal/modules/deals/deal_update.go backend/internal/modules/deals/winbilling.go backend/internal/modules/deals/pipelinebilling.go backend/internal/modules/projects -->
+<!-- describes: frontend/src/components/relationships.tsx frontend/src/lib/relationshipcandidates.ts frontend/src/design-system/editablevalue.tsx frontend/src/design-system/fieldeditdialog.tsx frontend/src/components/railfield.tsx backend/internal/compose/leadworktasks.go frontend/src/features/leads frontend/src/features/deals frontend/src/features/projects backend/internal/modules/contacts/promoteexistingdeal.go backend/internal/compose/leadqualifydeal.go backend/internal/modules/contacts/leadstatus.go backend/internal/modules/contacts/leadreopen.go backend/internal/modules/contacts/leaddisqualify.go backend/internal/compose/csvundo.go backend/internal/modules/contacts/leadscore.go backend/internal/modules/contacts/leadcompanyfacts.go backend/internal/modules/deals/deal_create.go backend/internal/modules/deals/deal_update.go backend/internal/modules/deals/winbilling.go backend/internal/modules/deals/pipelinebilling.go backend/internal/modules/projects -->
 # Leads, deals and projects
 
 A lead is someone you may sell to. A deal is one opportunity with one company, and a project is work a deal may belong to. See [Records](records.md) for contacts, companies, archiving, undo, custom fields and tags.
@@ -97,7 +97,11 @@ Disqualifying archives the lead. It records a reason, from a list that administr
 
 ### How do I reopen a disqualified lead?
 To reopen a disqualified lead in Margince, open the lead, choose **More actions**, then **Reopen**, then **Reopen lead** in the **Reopen this lead?** dialog.
-The lead goes back to the status it held before it was disqualified, and the reason is cleared. History and score are kept. Leads disqualified in bulk have no one-step undo: reopen them one at a time. Reopening needs the rights to edit and to close leads.
+The lead goes back to the status it held before it was disqualified, and the reason is cleared. History and score are kept.
+
+Its tags and Shortlists come back too. A tag or Shortlist archived since then stays off. The lead’s history then says how many, such as "Put back. 2 items could not come back with it." A lead disqualified on an older version of Margince may come back without them. If an import undo disqualified the lead, the **Tag for this import** does not come back.
+
+Leads disqualified in bulk have no one-step undo: reopen them one at a time. Reopening needs the rights to edit and to close leads.
 Also called: restore a lead, undo a disqualification.
 
 ### How do I edit a lead?
@@ -151,8 +155,7 @@ Home reviews your open deals and the deals at companies you own. A note about a 
 Open the forecast beside a deal to see where it came from at the last review. The deal page shows the current forecast. A later edit can change it.
 
 A deal is created on **Deals**, on a company page, on a project page, from the
-command palette, or by qualifying a lead. How a deal then moves through stages,
-closes and reopens is on [The pipeline: how a deal moves](the-pipeline.md).
+command palette, or by qualifying a lead. How a deal then moves through stages, closes and reopens is on [The pipeline: how a deal moves](the-pipeline.md).
 
 ### How do I review a possible deal?
 A deal suggestion names the buyer's company and shows the dated evidence behind it. Read the source before accepting it. A meeting, an invitation or a proposal you sent does not establish that someone wants your services.
@@ -253,8 +256,7 @@ Also called: deal probability, likelihood, confidence, why this probability.
 ## Projects
 
 A **project** is one body of work for one or more companies. It holds the
-deals, contracts, tasks and mail of that work. It can outlive a won deal:
-the work goes on until you close the project.
+deals, contracts, tasks and mail of that work. It can outlive a won deal: the work goes on until you close the project.
 
 You create a project while you are still selling, not after you win.
 
@@ -332,12 +334,10 @@ A project has four fixed phases: **Initiative → Pursuing → Delivering →
 Closed.**
 
 A project can move either way, so a closed project can be reopened. Only
-closing needs a reason. You cannot set the phase by editing the project; you
-move it on the **Phase** ladder.
+closing needs a reason. You cannot set the phase by editing the project; you move it on the **Phase** ladder.
 
 **A won deal moves its project to Delivering**, but only from Initiative or
-Pursuing. A project already in delivery stays where it is, and a win never
-reopens a closed project. Only a human can reopen one.
+Pursuing. A project already in delivery stays where it is, and a win never reopens a closed project. Only a human can reopen one.
 
 Every phase move is recorded, including the automatic one. That one is put under the name of the colleague whose action caused it, and names the deal, as in "Deal Wendt renewal won". When you win the deal, the dialog says so first: "This also moves {project} to Delivering."
 

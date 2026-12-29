@@ -19,6 +19,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
+	"github.com/margince/margince/backend/internal/platform/handsent"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/optional"
@@ -272,12 +273,13 @@ func (s *Store) RescheduleInTx(ctx context.Context, tx pgx.Tx, id ids.UUID, sche
 			       payload = CASE WHEN held_reason = @replied
 			         THEN jsonb_set(payload, '{replies_reviewed_at}', to_jsonb(@reviewed::timestamptz))
 			         ELSE payload END,
+			       `+handsent.LetGoSQL("held_reason = @by_hand", "@reviewed::timestamptz")+`,
 			       status = 'scheduled', held_reason = NULL, born_held = false,
 			       version = version + 1, updated_at = now()
 			 WHERE id = @id AND status IN ('scheduled','held') AND version = @version
  RETURNING scheduled_wall,scheduled_at`, pgx.NamedArgs{
 			"at": sched.At.UTC(), argZone: sched.TZ, argWall: sched.wallClock(), "id": id, fieldVersion: expectedVersion,
-			"replied": HeldRecipientReplied, "reviewed": s.now(),
+			"replied": HeldRecipientReplied, "by_hand": HeldSentByHand, "reviewed": s.now(),
 		}).Scan(&keptWall, &keptAt)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return apperrors.ErrVersionSkew
