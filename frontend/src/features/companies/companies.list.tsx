@@ -1,6 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
-import { usePageName } from "../../app/pagemeta";
 import { useBulkSelection } from "../../components/bulkverbs";
 import {
   companyCreateFields,
@@ -44,6 +43,7 @@ import { useCan } from "../../lib/capability";
 import { useCompanyZone } from "../../lib/companyzone";
 import { labelFor } from "../../lib/labelfor";
 import { COMPANIES_INITIAL_SORT } from "../../lib/listopenings";
+import { useListPageName } from "../../lib/listpagename";
 import {
   KIND_LABELS,
   MEANING_LABELS,
@@ -133,7 +133,7 @@ export function CompaniesScreen({
   const t = useT();
   const queryClient = useQueryClient();
   const toast = useToast();
-  const pageName = usePageName("companies");
+  const pageName = useListPageName("companies");
   const refusal = useListRefusal(
     useActionRefusal({ object: "company", action: "create" }),
   );
