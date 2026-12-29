@@ -411,9 +411,8 @@ describe("the currency rate sheet", () => {
     expect(screen.queryByRole("button", { name: "Set rate" })).toBeNull();
   });
 
-  // One object at a time. A fixture that grants both sheets at once cannot tell
-  // a correct binding from a transposed one, so each case below grants the write
-  // on exactly one. `ai-price-sheet.test.tsx` holds the model sheet to the same
+  // The write on one object at a time, so a card bound to the other object's
+  // grant fails. `ai-price-sheet.test.tsx` holds the model sheet to the same
   // grants.
   it("opens on an fx_rate create grant", async () => {
     mount({ fx_rate: ["read", "create"], ai_model_rate: ["read"] });
@@ -496,11 +495,8 @@ describe("the currency rate sheet", () => {
     expect(urls.some((url) => url.includes("/v1/fx-rates"))).toBe(true);
   });
 
-  // The read SEAT is a write ceiling, not a read one (A62/ADR-0047): the server
-  // clamps it on the HTTP method, so this grant still reads the sheet. The
-  // card must therefore reach for the read grant alone when it decides whether
-  // to withhold — telling an admin looking at the table that only an admin may
-  // see it would be a lie about which permission ran out.
+  // A read seat caps writes and not reads (A62/ADR-0047), so the card withholds
+  // on the read grant alone.
   it("keeps the sheet readable for a rate-setter on a read seat", async () => {
     mount(RATE_SETTER, "read");
     await waitFor(() => expect(screen.getByText("USD")).toBeTruthy());

@@ -249,8 +249,8 @@ describe("the model price sheet", () => {
       }),
     );
     const dialog = await screen.findByRole("dialog");
-    // The provider is a choice from the vendors the product knows, and only
-    // once one is chosen is there a model box to offer its models.
+    // The provider is a choice from the vendors the product knows. The model box
+    // shows once one is chosen.
     await user.click(
       within(dialog).getByRole("combobox", { name: "Provider" }),
     );
@@ -381,10 +381,8 @@ describe("the model price sheet", () => {
     ).toBeNull();
   });
 
-  // One object at a time. A fixture that grants both sheets at once cannot tell
-  // a correct binding from a transposed one, so each case below grants the write
-  // on exactly one. `rates.test.tsx` in the settings holds the currency sheet to
-  // the same grants.
+  // The write on one object at a time, so a card bound to the other object's
+  // grant fails. `rates.test.tsx` holds the currency sheet to the same grants.
   it("stays read-only on an fx_rate create grant", async () => {
     mount({ fx_rate: ["read", "create"], ai_model_rate: ["read"] });
     await screen.findByText("claude-opus-4-8");
@@ -426,9 +424,8 @@ describe("the model price sheet", () => {
   });
 
   it("offers no write affordance for a read-only grant, and says so on the switch", async () => {
-    // A read grant is not an absent one: the object IS in the snapshot, with
-    // every write verb false. A card that checked only for the object's
-    // presence would open here.
+    // The object is in the snapshot with every write verb false, so a card that
+    // checked only for its presence would open here.
     mount(RATE_READER);
     await screen.findByText("claude-opus-4-8");
 
@@ -468,8 +465,8 @@ describe("the model price sheet", () => {
     expect(urls.some((url) => url.includes("/v1/ai-model-rates"))).toBe(true);
   });
 
-  // The read SEAT is a write ceiling, not a read one, so this grant still reads
-  // the sheet, and the card withholds on the read grant alone.
+  // A read seat caps writes and not reads, so the card withholds on the read
+  // grant alone.
   it("keeps the sheet readable for a rate-setter on a read seat", async () => {
     mount(RATE_SETTER, "read");
     await screen.findByText("claude-opus-4-8");

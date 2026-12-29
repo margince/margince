@@ -9,7 +9,7 @@ import {
 } from "../../testing/story-utils";
 import { RemovePriceDialog } from "./ai-price-remove";
 
-// The question asked before a model's price entry leaves the sheet: every date
+// The question asked before a model's price entry leaves the sheet. Every date
 // of it goes, and the calls it priced read as unpriced from then on.
 
 const row = {

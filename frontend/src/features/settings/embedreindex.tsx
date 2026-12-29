@@ -49,10 +49,8 @@ type UtilizationImpact = NonNullable<ReindexPreview["utilization_impact"]>;
 
 const embedReindexPreviewQueryKey = ["embed-reindex-preview"];
 
-// impactLabel names the HYPOTHETICAL post-reindex band the estimator
-// disclosed (utilization_impact) — distinct copy from aiusage's bandLabel,
-// which names the workspace's CURRENT band ("economy mode" reads wrong for
-// a state nothing has entered yet).
+// The band the reindex would lead to. Its copy differs from aiusage's bandLabel,
+// which names the band the workspace is in now.
 function impactLabel(
   impact: UtilizationImpact,
   t: ReturnType<typeof useT>,

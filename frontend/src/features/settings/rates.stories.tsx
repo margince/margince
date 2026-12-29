@@ -12,8 +12,8 @@ import {
 } from "../../testing/story-utils";
 import { FxRatesCard } from "./rates";
 
-// READ before create: the card asks for `fx_rate` read first and skips its query
-// without it, so a create-only fixture shows the withheld body.
+// The card asks for `fx_rate` read first and skips its query without it, so a
+// create-only fixture shows the withheld body.
 function admin() {
   return () =>
     jsonResponse(meFixture({ allow: { fx_rate: ["read", "create"] } }));
