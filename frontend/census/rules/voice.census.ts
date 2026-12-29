@@ -21,9 +21,8 @@ export const EDITORIAL = "src/design-system/base.css";
 export const FACES = "src/fonts.css";
 
 const VOICE_TOKEN_READ = /var\(\s*--(fontVoice[A-Za-z]*)\s*[,)]/g;
-const SERIF_READ = /var\(\s*--(fontFamilySerif|fontFamilyPaper)\s*[,)]/g;
-// Aleo speaks on every screen, Newsreader on the paper Home is set as.
-const SERIF_NAME = /(?<![\w-])(?:Aleo|Newsreader)(?![\w-])/g;
+const SERIF_READ = /var\(\s*--(fontFamilySerif)\s*[,)]/g;
+const SERIF_NAME = /(?<![\w-])Aleo(?![\w-])/g;
 const ROLE_CLASS = /(?<![\w-])t-voice(?:-[a-z]+)*(?![\w-])/g;
 const COMPONENT_SELECTOR =
   /\.voice(?:-bubble|-name|-words|-mark|-block(?:-label|-meta)?)?(?![\w-])|\[data-voice(?![\w-])/g;
@@ -94,7 +93,7 @@ export function voiceViolations(file: string, text: string): string[] {
       ? []
       : [...body.matchAll(SERIF_NAME)].map(
           (match) =>
-            `${at(file, body, match)} names the serif: the faces are --fontFamilySerif and --fontFamilyPaper in tokens.css`,
+            `${at(file, body, match)} names the serif: the face is --fontFamilySerif in tokens.css`,
         );
   const selectors =
     file.endsWith(".css") && file !== VOICE_SHEET

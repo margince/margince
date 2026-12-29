@@ -66,7 +66,6 @@ REFUSED=(
   # about which text is Margince's voice.
   "screens/a.css|.foo { font-family: \"Aleo\"; }"
   "screens/a.css|.foo { font-family: \"Aleo\", serif; }"
-  "screens/a.css|.foo { font-family: \"Newsreader\", serif; }"
   "screens/a.css|.foo { font-family: serif; }"
   "screens/a.tsx|const face = { fontFamily: 'Aleo' };"
   # The family arm. Another family fails however it is spelled — and the
@@ -99,7 +98,6 @@ CLEAN="$TMP/clean"
 plant "$CLEAN" design-system/tokens.css ':root {
   --fontFamilyMono: "Geist Mono", ui-monospace, monospace;
   --fontFamilySerif: "Aleo", ui-serif, serif;
-  --fontFamilyPaper: "Newsreader", ui-serif, serif;
 }'
 plant "$CLEAN" design-system/base.css 'code,
 pre,

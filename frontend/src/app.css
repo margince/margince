@@ -9,6 +9,7 @@
 @import "./design-system/brand.css";
 @import "./design-system/base.css";
 @import "./design-system/surfaces.css";
+@import "./design-system/pagepane.css";
 @import "./design-system/inkfield.css";
 /* After base.css: the arrival vocabulary animates whatever the base layer and
    the component sheets lay out, and a rule that has to be beaten by a

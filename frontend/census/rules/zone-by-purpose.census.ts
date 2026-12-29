@@ -204,7 +204,7 @@ const pinnedZones: { file: string; why: string }[] = [
     why: "A task with only a date must read as its picked day for readers east and west of the picker and the company; only named zones apart from the runner's tell that from the instant's own day.",
   },
   {
-    file: "features/projects/partners.nextstep.order.test.ts",
+    file: "features/companies/partners.nextstep.order.test.ts",
     why: "A task with only a date must read as its picked day for readers east and west of the picker and the company; only named zones apart from the runner's tell that from the instant's own day.",
   },
   {
@@ -774,11 +774,11 @@ const pinnedZones: { file: string; why: string }[] = [
     why: "Proves the record/viewer split on one row, which only works by naming both zones and a boundary-straddling instant.",
   },
   {
-    file: "features/projects/contractform.currency.test.tsx",
+    file: "features/companies/contractform.currency.test.tsx",
     why: "Installation-settings fixture: the company timezone the contract form reads back.",
   },
   {
-    file: "features/projects/contractform.customseed.test.tsx",
+    file: "features/companies/contractform.customseed.test.tsx",
     why: "The same installation-settings fixture, behind the contract form's custom-field seeding cases.",
   },
   {

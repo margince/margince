@@ -84,7 +84,7 @@ export const companyZoneSites: { file: string; why: string }[] = [
     "features/contacts/contacthowitstands.tsx",
     "features/contacts/contactopentasks.tsx",
     "features/leads/leadfocus.tsx",
-    "features/projects/partners.nextstep.tsx",
+    "features/companies/partners.nextstep.tsx",
     "features/projects/projectfocus.tsx",
     "features/projects/projectsections.tsx",
     "features/projects/projecttimeline.tsx",

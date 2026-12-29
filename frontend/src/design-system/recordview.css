@@ -124,28 +124,26 @@
   line-clamp: 3;
   overflow: hidden;
 }
-/* Where a pointer can hover, the pencil overlays the name's corner instead of
-   holding a column beside it, so an editor's name sits where a reader's does. */
-@media (hover: hover) {
-  .record-split-rename .editable-value-press {
-    position: relative;
-  }
-  .record-split-rename .editable-value-bubble {
-    position: absolute;
-    inset-block-start: var(--space-1);
-    inset-inline-end: var(--space-1);
-    inline-size: 1lh;
-    block-size: 1lh;
-    border-radius: var(--r-sm);
-    background: var(--editableFill);
-  }
+/* The pencil hangs off the name's end into the head's side padding, 4px clear of
+   its edge. The name stays centred, 8px narrower than the head's content and 24px
+   narrower on a phone. */
+.record-split-head:not([data-folded]) .record-split-rename .editable-value {
+  --nameReach: calc(var(--padPanel) - var(--space-3) - var(--space-1));
+  margin-inline: calc(-1 * var(--nameReach));
+  max-inline-size: calc(100% + 2 * var(--nameReach));
 }
-/* Under a thumb the pencil trails the name; the same room before it keeps the
-   name centred. */
-@media (hover: none) {
-  .record-split-rename .editable-value {
-    padding-inline-start: calc(1lh + 3 * var(--space-1));
-  }
+.record-split-head:not([data-folded])
+  .record-split-rename
+  .editable-value-press {
+  position: relative;
+}
+.record-split-head:not([data-folded])
+  .record-split-rename
+  .editable-value-bubble {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 100%;
+  inline-size: var(--space-3);
 }
 /* Who the record is, as one line: each fact a part, a dot between two parts
    that a screen reader does not read. */
@@ -334,8 +332,10 @@
     padding: 0;
     border: 0;
   }
-  .record-split-rename .editable-value {
-    padding-inline-start: 0;
+  /* Here the pencil hangs in the gap before the verbs. */
+  .record-split-head:not([data-folded]) .record-split-rename .editable-value {
+    margin-inline: calc(-1 * var(--space-2)) 0;
+    max-inline-size: calc(100% + var(--space-2));
   }
   /* The verbs start under the chevron's press layer. */
   .record-split-head > .record-split-chevron ~ .record-split-verbs {
@@ -408,9 +408,6 @@
   .record-split-head[data-folded]
     > :is(.record-split-name, .record-split-rename, .record-split-lines) {
     padding-inline-end: calc((44px + var(--controlIcon)) / 2);
-  }
-  .record-split-head[data-folded] .record-split-rename .editable-value {
-    padding-inline-start: 0;
   }
   .record-split-head[data-folded] > .record-split-lines {
     grid-area: lines;

@@ -184,9 +184,6 @@ importers:
       '@fontsource/geist-mono':
         specifier: 5.3.1
         version: 5.3.1
-      '@fontsource/newsreader':
-        specifier: 5.3.1
-        version: 5.3.1
       '@fontsource/outfit':
         specifier: 5.3.1
         version: 5.3.1
@@ -751,9 +748,6 @@ packages:
 
   '@fontsource/geist@5.3.1':
     resolution: {integrity: sha512-6qMzazwZ7/0dEGlaMOdLrTa79YpWIEs/OLQ7OOD2K2dSnAguZj08gcVa6/6rviX7Gp+OLMaUYRpA8xnW37A0+w==}
-
-  '@fontsource/newsreader@5.3.1':
-    resolution: {integrity: sha512-J5p6/1kMOBRwz09Jg+7S2TI3nIe/zYrIIW9ZK1LA4Xm2onRR2vd5BYMoisQ3/jeu/i9bzbTuf6i8b6BJCrdRdw==}
 
   '@fontsource/outfit@5.3.1':
     resolution: {integrity: sha512-lawNhYEgHNDe6Bm99TPkCOa/rzVN19NAbU5NlM4wo04xpNBI1tguR2kdlRR0v8AldQbgBPyZN5Z9DequdfbVxA==}
@@ -3373,8 +3367,6 @@ snapshots:
   '@fontsource/geist-mono@5.3.1': {}
 
   '@fontsource/geist@5.3.1': {}
-
-  '@fontsource/newsreader@5.3.1': {}
 
   '@fontsource/outfit@5.3.1': {}
 

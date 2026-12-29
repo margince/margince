@@ -31,7 +31,7 @@ import "./toast.css";
  *
  * It was a HOOK before this, so every screen minted its own state and rendered
  * its own region. All three things that go wrong when a global surface is held
- * locally went wrong. `features/projects/commissiondecide.tsx` called the
+ * locally went wrong. `features/companies/commissiondecide.tsx` called the
  * hook and rendered no region. So every approve/pay/void confirmation was
  * written into a `useState` nobody read. `features/deals/deals.tsx` had to carry a comment explaining
  * that the instance belongs to the CALLER, because a hook minting its own shows

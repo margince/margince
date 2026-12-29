@@ -49,17 +49,20 @@ export function useSourceNames(codes: readonly string[]): string {
     : t("home.sources.generic");
 }
 
+/** The one Home read, as every section of the page is handed it. */
+export type SectionRead = Readonly<{
+  pending: boolean;
+  refreshFailed: boolean;
+  /** When the answer the screen still holds was read, in ms. */
+  answeredAt?: number;
+  onRetry: () => void;
+}>;
+
 /** What a section says about itself: its display, and the words that go with it. */
 export function useSectionView(
   section: HomeSectionState | undefined,
   rows: number,
-  read: Readonly<{
-    pending: boolean;
-    refreshFailed: boolean;
-    /** When the answer the screen still holds was read, in ms. */
-    answeredAt?: number;
-    onRetry: () => void;
-  }>,
+  read: SectionRead,
 ): Readonly<{
   currency: Currency;
   state: SectionState;

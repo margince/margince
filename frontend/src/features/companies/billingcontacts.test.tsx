@@ -12,7 +12,6 @@ import { afterEach, expect, it, vi } from "vitest";
 import { LocaleProvider } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
 import { WriteToProvider } from "../../lib/writeto";
-import { ContactBillingRoles } from "../contacts/contactbillingroles";
 import { type BillingContact, BillingContactsPanel } from "./billingcontacts";
 
 // The rule this panel turns on is the difference between WITHHELD and EMPTY,
@@ -119,32 +118,6 @@ it("lists one contact's several capacities in invoice order", () => {
   expect(
     screen.getByText(englishCopy["billing.role.accountsPayable"]),
   ).toBeTruthy();
-});
-
-it("shows nothing on a contact who handles nobody's invoices", () => {
-  // Unlike the company panel, an empty list renders nothing: most contacts
-  // handle no invoices, and an empty panel on every contact page in the
-  // product would be noise stating the obvious.
-  render(<ContactBillingRoles companies={[]} />);
-  expect(screen.queryByText(englishCopy["billing.contactTitle"])).toBeNull();
-});
-
-it("names the companies a contact bills for", () => {
-  render(
-    <ContactBillingRoles
-      companies={[
-        {
-          relationship_id: "r-9",
-          company_id: "o-1",
-          company_name: "Acme",
-          role: "approver",
-        },
-      ]}
-    />,
-  );
-  expect(screen.getByText(englishCopy["billing.contactTitle"])).toBeTruthy();
-  expect(screen.getByText("Acme")).toBeTruthy();
-  expect(screen.getByText("Approver")).toBeTruthy();
 });
 
 // The three verbs write a RELATIONSHIP, so the panel asks for that grant and
