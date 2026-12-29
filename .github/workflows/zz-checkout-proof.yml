@@ -1,0 +1,74 @@
+name: checkout-proof (temporary)
+on:
+  push:
+    branches: [claude/compassionate-ptolemy-bfzpyg]
+permissions:
+  contents: read
+env:
+  GIT_HTTP_LOW_SPEED_LIMIT: "1000"
+  GIT_HTTP_LOW_SPEED_TIME: "60"
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: A server that accepts a connection and never answers the TLS handshake
+        run: |
+          nohup python3 -c 'import socket,time
+          s=socket.socket(); s.bind(("127.0.0.1",8443)); s.listen(64); k=[]
+          while True: k.append(s.accept())' >/dev/null 2>&1 &
+          sleep 1; ss -ltn | grep 8443
+      - id: checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 2
+        continue-on-error: true
+        with:
+          persist-credentials: false
+          github-server-url: https://127.0.0.1:8443
+          repository: ${{ github.repository }}
+          ref: ${{ github.sha }}
+      - name: What the first try left
+        if: always()
+        run: |
+          echo "outcome=${{ steps.checkout.outcome }} conclusion=${{ steps.checkout.conclusion }}"
+          pgrep -a git || echo "no git process left"
+          ls -A | head
+      - if: steps.checkout.outcome == 'failure'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 4
+        with:
+          persist-credentials: false
+      - run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA" && test -f AGENTS.md && test -z "$(git status --porcelain)" && echo "PROOF OK"
+  proof-container:
+    runs-on: ubuntu-latest
+    container: python:3.13-bookworm
+    defaults: {run: {shell: bash}}
+    timeout-minutes: 10
+    steps:
+      - name: A server that accepts a connection and never answers the TLS handshake
+        run: |
+          nohup python3 -c 'import socket,time
+          s=socket.socket(); s.bind(("127.0.0.1",8443)); s.listen(64); k=[]
+          while True: k.append(s.accept())' >/dev/null 2>&1 &
+          sleep 1; python3 -c 'import socket;socket.create_connection(("127.0.0.1",8443))' && echo listening
+      - id: checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 2
+        continue-on-error: true
+        with:
+          persist-credentials: false
+          github-server-url: https://127.0.0.1:8443
+          repository: ${{ github.repository }}
+          ref: ${{ github.sha }}
+      - name: What the first try left
+        if: always()
+        run: |
+          echo "outcome=${{ steps.checkout.outcome }} conclusion=${{ steps.checkout.conclusion }}"
+          for p in /proc/[0-9]*; do tr "\0" " " < $p/cmdline 2>/dev/null | grep "^/usr/.*git" ; done || true; echo listed
+          ls -A | head
+      - if: steps.checkout.outcome == 'failure'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 4
+        with:
+          persist-credentials: false
+      - run: git config --global --add safe.directory "*" && test "$(git rev-parse HEAD)" = "$GITHUB_SHA" && test -f AGENTS.md && test -z "$(git status --porcelain)" && echo "PROOF OK"
