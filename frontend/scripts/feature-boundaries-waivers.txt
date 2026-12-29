@@ -85,8 +85,6 @@ reach features/onboarding/onboarding.tsx features/companies/company-context.tsx
 reach features/privacy/consent.tsx features/settings/audit.tsx
 reach features/privacy/legalreviews.stories.tsx features/settings/legalreviewsettings.tsx
 reach features/privacy/legalreviews.test.tsx features/settings/legalreviewsettings.tsx
-reach features/projects/projectcompanies.tsx features/companies/companyprojects.tsx
-reach features/projects/projectnewdeal.tsx features/companies/companyactions.tsx
 reach features/projects/projects.tsx app/pagemeta.ts
 reach features/projects/projects.tsx features/lists/savedviews.tsx
 reach features/records/bulkchange.lists.test.tsx features/companies/companies.tsx

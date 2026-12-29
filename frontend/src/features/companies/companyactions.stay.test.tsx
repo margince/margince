@@ -4,11 +4,12 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { NewDealAction } from "../../components/newdealaction";
 import { ToastProvider, ToastRegion } from "../../design-system/toast";
 import { LocaleProvider } from "../../i18n";
 import { meFixture } from "../../testing/mefixture";
 import { installFetchStub, jsonResponse } from "../../testing/story-utils";
-import { CompanyNewDealAction, NewDealAction } from "./companyactions";
+import { CompanyNewDealAction } from "./companyactions";
 
 afterEach(() => {
   cleanup();

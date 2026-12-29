@@ -6,10 +6,10 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
-import { LocaleProvider } from "../../i18n";
-import { meFixture } from "../../testing/mefixture";
-import { installFetchStub, jsonResponse } from "../../testing/story-utils";
-import { NewDealAction } from "./companyactions";
+import { LocaleProvider } from "../i18n";
+import { meFixture } from "../testing/mefixture";
+import { installFetchStub, jsonResponse } from "../testing/story-utils";
+import { NewDealAction } from "./newdealaction";
 
 // A company's New deal reads the amount the German way: one comma is the
 // decimal sign, and "1.500" is refused because it also reads as 1500.

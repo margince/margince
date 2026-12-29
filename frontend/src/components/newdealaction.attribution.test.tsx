@@ -3,13 +3,13 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
-import { pickOption } from "../../design-system/select-testing";
-import { LocaleProvider } from "../../i18n";
-import { en as englishCopy } from "../../i18n/en";
-import { healthScope } from "../../lib/healthscopekey";
-import { meFixture } from "../../testing/mefixture";
-import { installFetchStub, jsonResponse } from "../../testing/story-utils";
-import { NewDealAction } from "./companyactions";
+import { pickOption } from "../design-system/select-testing";
+import { LocaleProvider } from "../i18n";
+import { en as englishCopy } from "../i18n/en";
+import { healthScope } from "../lib/healthscopekey";
+import { meFixture } from "../testing/mefixture";
+import { installFetchStub, jsonResponse } from "../testing/story-utils";
+import { NewDealAction } from "./newdealaction";
 
 afterEach(() => {
   cleanup();
