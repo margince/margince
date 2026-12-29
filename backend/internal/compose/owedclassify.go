@@ -235,8 +235,9 @@ type owedPredictionSink struct {
 }
 
 // judgeStillOffered judges the batch minus any message the backlog no longer
-// offers, or that changed since the read. A batch is read with its group, so a
-// message can have become private or been edited by the time its turn comes. A
+// offers, or whose text or context changed since the read. A batch is read with
+// its group, so a message can have become private or been edited, or the message
+// shown as our last one can have changed, by the time its turn comes. A
 // dropped message counts as progress,
 // which keeps a batch that was dropped whole from reading as one that stalled.
 func (c *OwedClassifier) judgeStillOffered(ctx context.Context, batch []owedCandidate, readAt time.Time, calls *sweepCalls) (int, error) {
@@ -249,8 +250,12 @@ func (c *OwedClassifier) judgeStillOffered(ctx context.Context, batch []owedCand
 		return 0, fmt.Errorf("owed classify: rechecking a batch: %w", err)
 	}
 	kept := slices.DeleteFunc(slices.Clone(batch), func(m owedCandidate) bool {
-		version, ok := offered[m.ID]
-		return !ok || version != m.Version
+		now, ok := offered[m.ID]
+		var prior ids.UUID
+		if m.PriorOutbound != nil {
+			prior = m.PriorOutbound.ID
+		}
+		return !ok || now.Version != m.Version || now.Prior != prior
 	})
 	if len(kept) == 0 {
 		return len(batch), nil

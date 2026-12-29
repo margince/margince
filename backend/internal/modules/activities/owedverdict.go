@@ -82,6 +82,7 @@ const owedVerdictField = "owed_verdict"
 // plan it answers — and the classifier judged the first reading, because the
 // first reading was all it had ever been shown.
 type PriorOutbound struct {
+	ID      ids.UUID
 	Subject string
 	Body    string // pre-truncated to priorBodyLimit
 	At      time.Time
@@ -167,7 +168,7 @@ func scanOwedCandidate(row pgx.CollectableRow, extra ...any) (OwedCandidate, err
 		return OwedCandidate{}, err
 	}
 	if priorID != nil && priorAt != nil {
-		m.PriorOutbound = &PriorOutbound{Subject: priorSubject, Body: priorBody, At: *priorAt}
+		m.PriorOutbound = &PriorOutbound{ID: *priorID, Subject: priorSubject, Body: priorBody, At: *priorAt}
 	}
 	return m, nil
 }

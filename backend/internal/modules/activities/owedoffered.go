@@ -31,13 +31,21 @@ func owedUnjudgedSQL(arg func(any) int, asOf time.Time, ruleset string, private 
 		` AND ` + priorContextComplete(private)
 }
 
+// OwedNow is what a message that the backlog still offers looks like now. Prior
+// is the message shown to the model as our last one, which is the zero value
+// when there is none.
+type OwedNow struct {
+	Version int64
+	Prior   ids.UUID
+}
+
 // OwedStillOffered says which of these messages the backlog would still offer
-// now, and the version each one has now. The pass reads several batches at once,
+// now, with the version and prior message each one has now. The pass reads several batches at once,
 // so a message can become private, restricted, hidden, archived, dismissed or
-// edited before its own batch reaches a model. This asks by id, with the same
-// predicate, and never repeats the walk of the waiting queue. The queue walk
-// applies the thread dismissal, so the recheck applies it here.
-func (s *Store) OwedStillOffered(ctx context.Context, ruleset string, asOf time.Time, messages []ids.UUID) (map[ids.UUID]int64, error) {
+// edited before its own batch reaches a model. This asks by id with the same
+// predicate and never repeats the queue walk. That walk applies the thread
+// dismissal, so the recheck applies it too.
+func (s *Store) OwedStillOffered(ctx context.Context, ruleset string, asOf time.Time, messages []ids.UUID) (map[ids.UUID]OwedNow, error) {
 	actor, ok := principal.Actor(ctx)
 	if !ok || actor.Type != principal.PrincipalSystem {
 		return nil, apperrors.ErrPermissionDenied
@@ -45,7 +53,7 @@ func (s *Store) OwedStillOffered(ctx context.Context, ruleset string, asOf time.
 	if err := auth.Require(ctx, "activity", principal.ActionRead); err != nil {
 		return nil, err
 	}
-	still := make(map[ids.UUID]int64, len(messages))
+	still := make(map[ids.UUID]OwedNow, len(messages))
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
 		private, err := privateMailRequests(ctx, tx)
 		if err != nil {
@@ -53,7 +61,9 @@ func (s *Store) OwedStillOffered(ctx context.Context, ruleset string, asOf time.
 		}
 		args := []any{messages}
 		arg := func(v any) int { args = append(args, v); return len(args) }
-		query := `SELECT a.id, a.version FROM activity a WHERE a.id = ANY($1) AND a.archived_at IS NULL AND ` +
+		query := `SELECT a.id, a.version,
+			coalesce((SELECT prior.id ` + priorOutboundFrom(private) + `), '00000000-0000-0000-0000-000000000000'::uuid)
+			FROM activity a WHERE a.id = ANY($1) AND a.archived_at IS NULL AND ` +
 			notDismissedSQL + ` AND ` + owedUnjudgedSQL(arg, asOf, ruleset, private)
 		rows, err := tx.Query(ctx, query, args...)
 		if err != nil {
@@ -62,11 +72,11 @@ func (s *Store) OwedStillOffered(ctx context.Context, ruleset string, asOf time.
 		defer rows.Close()
 		for rows.Next() {
 			var id ids.UUID
-			var version int64
-			if err := rows.Scan(&id, &version); err != nil {
+			var now OwedNow
+			if err := rows.Scan(&id, &now.Version, &now.Prior); err != nil {
 				return err
 			}
-			still[id] = version
+			still[id] = now
 		}
 		return rows.Err()
 	})
