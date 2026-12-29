@@ -6900,7 +6900,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "lead.writeRefused": "Änderung nicht gespeichert",
   "lead.reopenDialog": "Lead wieder öffnen?",
   "lead.reopenExplain":
-    "Der Lead erhält wieder seinen Status von vor der Disqualifizierung, und der Grund wird entfernt. Verlauf und Score bleiben erhalten.",
+    "Der Lead erhält wieder seinen Status von vor der Disqualifizierung sowie seine Tags und Shortlists. Archivierte kommen nicht zurück. Der Grund wird entfernt. Verlauf und Score bleiben erhalten.",
   "lead.reopenConfirm": "Lead wieder öffnen",
   "lead.promotedOutcomePending": "Ergebnis der Qualifizierung wird geladen…",
   "lead.promotedOutcomeUnavailable":
@@ -23653,6 +23653,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Jemand unter den Empfangenden hat nach der Planung Werbung gestoppt. An diese Adresse wird sie nicht gesendet.",
   "sched.held.recipientReplied":
     "Nach der Planung kam neue Mail von jemandem unter den Empfangenden. Lies sie, bevor du dieses Follow-up sendest.",
+  "sched.held.sentByHand":
+    "Du hast aus deinem Postfach schon eine E-Mail mit diesem Betreff an dieselben Empfangsadressen gesendet. Lösche diese Nachricht oder plane sie neu, um sie zusätzlich zu senden.",
   "sched.held.confirmChoosesWhen":
     "Die geplante Zeit ist vorbei. Beim Bestätigen wählst du, ob die Nachricht jetzt oder zu einer neuen Zeit gesendet wird.",
   "sched.held.sendRefused":

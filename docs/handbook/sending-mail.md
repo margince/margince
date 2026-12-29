@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: frontend/src/features/mail frontend/src/lib/signoff.ts frontend/src/design-system/emailthread.tsx frontend/src/components/sendpermission.tsx backend/internal/modules/activities/sendcore.go backend/internal/modules/activities/scheduledsend.go backend/internal/modules/activities/scheduledstop.go backend/internal/modules/activities/signature.go backend/internal/modules/comms/gates.go backend/internal/modules/consent/gate.go backend/internal/modules/consent/mailpreview.go backend/internal/modules/consent/instructioncorrection.go backend/internal/modules/consent/instructionconsume.go backend/internal/modules/activities/wordingcorrection.go backend/internal/compose/draftcore backend/internal/compose/replydraft.go backend/internal/compose/replyconversation.go backend/internal/compose/draftopening.go backend/internal/shared/kernel/draftfloor frontend/src/lib/activityfiling.ts frontend/src/lib/messagevoice.ts backend/internal/modules/activities/signaturetemplate.go backend/internal/compose/bounceresend backend/internal/platform/mailresend backend/internal/modules/comms/resend.go frontend/src/features/worklist/worklist.acknowledge.tsx -->
+<!-- describes: frontend/src/features/mail frontend/src/lib/signoff.ts frontend/src/design-system/emailthread.tsx frontend/src/components/sendpermission.tsx backend/internal/modules/activities/sendcore.go backend/internal/modules/activities/scheduledsend.go backend/internal/modules/activities/scheduledstop.go backend/internal/modules/activities/scheduledhandsent.go backend/internal/compose/handsentreconcile backend/internal/platform/handsent backend/internal/modules/comms/handsent.go backend/internal/modules/activities/signature.go backend/internal/modules/comms/gates.go backend/internal/modules/consent/gate.go backend/internal/modules/consent/mailpreview.go backend/internal/modules/consent/instructioncorrection.go backend/internal/modules/consent/instructionconsume.go backend/internal/modules/activities/wordingcorrection.go backend/internal/compose/draftcore backend/internal/compose/replydraft.go backend/internal/compose/replyconversation.go backend/internal/compose/draftopening.go backend/internal/shared/kernel/draftfloor frontend/src/lib/activityfiling.ts frontend/src/lib/messagevoice.ts backend/internal/modules/activities/signaturetemplate.go backend/internal/compose/bounceresend backend/internal/platform/mailresend backend/internal/modules/comms/resend.go frontend/src/features/worklist/worklist.acknowledge.tsx -->
 # Writing and sending mail
 
 ### How does a draft address a contact?
@@ -271,12 +271,12 @@ An email row names the first recipient and their company, and counts the others.
 - **History** holds closed messages, grouped by week, the newest 50 first, with **Load more** for older ones. A row shows its status and when the message was sent, deleted or canceled. On a **Sent by hand** or **Stopped for privacy** row, the time can be when Margince started to send it. The subject of a sent message opens the sent copy. **Sending canceled** means you pressed **Cancel sending**, and **Sent by hand** means you sent it from your own mailbox. **Stopped for privacy** means a privacy request or a retention rule stopped a message already on its way out; one still waiting reads **Deleted**.
 
 ### Held
-A scheduled message is **Held** (under **Needs you**) when a check refused it, or when a recipient answered first. The
-reason says which, and what to do:
+A scheduled message is **Held** (under **Needs you**) when a check refused it, a recipient answered first, or you already sent it yourself. The reason says which, and what to do:
 
 - **A recipient withdrew their consent** after you set the send.
 - **A recipient stopped marketing** after you scheduled a marketing message. It is held at once.
 - **New mail came in from a recipient** after you scheduled a deal follow-up or a quote. Read it first.
+- **You already sent it from your own mailbox.** Delete it, or reschedule it or accept its approval card to send it too. The same copy does not hold it again.
 - **Your seat or mailbox changed**, so it cannot be sent as you.
 - **Its send time passed** while Margince was off, and it is now too late to send. Reschedule or delete it.
 - **Margince used up all its attempts.** Reschedule it to try again.
@@ -388,13 +388,13 @@ that the contact agreed.
 ## Marketing sent from the composer
 
 Choosing **Marketing** as the reason for contact names no single list. So the
-unsubscribe link in that message stops all marketing to that recipient, as
-**Stop all marketing** in the preference centre does.
+unsubscribe link in that message stops all marketing to that recipient, as **Stop all marketing** in the preference centre does.
 
-To let a recipient leave one list and keep the rest, send it in a way that names
-its purpose.
+To let a recipient leave one list and keep the rest, send it in a way that names its purpose.
 
 ### What if I send a waiting message from my mailbox myself?
-When capture finds one matching hand-sent copy from the same mailbox, Margince stops its waiting copy. Its timeline entry says **Sent by hand from** the provider and when. **Show the sent copy** opens the captured mail when you may read it. The stopped copy waits on no reply and adds no failed-send item to the Worklist. A scheduled message already on its way out also moves to **History** and reads **Sent by hand** there. One still waiting for its send time is not stopped and also goes out, so delete it on the **Scheduled messages** page.
+When capture finds one hand-sent copy that matches a message already on its way out from the same mailbox, Margince stops that message. Its timeline entry says **Sent by hand from** the provider and when. **Show the sent copy** opens the captured mail when you may read it. The stopped copy waits on no reply and adds no failed-send item to the Worklist. A scheduled message already on its way out also moves to **History** and reads **Sent by hand** there.
 
 **Send it anyway** starts the stopped copy again through the usual send checks. Choose it only when you want that copy to go too. A message already handed to the provider is never stopped by the hand-sent match.
+
+A scheduled message still waiting for its send time is **Held** and moves to **Needs you**. The copy must have the same subject and the same addresses in To, Cc and Bcc, even if the text differs. You must have sent it after you scheduled the message. If the copy matches more than one waiting message, Margince changes none of them. Delete the ones you no longer want on the **Scheduled messages** page.

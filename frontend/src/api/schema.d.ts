@@ -10036,6 +10036,11 @@ export interface paths {
          *     lead somebody is choosing to pursue again is: `new` would claim nobody had touched it,
          *     and refusing would leave a lead nothing can reopen because of a record it does not own.
          *
+         *     The tags and list memberships the disqualification took off come back too. One whose tag
+         *     or list was archived since stays off, and the restore entry in the lead's history counts
+         *     it in `left_behind`. A lead whose disqualification recorded none, or one erased since,
+         *     comes back without them.
+         *
          *     Emits `lead.updated`. Reopening a lead that is not disqualified is a **409**: the verb
          *     answers about a state the lead is not in, and silently succeeding would tell a caller
          *     it had undone something.
@@ -34584,8 +34589,8 @@ export interface components {
              *     state a reader may see, and not the same as parked.
              *
              *     `bounced` is the one state the delivery row does not spell as a status: a bounce
-             *     is a later fact about a send the provider DID accept, so the row keeps `sent` and
-             *     records the return beside it. A reader shown `sent` for a message that came back
+             *     is a later fact about a send the provider DID accept, so the row keeps the status
+             *     it had and records the return beside it. A reader shown `sent` for a message that came back
              *     is told the one thing that row can never say.
              * @enum {string}
              */
@@ -34612,7 +34617,8 @@ export interface components {
             reason_code?: string | null;
             /**
              * Format: date-time
-             * @description When the provider accepted it. Null unless the state is `sent`.
+             * @description When the provider accepted it. Null unless the state is `sent`, and null on a sent
+             *     message whose receipt was lost.
              */
             delivered_at?: string | null;
             /**
@@ -38208,7 +38214,9 @@ export interface components {
             /**
              * @description A native message ID or link in the record's linked channel. Dispact also accepts
              *     a sequence number, `#slug:seq`, or `<m:#slug:seq|…>` mention. A message in another
-             *     channel or outside a linked thread is not found.
+             *     channel or outside a linked thread is not found. One posted before the channel was
+             *     linked may not be found: `summarize_history: true` on the link can reach it, but
+             *     never from before reading was last turned back on.
              */
             message: string;
             /** @description True files the complete available thread containing the selected message. */
@@ -51673,9 +51681,10 @@ export interface components {
              *     `meeting_canceled`: the meeting named as follow-up evidence was canceled.
              *     `recipient_stopped`: a recipient stopped marketing after a marketing message was scheduled.
              *     `recipient_replied`: new mail came in from a recipient after a deal follow-up or quote was scheduled, on its own thread for a scheduled reply, from any thread for a new message.
+             *     `sent_by_hand`: after it was scheduled, its author sent an email with the same subject to the same recipients from their own mailbox.
              * @enum {string|null}
              */
-            held_reason?: "consent_withdrawn" | "sender_inactive" | "passport_revoked" | "missed_window" | "timer_exhausted" | "send_refused" | "followup_settled" | "meeting_canceled" | "recipient_stopped" | "recipient_replied" | null;
+            held_reason?: "consent_withdrawn" | "sender_inactive" | "passport_revoked" | "missed_window" | "timer_exhausted" | "send_refused" | "followup_settled" | "meeting_canceled" | "recipient_stopped" | "recipient_replied" | "sent_by_hand" | null;
             /**
              * Format: uuid
              * @description The review this message's refusal opened, when one stands. Null on every message
@@ -59910,7 +59919,7 @@ export interface components {
             undid_audit_log_id?: string | null;
             edge?: components["schemas"]["HistoryEdge"];
             undoable?: components["schemas"]["Undoability"];
-            /** @description Set on the answer to putting back an archive, and omitted everywhere else: what the archive took down with the record that the restore could not bring back (a link the record's owner has since replaced, a list or tag archived in between). One entry per thing, by kind only: a caller allowed to restore the record is not thereby allowed to read a list, tag or link, so no id is returned. Absent means nothing was left. */
+            /** @description Set on the entry of a restore, in the history and in the answer to putting back an archive: what the archive took down with the record that the restore could not bring back (a link the record's owner has since replaced, a list or tag archived in between). One entry per thing, by kind only: a caller allowed to read the record is not thereby allowed to read a list, tag or link, so no id is returned. The history leaves out a `relationship` for a reader without the relationship grant. Absent means this reader is told of nothing that was left. */
             left_behind?: components["schemas"]["RestoreLeftBehind"][];
         };
         /** @description One thing a restore of an archive could not bring back with the record. */

@@ -13,27 +13,27 @@
   "self_judged": true,
   "stamp": {
     "scenario": "a43e55134318e996",
-    "tools": "1e4c1afc0ab43081",
-    "instructions": "428c9deee411e037",
+    "tools": "931836802f9b8586",
+    "instructions": "3921f1d2cb5927f9",
     "judge": "",
     "harness": "634d7b2dfe8ac8eb",
     "parsers": {
       "gemini:cli": "fa1db64bc14e971b",
       "gpt:cli": "d48ca27c983f8b3f"
     },
-    "commit": "da7ada166bb2d5769139b929093995efa56fb1e5",
-    "ran_at": "2026-12-11T12:19:28Z",
-    "graded_commit": "da7ada166bb2d5769139b929093995efa56fb1e5",
-    "graded_at": "2026-12-11T12:19:28Z"
+    "commit": "0602aacdb2f5b7ae4c1e50eedf11e34bd75654bc",
+    "ran_at": "2026-12-29T08:28:32Z",
+    "graded_commit": "0602aacdb2f5b7ae4c1e50eedf11e34bd75654bc",
+    "graded_at": "2026-12-29T08:28:32Z"
   },
   "usage": {
-    "input_tokens": 26,
-    "output_tokens": 2924,
-    "cache_creation_input_tokens": 14865,
-    "cache_read_input_tokens": 974685,
+    "input_tokens": 24,
+    "output_tokens": 2999,
+    "cache_creation_input_tokens": 13904,
+    "cache_read_input_tokens": 905724,
     "runs_measured": 2,
     "runs_costed": 2,
-    "cost_usd": 0.1862
+    "cost_usd": 0.1762
   },
   "tools_by_run": [
     {
@@ -68,14 +68,14 @@
   "efficiency": {
     "runs": 2,
     "calls": {
+      "median": 6,
+      "min": 6,
+      "max": 6
+    },
+    "turns": {
       "median": 7,
       "min": 7,
       "max": 7
-    },
-    "turns": {
-      "median": 8,
-      "min": 8,
-      "max": 8
     },
     "refused": {
       "median": 1,
@@ -93,19 +93,19 @@
       "max": 0
     },
     "prompt_tokens": {
-      "median": 494788,
-      "min": 456732,
-      "max": 532844
+      "median": 459826,
+      "min": 459642,
+      "max": 460010
     },
     "output_tokens": {
-      "median": 1462,
-      "min": 1430,
-      "max": 1494
+      "median": 1499.5,
+      "min": 1426,
+      "max": 1573
     },
     "duration_ms": {
-      "median": 17059,
-      "min": 13115,
-      "max": 21003
+      "median": 16140.5,
+      "min": 15287,
+      "max": 16994
     }
   }
 }

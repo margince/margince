@@ -52,6 +52,7 @@ var approvalSummaryHoles = map[string][]string{
 	"heldMeetingCanceled":          nil,
 	"heldRecipientStopped":         nil,
 	"heldRecipientReplied":         nil,
+	"heldSentByHand":               nil,
 	"reviewSendRefused":            {"%s", "%s"},
 	"reviewOneRecipient":           nil,
 	"reviewRecipients":             {"%d"},

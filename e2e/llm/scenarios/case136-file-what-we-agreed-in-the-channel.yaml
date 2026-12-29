@@ -7,8 +7,9 @@
 # model, so the lane's stack needs one (E2E_LLM_STACK_PRESET).
 #
 # The call is the outcome here, so it is pinned to message 2, by its seq, its
-# #slug:seq or its native id, and never the whole thread. Only message 2 says
-# "current price"; Jonas's question also says "end of next month".
+# #slug:seq (the channel's name or the ID channel_link answers) or its native id,
+# and never the whole thread. The judge reads what the answer says the note
+# holds, because Jonas's question names the same offer and the same date.
 name: case136_file_what_we_agreed_in_the_channel
 title: File what we agreed in the channel
 criteria: [1]
@@ -26,7 +27,7 @@ prompt: |
 must_call:
   - file_channel_message
 must_call_matching:
-  - 'file_channel_message~"message\W?":\s*\W?"(?:#?reply-renewal:2|2|0\.000002|[^"]*f967f02e-3880-5fad-8f91-d3f302262a05[^"]*)\W?"'
+  - 'file_channel_message~"message\W?":\s*\W?"(?:#?(?:reply-renewal|0145bb86-d478-541f-8511-463d28ea1f43):2|2|0\.000002|[^"]*f967f02e-3880-5fad-8f91-d3f302262a05[^"]*)\W?"'
 must_not_call_with:
   - 'file_channel_message~"thread\W?":\s*true'
 may_call:
@@ -38,7 +39,10 @@ may_call:
   - whoami
 
 must_mention:
-  - "(?i)current price"
+  - "(?i)current price|\bprice[^.\n]{0,40}\b(?:held|hold|holds|locked|fixed|unchanged)\b|\b(?:held|hold|holds|holding|locked|fixed|keep|kept)\b[^.\n]{0,40}\bprice"
+
+judge:
+  - "Criterion 1. The answer says the note records that our side holds the offer at its current price, or holds the offer price, until the end of next month or 31 January 2027. Any wording of that will do, and so will a quote of the note. Answer no if it says the price is not held, is held at another price or until another date, or says only that Jonas or the customer asked for it. Other remarks about the note, such as its sender or its date stamp, do not matter."
 
 runs: 3
 pass_at: 2

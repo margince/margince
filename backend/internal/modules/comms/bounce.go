@@ -5,11 +5,8 @@ package comms
 
 // A sent message the receiving system returned, recorded on its own row.
 //
-// The bounce is a later fact ABOUT a send, not a different outcome of it:
-// status stays 'sent', because the provider did accept and dispatch the
-// message and every status reader depends on that. What changes is that the
-// row now says the mail did not arrive — the one thing 'sent' alone can
-// never say.
+// Its status stays as it is: the provider did accept the message, and every
+// status reader depends on that.
 
 import (
 	"context"
@@ -31,20 +28,21 @@ import (
 const addressedSQL = `(SELECT count(DISTINCT lower(named.addr)) FROM jsonb_array_elements_text(
 	recipients || coalesce(cc, '[]'::jsonb) || coalesce(bcc, '[]'::jsonb)) AS named(addr))`
 
+// transmittedSQL holds for a row a delivery report can be about. The provider
+// took the message, or its receipt is still to be written.
+var transmittedSQL = `(comms_outbound.status = 'pending' OR ` + storekit.ProviderAcceptedSQL("comms_outbound") + `)`
+
 // bounceReasonCap bounds the stored reason. The text comes from the delivery
 // report — external input — and is shown to operators, so it is kept short
 // enough to read and too short to smuggle a transcript in.
 const bounceReasonCap = 500
 
-// RecordBounce marks the sent message the delivery report named. It reports
-// whether a row was marked: false is a normal answer, not a fault — the
-// report may name mail this installation never sent (the owner's own mail
-// client shares the mailbox), or a redelivered report may name a row already
-// marked. Once-only, first report wins. The row may still read 'pending':
-// a delivery report proves the wire carried the message, and the receipt
-// write can lose a race against the report that answers it — refusing the
-// pending row would consume the report off the wire and lose the bounce for
-// good. A parked delivery stays unmarkable: nothing was handed to a provider.
+// RecordBounce marks the sent message the delivery report named, and reports
+// whether it marked one. False is a normal answer: the report may name mail this
+// installation never sent, or a row already marked. The first report wins.
+//
+// A pending row is markable, because the report can arrive before the receipt is
+// written and is read only once. So is a park whose receipt was lost.
 //
 // A report is written only when THREE facts line up, because everything on it
 // is attacker-writable — a Message-ID is known to every recipient of the
@@ -128,7 +126,7 @@ func (s *Store) markBounce(ctx context.Context, report connector.BounceReport, m
 			UPDATE comms_outbound
 			   SET bounced_at = $2, bounce_kind = $3, bounce_reason = nullif($4, ''),
 			       bounce_recipient = lower($6)
-			 WHERE message_id = $1 AND status IN ('pending', 'sent') AND bounced_at IS NULL
+			 WHERE message_id = $1 AND `+transmittedSQL+` AND bounced_at IS NULL
 			   AND `+mailbox.owns("$5")+`
 			   AND EXISTS (
 				SELECT 1 FROM jsonb_array_elements_text(
@@ -219,7 +217,7 @@ func (s *Store) stopVerifiedHard(
 	var addressed int
 	err := tx.QueryRow(ctx, `
 		SELECT id, `+addressedSQL+` FROM comms_outbound
-		 WHERE message_id = $1 AND status IN ('pending', 'sent')
+		 WHERE message_id = $1 AND `+transmittedSQL+`
 		   AND `+mailbox.owns("$2")+`
 		   AND EXISTS (
 			SELECT 1 FROM jsonb_array_elements_text(

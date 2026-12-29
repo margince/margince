@@ -1518,7 +1518,7 @@ The 34 tables owned by `activities`, as the migrations build them. [Back to the 
 
 ## scheduled_send
 
-24 columns · primary key `(id)` · referenced by 1 foreign key
+26 columns · primary key `(id)` · referenced by 1 foreign key
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
@@ -1542,6 +1542,8 @@ The 34 tables owned by `activities`, as the migrations build them. [Back to the 
 | `scheduled_by` | `uuid` | yes | Points at `app_user.id`. |
 | `scheduled_tz` | `text` | yes | The IANA zone the human picked the moment in, kept so it re-renders as meant. |
 | `scheduled_wall` | `timestamp without time zone` |  |  |
+| `sent_by_hand_at` | `timestamp with time zone` |  |  |
+| `sent_by_hand_reviewed_at` | `timestamp with time zone` |  |  |
 | `status` | `text`, default `'scheduled'::text` | yes | `scheduled`: waiting; the rep may move or cancel it. |
 | `created_at` | `timestamp with time zone`, default `now()` | yes | When the row was created. Set once. |
 | `updated_at` | `timestamp with time zone`, default `now()` | yes | When the row last changed. Refreshed on every write. |

@@ -6701,7 +6701,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "lead.writeRefused": "Không thể lưu thay đổi",
   "lead.reopenDialog": "Mở lại lead này?",
   "lead.reopenExplain":
-    "Lead quay lại trạng thái trước khi bị loại, và lý do được xóa. Lịch sử và điểm được giữ nguyên.",
+    "Lead quay lại trạng thái trước khi bị loại, cùng các thẻ và danh sách chọn tay. Mục trong kho lưu trữ không được thêm lại. Lý do được xóa. Lịch sử và điểm được giữ nguyên.",
   "lead.reopenConfirm": "Mở lại lead",
   "lead.promotedOutcomePending": "Đang tải kết quả xác nhận đủ điều kiện…",
   "lead.promotedOutcomeUnavailable":
@@ -23015,6 +23015,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Một địa chỉ nhận đã dừng nhận tiếp thị sau khi bạn lên lịch. Thư sẽ không gửi đến địa chỉ đó.",
   "sched.held.recipientReplied":
     "Có thư mới từ bên nhận sau khi bạn lên lịch thư theo dõi này. Hãy đọc thư đó trước khi gửi.",
+  "sched.held.sentByHand":
+    "Bạn đã gửi một email có cùng tiêu đề đến cùng các địa chỉ nhận từ hộp thư của bạn. Xóa tin nhắn này, hoặc đổi giờ gửi để gửi thêm cả tin nhắn này.",
   "sched.held.confirmChoosesWhen":
     "Giờ đã hẹn đã qua. Khi xác nhận, bạn chọn gửi ngay hoặc vào một thời điểm mới.",
   "sched.held.sendRefused":

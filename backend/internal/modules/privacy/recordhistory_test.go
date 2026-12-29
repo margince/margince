@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"testing"
@@ -543,5 +544,40 @@ func TestAnEdgeEntryReportsTheRoleAnUpdateCleared(t *testing.T) {
 	}, nil, nil)
 	if entry.Edge.Role != nil || entry.Edge.PreviousRole == nil || *entry.Edge.PreviousRole != "cto" {
 		t.Errorf("a cleared role reports role=%v previous=%v, want none and cto", entry.Edge.Role, entry.Edge.PreviousRole)
+	}
+}
+
+func TestAReaderWithoutTheRelationshipGrantIsNotToldALinkStayedOff(t *testing.T) {
+	for name, c := range map[string]struct {
+		objects map[string]principal.ObjectGrant
+		want    []string
+	}{
+		"with the grant":    {map[string]principal.ObjectGrant{EdgeEntityType: {Read: true}}, []string{"tag", EdgeEntityType, "list"}},
+		"without the grant": {map[string]principal.ObjectGrant{"contact": {Read: true}}, []string{"tag", "list"}},
+	} {
+		ctx := principal.WithActor(context.Background(), principal.Principal{
+			Type: principal.PrincipalHuman, ID: "human:x", UserID: ids.NewV7(), SeatType: principal.SeatFull,
+			Permissions: principal.Permissions{Objects: c.objects},
+		})
+		row := recordAuditRow{actorType: "human", action: "restore", leftBehindKinds: []string{"tag", EdgeEntityType, "list"}}
+
+		wire := recordHistoryEntryToWire(recordHistoryEntry(readableLinksOnly(ctx, row), nil, nil))
+
+		var got []string
+		if wire.LeftBehind != nil {
+			for _, left := range *wire.LeftBehind {
+				got = append(got, string(left.Kind))
+			}
+		}
+		if !slices.Equal(got, c.want) {
+			t.Errorf("%s: the entry names %v, want %v", name, got, c.want)
+		}
+	}
+}
+
+func TestAnEntryThatLeftNothingBehindSaysNothingOfIt(t *testing.T) {
+	entry := recordHistoryEntry(recordAuditRow{actorType: "human", action: "restore"}, nil, nil)
+	if wire := recordHistoryEntryToWire(entry); wire.LeftBehind != nil {
+		t.Errorf("left_behind = %v, want it absent", *wire.LeftBehind)
 	}
 }

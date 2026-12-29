@@ -242,20 +242,20 @@ func (s *Store) ArchiveProject(ctx context.Context, id ids.ProjectID, ifVersion 
 		}
 		// The stakeholder edges are attributes of the grouping, so they go
 		// with it — the contacts themselves are untouched.
-		if _, err := tx.Exec(ctx,
-			`UPDATE relationship SET archived_at = @archived WHERE `+projectArchiveRelationships,
+		var cascade storekit.ArchiveCascade
+		if err := cascade.Retire(ctx, tx, "relationship",
+			`UPDATE relationship SET archived_at = @archived WHERE `+projectArchiveRelationships+` RETURNING id`,
 			pgx.StrictNamedArgs{"record": id, "archived": now}); err != nil {
 			return fmt.Errorf("archive project stakeholder edges: %w", err)
 		}
-		var detached storekit.ArchiveCascade
-		if err := recordarchive.DropMemberships(ctx, tx, &detached, projectArchiveMemberships, id.UUID); err != nil {
+		if err := recordarchive.DropMemberships(ctx, tx, &cascade, projectArchiveMemberships, id.UUID); err != nil {
 			return fmt.Errorf("detach list memberships: %w", err)
 		}
-		if err := recordarchive.DropTags(ctx, tx, &detached, projectArchiveMemberships, id.UUID); err != nil {
+		if err := recordarchive.DropTags(ctx, tx, &cascade, projectArchiveMemberships, id.UUID); err != nil {
 			return fmt.Errorf("detach tags: %w", err)
 		}
 
-		auditID, err := storekit.Audit(ctx, tx, "archive", projectObject, id.UUID, p.Before(), p.After())
+		auditID, err := storekit.AuditWithEvidence(ctx, tx, "archive", projectObject, id.UUID, p.Before(), p.After(), cascade.Evidence())
 		if err != nil {
 			return fmt.Errorf("audit project archive: %w", err)
 		}

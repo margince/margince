@@ -181,14 +181,6 @@ func loadBusinessChatTasks(ctx context.Context, tx pgx.Tx, msg *businessChatMess
 	return pgx.CollectRows(rows, pgx.RowToStructByPos[businessChatTask])
 }
 
-// replyWentSQL is "the customer has this message", for a chat reply and a mail
-// answer alike. A message sent from Margince has it once the provider took it,
-// even with the receipt lost. One captured from elsewhere has no delivery.
-func replyWentSQL(response string) string {
-	return `NOT EXISTS (SELECT 1 FROM comms_outbound delivery WHERE delivery.activity_id = ` + response + `.id
-		AND (delivery.bounced_at IS NOT NULL OR NOT ` + providerHasItSQL("delivery") + `))`
-}
-
 func businessChatAnswered(ctx context.Context, tx pgx.Tx, msg businessChatMessage) (bool, error) {
 	var answered bool
 	err := tx.QueryRow(ctx, `SELECT EXISTS (

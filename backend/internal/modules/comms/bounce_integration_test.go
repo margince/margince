@@ -12,7 +12,10 @@ package comms
 
 import (
 	"context"
+	"slices"
 	"testing"
+
+	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -157,6 +160,90 @@ func TestRecordBounceRefusesWhatItCannotVerify(t *testing.T) {
 	}
 	if marked, err := e.store.RecordBounce(ctx, bounceFor("raced@myco.test", connector.BounceHard, "x")); err != nil || !marked {
 		t.Errorf("the report that lost the receipt race: marked=%v err=%v, want the pending row marked", marked, err)
+	}
+}
+
+// stoppedAddresses records what the store hands its bounce observer.
+type stoppedAddresses struct{ facts []HardBounceFact }
+
+var _ BounceObserver = (*stoppedAddresses)(nil)
+
+func (s *stoppedAddresses) HardBounceTx(_ context.Context, _ pgx.Tx, fact HardBounceFact) error {
+	s.facts = append(s.facts, fact)
+	return nil
+}
+
+// A report names the mail by its Message-ID, so the provider's own id may be
+// empty. Only the first recipient's report finds a mark left to set.
+func TestAReportOnAMailWhoseReceiptWasLostMarksItAndStopsEachDeadAddress(t *testing.T) {
+	t.Parallel()
+	for name, providerID := range map[string]string{"with the provider's id": "prov-lost", "with an empty id": ""} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			e := setupStore(t)
+			stopped := &stoppedAddresses{}
+			e.store.bounce = stopped
+			delivery := e.stage(t, e.baseInput(e.activity, "lost@myco.test"))
+			if err := e.store.ParkTransmitted(e.ctx, delivery, receiptUnrecordedReason, providerID); err != nil {
+				t.Fatalf("ParkTransmitted: %v", err)
+			}
+			ctx := e.asCapturingConnector(e.user.UUID)
+			for _, tc := range []struct {
+				address string
+				marks   bool
+			}{{"buyer@example.com", true}, {"cc@example.com", false}} {
+				report := bounceFor("lost@myco.test", connector.BounceHard, "550 5.1.1 user unknown")
+				report.Recipient, report.AuthorProven = tc.address, true
+				if marked, err := e.store.RecordBounce(ctx, report); err != nil || marked != tc.marks {
+					t.Errorf("the report on %s: marked=%v err=%v, want marked=%v", tc.address, marked, err, tc.marks)
+				}
+			}
+			if kind, reason, ok := e.bounceMark(t, delivery); !ok || kind != "hard" || reason != "550 5.1.1 user unknown" {
+				t.Errorf("mark = (%q, %q, %v), want the first report's", kind, reason, ok)
+			}
+			want := []HardBounceFact{{Address: "buyer@example.com", DeliveryID: delivery}, {Address: "cc@example.com", DeliveryID: delivery}}
+			if !slices.Equal(stopped.facts, want) {
+				t.Errorf("stopped %+v, want %+v", stopped.facts, want)
+			}
+		})
+	}
+}
+
+func TestAReportOnAMailTheProviderNeverTookMarksAndStopsNothing(t *testing.T) {
+	t.Parallel()
+	for name, stop := range map[string]func(*storeEnv, ids.UUID) error{
+		"given up on": func(e *storeEnv, delivery ids.UUID) error {
+			return e.store.Park(e.ctx, delivery, "the retry ladder is exhausted")
+		},
+		"outcome unknown": func(e *storeEnv, delivery ids.UUID) error {
+			if err := e.store.MarkInFlight(e.ctx, delivery); err != nil {
+				return err
+			}
+			return e.store.Park(e.ctx, delivery, unknownOutcomeReason)
+		},
+		"stopped by its sender": func(e *storeEnv, delivery ids.UUID) error {
+			ctx := principal.WithCorrelationID(e.ctx, ids.NewV7())
+			return e.store.db.Tx(ctx, func(tx pgx.Tx) error {
+				_, err := e.store.StopBySenderTx(ctx, tx, delivery)
+				return err
+			})
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			e := setupStore(t)
+			stopped := &stoppedAddresses{}
+			e.store.bounce = stopped
+			delivery := e.stage(t, e.baseInput(e.activity, "never@myco.test"))
+			if err := stop(e, delivery); err != nil {
+				t.Fatalf("stopping the mail: %v", err)
+			}
+			report := bounceFor("never@myco.test", connector.BounceHard, "550 5.1.1 user unknown")
+			report.AuthorProven = true
+			if marked, err := e.store.RecordBounce(e.asCapturingConnector(e.user.UUID), report); err != nil || marked || len(stopped.facts) != 0 {
+				t.Errorf("marked=%v, stopped %+v, err=%v; want nothing marked or stopped", marked, stopped.facts, err)
+			}
+		})
 	}
 }
 

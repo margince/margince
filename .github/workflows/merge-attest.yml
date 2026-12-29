@@ -69,6 +69,7 @@ jobs:
       lane: ${{ steps.judge.outputs.lane }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 4
         with:
           persist-credentials: false
       # "No pull request named this commit" is this alarm's loudest finding.
@@ -177,6 +178,7 @@ jobs:
       issues: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 4
         with:
           persist-credentials: false
       - name: File or update an issue for the merge

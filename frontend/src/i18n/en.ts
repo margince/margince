@@ -6779,7 +6779,7 @@ export const en = {
   "lead.writeRefused": "Change was not saved",
   "lead.reopenDialog": "Reopen this lead?",
   "lead.reopenExplain":
-    "The lead returns to its status before disqualification, and the reason is cleared. History and score are kept.",
+    "The lead returns to its status before disqualification, with its tags and Shortlists. Archived ones stay off. The reason is cleared. History and score are kept.",
   "lead.reopenConfirm": "Reopen lead",
   "lead.promotedOutcomePending": "Loading qualification result…",
   "lead.promotedOutcomeUnavailable":
@@ -23294,6 +23294,8 @@ export const en = {
     "A recipient stopped marketing after you scheduled this. It will not send to them.",
   "sched.held.recipientReplied":
     "New mail came in from a recipient after you scheduled this follow-up. Read it before you send this.",
+  "sched.held.sentByHand":
+    "You already sent an email with this subject to the same recipients from your mailbox. Delete this one, or reschedule it to send it too.",
   "sched.held.confirmChoosesWhen":
     "Its scheduled time has passed. When you confirm, choose to send it now or at a new time.",
   "sched.held.sendRefused":

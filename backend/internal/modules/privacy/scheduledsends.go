@@ -99,7 +99,7 @@ func redactScheduledSends(ctx context.Context, tx pgx.Tx, reason string, subject
 		         'body', ''::text,
 		         'consent_purpose', payload->>'consent_purpose'),
 		       status = CASE WHEN status IN ('scheduled', 'held') THEN 'cancelled' ELSE status END,
-		       held_reason = NULL,
+		       held_reason = NULL, sent_by_hand_at = NULL, sent_by_hand_reviewed_at = NULL,
 		       version = version + 1,
 		       updated_at = now()
 		 WHERE EXISTS (

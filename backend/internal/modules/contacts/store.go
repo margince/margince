@@ -126,6 +126,8 @@ type Store struct {
 	companyTypes companytypes.Registry
 	// employerChanges asks a contact's owner about a newer employer; nil asks nobody.
 	employerChanges EmployerChangeProposer
+	// archivedLinks puts a reopened lead's tags and memberships back; the zero value refuses a reopen.
+	archivedLinks storekit.RestoreWith
 }
 
 // ConsumerMailReader builds the workspace's consumer-mail matcher on a

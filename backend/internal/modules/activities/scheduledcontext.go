@@ -17,15 +17,18 @@ import (
 	"github.com/margince/margince/backend/internal/shared/ports/commsauthz"
 )
 
-func changedScheduledContext(ctx context.Context, tx pgx.Tx, in SendEmailInput, anchor ids.UUID, created, repliesSince time.Time) (string, error) {
-	replied, err := pursuitPausedByReply(ctx, tx, in, anchor, repliesSince)
+func changedScheduledContext(ctx context.Context, tx pgx.Tx, in SendEmailInput, anchor ids.UUID, claimed claimedSend) (string, error) {
+	if claimed.SentByHand {
+		return HeldSentByHand, nil
+	}
+	replied, err := pursuitPausedByReply(ctx, tx, in, anchor, claimed.RepliesSince)
 	if err != nil {
 		return "", err
 	}
 	if replied {
 		return HeldRecipientReplied, nil
 	}
-	return changedScheduledFollowup(ctx, tx, in, created)
+	return changedScheduledFollowup(ctx, tx, in, claimed.CreatedAt)
 }
 
 func changedScheduledFollowup(ctx context.Context, tx pgx.Tx, in SendEmailInput, created time.Time) (string, error) {

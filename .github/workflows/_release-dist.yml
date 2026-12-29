@@ -75,11 +75,18 @@ jobs:
       revision: ${{ steps.version.outputs.revision }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
+        id: checkout
+        timeout-minutes: 4
+        continue-on-error: true
+        with: &version-checkout
           ref: refs/tags/${{ inputs.tag }}
           persist-credentials: false
           # The tag is checked against main, which a shallow checkout lacks.
           fetch-depth: 0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.checkout.outcome == 'failure'
+        timeout-minutes: 4
+        with: *version-checkout
       # `make check` leaves the release scripts' tests out, so the release
       # proves the scripts it calls before it uses them. release.yml can serve
       # a tag cut before the lane existed; that tag's own `make check` ran the
@@ -115,11 +122,18 @@ jobs:
     environment: ${{ inputs.target == 'production' && 'dist-production' || 'dist-test' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
+        id: checkout
+        timeout-minutes: 4
+        continue-on-error: true
+        with: &draft-checkout
           ref: ${{ needs.version.outputs.revision }}
           persist-credentials: false
           # The patch base's revision must resolve.
           fetch-depth: 0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.checkout.outcome == 'failure'
+        timeout-minutes: 4
+        with: *draft-checkout
       - name: The publisher tokens are set
         env:
           # A missing production token reads as empty and never falls back to
@@ -223,10 +237,19 @@ jobs:
     outputs:
       images: ${{ steps.bake.outputs.images }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        id: checkout
+        timeout-minutes: 4
+        continue-on-error: true
+        with: &checkout-inputs
           ref: ${{ needs.version.outputs.revision }}
           persist-credentials: false
+      - &checkout-retry
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.checkout.outcome == 'failure'
+        timeout-minutes: 4
+        with: *checkout-inputs
       # qemu runs the foreign runtime layers of the multi-platform bake; the
       # builder stages cross-compile on the native platform (the Dockerfiles
       # pin their builders to $BUILDPLATFORM).
@@ -360,18 +383,16 @@ jobs:
   attach:
     name: Add the images and archives to the draft
     needs: [version, draft, docker-image]
-    # One upload that can wait up to about 68 minutes.
-    timeout-minutes: 75
+    # Two checkout tries, and one upload that can wait up to about 68 minutes.
+    timeout-minutes: 85
     concurrency:
       group: release-dist-attach-${{ inputs.target }}-${{ inputs.tag }}
       cancel-in-progress: true
     runs-on: ubuntu-24.04-arm
     environment: ${{ inputs.target == 'production' && 'dist-production' || 'dist-test' }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ needs.version.outputs.revision }}
-          persist-credentials: false
+      - *checkout
+      - *checkout-retry
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: dist-archives

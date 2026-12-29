@@ -53,7 +53,7 @@ func (e *reconcileEnv) proposalBuyer(t *testing.T) ids.UUID {
 
 func TestOfferReviewChecksBothTabsBeforeStaging(t *testing.T) {
 	t.Parallel()
-	for _, change := range []string{"unchanged", "edited", "reassigned", "recovery", "thread", "thread edited", "joint"} {
+	for _, change := range []string{"unchanged", "edited", "reassigned", "recovery", "receipt lost", "receipt lost, empty id", "thread", "thread edited", "joint"} {
 		t.Run(change, func(t *testing.T) { checkProposalSend(t, change) })
 	}
 }
@@ -176,12 +176,16 @@ func (e *reconcileEnv) checkReviewDelivery(reader context.Context, t *testing.T,
 			t.Fatalf("expected task completion state %v", done)
 		}
 	}
-	if err := e.DB().Tx(system, func(tx pgx.Tx) error {
-		_, err := e.Activities.CompleteContactTasksAnsweredByTx(system, tx, ids.From[ids.ActivityKind](email))
-		return err
-	}); err != nil {
-		t.Fatal(err)
+	answers := func() {
+		t.Helper()
+		if err := e.DB().Tx(system, func(tx pgx.Tx) error {
+			_, err := e.Activities.CompleteContactTasksAnsweredByTx(system, tx, ids.From[ids.ActivityKind](email))
+			return err
+		}); err != nil {
+			t.Fatal(err)
+		}
 	}
+	answers()
 	check(false)
 	sink := NewCaptureSink(e.Pool, CaptureConfig{})
 	admit := sink.AdmitActivityParties
@@ -189,6 +193,14 @@ func (e *reconcileEnv) checkReviewDelivery(reader context.Context, t *testing.T,
 		admit = func(context.Context, ids.ActivityID) error { return errors.New("receipt processing unavailable") }
 	}
 	store := NewMailDeliveryStore(e.Pool, admit)
+	if providerID, lost := map[string]string{"receipt lost": "accepted-review", "receipt lost, empty id": ""}[change]; lost {
+		if err := store.ParkTransmitted(sendWorkerScope(reader), delivery, "receipt not written", providerID); err != nil {
+			t.Fatal(err)
+		}
+		answers()
+		check(true)
+		return
+	}
 	if err := store.RecordSent(sendWorkerScope(reader), delivery, connector.SendReceipt{ProviderMessageID: "accepted-review"}); err != nil {
 		t.Fatal(err)
 	}

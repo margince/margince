@@ -82,7 +82,8 @@ func newContactsHandlers(pool *pgxpool.Pool, companyTypes companytypes.Registry)
 		WithLeadArrivals(newLeadWorkTasks(InstallationDB(pool), slog.Default())).
 		WithPartnerNextSteps(partnersteps.New(activities.NewStore(InstallationDB(pool)))).
 		WithInstallationRenamer(installationRenamer(pool)).
-		WithConsumerMail(capture.MatcherTx).WithEmployerChangeProposer(employerchange.Proposer{DB: InstallationDB(pool), Inbox: approvalsInbox{}})
+		WithConsumerMail(capture.MatcherTx).WithEmployerChangeProposer(employerchange.Proposer{DB: InstallationDB(pool), Inbox: approvalsInbox{}}).
+		WithArchivedLinks(unarchiveWith(nil))
 }
 
 // newBookerContacts is the contact path a public booking resolves its booker

@@ -8,11 +8,11 @@
       "slug": "reply-renewal",
       "kind": "private",
       "messages": [
-        {"seq": 1, "user": "Jonas Reinhard", "email": "jonas.reinhard@replydeutschland.test", "at": "2026-11-23T09:12:00Z",
+        {"seq": 1, "user": "Jonas Reinhard", "email": "jonas.reinhard@replydeutschland.test",
          "text": "Can you hold the renewal offer until the end of next month? Our board meets on the 18th."},
-        {"seq": 2, "thread": 1, "user": "Admin", "email": "admin@demo.test", "at": "2026-11-23T09:40:00Z",
+        {"seq": 2, "thread": 1, "user": "Admin", "email": "admin@demo.test",
          "text": "Yes. We hold the offer at the current price until the end of next month, and the board date works for us."},
-        {"seq": 3, "user": "Jonas Reinhard", "email": "jonas.reinhard@replydeutschland.test", "at": "2026-11-24T15:05:00Z",
+        {"seq": 3, "user": "Jonas Reinhard", "email": "jonas.reinhard@replydeutschland.test",
          "text": "Thanks. Please send the contract draft to legal@replydeutschland.test by Friday."}
       ]
     },

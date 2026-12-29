@@ -7,6 +7,7 @@ import { historyFieldLabel } from "../lib/historyfieldlabels";
 import { useViewerZone } from "../lib/viewerzone";
 import { entryFieldChanges } from "./history.logic";
 import { HistoryFieldDiff, HistoryFieldValue } from "./historyfielddiff";
+import { EntryLeftBehind } from "./historyleftbehind";
 import { netChanges, type PairRow } from "./historyreversal";
 import "./history.css";
 import "../design-system/timeline.css";
@@ -162,6 +163,7 @@ export function ReversalPairRow({
         ) : (
           <ResidualFace row={row} currency={currency} />
         )}
+        <EntryLeftBehind entry={row.reversal} />
         <span className="reversal-actions">
           {redo}
           {/* Writes nothing: it only shows the two audit rows behind the line. */}

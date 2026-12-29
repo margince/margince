@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -87,8 +88,8 @@ type RecordHistoryEntry struct {
 	// been reversed says so through its undoability answer, computed for the
 	// whole record rather than for one page.
 	UndidAuditLogID *ids.UUID
-	// LeftBehind names what a restore of an archive could not bring back with
-	// the record, so the answer to pressing Put back says so.
+	// LeftBehind names what a restore could not bring back with the record. The
+	// history read fills in the kinds and never an id.
 	LeftBehind []storekit.LeftBehind
 	// Edge is the LINK this entry changed, with the other end named. Nil on
 	// every row that changed a field of the record itself, which is what a
@@ -133,6 +134,7 @@ type recordAuditRow struct {
 	// undidAuditLogID names the row this one reversed; nil on every row that was
 	// not written by a restore.
 	undidAuditLogID *ids.UUID
+	leftBehindKinds []string
 	// edge is the LINK this row changed, with the other end named — nil on every
 	// row that changed a field of the record itself.
 	edge *edgeSubject
@@ -181,6 +183,10 @@ func recordHistoryEntry(row recordAuditRow, mask, edgeMask entityFieldMask) Reco
 		// them as changes to fields the record has never had.
 		before, after = nil, nil
 	}
+	var left []storekit.LeftBehind
+	for _, kind := range row.leftBehindKinds {
+		left = append(left, storekit.LeftBehind{Kind: kind})
+	}
 	who := attributionOf(row)
 	return RecordHistoryEntry{
 		Edge:              edge,
@@ -196,6 +202,7 @@ func recordHistoryEntry(row recordAuditRow, mask, edgeMask entityFieldMask) Reco
 		OccurredAt:        row.occurredAt,
 		AuthorizationRule: row.authorizationRule,
 		UndidAuditLogID:   row.undidAuditLogID,
+		LeftBehind:        left,
 		Before:            before,
 		After:             after,
 		Summary:           summary,
@@ -286,7 +293,7 @@ func ListRecordHistory(ctx context.Context, db *database.DB, f RecordHistoryFilt
 			page.NextCursor = next
 		}
 		for _, row := range rows {
-			page.Entries = append(page.Entries, recordHistoryEntry(ownWordsOnly(ctx, row), mask, edgeMask))
+			page.Entries = append(page.Entries, recordHistoryEntry(readableLinksOnly(ctx, ownWordsOnly(ctx, row)), mask, edgeMask))
 		}
 		return attachPhaseReasons(ctx, tx, f.EntityType, mask, page.Entries)
 	})
@@ -376,5 +383,14 @@ func ownWordsOnly(ctx context.Context, row recordAuditRow) recordAuditRow {
 	reader := storekit.SenderOf(ctx)
 	row.before = storekit.WithholdMemberNote(row.before, row.actorID, row.onBehalfOf, reader)
 	row.after = storekit.WithholdMemberNote(row.after, row.actorID, row.onBehalfOf, reader)
+	return row
+}
+
+// readableLinksOnly keeps a link that stayed off from a reader without the
+// relationship grant, whose page omits link rows for the same reason.
+func readableLinksOnly(ctx context.Context, row recordAuditRow) recordAuditRow {
+	if !auth.ReadGranted(ctx, EdgeEntityType) {
+		row.leftBehindKinds = slices.DeleteFunc(row.leftBehindKinds, func(kind string) bool { return kind == EdgeEntityType })
+	}
 	return row
 }
