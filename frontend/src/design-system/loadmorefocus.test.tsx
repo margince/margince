@@ -194,7 +194,7 @@ describe("focus after a list's last page loads by keyboard", () => {
           .filter((week) => week.length > 0)
           .map((week) => (
             <li key={week[0]}>
-              <h3>Week of {week[0]}</h3>
+              <p>Week of {week[0]}</p>
               <ul>
                 {week.map((row) => (
                   <li key={row} tabIndex={-1}>
