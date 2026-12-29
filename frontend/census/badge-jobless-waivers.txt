@@ -62,7 +62,6 @@ src/design-system/panel.stories.tsx 4
 src/design-system/passportselect.tsx 1
 src/design-system/pipelineladder.tsx 1
 src/design-system/popover.stories.tsx 1
-src/design-system/projectlinks.stories.tsx 2
 src/design-system/provenance.tsx 1
 src/design-system/providerrow.tsx 1
 src/design-system/rbac.tsx 1

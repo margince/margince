@@ -26,6 +26,7 @@ import {
   composedScreens,
   useHomeReplacement,
 } from "./lib/extensionscreens";
+import { LIST_PAGE_NAMES } from "./lib/listpagename";
 import { navigate, type Route, routeHash, type Screen } from "./lib/router";
 import { useMe } from "./lib/session";
 import { useAddressWriters } from "./lib/urlstate";
@@ -277,14 +278,7 @@ export function OffersRedirect() {
   return <ScreenPending />;
 }
 
-const LIST_SCREENS: ReadonlySet<Screen> = new Set([
-  "contacts",
-  "companies",
-  "leads",
-  "deals",
-  "projects",
-  "partners",
-]);
+const LIST_SCREENS: ReadonlySet<string> = new Set(Object.keys(LIST_PAGE_NAMES));
 
 export function ScreenPending({ route }: Readonly<{ route?: Route }>) {
   const t = useT();

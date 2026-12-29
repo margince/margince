@@ -5,8 +5,8 @@
 // is in `SELF_HEADED_SCREENS`, where it stands down. A screen that heads itself
 // and is not in the set gives two page titles; one listed and silent gives none.
 //
-// The tell is `useListPageName("<screen>")`: the hook exists only to print the name
-// the shell would have printed, so calling it is the claim to head yourself.
+// The tell is `useListPageName("<screen>")`, or the shell's `usePageName`. A
+// screen calls either only to print its name, so that is the claim.
 
 import { SELF_HEADED_SCREENS } from "../../src/app/pagemeta";
 import type { CensusFile, CensusRule } from "../tree";
@@ -28,7 +28,7 @@ export function screensThatNameThemselves(
   const named = new Set<string>();
   for (const file of corpus) {
     for (const [, screen] of file.text.matchAll(
-      /useListPageName\("([^"]+)"\)/g,
+      /use(?:List)?PageName\("([^"]+)"\)/g,
     )) {
       named.add(screen);
     }

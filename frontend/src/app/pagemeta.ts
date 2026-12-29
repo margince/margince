@@ -131,7 +131,7 @@ export function resolveTitle(
 /**
  * The name of a page, in the words the sidebar uses for it.
  *
- * For the shell, which names a page before its screen loads. A list page reads
+ * For the shell, which also names a page it only links to. A list page reads
  * its own name with `useListPageName`, from the list the sidebar reads.
  */
 export function usePageName(screen: Screen): string {
