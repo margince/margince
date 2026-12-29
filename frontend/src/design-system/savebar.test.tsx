@@ -6,6 +6,7 @@ import "@testing-library/jest-dom/vitest";
 import {
   act,
   cleanup,
+  createEvent,
   fireEvent,
   render,
   screen,
@@ -186,4 +187,42 @@ it("does not move the page on a press and release that changed nothing", () => {
   fireEvent.pointerUp(document.body);
   observer.frame();
   expect(scroller().scrollTop).toBe(0);
+});
+
+it.each(["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "])(
+  "leaves the page where the key %j scrolled it from outside a text field",
+  (key) => {
+    mount();
+    observer.frame();
+    fireEvent.keyDown(document.body, { key });
+    scroller().scrollTop = 0;
+    growBar();
+    expect(scroller().scrollTop).toBe(0);
+  },
+);
+
+it("uncovers the field when the bar grows after a caret key in it", () => {
+  mount();
+  observer.frame();
+  fireEvent.keyDown(field(), { key: "Home" });
+  growBar();
+  expect(scroller().scrollTop).toBe(CLEAR + 30);
+});
+
+it("does not take a key a control used for itself as a scroll", () => {
+  mount();
+  observer.frame();
+  const used = createEvent.keyDown(document.body, { key: "ArrowDown" });
+  used.preventDefault();
+  fireEvent(document.body, used);
+  growBar();
+  expect(scroller().scrollTop).toBe(CLEAR + 30);
+});
+
+it("takes Space on a button as a press, not a scroll", () => {
+  mount();
+  observer.frame();
+  fireEvent.keyDown(screen.getByRole("button"), { key: " " });
+  growBar();
+  expect(scroller().scrollTop).toBe(CLEAR + 30);
 });

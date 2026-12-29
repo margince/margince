@@ -1,4 +1,5 @@
 import { type ReactNode, type RefObject, useEffect, useRef } from "react";
+import { isTextEntry } from "../lib/keyguard";
 import { scrolls } from "./scrollregion";
 import "./savebar.css";
 
@@ -40,6 +41,26 @@ function focusedField(scroller: Element, bar: HTMLElement): Element | null {
     return null;
   }
   return control.closest(".field") ?? control;
+}
+
+const SCROLL_KEYS = new Set([
+  "ArrowUp",
+  "ArrowDown",
+  "PageUp",
+  "PageDown",
+  "Home",
+  "End",
+]);
+
+// Whether a key scrolls the page. In a text field it moves the caret, and a
+// control that used it has prevented the scroll.
+function scrollsPage(event: KeyboardEvent): boolean {
+  const { key, target } = event;
+  if (event.defaultPrevented || isTextEntry(target)) return false;
+  if (key !== " ") return SCROLL_KEYS.has(key);
+  return !(
+    target instanceof Element && target.matches("button, input, summary")
+  );
 }
 
 /**
@@ -103,6 +124,11 @@ function useFocusClearOf(barRef: RefObject<HTMLElement | null>) {
     const wheel = () => {
       readerScrolled = true;
     };
+    // A press on a scrollbar may never report its release, so a key ends it.
+    const key = (event: KeyboardEvent) => {
+      if (scrollsPage(event)) readerScrolled = true;
+      release();
+    };
     watch();
     // The bar rises into place, so where it first stands is not where it stays.
     const listening = new AbortController();
@@ -115,8 +141,7 @@ function useFocusClearOf(barRef: RefObject<HTMLElement | null>) {
     document.addEventListener("pointerup", release, heard);
     document.addEventListener("pointercancel", pan, heard);
     document.addEventListener("wheel", wheel, heard);
-    // A press on a scrollbar may never report its release.
-    document.addEventListener("keydown", release, heard);
+    document.addEventListener("keydown", key, heard);
     return () => {
       sizes.disconnect();
       listening.abort();

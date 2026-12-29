@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { Field, TextInput } from "../../design-system/atoms";
@@ -142,7 +142,8 @@ function useNameWrite(
   const { locale } = useLocale();
   const queryClient = useQueryClient();
   const session = { queryKey: sessionOptions.queryKey, exact: true };
-  const writes = useRef(0);
+  const sessionUpdates = () =>
+    queryClient.getQueryState(sessionOptions.queryKey)?.dataUpdateCount;
   // The names alone: another card's save may be newer than the rest of `user`.
   const holdNames = ({ id, display_name, greeting_name }: User) =>
     queryClient.setQueryData(sessionOptions.queryKey, (me) =>
@@ -152,9 +153,6 @@ function useNameWrite(
     );
   return useMutation({
     mutationFn: ({ field, name }: NameChange) => putName(field, name, t),
-    onMutate: () => {
-      writes.current += 1;
-    },
     onSuccess: (user, { field, name }) => {
       holdNames(user);
       // A read already out holds the old name, so it is asked again.
@@ -171,11 +169,11 @@ function useNameWrite(
     onError: (error) => {
       faults.show(problemFieldSentencesOf(error, locale));
       // The write may have landed though its answer was lost.
-      const refused = writes.current;
+      const before = sessionUpdates();
       void readSession().then(
         ({ user }) => {
-          // A later write knows more than this answer.
-          if (writes.current === refused) holdNames(user);
+          // Dropped once the page took in another answer, such as a later save's.
+          if (sessionUpdates() === before) holdNames(user);
         },
         // Silent: the refused write is already on screen, and nothing changed.
         () => undefined,

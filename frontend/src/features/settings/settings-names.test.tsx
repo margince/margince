@@ -10,7 +10,7 @@ import {
   within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
 import { PageSaveBar, SavePageProvider } from "../../design-system/savepage";
@@ -101,13 +101,24 @@ function mount(
       return answer();
     },
   });
+  function Visits() {
+    const [visit, setVisit] = useState(0);
+    return (
+      <>
+        <button type="button" onClick={() => setVisit(visit + 1)}>
+          Reopen page
+        </button>
+        <SavePageProvider key={visit}>
+          <Rows />
+          <PageSaveBar />
+        </SavePageProvider>
+      </>
+    );
+  }
   render(
     <StoryProviders>
-      <SavePageProvider>
-        <HoldClient />
-        <Rows />
-        <PageSaveBar />
-      </SavePageProvider>
+      <HoldClient />
+      <Visits />
     </StoryProviders>,
   );
   return { sent, client, holdNextRead };
@@ -342,21 +353,51 @@ it("keeps the saved name when a session read from before the write answers late"
   expect(display).toHaveValue("Grace Hopper");
 });
 
+// Refuses the first rename and stores every later one.
+function refusesOnce() {
+  let refused = false;
+  return (held: User, name: string) => {
+    if (!refused) {
+      refused = true;
+      return jsonResponse({ status: 503, code: "service_unavailable" }, 503);
+    }
+    held.display_name = name;
+    return jsonResponse(held);
+  };
+}
+
+it("keeps a name saved after the page was reopened when an earlier read answers late", async () => {
+  const user = userEvent.setup();
+  const { holdNextRead } = mount(refuseGreeting, "Ada Lovelace", refusesOnce());
+  const display = () =>
+    screen.getByRole("textbox", { name: englishCopy["settings.displayName"] });
+  const save = async () => {
+    await user.clear(display());
+    await user.type(display(), "Grace Hopper");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+  };
+  await waitFor(() => expect(display()).toHaveValue("Ada Lovelace"));
+  const slow = holdNextRead();
+  await save();
+  await slow.taken;
+  await user.click(screen.getByRole("button", { name: "Reopen page" }));
+  await save();
+  await waitFor(() =>
+    expect(screen.queryByRole("button", { name: "Save" })).toBeNull(),
+  );
+
+  slow.release();
+  // The keys take longer than the late answer takes to be read.
+  await user.type(
+    screen.getByRole("textbox", { name: englishCopy["settings.greetingName"] }),
+    "Grace",
+  );
+  expect(display()).toHaveValue("Grace Hopper");
+});
+
 it("keeps a retried name when the read after the first refusal answers late", async () => {
   const user = userEvent.setup();
-  let refused = false;
-  const { holdNextRead } = mount(
-    refuseGreeting,
-    "Ada Lovelace",
-    (held, name) => {
-      if (!refused) {
-        refused = true;
-        return jsonResponse({ status: 503, code: "service_unavailable" }, 503);
-      }
-      held.display_name = name;
-      return jsonResponse(held);
-    },
-  );
+  const { holdNextRead } = mount(refuseGreeting, "Ada Lovelace", refusesOnce());
   const display = await screen.findByRole("textbox", {
     name: englishCopy["settings.displayName"],
   });

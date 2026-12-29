@@ -551,6 +551,7 @@ test("Tab closes the language list and carries on", async ({ page }) => {
 test("the question before a picture is removed on Settings → Account meets AA", async ({
   page,
 }) => {
+  test.skip(!!process.env.BASE_URL, "The stored picture is a mock fixture.");
   const me = meFixture({ roles: ["rep"] });
   me.user.avatar_url = "/v1/users/me/avatar?v=1";
   me.user.locale = "de";
@@ -580,6 +581,7 @@ test.describe("the Email signature dialog under a thumb", () => {
   test("its close button stands clear of the text below the title", async ({
     page,
   }) => {
+    test.skip(!!process.env.BASE_URL, "The empty signature is a mock fixture.");
     await page.goto("/#/settings/account");
     await page
       .getByRole("button", { name: de["settings.signatureEdit"] })
