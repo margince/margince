@@ -4,7 +4,7 @@
 
 import "@testing-library/jest-dom/vitest";
 
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { StrictMode, useLayoutEffect, useRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { useFocusHandoff } from "./focushandoff";
@@ -132,6 +132,34 @@ describe("useFocusHandoff", () => {
     rerender(<Strip withRow={false} preventScroll />);
 
     expect(focused).toHaveBeenCalledWith({ preventScroll: true });
+  });
+
+  it("lands on what the same commit draws, with afterCommit", async () => {
+    function Closing() {
+      const button = useRef<HTMLButtonElement | null>(null);
+      useFocusHandoff(button, () => screen.queryByTestId("drawn"), {
+        afterCommit: true,
+      });
+      return (
+        <button type="button" ref={button}>
+          Close
+        </button>
+      );
+    }
+    const { rerender } = render(
+      <div>
+        <Closing />
+      </div>,
+    );
+    screen.getByRole("button", { name: "Close" }).focus();
+
+    rerender(
+      <div>
+        <p data-testid="drawn" tabIndex={-1} />
+      </div>,
+    );
+
+    await waitFor(() => expect(screen.getByTestId("drawn")).toHaveFocus());
   });
 
   // StrictMode unmounts a new component and mounts it again at once.
