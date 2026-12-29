@@ -3,13 +3,13 @@
 
 import type { ReactNode, Ref } from "react";
 import type { components } from "../../api/schema";
+import { useHostedWorklist } from "../../components/hostedworklist";
 import { listedRecord } from "../../components/itemhead";
 import { useTaskUpdate } from "../../components/taskactions";
 import type { TaskHomeLook } from "../../components/taskdetail.home";
 import { WorkText } from "../../components/worktext";
 import { ChevronLeft } from "../../design-system/icons";
 import { type Translator, useLocale, useT } from "../../i18n";
-import { lazy } from "../../i18n/lazy";
 import { useCanWrite } from "../../lib/capability";
 import { type HomeDealRow, useHomeDeals } from "../../lib/homedeals";
 import { worklistKey } from "../../lib/workkeys";
@@ -135,15 +135,6 @@ function BackToQueue({ onBack }: Readonly<{ onBack: () => void }>) {
   );
 }
 
-/** The task panes' chunk, loaded on the first open. */
-export const loadTaskPanes = () => import("../worklist/taskdetailmodal");
-
-const TaskDetailPane = lazy(
-  async () => ({ default: (await loadTaskPanes()).TaskDetailPane }),
-  "complete",
-  Quiet,
-);
-
 const Head = ({
   className,
   children,
@@ -183,6 +174,7 @@ export function HomeTaskPane({
   const { locale } = useLocale();
   const when = useEntryWhen();
   const { data } = useHomeDeals();
+  const worklist = useHostedWorklist();
   const update = useTaskUpdate([worklistKey, ["deal-status"], ["contact360"]]);
   const canUpdate = useCanWrite("activity", "update");
   const item = entry?.item;
@@ -209,19 +201,20 @@ export function HomeTaskPane({
   };
   return (
     <div className="work-detail home-task">
-      <TaskDetailPane
-        personal
-        contactMode={taskContactMode(data, activityId)}
-        activityId={activityId}
-        item={item}
-        readOnly={
-          !canUpdate || (item ? !item.actions.includes("complete") : false)
-        }
-        update={update}
-        Head={Head}
-        Body={Body}
-        home={home}
-      />
+      <Quiet>
+        {worklist?.taskPane({
+          personal: true,
+          contactMode: taskContactMode(data, activityId),
+          activityId,
+          item,
+          readOnly:
+            !canUpdate || (item ? !item.actions.includes("complete") : false),
+          update,
+          Head,
+          Body,
+          home,
+        })}
+      </Quiet>
     </div>
   );
 }

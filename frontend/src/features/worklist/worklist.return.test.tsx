@@ -8,6 +8,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
+import { HostedWorklistDrawer } from "../../components/hostedworklist";
 import { AppLink } from "../../design-system/applink";
 import { translate } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
@@ -24,7 +25,6 @@ import {
   stub,
   day as worklistDay,
 } from "../../testing/worklist.testkit";
-import { BriefQueue } from "../brief/brief.queue";
 import { runContactMomentAction } from "../contacts/contactpage";
 
 afterEach(() => {
@@ -50,7 +50,7 @@ describe("a row opened from the Worklist drawer", () => {
     stubApi({
       "GET /worklist": () => jsonResponse(readingsDay({}, [aboutWeber])),
     });
-    render(<BriefQueue />);
+    render(<HostedWorklistDrawer />);
     await screen.findByText(/Call Weber/);
     await userEvent
       .setup()
