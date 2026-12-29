@@ -1,4 +1,8 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  type QueryClient,
+  useMutation,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
@@ -132,8 +136,46 @@ export function useAccountNames(): AccountNames {
   };
 }
 
-// Writes one name, and drops its draft once the page holds the saved one. It
-// starts no session refetch: a refused one unmounts every draft on the page.
+// Per name, the number of its last write or recovery read, over every visit to
+// the page. An answer counts only while its number is last; else a read decides.
+const lastTurns = new WeakMap<QueryClient, Map<NameField, number>>();
+
+function takeTurn(client: QueryClient, field: NameField): number {
+  const turns = lastTurns.get(client) ?? new Map<NameField, number>();
+  const turn = (turns.get(field) ?? 0) + 1;
+  lastTurns.set(client, turns.set(field, turn));
+  return turn;
+}
+
+function isLastTurn(client: QueryClient, field: NameField, turn: number) {
+  return lastTurns.get(client)?.get(field) === turn;
+}
+
+// Puts one name of the server's answer in the session. A session read already
+// out may hold the old one, so it is asked again.
+function holdName(client: QueryClient, field: NameField, user: User) {
+  const session = { queryKey: sessionOptions.queryKey, exact: true };
+  client.setQueryData(sessionOptions.queryKey, (me) =>
+    me?.user.id === user.id
+      ? { ...me, user: { ...me.user, [field]: user[field] } }
+      : me,
+  );
+  if (client.isFetching(session) > 0) void client.invalidateQueries(session);
+}
+
+// Beside the session query, whose refusal unmounts every draft on the page.
+function recoverName(client: QueryClient, field: NameField) {
+  const turn = takeTurn(client, field);
+  void readSession().then(
+    ({ user }) => {
+      if (isLastTurn(client, field, turn)) holdName(client, field, user);
+    },
+    // Silent: a refused write is already on screen, and nothing changed.
+    () => undefined,
+  );
+}
+
+// Writes one name, and drops its draft once the server has it.
 function useNameWrite(
   faults: FieldFaults,
   drop: (field: NameField, saved: string) => void,
@@ -141,28 +183,14 @@ function useNameWrite(
   const t = useT();
   const { locale } = useLocale();
   const queryClient = useQueryClient();
-  const session = { queryKey: sessionOptions.queryKey, exact: true };
-  const sessionUpdates = () =>
-    queryClient.getQueryState(sessionOptions.queryKey)?.dataUpdateCount;
-  // The names alone: another card's save may be newer than the rest of `user`.
-  // `undefined` writes nothing; the same object would still count as an update.
-  const holdNames = ({ id, display_name, greeting_name }: User) =>
-    queryClient.setQueryData(sessionOptions.queryKey, (me) => {
-      const held = me?.user;
-      const known =
-        held?.display_name === display_name &&
-        (held.greeting_name ?? null) === (greeting_name ?? null);
-      return !me || me.user.id !== id || known
-        ? undefined
-        : { ...me, user: { ...me.user, display_name, greeting_name } };
-    });
   return useMutation({
+    onMutate: ({ field }: NameChange) => takeTurn(queryClient, field),
     mutationFn: ({ field, name }: NameChange) => putName(field, name, t),
-    onSuccess: (user, { field, name }) => {
-      holdNames(user);
-      // A read already out holds the old name, so it is asked again.
-      if (queryClient.isFetching(session) > 0) {
-        void queryClient.invalidateQueries(session);
+    onSuccess: (user, { field, name }, turn) => {
+      if (isLastTurn(queryClient, field, turn)) {
+        holdName(queryClient, field, user);
+      } else {
+        recoverName(queryClient, field);
       }
       void queryClient.invalidateQueries({ queryKey: ["scheduling-profile"] });
       if (field === "display_name") {
@@ -171,18 +199,10 @@ function useNameWrite(
       }
       drop(field, name);
     },
-    onError: (error) => {
+    onError: (error, { field }) => {
       faults.show(problemFieldSentencesOf(error, locale));
       // The write may have landed though its answer was lost.
-      const before = sessionUpdates();
-      void readSession().then(
-        ({ user }) => {
-          // Dropped once the page took in another answer, such as a later save's.
-          if (sessionUpdates() === before) holdNames(user);
-        },
-        // Silent: the refused write is already on screen, and nothing changed.
-        () => undefined,
-      );
+      recoverName(queryClient, field);
     },
   });
 }

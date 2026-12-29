@@ -2,6 +2,7 @@
 import "@testing-library/jest-dom/vitest";
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -9,7 +10,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { useEffect, useState } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
@@ -50,10 +51,49 @@ function displayNameIn(body: unknown): string {
   throw new Error("the write carries no display name");
 }
 
+// An answer held back until the test lets it arrive.
+function slowAnswer() {
+  const taken = Promise.withResolvers<void>();
+  const released = Promise.withResolvers<void>();
+  const read = Promise.withResolvers<void>();
+  let asked = false;
+  return {
+    /** Whether the server has the request by now, for one that must be sent. */
+    wasAsked: () => asked,
+    /** Resolves once the server has the request. */
+    taken: taken.promise,
+    /** Lets the answer in, and returns once the page has read and applied it. */
+    arrive: () =>
+      act(async () => {
+        released.resolve();
+        await read.promise;
+      }),
+    // `answer` is made on release, so a write in it lands only then.
+    hold: async (answer: () => Response) => {
+      asked = true;
+      taken.resolve();
+      await released.promise;
+      const response = answer();
+      const text = response.text.bind(response);
+      response.text = async () => {
+        const body = await text();
+        read.resolve();
+        return body;
+      };
+      return response;
+    },
+  };
+}
+
+type Answer = Response | Promise<Response>;
+
+const unavailable = () =>
+  jsonResponse({ status: 503, code: "service_unavailable" }, 503);
+
 function mount(
-  answer: () => Response,
+  answer: (user: User) => Answer,
   displayName?: string,
-  rename?: (user: User, name: string) => Response,
+  rename?: (user: User, name: string) => Answer,
 ) {
   const sent: unknown[] = [];
   let held: QueryClient | undefined;
@@ -70,25 +110,19 @@ function mount(
   };
   const me = meFixture({});
   if (displayName !== undefined) me.user.display_name = displayName;
-  let heldRead:
-    | Readonly<{ taken: () => void; released: Promise<void> }>
-    | undefined;
+  let heldRead: ReturnType<typeof slowAnswer> | undefined;
   // Holds back the answer of the next session read.
   const holdNextRead = () => {
-    const released = Promise.withResolvers<void>();
-    const taken = Promise.withResolvers<void>();
-    heldRead = { taken: taken.resolve, released: released.promise };
-    return { taken: taken.promise, release: released.resolve };
+    heldRead = slowAnswer();
+    return heldRead;
   };
   installFetchStub({
-    "GET /me": async () => {
+    "GET /me": () => {
       // Answered with what the server held when the read came in, however late.
-      const answer = jsonResponse(structuredClone(me));
+      const then = structuredClone(me);
       const slow = heldRead;
       heldRead = undefined;
-      slow?.taken();
-      await slow?.released;
-      return answer;
+      return slow ? slow.hold(() => jsonResponse(then)) : jsonResponse(then);
     },
     "PUT /me/display-name": (body) => {
       const name = displayNameIn(body);
@@ -98,7 +132,7 @@ function mount(
     },
     "PUT /me/greeting-name": (body) => {
       sent.push(body);
-      return answer();
+      return answer(me.user);
     },
   });
   function Visits() {
@@ -121,7 +155,11 @@ function mount(
       <Visits />
     </StoryProviders>,
   );
-  return { sent, client, holdNextRead };
+  const names = () => {
+    const user = client().getQueryData(sessionOptions.queryKey)?.user;
+    return [user?.display_name, user?.greeting_name];
+  };
+  return { sent, client, holdNextRead, names };
 }
 
 afterEach(() => {
@@ -309,7 +347,7 @@ it("shows the name the server holds on Discard when the write landed but its ans
   const user = userEvent.setup();
   mount(refuseGreeting, "Ada Lovelace", (held, name) => {
     held.display_name = name;
-    return jsonResponse({ status: 503, code: "service_unavailable" }, 503);
+    return unavailable();
   });
   const display = await screen.findByRole("textbox", {
     name: englishCopy["settings.displayName"],
@@ -346,7 +384,7 @@ it("keeps the saved name when a session read from before the write answers late"
     expect(screen.queryByRole("button", { name: "Save" })).toBeNull(),
   );
 
-  slow.release();
+  await slow.arrive();
   await waitFor(() =>
     expect(client().isFetching({ queryKey: sessionOptions.queryKey })).toBe(0),
   );
@@ -359,7 +397,7 @@ function refusesOnce() {
   return (held: User, name: string) => {
     if (!refused) {
       refused = true;
-      return jsonResponse({ status: 503, code: "service_unavailable" }, 503);
+      return unavailable();
     }
     held.display_name = name;
     return jsonResponse(held);
@@ -368,7 +406,11 @@ function refusesOnce() {
 
 it("keeps a name saved after the page was reopened when an earlier read answers late", async () => {
   const user = userEvent.setup();
-  const { holdNextRead } = mount(refuseGreeting, "Ada Lovelace", refusesOnce());
+  const { holdNextRead, names } = mount(
+    refuseGreeting,
+    "Ada Lovelace",
+    refusesOnce(),
+  );
   const display = () =>
     screen.getByRole("textbox", { name: englishCopy["settings.displayName"] });
   const save = async () => {
@@ -386,18 +428,18 @@ it("keeps a name saved after the page was reopened when an earlier read answers 
     expect(screen.queryByRole("button", { name: "Save" })).toBeNull(),
   );
 
-  slow.release();
-  // The keys take longer than the late answer takes to be read.
-  await user.type(
-    screen.getByRole("textbox", { name: englishCopy["settings.greetingName"] }),
-    "Grace",
-  );
+  await slow.arrive();
+  expect(names()[0]).toBe("Grace Hopper");
   expect(display()).toHaveValue("Grace Hopper");
 });
 
 it("keeps a retried name when the read after the first refusal answers late", async () => {
   const user = userEvent.setup();
-  const { holdNextRead } = mount(refuseGreeting, "Ada Lovelace", refusesOnce());
+  const { holdNextRead, names } = mount(
+    refuseGreeting,
+    "Ada Lovelace",
+    refusesOnce(),
+  );
   const display = await screen.findByRole("textbox", {
     name: englishCopy["settings.displayName"],
   });
@@ -413,25 +455,21 @@ it("keeps a retried name when the read after the first refusal answers late", as
     expect(screen.queryByRole("button", { name: "Save" })).toBeNull(),
   );
 
-  slow.release();
-  // The keys take longer than the late answer takes to be read.
-  await user.type(
-    screen.getByRole("textbox", { name: englishCopy["settings.greetingName"] }),
-    "Grace",
-  );
+  await slow.arrive();
+  expect(names()[0]).toBe("Grace Hopper");
   expect(display).toHaveValue("Grace Hopper");
 });
 
 it("takes the read after the last lost answer, though an earlier one answers first", async () => {
   const user = userEvent.setup();
   let saves = 0;
-  const { holdNextRead } = mount(
+  const { holdNextRead, names } = mount(
     refuseGreeting,
     "Ada Lovelace",
     (held, name) => {
       saves += 1;
       if (saves === 2) held.display_name = name;
-      return jsonResponse({ status: 503, code: "service_unavailable" }, 503);
+      return unavailable();
     },
   );
   const display = await screen.findByRole("textbox", {
@@ -448,15 +486,166 @@ it("takes the read after the last lost answer, though an earlier one answers fir
   await user.click(screen.getByRole("button", { name: "Save" }));
   await second.taken;
 
-  first.release();
-  // The keys take longer than the first answer takes to be read.
-  await user.type(
-    screen.getByRole("textbox", { name: englishCopy["settings.greetingName"] }),
-    "Grace",
+  await first.arrive();
+  await second.arrive();
+  expect(names()[0]).toBe("Grace Hopper");
+  expect(display).toHaveValue("Grace Hopper");
+});
+
+const displayField = () =>
+  screen.getByRole("textbox", { name: englishCopy["settings.displayName"] });
+const greetingField = () =>
+  screen.getByRole("textbox", { name: englishCopy["settings.greetingName"] });
+
+async function saveAs(user: UserEvent, field: HTMLElement, name: string) {
+  await user.clear(field);
+  await user.type(field, name);
+  await user.click(screen.getByRole("button", { name: "Save" }));
+}
+
+const reopen = (user: UserEvent) =>
+  user.click(screen.getByRole("button", { name: "Reopen page" }));
+
+it("keeps the newer name when an earlier save answers after it", async () => {
+  const user = userEvent.setup();
+  const first = slowAnswer();
+  const { holdNextRead, names } = mount(
+    refuseGreeting,
+    "Ada Lovelace",
+    (held, name) => {
+      held.display_name = name;
+      const answer = jsonResponse(held);
+      return name === "Grace" ? first.hold(() => answer) : answer;
+    },
   );
-  second.release();
-  await user.click(screen.getByRole("button", { name: "Discard" }));
-  await waitFor(() => expect(display).toHaveValue("Grace Hopper"));
+  await waitFor(() => expect(displayField()).toHaveValue("Ada Lovelace"));
+  await saveAs(user, displayField(), "Grace");
+  await first.taken;
+  await reopen(user);
+  await saveAs(user, displayField(), "Grace Hopper");
+  await waitFor(() => expect(names()[0]).toBe("Grace Hopper"));
+
+  const read = holdNextRead();
+  await first.arrive();
+  expect(names()[0]).toBe("Grace Hopper");
+  expect(read.wasAsked()).toBe(true);
+  await read.arrive();
+  expect(names()[0]).toBe("Grace Hopper");
+});
+
+it.each(["earlier", "later"])(
+  "takes the last of two names whose answers were both lost when the %s read answers first",
+  async (firstIn) => {
+    const user = userEvent.setup();
+    const { holdNextRead, names } = mount(
+      refuseGreeting,
+      "Ada Lovelace",
+      (held, name) => {
+        held.display_name = name;
+        return unavailable();
+      },
+    );
+    await waitFor(() => expect(displayField()).toHaveValue("Ada Lovelace"));
+    const first = holdNextRead();
+    await saveAs(user, displayField(), "Grace");
+    await first.taken;
+    await screen.findByRole("alert");
+    const second = holdNextRead();
+    await saveAs(user, displayField(), "Grace Hopper");
+    await second.taken;
+
+    const order = [first, second];
+    if (firstIn === "later") order.reverse();
+    for (const read of order) await read.arrive();
+    expect(names()[0]).toBe("Grace Hopper");
+  },
+);
+
+it.each(["display name", "greeting name"])(
+  "keeps both names when each answer carries the other's old one and the %s answers first",
+  async (firstIn) => {
+    const user = userEvent.setup();
+    const [display, greeting] = [slowAnswer(), slowAnswer()];
+    const { names } = mount(
+      (held) =>
+        greeting.hold(() => jsonResponse({ ...held, greeting_name: "G" })),
+      "Ada Lovelace",
+      (held, name) =>
+        display.hold(() => jsonResponse({ ...held, display_name: name })),
+    );
+    await waitFor(() => expect(displayField()).toHaveValue("Ada Lovelace"));
+    await saveAs(user, displayField(), "Grace Hopper");
+    await display.taken;
+    await reopen(user);
+    await saveAs(user, greetingField(), "G");
+    await greeting.taken;
+
+    const order = [display, greeting];
+    if (firstIn === "greeting name") order.reverse();
+    for (const answer of order) await answer.arrive();
+    expect(names()).toEqual(["Grace Hopper", "G"]);
+  },
+);
+
+it("reads again when a save lands after a later one was refused", async () => {
+  const user = userEvent.setup();
+  const first = slowAnswer();
+  const { holdNextRead, names } = mount(
+    refuseGreeting,
+    "Ada Lovelace",
+    (held, name) =>
+      name === "Grace"
+        ? first.hold(() => {
+            held.display_name = name;
+            return jsonResponse(held);
+          })
+        : unavailable(),
+  );
+  await waitFor(() => expect(displayField()).toHaveValue("Ada Lovelace"));
+  await saveAs(user, displayField(), "Grace");
+  await first.taken;
+  await reopen(user);
+  const afterRefusal = holdNextRead();
+  await saveAs(user, displayField(), "Grace Hopper");
+  await afterRefusal.arrive();
+  expect(names()[0]).toBe("Ada Lovelace");
+
+  const afterLanding = holdNextRead();
+  await first.arrive();
+  expect(afterLanding.wasAsked()).toBe(true);
+  await afterLanding.arrive();
+  expect(names()[0]).toBe("Grace");
+});
+
+it("ends a save in its own read when an earlier one landed while it was out", async () => {
+  const user = userEvent.setup();
+  const [first, second] = [slowAnswer(), slowAnswer()];
+  const { holdNextRead, names } = mount(
+    refuseGreeting,
+    "Ada Lovelace",
+    (held, name) =>
+      (name === "Grace" ? first : second).hold(() => {
+        held.display_name = name;
+        return jsonResponse(held);
+      }),
+  );
+  await waitFor(() => expect(displayField()).toHaveValue("Ada Lovelace"));
+  await saveAs(user, displayField(), "Grace");
+  await first.taken;
+  await reopen(user);
+  await saveAs(user, displayField(), "Grace Hopper");
+  await second.taken;
+
+  const afterFirst = holdNextRead();
+  await first.arrive();
+  expect(afterFirst.wasAsked()).toBe(true);
+  expect(displayField()).toHaveValue("Grace Hopper");
+  const afterSecond = holdNextRead();
+  await second.arrive();
+  expect(afterSecond.wasAsked()).toBe(true);
+  await afterSecond.arrive();
+  await afterFirst.arrive();
+  expect(names()[0]).toBe("Grace Hopper");
 });
 
 it("ignores an answer about another user", async () => {
