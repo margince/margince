@@ -15,9 +15,7 @@ const render = (ui: ReactNode) =>
   rtlRender(<LocaleProvider initial="en">{ui}</LocaleProvider>);
 
 it("shows nothing on a contact who handles nobody's invoices", () => {
-  // Unlike the company panel, an empty list renders nothing: most contacts
-  // handle no invoices, and an empty panel on every contact page in the
-  // product would be noise stating the obvious.
+  // Most contacts handle no invoices, so an empty panel would be noise.
   render(<ContactBillingRoles companies={[]} />);
   expect(screen.queryByText(englishCopy["billing.contactTitle"])).toBeNull();
 });

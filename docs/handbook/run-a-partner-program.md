@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: frontend/src/features/projects/partners.form.tsx frontend/src/features/projects/partnerdeals.tsx frontend/src/features/projects/partnercommissions.tsx frontend/src/features/projects/commissiondecide.tsx frontend/src/features/deals/dealpartner.tsx backend/internal/modules/commissions -->
+<!-- describes: frontend/src/features/companies/partners.form.tsx frontend/src/features/companies/partnerdeals.tsx frontend/src/features/companies/partnercommissions.tsx frontend/src/features/companies/commissiondecide.tsx frontend/src/features/deals/dealpartner.tsx backend/internal/modules/commissions -->
 # Partner programs
 
 ## In short

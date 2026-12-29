@@ -3,11 +3,11 @@ import { act, cleanup, render, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { CompaniesScreen } from "../features/companies/companies.list";
 import { CompanyContactsList } from "../features/companies/companycontacts/contacts";
+import { PartnersScreen } from "../features/companies/partners";
 import { ContactsScreen } from "../features/contacts/contacts";
 import { OfferTemplatesAdmin } from "../features/deals/offertemplates";
 import { ProductsAdmin } from "../features/deals/products";
 import { LeadsScreen } from "../features/leads/leads.list";
-import { PartnersScreen } from "../features/projects/partners";
 import { ProjectsScreen } from "../features/projects/projects";
 import { cancellationClient, type HeldRead, holdReads } from "./cancellation";
 

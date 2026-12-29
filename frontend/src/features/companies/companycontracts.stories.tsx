@@ -12,8 +12,8 @@ import {
   meRoute,
   StoryProviders,
 } from "../../testing/story-utils";
-import { ContractForm } from "../projects/contractform";
 import { CompanyContractsCard } from "./companycontracts";
+import { ContractForm } from "./contractform";
 
 // The agreements on an account, and the form that records one.
 //
