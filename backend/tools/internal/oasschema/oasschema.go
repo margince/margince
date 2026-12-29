@@ -43,13 +43,27 @@ func (Flag) schemaNode()     {}
 // Decode reads a YAML node, its aliases and merge keys resolved. A node that was
 // never written is nil.
 func Decode(node *yaml.Node) (Node, error) {
+	if err := refuseCycle(node); err != nil {
+		return nil, err
+	}
+	return decode(node)
+}
+
+// refuseCycle leaves it to yaml's own decoder to find an anchor that contains
+// itself, which decode would follow without end.
+func refuseCycle(node *yaml.Node) error {
+	var untyped any
+	return node.Decode(&untyped)
+}
+
+func decode(node *yaml.Node) (Node, error) {
 	switch node.Kind {
 	case 0:
 		return nil, nil
 	case yaml.DocumentNode:
-		return Decode(node.Content[0])
+		return decode(node.Content[0])
 	case yaml.AliasNode:
-		return Decode(node.Alias)
+		return decode(node.Alias)
 	case yaml.MappingNode:
 		return decodeObject(node)
 	case yaml.SequenceNode:
@@ -61,6 +75,9 @@ func Decode(node *yaml.Node) (Node, error) {
 
 // UnmarshalYAML lets a decoded document hold its schemas as an Object.
 func (o *Object) UnmarshalYAML(node *yaml.Node) error {
+	if err := refuseCycle(node); err != nil {
+		return err
+	}
 	object, err := decodeObject(node)
 	if err != nil {
 		return err
@@ -76,7 +93,7 @@ func decodeObject(node *yaml.Node) (Object, error) {
 	}
 	object := make(Object, len(members))
 	for key, member := range members {
-		value, err := Decode(&member)
+		value, err := decode(&member)
 		if err != nil {
 			return nil, err
 		}
@@ -88,7 +105,7 @@ func decodeObject(node *yaml.Node) (Object, error) {
 func decodeList(node *yaml.Node) (List, error) {
 	list := make(List, len(node.Content))
 	for i, member := range node.Content {
-		value, err := Decode(member)
+		value, err := decode(member)
 		if err != nil {
 			return nil, err
 		}

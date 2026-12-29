@@ -73,8 +73,18 @@ func TestAnUploadKeepsItsTemporaryFilesUntilTheyAreRemoved(t *testing.T) {
 		if got := temporary(); got != 1 {
 			t.Errorf("%d temporary file(s) during the request, want 1", got)
 		}
-		if _, header, err := r.FormFile("file"); err != nil || header.Size != 4*uploadSpill {
-			t.Errorf("the file part reads as %+v, err %v", header, err)
+		file, header, err := r.FormFile("file")
+		if err != nil {
+			t.Errorf("opening the file part: %v", err)
+			return
+		}
+		defer func() {
+			if err := file.Close(); err != nil {
+				t.Errorf("closing the file part: %v", err)
+			}
+		}()
+		if header.Size != 4*uploadSpill {
+			t.Errorf("the file part holds %d bytes, want %d", header.Size, 4*uploadSpill)
 		}
 	})
 	if left != 0 {

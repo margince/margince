@@ -63,6 +63,21 @@ func TestADecodedDocumentThatDeclaresNoSchemaHasNoNode(t *testing.T) {
 	}
 }
 
+func TestAnAnchorThatContainsItselfIsRefused(t *testing.T) {
+	const cycle = "&loop {type: object, properties: {child: *loop}}"
+	var written yaml.Node
+	if err := yaml.Unmarshal([]byte(cycle), &written); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Decode(&written); err == nil {
+		t.Error("Decode accepted an anchor that contains itself")
+	}
+	var components map[string]Object
+	if err := yaml.Unmarshal([]byte("Loop: "+cycle), &components); err == nil {
+		t.Error("a decoded document accepted an anchor that contains itself")
+	}
+}
+
 func TestAnUnquotedDateIsRefused(t *testing.T) {
 	var object Object
 	err := yaml.Unmarshal([]byte(`{ properties: { on: { default: 2026-01-02 } } }`), &object)
