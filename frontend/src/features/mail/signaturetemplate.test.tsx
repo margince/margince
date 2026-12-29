@@ -104,12 +104,7 @@ describe("a member under a workspace template", () => {
             c.method === "PUT" &&
             c.url.endsWith("/me/email-signature") &&
             JSON.stringify(c.body) ===
-              JSON.stringify({
-                body: "",
-                title: "Head of Sales",
-                phone: "+49 30 1234",
-                html: "",
-              }),
+              JSON.stringify({ body: "", phone: "+49 30 1234" }),
         ),
       ).toBe(true),
     );

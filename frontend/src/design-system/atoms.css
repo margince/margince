@@ -426,8 +426,7 @@
   margin-block: 0;
   padding-inline-end: 0;
 }
-/* Under a thumb the X is 44px, taller than a one-line title. No dialog with a
-   padded head pads less than the X's offset, so a floor of its height clears it. */
+/* Under a thumb the X is 44px, taller than a one-line title. */
 @media (pointer: coarse) {
   .modal {
     --modal-close-size: max(var(--controlHeight), 44px);
@@ -438,7 +437,7 @@
    button, so the first line of content starts below them. */
 .modal:has(> .modal-close .btn-with-reason) {
   --modal-close-clearance: calc(
-    var(--controlHeight) +
+    var(--modal-close-size) +
     var(--space-1) +
     var(--space-8)
   );

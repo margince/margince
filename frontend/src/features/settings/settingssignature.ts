@@ -5,15 +5,13 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { unwrap } from "../../lib/problem";
-import { SIGN_OFF_QUERY } from "../mail/composesignoff";
+import { SIGN_OFF_QUERY, SIGNATURE_QUERY } from "../mail/composesignoff";
 
 export type EmailSignature = components["schemas"]["EmailSignature"];
 
-const SIGNATURE_QUERY = ["me-email-signature"];
-
 export function useSignature() {
   return useQuery({
-    queryKey: SIGNATURE_QUERY,
+    queryKey: [SIGNATURE_QUERY],
     queryFn: async () => unwrap(await api.GET("/me/email-signature")),
   });
 }
@@ -36,9 +34,8 @@ export function useSaveSignature(onSaved: () => void) {
       );
     },
     onSuccess: (saved) => {
-      // An editor opened before the refetch lands starts from this copy.
-      if (saved) queryClient.setQueryData(SIGNATURE_QUERY, saved);
-      queryClient.invalidateQueries({ queryKey: SIGNATURE_QUERY });
+      if (saved) queryClient.setQueryData([SIGNATURE_QUERY], saved);
+      queryClient.invalidateQueries({ queryKey: [SIGNATURE_QUERY] });
       queryClient.invalidateQueries({ queryKey: [SIGN_OFF_QUERY] });
       onSaved();
     },

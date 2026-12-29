@@ -24,6 +24,8 @@ export function SignatureSettingRow({ toast }: Readonly<{ toast: Toast }>) {
   const valueId = useId();
   const [opened, setOpened] = useState<SignatureOpening | null>(null);
   const [openings, setOpenings] = useState(0);
+  const [reading, setReading] = useState(false);
+  const [refusal, setRefusal] = useState(0);
   const read = useSignature();
   const signature = read.data;
   const answer = useSignatureAnswer(signature);
@@ -31,8 +33,11 @@ export function SignatureSettingRow({ toast }: Readonly<{ toast: Toast }>) {
     setOpened(null);
     toast.show(t("settings.saved"));
   });
+  // A failed background refetch keeps the editor; a failed read for this edit does not.
+  const editRefused = read.isError && read.errorUpdateCount === refusal;
   // Counted, not `isError`: a retry clears that, and Retry would vanish under the press.
-  const failed = signature === undefined && read.errorUpdateCount > 0;
+  const failed =
+    editRefused || (signature === undefined && read.errorUpdateCount > 0);
   const value = failed ? (
     <ErrorLine inline key={read.errorUpdateCount}>
       {t("settings.signatureLoadFailed")}
@@ -40,10 +45,18 @@ export function SignatureSettingRow({ toast }: Readonly<{ toast: Toast }>) {
   ) : (
     answer
   );
-  const edit = (loaded: EmailSignature) => {
-    save.reset();
-    setOpenings(openings + 1);
-    setOpened({ signature: loaded, nth: openings });
+  // Another tab or an agent may have saved since the page read the signature.
+  const readAndOpen = async () => {
+    setReading(true);
+    const fresh = await read.refetch();
+    setReading(false);
+    if (fresh.isError) {
+      setRefusal(fresh.errorUpdateCount);
+    } else if (fresh.data) {
+      save.reset();
+      setOpenings(openings + 1);
+      setOpened({ signature: fresh.data, nth: openings });
+    }
   };
 
   return (
@@ -61,12 +74,9 @@ export function SignatureSettingRow({ toast }: Readonly<{ toast: Toast }>) {
               row["aria-describedby"],
               value && valueId,
             )}
-            onClick={() => {
-              if (signature) edit(signature);
-              else void read.refetch();
-            }}
+            onClick={() => void (signature ? readAndOpen() : read.refetch())}
             disabled={(!signature && !failed) || save.isPending}
-            pending={failed && read.isFetching}
+            pending={reading || (failed && read.isFetching)}
           >
             {t(failed ? "common.retry" : "settings.signatureEdit")}
           </Button>

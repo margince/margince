@@ -32,7 +32,6 @@ type Save = Pick<
 
 const FORMATS: readonly Format[] = ["text", "html"];
 
-/** Personal HTML takes precedence over the company template and plain text. */
 export function SignatureDialog({
   opened,
   onClose,
@@ -123,7 +122,7 @@ function SignatureForm({
         className="form-stack"
         onSubmit={(event) => {
           event.preventDefault();
-          if (dirty && !save.isPending) save.mutate(next);
+          if (dirty && !save.isPending) save.mutate(changesOf(stored, next));
         }}
       >
         <WriteRefused titleKey="settings.saveFailed" error={save.error} />
@@ -210,6 +209,18 @@ function SignatureForm({
 
 function storedDraft({ body, title, phone, html }: EmailSignature): Draft {
   return { body, title, phone, html, format: html ? "html" : "text" };
+}
+
+type SignatureValues = Omit<Draft, "format">;
+
+// The server keeps a field the request leaves out; it always needs the body.
+function changesOf(stored: SignatureValues, next: SignatureValues) {
+  return {
+    body: next.body,
+    html: next.html === stored.html ? undefined : next.html,
+    title: next.title === stored.title ? undefined : next.title,
+    phone: next.phone === stored.phone ? undefined : next.phone,
+  };
 }
 
 function editorMode(format: Format, templated: boolean) {

@@ -27,6 +27,9 @@ const SETTLE_MS = 1500;
  */
 export const SIGN_OFF_QUERY = "email-sign-off";
 
+/** The cache key of the caller's own stored signature. */
+export const SIGNATURE_QUERY = "me-email-signature";
+
 /**
  * The block a send appends under the body, read-only, as the server will
  * append it. The server is asked rather than the signature read here: a sender

@@ -97,9 +97,7 @@ it.each([true, false])(
     );
     await user.click(within(dialog).getByRole("button", { name: "Save" }));
     await waitFor(() =>
-      expect(writes).toEqual([
-        { body: "Saved plain", title: "Sales", phone: "", html: "" },
-      ]),
+      expect(writes).toEqual([{ body: "Saved plain", html: "" }]),
     );
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   },
@@ -278,8 +276,6 @@ it("takes the Gmail signature into the draft and saves it only on Save", async (
     expect(writes).toEqual([
       {
         body: "Rep\nDemo GmbH",
-        title: "",
-        phone: "",
         html: "<div><b>Rep</b><br>Demo GmbH</div>",
       },
     ]),
@@ -416,16 +412,7 @@ it("saves against the signature it opened with, whatever a refetch brings", asyn
   await screen.findByText(/^Closes with/);
   await user.type(text, "!");
   await user.click(screen.getByRole("button", { name: "Save" }));
-  await waitFor(() =>
-    expect(writes).toEqual([
-      {
-        body: `${OWN_TEXT.body}!`,
-        title: OWN_TEXT.title,
-        phone: OWN_TEXT.phone,
-        html: "",
-      },
-    ]),
-  );
+  await waitFor(() => expect(writes).toEqual([{ body: `${OWN_TEXT.body}!` }]));
 });
 
 it("keeps the editor when a refetch fails", async () => {
@@ -441,13 +428,13 @@ it("keeps the editor when a refetch fails", async () => {
   expect(screen.getByText("Ada Lovelace")).toBeTruthy();
 });
 
-it("opens on the text just saved", async () => {
+it("shows the text just saved before the refetch answers", async () => {
   const user = steppedClock();
   let reads = 0;
   signatureBackend({
     read: () => {
       reads += 1;
-      return reads === 1
+      return reads <= 2
         ? jsonResponse(OWN_TEXT)
         : new Promise<Response>(() => undefined);
     },
@@ -455,13 +442,109 @@ it("opens on the text just saved", async () => {
   render(<Row />);
   await screen.findByText("Ada Lovelace");
   await user.click(await editButton());
-  const label = { name: englishCopy["settings.signatureLabel"] };
-  await user.type(await screen.findByRole("textbox", label), "!");
+  const text = await screen.findByRole("textbox", {
+    name: englishCopy["settings.signatureLabel"],
+  });
+  await user.clear(text);
+  await user.type(text, "Grace Hopper");
   await user.click(screen.getByRole("button", { name: "Save" }));
-  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(await screen.findByText("Grace Hopper")).toBeTruthy();
+});
+
+const CHANGED_ELSEWHERE: EmailSignature = {
+  body: "Ada, from another tab",
+  html: "<p>Ada</p>",
+  title: "CTO",
+  phone: "+49 40 9876",
+  template_active: false,
+};
+
+it("edits what the server holds now, not what the page loaded with", async () => {
+  const user = steppedClock();
+  let stored = NO_SIGNATURE;
+  const { writes } = signatureBackend({ read: () => jsonResponse(stored) });
+  render(<Row />);
+  await screen.findByText(/^Closes with/);
+  stored = CHANGED_ELSEWHERE;
   await user.click(await editButton());
-  const text = await screen.findByRole<HTMLTextAreaElement>("textbox", label);
-  expect(text.value).toBe(`${OWN_TEXT.body}!`);
+  const html = await screen.findByRole<HTMLTextAreaElement>("textbox", {
+    name: englishCopy["settings.signatureHtmlLabel"],
+  });
+  expect(html.value).toBe(CHANGED_ELSEWHERE.html);
+  await user.type(html, "!");
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() =>
+    expect(writes).toEqual([
+      { body: CHANGED_ELSEWHERE.body, html: `${CHANGED_ELSEWHERE.html}!` },
+    ]),
+  );
+});
+
+it("sends a cleared field empty and leaves out one that did not change", async () => {
+  const user = steppedClock();
+  const { writes } = signatureBackend({
+    read: () => jsonResponse({ ...OWN_TEXT, template_active: true }),
+  });
+  render(<Row />);
+  await screen.findByText(englishCopy["settings.signatureFromTemplate"]);
+  await user.click(await editButton());
+  await user.clear(
+    await screen.findByRole("textbox", {
+      name: englishCopy["settings.signaturePhone"],
+    }),
+  );
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() =>
+    expect(writes).toEqual([{ body: OWN_TEXT.body, phone: "" }]),
+  );
+});
+
+it("does not open when the read before editing fails, and opens on Retry", async () => {
+  const user = steppedClock();
+  let reachable = true;
+  signatureBackend({
+    read: () => (reachable ? jsonResponse(OWN_TEXT) : refused()),
+  });
+  render(<Row />);
+  await screen.findByText("Ada Lovelace");
+  reachable = false;
+  await user.click(await editButton());
+  expect((await screen.findByRole("alert")).textContent).toBe(
+    englishCopy["settings.signatureLoadFailed"],
+  );
+  expect(screen.queryByRole("dialog")).toBeNull();
+  reachable = true;
+  await user.click(
+    screen.getByRole("button", { name: englishCopy["common.retry"] }),
+  );
+  expect(await screen.findByRole("dialog")).toBeTruthy();
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
+it("asks once for a double press and shows the button waiting", async () => {
+  const user = steppedClock();
+  let reads = 0;
+  let answer: ((response: Response) => void) | undefined;
+  signatureBackend({
+    read: () => {
+      reads += 1;
+      return reads === 1
+        ? jsonResponse(OWN_TEXT)
+        : new Promise<Response>((resolve) => {
+            answer = resolve;
+          });
+    },
+  });
+  render(<Row />);
+  await screen.findByText("Ada Lovelace");
+  const edit = await editButton();
+  await user.dblClick(edit);
+  await waitFor(() => expect(edit.getAttribute("aria-busy")).toBe("true"));
+  await user.click(edit);
+  expect(reads).toBe(2);
+  expect(screen.queryByRole("dialog")).toBeNull();
+  answer?.(jsonResponse(OWN_TEXT));
+  expect(await screen.findByRole("dialog")).toBeTruthy();
 });
 
 it.each([true, false])(
@@ -542,26 +625,29 @@ it("claims nothing until the sign-off has answered", async () => {
   });
   render(<Row />);
   await waitFor(async () => expect((await editButton()).disabled).toBe(false));
-  expect(
-    screen.queryByText(englishCopy["settings.signatureNone"]),
-  ).toBeNull();
+  expect(screen.queryByText(englishCopy["settings.signatureNone"])).toBeNull();
 });
 
 it.each([
   ["", "settings.signatureLabel"],
   ["<p>Ada</p>", "settings.signatureHtmlLabel"],
-] as const)("starts in the signature it edits (html %j)", async (html, label) => {
-  const user = steppedClock();
-  signatureBackend({ read: () => jsonResponse({ ...OWN_TEXT, html }) });
-  render(<Row />);
-  await waitFor(async () => expect((await editButton()).disabled).toBe(false));
-  await user.click(await editButton());
-  await waitFor(() =>
-    expect(document.activeElement).toBe(
-      screen.getByRole("textbox", { name: englishCopy[label] }),
-    ),
-  );
-});
+] as const)(
+  "starts in the signature it edits (html %j)",
+  async (html, label) => {
+    const user = steppedClock();
+    signatureBackend({ read: () => jsonResponse({ ...OWN_TEXT, html }) });
+    render(<Row />);
+    await waitFor(async () =>
+      expect((await editButton()).disabled).toBe(false),
+    );
+    await user.click(await editButton());
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByRole("textbox", { name: englishCopy[label] }),
+      ),
+    );
+  },
+);
 
 it("asks before a close drops the typed signature", async () => {
   const user = steppedClock();
