@@ -3,8 +3,8 @@
 
 import { useNow } from "../../format/now";
 import { type Approval, useBundleApprovals } from "../../lib/approvals.queries";
-import { deckItems } from "../../lib/brief.decisions.items";
-import { DecisionsSection } from "../brief/brief.decisions";
+import { DecisionsSection } from "./brief.decisions";
+import { deckItems } from "./brief.decisions.items";
 
 export function ApprovalBundleReview({
   approval,

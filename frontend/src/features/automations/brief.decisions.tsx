@@ -41,22 +41,16 @@ import { isVersionSkewOf, problemMessageOf } from "../../lib/problem";
 import { useViewerId } from "../../lib/session";
 import { useViewerZone } from "../../lib/viewerzone";
 import { worklistLaneHref } from "../../lib/worklistrouting";
-import {
-  resolveDisplay,
-  stagedDayFormatter,
-} from "../automations/approvaldisplay";
-import { ApprovalEvidence } from "../automations/approvalevidence";
+import { resolveDisplay, stagedDayFormatter } from "./approvaldisplay";
+import { ApprovalEvidence } from "./approvalevidence";
 import {
   approvalAcceptLabel,
   approvalEditable,
   approvalExpiryLabel,
   approvalKindLabel,
   decisionSkewKey,
-} from "../automations/approvalkind";
-import {
-  approvalAcceptable,
-  useApprovalNames,
-} from "../automations/approvalresponsibility";
+} from "./approvalkind";
+import { approvalAcceptable, useApprovalNames } from "./approvalresponsibility";
 import {
   type CommitResult,
   commitTray,

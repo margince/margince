@@ -87,8 +87,6 @@ export function BriefScreen() {
   );
 }
 
-export { deckItems } from "../../lib/brief.decisions.items";
-
 // Home's morning from the one Home read. A row opens its details on demand:
 // a task, a meeting, a decision or the rest of the row's context.
 function HomeMorning({
