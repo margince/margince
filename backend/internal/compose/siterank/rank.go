@@ -122,7 +122,7 @@ func Rank(ctx context.Context, brain aitasks.Completer, seed string, urls []stri
 	if len(list.positions) == 0 {
 		return nil
 	}
-	// The shared router owns the provider timeout. A shorter deadline would penalize provider health.
+	// The caller bounds ctx by canceling it: a deadline here would count against provider health.
 	resp, err := brain.Complete(ctx, request(list.rows))
 	if err != nil || ctx.Err() != nil {
 		slog.DebugContext(ctx, "website ranking unavailable, keeping path order")

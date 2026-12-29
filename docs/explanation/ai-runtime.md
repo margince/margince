@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: backend/api/ai-tasks.yaml backend/internal/modules/ai/router.go backend/internal/modules/ai/decideroute.go backend/internal/modules/ai/budget.go backend/internal/modules/ai/routeplan.go backend/internal/modules/ai/siteoverride.go backend/internal/modules/ai/interactivelimits.go backend/internal/modules/ai/usage.go backend/internal/modules/ai/providerregistry.go backend/internal/compose/jobs_aibudget.go -->
+<!-- describes: backend/api/ai-tasks.yaml backend/internal/modules/ai/router.go backend/internal/modules/ai/decideroute.go backend/internal/modules/ai/budget.go backend/internal/modules/ai/routeplan.go backend/internal/modules/ai/siteoverride.go backend/internal/modules/ai/interactivelimits.go backend/internal/modules/ai/usage.go backend/internal/modules/ai/providerregistry.go backend/internal/compose/jobs_aibudget.go backend/internal/compose/sitecrawlrank.go -->
 # The AI runtime: tasks, tiers, routing, and the one gate
 
 How every AI call in Margince is *named*, *routed*, *metered*, *traced*, and *certified*. This is the
@@ -111,8 +111,14 @@ anyone seeing it. Adding a task or a site has a check list of its own:
 When the first list has more links than the read can open, `site_extract/url_rank` can make
 one extra request. It sends up to 128 URLs from the same site within 8 KiB, without query
 strings or fragments. The reply budget is 1,024 tokens. The worker can move up to 12 links
-up the list. It keeps legal pages and its own checks first. If the request fails, the order
-stays the same.
+up the list.
+
+The paths the worker always tries stay ahead of these links. So do links whose path names a
+legal notice, such as `/impressum` or `/legal-notice`. A privacy policy does not count as a legal
+notice, and neither does a page under `/blog`, `/news` or an archive path.
+
+The request may use 25% of the time the read has left. If it fails or runs longer, the order
+stays the same and the read goes on.
 
 Automatic reads can also make this call. For example, at the [Sonnet 5.5 rates](../../backend/internal/modules/ai/pricing.go),
 a request with 3,000 input and 128 output tokens adds $0.00728 before caching. The actual charge
