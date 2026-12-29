@@ -182,7 +182,7 @@ func traceFunnelResponse(funnel map[string]int) captureapi.CaptureActivityFunnel
 }
 
 func traceEntryResponse(row TraceRow) captureapi.CaptureTraceEntry {
-	// Absent text goes out as null: "" and "there is none" are different answers to a client.
+	// Absent text is left out: "" and "there is none" are different answers to a client.
 	entry := captureapi.CaptureTraceEntry{
 		Id:           openapi_types.UUID(row.ID),
 		Connector:    row.Connector,
