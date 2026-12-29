@@ -3490,7 +3490,7 @@
   "mfa.copied": "Đã sao chép",
   "mfa.copyKeyFailed": "Không thể sao chép. Chọn khóa ở trên rồi tự sao chép.",
   "mfa.code": "Mã từ ứng dụng",
-  "mfa.signsOut": "Khi bật, mọi thiết bị khác sẽ bị đăng xuất.",
+  "mfa.signsOut": "Khi bật, mọi thiết bị khác sẽ bị đăng xuất, các ứng dụng và trợ lý AI đang hoạt động thay bạn sẽ bị ngắt kết nối.",
   "mfa.turnOn": "Bật",
   "mfa.turningOn": "Đang bật…",
   "mfa.codeRefused": "Mã không hợp lệ. Kiểm tra lại rồi thử lại.",

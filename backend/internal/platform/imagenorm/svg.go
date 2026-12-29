@@ -358,6 +358,8 @@ func drawSVG(src []byte) (image.Image, error) {
 func refuseUnsafeSVG(src []byte) error {
 	decoder := xml.NewDecoder(bytes.NewReader(src))
 	decoder.Strict = false
+	var rules svgRuleMeter
+	styleDepth := 0
 	for elements := 0; ; elements++ {
 		token, err := decoder.Token()
 		if errors.Is(err, io.EOF) {
@@ -369,8 +371,22 @@ func refuseUnsafeSVG(src []byte) error {
 		if elements > svgMaxElements {
 			return fmt.Errorf("%w: the SVG carries more than %d elements", ErrUnsupported, svgMaxElements)
 		}
-		if start, ok := token.(xml.StartElement); ok && strings.EqualFold(start.Name.Local, "use") {
-			return fmt.Errorf("%w: the SVG references other elements with <use>", ErrUnsupported)
+		switch t := token.(type) {
+		case xml.StartElement:
+			if strings.EqualFold(t.Name.Local, "use") {
+				return fmt.Errorf("%w: the SVG references other elements with <use>", ErrUnsupported)
+			}
+			if strings.EqualFold(t.Name.Local, svgStyleAttr) {
+				styleDepth++
+			}
+		case xml.EndElement:
+			if strings.EqualFold(t.Name.Local, svgStyleAttr) {
+				styleDepth--
+			}
+		case xml.CharData:
+			if styleDepth > 0 && !rules.admit(string(t)) {
+				return fmt.Errorf("%w: the SVG's style rules cost more than a mark needs", ErrUnsupported)
+			}
 		}
 	}
 }

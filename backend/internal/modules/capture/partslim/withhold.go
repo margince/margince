@@ -55,9 +55,9 @@ func WithholdParts(raw []byte, parts []WithheldPart) ([]byte, bool) {
 	out := applySplices(raw, ordered)
 	// A part sent 7bit or 8bit is in the original verbatim, and a base64 copy
 	// of it elsewhere could have been the one located. Its bytes surviving the
-	// splice say so.
+	// splice say so, and so does a search that could not settle it.
 	for _, part := range parts {
-		if len(part.Body) > 0 && bytes.Contains(out, part.Body) {
+		if survived, settled := occurrences(out, part.Body, 1); !settled || len(survived) > 0 {
 			return HeadersOnly(raw), false
 		}
 	}
@@ -65,11 +65,11 @@ func WithholdParts(raw []byte, parts []WithheldPart) ([]byte, bool) {
 }
 
 func withholdSplice(raw []byte, ordinal int, body []byte) (splice, error) {
-	encoded, _, eol, err := locateEncoded(raw, body)
+	located, err := locateEncoded(raw, body, 1)
 	if err != nil {
 		return splice{}, err
 	}
-	at := bytes.Index(raw, encoded)
+	at := located.at[0]
 	header, err := headerBlockBefore(raw, at)
 	if err != nil {
 		return splice{}, err
@@ -81,10 +81,10 @@ func withholdSplice(raw []byte, ordinal int, body []byte) (splice, error) {
 		strconv.Itoa(len(body))), header.eol)
 	return splice{
 		start: header.fieldsEnd,
-		end:   at + len(encoded),
+		end:   at + len(located.encoded),
 		with: concat(field, header.eol,
 			wrapBase64WithEOL([]byte(base64.StdEncoding.EncodeToString([]byte(partWithheldNotice))),
-				base64WrapWidth, eol)),
+				base64WrapWidth, located.eol)),
 	}, nil
 }
 

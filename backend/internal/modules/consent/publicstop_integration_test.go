@@ -314,6 +314,49 @@ func TestAnAllMarketingLinkMayStillObject(t *testing.T) {
 	}
 }
 
+// Business mail stops only on the live preference link. An all-marketing link
+// and an expired preference link end marketing and nothing else.
+func TestOnlyALivePreferenceLinkStopsAllContact(t *testing.T) {
+	t.Parallel()
+	e := setupChannelConsent(t)
+	seedMarketingPurpose(t, e)
+	seedSubjectAddress(t, e)
+
+	marketing := mintWithdrawal(t, e, WithdrawalMintInput{
+		Address:   "subject-" + e.contact.String() + "@example.test",
+		ContactID: e.contact,
+		Scope:     WithdrawalScopeAllMarketing,
+	})
+	if code := pressStop(t, e, marketing, "stop_all_contact"); code != http.StatusUnprocessableEntity {
+		t.Errorf("an all-marketing link asking to stop all contact: status %d, want 422", code)
+	}
+
+	preference := seedPreferenceToken(t, e)
+	expire := func(at string) {
+		t.Helper()
+		if _, err := e.owner.Exec(context.Background(),
+			`UPDATE preference_token SET created_at = now() - interval '2 days', expires_at = now() + $2::interval
+			  WHERE contact_id = $1`, e.contact, at); err != nil {
+			t.Fatalf("moving the link's expiry: %v", err)
+		}
+	}
+	expire("-1 day")
+	if code := pressStop(t, e, preference, "stop_all_contact"); code != http.StatusUnprocessableEntity {
+		t.Errorf("an expired preference link asking to stop all contact: status %d, want 422", code)
+	}
+	if stops := standingStops(t, e); len(stops) != 0 {
+		t.Fatalf("a refused press still recorded %v", stops)
+	}
+
+	expire("1 day")
+	if code := pressStop(t, e, preference, "stop_all_contact"); code != http.StatusOK {
+		t.Fatalf("a live preference link was refused: status %d", code)
+	}
+	if _, standing := standingStops(t, e)["subject_request"]; !standing {
+		t.Error("the press recorded no stop on all contact")
+	}
+}
+
 // TestPublicStopStandingIsScopedToPurpose is the replay check's own purpose
 // boundary: communication_suppression.purpose_id lets a stop narrow to one
 // marketing purpose, and the writer's own dedup key (withdrawalpress.go's

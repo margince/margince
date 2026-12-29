@@ -127,8 +127,13 @@ type telegramMessage struct {
 	ForwardOrigin *telegramForwardOrigin `json:"forward_origin"`
 	// ReplyToMessage is the message this one answers, when it answers one.
 	ReplyToMessage *struct {
-		MessageID int64 `json:"message_id"`
+		MessageID     int64                  `json:"message_id"`
+		ForwardOrigin *telegramForwardOrigin `json:"forward_origin"`
 	} `json:"reply_to_message"`
+	// ExternalReply quotes a message of another chat that this one answers.
+	ExternalReply *struct {
+		Origin *telegramForwardOrigin `json:"origin"`
+	} `json:"external_reply"`
 	// IsFromOffline is Telegram's mark on an away, greeting or scheduled
 	// message the business account sent without anyone typing it.
 	IsFromOffline bool `json:"is_from_offline"`

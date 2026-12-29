@@ -102,11 +102,23 @@ func fingerprintOf(header http.Header, body string, final *url.URL) Fingerprint 
 	}
 }
 
-// withoutCookies copies the response header without Set-Cookie.
+// maxKeptHeaders is how many header lines a fingerprint carries. A crawl keeps
+// every page's fingerprint, and each small header costs many times its bytes.
+const maxKeptHeaders = 200
+
+// withoutCookies copies the response header without Set-Cookie. An answer with
+// more lines than any real server sends identifies no software, so it keeps none.
 //
 // A copy rather than a delete on the original, because the response header
 // belongs to the http.Response the caller may still be reading.
 func withoutCookies(header http.Header) http.Header {
+	lines := 0
+	for _, values := range header {
+		lines += len(values)
+	}
+	if lines > maxKeptHeaders {
+		return http.Header{}
+	}
 	stripped := make(http.Header, len(header))
 	for name, values := range header {
 		if http.CanonicalHeaderKey(name) == "Set-Cookie" {
@@ -147,7 +159,7 @@ func cookieNames(header http.Header) []string {
 // technology the page does load.
 func extractStackMarkers(rawHTML string, base *url.URL) (scriptSrcs []string, generator string) {
 	tokenizer := html.NewTokenizer(strings.NewReader(rawHTML))
-	seen := map[string]bool{}
+	var harvest urlHarvest
 	for {
 		tokenType := tokenizer.Next()
 		if tokenType == html.ErrorToken {
@@ -161,8 +173,7 @@ func extractStackMarkers(rawHTML string, base *url.URL) (scriptSrcs []string, ge
 		}
 		switch string(name) {
 		case tagScript:
-			if src, ok := absoluteAttr(tagAttrs(tokenizer)["src"], base); ok && !seen[src] {
-				seen[src] = true
+			if src, ok := absoluteAttr(tagAttrs(tokenizer)["src"], base); ok && harvest.admit(src) {
 				scriptSrcs = append(scriptSrcs, src)
 			}
 		case "meta":

@@ -26,6 +26,11 @@ func TestHeaderBlockFallsBackToSynthesis(t *testing.T) {
 			[]string{"From: \"Ann\" <ann@example.test>", "Date: Mon, 06 May 2024 07:08:09 +0000"},
 			[]string{"not a header"},
 		},
+		"more fields than a message has": {
+			"From: a@example.test\r\n" + strings.Repeat("X-A:\r\n", maxHeaderFields) + "\r\n",
+			[]string{"From: \"Ann\" <ann@example.test>"},
+			[]string{"X-A"},
+		},
 		"folded header stays whole": {
 			"From: a@example.test\r\nReceived: from x\r\n by y\r\nContent-Type: text/plain\r\n\r\n",
 			[]string{"Received: from x\r\n by y"},

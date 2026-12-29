@@ -173,6 +173,20 @@ func parseRobots(body string) robotsPolicy {
 	return selectPolicy(groups)
 }
 
+// maxRobotsRules is how many rules one policy may hold. Every rule is matched
+// against every address asked for, and the largest real files hold a few
+// thousand.
+const maxRobotsRules = 10_000
+
+// newRobotsPolicy refuses the whole site when it states more than
+// maxRobotsRules. Reading part of them could miss the one that disallows a page.
+func newRobotsPolicy(rules []robotsRule, crawlDelay time.Duration) robotsPolicy {
+	if len(rules) > maxRobotsRules {
+		rules = []robotsRule{{path: "/", allow: false}}
+	}
+	return robotsPolicy{rules: rules, crawlDelay: crawlDelay}
+}
+
 // selectPolicy builds the rule set this bot obeys: the UNION of every group
 // naming its product (RFC 9309 §2.2.1 — matching groups combine, so a later
 // Disallow in a second group addressed to us cannot be bypassed by returning
@@ -208,9 +222,9 @@ func selectPolicy(groups []robotsGroup) robotsPolicy {
 		}
 	}
 	if addressed {
-		return robotsPolicy{rules: named, crawlDelay: namedDelay}
+		return newRobotsPolicy(named, namedDelay)
 	}
-	return robotsPolicy{rules: wildcard, crawlDelay: wildcardDelay}
+	return newRobotsPolicy(wildcard, wildcardDelay)
 }
 
 // maxHonoredCrawlDelay bounds what a site can ask for. A crawl runs under a wall

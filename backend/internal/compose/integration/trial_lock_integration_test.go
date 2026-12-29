@@ -18,6 +18,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/licensecheck"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/runtimeenv"
 )
 
@@ -195,5 +196,31 @@ func TestAKeyEnteredInTheReadOnlyPeriodUnlocksAtOnce(t *testing.T) {
 	var me lapseOnMe
 	if status := e.Call(t, "GET", "/v1/me", nil, nil, &me); status != http.StatusOK || me.LicenseLapsed != nil || me.ReadOnlyUntil != nil {
 		t.Errorf("/me after the new key → %d license_lapsed=%v until=%v, want both absent", status, me.LicenseLapsed, me.ReadOnlyUntil)
+	}
+}
+
+// Under the lock a signed-in member can end access, and an agent cannot.
+func TestOnlyAMemberEndsAccessUnderTheLock(t *testing.T) {
+	t.Parallel()
+	now := clocktest.Now(t)
+	current := licensedUntil(now.AddDate(1, 0, 0))
+	posture := func() licensecheck.Posture { return current }
+	e := apptest.SetupAppWithOptions(t,
+		compose.WithLicensePosture(posture),
+		compose.WithInstallationTrial(runtimeenv.Development, posture, func() time.Time { return now }))
+	e.BootstrapWorkspace(t)
+	agent := apptest.PassportBearer(t, e, "tidy", "read", "write")
+	current = licensecheck.Posture{State: licensecheck.StateRejected}
+
+	unknown := "/v1/passports/" + ids.NewV7().String()
+	var refusal struct {
+		Code string `json:"code"`
+	}
+	if status := e.Call(t, "DELETE", unknown, nil, agent, &refusal); status != http.StatusForbidden || refusal.Code != "license_lapsed" {
+		t.Errorf("an agent ending access under the lock → %d %q, want 403 license_lapsed", status, refusal.Code)
+	}
+	// The member gets past the lock, to the answer for an unknown passport.
+	if status := e.Call(t, "DELETE", unknown, nil, nil, nil); status != http.StatusNotFound {
+		t.Errorf("a member ending access under the lock → %d, want 404 for an unknown passport", status)
 	}
 }

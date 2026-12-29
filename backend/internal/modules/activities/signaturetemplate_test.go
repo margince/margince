@@ -4,11 +4,13 @@
 package activities
 
 import (
+	"errors"
 	"strings"
 	"testing"
 
 	"github.com/margince/margince/backend/internal/platform/mailcopy"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/signature"
 )
 
 func TestATemplateSignsWithTheSendersOwnValuesEscaped(t *testing.T) {
@@ -281,5 +283,30 @@ func TestSignatureTextKeepsLinkDestinationsAndMarkupKeepsTextVisible(t *testing.
 	}
 	if text != "Mira\nBook a call <https://calendar.example/mira>\nmira@example.com" {
 		t.Fatalf("text alternatives lost readable content: %q", text)
+	}
+}
+
+func TestAPreviewHoldsEachDraftFieldToItsSavedLimit(t *testing.T) {
+	t.Parallel()
+	store := (&Store{}).
+		WithSignature(&stubSignature{template: "<p>{name}</p>"}).
+		WithSenderName(&stubSenderName{name: "Anna"})
+	ctx := humanCtx(ids.NewV7())
+	for name, tc := range map[string]struct {
+		limit int
+		draft func(*string) signatureDraft
+	}{
+		"template": {signature.MaxTemplateRunes, func(v *string) signatureDraft { return signatureDraft{Template: v} }},
+		"title":    {signature.MaxFieldRunes, func(v *string) signatureDraft { return signatureDraft{Title: v} }},
+		"phone":    {signature.MaxFieldRunes, func(v *string) signatureDraft { return signatureDraft{Phone: v} }},
+	} {
+		full, over := strings.Repeat("ü", tc.limit), strings.Repeat("ü", tc.limit+1)
+		if _, err := store.previewSignOff(ctx, "", "", tc.draft(&full)); err != nil {
+			t.Errorf("%s at its limit: %v", name, err)
+		}
+		var long *signature.TooLongError
+		if _, err := store.previewSignOff(ctx, "", "", tc.draft(&over)); !errors.As(err, &long) || long.Field != name || long.Max != tc.limit {
+			t.Errorf("%s over its limit answered %v, want the length refusal", name, err)
+		}
 	}
 }

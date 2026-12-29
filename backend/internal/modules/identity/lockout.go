@@ -189,18 +189,22 @@ type countedRefusal struct{ error }
 func (r countedRefusal) Unwrap() error { return r.error }
 
 // attemptTx judges one credential attempt in a transaction the caller cannot
-// cancel. A countedRefusal commits, so the next attempt reads its count.
+// cancel. A countedRefusal commits, so the next attempt reads its count. A
+// judge may run again after a lock cycle, so it writes through tx only.
 func (s *Service) attemptTx(ctx context.Context, judge func(context.Context, pgx.Tx) error) error {
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), attemptTimeout)
 	defer cancel()
 	var refused error
-	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
-		err := judge(ctx, tx)
-		if _, counted := errors.AsType[countedRefusal](err); counted {
-			refused = err
-			return nil
-		}
-		return err
+	err := storekit.RetryLockCycles(ctx, func() error {
+		refused = nil
+		return s.db.Tx(ctx, func(tx pgx.Tx) error {
+			err := judge(ctx, tx)
+			if _, counted := errors.AsType[countedRefusal](err); counted {
+				refused = err
+				return nil
+			}
+			return err
+		})
 	})
 	if err != nil {
 		return err

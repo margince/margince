@@ -135,9 +135,8 @@ func (h Handlers) StartMyTotpEnrolment(w http.ResponseWriter, r *http.Request) {
 
 // ConfirmMyTotp implements POST /me/mfa/totp/confirm — verify a code and, on
 // success, activate the factor and hand back the one-time recovery codes. The
-// session behind THIS request is the one the service spares when it ends the
-// member's other sessions: those were opened before any factor guarded the
-// account, and the enrolment must not launder them into factor-backed ones.
+// service ends the member's other sessions, apps and agents, because they were
+// opened before any factor guarded the account. It spares this request's session.
 func (h Handlers) ConfirmMyTotp(w http.ResponseWriter, r *http.Request) {
 	var req identityapi.TotpConfirmRequest
 	if !httperr.Decode(w, r, &req) {

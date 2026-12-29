@@ -209,7 +209,7 @@ type headAssets struct {
 func extractHeadAssets(rawHTML string, base *url.URL) headAssets {
 	tokenizer := html.NewTokenizer(strings.NewReader(rawHTML))
 	var head headAssets
-	seen := map[string]bool{}
+	var icons urlHarvest
 	seenText := map[string]bool{}
 	for {
 		tokenType := tokenizer.Next()
@@ -250,8 +250,7 @@ func extractHeadAssets(rawHTML string, base *url.URL) headAssets {
 			}
 			head.naming.readMeta(attrs)
 		case "link":
-			if icon, ok := iconFrom(tokenizer, base); ok && !seen[icon.URL] {
-				seen[icon.URL] = true
+			if icon, ok := iconFrom(tokenizer, base); ok && icons.admit(icon.URL) {
 				head.icons = append(head.icons, icon)
 			}
 		}
@@ -402,7 +401,7 @@ func resolveAsset(base *url.URL, ref string) (string, bool) {
 // string is never harvested — only real anchor elements count.
 func extractLinks(rawHTML string, base *url.URL) []string {
 	tokenizer := html.NewTokenizer(strings.NewReader(rawHTML))
-	seen := map[string]bool{}
+	var harvest urlHarvest
 	var links []string
 	for {
 		tokenType := tokenizer.Next()
@@ -421,8 +420,7 @@ func extractLinks(rawHTML string, base *url.URL) []string {
 		for {
 			key, value, more := tokenizer.TagAttr()
 			if string(key) == "href" {
-				if link, ok := resolveLink(base, string(value)); ok && !seen[link] {
-					seen[link] = true
+				if link, ok := resolveLink(base, string(value)); ok && harvest.admit(link) {
 					links = append(links, link)
 				}
 			}
