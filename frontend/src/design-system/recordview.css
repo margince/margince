@@ -124,28 +124,9 @@
   line-clamp: 3;
   overflow: hidden;
 }
-/* Where a pointer can hover, the pencil overlays the name's corner instead of
-   holding a column beside it, so an editor's name sits where a reader's does. */
-@media (hover: hover) {
-  .record-split-rename .editable-value-press {
-    position: relative;
-  }
-  .record-split-rename .editable-value-bubble {
-    position: absolute;
-    inset-block-start: var(--space-1);
-    inset-inline-end: var(--space-1);
-    inline-size: 1lh;
-    block-size: 1lh;
-    border-radius: var(--r-sm);
-    background: var(--editableFill);
-  }
-}
-/* Under a thumb the pencil trails the name; the same room before it keeps the
-   name centred. */
-@media (hover: none) {
-  .record-split-rename .editable-value {
-    padding-inline-start: calc(1lh + 3 * var(--space-1));
-  }
+/* The pencil trails the name; the same room before it keeps the name centred. */
+.record-split-rename .editable-value {
+  padding-inline-start: calc(1lh + 5 * var(--space-1));
 }
 /* Who the record is, as one line: each fact a part, a dot between two parts
    that a screen reader does not read. */
