@@ -157,7 +157,10 @@ export function ProfilePicture({
         pending={removing}
         error={verb === "remove" ? refusal : null}
         // The button that opened this is another one once the picture is gone.
-        returnFocusTo={() => slot.current?.querySelector("button") ?? null}
+        returnFocusTo={() =>
+          slot.current?.querySelector<HTMLElement>(".image-slot-verb button") ??
+          null
+        }
         onConfirm={() => write.mutate(null, { onSuccess: close })}
       >
         <p>{t("account.pictureRemoveBody")}</p>

@@ -18,7 +18,8 @@ import { OverflowMenu } from "./overflowmenu";
 import { usePanelEdge } from "./panel";
 import "./imageslot.css";
 
-// The step imageslot.css drops a compact slot's verb under its content at.
+// Mirrors imageslot.css, where the verb drops under the content. The unit test
+// fails when the two differ.
 const VERB_STACKS_MAX_WIDTH = 640;
 
 /** The words of a slot's Edit menu: the trigger's verb, its full name, and the two items. */
@@ -42,6 +43,7 @@ type ImageSlotProps = Readonly<{
   editable: boolean;
   /** Printed over a hero; the accessible name of a compact slot's group. */
   name: string;
+  /** The id of the caller's own sentence about the picture, such as its format. */
   describedBy?: string;
   // The caller's own refusal, which the verb points at while it stands.
   refusalId?: string;
@@ -88,11 +90,14 @@ export function ImageSlot({
   const tile = useRef<HTMLDivElement>(null);
   const busy = uploading || removing;
   const compact = layout === "compact";
-  const pointsAt = refusal ? refusalLineId : refusalId;
+  const about = describedByIds(
+    describedBy,
+    refusal ? refusalLineId : refusalId,
+  );
   const control = {
     id: inputId,
     "aria-label": name,
-    "aria-describedby": describedByIds(describedBy, pointsAt),
+    "aria-describedby": about,
     tabIndex: -1,
     // A press opens the chooser without focusing an input no reader can find.
     onMouseDown: (event: MouseEvent) => event.preventDefault(),
@@ -138,7 +143,7 @@ export function ImageSlot({
       verbs={verbs}
       filled={filled}
       busy={busy}
-      refusalId={pointsAt}
+      describedBy={about}
       onUpload={choose}
       onRemove={onRemove}
     />
@@ -161,11 +166,7 @@ export function ImageSlot({
             {filled ? (
               menu
             ) : (
-              <Button
-                onClick={choose}
-                pending={busy}
-                aria-describedby={pointsAt}
-              >
+              <Button onClick={choose} pending={busy} aria-describedby={about}>
                 {verbs.upload}
               </Button>
             )}
@@ -196,7 +197,7 @@ function EditMenu({
   verbs,
   filled,
   busy,
-  refusalId,
+  describedBy,
   onUpload,
   onRemove,
 }: Readonly<{
@@ -204,12 +205,14 @@ function EditMenu({
   verbs: ImageSlotVerbs;
   filled: boolean;
   busy: boolean;
-  refusalId: string | undefined;
+  describedBy: string | undefined;
   onUpload: () => void;
   onRemove: () => void;
 }>) {
   const card = usePanelEdge();
   const stacked = useViewportUnder(VERB_STACKS_MAX_WIDTH);
+  // An open menu prints what describes a row it holds disabled.
+  const rowsAbout = busy ? undefined : describedBy;
   const rowEdge = stacked ? "start" : "end";
   return (
     <OverflowMenu
@@ -224,7 +227,7 @@ function EditMenu({
       }
       label={verbs.editLabel}
       text={verbs.edit}
-      describedBy={refusalId}
+      describedBy={describedBy}
       within={card}
       pending={busy}
       glyphs="action"
@@ -232,7 +235,7 @@ function EditMenu({
       <Button
         action="upload"
         onClick={onUpload}
-        aria-describedby={refusalId}
+        aria-describedby={rowsAbout}
         disabled={busy}
       >
         {verbs.upload}
@@ -241,7 +244,7 @@ function EditMenu({
         <Button
           action="remove"
           onClick={onRemove}
-          aria-describedby={refusalId}
+          aria-describedby={rowsAbout}
           disabled={busy}
         >
           {verbs.remove}

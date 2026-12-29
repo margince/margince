@@ -3,11 +3,14 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import "@testing-library/jest-dom/vitest";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ComponentProps } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { en as englishCopy } from "../i18n/en";
+import { rulesIn } from "../testing/css";
 import { Avatar } from "./atoms";
 import { ImageSlot } from "./imageslot";
 
@@ -165,3 +168,62 @@ it.each([{ layout: "hero" as const }, { layout: "compact" as const }])(
     expect(input).toHaveAttribute("tabindex", "-1");
   },
 );
+
+it.each([
+  { slot: "a hero", over: { layout: "hero" as const }, verb: edit },
+  {
+    slot: "an empty compact slot",
+    over: { layout: "compact" as const, filled: false },
+    verb: upload,
+  },
+  {
+    slot: "a filled compact slot",
+    over: { layout: "compact" as const },
+    verb: edit,
+  },
+])("reads the caller's own sentence on the verb of $slot", ({ over, verb }) => {
+  render(
+    <>
+      <ImageSlot {...props({ ...over, describedBy: "format" })} />
+      <p id="format">SVG or PNG under 5 MB.</p>
+    </>,
+  );
+  expect(verb()).toHaveAccessibleDescription("SVG or PNG under 5 MB.");
+});
+
+it("reads the caller's sentence on each row of the menu, before a refusal", async () => {
+  const user = userEvent.setup();
+  render(
+    <>
+      <ImageSlot {...props({ describedBy: "format", refusalId: "refusal" })} />
+      <p id="format">SVG or PNG under 5 MB.</p>
+      <p id="refusal">File not uploaded.</p>
+    </>,
+  );
+  await user.click(edit());
+  for (const row of ["account.pictureAdd", "account.pictureRemove"] as const) {
+    expect(
+      screen.getByRole("button", { name: englishCopy[row] }),
+    ).toHaveAccessibleDescription("SVG or PNG under 5 MB. File not uploaded.");
+  }
+});
+
+it("opens the menu from the start edge at the width its sheet stacks the verb at", () => {
+  const asked = new Set<string>();
+  vi.stubGlobal("matchMedia", (media: string) => {
+    asked.add(`@media ${media}`);
+    return {
+      matches: false,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    };
+  });
+  render(<ImageSlot {...props({ layout: "compact" })} />);
+  vi.unstubAllGlobals();
+
+  const [stack] = rulesIn(
+    readFileSync(join(import.meta.dirname, "imageslot.css"), "utf8"),
+  ).filter((rule) => rule.selector === ".image-slot-verb");
+  expect(stack?.conditions).toHaveLength(1);
+  expect([...asked]).toContain(stack?.conditions[0]);
+});

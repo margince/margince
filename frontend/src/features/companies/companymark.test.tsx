@@ -221,18 +221,20 @@ it("opens the Edit menu from the keyboard and closes back onto its pill", async 
   expect(pill).toHaveAttribute("aria-expanded", "false");
 });
 
-// One caption describes both files, tied to both tiles, so a keyboard reader
-// on either hears the format it takes.
-it("describes both tiles with one format line", () => {
+// One caption describes both files, read on both Edit pills, so a keyboard
+// reader on either hears the format it takes.
+it("describes both Edit pills with one format line", () => {
   mark(WITHOUT_MARK);
-  const wide = slot("Wide logo").getByLabelText("Wide logo");
-  const square = slot("Square icon").getByLabelText("Square icon");
-  const hint = wide.getAttribute("aria-describedby");
-  expect(hint).toBeTruthy();
-  expect(square.getAttribute("aria-describedby")).toBe(hint);
-  expect(document.getElementById(hint ?? "")?.textContent).toMatch(
-    /SVG or transparent PNG under 5 MB/,
-  );
+  for (const [name, key] of [
+    ["Wide logo", "settings.companyMarkEditWide"],
+    ["Square icon", "settings.companyMarkEditIcon"],
+  ] as const) {
+    expect(
+      slot(name).getByRole("button", { name: englishCopy[key] }),
+    ).toHaveAccessibleDescription(
+      expect.stringMatching(/SVG or transparent PNG under 5 MB/),
+    );
+  }
 });
 
 // The STUB declares fetch's own parameters so the recorded calls are TYPED as
