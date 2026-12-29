@@ -16,6 +16,7 @@ import {
   kindLabelFor,
   type RelationshipScope,
 } from "./relationships";
+import { anchoredOnPick } from "./relationships.edges";
 
 type Relationship = components["schemas"]["Relationship"];
 
@@ -83,6 +84,19 @@ describe("edgeOptions — creatable kinds per scope", () => {
     expect(
       edgeOptions(companyScope).some((o) => o.kind === "deal_stakeholder"),
     ).toBe(false);
+  });
+});
+
+describe("anchoredOnPick — whose write right an edge needs", () => {
+  const picked = (scope: RelationshipScope) =>
+    edgeOptions(scope)
+      .filter(anchoredOnPick)
+      .map((option) => option.kind);
+
+  it("a job hangs on its contact and a deal seat on its deal, from either end", () => {
+    expect(picked(companyScope)).toEqual(["employment"]);
+    expect(picked(contactScope)).toEqual(["deal_stakeholder"]);
+    expect(picked(dealScope)).toEqual([]);
   });
 });
 
@@ -369,7 +383,20 @@ describe("adding a relationship", () => {
             data:
               url.searchParams.get("q") &&
               url.searchParams.get("status") === "won"
-                ? [{ id: "closed", name: "Renewal paperwork", status: "won" }]
+                ? [
+                    {
+                      id: "closed",
+                      name: "Renewal paperwork",
+                      status: "won",
+                      writable: true,
+                    },
+                    {
+                      id: "theirs",
+                      name: "Renewal of theirs",
+                      status: "won",
+                      writable: false,
+                    },
+                  ]
                 : [],
             page: { has_more: false },
           }),
@@ -394,6 +421,10 @@ describe("adding a relationship", () => {
     expect(
       await dialog.findByRole("option", { name: "Renewal paperwork Won" }),
     ).toBeVisible();
+    // A seat hangs on its deal, so a deal the reader may only read is no pick.
+    expect(
+      dialog.getByRole("option", { name: /^Renewal of theirs/ }),
+    ).toHaveAttribute("aria-disabled", "true");
   });
 
   it("seats the role by its key when the reader types its label back", async () => {
@@ -418,6 +449,46 @@ describe("adding a relationship", () => {
   it("sends a role the reader typed in place of the offered one as typed", async () => {
     const posted = await seatMaiAsChampion("Người ủng hộ nội bộ");
     expect(posted[0]).toMatchObject({ role: "Người ủng hộ nội bộ" });
+  });
+
+  it("drops the picked record when its kind is no longer offered", async () => {
+    stubWithSession(
+      {
+        "GET /companies": () =>
+          jsonResponse({
+            data: [{ id: "o-9", display_name: "Acme Corp" }],
+            page: { next_cursor: null },
+          }),
+      },
+      { relationship: ["read", "create"] },
+    );
+    const every = edgeOptions(companyScope);
+    vi.useFakeTimers({ shouldAdvanceTime: true, advanceTimeDelta: 5 });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const { rerender } = renderWithQueryClient(
+      <AddRelationshipAction
+        scope={companyScope}
+        edges={every.filter((edge) => edge.kind === "partner_of")}
+      />,
+    );
+    await user.click(screen.getByTestId("add-relationship"));
+    const dialog = within(screen.getByRole("dialog"));
+    await user.type(dialog.getByRole("combobox"), "acme");
+    act(() => {
+      vi.advanceTimersByTime(250);
+    });
+    await user.click(await dialog.findByRole("option", { name: "Acme Corp" }));
+    expect(screen.getByTestId("add-relationship-submit")).toBeEnabled();
+
+    // The reader's right to change the company is withdrawn under the form.
+    rerender(
+      <AddRelationshipAction
+        scope={companyScope}
+        edges={every.filter((edge) => edge.kind === "employment")}
+      />,
+    );
+    expect(dialog.getByRole("combobox", { name: /^Contact/ })).toBeVisible();
+    expect(screen.getByTestId("add-relationship-submit")).toBeDisabled();
   });
 
   it("names the search by the kind it picks and marks it required", async () => {

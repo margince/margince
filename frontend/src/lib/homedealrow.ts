@@ -262,7 +262,7 @@ export type DealWords = Readonly<{
   step?: boolean;
   /** An absence, a limit, a fault or a bare source: nobody is speaking. */
   plain?: string;
-  /** The buyer's own words, quoted from `email_excerpt`. */
+  /** The source's own words, quoted. */
   quote?: string;
 }>;
 

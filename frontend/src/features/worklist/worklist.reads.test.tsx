@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, expect, it, vi } from "vitest";
+import { readingsDay } from "../../testing/brief.fixtures";
 import { day, row } from "../../testing/worklist.testkit";
 import {
   accumulatedDay,
@@ -99,6 +100,14 @@ it("keeps later source failures and limits visible across the frozen walk", () =
   expect(combined?.reach?.[0]?.more_available).toBe(true);
   expect(combined?.ordered_by_review).toBe(true);
   expect(combined?.queue.map((item) => item.id)).toEqual(["one", "two"]);
+});
+
+it("keeps a limit on the readings that a later page reports", () => {
+  const combined = accumulatedDay([
+    readingsDay(),
+    readingsDay({ more_available: true }),
+  ]);
+  expect(combined?.readings.more_available).toBe(true);
 });
 
 // A fetch that hangs until its request is aborted, recording each request.

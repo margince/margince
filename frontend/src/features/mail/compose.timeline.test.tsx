@@ -3,6 +3,7 @@ import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TimelineActions } from "../../components/timelineactions";
+import { takesPress } from "../../design-system/pressable";
 import {
   messageBox,
   messageText,
@@ -209,10 +210,10 @@ async function openRowMenu(user: UserEvent) {
 async function relinkSettled() {
   await waitFor(() =>
     expect(
-      screen
-        .getByRole("button", { name: englishCopy["email.fileUnder"] })
-        .hasAttribute("disabled"),
-    ).toBe(false),
+      takesPress(
+        screen.getByRole("button", { name: englishCopy["email.fileUnder"] }),
+      ),
+    ).toBe(true),
   );
 }
 
@@ -246,8 +247,8 @@ describe("TimelineActions", () => {
       expect(
         screen
           .getByRole("button", { name: englishCopy["email.fileUnder"] })
-          .hasAttribute("disabled"),
-      ).toBe(true),
+          .getAttribute("aria-disabled"),
+      ).toBe("true"),
     );
     expect(
       screen.queryByRole("button", { name: englishCopy["compose.audience"] }),

@@ -4,6 +4,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { focusManager } from "@tanstack/react-query";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { takesPress } from "../../design-system/pressable";
 import { en as englishCopy } from "../../i18n/en";
 import { allowance, feature, status } from "../../testing/ai-admin.testkit";
 import { meFixture } from "../../testing/mefixture";
@@ -104,8 +105,10 @@ export const Preview: Story = {
     );
     await waitFor(() =>
       expect(
-        body.getByRole("button", { name: englishCopy["aiAdmin.save"] }),
-      ).toBeEnabled(),
+        takesPress(
+          body.getByRole("button", { name: englishCopy["aiAdmin.save"] }),
+        ),
+      ).toBe(true),
     );
   },
 };

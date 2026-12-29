@@ -346,7 +346,7 @@ describe("PartnerTab: a company this reader may not change", () => {
     await screen.findByText(englishCopy["record.archivedReadOnly"]);
     expect(verbs()).toHaveLength(VERBS.length);
     for (const verb of verbs()) {
-      expect(verb).toHaveProperty("disabled", true);
+      expect(verb.getAttribute("aria-disabled")).toBe("true");
       expect(verb).toHaveAccessibleDescription(
         englishCopy["record.archivedReadOnly"],
       );

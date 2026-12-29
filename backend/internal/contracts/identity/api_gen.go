@@ -3960,6 +3960,13 @@ type ChangeUserRoleRequest struct {
 	Role string `json:"role"`
 }
 
+// ChatCompanyAccount defines model for ChatCompanyAccount.
+type ChatCompanyAccount struct {
+	// Label How customers know the account: a WhatsApp number, the @username of the Telegram bot, or the name of a Zalo Official Account.
+	Label   string      `json:"label"`
+	Network ChatNetwork `json:"network"`
+}
+
 // ChatIdentity defines model for ChatIdentity.
 type ChatIdentity struct {
 	// AccountHint The confirmed account with all but its last digits hidden. Absent while only a code waits.
@@ -3975,7 +3982,9 @@ type ChatIdentity struct {
 
 // ChatIdentityList defines model for ChatIdentityList.
 type ChatIdentityList struct {
-	Data []ChatIdentity `json:"data"`
+	// CompanyAccounts The company accounts a code can be sent to now, oldest first within a network.
+	CompanyAccounts []ChatCompanyAccount `json:"company_accounts"`
+	Data            []ChatIdentity       `json:"data"`
 }
 
 // ChatVerificationStarted defines model for ChatVerificationStarted.

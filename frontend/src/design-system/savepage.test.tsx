@@ -212,7 +212,9 @@ describe("PageSaveBar", () => {
     await user.click(screen.getByRole("button", { name: SAVE }));
 
     expect(name).not.toHaveBeenCalled();
-    expect(screen.getByText(translate("en", "saveBar.invalid"))).toBeVisible();
+    expect(screen.getByRole("tooltip")).toHaveTextContent(
+      translate("en", "saveBar.invalid"),
+    );
   });
 });
 

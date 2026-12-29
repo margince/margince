@@ -2158,6 +2158,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "scheduling.provider": "Nhà cung cấp lịch",
   "scheduling.bookContact": "Đặt lịch họp",
   "scheduling.bookPickContact": "Tìm liên hệ của công ty này",
+  "scheduling.bookNobody": "Không có liên hệ nào để bạn đặt lịch họp",
+  "scheduling.bookNoMatch": "Không có liên hệ phù hợp để bạn đặt lịch họp",
   "scheduling.setupCalendar": "Chọn lịch đặt cuộc họp",
 
   "scheduling.chooseProvider": "Chọn nhà cung cấp lịch",
@@ -19510,14 +19512,18 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "account.chatStatusWaiting": "Đang chờ mã",
   "account.chatStatusConfirmed": "Đã xác minh",
   "account.chatCode":
-    "Gửi mã này từ {network} của bạn đến tài khoản {network} của công ty. Mã có hiệu lực đến {time}.",
+    "Gửi mã này từ {network} của bạn đến {accounts}. Mã có hiệu lực đến {time}.",
+  "account.chatSendTo": "Mã được gửi đến {accounts}.",
+  "account.chatNoCompanyAccount":
+    "Công ty chưa có tài khoản {network}. Quản trị viên có thể thêm tài khoản.",
+  "account.chatOpen": "Mở {network}",
   "account.chatCodeLabel": "Mã",
   "account.chatCodeCopy": "Sao chép mã",
   "account.chatCodeCopied": "Đã sao chép mã",
   "account.chatCodeCopyFailed":
     "Trình duyệt không cho phép sao chép. Hãy chọn mã và sao chép thủ công.",
   "account.chatWaiting":
-    "Gửi mã từ {network} của bạn trước {time}, hoặc lấy mã mới.",
+    "Gửi mã từ {network} của bạn đến {accounts} trước {time}, hoặc lấy mã mới.",
   "account.chatExpired": "Mã đã hết hiệu lực. Hãy lấy mã mới.",
   "account.chatZaloSubmissionHelp":
     "Khi Margince hỏi ai đã viết tin nhắn, hãy trả lời bằng thẻ liên hệ của khách.",
@@ -23014,6 +23020,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "sched.recipientsUnknown":
     "Tin nh\u1eafn n\u00e0y kh\u00f4ng c\u00f3 ng\u01b0\u1eddi nh\u1eadn",
   "sched.recipientsMore": "{first} và {count} người khác",
+  "sched.recipientAt": "{name}, {company}",
+  "sched.recipientAddressed": "{recipient} ({address})",
   "sched.move": "Đổi giờ gửi",
   "sched.moveSave": "Lưu giờ mới",
   "sched.delete": "X\u00f3a",

@@ -302,6 +302,30 @@ describe("a row's move whose answer was lost", () => {
     expect(screen.queryByText(en["sched.writeFailed"])).toBeNull();
   });
 
+  it("drops the line once a later read shows the message has left the queue", async () => {
+    const user = userEvent.setup();
+    const before = quote(0);
+    const rows = [before, quote(1)];
+    mountQueue(
+      rows,
+      undefined,
+      [],
+      keepingMoves(rows, { [before.id]: [neverLanded] }),
+    );
+    await moveRow(user, before);
+    expect(await screen.findByText(NOT_MOVED)).toBeTruthy();
+
+    rows[0] = { ...before, status: "sent" };
+    vi.setSystemTime(new Date("2026-08-31T10:05:00Z"));
+    act(() => {
+      focusManager.setFocused(false);
+      focusManager.setFocused(true);
+    });
+    await waitFor(() => expect(screen.queryByText("Quote 0")).toBeNull());
+    expect(screen.queryByText(NOT_MOVED)).toBeNull();
+    expect(screen.queryByText(en["sched.writeFailed"])).toBeNull();
+  });
+
   it.each([
     ["did not move", NOT_MOVED, false],
     ["may have moved", NOT_CONFIRMED, true],

@@ -21,6 +21,9 @@ import (
 // not removed.
 const MaxAttendees = 100
 
+// OrganizerLabel opens the header block above a captured meeting's description.
+const OrganizerLabel = "Organizer: "
+
 // CopyDigest ties provider evidence to the exact masked message the reader sees.
 func CopyDigest(subject, body string) string {
 	sum := sha256.Sum256([]byte(subject + "\x00" + body))

@@ -2,11 +2,13 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { takesPress } from "../../../design-system/pressable";
 import { ShellWindows } from "../../../testing/shellwindows";
 import "@testing-library/jest-dom/vitest";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
+  act,
   cleanup,
   render,
   renderHook,
@@ -17,12 +19,13 @@ import {
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../../api/schema";
+import { SEARCH_DEBOUNCE_MS } from "../../../design-system/debouncedsearch";
 import { armHoverIntent } from "../../../design-system/hoverintent-testing";
 import { LocaleProvider } from "../../../i18n";
 import { en } from "../../../i18n/en";
 import { useShortcutDispatcher } from "../../../lib/shortcuts";
 import { deal } from "../../../testing/brief.fixtures";
-import { stubWithSession } from "../../../testing/story-utils";
+import { jsonResponse, stubWithSession } from "../../../testing/story-utils";
 import { DealActions } from "./dealactions";
 
 type Deal = components["schemas"]["Deal"];
@@ -30,15 +33,20 @@ type Stage = components["schemas"]["Stage"];
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
 function mount(
   allow: Parameters<typeof stubWithSession>[1],
   over: Partial<Deal> = {},
-  extra: { refusedReasonId?: string; openStages?: Stage[] } = {},
+  extra: {
+    refusedReasonId?: string;
+    openStages?: Stage[];
+    routes?: Parameters<typeof stubWithSession>[0];
+  } = {},
 ) {
-  stubWithSession({}, allow);
+  stubWithSession(extra.routes ?? {}, allow);
   render(
     <QueryClientProvider client={new QueryClient()}>
       <LocaleProvider initial="en">
@@ -87,7 +95,7 @@ describe("the deal header's Email verb", () => {
     mount({ deal: ["read"], activity: ["create"] });
 
     const email = await screen.findByRole("button", { name: "Email" });
-    await expect.poll(() => email.hasAttribute("disabled")).toBe(false);
+    await expect.poll(() => takesPress(email)).toBe(true);
   });
 });
 
@@ -108,7 +116,7 @@ describe("the deal header's Meet verb", () => {
     await waitFor(() =>
       expect(meet()).toHaveAccessibleDescription(en["deal.meetNeedsCompany"]),
     );
-    expect(meet()).toBeDisabled();
+    expect(meet()).toHaveAttribute("aria-disabled", "true");
     const host = meet().closest(".icon-action");
     if (!(host instanceof HTMLElement)) {
       throw new Error("the Meet verb lost its tooltip host");
@@ -128,15 +136,61 @@ describe("the deal header's Meet verb", () => {
         en["deal.meetCompanyWithheld"],
       ),
     );
-    expect(meet()).toBeDisabled();
+    expect(meet()).toHaveAttribute("aria-disabled", "true");
     expect(meet()).not.toHaveAccessibleDescription(en["deal.meetNeedsCompany"]);
   });
 
   it("offers Meet with no refusal on a deal with a company", async () => {
     mount(grants, { company_id: "01a02000-0000-7000-8000-000000000001" });
 
-    await waitFor(() => expect(meet()).toBeEnabled());
+    await waitFor(() => expect(takesPress(meet())).toBe(true));
     expect(meet()).not.toHaveAccessibleDescription(en["deal.meetNeedsCompany"]);
+  });
+
+  // The picker waits for typing to stop, so the clock is the test's own.
+  async function openMeet(attachable: boolean) {
+    vi.useFakeTimers({ shouldAdvanceTime: true, advanceTimeDelta: 5 });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    mount(
+      { ...grants, contact: ["read"] },
+      { company_id: "01a02000-0000-7000-8000-000000000001" },
+      {
+        routes: {
+          "GET /contacts": () =>
+            jsonResponse({
+              data: [
+                { id: "c-ines", full_name: "Ines Brandt", attachable },
+                { id: "c-inga", full_name: "Inga Brandt", attachable: false },
+              ],
+              page: { has_more: false, next_cursor: null },
+            }),
+        },
+      },
+    );
+    await waitFor(() => expect(takesPress(meet())).toBe(true));
+    await user.click(meet());
+    settleSearch();
+    return user;
+  }
+  const settleSearch = () =>
+    act(() => {
+      vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS);
+    });
+
+  it("lists the company's contacts this reader may book with, and no other", async () => {
+    await openMeet(true);
+    await screen.findByRole("option", { name: "Ines Brandt" });
+    expect(screen.getAllByRole("option")).toHaveLength(1);
+  });
+
+  it("says so when the reader may book with none of them", async () => {
+    const user = await openMeet(false);
+    expect(await screen.findByText(en["scheduling.bookNobody"])).toBeVisible();
+    expect(screen.queryByRole("option")).toBeNull();
+    // A typed name that finds no one is about that name, not about them all.
+    await user.type(screen.getByRole("combobox"), "Zoe");
+    settleSearch();
+    expect(await screen.findByText(en["scheduling.bookNoMatch"])).toBeVisible();
   });
 });
 
@@ -150,7 +204,7 @@ describe("the deal's record keys", () => {
     renderHook(() => useShortcutDispatcher());
     mount(grants);
     const log = await screen.findByRole("button", { name: en["log.title"] });
-    await waitFor(() => expect(log).toBeEnabled());
+    await waitFor(() => expect(takesPress(log)).toBe(true));
     return log;
   }
 
@@ -302,7 +356,9 @@ describe("the deal header's overflow menu", () => {
     const reopen = await screen.findByRole("button", {
       name: en["deal.reopen"],
     });
-    await waitFor(() => expect(reopen).toBeDisabled());
+    await waitFor(() =>
+      expect(reopen).toHaveAttribute("aria-disabled", "true"),
+    );
     expect(reopen).toHaveAttribute("aria-describedby", "deal-archived");
   });
 
@@ -314,8 +370,8 @@ describe("the deal header's overflow menu", () => {
       await screen.findByRole("button", { name: en["deal.reopen"] }),
     ).toBeVisible();
     expect(
-      screen.getByRole("button", { name: en["deal.archive"] }),
-    ).toBeEnabled();
+      takesPress(screen.getByRole("button", { name: en["deal.archive"] })),
+    ).toBe(true);
   });
 
   it("leaves a read-only deal only its link", async () => {
@@ -324,8 +380,8 @@ describe("the deal header's overflow menu", () => {
 
     // Copying a link changes nothing, so a reader who may only read keeps it.
     expect(
-      screen.getByRole("button", { name: en["record.copyLink"] }),
-    ).toBeEnabled();
+      takesPress(screen.getByRole("button", { name: en["record.copyLink"] })),
+    ).toBe(true);
     for (const name of [
       en["log.addTask"],
       en["deal.reopen"],
@@ -367,7 +423,9 @@ describe("the deal header's overflow menu", () => {
     await user.click(stage);
     expect(stage).toHaveAttribute("aria-pressed", "true");
     expect(
-      within(dialog).getByRole("button", { name: en["deal.reopen"] }),
-    ).toBeEnabled();
+      takesPress(
+        within(dialog).getByRole("button", { name: en["deal.reopen"] }),
+      ),
+    ).toBe(true);
   });
 });

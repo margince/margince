@@ -54,10 +54,6 @@
   .worklist .work-row-actions {
     min-inline-size: 12.5rem;
   }
-  /* The verbs end the row, so a refused one's reason opens towards its words. */
-  .worklist .work-row .work-row-actions .btn-with-reason > .btn-reason {
-    inset-inline: auto 0;
-  }
 }
 
 .worklist-row-open {

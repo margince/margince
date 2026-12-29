@@ -456,7 +456,7 @@ describe("DealScreen — the stage stepper advances the deal", () => {
 
     await openLadder();
     const step = await screen.findByRole("button", { name: "Proposal" });
-    expect(step.hasAttribute("disabled")).toBe(true);
+    expect(step.getAttribute("aria-disabled")).toBe("true");
   });
 
   // Reopening is its own action, with a dialog that says the close date and
@@ -473,7 +473,7 @@ describe("DealScreen — the stage stepper advances the deal", () => {
 
     await openLadder(userEvent, "Won");
     const step = await screen.findByRole("button", { name: "Proposal" });
-    expect(step.hasAttribute("disabled")).toBe(true);
+    expect(step.getAttribute("aria-disabled")).toBe("true");
   });
 
   it("a lost reason typed and then cancelled does not come back", async () => {
@@ -586,7 +586,7 @@ describe("DealScreen — the stage stepper advances the deal", () => {
     expect(advances.length).toBe(0);
 
     const confirm = screen.getByRole("button", { name: "Confirm" });
-    expect(confirm.hasAttribute("disabled")).toBe(true);
+    expect(confirm.getAttribute("aria-disabled")).toBe("true");
 
     await pickOption(
       user,
@@ -634,7 +634,7 @@ describe("DealScreen — an archived deal keeps its verbs, refused", () => {
       await screen.findByTestId("reopen-open"),
     ];
     for (const control of refused) {
-      expect(control.hasAttribute("disabled")).toBe(true);
+      expect(control.getAttribute("aria-disabled")).toBe("true");
       const describedBy = control.getAttribute("aria-describedby");
       expect(document.getElementById(describedBy ?? "")?.textContent).toBe(
         en["deal.archivedReadOnly"],

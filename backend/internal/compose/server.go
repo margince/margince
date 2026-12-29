@@ -16,6 +16,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/compose/briefs"
+	"github.com/margince/margince/backend/internal/compose/chatmembers"
 	"github.com/margince/margince/backend/internal/compose/coachdeal"
 	"github.com/margince/margince/backend/internal/compose/legalreviewdesk"
 	"github.com/margince/margince/backend/internal/compose/legalreviewrecords"
@@ -92,6 +93,7 @@ func New(pool *pgxpool.Pool, log *slog.Logger, exts *Extensions, opts ...Option)
 	anchor := newContactsStore(InstallationDB(pool))
 	authH := identity.NewHandlers(identitySvc).
 		WithAgentGrants(agentGrantStore{store: runner.NewStore(InstallationDB(pool))}, grantableAgentNames()).
+		WithCompanyChatAccounts(chatmembers.CompanyAccounts(InstallationDB(pool))).
 		WithInstallationDescribed(installationDescribed(anchor)).
 		WithInstallationBrand(installationBrand(anchor)).
 		WithEntityMembership(anchor.AssignLegalEntityMemberTx)

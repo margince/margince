@@ -147,7 +147,7 @@ describe("Zalo's verification file", () => {
     const save = screen.getByRole("button", {
       name: en["addChannel.zalo.verifierSave"],
     });
-    expect(save).toBeDisabled();
+    expect(save).toHaveAttribute("aria-disabled", "true");
     expect(
       screen.getByText(en["addChannel.zalo.verifierNeeded"]),
     ).toBeVisible();
@@ -251,10 +251,10 @@ describe("Zalo's verification file", () => {
     const change = await screen.findByRole("button", {
       name: en["addChannel.zalo.verifierChange"],
     });
-    expect(change).toBeDisabled();
+    expect(change).toHaveAttribute("aria-disabled", "true");
     expect(
       screen.getByRole("button", { name: en["addChannel.zalo.verifierStop"] }),
-    ).toBeDisabled();
+    ).toHaveAttribute("aria-disabled", "true");
     expect(
       screen.getAllByText(/MARGINCE_CAPTURE_ZALO_DOMAIN_VERIFIER/)[0],
     ).toBeVisible();

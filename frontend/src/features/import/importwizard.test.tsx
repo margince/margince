@@ -14,6 +14,7 @@ import {
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SEARCH_DEBOUNCE_MS } from "../../design-system/debouncedsearch";
+import { takesPress } from "../../design-system/pressable";
 import { en as englishCopy } from "../../i18n/en";
 import { steppedClock } from "../../testing/steppedclock";
 import { ImportCard } from "./import";
@@ -414,7 +415,7 @@ describe("another type for a single CSV", () => {
       await screen.findByText(englishCopy["import.files.retireFailed"]),
     ).toBeVisible();
     expect(globalThis.location.hash).toContain("run=019ff-retyped");
-    expect(screen.getByRole("button", NEXT)).toBeEnabled();
+    expect(takesPress(screen.getByRole("button", NEXT))).toBe(true);
   });
 
   it("picking the type the file was read as uploads nothing again", async () => {
@@ -464,7 +465,7 @@ describe("a single CSV whose name names no type", () => {
     expect(uploadsOf(sent)).toEqual([{ file: "export.csv" }]);
     expect(typeOf()).toHaveTextContent("Contacts");
     expect(screen.getByText(englishCopy["import.files.guessed"])).toBeVisible();
-    expect(screen.getByRole("button", NEXT)).toBeEnabled();
+    expect(takesPress(screen.getByRole("button", NEXT))).toBe(true);
     expect(sent.some((s) => s.path.endsWith("/cancel"))).toBe(false);
   });
 
@@ -475,7 +476,10 @@ describe("a single CSV whose name names no type", () => {
       screen.getByText(englishCopy["import.files.unguessed"]),
     ).toBeVisible();
     expect(typeOf()).toHaveTextContent(englishCopy["import.files.skip"]);
-    expect(screen.getByRole("button", NEXT)).toBeDisabled();
+    expect(screen.getByRole("button", NEXT)).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
     expect(
       screen.getByText(englishCopy["import.files.noneTyped"]),
     ).toBeVisible();
@@ -484,7 +488,7 @@ describe("a single CSV whose name names no type", () => {
     expect(
       screen.queryByText(englishCopy["import.files.unguessed"]),
     ).toBeNull();
-    expect(screen.getByRole("button", NEXT)).toBeEnabled();
+    expect(takesPress(screen.getByRole("button", NEXT))).toBe(true);
     await waitFor(() =>
       expect(sent.find((s) => s.method === "PATCH")?.body).toMatchObject({
         object: "lead",
@@ -499,7 +503,10 @@ describe("a single CSV whose name names no type", () => {
     expect(
       await screen.findByText(englishCopy["import.files.unguessed"]),
     ).toBeVisible();
-    expect(screen.getByRole("button", NEXT)).toBeDisabled();
+    expect(screen.getByRole("button", NEXT)).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
   });
 
   it("shows Leads after a reload once the reader saved Leads as the type", async () => {
@@ -508,7 +515,7 @@ describe("a single CSV whose name names no type", () => {
     expect(
       screen.queryByText(englishCopy["import.files.unguessed"]),
     ).toBeNull();
-    expect(screen.getByRole("button", NEXT)).toBeEnabled();
+    expect(takesPress(screen.getByRole("button", NEXT))).toBe(true);
   });
 
   it("still names the header's choice after a reload of the draft", async () => {
@@ -525,7 +532,7 @@ describe("a single CSV whose name names no type", () => {
     expect(
       screen.queryByText(englishCopy["import.files.unguessed"]),
     ).toBeNull();
-    expect(screen.getByRole("button", NEXT)).toBeEnabled();
+    expect(takesPress(screen.getByRole("button", NEXT))).toBe(true);
   });
 });
 

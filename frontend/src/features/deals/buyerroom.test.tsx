@@ -839,7 +839,7 @@ describe("an access state this build does not know", () => {
     render(<BuyerRoomScreen />);
 
     const start = await screen.findByRole("button", { name: "New thread" });
-    expect(start).toBeDisabled();
+    expect(start).toHaveAttribute("aria-disabled", "true");
     expect(document.querySelectorAll("textarea")).toHaveLength(0);
   });
 

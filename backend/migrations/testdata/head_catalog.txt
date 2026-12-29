@@ -3063,6 +3063,7 @@ public.capture_thread_verdict.first_activity_id uuid gen=- def=-
 public.capture_thread_verdict.id uuid NOT NULL gen=- def=uuidv7()
 public.capture_thread_verdict.kind text gen=- def=-
 public.capture_thread_verdict.next_attempt_at timestamp with time zone gen=- def=-
+public.capture_thread_verdict.reader_refreshed_at timestamp with time zone gen=- def=-
 public.capture_thread_verdict.resolved_at timestamp with time zone gen=- def=-
 public.capture_thread_verdict.seen_addresses text[] NOT NULL gen=- def='{}'::text[]
 public.capture_thread_verdict.status text NOT NULL gen=- def='pending'::text

@@ -206,7 +206,7 @@ describe("CallAction with nothing to dial", () => {
       />,
     );
     const control = screen.getByRole("button", { name: "Call" });
-    expect(control.hasAttribute("disabled")).toBe(true);
+    expect(control.getAttribute("aria-disabled")).toBe("true");
     expect(describedTextOf(control)).toBe(NO_PHONE);
     expect(screen.queryByRole("link")).toBeNull();
   });
@@ -241,7 +241,7 @@ describe("CallAction with nothing to dial", () => {
       </>,
     );
     const control = screen.getByRole("button", { name: "Call" });
-    expect(control.hasAttribute("disabled")).toBe(true);
+    expect(control.getAttribute("aria-disabled")).toBe("true");
     expect(describedTextOf(control)).toBe("This contact is archived.");
     expect(screen.queryByText(NO_PHONE)).toBeNull();
     expect(screen.queryByRole("link")).toBeNull();

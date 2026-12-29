@@ -104,7 +104,7 @@ describe("the account's document library", () => {
     const add = await screen.findByRole("button", {
       name: englishCopy["docs.add.action"],
     });
-    expect(add).toBeDisabled();
+    expect(add).toHaveAttribute("aria-disabled", "true");
     // Once on the page, where the header states it, and once in this panel.
     expect(screen.getAllByText("This company is archived.")).toHaveLength(2);
   });

@@ -6,7 +6,7 @@ import type { components } from "../../api/schema";
 import type { ActivityGate } from "../../components/activitygate";
 import { ExtensionEntries } from "../../components/extensionentries";
 import { LogActivityAction } from "../../components/logactivity.action";
-import { searchCompanyContacts } from "../../components/meetingattendees";
+import { searchBookableContacts } from "../../components/meetingattendees";
 import { RecordMessenger } from "../../components/messenger/recordmessenger";
 import { EmailVerb } from "../../components/recordemail";
 import { ActionGlyph } from "../../design-system/actionicons";
@@ -107,7 +107,6 @@ export function CompanyHeaderActions({
           open={composerOpen}
           onOpen={onComposerOpen}
           disabledReasonId={archived}
-          reasonTip={ownArchived}
           disabled={logPending}
           keyShortcuts={writeKeys}
         />
@@ -127,7 +126,6 @@ export function CompanyHeaderActions({
             allowed={!logPending && !archived}
             pending={logPending}
             reasonId={archived}
-            reasonTip={ownArchived}
           />
           <IconAction
             label={t("log.title")}
@@ -135,7 +133,6 @@ export function CompanyHeaderActions({
             action="logActivity"
             disabled={logPending}
             reasonId={archived}
-            reasonTip={ownArchived}
             keyShortcuts={logKeys}
             onClick={() => onDrawer("log")}
           />
@@ -163,8 +160,9 @@ export function CompanyHeaderActions({
 // every contact the company has.
 const OPENING_CONTACTS = 5;
 
-// The contacts the picker opens on: the best route in first, then the 360's
-// own ranking by relationship strength. Undefined while the 360 is unread.
+// The contacts the picker opens on: those this reader may book with, the best
+// route in first, then by the 360's ranking. Undefined while the 360 is unread.
+// Undefined too when none on its page is bookable, so the search reads further.
 export function openingContacts(
   view: Company360 | undefined,
 ): readonly ListPopoverOption[] | undefined {
@@ -175,7 +173,11 @@ export function openingContacts(
   const wayIn = view?.strength?.contributor_contact_id;
   const isWayIn = (row: (typeof roster)[number]) =>
     Number(row.contact_id === wayIn);
-  return [...roster]
+  const bookable = roster.filter((row) => row.attachable === true);
+  if (bookable.length === 0) {
+    return undefined;
+  }
+  return bookable
     .sort((a, b) => isWayIn(b) - isWayIn(a))
     .slice(0, OPENING_CONTACTS)
     .map((row) => ({
@@ -194,15 +196,12 @@ function CompanyBookMeeting({
   allowed,
   pending,
   reasonId,
-  reasonTip,
 }: Readonly<{
   companyId: string;
   view?: Company360;
   allowed: boolean;
   pending: boolean;
   reasonId?: string;
-  /** The sentence `reasonId` names, for the verb's tooltip. */
-  reasonTip?: string;
 }>) {
   const t = useT();
   const opening = useMemo(() => openingContacts(view), [view]);
@@ -212,7 +211,7 @@ function CompanyBookMeeting({
     (term: string) =>
       term === "" && opening
         ? Promise.resolve(opening)
-        : searchCompanyContacts(companyId, term),
+        : searchBookableContacts(companyId, term),
     [companyId, opening],
   );
   const name = t("scheduling.bookContact");
@@ -225,7 +224,6 @@ function CompanyBookMeeting({
         action="bookMeeting"
         disabled={pending}
         reasonId={reasonId}
-        reasonTip={reasonTip}
       />
     );
   }
@@ -243,6 +241,8 @@ function CompanyBookMeeting({
         searchLabel={t("scheduling.bookPickContact")}
         search={search}
         listOnOpen
+        none={t("scheduling.bookNobody")}
+        empty={t("scheduling.bookNoMatch")}
         onPick={(contact, done) => {
           done();
           navigate({ screen: "book", id: `contact-${contact.id}` });
@@ -262,7 +262,6 @@ function CompanyWriteEmail({
   open,
   onOpen,
   disabledReasonId,
-  reasonTip,
   disabled,
   keyShortcuts,
 }: Readonly<{
@@ -270,7 +269,6 @@ function CompanyWriteEmail({
   open: boolean;
   onOpen: (open: boolean) => void;
   disabledReasonId?: string;
-  reasonTip?: string;
   disabled?: boolean;
   keyShortcuts?: string;
 }>) {
@@ -287,7 +285,6 @@ function CompanyWriteEmail({
       <EmailVerb
         disabled={disabled}
         reasonId={disabledReasonId}
-        reasonTip={reasonTip}
         keyShortcuts={keyShortcuts}
         onClick={() => onOpen(true)}
       />

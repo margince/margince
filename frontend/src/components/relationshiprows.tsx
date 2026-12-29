@@ -16,7 +16,6 @@ import { type Fact, FactList } from "../design-system/factlist";
 import { Panel, PanelBody, PanelRow } from "../design-system/panel";
 import { QueryGate } from "../design-system/querystates";
 import { useLocale, useT } from "../i18n";
-import { useCanWrite } from "../lib/capability";
 import { useEmploymentZone } from "../lib/employmentcurrency";
 import { useViewerZone } from "../lib/viewerzone";
 import "../design-system/querystates.css";
@@ -33,10 +32,12 @@ import {
   roleShown,
   scopeCopy,
   scopeQueryKey,
+  useAddableEdges,
 } from "./relationships";
 import { dateRangeParts, RANGE_DASH } from "./relationships.edges";
 import {
   EditRelationshipAction,
+  useEdgeVerbs,
   useRelationshipRemoval,
 } from "./relationshipverbs";
 
@@ -69,39 +70,38 @@ export function DateRangeText({
  */
 export function RelationshipsTab({
   scope,
-  offered = true,
+  scopeWritable = true,
   refusedReasonId,
 }: Readonly<{
   scope: RelationshipScope;
-  // False for a reader who may not change the anchor record, whose page says
-  // so: the edges stay and no verb is drawn. An archived anchor keeps its
-  // verbs, refused by the sentence below.
-  offered?: boolean;
-  // See AddRelationshipAction: the anchor page's one read-only sentence,
-  // which every write here points at when the anchor refuses changes.
+  // Whether this reader may change the page's own record. It decides only
+  // which edges Add offers; each row's verbs follow the server's answer.
+  scopeWritable?: boolean;
+  // The id of an archived record's sentence. Every verb here stays, disabled,
+  // and points at it. Leave it out on a live record.
   refusedReasonId?: string;
 }>) {
   const t = useT();
   const copy = scopeCopy(scope);
-  const canCreate = useCanWrite("relationship", "create");
+  const addable = useAddableEdges(
+    scope,
+    scopeWritable || refusedReasonId !== undefined,
+  );
   return (
     <Panel
       title={t(copy.title)}
       titleAction={
-        offered && canCreate ? (
+        addable.length > 0 ? (
           <AddRelationshipAction
             scope={scope}
+            edges={addable}
             refusedReasonId={refusedReasonId}
           />
         ) : undefined
       }
     >
       <PanelBody>
-        <RelationshipRows
-          scope={scope}
-          offered={offered}
-          refusedReasonId={refusedReasonId}
-        />
+        <RelationshipRows scope={scope} refusedReasonId={refusedReasonId} />
       </PanelBody>
     </Panel>
   );
@@ -126,14 +126,12 @@ export function RelationshipsTab({
  */
 export function RelationshipRows({
   scope,
-  offered = true,
   refusedReasonId,
   extra,
   stacked,
 }: Readonly<{
   scope: RelationshipScope;
   // As on RelationshipsTab.
-  offered?: boolean;
   refusedReasonId?: string;
   extra?: {
     label: string;
@@ -148,13 +146,7 @@ export function RelationshipRows({
   const employmentZone = useEmploymentZone();
   const datesOf = (rel: Relationship) =>
     dateRange(rel, t, locale, zone, employmentZone);
-  // The object half of each verb's gate, asked as the server asks it
-  // (relationship:create on an add, :update on an edit, :delete on a
-  // removal). A verb the role holds no grant for is left out. An archived
-  // anchor keeps the verb and says why.
-  const canUpdate = useCanWrite("relationship", "update") && offered;
-  // The server answers per edge, by the rule the archive itself applies.
-  const mayRemove = (rel: Relationship) => offered && rel.can_archive === true;
+  const { mayEdit, mayRemove } = useEdgeVerbs(refusedReasonId);
   const query = useQuery({
     queryKey: scopeQueryKey(scope),
     queryFn: () => fetchRelationships(scope),
@@ -200,7 +192,7 @@ export function RelationshipRows({
   // ONE spelling of this edge's verbs, for both shapes of row: the table's
   // trailing cell and the stacked block's foot. Two copies would be two
   // versions of a hard DELETE the day either one is touched.
-  const hasVerbs = (rel: Relationship) => canUpdate || mayRemove(rel);
+  const hasVerbs = (rel: Relationship) => mayEdit(rel) || mayRemove(rel);
   const verbsFor = (rel: Relationship) => (hasVerbs(rel) ? verbBar(rel) : null);
   const verbBar = (rel: Relationship) => (
     <div
@@ -210,7 +202,7 @@ export function RelationshipRows({
           : "relationshiprows-verbs"
       }
     >
-      {canUpdate && (
+      {mayEdit(rel) && (
         <EditRelationshipAction
           rel={rel}
           scope={scope}

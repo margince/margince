@@ -2130,6 +2130,8 @@ export const en = {
   "scheduling.provider": "Calendar provider",
   "scheduling.bookContact": "Book a meeting",
   "scheduling.bookPickContact": "Search this company’s contacts",
+  "scheduling.bookNobody": "No contact you can book a meeting with",
+  "scheduling.bookNoMatch": "No matching contact you can book with",
   "scheduling.setupCalendar": "Choose your booking calendar",
 
   "scheduling.chooseProvider": "Choose a calendar provider",
@@ -19791,14 +19793,18 @@ export const en = {
   "account.chatStatusWaiting": "Waiting for code",
   "account.chatStatusConfirmed": "Confirmed",
   "account.chatCode":
-    "Send this code from your {network} to a company {network} account. It works until {time}.",
+    "Send this code from your {network} to {accounts}. It works until {time}.",
+  "account.chatSendTo": "The code goes to {accounts}.",
+  "account.chatNoCompanyAccount":
+    "No company {network} account yet. An administrator can add one.",
+  "account.chatOpen": "Open {network}",
   "account.chatCodeLabel": "Code",
   "account.chatCodeCopy": "Copy code",
   "account.chatCodeCopied": "Code copied",
   "account.chatCodeCopyFailed":
     "The browser did not allow copying. Select the code and copy it by hand.",
   "account.chatWaiting":
-    "Send the code from your {network} by {time}, or get a new one.",
+    "Send the code from your {network} to {accounts} by {time}, or get a new one.",
   "account.chatExpired": "The code expired. Get a new one.",
   "account.chatZaloSubmissionHelp":
     "When Margince asks who wrote a message, reply with the customer’s contact card.",
@@ -23292,6 +23298,8 @@ export const en = {
   "sched.alsoInZone": "({time} in {zone})",
   "sched.recipientsUnknown": "No recipient on this message",
   "sched.recipientsMore": "{first} and {count} more",
+  "sched.recipientAt": "{name}, {company}",
+  "sched.recipientAddressed": "{recipient} ({address})",
   "sched.move": "Reschedule",
   "sched.moveSave": "Save new time",
   "sched.delete": "Delete",

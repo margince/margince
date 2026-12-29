@@ -656,7 +656,7 @@ test("a contact with no address gets Draft email refused with the reason", async
   const email = await screen.findByRole("button", {
     name: en["task.next.draftEmail"],
   });
-  expect(email.hasAttribute("disabled")).toBe(true);
+  expect(email.getAttribute("aria-disabled")).toBe("true");
   expect(describedBy(email)).toBe(en["task.next.noAddress"]);
 });
 
@@ -670,7 +670,7 @@ test("an archived contact gets a refused Draft email, and can still be opened", 
   const email = await screen.findByRole("button", {
     name: en["task.next.draftEmail"],
   });
-  expect(email.hasAttribute("disabled")).toBe(true);
+  expect(email.getAttribute("aria-disabled")).toBe("true");
   expect(describedBy(email)).toBe(en["contact.rail.archivedReadOnly"]);
   await openMore(user);
   expect(openContact()).not.toBeNull();

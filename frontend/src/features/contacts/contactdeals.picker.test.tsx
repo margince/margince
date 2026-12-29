@@ -40,12 +40,23 @@ const view: components["schemas"]["Contact360"] = {
   deal_roles: { data: [], page: { has_more: false } },
 };
 
-const first = { id: "d1", name: "Employer A renewal", company_id: "o1" };
-const second = { id: "d2", name: "Employer B renewal", company_id: "o2" };
+const first = {
+  id: "d1",
+  name: "Employer A renewal",
+  company_id: "o1",
+  writable: true,
+};
+const second = {
+  id: "d2",
+  name: "Employer B renewal",
+  company_id: "o2",
+  writable: true,
+};
 const partner = {
   id: "old-deal",
   name: "Partner renewal",
   company_id: "o3",
+  writable: true,
   created_at: "2000-01-01T00:00:00Z",
 };
 const companies = [

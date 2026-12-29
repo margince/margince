@@ -398,7 +398,7 @@ describe("an archived account's verbs", () => {
       await screen.findByTestId("share-record"),
     ];
     for (const control of refused) {
-      expect(control.hasAttribute("disabled")).toBe(true);
+      expect(control.getAttribute("aria-disabled")).toBe("true");
       // The reason has to be reachable FROM the control: a disabled button
       // cannot be focused and a `title` on it is announced by nobody, so a
       // sentence the control does not point at reaches no reader who needed it.

@@ -94,7 +94,7 @@ describe("Send anyway at a later moment", () => {
     const confirm = screen.getByRole("button", {
       name: /send email/i,
     }) as HTMLButtonElement;
-    expect(confirm.disabled).toBe(true);
+    expect(confirm.getAttribute("aria-disabled")).toBe("true");
   });
 
   it("refuses a moment already past", async () => {

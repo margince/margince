@@ -5,6 +5,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { takesPress } from "../../design-system/pressable";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
 import { meFixture } from "../../testing/mefixture";
@@ -149,7 +150,7 @@ export const GroupDraft: Story = {
     // state: the draft row exists only after Add group is pressed
     const canvas = within(canvasElement);
     const add = await canvas.findByRole("button", { name: /add group/i });
-    await waitFor(() => expect(add).toBeEnabled());
+    await waitFor(() => expect(takesPress(add)).toBe(true));
     await userEvent.click(add);
     await canvas.findByText(en["groupRoles.grantOnly"]);
   },
@@ -238,7 +239,7 @@ export const SecondFactorConfirm: Story = {
     });
     // The switch draws before the session grants arrive, and a disabled one
     // ignores the click.
-    await waitFor(() => expect(control).toBeEnabled());
+    await waitFor(() => expect(takesPress(control)).toBe(true));
     await userEvent.click(control);
     // The dialog portals to the body, outside the canvas.
     await within(canvasElement.ownerDocument.body).findByText(

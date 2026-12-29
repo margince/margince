@@ -167,6 +167,8 @@
 }
 
 .home-task .work-detail-verbs .btn-ghost {
+  --btnFill: transparent;
+  --btnInk: var(--textSecondary);
   min-inline-size: 0;
   padding-inline: 0;
   border-color: transparent;

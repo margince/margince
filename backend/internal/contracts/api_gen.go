@@ -2659,6 +2659,9 @@ type ServerInterface interface {
 	// Get a code that confirms your account on one chat network.
 	// (POST /me/chat-identities/{network})
 	StartMyChatVerification(w http.ResponseWriter, r *http.Request, network string)
+	// Cancel your waiting code on one network and keep a confirmed account.
+	// (DELETE /me/chat-identities/{network}/code)
+	CancelMyChatVerification(w http.ResponseWriter, r *http.Request, network string)
 	// Change the name colleagues see you by.
 	// (PUT /me/display-name)
 	SaveMyDisplayName(w http.ResponseWriter, r *http.Request)
@@ -3349,6 +3352,12 @@ type ServerInterface interface {
 	// The caller's own messages waiting to be sent.
 	// (GET /scheduled-sends)
 	ListScheduledSends(w http.ResponseWriter, r *http.Request, params activitiesapi.ListScheduledSendsParams)
+	// The caller's finished scheduled messages, one page at a time.
+	// (GET /scheduled-sends/history)
+	ListScheduledSendHistory(w http.ResponseWriter, r *http.Request, params activitiesapi.ListScheduledSendHistoryParams)
+	// Would each of the caller's waiting messages be allowed now, in one read.
+	// (GET /scheduled-sends/send-checks)
+	ListScheduledSendChecks(w http.ResponseWriter, r *http.Request)
 	// One of the caller's scheduled messages.
 	// (GET /scheduled-sends/{id})
 	GetScheduledSend(w http.ResponseWriter, r *http.Request, id commonapi.Id)
@@ -9059,6 +9068,12 @@ func (_ Unimplemented) StartMyChatVerification(w http.ResponseWriter, r *http.Re
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// Cancel your waiting code on one network and keep a confirmed account.
+// (DELETE /me/chat-identities/{network}/code)
+func (_ Unimplemented) CancelMyChatVerification(w http.ResponseWriter, r *http.Request, network string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // Change the name colleagues see you by.
 // (PUT /me/display-name)
 func (_ Unimplemented) SaveMyDisplayName(w http.ResponseWriter, r *http.Request) {
@@ -10436,6 +10451,18 @@ func (_ Unimplemented) DescribeRouterActions(w http.ResponseWriter, r *http.Requ
 // The caller's own messages waiting to be sent.
 // (GET /scheduled-sends)
 func (_ Unimplemented) ListScheduledSends(w http.ResponseWriter, r *http.Request, params activitiesapi.ListScheduledSendsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// The caller's finished scheduled messages, one page at a time.
+// (GET /scheduled-sends/history)
+func (_ Unimplemented) ListScheduledSendHistory(w http.ResponseWriter, r *http.Request, params activitiesapi.ListScheduledSendHistoryParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Would each of the caller's waiting messages be allowed now, in one read.
+// (GET /scheduled-sends/send-checks)
+func (_ Unimplemented) ListScheduledSendChecks(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -49216,6 +49243,38 @@ func (siw *ServerInterfaceWrapper) StartMyChatVerification(w http.ResponseWriter
 	handler.ServeHTTP(w, r)
 }
 
+// CancelMyChatVerification operation middleware
+func (siw *ServerInterfaceWrapper) CancelMyChatVerification(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "network" -------------
+	var network string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "network", chi.URLParam(r, "network"), &network, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "network", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CancelMyChatVerification(w, r, network)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // SaveMyDisplayName operation middleware
 func (siw *ServerInterfaceWrapper) SaveMyDisplayName(w http.ResponseWriter, r *http.Request) {
 
@@ -59462,8 +59521,106 @@ func (siw *ServerInterfaceWrapper) ListScheduledSends(w http.ResponseWriter, r *
 		return
 	}
 
+	// ------------- Optional query parameter "open" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "open", r.URL.Query(), &params.Open, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "open"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "open", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "activity_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "activity_id", r.URL.Query(), &params.ActivityId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "activity_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "activity_id", Err: err})
+		}
+		return
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ListScheduledSends(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListScheduledSendHistory operation middleware
+func (siw *ServerInterfaceWrapper) ListScheduledSendHistory(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params activitiesapi.ListScheduledSendHistoryParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListScheduledSendHistory(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListScheduledSendChecks operation middleware
+func (siw *ServerInterfaceWrapper) ListScheduledSendChecks(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListScheduledSendChecks(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -69665,6 +69822,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Post(options.BaseURL+"/me/chat-identities/{network}", wrapper.StartMyChatVerification)
 	})
 	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/me/chat-identities/{network}/code", wrapper.CancelMyChatVerification)
+	})
+	r.Group(func(r chi.Router) {
 		r.Put(options.BaseURL+"/me/display-name", wrapper.SaveMyDisplayName)
 	})
 	r.Group(func(r chi.Router) {
@@ -70353,6 +70513,12 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/scheduled-sends", wrapper.ListScheduledSends)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/scheduled-sends/history", wrapper.ListScheduledSendHistory)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/scheduled-sends/send-checks", wrapper.ListScheduledSendChecks)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/scheduled-sends/{id}", wrapper.GetScheduledSend)

@@ -209,7 +209,7 @@ describe("PassportCard: changing areas", () => {
     renderAgents();
     const drawer = await openChangeAreas(user, "Scout");
     const save = within(drawer).getByRole("button", { name: "Save areas" });
-    expect(save).toBeDisabled();
+    expect(save).toHaveAttribute("aria-disabled", "true");
     expect(within(drawer).queryByText(/What an agent is told/)).toBeNull();
 
     await user.click(
@@ -284,7 +284,7 @@ describe("PassportCard: changing areas", () => {
     );
     expect(
       within(drawer).getByRole("button", { name: "Save areas" }),
-    ).toBeDisabled();
+    ).toHaveAttribute("aria-disabled", "true");
     expect(
       within(drawer).getByText(englishCopy["workArea.pickOne"]),
     ).toBeInTheDocument();

@@ -406,7 +406,7 @@ describe("renewal_reminder's schema-driven params (GH-706)", () => {
     render(<AutomationsAdmin view="library" />);
     const dialog = within(await openRenewalDialog());
     const create = dialog.getByRole("button", { name: "Create" });
-    expect(create).toBeDisabled();
+    expect(create).toHaveAttribute("aria-disabled", "true");
     expect(dialog.getByText(en["auto.needs.dateField"])).toBeVisible();
     expect(create).toHaveAccessibleDescription(en["auto.needs.dateField"]);
 
@@ -422,7 +422,7 @@ describe("renewal_reminder's schema-driven params (GH-706)", () => {
     expect(way.parentElement).toHaveTextContent(
       "This record type has no date field yet. Add one in Settings → Records and fields.",
     );
-    expect(create).toBeDisabled();
+    expect(create).toHaveAttribute("aria-disabled", "true");
   });
 
   it("puts a server refusal of one parameter under that parameter's field", async () => {

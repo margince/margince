@@ -12,6 +12,7 @@ import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
+import { takesPress } from "../../design-system/pressable";
 import { LocaleProvider } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
 import { useShortcutDispatcher } from "../../lib/shortcuts";
@@ -164,9 +165,7 @@ describe("the lead header's Log activity and Add task", () => {
     const logButton = await screen.findByRole("button", {
       name: englishCopy["log.title"],
     });
-    await vi.waitFor(() =>
-      expect(logButton.hasAttribute("disabled")).toBe(false),
-    );
+    await vi.waitFor(() => expect(takesPress(logButton)).toBe(true));
     await user.click(logButton);
     expect((await screen.findByLabelText("Type")).textContent).toContain(
       "Note",
@@ -198,8 +197,8 @@ describe("the lead header's Log activity and Add task", () => {
       screen.getByRole("button", { name: englishCopy["record.moreActions"] }),
     );
     const addTask = await screen.findByRole("button", { name: "Add task" });
-    expect(logButton.hasAttribute("disabled")).toBe(true);
-    expect(addTask.hasAttribute("disabled")).toBe(true);
+    expect(logButton.getAttribute("aria-disabled")).toBe("true");
+    expect(addTask.getAttribute("aria-disabled")).toBe("true");
     // The SAME id, not a second sentence: one reason serves every refused
     // control on the page (ADR-0108 §6).
     expect(logButton.getAttribute("aria-describedby")).toBe(
@@ -274,9 +273,7 @@ describe("the lead's record keys", () => {
     const logButton = await screen.findByRole("button", {
       name: englishCopy["log.title"],
     });
-    await vi.waitFor(() =>
-      expect(logButton.hasAttribute("disabled")).toBe(false),
-    );
+    await vi.waitFor(() => expect(takesPress(logButton)).toBe(true));
     return logButton;
   }
 

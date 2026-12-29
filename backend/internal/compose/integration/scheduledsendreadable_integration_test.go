@@ -23,7 +23,7 @@ import (
 // detail read finds it.
 func scheduledSeen(ctx context.Context, t *testing.T, store *activities.Store, id ids.UUID) (listed, found bool) {
 	t.Helper()
-	list, err := store.ListScheduledSends(ctx, "")
+	list, err := store.ListScheduledSends(ctx, activities.ScheduledSendFilter{})
 	if err != nil {
 		t.Fatalf("listing scheduled messages: %v", err)
 	}

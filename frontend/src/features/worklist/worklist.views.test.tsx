@@ -10,9 +10,9 @@ import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { en } from "../../i18n/en";
+import { worklistLaneHref } from "../../lib/worklistrouting";
 import { day, renderWorklist, row, stub } from "../../testing/worklist.testkit";
 import { reviewView } from "./worklist.destinations";
-import { worklistLaneHref } from "./worklist.header";
 
 afterEach(() => {
   cleanup();

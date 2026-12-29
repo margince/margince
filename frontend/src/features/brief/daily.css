@@ -92,6 +92,7 @@
    the accent's ink, and the mint wash only under the pointer or focus. */
 .daily-prepared .btn-icon {
   --btnFill: transparent;
+  --btnInk: var(--accentText);
   --ghostEdge: transparent;
   box-shadow: none;
   color: var(--accentText);
@@ -785,6 +786,7 @@
   font: var(--fontDailyLabel);
 }
 .daily-deal-name :is(a, .btn.btn-link) {
+  --btnInk: currentColor;
   color: inherit;
   font: inherit;
   text-decoration: none;

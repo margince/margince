@@ -3513,6 +3513,10 @@ func (stubs) StartMyChatVerification(w nethttp.ResponseWriter, r *nethttp.Reques
 	httperr.NotImplemented(w, r, "StartMyChatVerification")
 }
 
+func (stubs) CancelMyChatVerification(w nethttp.ResponseWriter, r *nethttp.Request, network string) {
+	httperr.NotImplemented(w, r, "CancelMyChatVerification")
+}
+
 func (stubs) SaveMyDisplayName(w nethttp.ResponseWriter, r *nethttp.Request) {
 	httperr.NotImplemented(w, r, "SaveMyDisplayName")
 }
@@ -4431,6 +4435,14 @@ func (stubs) DescribeRouterActions(w nethttp.ResponseWriter, r *nethttp.Request,
 
 func (stubs) ListScheduledSends(w nethttp.ResponseWriter, r *nethttp.Request, params activitiesapi.ListScheduledSendsParams) {
 	httperr.NotImplemented(w, r, "ListScheduledSends")
+}
+
+func (stubs) ListScheduledSendHistory(w nethttp.ResponseWriter, r *nethttp.Request, params activitiesapi.ListScheduledSendHistoryParams) {
+	httperr.NotImplemented(w, r, "ListScheduledSendHistory")
+}
+
+func (stubs) ListScheduledSendChecks(w nethttp.ResponseWriter, r *nethttp.Request) {
+	httperr.NotImplemented(w, r, "ListScheduledSendChecks")
 }
 
 func (stubs) GetScheduledSend(w nethttp.ResponseWriter, r *nethttp.Request, id commonapi.Id) {

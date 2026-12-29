@@ -200,11 +200,13 @@ describe("a row's verbs are one answer and the row's menu", () => {
     expect(verbsInOrder()).toEqual([done, await findRowMenu()]);
     await openRowMenu();
     expect(
-      screen.getByRole("button", {
-        name: en["worklist.verb.draft_reply_now"],
-        description: REFUSED,
-      }),
-    ).toHaveProperty("disabled", true);
+      screen
+        .getByRole("button", {
+          name: en["worklist.verb.draft_reply_now"],
+          description: REFUSED,
+        })
+        .getAttribute("aria-disabled"),
+    ).toBe("true");
   });
 
   // Four outcomes of equal weight: the row asks its question and names none of

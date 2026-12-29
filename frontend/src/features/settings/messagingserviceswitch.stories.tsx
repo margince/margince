@@ -3,6 +3,7 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 import type { components } from "../../api/schema";
 import { messengerServiceInUse } from "../../components/messenger/messenger.service";
 import { Button } from "../../design-system/atoms";
+import { takesPress } from "../../design-system/pressable";
 import { ProviderMark } from "../../design-system/provider-mark";
 import { ProviderRow } from "../../design-system/providerrow";
 import { en } from "../../i18n/en";
@@ -90,7 +91,7 @@ export const ChooseSlack: Story = {
     const choose = await canvas.findByRole("button", {
       name: en["messenger.chooseServiceCta"],
     });
-    await waitFor(() => expect(choose).toBeEnabled());
+    await waitFor(() => expect(takesPress(choose)).toBe(true));
     await userEvent.click(choose);
     const dialog = await page.findByRole("dialog");
     await userEvent.click(

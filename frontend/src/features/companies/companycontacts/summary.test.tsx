@@ -661,7 +661,7 @@ test("says why it cannot read roles when the account has no open deal", async ()
     />,
   );
   const button = await screen.findByRole("button", { name: /Suggest roles/i });
-  expect((button as HTMLButtonElement).disabled).toBe(true);
+  expect(button.getAttribute("aria-disabled")).toBe("true");
   expect(await screen.findByText(/Roles are set per deal/)).toBeTruthy();
 });
 

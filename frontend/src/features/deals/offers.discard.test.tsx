@@ -77,8 +77,8 @@ describe("discarding a draft offer", () => {
     serve(DRAFT, [], ["read", "update"]);
     await waitFor(() =>
       expect(
-        screen.getByTestId("archive-record").hasAttribute("disabled"),
-      ).toBe(true),
+        screen.getByTestId("archive-record").getAttribute("aria-disabled"),
+      ).toBe("true"),
     );
   });
 

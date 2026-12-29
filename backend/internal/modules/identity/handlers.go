@@ -32,6 +32,7 @@ const SessionCookieName = "crm_session"
 type Handlers struct {
 	readerRenderingAvailable bool
 	svc                      *Service
+	companyChatAccounts      CompanyChatAccounts
 	// agentGrants writes the rep's standing answer for a scheduled agent, in
 	// the same transaction as the passport that answer commits. Nil is a
 	// deployment with no agent runner, where the endpoints answer 404 rather

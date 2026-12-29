@@ -116,7 +116,7 @@ describe("HierarchyRollupPanel periods", () => {
     const forward = screen.getByRole("button", {
       name: englishCopy["rollup.period.next"],
     });
-    expect((forward as HTMLButtonElement).disabled).toBe(true);
+    expect(forward.getAttribute("aria-disabled")).toBe("true");
 
     await user.click(screen.getByRole("button", { name: "Show Q1 2026" }));
 

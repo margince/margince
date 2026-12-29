@@ -3,6 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, screen, userEvent, waitFor } from "storybook/test";
+import { takesPress } from "../../design-system/pressable";
 import { en } from "../../i18n/en";
 import {
   PANE_DRAFT,
@@ -43,7 +44,7 @@ export const ReadyInAPanel: Story = {
   play: async () => {
     // state: the opener's word is on the one Send, and it is open
     await screen.findByText(PANE_DRAFT.body, { exact: false });
-    await waitFor(() => expect(sendReply()).toBeEnabled());
+    await waitFor(() => expect(takesPress(sendReply())).toBe(true));
   },
 };
 
@@ -69,7 +70,7 @@ export const CheckingWhetherSent: Story = {
   play: async () => {
     // state: the foot asks after the send, and the body takes no more words
     await screen.findByText(PANE_DRAFT.body, { exact: false });
-    await waitFor(() => expect(sendReply()).toBeEnabled());
+    await waitFor(() => expect(takesPress(sendReply())).toBe(true));
     await userEvent.click(sendReply());
     await screen.findAllByText(en["compose.checkingSent"]);
     await waitFor(() =>

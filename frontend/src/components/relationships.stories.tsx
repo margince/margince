@@ -18,12 +18,13 @@ import { dateRange } from "./relationships.edges";
 // GET /relationships/{id} in the contract — every row is hydrated straight
 // off the list read). The fixture mirrors contacts.test.tsx's employmentRel.
 //
-// The panel is a WORK surface: it gates Add, Edit and Remove on
-// `relationship` create/update/delete, so every story here holds all three.
-// A story that left the session unrouted would draw the same rows with no
-// verbs on them, which is the read-only panel under another name.
+// The panel is a WORK surface, so every story here holds all three verbs. Add
+// follows the role; Edit and Remove follow the server's answer on each edge.
 const MAY_WRITE_RELATIONSHIPS = {
   relationship: ["create", "update", "delete"],
+  contact: ["update"],
+  company: ["update"],
+  deal: ["update"],
 } as const;
 
 const meta: Meta = {
@@ -41,6 +42,8 @@ const employmentRel = {
   company_id: "o-1",
   role: "cto",
   is_current_primary: true,
+  can_archive: true,
+  can_update: true,
   started_at: "2024-01-01",
   ended_at: null,
   source: "manual",
@@ -285,7 +288,14 @@ export const ClosedDealSearch: Story = {
           data:
             url.searchParams.get("q") &&
             url.searchParams.get("status") === "won"
-              ? [{ id: "closed", name: "Renewal paperwork", status: "won" }]
+              ? [
+                  {
+                    id: "closed",
+                    name: "Renewal paperwork",
+                    status: "won",
+                    writable: true,
+                  },
+                ]
               : [],
           page: { has_more: false },
         });

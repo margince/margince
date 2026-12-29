@@ -60,7 +60,7 @@ it("prints why the dialog cannot be left as one line, with no tip over it", () =
   render(<Codes closeReason={WHY} />);
   const close = restOnClose();
 
-  expect(close).toHaveProperty("disabled", true);
+  expect(close.getAttribute("aria-disabled")).toBe("true");
   const line = screen.getByText(WHY);
   expect(close.getAttribute("aria-describedby")).toBe(line.id);
   expect(screen.queryByRole("tooltip")).toBeNull();

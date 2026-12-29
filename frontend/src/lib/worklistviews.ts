@@ -22,6 +22,28 @@ export const WORKLIST_VIEWS = [
 
 export const DEFAULT_VIEW: WorklistView = "today";
 
+/**
+ * The category buttons each view draws. Decisions and System each hold one
+ * category, so a button row there would repeat the view's own name.
+ */
+export const VIEW_PILLS = {
+  today: [
+    "all",
+    "customer_waiting",
+    "leads",
+    "deals_at_risk",
+    "meetings",
+    "tasks",
+    "website_inquiries",
+    "relationships",
+  ],
+  decisions: [],
+  system: [],
+} as const satisfies Record<WorklistView, readonly WorklistFilter[]>;
+
+/** A filter some view draws as a button. */
+export type ViewPill = (typeof VIEW_PILLS)["today"][number];
+
 /** The category that holds work due after today, a section of Today. */
 export const UPCOMING = "upcoming" satisfies WorklistCategory;
 

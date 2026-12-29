@@ -4,6 +4,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import type { components } from "../../api/schema";
+import { takesPress } from "../../design-system/pressable";
 import { en as englishCopy } from "../../i18n/en";
 import {
   installFetchStub,
@@ -269,7 +270,7 @@ export const Narrowing: Story = {
       name: englishCopy["backfill.startCta"],
     });
     // Start waits for the folder listing, so a press before then does nothing.
-    await waitFor(() => expect(start).toBeEnabled());
+    await waitFor(() => expect(takesPress(start)).toBe(true));
     await userEvent.click(start);
     await canvas.findByText(/already went back further/i);
   },

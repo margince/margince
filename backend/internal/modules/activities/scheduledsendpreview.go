@@ -8,14 +8,18 @@ import (
 )
 
 // PreviewMessage uses the frozen payload rather than rebuilding a send from current settings.
-func (message ScheduledSend) PreviewMessage() (SendEmailInput, []ActivityLinkInput, error) {
+func (message ScheduledSend) PreviewMessage() (SendEmailInput, SendOrigin, error) {
 	if message.PayloadVersion != payloadVersionCurrent {
-		return SendEmailInput{}, nil, apperrors.ErrInvalidArgument
+		return SendEmailInput{}, SendOrigin{}, apperrors.ErrInvalidArgument
 	}
 	input, err := message.frozen.thaw()
 	if err != nil {
-		return SendEmailInput{}, nil, err
+		return SendEmailInput{}, SendOrigin{}, err
 	}
-	links, err := thawOriginLinks(message.additionalLinks)
-	return input, links, err
+	also, err := thawOriginLinks(message.additionalLinks)
+	if err != nil {
+		return SendEmailInput{}, SendOrigin{}, err
+	}
+	origin, err := frozenOrigin(message.OriginKind, message.Anchor.UUID, message.Links, also)
+	return input, origin, err
 }

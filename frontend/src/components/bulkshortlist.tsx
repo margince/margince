@@ -6,8 +6,8 @@
 // previews and confirms it like any other bulk change. Absent while lists are
 // switched off.
 
-import { useActionGlyph } from "../design-system/button";
 import { ListPopover } from "../design-system/listpopover";
+import { useActionGlyph } from "../design-system/menurows";
 import { useCloseOverflowMenu } from "../design-system/overflowmenu";
 import { useT } from "../i18n";
 import {

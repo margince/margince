@@ -4,14 +4,12 @@
 import {
   queryOptions,
   type UseQueryResult,
-  useMutation,
   useQuery,
-  useQueryClient,
 } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { throwProblem, unwrap } from "../../lib/problem";
-import { briefKey, worklistKey } from "../../lib/workkeys";
+import { briefKey } from "../../lib/workkeys";
 
 // Brief's reads, in one place. The screen fans out to five of them and each is
 // gated on its own, deliberately: a transient failure in the decisions queue
@@ -53,84 +51,6 @@ export const morningBriefOptions = queryOptions({
     return data ?? null;
   },
 });
-
-/**
- * What a reader can do to one brief item.
- *
- * A union rather than a mark plus an optional instant: `snoozed_until` is
- * REQUIRED by the contract and must be in the future, so a shape that lets a
- * caller ask for a snooze without naming when it comes back is a 422 waiting to
- * be written.
- */
-export type BriefMarkRequest =
-  | { itemId: string; mark: "act" | "dismiss" | "unsnooze" }
-  | {
-      itemId: string;
-      mark: "snooze";
-      snoozedUntil: string;
-      snoozedIntent?: components["schemas"]["IntentTime"];
-    };
-
-/** The bodyless marks and the route each one posts to. */
-const MARK_PATHS = {
-  act: "/brief/items/{itemId}/act",
-  dismiss: "/brief/items/{itemId}/dismiss",
-  unsnooze: "/brief/items/{itemId}/unsnooze",
-} as const;
-
-/**
- * Act on, dismiss, snooze or un-snooze one item.
- *
- * The item id travels as a mutation variable rather than in the closure. The
- * click handler belongs to the committed render. So a variable it passes cannot
- * be older than the control that carried it (frontend/CLAUDE.md, and the gate
- * in `census/rules/mutation-variable-coverage.census.ts`).
- */
-export function useBriefItemMark() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async (variables: BriefMarkRequest) => {
-      if (variables.mark === "snooze") {
-        return unwrap(
-          await api.POST("/brief/items/{itemId}/snooze", {
-            params: { path: { itemId: variables.itemId } },
-            body: {
-              snoozed_until: variables.snoozedUntil,
-              snoozed_intent: variables.snoozedIntent,
-            },
-          }),
-        );
-      }
-      // The three bodyless verbs share one call. `unsnooze` rides here rather
-      // than in its own mutation because it takes the same cache work as the
-      // others — the item moves between the brief and the worklist lane either
-      // way, and a second mutation would be a second answer to where it goes.
-      const path = MARK_PATHS[variables.mark];
-      return unwrap(
-        await api.POST(path, {
-          params: { path: { itemId: variables.itemId } },
-        }),
-      );
-    },
-    onSuccess: (updated) => {
-      queryClient.setQueryData<MorningBrief | null>(["brief"], (current) =>
-        current
-          ? {
-              ...current,
-              items: current.items.map((item) =>
-                item.id === updated.id ? updated : item,
-              ),
-            }
-          : current,
-      );
-      // The Worklist draws the same queue as its own lane, and an answered item
-      // leaves that lane rather than settling in place. Patching only the brief
-      // cache would leave the row on screen until the next refetch, which reads
-      // exactly like a click that did nothing.
-      void queryClient.invalidateQueries({ queryKey: worklistKey });
-    },
-  });
-}
 
 /**
  * The rep's weekly retrospective — the most recent, or a named week.

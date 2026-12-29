@@ -15,6 +15,7 @@ import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { isISODate } from "../design-system/dateinput";
+import { takesPress } from "../design-system/pressable";
 import { dayStartIso } from "../design-system/recordtimeline";
 import { writeMessage } from "../design-system/richtext-testing";
 import { pickOption } from "../design-system/select-testing";
@@ -546,10 +547,8 @@ describe("logging a meeting where one owes its outcome", () => {
     );
     await waitFor(() =>
       expect(
-        screen
-          .getByRole("button", { name: en["log.save"] })
-          .hasAttribute("disabled"),
-      ).toBe(false),
+        takesPress(screen.getByRole("button", { name: en["log.save"] })),
+      ).toBe(true),
     );
     await user.click(screen.getByRole("button", { name: en["log.save"] }));
     await waitFor(() =>

@@ -18,6 +18,7 @@ import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Button } from "../design-system/atoms";
+import { takesPress } from "../design-system/pressable";
 import { pickOption } from "../design-system/select-testing";
 import { LocaleProvider } from "../i18n";
 import { en as englishCopy } from "../i18n/en";
@@ -306,7 +307,7 @@ async function pickDeal(user: UserEvent, term: string, name: RegExp) {
 /** Press Upload once /me has answered: until then a click does nothing. */
 async function pressUpload(user: UserEvent) {
   const submit = screen.getByRole("button", { name: "Upload" });
-  await waitFor(() => expect(submit.hasAttribute("disabled")).toBe(false));
+  await waitFor(() => expect(takesPress(submit)).toBe(true));
   await user.click(submit);
 }
 
@@ -415,7 +416,9 @@ describe("adding a document from the account", () => {
     // the reader did not choose — and only a deal's documents can be read for
     // deal fields, so the fallback is a silent downgrade.
     const submit = screen.getByRole("button", { name: "Upload" });
-    await waitFor(() => expect(submit.hasAttribute("disabled")).toBe(true));
+    await waitFor(() =>
+      expect(submit.getAttribute("aria-disabled")).toBe("true"),
+    );
     expect(screen.getByText(englishCopy["docs.add.errNoDeal"])).toBeTruthy();
     await user.click(submit);
     expect(uploads(calls)).toHaveLength(0);
@@ -593,8 +596,10 @@ describe("adding a document from the account", () => {
       await screen.findByText(englishCopy["docs.add.errNoFile"]),
     ).toBeTruthy();
     expect(
-      screen.getByRole("button", { name: "Upload" }).hasAttribute("disabled"),
-    ).toBe(true);
+      screen
+        .getByRole("button", { name: "Upload" })
+        .getAttribute("aria-disabled"),
+    ).toBe("true");
   });
 
   it("offers only the kinds of file the server will keep", () => {
@@ -846,7 +851,9 @@ describe("adding a document from the account", () => {
     await user.upload(screen.getByLabelText(/File/), fileOf(3_000_001));
 
     const submit = screen.getByRole("button", { name: "Upload" });
-    await waitFor(() => expect(submit.hasAttribute("disabled")).toBe(true));
+    await waitFor(() =>
+      expect(submit.getAttribute("aria-disabled")).toBe("true"),
+    );
     await user.click(submit);
 
     // The refusal names the limit, and NOTHING went over the wire: refusing

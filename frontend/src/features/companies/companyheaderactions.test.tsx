@@ -17,6 +17,7 @@ import type { components } from "../../api/schema";
 import { useActivityGate, writableTarget } from "../../components/activitygate";
 import { SEARCH_DEBOUNCE_MS } from "../../design-system/debouncedsearch";
 import { armHoverIntent } from "../../design-system/hoverintent-testing";
+import { takesPress } from "../../design-system/pressable";
 import { UTC_ZONE } from "../../format/timezone";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
@@ -29,6 +30,7 @@ import { CompanyActionBadges } from "./companyheader";
 import {
   type ActivityDrawer,
   CompanyHeaderActions,
+  openingContacts,
 } from "./companyheaderactions";
 
 // The verb shows "Meet", so its name starts with the word a speech user says.
@@ -303,8 +305,8 @@ describe("Log activity and Add task, gated on the create grant", () => {
 
     const log = await screen.findByRole("button", { name: en["log.title"] });
     const task = await findAddTask(user);
-    expect(log.hasAttribute("disabled")).toBe(false);
-    expect(task.hasAttribute("disabled")).toBe(false);
+    expect(takesPress(log)).toBe(true);
+    expect(takesPress(task)).toBe(true);
   });
 
   // A guard that has not answered yet refuses nothing: while /me is still in
@@ -390,7 +392,10 @@ function stubWritableAccount({ posted, read }: Asked) {
       } else if (pathname.endsWith("/contacts")) {
         read.push(url);
         body = {
-          data: [{ id: "c-ines", full_name: "Ines Brandt" }],
+          data: [
+            { id: "c-ines", full_name: "Ines Brandt", attachable: true },
+            { id: "c-inga", full_name: "Inga Brandt", attachable: false },
+          ],
           page: { has_more: false, next_cursor: null },
         };
       } else if (request.method === "POST") {
@@ -472,7 +477,7 @@ describe("Book a meeting from the account", () => {
     // The picker is drawn once `/me` allows it; before that the face is a
     // disabled stand-in.
     const book = () => screen.getByRole("button", { name: BOOK_NAME });
-    await waitFor(() => expect(book().hasAttribute("disabled")).toBe(false));
+    await waitFor(() => expect(takesPress(book())).toBe(true));
     await user.click(book());
     await user.type(
       await screen.findByRole("combobox", {
@@ -480,9 +485,10 @@ describe("Book a meeting from the account", () => {
       }),
       "Ines",
     );
-    await user.click(
-      await screen.findByRole("option", { name: "Ines Brandt" }),
-    );
+    const ines = await screen.findByRole("option", { name: "Ines Brandt" });
+    // Inga's booking screen would refuse this reader.
+    expect(screen.getAllByRole("option")).toHaveLength(1);
+    await user.click(ines);
 
     expect(globalThis.location.hash).toBe(
       routeHash({ screen: "book", id: "contact-c-ines" }),
@@ -499,7 +505,7 @@ describe("Book a meeting from the account", () => {
     renderInApp(<ActionsHost view={TWO_CONTACTS} />);
 
     const book = () => screen.getByRole("button", { name: BOOK_NAME });
-    await waitFor(() => expect(book().hasAttribute("disabled")).toBe(false));
+    await waitFor(() => expect(takesPress(book())).toBe(true));
     vi.useFakeTimers();
     fireEvent.click(book());
     await act(() => vi.advanceTimersByTimeAsync(SEARCH_DEBOUNCE_MS));
@@ -517,6 +523,22 @@ describe("Book a meeting from the account", () => {
       routeHash({ screen: "book", id: "contact-c-jonas" }),
     );
   });
+
+  it("opens on the contacts this reader may book with, and leaves out the rest", () => {
+    const [mara, jonas] = TWO_CONTACTS.contacts?.data ?? [];
+    if (!mara || !jonas) throw new Error("the fixture lost its two contacts");
+    const roster = (rows: (typeof mara)[]): Company360 => ({
+      ...TWO_CONTACTS,
+      contacts: { data: rows, page: { has_more: true, next_cursor: null } },
+    });
+    const viewOnly = { ...jonas, attachable: false };
+    expect(
+      openingContacts(roster([mara, viewOnly]))?.map((row) => row.id),
+    ).toEqual(["c-mara"]);
+    // None on this page: undefined sends the picker to the server, which may
+    // hold a bookable contact past it.
+    expect(openingContacts(roster([viewOnly]))).toBeUndefined();
+  });
 });
 
 describe("the record keys", () => {
@@ -529,7 +551,7 @@ describe("the record keys", () => {
     renderHook(() => useShortcutDispatcher());
     renderActions();
     const log = await screen.findByRole("button", { name: en["log.title"] });
-    await waitFor(() => expect(log.hasAttribute("disabled")).toBe(false));
+    await waitFor(() => expect(takesPress(log)).toBe(true));
 
     await user.keyboard(key);
     const drawer = await screen.findByRole("dialog");
@@ -543,7 +565,7 @@ describe("the record keys", () => {
     const onComposerOpen = vi.fn();
     renderInApp(<ActionsHost onComposerOpen={onComposerOpen} />);
     const log = await screen.findByRole("button", { name: en["log.title"] });
-    await waitFor(() => expect(log.hasAttribute("disabled")).toBe(false));
+    await waitFor(() => expect(takesPress(log)).toBe(true));
     expect(log.getAttribute("aria-keyshortcuts")).toBe("n");
     expect(
       screen

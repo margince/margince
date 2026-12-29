@@ -129,7 +129,10 @@ it("requires a selected source and saves only an explicit future-capture authori
       name: englishCopy["internalMail.enable"],
     }),
   );
-  expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Save" })).toHaveAttribute(
+    "aria-disabled",
+    "true",
+  );
   expect(screen.getByRole("alert")).toHaveTextContent("Select at least one");
   await user.click(
     screen.getByRole("checkbox", { name: /operations@demo.test/ }),

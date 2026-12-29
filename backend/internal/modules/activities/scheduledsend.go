@@ -170,12 +170,15 @@ type ScheduledSend struct {
 	Anchor          ids.ActivityID
 	Subject         string
 	Recipients      []string
-	Cc              []string
-	Bcc             []string
-	Body            string
-	ScheduledBy     ids.UUID
-	ActivityID      ids.UUID
-	HeldReason      string
+	// recipientContacts are the readable contacts by the address the payload
+	// spells, Cc and Bcc included. Only a To address may be named on the wire.
+	recipientContacts map[string]recipientContact
+	Cc                []string
+	Bcc               []string
+	Body              string
+	ScheduledBy       ids.UUID
+	ActivityID        ids.UUID
+	HeldReason        string
 	// The delivery's state once the message fired: pending, sent or parked,
 	// why it parked, and when the provider confirmed it. Empty before the fire.
 	DeliveryStatus  string

@@ -583,8 +583,8 @@ describe("company view — the account's primary actions", () => {
       }),
     );
     const task = await screen.findByRole("button", { name: "Add task" });
-    expect(log.hasAttribute("disabled")).toBe(true);
-    expect(task.hasAttribute("disabled")).toBe(true);
+    expect(log.getAttribute("aria-disabled")).toBe("true");
+    expect(task.getAttribute("aria-disabled")).toBe("true");
 
     const reasonId = log.getAttribute("aria-describedby");
     expect(reasonId).toBeTruthy();

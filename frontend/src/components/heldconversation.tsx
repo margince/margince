@@ -4,9 +4,9 @@
 import { useQueryClient } from "@tanstack/react-query";
 import type { components } from "../api/schema";
 import { Button, Skeleton } from "../design-system/atoms";
-import { useActionGlyph } from "../design-system/button";
 import { linkVerb } from "../design-system/callaction";
 import { ErrorLine } from "../design-system/errorline";
+import { useActionGlyph } from "../design-system/menurows";
 import { useToast } from "../design-system/toast";
 import { useT } from "../i18n";
 import { useActivity } from "../lib/activityread";

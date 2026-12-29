@@ -11,6 +11,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { stubClipboard } from "../../design-system/clipboard-testing";
+import { takesPress } from "../../design-system/pressable";
 import { en } from "../../i18n/en";
 import { ECHO_WAIT_MS } from "./connectors.addchannel.model";
 import { ArrivalSteps } from "./connectors.addchannel.parts";
@@ -48,7 +49,7 @@ describe("connecting a Telegram bot", () => {
     const server = fakeServer();
     const { user } = mountDialog(server, "bot");
     await user.click(await findButton("addChannel.bot.paste"));
-    expect(nextButton()).toBeDisabled();
+    expect(nextButton()).toHaveAttribute("aria-disabled", "true");
     const dialog = await screen.findByRole("dialog", {
       name: en["connectors.telegramModalTitle"],
     });
@@ -66,7 +67,7 @@ describe("connecting a Telegram bot", () => {
     await user.click(await findButton("webhooks.secret.done"));
     expect(await screen.findByText(botConnected)).toBeVisible();
     expect(server.writes).toEqual(["POST /channel-connections"]);
-    expect(nextButton()).toBeEnabled();
+    expect(takesPress(nextButton())).toBe(true);
     expect(await findButton("connectors.telegramEditToken")).toHaveFocus();
   });
 
@@ -76,7 +77,7 @@ describe("connecting a Telegram bot", () => {
     expect(
       await screen.findByText(en["connectors.telegramSetup.businessOn"]),
     ).toBeVisible();
-    await waitFor(() => expect(nextButton()).toBeEnabled());
+    await waitFor(() => expect(takesPress(nextButton())).toBe(true));
   });
 
   it.each([
@@ -89,7 +90,7 @@ describe("connecting a Telegram bot", () => {
     const { user } = mountDialog(fakeServer({ bots: [bot], setup }), "bot");
     await user.click(await screen.findByText(botConnected).then(nextButton));
     expect(await screen.findByText(en["addChannel.fixFirst"])).toBeVisible();
-    expect(nextButton()).toBeDisabled();
+    expect(nextButton()).toHaveAttribute("aria-disabled", "true");
   });
 
   it("calls the wait for a bot's first poll normal while the server does", async () => {
@@ -104,7 +105,7 @@ describe("connecting a Telegram bot", () => {
       await screen.findByText(en["connectors.telegramFirstPoll"]),
     ).toBeVisible();
     expect(screen.queryByText(en["connectors.telegramNeverPolled"])).toBeNull();
-    expect(nextButton()).toBeDisabled();
+    expect(nextButton()).toHaveAttribute("aria-disabled", "true");
   });
 
   it("asks for the worker once the server calls the first poll late, and reads the bot again on Check again", async () => {
@@ -115,12 +116,12 @@ describe("connecting a Telegram bot", () => {
     expect(
       await screen.findByText(en["connectors.telegramNeverPolled"]),
     ).toBeVisible();
-    expect(nextButton()).toBeDisabled();
+    expect(nextButton()).toHaveAttribute("aria-disabled", "true");
     const before = botReads(server);
     server.bots = [{ ...bot, pollingStopped: false }];
     await user.click(button("connectors.check.again"));
     await waitFor(() => expect(botReads(server)).toBeGreaterThan(before));
-    await waitFor(() => expect(nextButton()).toBeEnabled());
+    await waitFor(() => expect(takesPress(nextButton())).toBe(true));
   });
 
   it("reads a bot waiting for its first poll again within seconds", async () => {
@@ -135,7 +136,7 @@ describe("connecting a Telegram bot", () => {
       await screen.findByText(en["connectors.telegramFirstPoll"]);
       server.bots = [{ ...bot, pollingStopped: false }];
       await act(() => vi.advanceTimersByTimeAsync(2500));
-      await waitFor(() => expect(nextButton()).toBeEnabled());
+      await waitFor(() => expect(takesPress(nextButton())).toBe(true));
     } finally {
       vi.useRealTimers();
     }
@@ -145,13 +146,13 @@ describe("connecting a Telegram bot", () => {
     const server = fakeServer({ bots: [bot] });
     const { user } = mountDialog(server, "bot");
     await user.click(await screen.findByText(botConnected).then(nextButton));
-    await waitFor(() => expect(nextButton()).toBeEnabled());
+    await waitFor(() => expect(takesPress(nextButton())).toBe(true));
     server.setup = 502;
     await user.click(button("connectors.check.again"));
     expect(
       await screen.findByText(en["channelLink.refused.providerUnreachable"]),
     ).toBeVisible();
-    expect(nextButton()).toBeDisabled();
+    expect(nextButton()).toHaveAttribute("aria-disabled", "true");
   });
 
   it("offers Replace token for the bot it has", async () => {
@@ -195,7 +196,7 @@ describe("connecting a Telegram bot", () => {
       screen.getByText(en["connectors.telegramRivalReason"]),
     ).toBeVisible();
     expect(screen.getByText(en["addChannel.fixFirst"])).toBeVisible();
-    expect(nextButton()).toBeDisabled();
+    expect(nextButton()).toHaveAttribute("aria-disabled", "true");
     await user.click(button("connectors.telegramEditToken"));
     expect(
       await screen.findByRole("dialog", {
@@ -213,7 +214,7 @@ describe("connecting a Telegram bot", () => {
     expect(
       await screen.findByText(en["channelLink.refused.providerUnreachable"]),
     ).toBeVisible();
-    expect(nextButton()).toBeDisabled();
+    expect(nextButton()).toHaveAttribute("aria-disabled", "true");
   });
 });
 
@@ -221,7 +222,7 @@ async function toFirstMessage(server: ReturnType<typeof fakeServer>) {
   const mounted = mountDialog(server, "bot");
   await screen.findByText(botConnected);
   await mounted.user.click(nextButton());
-  await waitFor(() => expect(nextButton()).toBeEnabled());
+  await waitFor(() => expect(takesPress(nextButton())).toBe(true));
   await mounted.user.click(nextButton());
   return mounted;
 }
@@ -278,7 +279,7 @@ describe("the bot's first message", () => {
     await poll();
     expect(screen.getByText(en["addChannel.listening"])).toBeVisible();
     expect(nextButton()).toHaveAccessibleName(en["addChannel.done"]);
-    expect(nextButton()).toBeDisabled();
+    expect(nextButton()).toHaveAttribute("aria-disabled", "true");
     server.activity = [traceEntry("e-new", "captured"), earlier];
     await poll();
     expect(await screen.findByText(/^Received .* and filed$/)).toBeVisible();
@@ -307,7 +308,7 @@ describe("the bot's first message", () => {
     expect(
       screen.getByText(en["captureActivity.outcome.fault"], { exact: false }),
     ).toBeVisible();
-    expect(nextButton()).toBeDisabled();
+    expect(nextButton()).toHaveAttribute("aria-disabled", "true");
   });
 
   it("lets a reader without the capture activity finish on trust, unconfirmed", async () => {
@@ -319,7 +320,7 @@ describe("the bot's first message", () => {
     expect(
       await screen.findByText(en["addChannel.bot.noActivityAccess"]),
     ).toBeVisible();
-    expect(nextButton()).toBeEnabled();
+    expect(takesPress(nextButton())).toBe(true);
     expect(server.writes).toEqual([]);
     expect(onDone).not.toHaveBeenCalled();
     await user.click(nextButton());
@@ -342,7 +343,7 @@ describe("before a Telegram account links the bot", () => {
     expect(
       screen.getByText(en["addChannel.account.businessUnchecked"]),
     ).toBeVisible();
-    expect(nextButton()).toBeDisabled();
+    expect(nextButton()).toHaveAttribute("aria-disabled", "true");
     await user.click(button("addChannel.account.connectBot"));
     expect(
       await screen.findByRole("dialog", {
@@ -408,7 +409,7 @@ describe("before a Telegram account links the bot", () => {
     expect(
       await screen.findByText(en["connectors.telegramSetup.webhookSet"]),
     ).toBeVisible();
-    expect(nextButton()).toBeDisabled();
+    expect(nextButton()).toHaveAttribute("aria-disabled", "true");
     server.setup = healthySetup;
     await user.click(button("connectors.check.again"));
     expect(
@@ -416,7 +417,7 @@ describe("before a Telegram account links the bot", () => {
         copy("addChannel.account.botOk", { username: bot.channelLabel }),
       ),
     ).toBeVisible();
-    await waitFor(() => expect(nextButton()).toBeEnabled());
+    await waitFor(() => expect(takesPress(nextButton())).toBe(true));
   });
 
   it("holds a bot that has not polled lately and says since when", async () => {
@@ -435,7 +436,7 @@ describe("before a Telegram account links the bot", () => {
     expect(
       screen.getByText(/has not read this bot’s messages since/),
     ).toBeVisible();
-    expect(nextButton()).toBeDisabled();
+    expect(nextButton()).toHaveAttribute("aria-disabled", "true");
   });
 
   it("calls the wait for a bot's first poll normal before the account links it", async () => {
@@ -453,7 +454,7 @@ describe("before a Telegram account links the bot", () => {
         copy("addChannel.account.botFirstPoll", { username: bot.channelLabel }),
       ),
     ).toBeVisible();
-    expect(nextButton()).toBeDisabled();
+    expect(nextButton()).toHaveAttribute("aria-disabled", "true");
   });
 
   it("stops reading a bot often once it is parked before its first poll", async () => {
@@ -525,14 +526,14 @@ describe("before a Telegram account links the bot", () => {
     expect(
       await screen.findByText(en["connectors.telegramSetup.businessOff"]),
     ).toBeVisible();
-    expect(nextButton()).toBeDisabled();
+    expect(nextButton()).toHaveAttribute("aria-disabled", "true");
     server.setup = healthySetup;
     await user.click(button("connectors.check.again"));
     expect(
       await screen.findByText(en["connectors.telegramSetup.businessOn"]),
     ).toBeVisible();
     expect(screen.getByText(team.name)).toBeVisible();
-    expect(nextButton()).toBeEnabled();
+    expect(takesPress(nextButton())).toBe(true);
   });
 
   it("says when Business Mode could not be read", async () => {
@@ -560,14 +561,14 @@ describe("before a Telegram account links the bot", () => {
     expect(
       screen.getByText(en["addChannel.account.teamsNoneHelp"]),
     ).toBeVisible();
-    expect(nextButton()).toBeDisabled();
+    expect(nextButton()).toHaveAttribute("aria-disabled", "true");
   });
 });
 
 async function toOwnerLinks(server: ReturnType<typeof fakeServer>) {
   const mounted = mountDialog(server, "account");
   await screen.findByText(en["connectors.telegramSetup.businessOn"]);
-  await waitFor(() => expect(nextButton()).toBeEnabled());
+  await waitFor(() => expect(takesPress(nextButton())).toBe(true));
   await mounted.user.click(nextButton());
   return mounted;
 }
@@ -579,7 +580,7 @@ describe("the owner's link and its approval", () => {
     expect(
       await screen.findByText(en["addChannel.account.waitLink"]),
     ).toBeVisible();
-    expect(nextButton()).toBeDisabled();
+    expect(nextButton()).toHaveAttribute("aria-disabled", "true");
     server.links = [pendingLink];
     await poll();
     expect(
@@ -590,7 +591,7 @@ describe("the owner's link and its approval", () => {
       ),
     ).toBeVisible();
     await user.click(nextButton());
-    expect(nextButton()).toBeDisabled();
+    expect(nextButton()).toHaveAttribute("aria-disabled", "true");
     await user.click(button("connectors.tgbiz.approve"));
     const dialog = await screen.findByRole("dialog", {
       name: new RegExp(pendingLink.ownerLabel),
@@ -610,7 +611,7 @@ describe("the owner's link and its approval", () => {
     expect(server.writes).toEqual([
       `POST /channel-connections/telegram-business/${pendingLink.id}/approve`,
     ]);
-    expect(nextButton()).toBeEnabled();
+    expect(takesPress(nextButton())).toBe(true);
     await user.click(button("addChannel.back"));
     expect(
       await screen.findByText(
@@ -619,7 +620,7 @@ describe("the owner's link and its approval", () => {
         }),
       ),
     ).toBeVisible();
-    expect(nextButton()).toBeEnabled();
+    expect(takesPress(nextButton())).toBe(true);
   });
 
   it("lists the owner's three steps in Telegram, with the bot name to copy", async () => {
@@ -704,7 +705,7 @@ describe("the owner's link and its approval", () => {
     expect(
       await screen.findByText(en["connectors.tgbiz.offReason"]),
     ).toBeVisible();
-    expect(nextButton()).toBeDisabled();
+    expect(nextButton()).toHaveAttribute("aria-disabled", "true");
   });
 });
 
@@ -752,7 +753,7 @@ describe("the account's first message", () => {
     ];
     await poll();
     expect(await screen.findByText(/^Received .* and filed$/)).toBeVisible();
-    expect(nextButton()).toBeEnabled();
+    expect(takesPress(nextButton())).toBe(true);
   });
 
   it("says what failed when the account carries an error", async () => {
@@ -773,6 +774,6 @@ describe("the account's first message", () => {
         exact: false,
       }),
     ).toBeVisible();
-    expect(nextButton()).toBeDisabled();
+    expect(nextButton()).toHaveAttribute("aria-disabled", "true");
   });
 });

@@ -2219,6 +2219,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "scheduling.provider": "Kalenderanbieter",
   "scheduling.bookContact": "Termin buchen",
   "scheduling.bookPickContact": "Kontakte dieses Unternehmens durchsuchen",
+  "scheduling.bookNobody":
+    "Kein Kontakt, mit dem du einen Termin buchen kannst",
+  "scheduling.bookNoMatch":
+    "Kein passender Kontakt, mit dem du einen Termin buchen kannst",
   "scheduling.setupCalendar": "Buchungskalender auswählen",
 
   "scheduling.chooseProvider": "Kalenderanbieter auswählen",
@@ -20072,14 +20076,18 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "account.chatStatusWaiting": "Wartet auf Code",
   "account.chatStatusConfirmed": "Bestätigt",
   "account.chatCode":
-    "Sende diesen Code von deinem {network}-Konto an ein {network}-Konto des Unternehmens. Er gilt bis {time}.",
+    "Sende diesen Code von deinem {network}-Konto an {accounts}. Er gilt bis {time}.",
+  "account.chatSendTo": "Der Code geht an {accounts}.",
+  "account.chatNoCompanyAccount":
+    "Das Unternehmen hat noch kein {network}-Konto. Admins können eines hinzufügen.",
+  "account.chatOpen": "{network} öffnen",
   "account.chatCodeLabel": "Code",
   "account.chatCodeCopy": "Code kopieren",
   "account.chatCodeCopied": "Code kopiert",
   "account.chatCodeCopyFailed":
     "Der Browser hat das Kopieren nicht erlaubt. Markiere den Code und kopiere ihn von Hand.",
   "account.chatWaiting":
-    "Sende den Code bis {time} von deinem {network}-Konto oder fordere einen neuen an.",
+    "Sende den Code bis {time} von deinem {network}-Konto an {accounts} oder fordere einen neuen an.",
   "account.chatExpired": "Der Code ist abgelaufen. Fordere einen neuen an.",
   "account.chatZaloSubmissionHelp":
     "Wenn Margince fragt, wer eine Nachricht geschrieben hat, antworte mit der Kontaktkarte des Kunden.",
@@ -23649,6 +23657,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "sched.alsoInZone": "({time} in {zone})",
   "sched.recipientsUnknown": "Keine Empfangsadresse in dieser Nachricht",
   "sched.recipientsMore": "{first} und {count} weitere",
+  "sched.recipientAt": "{name}, {company}",
+  "sched.recipientAddressed": "{recipient} ({address})",
   "sched.move": "Neu planen",
   "sched.moveSave": "Neue Zeit speichern",
   "sched.delete": "Löschen",

@@ -2,9 +2,10 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { cleanup, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { SEARCH_DEBOUNCE_MS } from "../design-system/debouncedsearch";
 import { type Locale, LocaleProvider, translate } from "../i18n";
 import { renderWithQueryClient } from "../testing/queryrender";
 import { jsonResponse, stubWithSession } from "../testing/story-utils";
@@ -32,6 +33,7 @@ function seat(role: string, kind: RoleKind = "deal_stakeholder") {
     contact_id: CONTACT,
     role,
     can_archive: true,
+    can_update: true,
     is_current_primary: false,
     source: "manual",
     captured_by: "human:u-1",
@@ -43,6 +45,7 @@ function seat(role: string, kind: RoleKind = "deal_stakeholder") {
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -315,65 +318,192 @@ describe("the row dialogs", () => {
 });
 
 describe("the panel's verbs", () => {
+  const PARTNER = "01a02e25-d8df-7099-8099-581cbf001d33";
+  const ROLE = {
+    relationship: ["read", "create", "update", "delete"],
+    contact: ["read", "update"],
+    company: ["read", "update"],
+  } as const;
+  const actionsHead = { name: translate("en", "table.actions") };
+
+  // One job, which hangs on the contact, and one partnership, which hangs on
+  // the company: the server answers each edge from its own record.
   function showTab(
-    props: Pick<
-      Parameters<typeof RelationshipsTab>[0],
-      "offered" | "refusedReasonId"
-    >,
-    canArchive = true,
+    writes: Readonly<{ contact: boolean; company: boolean }>,
+    {
+      refusedReasonId,
+      role = ROLE,
+      seat = "full",
+      removes = true,
+    }: Readonly<{
+      refusedReasonId?: string;
+      role?: Parameters<typeof stubWithSession>[1];
+      seat?: "full" | "read";
+      removes?: boolean;
+    }> = {},
   ) {
+    const answers = (may: boolean) => ({
+      can_update: may,
+      can_archive: may && removes,
+    });
     stubWithSession(
       {
         "GET /relationships": () =>
           jsonResponse({
-            data: [{ ...seat("cto", "employment"), can_archive: canArchive }],
+            data: [
+              { ...edge("job", "employment"), ...answers(writes.contact) },
+              {
+                ...edge("partnership", "partner_of"),
+                contact_id: null,
+                counterparty_company_id: PARTNER,
+                ...answers(writes.company),
+              },
+            ],
+            page: { next_cursor: null },
+          }),
+        "GET /contacts": () =>
+          jsonResponse({
+            data: [
+              { id: CONTACT, full_name: "Mai Trần", writable: true },
+              { id: "c-theirs", full_name: "Mai Lê", writable: false },
+            ],
             page: { next_cursor: null },
           }),
         [`GET /contacts/${CONTACT}`]: () =>
           jsonResponse({ id: CONTACT, full_name: "Mai Trần" }),
+        [`GET /companies/${PARTNER}`]: () =>
+          jsonResponse({ id: PARTNER, display_name: "Nordlicht GmbH" }),
       },
-      canArchive
-        ? { relationship: ["read", "create", "update", "delete"] }
-        : { relationship: ["read"] },
+      role,
+      { seat },
     );
     renderWithQueryClient(
       <LocaleProvider initial="en">
         <p id="archived">This company is archived.</p>
-        <RelationshipsTab scope={{ company_id: COMPANY }} {...props} />
+        <RelationshipsTab
+          scope={{ company_id: COMPANY }}
+          scopeWritable={writes.company}
+          refusedReasonId={refusedReasonId}
+        />
       </LocaleProvider>,
     );
   }
-  const VERBS = ["add-relationship", "edit-record", "remove-relationship"];
-  const actionsHead = { name: translate("en", "table.actions") };
 
-  it("offers Add, Edit and Remove to a reader who may change the record", async () => {
-    showTab({});
-    for (const verb of VERBS)
-      expect((await screen.findByTestId(verb)).hasAttribute("disabled")).toBe(
-        false,
-      );
+  // A job and a partnership row, as the shared seat fixture writes one.
+  const edge = (id: string, kind: "employment" | "partner_of") => ({
+    ...seat("advisor", "employment"),
+    id,
+    kind,
+  });
+
+  // The verbs each row draws, by the kind the row names.
+  async function verbsByRow() {
+    await screen.findByRole("table");
+    const rowOf = (kind: "employment" | "partnerOf") => {
+      const row = screen
+        .getByText(translate("en", `rel.kind.${kind}`))
+        .closest("tr");
+      if (!row) throw new Error(`no ${kind} row`);
+      return within(row)
+        .queryAllByRole("button")
+        .map(
+          (button) => button.getAttribute("aria-label") ?? button.textContent,
+        );
+    };
+    return { job: rowOf("employment"), partnership: rowOf("partnerOf") };
+  }
+  const BOTH = [translate("en", "rel.edit"), translate("en", "rel.remove")];
+
+  async function openAdd() {
+    vi.useFakeTimers({ shouldAdvanceTime: true, advanceTimeDelta: 5 });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    await user.click(await screen.findByTestId("add-relationship"));
+    return { user, dialog: within(await screen.findByRole("dialog")) };
+  }
+
+  it("follows the contact for a reader who may change it and not the company", async () => {
+    showTab({ contact: true, company: false });
+    expect(await verbsByRow()).toEqual({ job: BOTH, partnership: [] });
+  });
+
+  it("follows the company for a reader who may change it and not the contact", async () => {
+    showTab({ contact: false, company: true });
+    expect(await verbsByRow()).toEqual({ job: [], partnership: BOTH });
+  });
+
+  it("draws the edges alone, with no actions column, for a reader who may change neither", async () => {
+    showTab({ contact: false, company: false });
+    expect(await verbsByRow()).toEqual({ job: [], partnership: [] });
+    expect(screen.queryByRole("columnheader", actionsHead)).toBeNull();
+  });
+
+  it("keeps Edit where the server refuses only the removal", async () => {
+    showTab({ contact: true, company: false }, { removes: false });
+    expect((await verbsByRow()).job).toEqual([translate("en", "rel.edit")]);
     expect(screen.getByRole("columnheader", actionsHead)).toBeTruthy();
   });
 
-  it("draws the edges alone, with no actions column, for a reader who may not", async () => {
-    showTab({ offered: false });
-    await screen.findByRole("table");
-    expect(screen.queryByRole("columnheader", actionsHead)).toBeNull();
-    for (const verb of VERBS) expect(screen.queryByTestId(verb)).toBeNull();
+  it("draws no verb on a read seat, whatever each edge answers", async () => {
+    showTab({ contact: true, company: true }, { seat: "read" });
+    expect(await verbsByRow()).toEqual({ job: [], partnership: [] });
+    expect(screen.queryByTestId("add-relationship")).toBeNull();
   });
 
-  it("draws no actions column when no edge has a verb for the role", async () => {
-    showTab({}, false);
-    await screen.findByRole("table");
-    expect(screen.queryByRole("columnheader", actionsHead)).toBeNull();
-  });
-
-  it("keeps the verbs on an archived record, refused by its sentence", async () => {
-    showTab({ refusedReasonId: "archived" });
-    for (const verb of VERBS) {
-      const button = await screen.findByTestId(verb);
-      expect(button.hasAttribute("disabled")).toBe(true);
-      expect(button.getAttribute("aria-describedby")).toBe("archived");
+  // The server freezes an archived company's own edges, so its answers would
+  // take the verbs away; the page keeps them and says why.
+  it("keeps every verb on an archived company, refused by its sentence", async () => {
+    showTab({ contact: true, company: false }, { refusedReasonId: "archived" });
+    expect(await verbsByRow()).toEqual({ job: BOTH, partnership: BOTH });
+    for (const verb of [
+      "add-relationship",
+      "edit-record",
+      "remove-relationship",
+    ]) {
+      for (const button of screen.getAllByTestId(verb)) {
+        expect(button.getAttribute("aria-disabled")).toBe("true");
+        expect(button.getAttribute("aria-describedby")).toBe("archived");
+      }
     }
+  });
+
+  it("offers Add for a job alone when only the contacts can be written", async () => {
+    showTab({ contact: true, company: false });
+    const { user, dialog } = await openAdd();
+    // One kind is no choice, so the form asks for the contact at once.
+    expect(
+      dialog.queryByRole("combobox", { name: translate("en", "rel.kind") }),
+    ).toBeNull();
+    await user.type(dialog.getByRole("combobox", { name: /^Contact/ }), "mai");
+    act(() => {
+      vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS);
+    });
+
+    const theirs = await dialog.findByRole("option", { name: /^Mai Lê/ });
+    expect(theirs.getAttribute("aria-disabled")).toBe("true");
+    expect(theirs.textContent).toContain(
+      translate("en", "contact.attachRefused"),
+    );
+    expect(
+      dialog
+        .getByRole("option", { name: "Mai Trần" })
+        .getAttribute("aria-disabled"),
+    ).not.toBe("true");
+  });
+
+  it("offers Add for every kind on a company the reader may change", async () => {
+    showTab({ contact: true, company: true });
+    const { dialog } = await openAdd();
+    expect(
+      dialog.getByRole("combobox", { name: translate("en", "rel.kind") }),
+    ).toBeTruthy();
+  });
+
+  it("offers no Add to a role that may change neither contacts nor this company", async () => {
+    showTab(
+      { contact: false, company: false },
+      { role: { ...ROLE, contact: ["read"] } },
+    );
+    await screen.findByRole("table");
+    expect(screen.queryByTestId("add-relationship")).toBeNull();
   });
 });

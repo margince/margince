@@ -13,6 +13,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import type { components } from "../api/schema";
+import { takesPress } from "../design-system/pressable";
 import { en } from "../i18n/en";
 import {
   installFetchStub,
@@ -146,10 +147,12 @@ it("requires a separate deliberate restart for a paused overview card", async ()
   ).toBeVisible();
   await waitFor(() =>
     expect(
-      within(dialog).getByRole("button", {
-        name: en["channelDelivery.restart"],
-      }),
-    ).toBeEnabled(),
+      takesPress(
+        within(dialog).getByRole("button", {
+          name: en["channelDelivery.restart"],
+        }),
+      ),
+    ).toBe(true),
   );
   fireEvent.click(
     within(dialog).getByRole("button", { name: en["channelDelivery.restart"] }),

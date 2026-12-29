@@ -50,6 +50,12 @@
   margin-block-start: var(--space-2);
 }
 
+/* The column's gap already spaces the button. */
+.scheduledsends-view > .load-more {
+  align-self: flex-start;
+  margin-top: 0;
+}
+
 .scheduledsends-next {
   display: flex;
   align-items: center;

@@ -10,8 +10,9 @@ import {
 } from "../../testing/story-utils";
 import { SeatEdit } from "./contactdealseat";
 
-// One seat's Edit on a contact's Deals tab. The frames: an ended seat a reader
-// may change, its editor open, and the same seat for a reader who may not.
+// One seat's Edit on a contact's Deals tab: an ended seat a reader may change,
+// and its editor open. Then the two that draw none: a colleague's deal, and a
+// role that may not change seats.
 
 const meta: Meta = {
   title: "Records/Contact 360/Seat edit",
@@ -29,7 +30,10 @@ const ENDED_SEAT = {
   seat_current: false,
 };
 
-function Seat({ mayEdit }: Readonly<{ mayEdit: boolean }>) {
+function Seat({
+  mayEdit,
+  mayChangeDeal = true,
+}: Readonly<{ mayEdit: boolean; mayChangeDeal?: boolean }>) {
   stubWithSession(
     {
       "GET /relationships": () =>
@@ -43,6 +47,7 @@ function Seat({ mayEdit }: Readonly<{ mayEdit: boolean }>) {
               role: "user",
               ended_at: "2026-07-31",
               is_current_primary: false,
+              can_update: mayChangeDeal,
               source: "manual",
               captured_by: "human:u-1",
               version: 1,
@@ -75,6 +80,11 @@ export const EditorOpen: Story = {
     );
     await expect(await screen.findByRole("dialog")).toBeTruthy();
   },
+};
+
+// A colleague's deal: the role may change seats, and not this one.
+export const NotYourDeal: Story = {
+  render: () => <Seat mayEdit mayChangeDeal={false} />,
 };
 
 export const NoGrant: Story = {

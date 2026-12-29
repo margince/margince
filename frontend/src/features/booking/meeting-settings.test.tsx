@@ -11,6 +11,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
 import { stubClipboard } from "../../design-system/clipboard-testing";
+import { takesPress } from "../../design-system/pressable";
 import { PageSaveBar, SavePageProvider } from "../../design-system/savepage";
 import { ToastProvider, ToastRegion } from "../../design-system/toast";
 import { en as englishCopy } from "../../i18n/en";
@@ -124,7 +125,7 @@ async function enabledSave() {
   // Re-read each time: the held Save and the live one are not the same node.
   return waitFor(() => {
     const button = barSave();
-    expect(button).toHaveProperty("disabled", false);
+    expect(button && takesPress(button)).toBe(true);
     return button;
   });
 }
@@ -194,7 +195,7 @@ it("takes bookings in German once the offered calendar is saved, under the accou
       name: "Speichere, um diese Werte zu übernehmen.",
     });
     const button = within(offered).getByRole("button", { name: "Speichern" });
-    expect(button).toHaveProperty("disabled", false);
+    expect(takesPress(button)).toBe(true);
     return button;
   });
   const accept = screen.getByRole("switch", { name: "Buchungen annehmen" });

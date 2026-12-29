@@ -273,7 +273,7 @@ describe("the facts a contact can state and take away", () => {
     expect(screen.queryByRole("button", { name: /Remove/ })).toBeNull();
 
     const add = screen.getByRole("button", { name: "Add fact" });
-    expect(add.hasAttribute("disabled")).toBe(true);
+    expect(add.getAttribute("aria-disabled")).toBe("true");
     expect(add.getAttribute("aria-describedby")).toBe("why");
     await user.click(add);
     expect(screen.queryByLabelText("Value")).toBeNull();

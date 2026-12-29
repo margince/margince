@@ -7,6 +7,7 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { takesPress } from "../design-system/pressable";
 import { LocaleProvider } from "../i18n";
 import { type CreateField, CreateRecordModal } from "./create";
 
@@ -51,7 +52,7 @@ const vietnamese = () =>
 describe("Suggest translation under a name field", () => {
   it("waits for the name it translates", () => {
     modal(async () => "x");
-    expect(suggest()).toHaveProperty("disabled", true);
+    expect(suggest().getAttribute("aria-disabled")).toBe("true");
   });
 
   it("fills the field and leaves saving to the admin", async () => {
@@ -72,7 +73,7 @@ describe("Suggest translation under a name field", () => {
     fireEvent.click(suggest());
     fireEvent.change(name, { target: { value: "Offer sent" } });
     answer("Đã gửi báo giá");
-    await waitFor(() => expect(suggest()).toHaveProperty("disabled", false));
+    await waitFor(() => expect(takesPress(suggest())).toBe(true));
     expect(vietnamese().value).toBe("");
     expect((name as HTMLInputElement).value).toBe("Offer sent");
   });

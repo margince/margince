@@ -565,7 +565,7 @@ describe("the group role grant editor", () => {
     );
     await waitFor(() => expect(document.activeElement).toBe(groups[0]));
     const add = screen.getByRole("button", { name: /add group/i });
-    expect(add.hasAttribute("disabled")).toBe(true);
+    expect(add.getAttribute("aria-disabled")).toBe("true");
   });
 
   // Mirrors the server's refusal so it reaches the admin before a request
@@ -577,7 +577,7 @@ describe("the group role grant editor", () => {
     expect(await screen.findByText(/no groups are mapped/i)).toBeTruthy();
     await user.click(screen.getByRole("button", { name: /add group/i }));
     const save = screen.getByRole("button", { name: /save group roles/i });
-    expect(save.hasAttribute("disabled")).toBe(true);
+    expect(save.getAttribute("aria-disabled")).toBe("true");
     expect(screen.getByText(/every mapping needs a group name/i)).toBeTruthy();
     await user.click(save);
     expect(calls).toEqual([]);

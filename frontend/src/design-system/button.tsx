@@ -1,15 +1,19 @@
 import {
   type ComponentPropsWithRef,
-  createContext,
+  type MouseEvent,
   type ReactNode,
-  useContext,
+  type RefObject,
   useId,
+  useRef,
 } from "react";
-import { ActionGlyph, type ActionKey } from "./actionicons";
+import type { ActionKey } from "./actionicons";
 import { describedByIds } from "./describedby";
 import { LoaderCircle } from "./icons";
+import { useActionMark, useInMenuRows } from "./menurows";
 import { swallowWhileBusy, useSinglePress } from "./presslatch";
+import { useRefKeepingFocus } from "./sharedref";
 import { SparksMark } from "./sparksmark";
+import { useRefusalTooltip } from "./tooltip";
 import { atRegionVolume, useQuietVerbs } from "./verbvolume";
 
 // `federated` is the door into another company's sign-in: full-width,
@@ -110,12 +114,14 @@ export function Button({
   className,
   reason,
   reasonId,
+  reasonShown,
   unavailable,
   pending,
   waiting,
   busyLabel,
   disabled,
   action,
+  ref,
   ...rest
   // `ComponentPropsWithRef`, not the bare attribute set, for the same reason
   // `TextInput` takes it. A caller that has to move focus to this control
@@ -129,11 +135,11 @@ export function Button({
    */
   action?: ActionKey;
   /**
-   * Why this action is unavailable. Passing it disables the button and points
-   * the control at the explanation with `aria-describedby`. No screen reader
-   * announces a `title` on a disabled button, and a disabled button cannot be
-   * focused. So a reason living only in `title` reaches nobody who needed it.
-   * `Switch.reason` carries the same contract.
+   * Why this action is unavailable. Passing it refuses the press and points
+   * the control at the explanation with `aria-describedby`. The refusal is
+   * `aria-disabled`, so the button keeps its tab stop: a keyboard or touch
+   * reader has to reach it to read why. The sentence is a tip on hover, focus
+   * and press, or a printed line in a dialog and in a menu.
    *
    * STATE-4a decides when to use it. A control blocked by state rather than
    * permission (an archived record, a frozen setting) stays visible and says
@@ -145,9 +151,15 @@ export function Button({
    * a surface where several controls are refused by one fact. Printing the
    * same sentence beside every control states it as many times as there are
    * buttons. Naming it once and pointing every control at it says it once
-   * and still reaches a screen reader from each of them.
+   * and still reaches a screen reader from each of them. The tip repeats it
+   * at the button, unless the page prints it right beside.
    */
   reasonId?: string;
+  /**
+   * The caller shows the sentence in a tip of its own, as `IconAction` does
+   * with the verb's name before it, so this button raises none.
+   */
+  reasonShown?: boolean;
   /**
    * A control the installation advertises and cannot complete.
    *
@@ -158,11 +170,11 @@ export function Button({
    * the press by itself, the way `reason` does, so the dead treatment cannot
    * end up drawn over a live control.
    *
-   * It carries no sentence of its own; a caller that has one passes `reason`
-   * as well and gets both. The surface that needs this state may have nothing
-   * it is allowed to say. The federated sign-in button is named by the
-   * installation's own label, and a provider it advertises is not ours to
-   * explain. So the drawing is the whole claim, which is why it is a deeper
+   * It carries no sentence of its own. A caller that has one passes `reason`
+   * as well, and the button then keeps its tab stop. The surface that needs
+   * this state may have nothing it is allowed to say. The federated sign-in
+   * button is named by the installation's own label, and a provider it
+   * advertises is not ours to explain. So the drawing is the whole claim, which is why it is a deeper
    * fade than `disabled` rather than the same one.
    */
   unavailable?: boolean;
@@ -186,10 +198,7 @@ export function Button({
    *
    * `reason` and `disabled` both outrank it. A control nobody may press cannot
    * also be mid-press, and drawing the mark there would claim a write nobody
-   * started. That precedence is not cosmetic: a button carrying both
-   * `disabled` and `pending` would be natively disabled. That drops the focus
-   * this whole prop exists to keep, while it announces itself busy to a reader
-   * who is no longer on it.
+   * started.
    */
   pending?: boolean;
   /**
@@ -227,7 +236,12 @@ export function Button({
   const singlePress = useSinglePress(pending);
   const drawn = atRegionVolume(variant, useQuietVerbs());
   const marked = drawn === "ai" || drawn === "aiQuiet";
-  const refused = reason !== undefined || reasonId !== undefined;
+  const { refused, barred, held } = stateOf({
+    sentence: [reason, reasonId],
+    shut: [disabled, unavailable],
+    pending,
+    waiting,
+  });
   const classes = [
     "btn",
     faceClass(drawn),
@@ -237,25 +251,14 @@ export function Button({
   ]
     .filter(Boolean)
     .join(" ");
-  // Every way this control can be barred, in one value, because `disabled` and
-  // `busy` both have to agree about it. Refusal beats busy in all its
-  // spellings, `disabled` included. Otherwise a caller passing both gets a
-  // natively disabled button with focus gone. It announces itself busy and
-  // draws the dimmed refused chrome with a spinner turning inside it, the
-  // failure `pending` exists to prevent. `unavailable` joins them for the same
-  // reason: a door with nothing behind it cannot also be mid-press. `Switch`
-  // reads the same way.
-  const barred = refused || disabled === true || unavailable === true;
-  const held = heldBy(barred, pending, waiting);
   const busy = held === "busy";
   // Everything this component computes for itself is destructured out of
   // `rest`, so a caller's props cannot land on top of it. That is not tidiness.
-  // A `disabled={false}` passed alongside `reason` would re-enable a control
-  // the reason contract promises is refused. A caller's `aria-describedby`
-  // would drop the pointer to the sentence saying why. An `onClick` surviving
-  // `pending` would let a second press through a button that is already
-  // writing. `aria-busy` and `aria-disabled` join them because this component
-  // owns that state. A caller setting either by hand describes something
+  // A caller's `aria-describedby` would drop the pointer to the sentence saying
+  // why, and its `title` would stand beside the tip that shows it. An `onClick`
+  // surviving `pending` would let a second press through a button that is
+  // already writing. `aria-busy` and `aria-disabled` join them because this
+  // component owns that state. A caller setting either by hand describes something
   // Button already describes, and the two can only disagree.
   const {
     "aria-describedby": callerDescribedBy,
@@ -273,17 +276,21 @@ export function Button({
     ownReasonId,
     busyLabelId: busy && busyLabel !== undefined ? busyLabelId : undefined,
   });
+  const drawnAt = useRef<HTMLButtonElement | null>(null);
   const button = (
     <button
       type="button"
       {...attrs}
+      title={refused ? undefined : attrs.title}
+      ref={useRefKeepingFocus(drawnAt, ref, reason !== undefined)}
       className={classes}
+      data-refused={refused ? "" : undefined}
       data-align={align === "start" ? "start" : undefined}
       disabled={barred}
       aria-disabled={held !== undefined || undefined}
       aria-busy={busy || undefined}
       aria-describedby={describedBy}
-      onClick={held ? swallowWhileBusy : singlePress(onClick)}
+      onClick={pressHandler(held, singlePress(onClick))}
     >
       {busy && <BusyMark />}
       {marked && <SparksMark />}
@@ -306,81 +313,75 @@ export function Button({
       busy={busy}
     >
       {button}
+      {refused && !reasonShown && (
+        <RefusalTip button={drawnAt} sentenceId={reasonId ?? ownReasonId} />
+      )}
     </ButtonSentences>
   );
 }
 
-// Why a live control refuses the press while keeping focus. A bar outranks
-// both, and a write this button started outranks a wait on its data.
-function heldBy(
-  barred: boolean,
-  pending?: boolean,
-  waiting?: boolean,
-): "busy" | "waiting" | undefined {
-  if (barred) {
-    return undefined;
-  }
-  if (pending === true) {
-    return "busy";
-  }
-  return waiting === true ? "waiting" : undefined;
+// A menu prints its rows' sentences as lines, so there a tip would be a second
+// copy.
+function RefusalTip({
+  button,
+  sentenceId,
+}: Readonly<{
+  button: RefObject<HTMLButtonElement | null>;
+  sentenceId: string;
+}>) {
+  const tip = useRefusalTooltip(button, sentenceId);
+  return useInMenuRows() ? null : tip;
 }
 
-/** Whether a menu's rows lead with their `action` glyph: all of them, or none. */
-export type MenuGlyphs = "action" | "none";
+type Held = "refused" | "busy" | "waiting";
 
-// Null outside a menu. Inside one, the menu decides the glyphs for every row,
-// so no row can draw one while its neighbours do not.
-const MenuRowsGlyphs = createContext<MenuGlyphs | null>(null);
-
-/** Marks an `OverflowMenu`'s rows: a refused row keeps its face and prints its reason as a line. */
-export function MenuRows({
-  glyphs,
-  children,
-}: Readonly<{ glyphs: MenuGlyphs; children: ReactNode }>) {
-  return (
-    <MenuRowsGlyphs.Provider value={glyphs}>{children}</MenuRowsGlyphs.Provider>
-  );
-}
-
-/**
- * Ends a menu's rows for what an item opened. React's context runs on through
- * the portal, and a dialog's buttons are no rows.
- */
-export function OutsideMenu({ children }: Readonly<{ children: ReactNode }>) {
-  return (
-    <MenuRowsGlyphs.Provider value={null}>{children}</MenuRowsGlyphs.Provider>
-  );
-}
-
-/**
- * The glyph a row leads with when it is no `Button action`, such as a link or
- * a component's own face. Same rule: only inside a menu that draws glyphs.
- */
-export function useActionGlyph(action: ActionKey): ReactNode {
-  return useContext(MenuRowsGlyphs) === "action" ? (
-    <ActionGlyph action={action} />
-  ) : null;
-}
-
-function useActionMark(
-  action: ActionKey | undefined,
-  iconOnly: boolean,
-  busy: boolean,
-): ReactNode {
-  const glyphs = useContext(MenuRowsGlyphs);
-  // A glyph leads only the rows of a menu of glyphs, where every row has one.
-  // Inline, a verb among worded verbs would be the one line with a picture.
-  if (action === undefined || glyphs !== "action") {
-    return null;
+function pressHandler(
+  held: Held | undefined,
+  press: (event: MouseEvent<HTMLButtonElement>) => void,
+) {
+  if (held === undefined) {
+    return press;
   }
-  // A glyph button's glyph is its label, so it stays under the turning mark.
-  // A worded row gives its lead to the mark; refused, it keeps its glyph,
-  // since the reason line says why.
-  if (!iconOnly && busy) {
-    return null;
+  return held === "refused" ? refusePress : swallowWhileBusy;
+}
+
+// Safari focuses no button on a click or a tap. The tip follows focus, so it
+// would close again as the finger lifts. A press that no pointer made, such as
+// Enter in a field of the form, leaves the reader where they type.
+function refusePress(event: MouseEvent<HTMLButtonElement>) {
+  swallowWhileBusy(event);
+  if (event.detail > 0) {
+    event.currentTarget.focus();
   }
-  return <ActionGlyph action={action} />;
+}
+
+// Whether the button is refused with a sentence, barred without one, and why it
+// refuses a press while keeping focus. A sentence outranks the rest. A bar has
+// none to read, so nothing is lost with its tab stop. A write this button
+// started outranks a wait on its data.
+function stateOf({
+  sentence,
+  shut,
+  pending,
+  waiting,
+}: Readonly<{
+  sentence: readonly (string | undefined)[];
+  shut: readonly (boolean | undefined)[];
+  pending?: boolean;
+  waiting?: boolean;
+}>): Readonly<{ refused: boolean; barred: boolean; held?: Held }> {
+  if (sentence.some((each) => each !== undefined)) {
+    return { refused: true, barred: false, held: "refused" };
+  }
+  if (shut.includes(true)) {
+    return { refused: false, barred: true };
+  }
+  const waits = waiting === true ? "waiting" : undefined;
+  return {
+    refused: false,
+    barred: false,
+    held: pending === true ? "busy" : waits,
+  };
 }
 
 /**
@@ -445,7 +446,7 @@ function ButtonSentences({
   busy: boolean;
   children: ReactNode;
 }>) {
-  const asLine = useContext(MenuRowsGlyphs) !== null;
+  const asLine = useInMenuRows();
   if (reason === undefined && busyLabel === undefined) {
     return children;
   }
@@ -454,7 +455,8 @@ function ButtonSentences({
       {children}
       {/* `t-caption` is the supporting line's role: one size and one ink for
           every refusal, and the class atoms.css's dialog rule selects.
-          `btn-reason` makes it a tip outside a dialog or a menu. */}
+          Outside a dialog or a menu `btn-reason` hides the line from sight, and
+          `RefusalTip` shows it. */}
       {reason !== undefined && (
         <span
           id={reasonId}

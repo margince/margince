@@ -232,7 +232,7 @@ describe("putting one change back", () => {
     );
 
     const button = await screen.findByRole("button", { name: /^undo$/i });
-    expect(button.hasAttribute("disabled")).toBe(true);
+    expect(button.getAttribute("aria-disabled")).toBe("true");
     expect(screen.getByText(/fields have changed since/i)).toBeTruthy();
   });
 

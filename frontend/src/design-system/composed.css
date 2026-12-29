@@ -724,6 +724,7 @@
    `.btn-ghost:hover`'s specificity, so the hover is not settled by which sheet
    the bundler emits last. */
 .deal-card .deal-actions .btn {
+  --btnFill: transparent;
   border-color: transparent;
   background: none;
   box-shadow: none;

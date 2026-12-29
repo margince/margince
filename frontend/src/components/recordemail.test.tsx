@@ -42,7 +42,6 @@ describe("the header's Email verb refused by the page", () => {
               entityType="deal"
               entityId="deal-1"
               disabledReasonId="page-why"
-              reasonTip={WHY}
             />
             <p id="page-why">{WHY}</p>
           </ShellWindows>
@@ -50,7 +49,7 @@ describe("the header's Email verb refused by the page", () => {
       </QueryClientProvider>,
     );
     const email = screen.getByRole("button", { name: "Email" });
-    expect(email).toHaveProperty("disabled", true);
+    expect(email.getAttribute("aria-disabled")).toBe("true");
     expect(email.getAttribute("aria-describedby")).toBe("page-why");
     expect(screen.getAllByText(WHY)).toHaveLength(1);
 

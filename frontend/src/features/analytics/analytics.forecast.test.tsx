@@ -484,7 +484,7 @@ describe("ForecastView", () => {
       screen.getByLabelText(/Expected total/i) as HTMLInputElement;
     const refusesSave = () => {
       const save = screen.getByRole("button", { name: /Save forecast/i });
-      expect((save as HTMLButtonElement).disabled).toBe(true);
+      expect(save.getAttribute("aria-disabled")).toBe("true");
       expect(screen.getByText(en["forecast.callAmountNeeded"])).toBeTruthy();
       fireEvent.click(save);
       expect(posted).toHaveLength(0);
@@ -518,7 +518,7 @@ describe("ForecastView", () => {
 
     expect(screen.getByText(en["forecast.callAmountNegative"])).toBeTruthy();
     const save = screen.getByRole("button", { name: /Save forecast/i });
-    expect((save as HTMLButtonElement).disabled).toBe(true);
+    expect(save.getAttribute("aria-disabled")).toBe("true");
     fireEvent.click(save);
     expect(posted).toHaveLength(0);
   });

@@ -3319,6 +3319,7 @@ undoabilitypage.go
 undoabilitypage_test.go
 uploadsettings.go
 uploadsettings_test.go
+uploadtempfiles_test.go
 userjobrecovery_integration_test.go
 vatcheckjobs.go
 vatrecheckworker_integration_test.go

@@ -94,6 +94,7 @@ func (s *ThreadVerdictStore) DecideForSeat(
 		   SET first_activity_id = coalesce(capture_thread_verdict.first_activity_id, EXCLUDED.first_activity_id),
 		       status = EXCLUDED.status,
 		       disposition_reason = EXCLUDED.disposition_reason,
+		       reader_refreshed_at = NULL,
 		       resolved_at = now(),
 		       next_attempt_at = NULL,
 		       claimed_by = NULL, claimed_until = NULL,
