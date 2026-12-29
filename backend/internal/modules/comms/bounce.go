@@ -19,6 +19,7 @@ import (
 	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/textcut"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
@@ -190,7 +191,7 @@ func (s *Store) auditBounceTx(
 	err = storekit.EmitEvent(ctx, tx, auditID, activityID.UUID, eventsapi.PublicEventCommsDeliveryBounced{
 		MessageId: messageID,
 		Kind:      eventsapi.PublicEventCommsDeliveryBouncedKind(kind),
-		Reason:    reasonPtr(reason),
+		Reason:    optional.NonEmpty(reason),
 	})
 	if err != nil || s.partySettlement == nil {
 		return err
@@ -269,13 +270,4 @@ func (s *Store) stopIfHard(
 		Address:    strings.ToLower(report.Recipient),
 		DeliveryID: deliveryID,
 	})
-}
-
-// reasonPtr keeps an empty reason ABSENT from the payload rather than
-// present-and-empty, matching the contract's optional field.
-func reasonPtr(reason string) *string {
-	if reason == "" {
-		return nil
-	}
-	return &reason
 }

@@ -28,6 +28,7 @@ import (
 	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
 )
@@ -189,7 +190,7 @@ func writeMeetingCancellationTx(
 	if err != nil {
 		return fmt.Errorf("activities: cancelling the captured meeting %s: %w", id, err)
 	}
-	before := map[string]any{auditFieldMeetingStatus: deref(stored)}
+	before := map[string]any{auditFieldMeetingStatus: optional.OrEmpty(stored)}
 	after := map[string]any{auditFieldMeetingStatus: cancelled}
 	auditID, err := storekit.Audit(ctx, tx, "update", "activity", id.UUID, before, after)
 	if err != nil {

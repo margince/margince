@@ -16,6 +16,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -206,7 +207,7 @@ func writeMailWorkTx(ctx context.Context, tx pgx.Tx, id, reader ids.UUID, curren
 	values := pgx.StrictNamedArgs{
 		"id": id, mailReaderKey: reader, "digest": current.Evidence.Digest, "policy": mailWorkPolicy,
 		"modelContract": mailWorkContract, mailWork: next.Work, "origin": next.Origin, "confidence": next.Confidence, evidenceReasonKey: next.Reason,
-		"configuration": nilIfEmpty(next.Configuration), "layers": next.Layers,
+		"configuration": optional.NonEmpty(next.Configuration), "layers": next.Layers,
 		"requests": next.Suggestions.Requests, "promises": next.Suggestions.Promises, mailUnresolved: next.Suggestions.Unresolved, fieldVersion: current.Version,
 	}
 	tag, err := tx.Exec(ctx, `INSERT INTO activity_mail_assessment AS saved
@@ -240,11 +241,4 @@ func mailAssessmentReader(ctx context.Context) (ids.UUID, error) {
 		return a.UserID, nil
 	}
 	return pinReader(ctx)
-}
-
-func nilIfEmpty(s string) *string {
-	if s == "" {
-		return nil
-	}
-	return &s
 }

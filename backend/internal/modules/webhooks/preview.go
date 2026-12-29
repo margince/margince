@@ -15,6 +15,7 @@ import (
 	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -35,7 +36,7 @@ func (s *Store) PreviewBody(ctx context.Context, eventType, template string, con
 	if err := auth.Require(ctx, rbacObject, principal.ActionRead); err != nil {
 		return nil, "", err
 	}
-	tpl, err := parseBodyTemplate(template, deref(contentType))
+	tpl, err := parseBodyTemplate(template, optional.OrEmpty(contentType))
 	if err != nil {
 		return nil, "", err
 	}

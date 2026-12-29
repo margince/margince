@@ -17,6 +17,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -300,8 +301,8 @@ func (h Handlers) ResolveInputCheck(
 	in := Resolution{
 		DealID:      (*ids.UUID)(body.DealId),
 		Outcome:     string(body.Outcome),
-		Reason:      derefString(body.Reason),
-		EvidenceRef: derefString(body.EvidenceRef),
+		Reason:      optional.OrEmpty(body.Reason),
+		EvidenceRef: optional.OrEmpty(body.EvidenceRef),
 		RemindAt:    body.RemindAt,
 		ExpiresAt:   body.ExpiresAt,
 	}
@@ -310,13 +311,6 @@ func (h Handlers) ResolveInputCheck(
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
-}
-
-func derefString(s *string) string {
-	if s == nil {
-		return ""
-	}
-	return *s
 }
 
 // GetDataCoverage answers how current the sources behind the numbers are.

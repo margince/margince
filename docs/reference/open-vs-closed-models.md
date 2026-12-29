@@ -10,11 +10,11 @@ This page sets the open-weight model setups beside the closed ones, with Gemini 
 | Setup | Weights | Ready | Usable with care | Not reliable yet | Not measured | Off | Of the grades, awaiting re-check | Cost of one run of each feature | Against Gemini |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
 | Google Gemini | closed | 32 | 5 | 2 | 0 | 1 | 19 | $0.0837 (39 of 40 features priced) | 1.0× |
-| Anthropic Claude | closed | 31 | 4 | 3 | 1 | 1 | 23 | $0.2566 (38 of 40 features priced) | 3.9× |
-| OpenAI models, through OpenRouter | closed | 24 | 9 | 5 | 1 | 1 | 23 | $0.0470 (38 of 40 features priced) | 0.7× |
+| Anthropic Claude | closed | 30 | 4 | 3 | 2 | 1 | 23 | $0.2566 (38 of 40 features priced) | 3.9× |
+| OpenAI models, through OpenRouter | closed | 24 | 8 | 5 | 2 | 1 | 23 | $0.0470 (38 of 40 features priced) | 0.7× |
 | Gemma 4 you could run yourself, through OpenRouter | open (Gemma 4) | 21 | 9 | 8 | 1 | 1 | 20 | $0.0295 (38 of 40 features priced) | 0.4× |
-| DeepSeek V4.1 Flash, through OpenRouter | open (DeepSeek) | 29 | 6 | 3 | 1 | 1 | 17 | $0.0467 (38 of 40 features priced) | 0.7× |
-| Mistral models in the EU, through OpenRouter | open (Mistral) | 8 | 9 | 20 | 2 | 1 | 22 | $0.0868 (37 of 40 features priced) | 1.4× |
+| DeepSeek V4.1 Flash, through OpenRouter | open (DeepSeek) | 29 | 5 | 3 | 2 | 1 | 17 | $0.0467 (38 of 40 features priced) | 0.7× |
+| Mistral models in the EU, through OpenRouter | open (Mistral) | 8 | 8 | 20 | 3 | 1 | 22 | $0.0868 (37 of 40 features priced) | 1.4× |
 
 Read the counts as a rough order. Each grade rests on one run, and an older record may be graded by another judge, so a gap of one or two features says little.
 
@@ -124,7 +124,7 @@ The standard is Google Gemini.
 | Checking whether the reply answered the request | Ready · re-check pending (`gemini-3.1-flash-lite`) | Ready · re-check pending (`deepseek/deepseek-v4.1-flash`) | $0.0006 | $0.0003 |
 | Rewriting | Ready · re-check pending (`gemini-3.8-flash`) | Usable with care · re-check pending (`deepseek/deepseek-v4.1-flash`) | $0.0011 | $0.0004 |
 | Signal extraction | Ready (`gemini-3.8-flash`) | Not reliable yet (`deepseek/deepseek-v4.1-flash`) | $0.0042 | $0.0011 |
-| Website research | Ready (`gemini-3.8-flash`) | Usable with care (`deepseek/deepseek-v4.1-flash`) | $0.0013 | $0.0009 |
+| Website research | Ready (`gemini-3.8-flash`) | Not measured (`deepseek/deepseek-v4.1-flash`) | $0.0013 | $0.0009 |
 | Website fact extraction | Ready (`gemini-3.1-flash-lite`) | Ready (`deepseek/deepseek-v4.1-flash`) | $0.0005 | $0.0006 |
 | Website triage | Ready (`gemini-3.1-flash-lite`) | Ready (`deepseek/deepseek-v4.1-flash`) | $0.0002 | $0.0001 |
 | Stage evidence extraction | Ready · re-check pending (`gemini-3.1-flash-lite`) | Ready · re-check pending (`deepseek/deepseek-v4.1-flash`) | $0.0003 | $0.0003 |
@@ -139,7 +139,6 @@ Gemini is Ready and this setup is not, on these features with current measuremen
 
 - Offer drafting
 - Signal extraction
-- Website research
 - Meeting follow-up extraction
 
 Gemini is Ready and this setup is not, on these features that wait for a re-check:
@@ -147,6 +146,10 @@ Gemini is Ready and this setup is not, on these features that wait for a re-chec
 - Agent reasoning loop
 - Rewriting
 - Voice DNA build
+
+Gemini is Ready on these features, and this setup has no measurement of them:
+
+- Website research
 
 ## Feature by feature: Mistral models in the EU, through OpenRouter
 
@@ -184,7 +187,7 @@ The standard is Google Gemini.
 | Checking whether the reply answered the request | Ready · re-check pending (`gemini-3.1-flash-lite`) | Not reliable yet · re-check pending (`mistralai/mistral-small-2603`) | $0.0006 | $0.0003 |
 | Rewriting | Ready · re-check pending (`gemini-3.8-flash`) | Usable with care · re-check pending (`mistralai/mistral-large-4-0`) | $0.0011 | $0.0118 |
 | Signal extraction | Ready (`gemini-3.8-flash`) | Not measured (`mistralai/mistral-large-4-0`) | $0.0042 | — |
-| Website research | Ready (`gemini-3.8-flash`) | Usable with care (`mistralai/mistral-large-4-0`) | $0.0013 | $0.0057 |
+| Website research | Ready (`gemini-3.8-flash`) | Not measured (`mistralai/mistral-large-4-0`) | $0.0013 | $0.0057 |
 | Website fact extraction | Ready (`gemini-3.1-flash-lite`) | Not reliable yet · re-check pending (`mistralai/mistral-small-2603`) | $0.0005 | $0.0003 |
 | Website triage | Ready (`gemini-3.1-flash-lite`) | Ready (`mistralai/mistral-small-2603`) | $0.0002 | $0.0001 |
 | Stage evidence extraction | Ready · re-check pending (`gemini-3.1-flash-lite`) | Not reliable yet · re-check pending (`mistralai/mistral-small-2603`) | $0.0003 | $0.0002 |
@@ -200,7 +203,6 @@ Gemini is Ready and this setup is not, on these features with current measuremen
 - Signature enrichment
 - Offer drafting
 - Buying-role reading
-- Website research
 - What last week taught
 - Weekly review narrative
 
@@ -227,6 +229,7 @@ Gemini is Ready and this setup is not, on these features that wait for a re-chec
 Gemini is Ready on these features, and this setup has no measurement of them:
 
 - Signal extraction
+- Website research
 
 ## How to read the comparison
 

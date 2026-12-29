@@ -18,6 +18,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -62,7 +63,7 @@ func (s *Store) insertLink(ctx context.Context, kind string, id ids.UUID, sessio
 		includeHistory := req.SummarizeHistory != nil && *req.SummarizeHistory
 		args := []any{
 			session.ConnectionID, req.Provider, channel.Slug, channel.Name, deal, project,
-			req.Verbosity, includeHistory, actor, company, optionalRoot(req.RootID), includeHistory, channel.PostingAllowed == nil || *channel.PostingAllowed, true, nativeIdentity,
+			req.Verbosity, includeHistory, actor, company, optional.NonEmpty(req.RootID), includeHistory, channel.PostingAllowed == nil || *channel.PostingAllowed, true, nativeIdentity,
 		}
 		holders := make([]string, len(args))
 		for i := range args {
@@ -391,7 +392,7 @@ func prepareSyncPatch(ctx context.Context, tx pgx.Tx, before Link, options SyncO
 
 	patch := storekit.NewPatch()
 	if options.Root != nil {
-		patch.Set(rootIDKey, optionalRoot(before.RootID), *options.Root)
+		patch.Set(rootIDKey, optional.NonEmpty(before.RootID), *options.Root)
 	}
 	if options.Verbosity != nil {
 		patch.Set("verbosity", before.Verbosity, *options.Verbosity)

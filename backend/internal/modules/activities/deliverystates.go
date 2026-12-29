@@ -23,6 +23,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/deliveryreason"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 )
 
 // DeliveryState is one message's delivery.
@@ -182,10 +183,10 @@ func contractDelivery(state DeliveryState, known bool) *commonapi.EmailDelivery 
 	case state.BouncedAt != nil:
 		out.State = commonapi.EmailDeliveryStateBounced
 		out.Reason = state.BounceReason
-		out.ReasonCode = ptrOrNil(bounceReasonCode(state))
+		out.ReasonCode = optional.NonEmpty(bounceReasonCode(state))
 	case out.State == commonapi.EmailDeliveryStateParked:
 		out.Reason = state.Reason
-		out.ReasonCode = ptrOrNil(deliveryreason.Code(derefString(state.Reason)))
+		out.ReasonCode = optional.NonEmpty(deliveryreason.Code(optional.OrEmpty(state.Reason)))
 		if out.ReasonCode != nil && *out.ReasonCode == deliveryreason.SentByHand {
 			out.SentByHandActivityId = (*openapi_types.UUID)(state.HandSentActivity)
 			out.SentByHandProvider = state.HandSentProvider
@@ -204,7 +205,7 @@ func bounceReasonCode(state DeliveryState) string {
 	if !state.Chat {
 		return deliveryreason.Bounced
 	}
-	if code := deliveryreason.Code(derefString(state.BounceReason)); code != deliveryreason.Unknown {
+	if code := deliveryreason.Code(optional.OrEmpty(state.BounceReason)); code != deliveryreason.Unknown {
 		return code
 	}
 	return deliveryreason.Bounced

@@ -17,6 +17,7 @@ package activities
 import (
 	"testing"
 
+	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -242,5 +243,39 @@ func TestAPriorMessageWithNoSubjectStillCarries(t *testing.T) {
 	}
 	if prior.Body == "" {
 		t.Error("the earlier message was carried with no body")
+	}
+}
+
+// The recheck by id names the message it would show as ours now. A batch read
+// ahead of its turn is dropped when that message changed in between.
+func TestTheRecheckNamesTheMessageThatIsOursNow(t *testing.T) {
+	t.Parallel()
+	e := setupLoad(t)
+	activity := e.waitingFrom(t, "Re: the plan", "buyer@customer.test", e.buyer(t))
+	fromCounterparty(t, e, activity, "buyer@customer.test")
+	thread := threadKeyOf(t, e, activity)
+	e.ourReply(t, "the plan", "Here is the plan. When suits you?", thread, 9)
+	read := candidate(t, e, activity)
+	store := storeKnowing(e)
+
+	same, err := store.OwedStillOffered(asClassifier(e), rulesetNew, clocktest.Now(t), []ids.UUID{activity})
+	if err != nil || same[activity].Prior != read.PriorOutbound.ID {
+		t.Fatalf("before any change the recheck named %v, %v; want the message that was read", same[activity].Prior, err)
+	}
+	e.ourReply(t, "the plan, revised", "A newer version.", thread, 4)
+	now, err := store.OwedStillOffered(asClassifier(e), rulesetNew, clocktest.Now(t), []ids.UUID{activity})
+
+	if err != nil || now[activity].Prior == read.PriorOutbound.ID || now[activity].Prior == (ids.UUID{}) {
+		t.Errorf("after a newer message of ours the recheck named %v, %v; want that newer message", now[activity].Prior, err)
+	}
+	e.exec(t, `UPDATE activity SET version = version + 1 WHERE id = $1`, now[activity].Prior)
+	edited, err := store.OwedStillOffered(asClassifier(e), rulesetNew, clocktest.Now(t), []ids.UUID{activity})
+	if err != nil || edited[activity].PriorVersion == now[activity].PriorVersion {
+		t.Errorf("after an edit of that message the recheck still named version %d, %v", edited[activity].PriorVersion, err)
+	}
+	e.ourReply(t, "the answer", "Tuesday works.", thread, 1)
+	answered, err := store.OwedStillOffered(asClassifier(e), rulesetNew, clocktest.Now(t), []ids.UUID{activity})
+	if err != nil || len(answered) != 0 {
+		t.Errorf("after we answered, the recheck still offered %v, %v; want nothing", answered, err)
 	}
 }

@@ -107,7 +107,7 @@ func owedReviewReadTx(ctx context.Context, tx pgx.Tx, after ids.UUID, exact *ids
  owed_thread.context_readable,
  `+provenance.MailBodyCompleteSQL("a")+` AND `+priorContextComplete(private)+`
  FROM activity a CROSS JOIN LATERAL (%s) owed_thread
- LEFT JOIN LATERAL (SELECT prior.id, prior.subject, left(prior.body, $%d) AS body, prior.occurred_at
+ LEFT JOIN LATERAL (SELECT prior.id, prior.subject, left(prior.body, $%d) AS body, prior.occurred_at, prior.version
    FROM activity prior WHERE prior.id = owed_thread.prior_id) prior ON true
  LEFT JOIN activity_participant p ON p.activity_id=a.id
  WHERE `+owedReviewWhere+` AND a.id>$%d AND ($%d::uuid IS NULL OR a.id=$%d)

@@ -3,13 +3,8 @@
 
 package compose
 
-// The deep site read's crawler: a bounded, same-site walk under the caps an
-// admin set (CrawlCaps, sitecrawlcaps.go). Discovery is
-// DETERMINISTIC GO ONLY — well-known paths, then sitemap.xml, then nav links,
-// in that order — never model-chosen, so page content can influence at most
-// WHICH same-site links exist, never talk the crawl into leaving the site or
-// raising its budget. The crawler only fetches; extraction stays with the
-// caller.
+// Go discovers same-site links and enforces every fetch limit. The model
+// can promote existing queue positions but cannot supply a destination.
 
 import (
 	"context"
@@ -202,7 +197,8 @@ type crawlCandidate struct {
 	// probe marks a well-known guess: its kind participates in the
 	// one-page-per-kind preference, and it exists only because we invented
 	// the path.
-	probe bool
+	probe      bool
+	navigation bool
 	// sitemapNudge is the rank shift the site's own sitemap metadata earns an
 	// otherwise unclassifiable URL (webread.SitemapEntry.RankNudge).
 	sitemapNudge int
@@ -212,13 +208,13 @@ type crawlCandidate struct {
 // failing is a failed crawl, not a partial one — every later loss degrades to
 // a recorded skip or an early stop instead.
 func (c *siteCrawler) Crawl(ctx context.Context, seedURL string) (siteCrawl, error) {
-	return c.CrawlStream(ctx, seedURL, nil)
+	return c.CrawlStream(ctx, seedURL, nil, nil)
 }
 
 // CrawlStream is Crawl with a per-commit hook: onPage fires serially,
 // in commit order, the moment a page joins the result — the seam that
 // lets extraction START while the crawl still runs. A nil hook is Crawl.
-func (c *siteCrawler) CrawlStream(ctx context.Context, seedURL string, onPage func(crawlPage)) (siteCrawl, error) {
+func (c *siteCrawler) CrawlStream(ctx context.Context, seedURL string, ranker completer, onPage func(crawlPage)) (siteCrawl, error) {
 	ctx, cancel := context.WithTimeout(ctx, c.wall)
 	defer cancel()
 	pacer := c.newPacer()
@@ -243,16 +239,9 @@ func (c *siteCrawler) CrawlStream(ctx context.Context, seedURL string, onPage fu
 		onPage(run.crawl.Pages[0]) // the seed page is committed already
 	}
 	run.discover(ctx, seedParsed.Scheme+"://"+seedParsed.Host, seedPage)
-	// Highest-priority-first selection in concurrent WAVES: each round
-	// picks the best untaken candidates (bounded by the fetch wave and
-	// the remaining page budget), screens them serially, fetches them
-	// concurrently through the pacer, then commits the results strictly
-	// in selection order — dedupe, caps, page append and link discovery
-	// all run single-threaded, so the walk stays deterministic whatever
-	// order the responses arrive in. Ties break on insertion order and
-	// every priority is computed from the URL alone.
-	var taken []bool
-	var priority []int
+	priority := run.initialPriorities(ctx, ranker)
+	taken := make([]bool, len(priority))
+	// Commit in selection order so response timing cannot change which links compete in the next wave.
 	for {
 		for len(priority) < len(run.queue) {
 			priority = append(priority, candidatePriority(run.queue[len(priority)]))
@@ -455,7 +444,7 @@ func leftBehind(rest []crawlCandidate, visited map[string]bool, stop companiesap
 func linkCandidates(links []string) []crawlCandidate {
 	cands := make([]crawlCandidate, 0, len(links))
 	for _, link := range links {
-		cands = append(cands, crawlCandidate{url: link})
+		cands = append(cands, crawlCandidate{url: link, navigation: true})
 	}
 	return cands
 }

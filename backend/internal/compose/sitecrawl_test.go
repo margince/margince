@@ -3,10 +3,6 @@
 
 package compose
 
-// The deep-read crawler's contract: bounded by the R2 caps, same-site only,
-// discovery deterministic — nothing a hostile page writes can widen the crawl
-// beyond the seed's own site.
-
 import (
 	"context"
 	"errors"

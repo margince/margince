@@ -23,6 +23,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/gatekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -308,7 +309,7 @@ func TestDirectContentEmailSummaryKeepsMultipleReadableRows(t *testing.T) {
 		}
 		preview := ""
 		if row.Body != nil {
-			preview = EmailSummaryText(*row.Body, deref(row.Subject))
+			preview = EmailSummaryText(*row.Body, optional.OrEmpty(row.Subject))
 		}
 		if preview == "" {
 			if summary.Preview != nil {

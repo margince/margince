@@ -17,6 +17,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/diffhash"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -423,12 +424,12 @@ func (s *Service) insertProposalInTx(ctx context.Context, tx pgx.Tx, in StageInp
 			         now() + $17::interval, $18, $19, $20, $21, $22, $23, $24)
 			 RETURNING expires_at`,
 		id, in.Kind, p.ID, nullUUID(p.OnBehalfOf), nullUUID(p.PassportID), nullUUID(p.ConnectionID),
-		nullStr(in.TargetType), nullUUID(in.TargetID), in.TargetVersion,
-		nullStr(in.CoTargetType), nullUUID(in.CoTargetID), pins.coTarget,
+		optional.NonEmpty(in.TargetType), nullUUID(in.TargetID), in.TargetVersion,
+		optional.NonEmpty(in.CoTargetType), nullUUID(in.CoTargetID), pins.coTarget,
 		stagedTargetLabel(ctx, tx, in),
-		nullStr(in.Summary), in.ProposedChange, in.DiffHash, ttlFor(in.Kind, in.TTL).String(),
+		optional.NonEmpty(in.Summary), in.ProposedChange, in.DiffHash, ttlFor(in.Kind, in.TTL).String(),
 		nullUUID(in.BundleID), evidence, decider.member, string(decider.source),
-		nullUUID(principal.ConversationUser(ctx, p)), nullStr(pins.context), summaryParts).Scan(&expiresAt); err != nil {
+		nullUUID(principal.ConversationUser(ctx, p)), optional.NonEmpty(pins.context), summaryParts).Scan(&expiresAt); err != nil {
 		return ids.ApprovalID{}, err
 	}
 	expiresAt = expiresAt.UTC()

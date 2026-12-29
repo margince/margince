@@ -36,6 +36,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -217,7 +218,7 @@ func DirectSendTx(ctx context.Context, tx pgx.Tx, reviewID ids.UUID, in DirectIn
 		arguments := []any{
 			reviewID, director, in.ReasonCode, in.Explanation,
 			in.WarningVersion, message.RecordedAt, review.OpenedAt, out.ValidUntil,
-			acknowledged, givenByAdmin, nullableText(message.Scope),
+			acknowledged, givenByAdmin, optional.NonEmpty(message.Scope),
 		}
 		if err := tx.QueryRow(ctx, `
 			INSERT INTO communication_instruction

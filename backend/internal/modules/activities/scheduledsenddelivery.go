@@ -70,13 +70,6 @@ const deliveryGaveUpSQL = `EXISTS (SELECT 1 FROM comms_outbound o
 // given up on. Nothing is left in flight, so it may be discarded.
 const deliveryParkedSQL = `status = 'released' AND ` + deliveryGaveUpSQL
 
-func derefString(s *string) string {
-	if s == nil {
-		return ""
-	}
-	return *s
-}
-
 // sendAgainSQL is true when the caller may send the fired message's parked
 // delivery again. The send-again write reads the same rule. A discarded
 // message is closed and is not sent again.

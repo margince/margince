@@ -24,6 +24,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/mailcopy"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 )
 
 // TextVersion is one published wording.
@@ -47,15 +48,6 @@ func (in TextVersion) describe() string {
 		return in.Key + "@" + in.Version
 	}
 	return in.Key + "@" + in.Version + " (" + in.Locale + ")"
-}
-
-// localeOrNil turns an unset locale into the NULL the column means by it: this
-// wording applies in every language.
-func localeOrNil(locale string) *string {
-	if locale == "" {
-		return nil
-	}
-	return &locale
 }
 
 // WordingDigest is the ONE way a subject line and a body are reduced to a
@@ -149,7 +141,7 @@ func PublishTextVersionTx(ctx context.Context, tx pgx.Tx, in TextVersion) (ids.U
 		SELECT id, content_hash FROM consent_text_version
 		 WHERE key = $1 AND version = $2
 		   AND locale IS NOT DISTINCT FROM $3 AND published_at IS NOT NULL`,
-		in.Key, in.Version, localeOrNil(in.Locale)).Scan(&existingID, &existingHash)
+		in.Key, in.Version, optional.NonEmpty(in.Locale)).Scan(&existingID, &existingHash)
 	switch {
 	case err == nil:
 		if existingHash != hash {
@@ -167,7 +159,7 @@ func PublishTextVersionTx(ctx context.Context, tx pgx.Tx, in TextVersion) (ids.U
 		INSERT INTO consent_text_version (key, version, locale, subject_line, body, content_hash, published_at)
 		VALUES ($1, $2, $3, $4, $5, $6, $7)
 		RETURNING id`,
-		in.Key, in.Version, localeOrNil(in.Locale), nullableText(in.Subject),
+		in.Key, in.Version, optional.NonEmpty(in.Locale), optional.NonEmpty(in.Subject),
 		in.Body, hash, in.PublishedAt).Scan(&id); err != nil {
 		return ids.UUID{}, fmt.Errorf("publish the wording %s: %w", in.describe(), err)
 	}

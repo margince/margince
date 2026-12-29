@@ -22,6 +22,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/handsent"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/commsauthz"
 )
@@ -423,7 +424,7 @@ func scanScheduledSend(rows pgx.Rows) (ScheduledSend, error) {
 	if heldReason != nil {
 		row.HeldReason = *heldReason
 	}
-	row.DeliveryStatus, row.DeliveryOutcome = derefString(delivery), derefString(outcome)
+	row.DeliveryStatus, row.DeliveryOutcome = optional.OrEmpty(delivery), optional.OrEmpty(outcome)
 	row.SentAt = sentAt
 	if deliveryID != nil {
 		row.DeliveryID = *deliveryID
@@ -436,7 +437,7 @@ func scanScheduledSend(rows pgx.Rows) (ScheduledSend, error) {
 		row.DeliveryAttempts = *attempts
 	}
 	row.DeliveryHandoverStarted = handover != nil && *handover
-	row.DeliveryLastFault = derefString(fault)
+	row.DeliveryLastFault = optional.OrEmpty(fault)
 	row.Subject = payload.Subject
 	row.Recipients = payload.Recipients
 	row.Cc = payload.Cc

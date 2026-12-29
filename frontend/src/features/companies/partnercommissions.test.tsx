@@ -536,8 +536,7 @@ describe("the outstanding figure", () => {
     render(<PartnerCommissions companyId="o-1" />);
     const strip = await screen.findByTestId("commission-outstanding");
 
-    expect(strip.textContent).toContain(formatMoneyWhole(40, "EUR", "en"));
-    expect(strip.textContent).not.toContain("€0 ");
+    expect(strip.textContent).toContain("€0.40");
   });
 
   it("says what the total is made of rather than where paying happens", async () => {

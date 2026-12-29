@@ -1,5 +1,4 @@
 import type { components } from "../../api/schema";
-import { usePageName } from "../../app/pagemeta";
 import { ArchivedBadge } from "../../components/archivedbadge";
 import { useBulkSelection } from "../../components/bulkverbs";
 import { EntityRef } from "../../components/entityref";
@@ -39,6 +38,7 @@ import { useLocale, useT } from "../../i18n";
 import { useCan } from "../../lib/capability";
 import { salutationFilter } from "../../lib/contactsalutation";
 import { CONTACTS_INITIAL_SORT } from "../../lib/listopenings";
+import { useListPageName } from "../../lib/listpagename";
 import { leaveReservedPage } from "../../lib/listreturn";
 import { useViewerId } from "../../lib/session";
 import { useAddressWriters, useUrlParams } from "../../lib/urlstate";
@@ -135,7 +135,7 @@ function ContactsList({
   importing,
 }: Readonly<{ startCreating: boolean; importing: boolean }>) {
   const t = useT();
-  const pageName = usePageName("contacts");
+  const pageName = useListPageName("contacts");
   const { locale } = useLocale();
   const readerZone = useViewerZone();
   // Offered only once /me has answered: a chip whose value is still "" reads

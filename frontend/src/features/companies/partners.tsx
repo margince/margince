@@ -24,6 +24,7 @@ import {
 } from "../../design-system/listtable";
 import { useT } from "../../i18n";
 import { labelFor } from "../../lib/labelfor";
+import { useListPageName } from "../../lib/listpagename";
 import { isOption } from "../../lib/options";
 import {
   KIND_LABELS,
@@ -109,9 +110,9 @@ function PartnerName({ companyId }: Readonly<{ companyId: string }>) {
   );
 }
 
-/** `name` heads the list: the shell names its pages. */
-export function PartnersScreen({ name }: Readonly<{ name: string }>) {
+export function PartnersScreen() {
   const t = useT();
+  const pageName = useListPageName("partners");
   const state = useListQuery<Partner>({
     key: "partners",
     fetchPage: fetchPartnersPage,
@@ -133,7 +134,7 @@ export function PartnersScreen({ name }: Readonly<{ name: string }>) {
   return (
     <div className="wrap">
       <ListTable
-        title={name}
+        title={pageName}
         state={state}
         unit="unit.partners"
         order={recordListOrder(t)}

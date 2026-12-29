@@ -23,6 +23,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -245,14 +246,7 @@ func flushInTx(ctx context.Context, tx pgx.Tx, l Lease, f Flush) error {
 	}
 	return execFenced(ctx, tx, l, `checkpoint = GREATEST(checkpoint, $4), report = $5, progress = $6,
 		phase = $7, phase_object = $8, progress_at = now(), heartbeat_at = now(), updated_at = now()`,
-		f.Checkpoint, report, progress, nullable(f.Phase), nullable(f.Object))
-}
-
-func nullable(s string) *string {
-	if s == "" {
-		return nil
-	}
-	return &s
+		f.Checkpoint, report, progress, optional.NonEmpty(f.Phase), optional.NonEmpty(f.Object))
 }
 
 // FailLease records StopCause's sentence for why. A test run returns to its

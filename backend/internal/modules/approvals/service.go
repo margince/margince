@@ -256,10 +256,3 @@ func nullUUID(id ids.UUID) *ids.UUID {
 	}
 	return &id
 }
-
-func nullStr(s string) *string {
-	if s == "" {
-		return nil
-	}
-	return &s
-}
