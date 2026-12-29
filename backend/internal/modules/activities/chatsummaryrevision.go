@@ -18,6 +18,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 )
@@ -147,7 +148,7 @@ func (s *Store) reviseLiveChatSummaryText(ctx context.Context, tx pgx.Tx, id ids
 		return nil, nil, err
 	}
 	prior, ok := before["generated_fingerprint"].(string)
-	preserved := !in.Deleted && (in.PreserveBody || !ok || prior != ChatSummaryFingerprint(deref(current.Subject), deref(current.Body)))
+	preserved := !in.Deleted && (in.PreserveBody || !ok || prior != ChatSummaryFingerprint(optional.OrEmpty(current.Subject), optional.OrEmpty(current.Body)))
 	metadata := in.Metadata
 	if preserved {
 		metadata = make(map[string]any, len(before)+1)

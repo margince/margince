@@ -23,6 +23,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
 
@@ -182,7 +183,7 @@ func insertAttachmentLink(ctx context.Context, tx pgx.Tx, in LinkInput, by strin
 			captured_by, contract_id, bytes_withheld, url, title, category)
 		VALUES ($1, $2, $3, $4, '', $5, $6, $7, true, $8, $9, $10)`,
 		id, in.EntityType, in.EntityID, linkHostOf(in.URL), linkSource, by,
-		in.ContractID, in.URL, nullIfEmpty(in.Title), storedCategory(in.Category, in.ContractID)); err != nil {
+		in.ContractID, in.URL, optional.NonEmpty(in.Title), storedCategory(in.Category, in.ContractID)); err != nil {
 		return ids.UUID{}, fmt.Errorf("activities: listing a link: %w", err)
 	}
 	return id, nil

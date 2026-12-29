@@ -27,6 +27,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/commsauthz"
 )
@@ -231,9 +232,9 @@ func mailDraftArgs(author ids.UUID, anchor MailDraftAnchor, content MailDraftCon
 	return pgx.NamedArgs{
 		argAuthor: author, fieldAnchorType: string(anchor.Type), fieldAnchorID: anchor.ID,
 		"to": addressLine(content.To), "cc": addressLine(content.Cc), fieldBcc: addressLine(content.Bcc),
-		fieldSubject: content.Subject, fieldBody: content.Body, argHTML: nullableText(content.HTMLBody),
-		"attachments": content.AttachmentIDs, "context": nullableText(string(content.Context)),
-		"at": at, argZone: tz, argWall: wall, fieldExplanation: nullableText(content.OverrideExplanation),
+		fieldSubject: content.Subject, fieldBody: content.Body, argHTML: optional.NonEmpty(content.HTMLBody),
+		"attachments": content.AttachmentIDs, "context": optional.NonEmpty(string(content.Context)),
+		"at": at, argZone: tz, argWall: wall, fieldExplanation: optional.NonEmpty(content.OverrideExplanation),
 		recipientCountriesField: freezeCountries(content.RecipientCountries),
 		argFromConnection:       nullableRaw(content.FromConnection),
 	}
@@ -412,13 +413,6 @@ func addressLine(line []string) []string {
 	return line
 }
 
-func nullableText(s string) *string {
-	if s == "" {
-		return nil
-	}
-	return &s
-}
-
 func scanMailDraft(row pgx.Row) (MailDraft, error) {
 	var (
 		out        MailDraft
@@ -453,8 +447,8 @@ func scanMailDraft(row pgx.Row) (MailDraft, error) {
 	for _, ground := range grounding {
 		out.Grounding = append(out.Grounding, MailDraftAnchor(ground))
 	}
-	out.Content.Context = commsauthz.Category(orEmpty(claimed))
-	out.Content.OverrideExplanation = orEmpty(explained)
+	out.Content.Context = commsauthz.Category(optional.OrEmpty(claimed))
+	out.Content.OverrideExplanation = optional.OrEmpty(explained)
 	out.Content.RecipientCountries = thawCountries(countries)
 	if from != nil {
 		out.Content.FromConnection = *from

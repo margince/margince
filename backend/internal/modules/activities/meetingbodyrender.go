@@ -16,6 +16,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/meetingoutcome"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
 
@@ -56,7 +57,7 @@ func RenderMeetingBodyTx(ctx context.Context, tx pgx.Tx, r MeetingBodyRender) (b
 		return false, fmt.Errorf("activities: reading a meeting to render its description: %w", err)
 	}
 	var language *string
-	if detected := string(textlang.OfMessage(r.Body, deref(subject))); detected != "" {
+	if detected := string(textlang.OfMessage(r.Body, optional.OrEmpty(subject))); detected != "" {
 		language = &detected
 	}
 	tag, err := tx.Exec(ctx, `

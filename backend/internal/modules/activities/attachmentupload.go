@@ -28,6 +28,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/filesniff"
 	"github.com/margince/margince/backend/internal/platform/storedobjects"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/pkg/extension"
 )
 
@@ -240,7 +241,7 @@ func recordUploadedAttachment(ctx context.Context, tx pgx.Tx, in AttachmentInput
 			VALUES (@id, @parent_type, @parent, @filename, @media, @size, @storage, @checksum, @source, @by,
 				@agreement, CASE WHEN @on_hold THEN now() END, @title, @category, @for_send)`, pgx.StrictNamedArgs{
 		"id": id, "parent_type": in.EntityType, "parent": in.EntityID, "filename": in.Filename,
-		"media": nullIfEmpty(in.ContentType), "size": size, "storage": key, "checksum": checksum,
+		"media": optional.NonEmpty(in.ContentType), "size": size, "storage": key, "checksum": checksum,
 		fieldSource: source, "by": by, "agreement": in.ContractID, "on_hold": in.HoldForChatCapture,
 		fieldTitle: in.Title, fieldCategory: storedCategory(in.Category, in.ContractID), "for_send": in.ForSend,
 	}); err != nil {
@@ -401,7 +402,7 @@ func announceUploadedAttachment(
 	return storekit.EmitEvent(ctx, tx, auditID, id, eventsapi.PublicEventAttachmentCreated{
 		ParentType:  in.EntityType,
 		ParentId:    openapi_types.UUID(in.EntityID),
-		ContentType: nullIfEmpty(in.ContentType),
+		ContentType: optional.NonEmpty(in.ContentType),
 		ByteSize:    &size,
 	})
 }

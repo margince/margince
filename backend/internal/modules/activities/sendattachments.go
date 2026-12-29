@@ -23,6 +23,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 )
 
 // OutboundFile is one file this message carries, as it was when the message was
@@ -209,9 +210,9 @@ func (s *Store) sendableFile(ctx context.Context, id ids.UUID) (OutboundFile, er
 	return OutboundFile{
 		AttachmentID: id,
 		Filename:     meta.Filename,
-		ContentType:  orEmpty(meta.ContentType),
+		ContentType:  optional.OrEmpty(meta.ContentType),
 		ByteSize:     *meta.ByteSize,
-		Checksum:     orEmpty(meta.Checksum),
+		Checksum:     optional.OrEmpty(meta.Checksum),
 	}, nil
 }
 
@@ -287,11 +288,4 @@ func sortChosenFiles(
 		}
 	}
 	return files, nil
-}
-
-func orEmpty(value *string) string {
-	if value == nil {
-		return ""
-	}
-	return *value
 }

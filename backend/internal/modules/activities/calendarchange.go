@@ -20,6 +20,7 @@ import (
 	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/calendarevent"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 )
 
 // calendarSend is one calendar mail's stored event, with the send before it.
@@ -212,7 +213,7 @@ func firstGuest(event calendarevent.Event) *commonapi.EmailCalendarGuest {
 // wire is the meeting as this send states it, with what diff says changed.
 func (s calendarSend) wire(kind commonapi.EmailCalendarChangeKind, diff calendarevent.Difference) *commonapi.EmailCalendarChange {
 	out := &commonapi.EmailCalendarChange{Kind: kind, Changed: []commonapi.EmailCalendarChangeChanged{}}
-	out.Title, out.Location = nonEmpty(s.event.Title), nonEmpty(s.event.Location)
+	out.Title, out.Location = optional.NonEmpty(s.event.Title), optional.NonEmpty(s.event.Location)
 	out.StartsAt, out.EndsAt, out.StartsPrecision = eventTimes(s.event)
 	if diff.Time {
 		out.Changed = append(out.Changed, commonapi.EmailCalendarChangeChangedTime)
@@ -237,10 +238,10 @@ func beforeWire(before calendarevent.Event, diff calendarevent.Difference) *comm
 		out.StartsAt, out.EndsAt, out.StartsPrecision = eventTimes(before)
 	}
 	if diff.Location {
-		out.Location = nonEmpty(before.Location)
+		out.Location = optional.NonEmpty(before.Location)
 	}
 	if diff.Title {
-		out.Title = nonEmpty(before.Title)
+		out.Title = optional.NonEmpty(before.Title)
 	}
 	return out
 }
@@ -268,14 +269,7 @@ func guestsWire(guests []calendarevent.Attendee) *[]commonapi.EmailCalendarGuest
 }
 
 func guestWire(guest calendarevent.Attendee) *commonapi.EmailCalendarGuest {
-	return &commonapi.EmailCalendarGuest{Email: guest.Email, Name: nonEmpty(guest.Name)}
-}
-
-func nonEmpty(value string) *string {
-	if value == "" {
-		return nil
-	}
-	return &value
+	return &commonapi.EmailCalendarGuest{Email: guest.Email, Name: optional.NonEmpty(guest.Name)}
 }
 
 // withCalendarChanges marks the page's calendar mail that tells the reader

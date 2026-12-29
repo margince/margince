@@ -3,7 +3,11 @@
 
 package owndomain
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
+)
 
 // CoversSQL is CoversDomain as a SQL condition, for a query that must decide
 // before its scan cap. Both arguments must be values Fold already produced:
@@ -25,7 +29,7 @@ func CoversIndexedSQL(domain, own string) string {
 // StoredOfAddress is what an address row stores for CoversSQL: the folded
 // domain of the address, or nil when it has none.
 func StoredOfAddress(address string) *string {
-	return stored(OfAddress(address))
+	return optional.NonEmpty(OfAddress(address))
 }
 
 // StoredOwn is what an own-domain candidate stores for CoversSQL: the folded
@@ -35,14 +39,7 @@ func StoredOwn(domain string) *string {
 	if !Ownable(folded) {
 		return nil
 	}
-	return stored(folded)
-}
-
-func stored(folded string) *string {
-	if folded == "" {
-		return nil
-	}
-	return &folded
+	return optional.NonEmpty(folded)
 }
 
 // FoldedEqualsSQL compares a company_domain row with a domain Fold already

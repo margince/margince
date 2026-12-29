@@ -19,6 +19,7 @@ import (
 
 	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/ports/commsauthz"
 )
 
@@ -106,7 +107,7 @@ func thawCountries(frozen []frozenCountry) []commsauthz.CountryOverride {
 	}
 	out := make([]commsauthz.CountryOverride, 0, len(frozen))
 	for _, entry := range frozen {
-		out = append(out, commsauthz.CountryOverride{Address: entry.Address, Country: orEmpty(entry.Country)})
+		out = append(out, commsauthz.CountryOverride{Address: entry.Address, Country: optional.OrEmpty(entry.Country)})
 	}
 	return out
 }

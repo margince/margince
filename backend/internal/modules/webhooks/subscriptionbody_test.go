@@ -10,6 +10,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 )
 
 func TestABodyFormatChangeKeepsWhatItDoesNotName(t *testing.T) {
@@ -32,10 +33,10 @@ func TestABodyFormatChangeKeepsWhatItDoesNotName(t *testing.T) {
 				t.Fatal(err)
 			}
 			if got := resulting(p, fieldBodyTemplate, stored.BodyTemplate); !equalOptional(got, tc.wantTemplate) {
-				t.Errorf("template = %q, want %q", deref(got), deref(tc.wantTemplate))
+				t.Errorf("template = %q, want %q", optional.OrEmpty(got), optional.OrEmpty(tc.wantTemplate))
 			}
 			if got := resulting(p, fieldBodyContentType, stored.BodyContentType); !equalOptional(got, tc.wantContentType) {
-				t.Errorf("content type = %q, want %q", deref(got), deref(tc.wantContentType))
+				t.Errorf("content type = %q, want %q", optional.OrEmpty(got), optional.OrEmpty(tc.wantContentType))
 			}
 		})
 	}

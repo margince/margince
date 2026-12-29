@@ -29,6 +29,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -155,7 +156,7 @@ func (s *Service) liveApprovalForCallInTx(ctx context.Context, tx pgx.Tx, in Sta
 		   AND ((status = $7 AND expires_at > now()) OR (status = $8 AND consumed_at IS NULL))
 		 `+lockOrder+`
 		 FOR UPDATE`,
-		in.Kind, in.DiffHash, nullUUID(in.TargetID), nullStr(in.TargetType),
+		in.Kind, in.DiffHash, nullUUID(in.TargetID), optional.NonEmpty(in.TargetType),
 		nullUUID(p.ConnectionID), nullUUID(p.PassportID),
 		statusPending, approvalStatusApproved)
 	if err != nil {

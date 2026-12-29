@@ -31,6 +31,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/storedobjects"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -273,10 +274,10 @@ func insertCapturedAttachment(
 		        $11, $12, $13, $14, $15)
 		ON CONFLICT (external_source_id, external_part_id)
 		  WHERE external_source_id IS NOT NULL DO NOTHING`,
-		row.id, activityID, row.file.Filename, nullIfEmpty(row.file.ContentType),
+		row.id, activityID, row.file.Filename, optional.NonEmpty(row.file.ContentType),
 		row.sizeColumn(), row.key, row.checksum, from.System, from.CapturedBy,
 		from.Category, providerMessageKey(from), row.file.PartID,
-		nullIfEmpty(row.file.DeclaredType), row.withheld, row.url)
+		optional.NonEmpty(row.file.DeclaredType), row.withheld, row.url)
 	if err != nil {
 		return false, fmt.Errorf("record a captured file: %w", err)
 	}

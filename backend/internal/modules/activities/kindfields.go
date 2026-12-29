@@ -178,14 +178,6 @@ func meetingStatusOf(status *activitiesapi.CreateActivityRequestMeetingStatus) *
 	return &s
 }
 
-// providerOf is the wire's transport, empty when the request names none.
-func providerOf(provider *string) string {
-	if provider == nil {
-		return ""
-	}
-	return *provider
-}
-
 // MaxLinks is how many records one activity may be filed under.
 const MaxLinks = maxActivityLinks
 

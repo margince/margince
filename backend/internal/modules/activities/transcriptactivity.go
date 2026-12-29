@@ -24,6 +24,7 @@ import (
 	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 )
 
 // TranscriptActivitySource names this source to the AI-activity projection. It
@@ -64,7 +65,7 @@ func emitTranscriptActivity(ctx context.Context, tx pgx.Tx, ledgerID ids.UUID, r
 		StartedAt:     read.StartedAt,
 		FinishedAt:    read.FinishedAt,
 		LeaseSeconds:  &lease,
-		SubjectType:   ptrOrNil("activity"),
+		SubjectType:   optional.NonEmpty("activity"),
 		SubjectId:     contractUUID(read.ActivityID.UUID),
 		// NO SUBJECT LABEL, deliberately.
 		//

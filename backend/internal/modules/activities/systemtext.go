@@ -12,11 +12,12 @@ import (
 
 	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
 )
 
 func systemTextInsert(ctx context.Context, in LogActivityInput, args []any) (string, string, []any) {
-	message := systemtext.ForWrite(ctx, in.SystemText, deref(in.Subject), deref(in.Body))
+	message := systemtext.ForWrite(ctx, in.SystemText, optional.OrEmpty(in.Subject), optional.OrEmpty(in.Body))
 	if message == nil {
 		return "", "", args
 	}
@@ -29,8 +30,8 @@ func activitySystemDisplay(ctx context.Context, message *systemtext.Message, sub
 		return nil
 	}
 	locale := systemtext.Locale(ctx)
-	title, text := message.Displays(deref(subject), deref(body), locale)
-	parts := message.GeneratedParts(deref(subject), deref(body))
+	title, text := message.Displays(optional.OrEmpty(subject), optional.OrEmpty(body), locale)
+	parts := message.GeneratedParts(optional.OrEmpty(subject), optional.OrEmpty(body))
 	if subject == nil {
 		title = nil
 	}
@@ -71,7 +72,7 @@ func outboundMessageText(original string, html bool) *systemtext.Message {
 // ReaderWords is the task's title and text as its reader sees them:
 // Margince's own words in the reader's language, else what the author wrote.
 func ReaderWords(task commonapi.Activity) (string, string) {
-	title, text := deref(task.Subject), deref(task.Body)
+	title, text := optional.OrEmpty(task.Subject), optional.OrEmpty(task.Body)
 	if display := task.SystemDisplay; display != nil {
 		if display.Subject != nil {
 			title = *display.Subject
