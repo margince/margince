@@ -438,8 +438,10 @@ func TestAStartPressIsFiledAtOnceWhenItCannotBeAColleagues(t *testing.T) {
 		"no code waits":                       {text: "/start"},
 		"older than a code can be":            {text: "/start", age: 2 * identity.ChatCodeLifetime, codeWaits: true},
 		"a link's value names what they want": {text: "/start spring-offer", codeWaits: true},
-		"someone else's press, forwarded": {text: "/start", codeWaits: true,
-			more: `, "forward_origin": {"type": "hidden_user", "sender_user_name": "Anna", "date": 1690000000}`},
+		"someone else's press, forwarded": {
+			text: "/start", codeWaits: true,
+			more: `, "forward_origin": {"type": "hidden_user", "sender_user_name": "Anna", "date": 1690000000}`,
+		},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
