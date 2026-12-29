@@ -416,12 +416,7 @@ export function HomeRoute() {
   // A link to one decision, from a notice or a receipt, opens it here.
   const linked = <LinkedApprovalDrawer />;
   if (home) return <UnitHomeScreen {...home}>{linked}</UnitHomeScreen>;
-  return (
-    <>
-      {linked}
-      <BriefScreen />
-    </>
-  );
+  return <BriefScreen>{linked}</BriefScreen>;
 }
 
 // A unit's app, at `#/app/<unit>`, drawn in the home layout with no Settings

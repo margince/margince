@@ -25,7 +25,8 @@ import { focusKey, useLinkedFocus } from "./home.focuslink";
 import { rowKey } from "./home.otherdue";
 import "./brief.css";
 
-export function BriefScreen() {
+/** Home. `children` is what the shell opens over it. */
+export function BriefScreen({ children }: Readonly<{ children?: ReactNode }>) {
   const me = useMe();
   const [params, setParams] = useUrlParams();
   const [picked, setPicked] = useState<string>();
@@ -45,6 +46,7 @@ export function BriefScreen() {
   );
   return (
     <div className="wrap">
+      {children}
       <VoicePaper>
         <div className="brief-frame arrive-stack">
           {morning ? (
