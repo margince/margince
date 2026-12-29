@@ -214,6 +214,29 @@ describe("focus after a list's last page loads by keyboard", () => {
     expect(screen.getByText("Cleo")).toHaveAttribute("tabindex", "-1");
   });
 
+  it("lands in the last group that grew when the page adds to two", async () => {
+    const user = userEvent.setup();
+    const byLetter: Draw = (rows) =>
+      ["A", "B"].map((letter) => (
+        <section key={letter} aria-label={letter}>
+          {plain(rows.filter((row) => row.startsWith(letter)))}
+        </section>
+      ));
+    show(
+      <PagedList
+        pages={[
+          ["Anna", "Ben"],
+          ["Ada", "Bao", "Bea"],
+        ]}
+        draw={byLetter}
+      />,
+    );
+
+    await pressByKey(user);
+
+    await waitFor(() => expect(screen.getByText("Bao")).toHaveFocus());
+  });
+
   it("passes over new rows in a closed section", async () => {
     const user = userEvent.setup();
     const aged: Draw = (rows) => (

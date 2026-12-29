@@ -35,7 +35,7 @@ function listAtPress(button: HTMLElement): ListAtPress | null {
 }
 
 // The first row of the last run of new ones: it stands where the button stood.
-// New rows further up belong to a group the reader has already passed.
+// New rows in a group further up can be out of view, and nothing scrolls to them.
 function landingIn({ list, rows: before }: ListAtPress): HTMLElement {
   const rows = rowsIn(list).filter((row) => !inClosedPart(row));
   const end = rows.findLastIndex((row) => !before.has(row));
@@ -83,9 +83,9 @@ function madeFocusable(target: HTMLElement): HTMLElement {
 
 /**
  * Keeps the reader's place when a list's last page takes its "Load more" away.
- * Give the result each press. After a press by key, focus lands on the first
- * new row, or on the last row when the page brought none. A pointer press moves
- * no focus.
+ * Give the result each press. After a press by key, focus still on the button
+ * lands on the first row of the last new ones, or on the last row when the page
+ * brought none. A pointer press moves no focus.
  */
 export function useLoadMoreFocus(
   button: RefObject<HTMLButtonElement | null>,
