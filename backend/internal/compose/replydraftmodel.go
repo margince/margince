@@ -274,10 +274,3 @@ func validateReplyDraft(draft replyDraft) error {
 	}
 	return nil
 }
-
-func stringValue(value *string) string {
-	if value == nil {
-		return ""
-	}
-	return *value
-}

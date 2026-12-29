@@ -15,6 +15,7 @@ import (
 	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
 )
@@ -294,8 +295,8 @@ func commitmentToWire(c Commitment) briefapi.WeeklyPlanCommitment {
 		Position:        c.Position,
 		CompletedAt:     c.CompletedAt,
 		RespondedAt:     c.RespondedAt,
-		HelpRequested:   nullableText(c.HelpRequested),
-		ManagerResponse: nullableText(c.ManagerResponse),
+		HelpRequested:   optional.NonEmpty(c.HelpRequested),
+		ManagerResponse: optional.NonEmpty(c.ManagerResponse),
 	}
 	if c.LinkedRecordType != "" {
 		out.LinkedRecord = &briefapi.WeeklyPlanLink{
@@ -311,14 +312,6 @@ func commitmentToWire(c Commitment) briefapi.WeeklyPlanCommitment {
 		out.ManagerUserId = &manager
 	}
 	return out
-}
-
-// nullableText renders an unsaid thing as absent rather than as an empty string.
-func nullableText(value string) *string {
-	if value == "" {
-		return nil
-	}
-	return &value
 }
 
 // SetWeeklyPlanContract records what the rep says about the week ahead.

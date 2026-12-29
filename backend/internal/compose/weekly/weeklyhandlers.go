@@ -19,6 +19,7 @@ import (
 	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/httperr"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 )
 
 // weekIndexCap bounds the archive index. A year of weeks is more than anybody
@@ -79,31 +80,19 @@ func (h Handlers) GetLatestWeeklyReview(
 	httperr.WriteJSON(w, http.StatusOK, reviewToWire(review))
 }
 
-// nullableText serves empty prose as JSON null rather than "".
-//
-// The distinction is the contract's: null means no pass wrote one, and the
-// screen tells that apart from "a pass ran and had nothing to say" through
-// narrated_at. An empty string would be a third spelling of the same absence
-// that neither field documents.
-func nullableText(text string) *string {
-	if text == "" {
-		return nil
-	}
-	return &text
-}
-
 func reviewToWire(review Review) briefapi.WeeklyReview {
 	deals := make([]briefapi.WeeklyReviewDeal, 0, len(review.Deals))
 	for _, line := range review.Deals {
 		deals = append(deals, dealLineToWire(line))
 	}
+	// Empty prose is left out. narrated_at says whether a pass ran and had nothing to say.
 	out := briefapi.WeeklyReview{
 		NumericSummary: review.NumericSummary,
 		Id:             openapi_types.UUID(review.ID),
 		LocalWeekStart: openapi_types.Date{Time: review.LocalWeekStart},
 		GeneratedAt:    review.GeneratedAt,
 		AsOf:           review.AsOf,
-		Narrative:      nullableText(review.Narrative),
+		Narrative:      optional.NonEmpty(review.Narrative),
 		NarratedAt:     review.NarratedAt,
 		// Always sent, so a client can tell a withheld zero from a counted one.
 		MeetingsWithheld: &review.MeetingsWithheld,

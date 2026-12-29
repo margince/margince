@@ -25,6 +25,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
+	opt "github.com/margince/margince/backend/internal/shared/kernel/optional"
 )
 
 // sqlNoRecord is a join condition no linked record meets.
@@ -247,7 +248,7 @@ func scanUpcomingMeeting(row pgx.CollectableRow) (reportsapi.SdrUpcomingMeeting,
 	out.StartsPrecision = reportsapi.SdrUpcomingMeetingStartsPrecision(precision)
 	out.Restricted = kind == nil || record == nil
 	if !out.Restricted {
-		out.Record = &reportsapi.SdrMeetingRecord{Type: reportsapi.SdrMeetingRecordType(*kind), Id: *ptrUUID(*record), Label: derefString(label)}
+		out.Record = &reportsapi.SdrMeetingRecord{Type: reportsapi.SdrMeetingRecordType(*kind), Id: *ptrUUID(*record), Label: opt.OrEmpty(label)}
 	}
 	return out, nil
 }

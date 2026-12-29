@@ -206,44 +206,10 @@ func TestTheMappingHelperCensusSeesACopyUnderAnyName(t *testing.T) {
 
 // mappingHelperCopies are the copies left in place, keyed by file and function.
 var mappingHelperCopies = gatekit.Waive(map[string]string{
-	"internal/compose/approvalinbox.go:decisionReason":                 ownCopy,
-	"internal/compose/approvalinbox.go:optionalID":                     ownCopy,
-	"internal/compose/attention/handled.go:optionalText":               ownCopy,
-	"internal/compose/briefs/briefhandlers.go:nullableText":            ownCopy,
-	"internal/compose/briefs/briefhandlers.go:reopenRefToWire":         ownCopy,
-	"internal/compose/bulkhandlers.go:bulkOwner":                       ownCopy,
-	"internal/compose/bulkskip.go:wireOwner":                           ownCopy,
-	"internal/compose/chatsync/deliverypreview.go:optionalPreviewRoot": ownCopy,
-	"internal/compose/company.go:nonEmptyString":                       ownCopy,
-	"internal/compose/company360/suggestioncites.go:nonEmpty":          ownCopy,
-	"internal/compose/company360/workattention.go:namedOrNobody":       ownCopy,
-	"internal/compose/companyscan/write.go:nonEmpty":                   ownCopy,
-	"internal/compose/contact360/lasttouch.go:wireActivityID":          ownCopy,
-	"internal/compose/contact360/providerclaimfold.go:emptyToNil":      ownCopy,
-	"internal/compose/csvimportdraft.go:optionalText":                  ownCopy,
-	"internal/compose/csvimportvalidate.go:sentText":                   ownCopy,
+	"internal/compose/companyscan/write.go:nonEmpty": "the certification check of account_scan/company_scan digests this source, because it " +
+		"builds the evidence that case grades: an edit marks that site's paid records stale",
 	"internal/compose/extcoreread.go:optional": "the certification check of transcript_propose/next_steps digests this source, because the " +
 		"case names a variable optional too: an edit marks that site's paid records stale",
-	"internal/compose/extingresscrm.go:nonEmpty":             ownCopy,
-	"internal/compose/handlers_ai_routing.go:optionalString": ownCopy,
-	"internal/compose/handlers_connectorapp.go:sent":         ownCopy,
-	"internal/compose/importwire/issues.go:TextOrAbsent":     ownCopy,
-	"internal/compose/integrationsmapping.go:derefString":    ownCopy,
-	"internal/compose/magic/watching.go:labelOrNil":          ownCopy,
-	"internal/compose/recordaccess.go:optionalUUID":          ownCopy,
-	"internal/compose/replydraftmodel.go:stringValue":        ownCopy,
-	"internal/compose/sellerday/facts.go:derefString":        ownCopy,
-	"internal/compose/toolroutes.go:actionOf":                ownCopy,
-	"internal/compose/weekly/weeklyhandlers.go:nullableText": ownCopy,
-	"internal/compose/weekly/weeklyoutlook.go:derefMeasure":  ownCopy,
 	"internal/modules/contacts/linkedinrenormalize.go:stored": "the certification checks of growth_fit/growth_fit and summarize/company_dossier digest this source, " +
 		"because contacts.IndustryWords names a parameter stored too: an edit marks the paid records of both sites stale",
-	"internal/modules/ai/handlers_usage.go:optionalSummary":          ownCopy,
-	"internal/modules/automation/handlers_automations.go:wireSetter": ownCopy,
-	"internal/modules/finance/mirror.go:nullable":                    ownCopy,
-	"internal/modules/integrations/runstore.go:nullableUUID":         ownCopy,
-	"internal/modules/search/graphpairs.go:stated":                   ownCopy,
-	"internal/modules/weeklyplan/handlers.go:nullableText":           ownCopy,
 })
-
-const ownCopy = "a second spelling of a shared mapping: a change to the shared one does not reach it, so the two can drift apart"

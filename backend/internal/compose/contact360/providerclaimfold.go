@@ -24,6 +24,7 @@ import (
 
 	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/ports/provider"
 )
 
@@ -238,9 +239,9 @@ func foldEmployment(c storedClaim, out *contactsapi.ContactProviderProfile) erro
 		return fmt.Errorf("contact360: reading the %s claim: %w", c.key, err)
 	}
 	out.CurrentEmployment = &contactsapi.ContactProviderEmployment{
-		CompanyName:   emptyToNil(e.CompanyName),
-		CompanyDomain: emptyToNil(e.CompanyDomain),
-		JobTitle:      emptyToNil(e.JobTitle),
+		CompanyName:   optional.NonEmpty(e.CompanyName),
+		CompanyDomain: optional.NonEmpty(e.CompanyDomain),
+		JobTitle:      optional.NonEmpty(e.JobTitle),
 	}
 	return nil
 }
@@ -266,8 +267,8 @@ func foldJobHistory(c storedClaim, out *contactsapi.ContactProviderProfile) erro
 	for _, j := range jobs {
 		out.JobHistory = append(out.JobHistory, contactsapi.ContactProviderJobHistory{
 			CompanyName: j.CompanyName,
-			JobTitle:    emptyToNil(j.JobTitle),
-			LinkedinUrl: emptyToNil(j.LinkedInURL),
+			JobTitle:    optional.NonEmpty(j.JobTitle),
+			LinkedinUrl: optional.NonEmpty(j.LinkedInURL),
 			StartedAt:   monthStart(j.StartedAt),
 			EndedAt:     monthStart(j.EndedAt),
 		})
@@ -303,7 +304,7 @@ func foldLocation(c storedClaim, out *contactsapi.ContactProviderProfile) error 
 	if err := json.Unmarshal(c.value, &location); err != nil {
 		return fmt.Errorf("contact360: reading the %s claim: %w", c.key, err)
 	}
-	out.Location = emptyToNil(location)
+	out.Location = optional.NonEmpty(location)
 	keepAttributes(out, func(a contactsapi.ContactProviderAttribute) bool {
 		return a.Kind != contactsapi.ContactProviderAttributeKindLocation
 	})
@@ -358,14 +359,6 @@ func decodeInto(c storedClaim, into **string) error {
 	if err := json.Unmarshal(c.value, &value); err != nil {
 		return fmt.Errorf("contact360: reading the %s claim: %w", c.key, err)
 	}
-	*into = emptyToNil(value)
+	*into = optional.NonEmpty(value)
 	return nil
-}
-
-// emptyToNil turns the provider's empty string into an absent field.
-func emptyToNil(s string) *string {
-	if s == "" {
-		return nil
-	}
-	return &s
 }

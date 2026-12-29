@@ -150,8 +150,8 @@ func applyTagging(
 	before, after := !add, add
 	sample := bulkapi.BulkSampleRow{
 		Id: item.Id, Label: row.label,
-		Before: bulkapi.BulkRecordState{OwnerId: wireOwner(row.ownerID), Tagged: &before},
-		After:  bulkapi.BulkRecordState{OwnerId: wireOwner(row.ownerID), Tagged: &after},
+		Before: bulkapi.BulkRecordState{OwnerId: (*openapi_types.UUID)(row.ownerID), Tagged: &before},
+		After:  bulkapi.BulkRecordState{OwnerId: (*openapi_types.UUID)(row.ownerID), Tagged: &after},
 	}
 	outcome.ID, outcome.Version = item.Id, row.version
 	return bulkApplied{sample: sample, outcome: outcome}, bulkapi.BulkSkip{}, nil
@@ -237,8 +237,8 @@ func applyTask(
 	}
 	sample := bulkapi.BulkSampleRow{
 		Id: item.Id, Label: row.label,
-		Before: bulkapi.BulkRecordState{OwnerId: wireOwner(row.ownerID)},
-		After:  bulkapi.BulkRecordState{OwnerId: wireOwner(row.ownerID), TaskId: &taskID},
+		Before: bulkapi.BulkRecordState{OwnerId: (*openapi_types.UUID)(row.ownerID)},
+		After:  bulkapi.BulkRecordState{OwnerId: (*openapi_types.UUID)(row.ownerID), TaskId: &taskID},
 	}
 	outcome := bulkOutcome{ID: item.Id, Version: row.version, TaskID: &taskID, TaskVersion: taskVersion}
 	return bulkApplied{sample: sample, outcome: outcome}, bulkapi.BulkSkip{}, nil
@@ -280,8 +280,8 @@ func undoTask(
 	taskID := created.id
 	sample := bulkapi.BulkSampleRow{
 		Id: item.Id, Label: row.label,
-		Before: bulkapi.BulkRecordState{OwnerId: wireOwner(row.ownerID), TaskId: &taskID},
-		After:  bulkapi.BulkRecordState{OwnerId: wireOwner(row.ownerID)},
+		Before: bulkapi.BulkRecordState{OwnerId: (*openapi_types.UUID)(row.ownerID), TaskId: &taskID},
+		After:  bulkapi.BulkRecordState{OwnerId: (*openapi_types.UUID)(row.ownerID)},
 	}
 	return bulkApplied{sample: sample, outcome: bulkOutcome{ID: item.Id, Version: row.version}}, bulkapi.BulkSkip{}, nil
 }

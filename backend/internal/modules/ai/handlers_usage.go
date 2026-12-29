@@ -23,6 +23,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/config"
 	"github.com/margince/margince/backend/internal/platform/httperr"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -139,7 +140,7 @@ func wireAiUsage(days []DayUsage, budget BudgetStatus) aiapi.AiUsage {
 			wireTask := aiUsageTask{
 				Task:            task.Task,
 				TaskDisplayName: &name,
-				TaskSummary:     optionalSummary(summary),
+				TaskSummary:     optional.NonEmpty(summary),
 				Tier:            task.Tier,
 				Calls:           task.Calls,
 				CachedHits:      &cached,
@@ -360,13 +361,4 @@ func toContractRungHealth(r RungHealth) aiapi.AiRungHealth {
 	}
 	out.LastCallAt = r.LastCallAt
 	return out
-}
-
-// optionalSummary leaves the field off for a task with nothing to say rather
-// than sending an empty sentence.
-func optionalSummary(summary string) *string {
-	if summary == "" {
-		return nil
-	}
-	return &summary
 }

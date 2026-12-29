@@ -22,6 +22,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
+	opt "github.com/margince/margince/backend/internal/shared/kernel/optional"
 )
 
 type aiRoutingHandlers struct {
@@ -132,7 +133,7 @@ func toContractAiRouting(cfg ai.RoutingConfig) (aiapi.AiRouting, error) {
 		}
 		tiers[string(tier)] = aiapi.AiTierBinding{
 			Provider: b.Provider, Model: b.Model,
-			BaseUrl: optionalString(cmp.Or(b.BaseURL, host(b.Provider))), Location: optionalString(cmp.Or(b.Location, location(b.Provider))), Input: optionalStrings(b.Input),
+			BaseUrl: opt.NonEmpty(cmp.Or(b.BaseURL, host(b.Provider))), Location: opt.NonEmpty(cmp.Or(b.Location, location(b.Provider))), Input: optionalStrings(b.Input),
 			Routing:       routing,
 			ThinkingLevel: optionalEnum[aiapi.AiTierBindingThinkingLevel](b.ThinkingLevel),
 		}
@@ -146,8 +147,8 @@ func toContractAiRouting(cfg ai.RoutingConfig) (aiapi.AiRouting, error) {
 		Tiers:   tiers,
 		Embeddings: aiapi.AiEmbeddingsBinding{
 			Provider: cfg.Embeddings.Provider, Model: cfg.Embeddings.Model,
-			BaseUrl:       optionalString(cmp.Or(cfg.Embeddings.BaseURL, host(cfg.Embeddings.Provider))),
-			Location:      optionalString(cmp.Or(cfg.Embeddings.Location, location(cfg.Embeddings.Provider))),
+			BaseUrl:       opt.NonEmpty(cmp.Or(cfg.Embeddings.BaseURL, host(cfg.Embeddings.Provider))),
+			Location:      opt.NonEmpty(cmp.Or(cfg.Embeddings.Location, location(cfg.Embeddings.Provider))),
 			Input:         optionalStrings(cfg.Embeddings.Input),
 			Routing:       embeddingsRouting,
 			ThinkingLevel: optionalEnum[aiapi.AiEmbeddingsBindingThinkingLevel](cfg.Embeddings.ThinkingLevel),
@@ -255,16 +256,7 @@ func tierFromWire(path string, b aiapi.AiTierBinding, sent map[string]json.RawMe
 	return out, err
 }
 
-// The omitempty helpers exist so an absent value reads as absent rather
-// than as a deliberate empty: "no base_url override" and "base_url set to the
-// empty string" are the same to a Go zero value and different to an operator.
-func optionalString(v string) *string {
-	if v == "" {
-		return nil
-	}
-	return &v
-}
-
+// An absent value stays off the wire: an operator reads an empty one as a setting.
 func optionalEnum[E ~string](v string) *E {
 	if v == "" {
 		return nil
@@ -318,7 +310,7 @@ func (h aiRoutingHandlers) ListAvailableModels(
 	}
 	available, err := h.store.ListAvailableModels(r.Context(), ai.AvailableModelsQuery{
 		Provider: provider, Tier: tier, Top: top,
-		Location: derefString(params.Location), Model: derefString(params.Model),
+		Location: opt.OrEmpty(params.Location), Model: opt.OrEmpty(params.Model),
 	})
 	if err != nil {
 		httperr.Write(w, r, err)
@@ -376,7 +368,7 @@ func toContractAvailableModels(a ai.AvailableModels) aiapi.AvailableModelList {
 	for _, m := range a.Models {
 		models = append(models, aiapi.AvailableModel{
 			Id:            m.ID,
-			DisplayName:   optionalString(m.DisplayName),
+			DisplayName:   opt.NonEmpty(m.DisplayName),
 			Lane:          availableModelLane(m.Lane),
 			ContextLength: m.ContextLength,
 			InputPerMtok:  m.InputPerMtok,
@@ -384,7 +376,7 @@ func toContractAvailableModels(a ai.AvailableModels) aiapi.AvailableModelList {
 			RankScore:     m.RankScore,
 		})
 	}
-	out := aiapi.AvailableModelList{Provider: a.Provider, Models: models, RankedBy: optionalString(a.RankedBy)}
+	out := aiapi.AvailableModelList{Provider: a.Provider, Models: models, RankedBy: opt.NonEmpty(a.RankedBy)}
 	if a.Complete {
 		out.Complete = &a.Complete
 	}

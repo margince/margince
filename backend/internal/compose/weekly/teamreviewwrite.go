@@ -16,6 +16,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 )
 
 // teamReviewChildTables are the tables hanging off team_weekly_review. The
@@ -156,7 +157,7 @@ func insertRepFunnel(ctx context.Context, tx pgx.Tx, repID ids.UUID, funnel []Fu
 		add("pipeline_name", f.PipelineName)
 		add("stage_id", f.StageID)
 		add("stage_name", f.StageName)
-		add("next_stage_name", nullableText(f.NextStageName))
+		add("next_stage_name", optional.NonEmpty(f.NextStageName))
 		add("rep_entered", f.RepEntered)
 		add("rep_converted", f.RepConverted)
 		add("team_entered", f.TeamEntered)
@@ -179,8 +180,8 @@ func insertTeamCoverage(ctx context.Context, tx pgx.Tx, reviewID ids.UUID, c Cov
 	}
 	add("team_weekly_review_id", reviewID)
 	add("period_kind", c.PeriodKind)
-	add("basis", nullableText(c.Basis))
-	add("absent", nullableText(c.Absent))
+	add("basis", optional.NonEmpty(c.Basis))
+	add("absent", optional.NonEmpty(c.Absent))
 	add("base_currency", c.BaseCurrency)
 	add("replan_recommended", c.ReplanRecommended)
 	add("call_needs_review", c.CallNeedsReview)
@@ -238,7 +239,7 @@ func teamReviewColumns(review TeamReview) (insertColumns, []any) {
 	add("proposals_accepted", review.Quality.ProposalsAccepted)
 	add("proposals_rejected", review.Quality.ProposalsRejected)
 	add("auto_change_reversals", review.Quality.AutoChangeReversals)
-	add("summary", nullableText(review.Summary))
+	add("summary", optional.NonEmpty(review.Summary))
 	add("summary_language", review.summaryLanguage())
 	return cols, args
 }
