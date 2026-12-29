@@ -37,7 +37,7 @@ func (want homeExpectations) matchesTasks(queue []briefapi.WorklistItem) bool {
 
 func (want homeExpectations) matchesHome(home briefapi.HomeDeals) bool {
 	s := home.Sections
-	for _, part := range []briefapi.HomeSectionState{s.Deals, s.Leads, s.Meetings, s.OtherWork} {
+	for _, part := range []briefapi.HomeSectionState{s.Deals, s.Leads, s.Meetings, s.OtherWork, home.System.State} {
 		if part.State != briefapi.HomeSectionStateStateLoaded {
 			return false
 		}
@@ -92,13 +92,14 @@ func TestHomeReplayDistinguishesAnEmptyDayFromMissingSources(t *testing.T) {
 		Sections: briefapi.HomeDealsSections{
 			Deals: loaded, Leads: loaded, Meetings: loaded, OtherWork: loaded,
 		},
+		System: briefapi.HomeSystemIssues{State: loaded},
 	}
 	empty := homeExpectations{}
 	if !empty.matchesHome(home) {
 		t.Fatal("a complete empty day must pass")
 	}
 	for _, section := range []*briefapi.HomeSectionState{
-		&home.Sections.Deals, &home.Sections.Leads, &home.Sections.Meetings, &home.Sections.OtherWork,
+		&home.Sections.Deals, &home.Sections.Leads, &home.Sections.Meetings, &home.Sections.OtherWork, &home.System.State,
 	} {
 		*section = briefapi.HomeSectionState{}
 		if empty.matchesHome(home) {
