@@ -68,8 +68,8 @@ func (s *Store) OwedStillOffered(ctx context.Context, ruleset string, asOf time.
 			coalesce((SELECT prior.id ` + priorOutboundFrom(private) + `), '00000000-0000-0000-0000-000000000000'::uuid),
 			coalesce((SELECT prior.version ` + priorOutboundFrom(private) + `), 0)
 			FROM activity a WHERE a.id = ANY($1) AND a.archived_at IS NULL AND ` +
-			notDismissedSQL + ` AND NOT EXISTS (SELECT 1 FROM activity later WHERE ` + ourOutboundInThisThread("later", "a") + `
-			  AND (later.occurred_at, later.id) > (a.occurred_at, a.id)) AND ` + owedUnjudgedSQL(arg, asOf, ruleset, private)
+			notDismissedSQL + ` AND NOT ` + answeredSQL("a", fmt.Sprintf("$%d", arg(asOf))) + ` AND ` +
+			owedUnjudgedSQL(arg, asOf, ruleset, private)
 		rows, err := tx.Query(ctx, query, args...)
 		if err != nil {
 			return err
