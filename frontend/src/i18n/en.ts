@@ -10730,15 +10730,16 @@ export const en = {
   "settings.signatureGmailTooLong":
     "Your Gmail signature is longer than 10,000 characters, so it cannot be used here.",
   "settings.signature": "Email signature",
-  "settings.signatureSub":
-    "Added below every message you send, above the unsubscribe footer.",
-  "settings.signatureLabel": "Sign-off",
+  "settings.signatureSub": "Closes every email you send.",
+  "settings.signatureLabel": "Signature text",
   "settings.signaturePlaceholder": "Your name\nCompany · Phone",
-  "settings.signatureHint":
-    "Plain text. If empty, mail closes with a greeting and your name. AI never adds one.",
   "settings.signatureSaving": "Saving…",
   "settings.signatureEdit": "Edit signature",
-  "settings.signatureNone": "No sign-off set",
+  "settings.signatureNone": "No signature",
+  "settings.signatureClosing": "Closes with “{closing}”",
+  "settings.signatureLoadFailed": "Signature did not load.",
+  "settings.signatureHtmlDropped":
+    "Saving as plain text deletes your HTML signature.",
   "settings.signatureCancel": "Cancel",
   "delivery.loadFailed": "Email summaries did not load.",
   "delivery.morningLabel": "Morning brief",
@@ -10790,10 +10791,10 @@ export const en = {
   "settings.appearance": "Appearance",
   "settings.displayName": "Display name",
   "settings.displayNameHelp":
-    "Shown to colleagues on records you edit, in pickers and in the audit log.",
+    "Shown to colleagues on records, in pickers and in the audit log.",
   "settings.greetingName": "Greeting name",
   "settings.greetingNameHelp":
-    "The name you are greeted by in drafted messages and greetings. Empty uses your first name, or the last word after a Vietnamese family name.",
+    "Used to greet you on Home and in drafts from colleagues.",
   "settings.installApp": "Margince app",
   "settings.installAppHelp":
     "Adds Margince to this device as an app with its own window and icon.",
@@ -19774,12 +19775,13 @@ export const en = {
   // end polish: setup-popover
   "account.profileCard": "Profile",
   "account.pictureLabel": "Profile picture",
-  "account.pictureHelp":
-    "PNG, JPEG or WebP up to 5 MB, shown to colleagues beside your name.",
   "account.pictureEmpty": "Drop picture here, or choose a file",
   "account.pictureAdd": "Upload picture",
   "account.pictureRemove": "Remove picture",
-  "account.pictureEdit": "Edit profile picture",
+  "account.pictureRemoveTitle": "Remove picture?",
+  "account.pictureRemoveBody":
+    "Colleagues see your initials instead. Only a new upload brings a picture back.",
+  "account.pictureEdit": "Edit picture",
   "account.pictureSaved": "Picture saved",
   "account.pictureRemoved": "Picture removed",
   "account.chatWhatsapp": "WhatsApp",

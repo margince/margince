@@ -3,6 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, within } from "storybook/test";
+import type { components } from "../../api/schema";
 import { Panel } from "../../design-system/panel";
 import { SettingList } from "../../design-system/settingrow";
 import { useToast } from "../../design-system/toast";
@@ -63,6 +64,52 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 export const Saved: Story = { render };
+
+type Read = () => Response | Promise<Response>;
+const noSignature: components["schemas"]["EmailSignature"] = {
+  body: "",
+  html: "",
+  title: "",
+  phone: "",
+  template_active: false,
+};
+function rowStory(read: Read, locale: Locale = "en"): Story {
+  return {
+    render: () => {
+      installFetchStub({
+        "GET /me": meRoute({}),
+        "GET /me/email-signature": read,
+        "POST /emails:sign-off": () =>
+          jsonResponse({ text: "Best regards,\nMira Voss", kind: "closing" }),
+      });
+      return (
+        <StoryProviders locale={locale}>
+          <SignatureRow />
+        </StoryProviders>
+      );
+    },
+  };
+}
+export const Pending: Story = rowStory(() => new Promise<Response>(() => {}));
+export const LoadFailed: Story = rowStory(() =>
+  jsonResponse({ status: 500 }, 500),
+);
+export const LoadFailedGerman: Story = rowStory(
+  () => jsonResponse({ status: 500 }, 500),
+  "de",
+);
+export const Closing: Story = rowStory(() => jsonResponse(noSignature));
+export const ClosingPhone: Story = {
+  ...Closing,
+  globals: { viewport: { value: "phone" } },
+};
+export const OwnText: Story = rowStory(() =>
+  jsonResponse({ ...noSignature, body: "Mira Voss\nNorthwind Energy" }),
+);
+export const OwnHtml: Story = rowStory(() =>
+  jsonResponse({ ...noSignature, html: "<p><b>Mira Voss</b></p>" }),
+);
+
 export const TemplateEditor: Story = {
   render,
   play: async ({ canvasElement }) => {

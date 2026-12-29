@@ -425,7 +425,7 @@ export const LongAnswerInNarrowCard: Story = {
         <SettingList bleed="settings">
           <SettingRow
             label="Email signature"
-            description="Sits under every message you send, above the unsubscribe footer."
+            description="Closes every email you send."
             value="Kind regards, Alice Müller, Head of Sales"
             control={<Button variant="ghost">Edit signature</Button>}
           />

@@ -62,12 +62,7 @@ export function SignOffPreview({
         <PenLine aria-hidden="true" />
         <p className="t-caption">
           {t("compose.signsOffAs", {
-            closing: signOff.text
-              .trim()
-              .split("\n")
-              .map((line) => line.trim())
-              .filter(Boolean)
-              .join(" "),
+            closing: closingLine(signOff.text),
           })}{" "}
           {t("compose.signOffClosing")}
         </p>
@@ -91,6 +86,15 @@ export function SignOffPreview({
       )}
     </section>
   );
+}
+
+/** A closing's lines as one, for a sentence that quotes it. */
+export function closingLine(text: string): string {
+  return text
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .join(" ");
 }
 
 export function useSignOff(
