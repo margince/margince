@@ -280,13 +280,13 @@ A bubble is 34rem wide at most. It is drawn as a pane inside a pane, with the sa
 
 In both bubbles, words that wrap go on under the chip or the mark. A name, a link or a citation chip inside such a sentence keeps the sans. The title of a task that Margince puts forward as a next step is in the bubble, also when a user typed or edited it. In the task's own detail outside Home, the title is in the bubble only while the words are Margince's (`subjectByMargince`).
 
-`Aleo` loads weights 400, 500 and 700, with the Latin and Vietnamese letters, so it covers English, German and Vietnamese. `--letterSpacingSerif` holds its letter space and `--fontFeaturesSerif` its OpenType features, on every screen and at every size. It does not switch for Vietnamese the way the heading face does. A rare letter it has no glyph for comes from a system font. In a bubble, Margince's words are 400.
+`Aleo` loads weights 400, 500 and 700, with the Latin and Vietnamese letters, so it covers English, German and Vietnamese. `--letterSpacingSerif` holds its letter space and `--fontFeaturesSerif` the font features it turns on, on every screen and at every size. It does not switch for Vietnamese the way the heading face does. A rare letter it has no glyph for comes from a system font. In a bubble, Margince's words are 400.
 
 On Home, Margince's words are print, as in a paper. The Daily holds more of these sentences than any other page, and a bubble for each made the page hard to read. `VoicePaper` (`voice.tsx`) sets every `Voice` on the page in `Aleo` at 16 or larger and in the page's own ink, with no bubble, chip or mark. The size, the ink and the missing bubble set Home apart, and the face is the same everywhere. The foot of the page says once that Margince wrote them and that a task keeps its own words. No row repeats either.
 
 The Worklist, the list of changes and the story behind a won deal open from Home as drawers of the same paper. Every other dialog and screen keeps the bubble.
 
-Home also sets its date line, tabs and titles in `Aleo`, as a paper does. There the face is only the look of a paper, and Margince does not speak. The titles and the open tab are 700, and the date line and the other tabs are 500. The names of deals and leads stay in the sans face.
+Home also sets its date line, tabs and titles in `Aleo`, as a paper does. There the face is only the look of a paper, and Margince does not speak. The titles and the open tab are 700, and the date line and the other tabs are 500. A deal or lead name in a row or a card stays in the sans face. The lines and card titles under Done for you are print, and take `Aleo` with the deal's name.
 
 Only `voice.css` reads the token `--fontVoice` (13 on a line of 18); a feature uses the component instead. `frontend/census/rules/voice.census.ts` fails a token read or the family's name anywhere else, and `check-font-lock.sh` refuses the family outside the tokens. The product serves the face from its own origin and never loads a font from a third-party host.
 
@@ -326,7 +326,7 @@ target for that new build. The shipped sheet may not match it.
 | Display figure | **Outfit**, tabular | The one figure a report view leads with, such as Sales won, at `--fontDisplayFigure`. It sits beside the line of how it was reached. It stays smaller than the greeting, so the readings and the first action fit the first screen. |
 | Body and UI | **Geist** | Everything else, prose included. |
 | Figures | **Geist**, tabular (`.t-num`) | Every amount, count, share in %, length of time and date in a row or a cell. An id is plain body type. |
-| Margince's words | **Aleo**, weight 400 | What Margince says to the reader, on every screen, through the `Voice` component: at 13 on a line of 18, in a bubble or in the small inline one. On Home it is print without a bubble, at 16 or larger, in 400, 500 or 700. Home's date line, tabs and titles take it too. Never any other label, a button, or typed text that the app only lists. |
+| Margince's words | **Aleo**, weight 400 | What Margince says to the reader, on every screen, through the `Voice` component: at 13 on a line of 18, in a bubble or in the small inline one. On Home it is print without a bubble, at 16 or larger, in 400, 500 or 700. Home's date line, tabs and titles take it too. Never any other label, any other button, or typed text that the app only lists. |
 | Code | **Geist** `Mono` | `<pre>`, `<code>` and `<samp>` through one rule in `base.css`, and the `.code-block` surface; nothing else. A `<kbd>` is body type. |
 
 ## 5. Space, shape, depth

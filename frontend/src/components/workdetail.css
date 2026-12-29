@@ -92,7 +92,7 @@
 /* A task has no name beside its words, so its words are the title. */
 .work-detail-name[data-said] > .heading[data-size] {
   font: var(--fontDailyDek); /* ds:ignore the title is Margince's sentence */
-  letter-spacing: var(--letterSpacingSerif);
+  letter-spacing: var(--letterSpacingSerif); /* ds:ignore the face's space */
   font-feature-settings: var(--fontFeaturesSerif);
 }
 

@@ -19,10 +19,9 @@ import { DailyStrip } from "./daily.empty";
 import { DAILY_PAGE_PARAM } from "./daily.pages";
 import { SectionHead } from "./daily.section";
 import { diaryNote, meetingsToday, useCalendarRange } from "./daily.week.range";
-import { useSectionView } from "./home.currency";
+import { type SectionRead, useSectionView } from "./home.currency";
 
 type WorklistItem = components["schemas"]["WorklistItem"];
-type SectionRead = Parameters<typeof useSectionView>[2];
 
 /** Today's meetings under their head, or one band that says the calendar is clear. */
 export function MeetingsPage({
@@ -59,6 +58,7 @@ export function MeetingsPage({
       {view.currency === "confirmed_empty" ? (
         <DailyStrip
           title={t("daily.empty.meetings")}
+          titleLevel={3}
           words={{ plain: clear }}
           action={
             <button

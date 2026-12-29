@@ -153,7 +153,7 @@ describe("pressEdition", () => {
 });
 
 /**
- * What the press draws. jsdom has no canvas, so a context that records each
+ * What the press draws. happy-dom has no canvas, so a context that records each
  * fillText and filled path stands in there; every glyph is five points wide.
  */
 function drawn(data: HomeDeals) {
@@ -324,7 +324,7 @@ describe("what the press draws", () => {
 });
 
 describe("pdfOf", () => {
-  // A canvas stands in for the drawn page: jsdom draws nothing, and the PDF
+  // A canvas stands in for the drawn page: happy-dom draws nothing, and the PDF
   // only needs a JPEG's bytes and size from it.
   const sheet = (bytes: number[]) =>
     ({

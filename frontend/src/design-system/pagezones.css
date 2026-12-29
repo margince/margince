@@ -6,10 +6,9 @@
    the layout folds to one column before either becomes unreadably narrow. */
 
 .page-zones {
-  --zonesGap: var(--gapCards);
   --asideW: 360px;
   display: grid;
-  gap: var(--zonesGap);
+  gap: var(--gapCards);
   column-gap: var(--gapPanes);
   align-items: start;
 }
@@ -32,9 +31,6 @@
 .page-zones-aside {
   grid-template-columns: minmax(0, 1fr) var(--asideW);
   grid-template-areas: "main aside";
-}
-.page-zones.page-zones-panes {
-  --zonesGap: var(--space-6);
 }
 .page-zones > .page-zones-main {
   grid-area: main;

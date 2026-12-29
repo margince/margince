@@ -11,6 +11,7 @@ import {
   StoryProviders,
 } from "../../testing/story-utils";
 import { MeetingsPage } from "./home.meetings";
+import "./daily.css";
 
 const inHours = (hours: number) =>
   new Date(Date.now() + hours * 3_600_000).toISOString();

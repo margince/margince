@@ -4,6 +4,7 @@
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { parseSource } from "../../scripts/lib/source-tree";
+import { stable } from "../../src/format/collate";
 import { plantedFindings, srcDir } from "../tree";
 import {
   AI_CHIP,
@@ -13,6 +14,7 @@ import {
   RESETS,
   rule,
   serifTokens,
+  styledSerifFindings,
   uppercasingFindings,
 } from "./type-source.census";
 
@@ -128,7 +130,7 @@ describe("the gate sees what it claims to see", () => {
     const bare = (text: string) => bareSerifFindings(sheet, text, serif);
 
     it("is known by every token built on the family", () => {
-      expect([...serif].sort()).toEqual([
+      expect([...serif].sort(stable)).toEqual([
         "--fontAlias",
         "--fontFamilySerif",
         "--fontPrint",
@@ -165,6 +167,54 @@ describe("the gate sees what it claims to see", () => {
           @container (inline-size < 20rem) { .a { font: var(--fontAlias); } }`,
         ),
       ).toHaveLength(2);
+      expect(bare(`.a { ${wears} font: var(--fontPrint); }`)).toEqual([
+        `${sheet}: .a sets the serif without font-feature-settings: var(--fontFeaturesSerif)`,
+      ]);
+    });
+
+    it("is covered only by a later rule that always applies with it", () => {
+      const narrow = "@container (inline-size < 20rem)";
+      const face = ".a { font: var(--fontPrint); }";
+      expect(bare(`${face} ${narrow} { .a { ${wears} } }`)).toHaveLength(2);
+      expect(bare(`${narrow} { ${face} } .a { ${wears} }`)).toEqual([]);
+      expect(
+        bare(`${narrow} { ${face} } ${narrow} { .a { ${wears} } }`),
+      ).toEqual([]);
+    });
+
+    it("is known through a name of the sheet's own", () => {
+      const named = ".a { --mine: var(--fontPrint); font: var(--mine); }";
+      expect(bare(named)).toHaveLength(2);
+      expect(bare(".a { --fontPrint: var(--fontAlias); }")).toEqual([]);
+    });
+
+    it("matches a selector however it is spaced, and an important value", () => {
+      const important = wears.replaceAll(";", " !important;");
+      expect(
+        bare(
+          `.a > :is(.b, .c) { font: var(--fontPrint); }
+          .d,\n.a>:is( .b,.c ) { ${important} }`,
+        ),
+      ).toEqual([]);
+      expect(cssFindings(sheet, `.a { ${important} }`)).toEqual([]);
+      expect(
+        bare(`.a .b { font: var(--fontPrint); } .a.b { ${wears} }`),
+      ).toHaveLength(2);
+    });
+
+    it("is refused on a style object", () => {
+      const styled = (text: string) =>
+        styledSerifFindings("src/screens/fixture.tsx", text, serif);
+      expect(styled('const s = { font: "var(--fontPrint)" };')).toEqual([
+        'src/screens/fixture.tsx:1: font: "var(--fontPrint)" sets the serif on a style object: use a class',
+      ]);
+      expect(
+        styled('const s = { fontFamily: "var(--fontFamilySerif)" };'),
+      ).toHaveLength(1);
+      expect(styled('const s = { font: "var(--fontBody)" };')).toEqual([]);
+      expect(
+        styled('const s = { "--fontPrint": "var(--fontAlias)" };'),
+      ).toEqual([]);
     });
   });
 

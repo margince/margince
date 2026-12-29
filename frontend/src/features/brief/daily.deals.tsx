@@ -36,12 +36,10 @@ import { lateWords } from "./daily.entry";
 import { dealCopy, pipelineValue } from "./daily.pipeline";
 import { SectionHead } from "./daily.section";
 import type { DealTasks } from "./daily.tasks";
-import { useSectionView } from "./home.currency";
+import { type SectionRead, useSectionView } from "./home.currency";
 import { useLinkedDeal } from "./home.focuslink";
 import { HomeForecast } from "./home.forecast";
 import { dealPriority, homePriorities, type Priorities } from "./home.queue";
-
-type SectionRead = Parameters<typeof useSectionView>[2];
 
 type RowKit = Readonly<{
   priorities: Priorities;

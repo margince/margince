@@ -113,6 +113,12 @@
   flex-basis: 100%;
   text-align: end;
 }
+/* Its words take a line of their own and never widen the end they stand in. */
+.daily-dateline-row .daily-refresh-error {
+  flex-basis: auto;
+  inline-size: 0;
+  min-inline-size: 100%;
+}
 
 /* The period, the sections and Add task share one row. Equal ends keep the
    sections under the name. */
@@ -648,6 +654,10 @@
   padding: var(--space-4) var(--pageGutter) var(--space-2);
   box-shadow: var(--shadow-rest);
 }
+/* The sheet rests on the one shadow, so a pane on it has its hairline alone. */
+.daily :is(.panel, .filter-bar) {
+  box-shadow: none;
+}
 
 /* ---- Sections ---- */
 
@@ -982,7 +992,6 @@
   --panelToneInk: var(--textPrimary);
   background: var(--dailyDue);
   border-radius: var(--r-xs);
-  box-shadow: none;
 }
 .daily .brief-payments-warning .brief-payments-currencies .factlist-value {
   font: var(--fontBody);

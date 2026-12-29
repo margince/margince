@@ -70,6 +70,7 @@ it("answers an empty Meetings page with a band back to the front page", async ()
   });
   renderHome();
   const title = await screen.findByRole("heading", {
+    level: 3,
     name: en["daily.empty.meetings"],
   });
   const band = title.closest<HTMLElement>(".daily-strip");

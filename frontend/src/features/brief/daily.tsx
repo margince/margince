@@ -33,6 +33,7 @@ import { type DealTasks, dealTasks, featuredTasks } from "./daily.tasks";
 import { DailyWeek } from "./daily.week";
 import { DailyWin } from "./daily.win";
 import { DailyWordmark } from "./daily.wordmark";
+import type { SectionRead } from "./home.currency";
 import { MeetingsPage } from "./home.meetings";
 import { HomeSections } from "./home.sections";
 import "./daily.css";
@@ -42,13 +43,6 @@ export type DailyPage = (typeof PAGES)[number];
 
 const pageOf = (value: string | undefined): DailyPage =>
   PAGES.find((page) => page === value) ?? "front";
-
-type SectionRead = Readonly<{
-  pending: boolean;
-  refreshFailed: boolean;
-  answeredAt?: number;
-  onRetry: () => void;
-}>;
 
 /**
  * The reader's morning as a paper: the nameplate, the sections, and under the
