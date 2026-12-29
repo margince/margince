@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+//go:build !integration
+
 package compose
 
 // One owner of the selection a reporting request opens on.

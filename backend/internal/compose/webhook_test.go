@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+//go:build !integration
+
 // The chassis's admission and response discipline, provider-agnostic: a
 // fixed test secret stands in for either provider's real one, and each test
 // asserts one rule from design §6.5 — the method guard, the no-detail
