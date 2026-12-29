@@ -111,10 +111,10 @@
   margin: 0;
 }
 
-/* A thumb owes every control on a row 44px. */
-@media (max-width: 720px) {
+/* Under a thumb a link among a row's controls stands as tall as its buttons. */
+@media (pointer: coarse) {
   .work-row-actions :is(button, a.btn),
   .worklist-row-open :is(button, a.btn) {
-    min-block-size: 44px;
+    min-block-size: var(--controlHeight);
   }
 }

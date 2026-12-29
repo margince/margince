@@ -32,10 +32,9 @@
   list-style: none;
 }
 
-/* Under a thumb a chip takes the 44px floor base.css gives every .btn. */
+/* Under a thumb a chip takes the height base.css gives every .btn. */
 @media (pointer: coarse) {
   .task-home-links .chip {
-    --controlHeight: 44px;
     min-block-size: var(--controlHeight);
   }
 }

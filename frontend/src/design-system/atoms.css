@@ -679,6 +679,15 @@
     border-radius: 0;
     padding: var(--space-4);
   }
+  /* The title's first line is as tall as the Close beside it, so what follows
+     starts clear of both. */
+  .modal-drawer:not(.modal-drawer-wide)
+    > .drawer-head
+    > :is(h1, h2, h3, .modal-title, .drawer-head-line):first-child,
+  .modal-drawer:not(.modal-drawer-wide)
+    > :is(h1, h2, h3, .modal-title):first-child {
+    padding-block: calc((var(--controlHeight) - 1lh) / 2);
+  }
   /* A sheet that reads short rises from the bottom edge only as far as its
      content, so the page it changes stays in view above it. */
   .modal-drawer-fit {
@@ -1512,13 +1521,6 @@ span.error-line {
     background-color var(--dur-state) var(--ease-out),
     color var(--dur-state) var(--ease-out);
 }
-/* Under a thumb a field takes the 44px floor every control takes (base.css). */
-@media (pointer: coarse) {
-  .input,
-  .field-shell {
-    min-block-size: max(var(--inputHeight), 44px);
-  }
-}
 .field-shell:focus-within {
   outline: var(--focus-ring-forced);
   border-color: var(--focusEdge);
@@ -1978,12 +1980,10 @@ span.error-line {
 .overflow-menu-labelled[aria-busy="true"] > svg:not(.busy-mark) {
   display: none;
 }
-/* Over a picture the pill keeps its drawn height under a thumb, and a layer
-   above and below it takes the 44px press. */
+/* Under a thumb a layer above and below the pill takes the 44px press. */
 @media (pointer: coarse) {
   .overflow-menu .overflow-menu-labelled {
     position: relative;
-    min-block-size: var(--controlHeight);
   }
   .overflow-menu .overflow-menu-labelled::before {
     content: "";
@@ -2053,8 +2053,8 @@ span.error-line {
  * control sitting beside other controls — it is a line in a list, and the
  * stack of bordered pills this drew before said "here are seven buttons"
  * where the reader had asked "what else can I do?". So the border goes, the
- * fill goes, the control height goes, and what is left is the Select
- * option's geometry (select.css, .select-option): the same 7px/9px inset, the
+ * fill goes, and what is left is the Select option's geometry (select.css,
+ * .select-option): the same 7px/9px inset, the
  * same radius, the same weight, so a row here and a row in a dropdown are the
  * same row. Those two numbers are optical and deliberately off the --space-*
  * scale, exactly as the atom tier's other inset pairs are — see the note in
@@ -2078,7 +2078,7 @@ span.error-line {
      6px above a line in a menu that draws no border is 5px here, and the row
      lands on the same --controlHeight as every other option row. */
   padding: calc(var(--controlGap) - 1px) 9px;
-  min-block-size: 0;
+  min-block-size: var(--controlHeight);
   min-inline-size: 0;
   border-color: transparent;
   border-radius: var(--r-sm);
@@ -2094,6 +2094,13 @@ span.error-line {
      a menu item they cannot choose. */
   white-space: normal;
   overflow-wrap: anywhere;
+}
+/* The glyph stands on the label's first line, so a taller row spends its height
+   on the inset. */
+@media (pointer: coarse) {
+  .overflow-menu-items .btn {
+    padding-block: calc((var(--controlHeight) - 1lh) / 2 - 1px);
+  }
 }
 /* Prose in the panel starts where the LABELS start, not at the panel's edge:
    a Button's own `reason`, and the one sentence a caller prints above a run of
@@ -2493,11 +2500,10 @@ span.error-line {
      24px tall under a pointer that can be AIMED, which is the AA target floor
      for one (WCAG 2.5.8, and axe runs it in the wcag22aa sweep). A finger aims
      at nothing, so the coarse-pointer block below raises this same control to
-     the 44px floor every touch target in the product stands at: the compact
-     foot is what a mouse gets, and it was never a floor for a thumb. The words
-     box to 15px at this size, and axe measures the BUTTON's own rectangle: the
-     overlay that stretches the door over the tile is a pseudo-element, which
-     never enters it. Centred in an inline-flex rather than padded, so the words
+     --controlHeight. The words box to 15px at this size, and axe measures the
+     BUTTON's own rectangle: the overlay that stretches the door over the tile is
+     a pseudo-element, which never enters it. Centred in an inline-flex rather
+     than padded, so the words
      stay on the baseline the label opposite them sits on — padding would push
      the text off that line to buy the same height. */
   display: inline-flex;
@@ -2508,19 +2514,11 @@ span.error-line {
      node between two items is not a flex item — the space simply vanished. */
   gap: var(--space-1);
 }
-/* The same door under a thumb. 44px is the floor every touch target in this
-   product stands at (`.btn-federated` in base.css, the list row in
-   listtable.css), and a reading's door is the one thing on the tile to press —
-   a target a finger misses on a card it covers is a reading a reader cannot
-   open at all.
-   Raised HERE rather than on the rule above, because the foot is read as well
-   as pressed: a mouse already lands on 24px, and lifting every reading's foot
-   to 44 would set the height of a strip of cards from a control that did not
-   need it. `max()` for the reason `.btn-federated` gives — a later rise in the
-   shared control height must not be capped by this floor. */
+/* A thumb gets the control height. Not on the rule above: that would lift every
+   card's foot to 32px for a mouse that lands on 24px. */
 @media (pointer: coarse) {
   .stat-card-open {
-    min-height: max(var(--controlHeight), 44px);
+    min-height: var(--controlHeight);
   }
 }
 /* The arrow LEANS toward the door on the way in: the one movement on the tile,
@@ -2746,18 +2744,16 @@ span.error-line {
     color var(--dur-state) var(--ease-out);
 }
 
-/* Under a thumb the track stands at the 44px floor every control takes; an
-   option fills it inside the track's inset and reaches its edge with a layer. */
+/* Under a thumb an option fills the track and takes a 44px press from a layer.
+   Not on a wrapped strip: one row's layers would cover the other's options. */
 @media (pointer: coarse) {
   .segmented button {
-    position: relative;
-    min-height: calc(
-      max(var(--controlHeight), 44px) -
-      2 *
-      var(--segmentPaddingY)
-    );
+    min-height: calc(var(--controlHeight) - 2 * var(--segmentPaddingY));
   }
-  .segmented button::before {
+  .segmented:not([data-wrapped]) button {
+    position: relative;
+  }
+  .segmented:not([data-wrapped]) button::before {
     content: "";
     position: absolute;
     inset-block: calc((100% - max(44px, 100%)) / 2);

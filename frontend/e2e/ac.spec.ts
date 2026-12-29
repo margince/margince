@@ -186,6 +186,7 @@ test.describe("§3.8: 390px mobile", () => {
   // The palette is a full-height SHEET at this width — a 560px box floated at
   // 12vh with a 320px list had about two rows left under a software keyboard.
   // Its rows are thumb targets, which is the half a screenshot cannot assert.
+  // This window has a mouse; a thumb's row is one control high.
   test("the palette is a workable sheet at 390px", async ({ page }) => {
     await page.goto("/#/home");
     await page.waitForLoadState("networkidle");
@@ -197,8 +198,7 @@ test.describe("§3.8: 390px mobile", () => {
     ).toBeVisible();
     // The sheet ARRIVES — it scales up from 0.96 (atoms.css) — and a row
     // measured while it is still growing reports the size the box is passing
-    // through rather than the size a thumb meets. 44 × 0.964 is 42.4, which is
-    // what this read before the wait.
+    // through rather than the size a thumb meets.
     await settleAnimations(page);
     expect(await pageOverflow(page)).toEqual([]);
     const rows = page.locator(".palette-row");
@@ -206,7 +206,7 @@ test.describe("§3.8: 390px mobile", () => {
     const heights = await rows.evaluateAll((nodes) =>
       nodes.map((node) => node.getBoundingClientRect().height),
     );
-    expect(Math.min(...heights)).toBeGreaterThanOrEqual(44);
+    expect(Math.min(...heights)).toBeGreaterThanOrEqual(36);
   });
 
   // AC-WORKLIST-SDR-01: the first action is above the phone fold.
@@ -406,8 +406,8 @@ test.describe("§3.8: 390px mobile", () => {
           const visible = Array.from(new Set(found)).filter(
             (element) => element.getBoundingClientRect().height > 0,
           );
-          // A control drawn short under a thumb takes the press on an empty
-          // ::before that paints nothing; a ::before that draws is no target.
+          // A control is 36px, and one drawn as text takes a 44px press on an
+          // empty ::before that paints nothing; one that draws is no target.
           const pressLayerHeight = (element: Element) => {
             const layer = getComputedStyle(element, "::before");
             const unseen = [
@@ -427,10 +427,8 @@ test.describe("§3.8: 390px mobile", () => {
             counted: visible.length,
             small: visible
               .map((element) => ({
-                height: Math.max(
-                  element.getBoundingClientRect().height,
-                  pressLayerHeight(element),
-                ),
+                height: element.getBoundingClientRect().height,
+                layer: pressLayerHeight(element),
                 // A glyph button has no text, so its name is its aria-label.
                 label: (
                   element.getAttribute("aria-label") ||
@@ -438,7 +436,7 @@ test.describe("§3.8: 390px mobile", () => {
                   ""
                 ).trim(),
               }))
-              .filter(({ height }) => height < 44)
+              .filter(({ height, layer }) => height < 36 && layer < 44)
               .map(({ height, label }) => `${label}: ${Math.round(height)}px`),
           };
         };

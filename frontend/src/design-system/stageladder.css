@@ -321,12 +321,10 @@
 .stage-ladder-exit-label {
   color: var(--textSecondary);
 }
-/* The ladder opts out of the touch floor every control takes: under a thumb
-   its rungs and doors keep their drawn height, and a layer takes the press. */
+/* Under a thumb a layer takes the press of the ladder's rungs and doors. */
 @media (pointer: coarse) {
   .stage-ladder .btn {
     position: relative;
-    min-block-size: var(--controlHeight);
   }
   .stage-ladder .btn::before {
     content: "";

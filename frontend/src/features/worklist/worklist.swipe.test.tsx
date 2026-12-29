@@ -407,7 +407,7 @@ describe("putting a row down below the fold", () => {
   // only the verbs left a rep who knows a customer is away all week pressing
   // the same button every morning — the state the spans were added to end.
   // They are menu lines below the fold because a line costs no height where a
-  // fourth 44px control does.
+  // fourth control does.
   it("offers every snooze span below the fold, and sends the one pressed", async () => {
     const user = userEvent.setup();
     atWidth(true);

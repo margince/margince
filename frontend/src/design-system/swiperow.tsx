@@ -5,10 +5,8 @@
 //
 // A phone row has room for the work and not for the verbs beside it. The
 // worklist's four set-aside verbs measure 326px against 308px of usable width
-// at 390px, so they wrap to a second 44px band and the row outgrows the ceiling
-// a queue has to keep to be worked with a thumb. Shrinking them is not open:
-// 44px is the target a mis-hit costs somebody else's judgement on a customer's
-// message.
+// at 390px, so they wrap to a second band and the row outgrows the ceiling a
+// queue has to keep to be worked with a thumb.
 //
 // So the verbs LEAVE the row and the row itself answers them. A drag past the
 // threshold stages one action and shows what it will do; the press that runs it

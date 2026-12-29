@@ -288,9 +288,9 @@
  * not a dismissal.
  *
  * The 44px target is this variant's own floor rather than `--controlHeight`'s.
- * That token is the shared control height, and it is 32 for every pointer —
- * tall enough for a verb in a row of them, and short of the target a sign-in
- * door owes every pointer, since a door taken with a mouse is the same door. `max()` rather than a flat 44, so a future rise
+ * That token is tall enough for a verb in a row of them, and short of the target
+ * a sign-in door owes every pointer, since a door taken with a mouse is the same
+ * door. `max()` rather than a flat 44, so a future rise
  * in the shared control height is not capped here. */
 .btn-federated {
   inline-size: 100%;
@@ -620,29 +620,12 @@ a:not([class]):focus-visible {
     filter var(--dur-state) var(--ease-out),
     transform var(--dur-move) var(--ease-press, var(--ease-spring));
 }
-/* Under a thumb every control floors at 44px, the house touch target (WCAG
-   2.5.5); a control drawn at its own height says so with a more specific rule. */
-@media (pointer: coarse) {
-  .btn,
-  .iconbtn,
-  .btn.btn-bare,
-  .filterpill {
-    min-block-size: max(var(--controlHeight), 44px);
-  }
-  .iconbtn,
-  .btn.btn-bare,
-  .btn-icon {
-    min-inline-size: max(var(--controlHeight), 44px);
-  }
-}
 /* A glyph in a line of text, a table cell or a field keeps its drawn size, so
    its row keeps its height, and takes the press from a layer. */
 @media (pointer: coarse) {
   :where(.icon-action-inline, .overflow-menu-inline, td, .field-shell)
     .btn-icon {
     position: relative;
-    min-inline-size: 0;
-    min-block-size: var(--controlHeight);
   }
   :where(.icon-action-inline, .overflow-menu-inline, td, .field-shell)
     .btn-icon::before {

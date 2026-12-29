@@ -271,8 +271,8 @@ export const Filtered: Story = {
 // ellipsize the figure, and a clipped number is a different number. The
 // hairline between rows is the plate's; the tiles lose their boxes.
 // The funnel is five BUTTON slots, so the fold is also a press-target question:
-// a folded row is space-3 above and below a 1.75rem figure, which clears the
-// 44px a coarse pointer needs without the tile keeping its box.
+// a folded row is space-3 above and below a 1.75rem figure, taller than a
+// control on a touch screen without the tile keeping its box.
 export const FunnelPhone: Story = {
   ...Default,
   globals: { viewport: { value: "phone" } },

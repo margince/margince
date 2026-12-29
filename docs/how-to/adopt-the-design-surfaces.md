@@ -72,7 +72,7 @@ record page one ladder. That work is in Step 3 (`composed.css`, `pagezones.css`,
 | Above 1200px, up to 1400px | Readings keep five across at 22px numbers, and the columns stay two. |
 | Above 720px, up to 1200px | Readings wrap to three, then two per row, and the two columns stack into one. Under 900px of record row, the details card takes the full width above the tabs and scrolls with the page (`recordview.css`). The tab strip scrolls to the side inside its own box (`TableScroll` rule: the page never scrolls to the side). |
 | 720px and below | The head stacks: mark and name, then facts, then the verbs as **the first base verb + more** only. The head's first verb keeps its outline, and the rest move into `more`. Only a lead's Qualify is filled, as in every other place. Readings sit two per row. The spine scrolls to the side in its own box (`.co-spine-scroll` already does). The map scrolls (`.rmap-scroll` already does), and the rail becomes the phone bar. |
-| 390px | The sweep that exists: no scroll to the side, 44px targets, `--stickyBottomInset`. |
+| 390px | The sweep that exists: no scroll to the side, 36px controls and 44px presses on text, `--stickyBottomInset`. |
 
 Rules:
 

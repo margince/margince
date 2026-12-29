@@ -234,21 +234,26 @@ describe("the button appearance", () => {
 });
 
 describe("the field face's height", () => {
-  // A field is the control height under a mouse and floors at 44px under a
-  // thumb, as the controls beside it do.
-  it("takes the touch floor every control takes, under a coarse pointer only", () => {
+  // The token rises under a thumb, so a second floor here would set a field
+  // apart from the controls beside it.
+  it("takes the field height from the token, with no floor of its own for touch", () => {
     const atoms = readFileSync(join(__dirname, "atoms.css"), "utf8");
-    const floors = rulesIn(atoms).filter((rule) =>
-      declaredValues(rule.body, "min-block-size").includes(
-        "max(var(--inputHeight), 44px)",
-      ),
-    );
-    expect(
-      floors.map((rule) => [
-        rule.selector.replaceAll(/\s+/g, " "),
-        rule.conditions,
-      ]),
-    ).toEqual([[".input, .field-shell", ["@media (pointer: coarse)"]]]);
+    const heights = rulesIn(atoms)
+      .filter((rule) =>
+        [".input", ".field-shell", ".select-control"].includes(rule.selector),
+      )
+      .flatMap((rule) =>
+        declaredValues(rule.body, "min-block-size").map((value) => [
+          rule.selector,
+          value,
+          rule.conditions,
+        ]),
+      );
+    expect(heights).toEqual([
+      [".input", "var(--inputHeight)", []],
+      [".select-control", "var(--inputHeight)", []],
+      [".field-shell", "var(--inputHeight)", []],
+    ]);
   });
 });
 

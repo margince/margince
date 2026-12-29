@@ -14,7 +14,11 @@ import { ArchivedSwitch, Toolbar } from "./listtoolbar";
 
 function ToolbarHost({
   initialFilters,
-}: Readonly<{ initialFilters: Record<string, string> }>) {
+  quickLabels = [],
+}: Readonly<{
+  initialFilters: Record<string, string>;
+  quickLabels?: readonly string[];
+}>) {
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState("-created_at");
   const [chosen, setChosen] = useState(initialFilters);
@@ -37,6 +41,12 @@ function ToolbarHost({
       viewRows={[]}
       displayRows={[]}
       displayToggles={[]}
+      quick={quickLabels.map((label) => ({
+        id: label,
+        label,
+        pressed: false,
+        onToggle: () => undefined,
+      }))}
       changed={Object.values(chosen).some(Boolean)}
       openMenu={openMenu}
       setOpenMenu={setOpenMenu}
@@ -105,6 +115,15 @@ export const FiltersPhone: Story = {
 
 // Alone on a bare list's toolbar it is as wide as its words. It draws no check
 // in either state, so a press changes only the On or Off word.
+/** Quick filters wider than a phone scroll, and the end that hides some fades. */
+export const QuickFiltersFadePhone: Story = {
+  tags: ["uat-phone"],
+  globals: { viewport: { value: "phone" } },
+  args: {
+    quickLabels: ["Inbound", "Outbound", "Hot", "New", "Dormant", "Unassigned"],
+  },
+};
+
 export const ArchivedSwitchAloneOff: Story = {
   render: () => <ArchivedAlone initial={false} />,
 };

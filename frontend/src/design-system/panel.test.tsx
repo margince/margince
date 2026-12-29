@@ -18,7 +18,6 @@ import {
 import { stable } from "../format/collate";
 import { LocaleProvider } from "../i18n";
 import { en as englishCopy } from "../i18n/en";
-import { TOUCH_TARGET_PX } from "../testing/css";
 import { EmptyState } from "./atoms";
 import { PANEL_TONES, Panel, PanelBody, PanelIntro } from "./panel";
 
@@ -386,18 +385,19 @@ describe("the panel head stands at the height every panel shares, and grows only
     expect(tokenValue("--panel-head-h")).toBe("56px");
   });
 
-  // Wider than a phone, the padding must leave room for a control on a mouse
-  // and a 44px target on touch. The 1px rule is inside the floor.
-  it("fits a --controlHeight control or a 44px target within the floor, wider than a phone", () => {
+  // Wider than a phone, the padding must leave room for a control at the height
+  // each pointer gives it. The 1px rule is inside the floor.
+  it("fits a --controlHeight control within the floor, wider than a phone", () => {
     const floor = tokenPx("--panel-head-h");
     const padding = declaredValue(head()?.block ?? "", "padding") ?? "";
     expect(padding).toMatch(/^var\(--space-\d+\) var\(--padPanel\)$/);
-    const fine = tokenPx(spaceToken(padding));
-    expect(2 * fine + tokenPx("--controlHeight") + 1).toBeLessThanOrEqual(
-      floor,
-    );
-    const coarse = tokenPx(spaceToken(armPadding("pointer: coarse")));
-    expect(2 * coarse + TOUCH_TARGET_PX + 1).toBeLessThanOrEqual(floor);
+    const heights = [
+      ...tokensCss().matchAll(/--controlHeight:\s*(\d+)px/g),
+    ].map(([, px]) => Number(px));
+    expect(heights).toHaveLength(2);
+    expect(
+      2 * tokenPx(spaceToken(padding)) + Math.max(...heights) + 1,
+    ).toBeLessThanOrEqual(floor);
   });
 
   // One value at every viewport, like the band it is. A touch arm that raised
@@ -407,14 +407,9 @@ describe("the panel head stands at the height every panel shares, and grows only
     expect(declarations).toHaveLength(1);
   });
 
-  // The phone arm comes after the touch arm, so a phone keeps its wider air.
   // That air stands a one-line head with a control above the floor.
   it("gives a phone wider air than the band's own, whatever the pointer", () => {
-    const css = stripComments(panelCss());
-    expect(css.indexOf("@media (pointer: coarse)")).toBeGreaterThan(-1);
-    expect(css.indexOf("@media (max-width: 720px)")).toBeGreaterThan(
-      css.indexOf("@media (pointer: coarse)"),
-    );
+    expect(armPadding("pointer: coarse")).toBeUndefined();
     const phone = tokenPx(spaceToken(armPadding("max-width: 720px")));
     const fine = tokenPx(
       spaceToken(declaredValue(head()?.block ?? "", "padding")),

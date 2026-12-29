@@ -11,7 +11,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  /* The gap between the bar's glyphs, which a thumb's targets split (below). */
+  /* The gap between the bar's glyphs, which a thumb's layers split (below). */
   --topbarGlyphGap: var(--space-2);
   flex: none;
   /* The sidebar's head reads it too, so the two share one centre line. */
@@ -237,137 +237,33 @@
   outline-offset: 2px;
 }
 
-/* A thumb gets 44px-tall targets (WCAG 2.5.8 AA asks 24px). Under
-   `pointer: coarse`, not a width, because a narrow desktop window is a mouse. */
+/* A thumb presses 44px down through a layer that draws nothing. Sideways the
+   layer takes half the gap, so neighbours touch and never overlap. */
 @media (pointer: coarse) {
-  .topbar-searchslot-term .topbar-search {
-    padding-inline-end: var(--topbarTarget);
-  }
-  .topbar-searchclear .icon-action {
-    inline-size: var(--topbarTarget);
-    block-size: var(--topbarTarget);
-  }
-  .topbar {
-    --topbarTarget: max(var(--controlHeight), 44px);
-    --topbarTargetInset: calc((var(--topbarTarget) - var(--controlHeight)) / 2);
-    /* Sideways a target takes half the gap, so neighbours touch and never
-       overlap: a tap on a drawn square always reaches that square's button. */
-    --topbarReach: calc(var(--topbarGlyphGap) / 2);
-  }
-  /* The eye keeps the 32px square: every state's fill is clipped to the content
-     box, and the negative margins keep the bar's layout and gaps as drawn. */
-  .topbar-trail .iconbtn,
-  .topbar-trail .btn.btn-bare {
-    position: relative;
-    inline-size: calc(var(--controlHeight) + 2 * var(--topbarReach));
-    max-inline-size: none;
-    block-size: var(--topbarTarget);
-    margin: calc(-1 * var(--topbarTargetInset)) calc(-1 * var(--topbarReach));
-    padding: var(--topbarTargetInset) var(--topbarReach);
-    background-clip: content-box;
-    border-radius:
-      calc(var(--r-sm) + var(--topbarReach)) /
-      calc(var(--r-sm) + var(--topbarTargetInset));
-  }
-  /* Each state paints with the `background` shorthand, which resets the clip. */
   .topbar
-    .topbar-trail
-    .iconbtn:is(:hover, :active):where(:not(:disabled, [aria-disabled="true"])),
-  .topbar
-    .topbar-trail
-    .btn.btn-bare:is(:hover, :active):where(
-      :not(:disabled, [aria-disabled="true"])
-    ),
-  .topbar .topbar-trail .iconbtn[aria-expanded="true"],
-  .topbar .topbar-trail .btn.btn-bare[aria-expanded="true"] {
-    background-clip: content-box;
-  }
-  /* An outline follows the box, which is wider than tall, so the ring is drawn
-     on a layer the size of the square. */
-  .topbar-trail .iconbtn:focus-visible,
-  .topbar-trail .btn.btn-bare:focus-visible {
-    outline: none;
-  }
-  .topbar-trail .iconbtn:focus-visible::after,
-  .topbar-trail .btn.btn-bare:focus-visible::after {
-    content: "";
-    position: absolute;
-    inset: var(--topbarTargetInset) var(--topbarReach);
-    border-radius: var(--r-sm);
-    outline: var(--focus-ring);
-    outline-offset: 2px;
-    pointer-events: none;
-  }
-  /* A worded trigger keeps its edge and fill, so a layer round it takes the
-     taps: the same 44px down and half the gap across, past its 1px border. */
-  .topbar-trail :is(.setup-reminder, .topbar-worklist) {
-    position: relative;
-    min-block-size: var(--controlHeight);
-  }
-  .topbar-trail :is(.setup-reminder, .topbar-worklist)::before {
-    content: "";
-    position: absolute;
-    inset: calc(-1 * var(--topbarTargetInset) - 1px)
-      calc(-1 * var(--topbarReach) - 1px);
-  }
-  /* A count is placed against its button, which now stands round the square. */
-  .topbar-trail :is(.notifbell-count, .outbox-count) {
-    translate: calc(-1 * var(--topbarReach)) var(--topbarTargetInset);
-  }
-  /* The field takes the floor as its own height. */
-  .topbar .topbar-search {
-    min-block-size: var(--topbarTarget);
-  }
-  .topbar-home {
-    min-block-size: var(--topbarTarget);
-    min-inline-size: var(--topbarTarget);
-  }
-  /* The bar's start meets the gutter with what a reader sees, the chip, while
-     its target reaches past it. */
-  .topbar-home {
-    margin-inline-start: calc(-1 * var(--topbarTargetInset));
-  }
-  .icon-action ~ .topbar-home {
-    margin-inline-start: 0;
-  }
-  /* A 44px box leaves 3px either side in the bar, so the ring is drawn inside
-     the box rather than over the bar's rule. */
-  .topbar-home:focus-visible {
-    outline-offset: -2px;
-  }
-}
-/* Drawn as a glyph, the search takes the glyphs' target and square. */
-@media (pointer: coarse) and (max-width: 1100px) {
-  .topbar .topbar-search {
-    position: relative;
-    inline-size: calc(var(--controlHeight) + 2 * var(--topbarReach));
-    min-block-size: var(--topbarTarget);
-    margin: calc(-1 * var(--topbarTargetInset)) calc(-1 * var(--topbarReach));
-    padding: var(--topbarTargetInset) var(--topbarReach);
-    border-width: 0;
-    background-clip: content-box;
-    border-radius:
-      calc(var(--r-sm) + var(--topbarReach)) /
-      calc(var(--r-sm) + var(--topbarTargetInset));
-  }
-  .topbar
-    .topbar-search:is(
-      :hover:where(:not(:disabled, [aria-disabled="true"])),
-      :active
+    :is(
+      .topbar-search,
+      .topbar-home,
+      .topbar-lead .btn,
+      .topbar-trail .btn-bare,
+      .setup-reminder,
+      .topbar-worklist
     ) {
-    background-clip: content-box;
+    position: relative;
   }
-  .topbar .topbar-search:focus-visible {
-    outline: none;
-  }
-  .topbar .topbar-search:focus-visible::after {
+  .topbar
+    :is(
+      .topbar-search,
+      .topbar-home,
+      .topbar-lead .btn,
+      .topbar-trail .btn-bare,
+      .setup-reminder,
+      .topbar-worklist
+    )::before {
     content: "";
     position: absolute;
-    inset: var(--topbarTargetInset) var(--topbarReach);
-    border-radius: var(--r-sm);
-    outline: var(--focus-ring);
-    outline-offset: 2px;
-    pointer-events: none;
+    inset-block: calc((100% - max(44px, 100%)) / 2);
+    inset-inline: calc(-1 * var(--topbarGlyphGap) / 2);
   }
 }
 
