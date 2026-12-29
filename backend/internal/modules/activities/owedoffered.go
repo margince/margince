@@ -42,7 +42,7 @@ type OwedNow struct {
 // OwedStillOffered says which of these messages the backlog would still offer
 // now, with the version and prior message each one has now.
 //
-// The pass reads several batches at once, so a message can become private,
+// The pass reads several batches at once. A message can become private,
 // restricted, hidden, archived, dismissed or edited before its own batch
 // reaches a model. This asks by id with the same predicate and never repeats the
 // queue walk. That walk applies the thread dismissal, so the recheck applies it
