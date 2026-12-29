@@ -25,6 +25,8 @@ type HandSentMatch struct {
 	ID ids.UUID
 	// Waiting is false for a message already held, which goes nowhere until its author acts.
 	Waiting bool
+	// Settled is true once this copy, or one sent later, was noted or answered here.
+	Settled bool
 }
 
 // The payload's recipients hold the Cc and Bcc addresses too (ToRecipients).
@@ -32,19 +34,22 @@ const scheduledToSQL = `(SELECT jsonb_agg(value) FROM jsonb_array_elements_text(
    WHERE lower(btrim(value)) NOT IN (SELECT lower(btrim(copied)) FROM jsonb_array_elements_text(
      jsonb_path_query_array(ss.payload, '$.cc[*]') || jsonb_path_query_array(ss.payload, '$.bcc[*]')) AS copied))`
 
+const settledByCopySQL = `coalesce(greatest(ss.sent_by_hand_at, ss.sent_by_hand_reviewed_at) >= @copy_sent_at, false)`
+
 var repeatedScheduledSendsSQL = `
-	SELECT ss.id, ss.status = 'scheduled'
+	SELECT ss.id, ss.status = 'scheduled', ` + settledByCopySQL + `
 	  FROM scheduled_send ss
-	 WHERE ss.status IN ('scheduled','held') AND ss.scheduled_by = @copy_seat AND ss.payload_version = @mail
+	 WHERE (ss.status IN ('scheduled','held') OR ` + settledByCopySQL + `)
+	   AND ss.scheduled_by = @copy_seat AND ss.payload_version = @mail
 	   AND coalesce(ss.payload->>'from_connection', '') IN ('', @copy_connection::uuid::text)
-	   AND @copy_sent_at > ` + handsent.SinceSQL("ss") + `
+	   AND @copy_sent_at > ss.created_at
 	   AND ` + handsent.Message{
 	Subject: "ss.payload->>'subject'", To: scheduledToSQL, Cc: "ss.payload->'cc'", Bcc: "ss.payload->'bcc'",
 }.RepeatsSQL() + `
 	 ORDER BY ss.id FOR UPDATE OF ss`
 
-// HandSentMatchesTx locks and names the author's messages that have not fired
-// and that the captured copy repeats.
+// HandSentMatchesTx locks and names the author's messages the captured copy
+// repeats: those that have not fired, and any it already settled.
 func (s *Store) HandSentMatchesTx(ctx context.Context, tx pgx.Tx, sentCopy handsent.Copy) ([]HandSentMatch, error) {
 	if err := auth.Require(ctx, "activity", principal.ActionRead); err != nil {
 		return nil, err

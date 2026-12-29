@@ -30,6 +30,7 @@ type handSentCandidate struct {
 	Reason                     *string
 	PreviousCopy               *ids.UUID
 	Pending, Running, Handover bool
+	Settled                    bool
 }
 
 const (
@@ -41,20 +42,24 @@ const (
 // delivery was staged. So a copy sent just before the fire still counts.
 var repeatedDeliverySQL = `o.user_id = @copy_seat AND o.connection_id = @copy_connection AND o.provider = @copy_provider
         AND o.channel_user_id IS NULL AND o.sender_kind = 'user' AND o.activity_id <> @copy_activity
-        AND (o.status = 'pending' OR o.parked_at IS NOT NULL) AND o.sent_by_hand_activity_id IS DISTINCT FROM @copy_activity
+        AND o.status <> 'sent' AND (o.status = 'pending' OR o.parked_at IS NOT NULL OR o.provider_message_id IS NOT NULL)
         AND @copy_sent_at > coalesce((SELECT ` + handsent.SinceSQL("ss") + ` FROM scheduled_send ss WHERE ss.delivery_id = o.id), o.created_at)
         AND @copy_sent_at <= o.created_at + interval '24 hours'
         AND ` + handsent.Message{Subject: "o.subject", To: "o.recipients", Cc: "o.cc", Bcc: "o.bcc"}.RepeatsSQL()
 
-// HandSentRivals counts the deliveries a captured copy could stand for.
+const stoppedByCopySQL = `EXISTS (SELECT 1 FROM comms_outbound stopped WHERE stopped.sent_by_hand_activity_id = @copy_activity)`
+
+// HandSentRivals is what a captured copy could stand for among the deliveries.
 type HandSentRivals struct {
-	// Pending may be with the provider already, and then the copy may be its echo.
-	Pending int
-	// GivenUp are parked, and send nothing by themselves.
+	// MayHaveLeft are pending or were handed to the provider, so the copy may be an echo.
+	MayHaveLeft int
+	// GivenUp are parked, and never reached the provider.
 	GivenUp int
+	// Settled is true once this copy stopped a delivery.
+	Settled bool
 }
 
-// HandSentRivalsTx counts the deliveries the captured copy could stand for.
+// HandSentRivalsTx reads the deliveries that compete for the captured copy.
 func (s *Store) HandSentRivalsTx(ctx context.Context, tx pgx.Tx, sentCopy handsent.Copy) (HandSentRivals, error) {
 	if err := auth.Require(ctx, handSentActivityField, principal.ActionRead); err != nil {
 		return HandSentRivals{}, err
@@ -64,9 +69,10 @@ func (s *Store) HandSentRivalsTx(ctx context.Context, tx pgx.Tx, sentCopy handse
 		return HandSentRivals{}, err
 	}
 	var rivals HandSentRivals
+	left := `(o.status = 'pending' OR o.handover_at IS NOT NULL OR o.provider_message_id IS NOT NULL)`
 	if err := tx.QueryRow(ctx, `
-		SELECT count(*) FILTER (WHERE o.status = 'pending'), count(*) FILTER (WHERE o.status <> 'pending')
-		  FROM comms_outbound o WHERE `+repeatedDeliverySQL, args).Scan(&rivals.Pending, &rivals.GivenUp); err != nil {
+		SELECT count(*) FILTER (WHERE `+left+`), count(*) FILTER (WHERE NOT `+left+`), `+stoppedByCopySQL+`
+		  FROM comms_outbound o WHERE `+repeatedDeliverySQL, args).Scan(&rivals.MayHaveLeft, &rivals.GivenUp, &rivals.Settled); err != nil {
 		return HandSentRivals{}, fmt.Errorf("comms: counting the deliveries a hand-sent copy repeats: %w", err)
 	}
 	return rivals, nil
@@ -79,8 +85,8 @@ func (s *Store) AdoptHandSentTx(ctx context.Context, tx pgx.Tx, sentCopy handsen
 		return err
 	}
 	rows, err := tx.Query(ctx, `SELECT o.id, o.activity_id, o.status, o.reason, o.sent_by_hand_activity_id, o.status = 'pending' OR o.parked_at IS NOT NULL,
-        o.inflight_at IS NOT NULL, o.handover_at IS NOT NULL
-        FROM comms_outbound o WHERE o.handover_at IS NULL AND `+repeatedDeliverySQL+`
+        o.inflight_at IS NOT NULL, o.handover_at IS NOT NULL, `+stoppedByCopySQL+`
+        FROM comms_outbound o WHERE o.handover_at IS NULL AND o.provider_message_id IS NULL AND `+repeatedDeliverySQL+`
         ORDER BY o.id FOR UPDATE`, args)
 	if err != nil {
 		return fmt.Errorf("comms: matching a hand-sent copy: %w", err)
@@ -96,7 +102,7 @@ func (s *Store) AdoptHandSentTx(ctx context.Context, tx pgx.Tx, sentCopy handsen
 		return nil
 	}
 	found := candidates[0]
-	if !deliverystop.Allowed(deliverystop.State{Waiting: found.Pending, Running: found.Running, Handover: found.Handover}) {
+	if found.Settled || !deliverystop.Allowed(deliverystop.State{Waiting: found.Pending, Running: found.Running, Handover: found.Handover}) {
 		return nil
 	}
 	tag, err := tx.Exec(ctx, `UPDATE comms_outbound SET status = 'parked', parked_at = NULL,

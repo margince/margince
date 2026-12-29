@@ -142,7 +142,7 @@ func (d *deliveryEnv) attachmentNames(t *testing.T, activity ids.UUID) []string 
 }
 
 // exportedStatus is what the contact's data export says of the only send to them.
-func (d *deliveryEnv) exportedStatus(t *testing.T) any {
+func (d *deliveryEnv) exportedStatus(t *testing.T) string {
 	t.Helper()
 	export, err := privacy.AssembleSAR(d.Admin(), d.DB(), ids.From[ids.ContactKind](d.contact))
 	if err != nil {
@@ -151,7 +151,11 @@ func (d *deliveryEnv) exportedStatus(t *testing.T) any {
 	if len(export.SentMessages) != 1 {
 		t.Fatalf("the export lists %d sends, want one", len(export.SentMessages))
 	}
-	return export.SentMessages[0]["status"]
+	status, ok := export.SentMessages[0]["status"].(string)
+	if !ok {
+		t.Fatalf("the export gives the status as %v, want a word", export.SentMessages[0]["status"])
+	}
+	return status
 }
 
 func TestAChatReplyWhoseReceiptWasLostReadsSent(t *testing.T) {

@@ -206,8 +206,8 @@ func restoreCascade(
 	return append(left, leftLinks...), err
 }
 
-// RestoreArchivedLinks puts back the memberships and tags the newest archive took off,
-// none without an archive row or after an erasure, and answers the restore row's evidence.
+// RestoreArchivedLinks puts back the memberships and tags the newest archive took
+// off, and answers the restore row's evidence. An erased record gets none back.
 func RestoreArchivedLinks(
 	ctx context.Context, tx pgx.Tx, entityType string, id ids.UUID, with RestoreWith,
 ) (map[string]any, error) {

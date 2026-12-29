@@ -61,8 +61,8 @@ func addressSetSQL(list string) string {
  CASE jsonb_typeof(` + list + `) WHEN 'array' THEN ` + list + ` ELSE '[]'::jsonb END) ORDER BY 1)`
 }
 
-// SinceSQL is the moment after which a copy counts against the scheduled_send
-// row under alias: when it was scheduled, or later when its author let it go.
+// SinceSQL is when a scheduled_send row was scheduled, or when its author last
+// let it go. Only a copy sent after that counts.
 func SinceSQL(alias string) string {
 	return `coalesce(` + alias + `.sent_by_hand_reviewed_at, ` + alias + `.created_at)`
 }

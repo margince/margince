@@ -9,6 +9,8 @@ package integration
 // scheduled one waits for them to say whether it goes too.
 
 import (
+	"context"
+	"fmt"
 	"net/http"
 	"testing"
 	"time"
@@ -240,19 +242,106 @@ func TestACopyThatCouldMeanTwoMessagesHoldsNeither(t *testing.T) {
 	}
 }
 
+// park ends a fired message's delivery the way the dispatcher does.
+type park func(context.Context, *comms.Store, ids.UUID) error
+
+func givenUp(ctx context.Context, store *comms.Store, delivery ids.UUID) error {
+	return store.Park(ctx, delivery, "retry ladder exhausted")
+}
+
+func (h handSentEnv) fireAndPark(t *testing.T, id ids.UUID, end park) {
+	t.Helper()
+	h.fireDue(t, id)
+	delivery, _ := h.deliveryFor(t, h.releasedActivity(t, id))
+	if err := end(h.privacyAdmin(t), comms.NewStore(h.DB(), time.Now, activities.NewStore(h.DB())), delivery); err != nil {
+		t.Fatalf("parking the delivery: %v", err)
+	}
+}
+
+func (h handSentEnv) wantDelivery(t *testing.T, id ids.UUID, want string) {
+	t.Helper()
+	if row := h.readScheduled(t, id); row.DeliveryStatus != want {
+		t.Errorf("the fired message reads %q, want %q", row.DeliveryStatus, want)
+	}
+}
+
+// Mutation: drop the settled check, and the second sync stops the parked delivery too.
 func TestADeliveryGivenUpOnDoesNotMakeAWaitingMessageAmbiguous(t *testing.T) {
 	t.Parallel()
 	h := setupHandSent(t)
 	chosen := AnyMap{"from_connection_id": h.mailbox.String()}
 	parked, waiting := h.schedule(t, chosen), h.schedule(t, chosen)
-	h.fireDue(t, parked)
-	delivery, _ := h.deliveryFor(t, h.releasedActivity(t, parked))
-	store := comms.NewStore(h.DB(), time.Now, activities.NewStore(h.DB()))
-	if err := store.Park(h.privacyAdmin(t), delivery, "retry ladder exhausted"); err != nil {
-		t.Fatalf("giving up on the first delivery: %v", err)
-	}
-	h.capture(t, h.copyOf(t, waiting, time.Minute))
+	h.fireAndPark(t, parked, givenUp)
+	sentCopy := h.copyOf(t, waiting, time.Minute)
+
+	h.capture(t, sentCopy)
 	h.wantHeld(t, waiting)
+	h.capture(t, sentCopy)
+	h.wantDelivery(t, parked, "parked")
+
+	h.rescheduleTo(t, waiting, clocktest.Now(t).Add(3*time.Hour))
+	h.capture(t, sentCopy)
+	h.wantDelivery(t, parked, "parked")
+	mustCall(t, h.AppEnv, http.MethodPost, "/v1/scheduled-sends/"+waiting.String()+"/cancel", nil, http.StatusNoContent, nil)
+	h.capture(t, sentCopy)
+	h.wantDelivery(t, parked, "parked")
+}
+
+func TestADeliveryThatMayHaveLeftLeavesTheWaitingMessageAlone(t *testing.T) {
+	t.Parallel()
+	for name, end := range map[string]park{
+		"handed over, then given up": func(ctx context.Context, store *comms.Store, delivery ids.UUID) error {
+			if err := store.MarkHandover(ctx, delivery); err != nil {
+				return err
+			}
+			return givenUp(ctx, store, delivery)
+		},
+		"accepted, receipt lost": func(ctx context.Context, store *comms.Store, delivery ids.UUID) error {
+			return store.ParkTransmitted(ctx, delivery, "the receipt could not be recorded", "provider-1")
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			h := setupHandSent(t)
+			chosen := AnyMap{"from_connection_id": h.mailbox.String()}
+			parked, waiting := h.schedule(t, chosen), h.schedule(t, chosen)
+			h.fireAndPark(t, parked, end)
+			h.capture(t, h.copyOf(t, waiting, time.Minute))
+			h.wantWaiting(t, waiting)
+		})
+	}
+}
+
+func TestACopySettlesOneOfAHeldMessageAndTheDeliveriesGivenUpOn(t *testing.T) {
+	t.Parallel()
+	for _, deliveries := range []int{1, 2} {
+		t.Run(fmt.Sprintf("%d given up", deliveries), func(t *testing.T) {
+			t.Parallel()
+			h := setupHandSent(t)
+			chosen := AnyMap{"from_connection_id": h.mailbox.String()}
+			var parked []ids.UUID
+			for range deliveries {
+				id := h.schedule(t, chosen)
+				h.fireAndPark(t, id, givenUp)
+				parked = append(parked, id)
+			}
+			held := h.schedule(t, chosen)
+			h.setDueAt(t, held, clocktest.Now(t).Add(-2*time.Hour))
+			h.fire(t, held)
+			sentCopy := h.copyOf(t, held, time.Minute)
+
+			h.capture(t, sentCopy)
+			h.capture(t, sentCopy)
+			// One delivery takes the copy. Two are ambiguous, so the held message notes it.
+			alone := deliveries == 1
+			for _, id := range parked {
+				h.wantDelivery(t, id, map[bool]string{true: "sent_by_hand", false: "parked"}[alone])
+			}
+			if noted, _ := h.handSentMarks(t, held); noted == alone {
+				t.Errorf("the held message notes the copy: %v, want %v", noted, !alone)
+			}
+		})
+	}
 }
 
 // Mutation: keep the mark in the payload, and the second refusal finds no twin.

@@ -60,21 +60,14 @@ func (h Handlers) WithArchivedLinks(with storekit.RestoreWith) Handlers {
 	return h
 }
 
-// ReopenLead puts a disqualified lead back on the open ladder at the status it
-// held when it was closed, with the tags and list memberships the closure took off.
+// ReopenLead puts a disqualified lead back at the status it held when it was
+// closed. The tags and list memberships the closure took off come back too.
 //
-// It takes both grants the disqualify took — update AND delete — because it is
-// that act's reverse, and a caller who may not close a lead has no business
-// deciding a closure was wrong.
+// It takes the update and delete grants, as the disqualify does. A caller who may
+// not close a lead may not undo a closure.
 //
-// The PROLOGUE it shares with DisqualifyLead is leadWrite: the object gates,
-// the catalog read above the transaction, and the writability probe inside it.
-// Everything after it diverges and deliberately stays here — the liveness the
-// lock and the reads take (this verb acts only on archived rows, its sibling
-// only on live ones), the guard, the columns, the audit action and the event. A
-// helper covering those would take them as parameters and be a switch between
-// two verbs wearing one name, which is harder to read than the two and hides
-// that they are opposites.
+// It shares only leadWrite with DisqualifyLead. This verb acts on archived rows
+// and its sibling on live ones, so one helper would be a switch between the two.
 func (s *Store) ReopenLead(ctx context.Context, id ids.LeadID) (commonapi.Lead, error) {
 	if err := auth.Require(ctx, "lead", principal.ActionUpdate); err != nil {
 		return commonapi.Lead{}, err

@@ -27,8 +27,8 @@ type Reconciler struct {
 	HoldScope func(ctx context.Context, seat ids.UUID) context.Context
 }
 
-// Reconcile holds or stops the message the captured copy repeats, when exactly
-// one could be meant.
+// Reconcile holds or stops the one message the captured copy repeats. Several
+// candidates change nothing, and neither does a copy that settled one before.
 func (r Reconciler) Reconcile(ctx context.Context, tx pgx.Tx, sentCopy handsent.Copy) error {
 	holding := r.HoldScope(ctx, sentCopy.Seat)
 	if trace, ok := principal.CorrelationID(ctx); ok {
@@ -40,6 +40,9 @@ func (r Reconciler) Reconcile(ctx context.Context, tx pgx.Tx, sentCopy handsent.
 	if err != nil {
 		return err
 	}
+	if slices.ContainsFunc(matches, func(m activities.HandSentMatch) bool { return m.Settled }) {
+		return nil
+	}
 	if len(matches) == 0 {
 		return r.Deliveries.AdoptHandSentTx(ctx, tx, sentCopy)
 	}
@@ -47,16 +50,19 @@ func (r Reconciler) Reconcile(ctx context.Context, tx pgx.Tx, sentCopy handsent.
 	if err != nil {
 		return err
 	}
+	if rivals.Settled {
+		return nil
+	}
 	// A held message sends nothing by itself, so it makes no other ambiguous.
 	meant := slices.DeleteFunc(slices.Clone(matches), func(m activities.HandSentMatch) bool { return !m.Waiting })
 	if len(meant) == 0 {
-		if rivals.Pending+rivals.GivenUp > 0 {
+		if rivals.MayHaveLeft > 0 || rivals.GivenUp == 1 {
 			return r.Deliveries.AdoptHandSentTx(ctx, tx, sentCopy)
 		}
 		meant = matches
 	}
-	if rivals.Pending > 0 || len(meant) > 1 {
-		slog.WarnContext(ctx, "ambiguous hand-sent match", "scheduled", len(meant), "deliveries", rivals.Pending)
+	if rivals.MayHaveLeft > 0 || len(meant) > 1 {
+		slog.WarnContext(ctx, "ambiguous hand-sent match", "scheduled", len(meant), "deliveries", rivals.MayHaveLeft)
 		return nil
 	}
 	return r.Scheduled.HoldHandSentTx(holding, tx, meant[0], sentCopy)
