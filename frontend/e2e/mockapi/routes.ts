@@ -4,6 +4,10 @@
 import type { components } from "../../src/api/schema";
 import { REPORT_SCHEMA } from "../../src/features/analytics/analytics.questions.testkit";
 import {
+  CLOSING,
+  NO_SIGNATURE,
+} from "../../src/testing/emailsignature.fixtures";
+import {
   reportingStoryCatalog,
   reportingStoryEvaluation,
   reportingStoryFramework,
@@ -72,6 +76,12 @@ export const routes: readonly MockRoute[] = [
   },
   ...importRoutes,
   { path: "/me/working-hours", handle: session.myWorkingHours },
+  {
+    method: "GET",
+    path: "/me/email-signature",
+    handle: reply(NO_SIGNATURE),
+  },
+  { method: "POST", path: "/emails:sign-off", handle: reply(CLOSING) },
   {
     method: "GET",
     path: "/me/notification-preferences",

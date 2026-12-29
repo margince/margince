@@ -3,17 +3,27 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { CSSProperties } from "react";
-import { fn, userEvent, within } from "storybook/test";
+import {
+  expect,
+  fireEvent,
+  fn,
+  userEvent,
+  waitFor,
+  within,
+} from "storybook/test";
 import { en as englishCopy } from "../i18n/en";
 import { PORTRAIT } from "../testing/seatphotos";
 import { Avatar } from "./atoms";
+import { Heading } from "./heading";
+import { IdentityFact, IdentityLine } from "./identityline";
 import { ImageSlot } from "./imageslot";
+import { Panel, PanelBody } from "./panel";
 
 const VERBS = {
-  edit: "Edit",
-  editLabel: "Edit profile picture",
-  upload: "Upload picture",
-  remove: "Remove picture",
+  edit: englishCopy["settings.imageEdit"],
+  editLabel: englishCopy["account.pictureEdit"],
+  upload: englishCopy["account.pictureAdd"],
+  remove: englishCopy["account.pictureRemove"],
 };
 
 const wall: CSSProperties = {
@@ -151,4 +161,169 @@ export const ShapesPhone: Story = {
   ...Shapes,
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
+};
+
+function Beside({
+  name = "Lena Hoffmann",
+  email = "lena@brandt.test",
+}: Readonly<{ name?: string; email?: string }>) {
+  return (
+    <>
+      <Heading size="medium">{name}</Heading>
+      <IdentityLine>
+        <IdentityFact>{email}</IdentityFact>
+        <IdentityFact quiet>Brandt Automotive GmbH</IdentityFact>
+      </IdentityLine>
+    </>
+  );
+}
+
+const inPanel: Story["decorators"] = (StoryView) => (
+  <Panel>
+    <PanelBody>
+      <StoryView />
+    </PanelBody>
+  </Panel>
+);
+
+// Compact, nothing stored: one button opens the file chooser, with no menu.
+export const Compact: Story = {
+  decorators: inPanel,
+  args: {
+    layout: "compact",
+    verbs: { ...VERBS, edit: englishCopy["account.pictureEdit"] },
+    children: <Beside />,
+  },
+};
+
+export const CompactFilled: Story = {
+  ...Compact,
+  args: { ...Compact.args, ...Filled.args },
+};
+
+export const CompactFilledDark: Story = {
+  ...CompactFilled,
+  globals: { theme: "dark" },
+};
+
+export const CompactPhone: Story = {
+  ...CompactFilled,
+  globals: { viewport: { value: "phone" } },
+  tags: ["uat-phone"],
+};
+
+async function expectMenuEdge(
+  context: { canvasElement: HTMLElement },
+  edge: "left" | "right",
+) {
+  await openEdit(context);
+  const page = within(context.canvasElement.ownerDocument.body);
+  const row = await page.findByRole("button", {
+    name: englishCopy["account.pictureRemove"],
+  });
+  const menu = row.closest(".overflow-menu-items");
+  if (!menu) throw new Error("the row stands in no menu");
+  const trigger = page.getByRole("button", {
+    name: englishCopy["account.pictureEdit"],
+  });
+  await waitFor(() =>
+    expect(Math.round(menu.getBoundingClientRect()[edge])).toBe(
+      Math.round(trigger.getBoundingClientRect()[edge]),
+    ),
+  );
+}
+
+export const CompactMenuOpen: Story = {
+  ...CompactFilled,
+  play: async (context) => {
+    // browser: layout, in the row the menu ends where its button ends
+    await expectMenuEdge(context, "right");
+  },
+};
+
+// Fullscreen: a padded frame leaves the card too narrow for the menu to start there.
+export const CompactMenuOpenPhone: Story = {
+  ...CompactFilled,
+  parameters: { layout: "fullscreen" },
+  // Written out, not spread: fe-uat reads a story's tags from its own literal.
+  globals: { viewport: { value: "phone" } },
+  tags: ["uat-phone"],
+  play: async (context) => {
+    // browser: layout, under the content the menu starts where its button starts
+    const slot = within(context.canvasElement);
+    const facts = slot.getByRole("heading").parentElement;
+    const button = slot.getByRole("button", {
+      name: englishCopy["account.pictureEdit"],
+    });
+    if (!facts) throw new Error("nothing stands beside the picture");
+    await expect(button.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+      facts.getBoundingClientRect().bottom,
+    );
+    await expectMenuEdge(context, "left");
+  },
+};
+
+export const CompactUploading: Story = {
+  ...Compact,
+  args: { ...Compact.args, uploading: true },
+};
+
+export const CompactRefused: Story = {
+  ...Compact,
+  args: { ...Compact.args, refusal: englishCopy["account.pictureTooLarge"] },
+  play: async ({ canvasElement }) => {
+    // browser: layout, the refusal stands clear of the button and under the content
+    const canvas = within(canvasElement);
+    const refusal = (await canvas.findByRole("alert")).getBoundingClientRect();
+    const button = canvas
+      .getByRole("button", { name: englishCopy["account.pictureAdd"] })
+      .getBoundingClientRect();
+    const heading = canvas.getByRole("heading").getBoundingClientRect();
+    await expect(refusal.top).toBeGreaterThanOrEqual(button.bottom);
+    await expect(Math.round(refusal.left)).toBe(Math.round(heading.left));
+  },
+};
+
+export const CompactRefusedPhone: Story = {
+  ...CompactRefused,
+  globals: { viewport: { value: "phone" } },
+  tags: ["uat-phone"],
+};
+
+export const CompactLongName: Story = {
+  ...Compact,
+  args: {
+    ...Compact.args,
+    children: (
+      <Beside
+        name="Maximiliane Alexandra von Hohenstein-Wittelsbach-Schwarzenberg"
+        email="maximiliane-alexandra.von-hohenstein@vertrieb.beispielunternehmenmaschinenbau.example"
+      />
+    ),
+  },
+  play: async ({ canvasElement }) => {
+    // browser: layout, a word with no break wraps inside the slot
+    const slot = within(canvasElement).getByRole("group");
+    await expect(slot.scrollWidth).toBeLessThanOrEqual(slot.clientWidth);
+  },
+};
+
+export const CompactLongNamePhone: Story = {
+  ...CompactLongName,
+  globals: { viewport: { value: "phone" } },
+  tags: ["uat-phone"],
+};
+
+// The veil says a press or a drop changes the picture.
+export const CompactDraggedOver: Story = {
+  ...CompactFilled,
+  play: async ({ canvasElement }) => {
+    // browser: css-visibility, the veil shows while a file is held over the picture
+    const input = canvasElement.querySelector("input[type=file]");
+    const veil = canvasElement.querySelector(".image-slot-veil");
+    if (!input || !veil) throw new Error("the slot drew no input or no veil");
+    await expect(getComputedStyle(veil).opacity).toBe("0");
+    fireEvent.dragOver(input);
+    await waitFor(() => expect(getComputedStyle(veil).opacity).toBe("1"));
+  },
 };

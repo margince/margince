@@ -27,7 +27,26 @@ function NameRows() {
 }
 
 function render() {
-  installFetchStub({ "GET /me": () => jsonResponse(meFixture({})) });
+  installFetchStub({
+    "GET /me": () => jsonResponse(meFixture({})),
+    "PUT /me/greeting-name": () =>
+      jsonResponse(
+        {
+          status: 422,
+          code: "validation_error",
+          details: {
+            errors: [
+              {
+                field: "greeting_name",
+                code: "invalid",
+                message: "Use a shorter name.",
+              },
+            ],
+          },
+        },
+        422,
+      ),
+  });
   return (
     <StoryProviders>
       <SavePageProvider>
@@ -65,6 +84,28 @@ export const Edited: Story = {
 
 export const EditedPhone: Story = {
   ...Edited,
+  globals: { viewport: { value: "phone" } },
+  tags: ["uat-phone"],
+};
+
+// Refused: the sentence stands at the field it names, and the bar stays short.
+export const Refused: Story = {
+  render,
+  play: async ({ canvasElement }) => {
+    // state: a refusal answers only a save, and no arg sends one
+    const canvas = within(canvasElement);
+    await userEvent.type(
+      await canvas.findByRole("textbox", {
+        name: englishCopy["settings.greetingName"],
+      }),
+      "Ada{Enter}",
+    );
+    await canvas.findByText(englishCopy["saveBar.invalid"]);
+  },
+};
+
+export const RefusedPhone: Story = {
+  ...Refused,
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
 };

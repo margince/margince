@@ -21,12 +21,17 @@ class HomeBaseline(unittest.TestCase):
         self.addCleanup(repo.cleanup)
         self.addCleanup(os.chdir, os.getcwd())
         os.chdir(repo.name)
-        self.enterContext(patch.dict(os.environ, GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1"))
-        for key in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR"):
-            os.environ.pop(key, None)
+        environment = patch.dict(os.environ)
+        environment.start()
+        self.addCleanup(environment.stop)
+        for key in [name for name in os.environ if name.startswith("GIT_")]:
+            del os.environ[key]
+        os.environ.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
         baseline.git("init", "-q")
         files = set(baseline.REVIEW)
-        self.enterContext(patch.object(baseline, "FILES", files))
+        tracked = patch.object(baseline, "FILES", files)
+        tracked.start()
+        self.addCleanup(tracked.stop)
         for path in files | {root + "source.go" for root in baseline.ROOTS} | {
             baseline.BRIEF + "brief.tsx", baseline.ATTENTION + "worklist.go",
             baseline.ATTENTION + "kinds_gen.go", baseline.ATTENTION + "homedealsparts_test.go",
