@@ -15,6 +15,7 @@ import (
 
 	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/textcut"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
@@ -118,5 +119,5 @@ func companyColumnArgument(column, value string) (stored *string, unmapped bool)
 		write := resolveIndustryWrite(&value)
 		return write.code, write.code == nil
 	}
-	return emptyToNil(value), false
+	return optional.NonEmpty(value), false
 }

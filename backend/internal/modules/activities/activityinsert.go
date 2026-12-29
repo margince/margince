@@ -16,6 +16,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/mailquote"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 )
 
 func insertLoggedActivityRow(ctx context.Context, tx pgx.Tx, in LogActivityInput, by string, assignee, host *ids.UserID) (ids.ActivityID, time.Time, error) {
@@ -51,9 +52,9 @@ func insertLoggedActivityRow(ctx context.Context, tx pgx.Tx, in LogActivityInput
 	})
 	args = append(args, entity)
 	entityHolder := storekit.SQLf("$%d", len(args))
-	args = append(args, mailquote.OwnEnd(in.Kind, deref(in.Subject), in.Body))
+	args = append(args, mailquote.OwnEnd(in.Kind, optional.OrEmpty(in.Subject), in.Body))
 	ownEndHolder := storekit.SQLf(", $%d", len(args))
-	args = append(args, salutation.ClosesThread(in.Kind, deref(in.Direction), deref(in.Subject), in.Body))
+	args = append(args, salutation.ClosesThread(in.Kind, optional.OrEmpty(in.Direction), optional.OrEmpty(in.Subject), in.Body))
 	ownEndHolder += storekit.SQLf(", $%d", len(args))
 	args = append(args, orWallClock(in.recordedAt))
 	undated := occurredday.UndatedSQL(storekit.SQLf("$%d", len(args)))
@@ -113,7 +114,7 @@ func writeActivitySatellites(
 	if err := recordMeetingTransition(ctx, tx, meetingTransition{
 		RecordedAt:   in.recordedAt,
 		ActivityID:   id,
-		Status:       meetingStatusOrNone(in.MeetingStatus),
+		Status:       optional.OrEmpty(in.MeetingStatus),
 		Scheduled:    scheduledAs(occurredAt, storedPrecision(in.OccurredPrecision)),
 		SourceSystem: in.SourceSystem,
 		SourceID:     in.SourceID,

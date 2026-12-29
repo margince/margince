@@ -26,7 +26,6 @@ import {
   useHeadFold,
 } from "./recordview.fold";
 import type { TimelineEntry, TimelineGroup } from "./timelineentry";
-import "./pagepane.css";
 import "./recordview.css";
 
 /** The way back to the page the reader came from, drawn over the page's head. */

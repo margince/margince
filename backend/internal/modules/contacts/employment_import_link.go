@@ -125,7 +125,7 @@ func copyEmploymentOutcome(ctx context.Context, tx pgx.Tx, contact ids.ContactID
 	if err != nil {
 		return err
 	}
-	return recordEmploymentOutcome(ctx, tx, contact, e, string(prior.State), idArg[ids.CompanyKind](prior.CompanyId), uuidArg(prior.RelationshipId))
+	return recordEmploymentOutcome(ctx, tx, contact, e, string(prior.State), idArg[ids.CompanyKind](prior.CompanyId), (*ids.UUID)(prior.RelationshipId))
 }
 
 func matchEmploymentEpisode(relationships []relationshipRow, e employmentEvidence, started, ended *time.Time) (*ids.UUID, string) {

@@ -26,6 +26,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/correspondence"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/mailquote"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
@@ -396,21 +397,21 @@ func capturedActivityInsert(ctx context.Context, rec connector.NormalizedRecord,
 	audience, audienceReason := birth.bornAudience()
 	// The label reads the opening: an envelope block is English in any language.
 	args := []any{
-		fields.Kind, nullableString(fields.ChannelProvider), nullableString(fields.Subject), nullableString(fields.Body), occurredAt, nullableString(fields.Direction),
-		rec.NaturalKey.SourceSystem, rec.NaturalKey.SourceID, captureSource(rec), capturedByFor(ctx, rec), nullableString(rec.ThreadKey), nullableString(correspondence.Fold(rec.Counterparty.Email)),
-		rec.Counterparty.SentByOwner(), rec.Counterparty.ListUnsubscribe, audience, nullableString(audienceReason), fields.HasCalendarPart, meetingHostUserID(ctx, fields.Kind), nullableString(string(textlang.OfMessage(fields.Body, fields.Subject))), nullableID(rec.StoredOriginal), fields.DurationSeconds, nullableID(fields.SentByColleague), nullableString(fields.CalendarMethod),
+		fields.Kind, optional.NonEmpty(fields.ChannelProvider), optional.NonEmpty(fields.Subject), optional.NonEmpty(fields.Body), occurredAt, optional.NonEmpty(fields.Direction),
+		rec.NaturalKey.SourceSystem, rec.NaturalKey.SourceID, captureSource(rec), capturedByFor(ctx, rec), optional.NonEmpty(rec.ThreadKey), optional.NonEmpty(correspondence.Fold(rec.Counterparty.Email)),
+		rec.Counterparty.SentByOwner(), rec.Counterparty.ListUnsubscribe, audience, optional.NonEmpty(audienceReason), fields.HasCalendarPart, meetingHostUserID(ctx, fields.Kind), optional.NonEmpty(string(textlang.OfMessage(fields.Body, fields.Subject))), nullableID(rec.StoredOriginal), fields.DurationSeconds, nullableID(fields.SentByColleague), optional.NonEmpty(fields.CalendarMethod),
 		fields.judged.foreignLink, fields.judged.senderWasStranger, inboundSenderAuthenticated(rec, fields), string(fields.BodyCompleteness.stored()), senderIsMachine(rec, fields),
 		fields.occurredPrecision(),
 		nullableID(fields.InvitationFromSeat),
-		nullableString(fields.AgendaFingerprint),
+		optional.NonEmpty(fields.AgendaFingerprint),
 		nullableID(fields.AssigneeID), nullableTime(storedDue(fields.DueAt, now)),
-		nullableString(fields.CalendarUID),
+		optional.NonEmpty(fields.CalendarUID),
 		fields.CalendarEvent,
 		fields.forwardedFrom != nil,
-		mailquote.OwnEnd(fields.Kind, fields.Subject, nullableString(fields.Body)),
+		mailquote.OwnEnd(fields.Kind, fields.Subject, optional.NonEmpty(fields.Body)),
 		closesThread(fields),
 		nullableTime(fields.sourceRevision), fields.sourceRevisionSeq, nullableID(fields.businessChatLink), fields.businessChatCustomerKeys,
-		nullableID(fields.legalEntity), fields.Kind == kindEmail && fields.forwardedFrom == nil, nullableString(fields.SourceActivityID),
+		nullableID(fields.legalEntity), fields.Kind == kindEmail && fields.forwardedFrom == nil, optional.NonEmpty(fields.SourceActivityID),
 	}
 	query := `INSERT INTO activity(kind,channel_provider,subject,body,occurred_at,direction,source_system,source_id,source,captured_by,thread_key,counterparty_email,counterparty_outbound_attested,bulk_mail_attested,audience,audience_reason,has_calendar_part,host_user_id,language,raw_capture_id,duration_seconds,sent_by_colleague,calendar_method,foreign_link,sender_was_stranger,inbound_sender_authenticated,body_completeness,sender_is_machine,occurred_precision,invitation_sender,agenda_fingerprint,assignee_id,due_at,calendar_uid,calendar_event,forwarded_to_self,body_own_end,closes_thread,source_revision,source_revision_seq,business_chat_link_id,business_chat_customer_keys,legal_entity_id,original_mail_context,source_activity_id)
  VALUES (` + storekit.Placeholders(args) + `) ON CONFLICT(source_system,source_id) WHERE source_system IS NOT NULL AND source_id IS NOT NULL DO NOTHING RETURNING id`
@@ -432,5 +433,5 @@ func closesThread(fields ActivityFields) *bool {
 	if fields.BodyCompleteness.stored() != BodyComplete || fields.HasCalendarPart || fields.forwardedFrom != nil {
 		return nil
 	}
-	return salutation.ClosesThread(fields.Kind, fields.Direction, fields.Subject, nullableString(fields.Body))
+	return salutation.ClosesThread(fields.Kind, fields.Direction, fields.Subject, optional.NonEmpty(fields.Body))
 }

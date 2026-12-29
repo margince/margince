@@ -20,6 +20,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
@@ -237,7 +238,7 @@ func (s *Store) writeCallTx(
 			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
 			RETURNING id, created_at`,
 			out.PeriodStart, out.PeriodEnd, out.Scope.Kind, out.Scope.ID,
-			out.AmountMinor, out.Currency, nullIfEmpty(note), out.AuthorID,
+			out.AmountMinor, out.Currency, optional.NonEmpty(note), out.AuthorID,
 			out.SupersedesID, capturedBy).
 			Scan(&out.ID, &out.CreatedAt); err != nil {
 			return fmt.Errorf("forecasting: writing the call: %w", err)
@@ -442,16 +443,6 @@ func callAuthor(ctx context.Context) (ids.UUID, error) {
 		return ids.Nil, apperrors.ErrPermissionDenied
 	}
 	return actor.UserID, nil
-}
-
-// nullIfEmpty keeps an unwritten note out of the column as NULL rather than as
-// "": an empty string claims the author wrote nothing, which is the same fact,
-// but two spellings of it make every reader test for both.
-func nullIfEmpty(s string) *string {
-	if s == "" {
-		return nil
-	}
-	return &s
 }
 
 // bounded trims a caller's prose and refuses what is past the limit, naming the

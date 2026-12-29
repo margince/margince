@@ -24,6 +24,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/meetingoutcome"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 	"github.com/margince/margince/backend/internal/shared/kernel/relstrength"
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
@@ -392,11 +393,11 @@ func (s *activityScan) record(ctx context.Context) commonapi.Activity {
 	// own fact.
 	evidence := relstrength.Evidence{Kind: s.kind, Origin: s.origin}
 	if s.contentAvailable {
-		evidence.CalendarMethod, evidence.SenderIsMachine = deref(s.calendarMethod), s.senderIsMachine
+		evidence.CalendarMethod, evidence.SenderIsMachine = optional.OrEmpty(s.calendarMethod), s.senderIsMachine
 		evidence.BulkMail = s.bulkMailAttested
 	}
 	a.AutomaticKind = automaticKindToWire(evidence)
-	a.RecordedByAgent = new(relstrength.RecordedByAgent(s.origin, deref(s.a.CapturedBy)))
+	a.RecordedByAgent = new(relstrength.RecordedByAgent(s.origin, optional.OrEmpty(s.a.CapturedBy)))
 	version := s.version
 	a.Version = &version
 	// What a canonical email row draws, composed here so every reader of an

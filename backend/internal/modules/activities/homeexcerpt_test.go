@@ -9,6 +9,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/margince/margince/backend/internal/shared/kernel/calendarevent"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
 )
 
@@ -39,8 +40,8 @@ func TestAHomeRowQuotesTheAuthorsWordsOfItsSource(t *testing.T) {
 		"a task":                               {"task", "Call back", "Today", "complete", nil, ""},
 	} {
 		got := homeSourceExcerpt(t.Context(), tc.kind, homeText{subject: &tc.subject, body: &tc.body, completeness: tc.completeness, system: tc.system})
-		if deref(got) != tc.want || got != nil && tc.want == "" {
-			t.Errorf("%s: quoted %q, want %q", name, deref(got), tc.want)
+		if optional.OrEmpty(got) != tc.want || got != nil && tc.want == "" {
+			t.Errorf("%s: quoted %q, want %q", name, optional.OrEmpty(got), tc.want)
 		}
 	}
 }
@@ -48,7 +49,7 @@ func TestAHomeRowQuotesTheAuthorsWordsOfItsSource(t *testing.T) {
 func TestAHomeQuoteIsCutOnAWord(t *testing.T) {
 	t.Parallel()
 	body := strings.Repeat("Lieferung ", 40)
-	got := deref(homeSourceExcerpt(t.Context(), "email", homeText{body: &body, completeness: "complete"}))
+	got := optional.OrEmpty(homeSourceExcerpt(t.Context(), "email", homeText{body: &body, completeness: "complete"}))
 	if n := utf8.RuneCountInString(got); n > homeSourceExcerptChars || n < homeSourceExcerptChars/2 || !strings.HasSuffix(got, "Lieferung…") {
 		t.Errorf("got %d characters: %q", n, got)
 	}

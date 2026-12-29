@@ -13,6 +13,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/datatask"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/mailquote"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
 )
 
@@ -82,7 +83,7 @@ func lockedMailEndsTx(ctx context.Context, tx pgx.Tx, query string, args pgx.Nam
 	mailIDs, ownEnds := make([]ids.UUID, 0, len(mails)), make([]*int, 0, len(mails))
 	for _, mail := range mails {
 		mailIDs = append(mailIDs, mail.ID)
-		ownEnds = append(ownEnds, mailquote.OwnEnd(mailquote.MailKind, deref(mail.Subject), &mail.Body))
+		ownEnds = append(ownEnds, mailquote.OwnEnd(mailquote.MailKind, optional.OrEmpty(mail.Subject), &mail.Body))
 	}
 	return mailIDs, ownEnds, nil
 }

@@ -400,9 +400,9 @@ func scanOffer(row pgx.Row) (offersapi.Offer, error) {
 
 	o.Id = openapi_types.UUID(id)
 	o.DealId = openapi_types.UUID(dealID)
-	o.BuyerCompanyId = uuidPtr(buyerCompanyID)
-	o.TemplateId = uuidPtr(templateID)
-	o.LegalEntityId = uuidPtr(legalEntityID)
+	o.BuyerCompanyId = (*openapi_types.UUID)(buyerCompanyID)
+	o.TemplateId = (*openapi_types.UUID)(templateID)
+	o.LegalEntityId = (*openapi_types.UUID)(legalEntityID)
 	o.OfferNumber = &offerNumber
 	o.Revision = &revision
 	o.Status = offersapi.OfferStatus(status)
@@ -463,7 +463,7 @@ func readOfferLines(ctx context.Context, tx pgx.Tx, offerID ids.OfferID) ([]offe
 			return nil, fmt.Errorf("derive line totals: %w", err)
 		}
 		l.Id = openapi_types.UUID(id)
-		l.ProductId = uuidPtr(productID)
+		l.ProductId = (*openapi_types.UUID)(productID)
 		l.Evidence = evidence
 		l.PriceGrounded = &priceGrounded
 		l.Version = &version

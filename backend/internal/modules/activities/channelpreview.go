@@ -10,6 +10,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/commsauthz"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
@@ -21,8 +22,9 @@ func DecodeSendMessageRequest(req activitiesapi.SendMessageRequest) (SendMessage
 	if err != nil {
 		return SendMessageInput{}, err
 	}
+	// No key claims nothing: the engine takes the category from the record, and an empty key authorizes nothing.
 	return SendMessageInput{
-		Body: req.Body, AttachmentIDs: attachmentIDsFrom(req.AttachmentIds), ConsentPurpose: legacyPurposeOf(req.ConsentPurpose),
+		Body: req.Body, AttachmentIDs: attachmentIDsFrom(req.AttachmentIds), ConsentPurpose: optional.OrEmpty(req.ConsentPurpose),
 		Context: claimed.category, MarketingPurpose: claimed.marketing, OperatorReason: claimed.reason, Evidence: claimed.evidence,
 	}, nil
 }

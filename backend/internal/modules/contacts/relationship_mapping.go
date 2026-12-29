@@ -143,12 +143,12 @@ func wireRelationship(rel relationshipRow) commonapi.Relationship {
 	out.EmploymentStatus = wireEnum[commonapi.RelationshipEmploymentStatus](rel.EmploymentStatus)
 	out.StartedPrecision = wireEnum[commonapi.RelationshipStartedPrecision](rel.StartedPrecision)
 	out.EndedPrecision = wireEnum[commonapi.RelationshipEndedPrecision](rel.EndedPrecision)
-	out.ContactId = uuidPtr(untypedPtr(rel.ContactID))
-	out.CompanyId = uuidPtr(untypedPtr(rel.CompanyID))
-	out.CounterpartyCompanyId = uuidPtr(untypedPtr(rel.CounterpartyCompanyID))
-	out.CounterpartyContactId = uuidPtr(untypedPtr(rel.CounterpartyContact))
-	out.DealId = uuidPtr(untypedPtr(rel.DealID))
-	out.ProjectId = uuidPtr(untypedPtr(rel.ProjectID))
+	out.ContactId = (*openapi_types.UUID)(untypedPtr(rel.ContactID))
+	out.CompanyId = (*openapi_types.UUID)(untypedPtr(rel.CompanyID))
+	out.CounterpartyCompanyId = (*openapi_types.UUID)(untypedPtr(rel.CounterpartyCompanyID))
+	out.CounterpartyContactId = (*openapi_types.UUID)(untypedPtr(rel.CounterpartyContact))
+	out.DealId = (*openapi_types.UUID)(untypedPtr(rel.DealID))
+	out.ProjectId = (*openapi_types.UUID)(untypedPtr(rel.ProjectID))
 	if rel.StartedAt != nil {
 		out.StartedAt = &openapi_types.Date{Time: *rel.StartedAt}
 	}

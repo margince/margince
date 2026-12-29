@@ -20,6 +20,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -112,7 +113,7 @@ func (s *RunStore) FlushTestProgress(ctx context.Context, l Lease, p Progress, p
 			return fmt.Errorf("encoding import run %s's progress: %w", l.Run, err)
 		}
 		return execFenced(ctx, tx, l, `progress = $4, phase = $5, phase_object = $6,
-			progress_at = now(), heartbeat_at = now(), updated_at = now()`, encoded, nullable(phase), nullable(object))
+			progress_at = now(), heartbeat_at = now(), updated_at = now()`, encoded, optional.NonEmpty(phase), optional.NonEmpty(object))
 	})
 }
 

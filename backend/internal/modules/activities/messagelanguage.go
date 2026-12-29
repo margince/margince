@@ -7,6 +7,7 @@ import (
 	"fmt"
 
 	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
 
@@ -17,7 +18,7 @@ func languageInsertFragment(in LogActivityInput, base []any) (col, holder string
 	if !stampsLanguage(in.Kind) {
 		return "", "", base
 	}
-	lang := textlang.OfMessage(deref(in.Body), deref(in.Subject))
+	lang := textlang.OfMessage(optional.OrEmpty(in.Body), optional.OrEmpty(in.Subject))
 	if lang == textlang.Unknown {
 		return "", "", base
 	}
@@ -47,7 +48,7 @@ func relabelledLanguage(current commonapi.Activity, in UpdateActivityInput) *str
 	if in.Body != nil {
 		body = in.Body
 	}
-	lang := textlang.OfMessage(deref(body), deref(subject))
+	lang := textlang.OfMessage(optional.OrEmpty(body), optional.OrEmpty(subject))
 	if lang == textlang.Unknown {
 		return nil
 	}

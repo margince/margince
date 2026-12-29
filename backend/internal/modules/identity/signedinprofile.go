@@ -8,6 +8,8 @@ import (
 	"fmt"
 
 	"github.com/jackc/pgx/v5"
+
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 )
 
 // readSeatProfile fills what /me carries beyond who the member is, for an Identity a sign-in
@@ -21,6 +23,6 @@ func readSeatProfile(ctx context.Context, tx pgx.Tx, id *Identity) error {
 		Scan(&locale, &zone, &id.TimezoneChosen, &id.TimezoneSetBy, &id.GreetingName, &id.AvatarKey); err != nil {
 		return fmt.Errorf("identity: reading the signed-in seat's profile: %w", err)
 	}
-	id.Locale, id.Timezone = optionalValue(locale), optionalValue(zone)
+	id.Locale, id.Timezone = optional.OrEmpty(locale), optional.OrEmpty(zone)
 	return nil
 }

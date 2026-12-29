@@ -18,6 +18,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
@@ -452,7 +453,7 @@ func leadUniqueViolation(err error, email *string) (error, bool) {
 		return nil, false
 	}
 	if name == "uq_lead_email_dedupe" {
-		return &DuplicateLeadError{Email: deref(email)}, true
+		return &DuplicateLeadError{Email: optional.OrEmpty(email)}, true
 	}
 	return apperrors.ErrConflict, true
 }

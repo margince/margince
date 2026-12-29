@@ -8,6 +8,7 @@ import (
 
 	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/meetingoutcome"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 )
 
 const fieldMeetingNotes = "meeting_notes"
@@ -59,5 +60,5 @@ func MeetingRecordBody(activity commonapi.Activity) *string {
 }
 
 func meetingNotesText(meeting commonapi.Activity) string {
-	return deref(MeetingRecordBody(meeting))
+	return optional.OrEmpty(MeetingRecordBody(meeting))
 }

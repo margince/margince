@@ -449,30 +449,11 @@ func (c *attachmentScan) attachment() commonapi.Attachment {
 	att.Category = &cat
 	state := commonapi.AttachmentDocState(c.docState)
 	att.DocState = &state
-	att.SupersedesId = uuidOrNil(c.supersedes)
-	att.CompanyId = uuidOrNil(c.companyID)
-	att.ContractId = uuidOrNil(c.contractID)
+	att.SupersedesId = (*openapi_types.UUID)(c.supersedes)
+	att.CompanyId = (*openapi_types.UUID)(c.companyID)
+	att.ContractId = (*openapi_types.UUID)(c.contractID)
 	withheld := c.bytesWithheld
 	att.BytesWithheld = &withheld
 	att.Url = c.url
 	return att
-}
-
-// uuidOrNil maps an absent tenant-local pointer onto the wire's optional uuid
-// without inventing a zero id for it.
-func uuidOrNil(id *ids.UUID) *openapi_types.UUID {
-	if id == nil {
-		return nil
-	}
-	out := openapi_types.UUID(*id)
-	return &out
-}
-
-// nullIfEmpty maps an absent content-type to a SQL NULL rather than an empty
-// string, so the column reflects "unknown" honestly.
-func nullIfEmpty(s string) *string {
-	if s == "" {
-		return nil
-	}
-	return &s
 }

@@ -25,6 +25,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
@@ -140,7 +141,7 @@ func ReopenCalendarCancellationTx(ctx context.Context, tx pgx.Tx, c CalendarCanc
 		return false, fmt.Errorf("activities: reopening the cancelled meeting %s: %w", c.ID, err)
 	}
 	auditID, err := storekit.AuditWithEvidence(ctx, tx, "update", "activity", c.ID,
-		map[string]any{auditFieldMeetingStatus: cancelled}, map[string]any{auditFieldMeetingStatus: deref(c.Restore)},
+		map[string]any{auditFieldMeetingStatus: cancelled}, map[string]any{auditFieldMeetingStatus: optional.OrEmpty(c.Restore)},
 		map[string]any{evidenceDataTaskRun: runID.String(), "reopened": CalendarCancellationReopened})
 	if err != nil {
 		return false, err

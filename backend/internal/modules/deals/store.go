@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
-	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -381,12 +380,4 @@ func DealColumnsFrom(ctx context.Context, catalog fieldcatalog.Reader) (CustomCo
 // helper takes the opener rather than a database handle of its own.
 func (s *Store) Tx(ctx context.Context, fn func(pgx.Tx) error) error {
 	return s.db.Tx(ctx, fn)
-}
-
-func uuidPtr(id *ids.UUID) *openapi_types.UUID {
-	if id == nil {
-		return nil
-	}
-	converted := openapi_types.UUID(*id)
-	return &converted
 }

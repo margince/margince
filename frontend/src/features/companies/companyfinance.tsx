@@ -17,7 +17,7 @@ import { useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { financeProvenance } from "../../lib/financeprovenance";
 import { problemCodeOf } from "../../lib/problem";
-import { BillingContactsPanel } from "../projects/billingcontacts";
+import { BillingContactsPanel } from "./billingcontacts";
 import { RecentInvoices } from "./financeinvoices";
 import { FinanceMatchAction } from "./financematch";
 import { OverdueLead } from "./financeoverdue";

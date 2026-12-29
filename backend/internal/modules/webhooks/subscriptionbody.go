@@ -11,6 +11,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 )
 
 // BodyFormatChange is an update to the body format. A field that is not Set
@@ -31,7 +32,7 @@ func checkBodyFormat(template, contentType *string) error {
 		}
 		return nil
 	}
-	_, err := parseBodyTemplate(*template, deref(contentType))
+	_, err := parseBodyTemplate(*template, optional.OrEmpty(contentType))
 	return err
 }
 

@@ -28,4 +28,12 @@ describe("the self-headed-coverage rule", () => {
       "planted-screen prints the page name and is not in SELF_HEADED_SCREENS",
     );
   });
+
+  it("reads a name that a route hands to its screen", () => {
+    const path = join(srcDir, "App.screens.tsx");
+    const text = 'usePageName("planted-route");\n';
+    expect(plantedFindings(rule, [{ path, area: "src", text }])).toContain(
+      "planted-route prints the page name and is not in SELF_HEADED_SCREENS",
+    );
+  });
 });

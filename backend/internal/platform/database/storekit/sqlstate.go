@@ -225,6 +225,13 @@ func IsQueryCanceled(err error) bool {
 	return errors.As(err, &pgErr) && pgErr.Code == pgQueryCanceled
 }
 
+// IsDatabaseDeadline detects a context deadline that ran out inside a database
+// call, as pgx raises it. A caller can tell it from a deadline spent elsewhere.
+// Postgres did not answer: the client gave up first.
+func IsDatabaseDeadline(err error) bool {
+	return pgconn.Timeout(err)
+}
+
 // IsStatementTimeout detects a 57014 that Postgres raised because the statement
 // ran past its statement_timeout, which is the one cancel a budget causes. An
 // operator cancelling the backend carries the same SQLSTATE and is not one.

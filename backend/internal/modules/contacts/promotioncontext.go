@@ -20,6 +20,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/owndomain"
 	"github.com/margince/margince/backend/internal/shared/kernel/diffhash"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -115,7 +116,7 @@ type promotionEmployerFacts struct {
 
 func (s *Store) promotionEmployerFactsTx(ctx context.Context, tx pgx.Tx, lead commonapi.Lead, createCompany bool) (promotionEmployerFacts, error) {
 	facts := promotionEmployerFacts{
-		Format: promotionContextFormat, CreateCompany: createCompany, TypedName: strings.TrimSpace(deref(lead.CompanyName)),
+		Format: promotionContextFormat, CreateCompany: createCompany, TypedName: strings.TrimSpace(optional.OrEmpty(lead.CompanyName)),
 	}
 	linked, err := leadLinkedCompany(ctx, tx, ids.From[ids.LeadKind](ids.UUID(lead.Id)))
 	if err != nil {

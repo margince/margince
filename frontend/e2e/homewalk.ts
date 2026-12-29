@@ -51,8 +51,8 @@ export interface HomeWalkAdapter {
   field(detail: Locator, name: string): Locator;
   /** The element holding Home's main column and right column, without the shell. */
   content(page: Page): Locator;
-  /** The look the product has of its own: its sentence's face and its main action's height. */
-  look?: { serif: RegExp; mainHeight: number };
+  /** The height of the main action in the drawer. The dummy's is 32. */
+  mainHeight?: number;
   /** The words of the run's language. A run without them reads English, as the dummy does. */
   words?: HomeWalkWords;
 }
@@ -923,8 +923,8 @@ export const homeWalk: HomeWalkStep[] = [
       const title = a
         .row(page, "Nordwind pilot")
         .getByText("Nordwind pilot", { exact: true });
-      const { serif, mainHeight } = a.look ?? { serif: /Aleo/, mainHeight: 32 };
-      // In the product the words inside the sentence carry the paper's face.
+      const serif = /Aleo/;
+      // In the product the words inside the sentence carry the serif.
       const spoken = sentence.or(sentence.locator(".voice-words")).last();
       await expect(spoken).toHaveCSS("font-family", serif);
       await expect(title).not.toHaveCSS("font-family", serif);
@@ -937,7 +937,7 @@ export const homeWalk: HomeWalkStep[] = [
         name: (a.words ?? englishWords).call("Mira"),
       });
       expect(Math.round((await main.boundingBox())?.height ?? 0)).toBe(
-        mainHeight,
+        a.mainHeight ?? 32,
       );
       await shoot(page, info, "W23", desktop);
     },

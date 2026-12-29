@@ -15,6 +15,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 )
 
 func (h Handlers) messengerReady(w http.ResponseWriter, r *http.Request) bool {
@@ -70,7 +71,7 @@ func (h Handlers) ListMessengerChannels(w http.ResponseWriter, r *http.Request, 
 	if !h.messengerReady(w, r) {
 		return
 	}
-	rooms, next, err := h.store.MessengerChannels(r.Context(), string(kind), ids.UUID(id), string(provider), optionalString(params.Cursor))
+	rooms, next, err := h.store.MessengerChannels(r.Context(), string(kind), ids.UUID(id), string(provider), optional.OrEmpty(params.Cursor))
 	if err != nil {
 		writeErr(w, r, err)
 		return
@@ -87,7 +88,7 @@ func (h Handlers) ListMessengerMembers(w http.ResponseWriter, r *http.Request, p
 	if !h.messengerReady(w, r) {
 		return
 	}
-	members, next, err := h.store.MessengerMembers(r.Context(), string(kind), ids.UUID(id), string(provider), optionalString(params.Q), optionalString(params.Cursor))
+	members, next, err := h.store.MessengerMembers(r.Context(), string(kind), ids.UUID(id), string(provider), optional.OrEmpty(params.Q), optional.OrEmpty(params.Cursor))
 	if err != nil {
 		writeErr(w, r, err)
 		return
@@ -125,7 +126,7 @@ func (h Handlers) GetMessengerMessages(w http.ResponseWriter, r *http.Request, p
 	if !h.messengerReady(w, r) {
 		return
 	}
-	page, err := h.store.MessengerMessages(r.Context(), string(kind), ids.UUID(id), string(provider), params.ConversationId, optionalString(params.RootId), optionalString(params.Cursor))
+	page, err := h.store.MessengerMessages(r.Context(), string(kind), ids.UUID(id), string(provider), params.ConversationId, optional.OrEmpty(params.RootId), optional.OrEmpty(params.Cursor))
 	if err != nil {
 		writeErr(w, r, err)
 		return

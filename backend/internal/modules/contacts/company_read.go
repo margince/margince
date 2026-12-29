@@ -185,12 +185,12 @@ func scanCompany(row pgx.Row, active []fieldcatalog.Column, rung **string, extra
 	}
 
 	o.Id = openapi_types.UUID(id)
-	o.OwnerId = uuidPtr(ownerID)
+	o.OwnerId = (*openapi_types.UUID)(ownerID)
 	if v := companiesapi.CompanyVisibility(visibility); v != "" {
 		o.Visibility = &v
 	}
-	o.ParentCompanyId = uuidPtr(parentID)
-	o.MergedIntoId = uuidPtr(mergedInto)
+	o.ParentCompanyId = (*openapi_types.UUID)(parentID)
+	o.MergedIntoId = (*openapi_types.UUID)(mergedInto)
 	lc := companiesapi.CompanyStatus(lifecycle)
 	o.Status = &lc
 	o.LogoUrl = LogoURL(id, logoObjectKey, LogoWide)
@@ -198,7 +198,7 @@ func scanCompany(row pgx.Row, active []fieldcatalog.Column, rung **string, extra
 	if email != nil {
 		o.Email = new(openapi_types.Email(*email))
 	}
-	o.AssessAgainstEntityId = uuidPtr(assessAgainst)
+	o.AssessAgainstEntityId = (*openapi_types.UUID)(assessAgainst)
 	if a := addressOrNil(addr); a != nil {
 		o.Address = a
 	}

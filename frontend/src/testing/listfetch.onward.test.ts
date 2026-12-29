@@ -4,9 +4,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ListFetchPage } from "../components/listquery.options";
 import { listOpening } from "../components/listquery.options";
+import { fetchPartnersPage } from "../features/companies/partners";
 import { fetchTemplatesPage } from "../features/deals/offertemplates";
 import { fetchProductsPage } from "../features/deals/products";
-import { fetchPartnersPage } from "../features/projects/partners";
 
 afterEach(() => {
   vi.restoreAllMocks();

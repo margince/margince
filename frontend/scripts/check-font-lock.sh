@@ -4,9 +4,9 @@
 # 1. The family rule (DESIGN.md §4): every font-family declaration under
 #    frontend/src or an extension unit's frontend names only Outfit (display;
 #    Be Vietnam Pro when the language is Vietnamese, which Outfit cannot
-#    write), Geist (body), Geist Mono (code), Aleo (the serif for the
-#    sentences Margince wrote, decision D5 of #14855), or Newsreader (the paper
-#    Home is set as). Allowed besides these families:
+#    write), Geist (body), Geist Mono (code), or Aleo (the serif for the
+#    sentences Margince wrote, decision D5 of #14855, and for the paper Home is
+#    set as). Allowed besides these families:
 #    the generic stack fallbacks the token definitions name
 #    (system-ui, sans-serif, ui-serif, serif, ui-monospace, monospace),
 #    var(--f-*) references, which resolve
@@ -84,7 +84,6 @@ strip_allowed() {
   sed -E 's/font-family[[:space:]]*://g' \
     | sed -E 's/Geist Mono//g' \
     | sed -E 's/Aleo//g' \
-    | sed -E 's/Newsreader//g' \
     | sed -E 's/Geist//g' \
     | sed -E 's/Outfit//g' \
     | sed -E 's/Be Vietnam Pro//g' \
@@ -291,16 +290,16 @@ while IFS= read -r hit; do
   EXIT=1
 done < <(
   printf '%s\0' "${FILES[@]}" \
-    | xargs -0 grep -nHE '(font-family|fontFamily)\s*:[^;]*(Aleo|Newsreader|ui-serif|(^|[^-A-Za-z])serif)' 2>/dev/null \
+    | xargs -0 grep -nHE '(font-family|fontFamily)\s*:[^;]*(Aleo|ui-serif|(^|[^-A-Za-z])serif)' 2>/dev/null \
     | grep -vE '(^|/)(design-system/tokens|fonts)\.css:' \
   || true
 )
 
 if [[ "$EXIT" == "0" ]]; then
-  echo "PASS — only Outfit / Geist / Geist Mono / Aleo / Newsreader (+ fallbacks), mono on code alone, serif by token"
+  echo "PASS — only Outfit / Geist / Geist Mono / Aleo (+ fallbacks), mono on code alone, serif by token"
 else
   echo ""
-  echo "Allowed: Outfit, Geist, Geist Mono, Aleo, Newsreader; generics system-ui,"
+  echo "Allowed: Outfit, Geist, Geist Mono, Aleo; generics system-ui,"
   echo "sans-serif, ui-serif, serif, ui-monospace, monospace; var(--fontFamily*) token references,"
   echo "their fallbacks held to the same rule; and the inherit keyword."
   echo "Mono is for code: only code, pre, samp and .code-block wear it; a figure"

@@ -27,6 +27,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -140,7 +141,7 @@ func createOfferTx(ctx context.Context, tx pgx.Tx, dealID ids.DealID, in CreateO
 	if _, err := tx.Exec(ctx, `INSERT INTO offer (`+cols+`) VALUES (`+holders+`)`, args...); err != nil {
 		return offersapi.Offer{}, fmt.Errorf("insert offer: %w", err)
 	}
-	if err := insertOfferLines(ctx, tx, id, in.Currency, languageOf(in.Language), basis, in.LineItems); err != nil {
+	if err := insertOfferLines(ctx, tx, id, in.Currency, optional.OrEmpty(in.Language), basis, in.LineItems); err != nil {
 		return offersapi.Offer{}, err
 	}
 	if err := bindOfferLinesToDeal(ctx, tx, id, sources); err != nil {

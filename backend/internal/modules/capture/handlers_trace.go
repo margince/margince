@@ -23,7 +23,7 @@ import (
 	captureapi "github.com/margince/margince/backend/internal/contracts/capture"
 	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/httperr"
-	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 )
 
 // TraceHandlers is the trace read transport.
@@ -142,7 +142,7 @@ func traceResponse(window TraceWindow, payloadCapture bool) captureapi.CaptureAc
 	return captureapi.CaptureActivityResponse{
 		Funnel:                traceFunnelResponse(window.Funnel),
 		Data:                  entries,
-		Page:                  commonapi.PageInfo{NextCursor: nullableString(window.Next)},
+		Page:                  commonapi.PageInfo{NextCursor: optional.NonEmpty(window.Next)},
 		PayloadCaptureEnabled: payloadCapture,
 		WindowHours:           TraceWindowHours,
 	}
@@ -182,50 +182,32 @@ func traceFunnelResponse(funnel map[string]int) captureapi.CaptureActivityFunnel
 }
 
 func traceEntryResponse(row TraceRow) captureapi.CaptureTraceEntry {
+	// Absent text is left out: "" and "there is none" are different answers to a client.
 	entry := captureapi.CaptureTraceEntry{
 		Id:           openapi_types.UUID(row.ID),
 		Connector:    row.Connector,
 		Outcome:      captureapi.CaptureTraceEntryOutcome(row.Outcome),
 		OutcomeNow:   captureapi.CaptureTraceEntryOutcomeNow(row.OutcomeNow),
-		Reason:       nullableString(row.Reason),
-		ActivityId:   traceUUID(row.ActivityID),
-		Counterparty: nullableString(row.Counterparty),
-		Subject:      nullableString(row.Subject),
+		Reason:       optional.NonEmpty(row.Reason),
+		ActivityId:   (*openapi_types.UUID)(row.ActivityID),
+		Counterparty: optional.NonEmpty(row.Counterparty),
+		Subject:      optional.NonEmpty(row.Subject),
 		OccurredAt:   row.OccurredAt,
 	}
 	if row.Filing != nil {
 		entry.Filing = &captureapi.CaptureTraceFiling{
 			Actor:  row.Filing.Actor,
-			Hook:   (*captureapi.CaptureTraceFilingHook)(nullableString(row.Filing.Hook)),
+			Hook:   (*captureapi.CaptureTraceFilingHook)(optional.NonEmpty(row.Filing.Hook)),
 			Result: captureapi.CaptureTraceFilingResult(row.Filing.Result),
-			Reason: nullableString(row.Filing.Reason),
+			Reason: optional.NonEmpty(row.Filing.Reason),
 		}
 	}
 	if row.Resolution != nil {
 		entry.Resolution = &captureapi.CaptureTraceResolution{
 			Status:     captureapi.CaptureTraceResolutionStatus(row.Resolution.Status),
-			Kind:       nullableString(row.Resolution.Kind),
+			Kind:       optional.NonEmpty(row.Resolution.Kind),
 			ResolvedAt: row.Resolution.ResolvedAt,
 		}
 	}
 	return entry
-}
-
-// traceUUID renders an optional id for the wire.
-func traceUUID(id *ids.UUID) *openapi_types.UUID {
-	if id == nil {
-		return nil
-	}
-	out := openapi_types.UUID(*id)
-	return &out
-}
-
-// nullableString renders an absent value as a JSON null rather than an empty
-// string: "" and "there is none" are different answers, and a client rendering
-// a reason must be able to tell them apart.
-func nullableString(value string) *string {
-	if value == "" {
-		return nil
-	}
-	return &value
 }

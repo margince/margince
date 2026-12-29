@@ -16,6 +16,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/ports/populationscope"
 )
 
@@ -70,13 +71,6 @@ func pageLimit(value *int) int {
 	return *value
 }
 
-func textOrEmpty(value *string) string {
-	if value == nil {
-		return ""
-	}
-	return *value
-}
-
 // EvaluateReporting uses the same selection parser as evidence reads.
 func (h Handlers) EvaluateReporting(w http.ResponseWriter, r *http.Request, _ reportsapi.EvaluateReportingParams) {
 	selection, err := SelectionFromQuery(r.URL.Query(), h.opening)
@@ -95,13 +89,13 @@ func (h Handlers) GetReportingEvidence(w http.ResponseWriter, r *http.Request, p
 		httperr.Write(w, r, err)
 		return
 	}
-	out, err := h.service.Evidence(r.Context(), selection, params.Metric, params.ContextId, textOrEmpty(params.GroupKey), params.Through, params.Cursor, pageLimit(params.Limit), EvidenceExpectation{Key: params.EvaluationKey, At: params.EvaluatedAt, FrameworkRevision: params.FrameworkRevision})
+	out, err := h.service.Evidence(r.Context(), selection, params.Metric, params.ContextId, optional.OrEmpty(params.GroupKey), params.Through, params.Cursor, pageLimit(params.Limit), EvidenceExpectation{Key: params.EvaluationKey, At: params.EvaluatedAt, FrameworkRevision: params.FrameworkRevision})
 	respond(w, r, out, err)
 }
 
 // GetReportingEditionEvidence reads frozen contributions under current permissions.
 func (h Handlers) GetReportingEditionEvidence(w http.ResponseWriter, r *http.Request, id commonapi.Id, params reportsapi.GetReportingEditionEvidenceParams) {
-	out, err := h.service.EditionEvidence(r.Context(), ids.UUID(id), params.Metric, params.ContextId, textOrEmpty(params.GroupKey), params.Through, params.Cursor, pageLimit(params.Limit))
+	out, err := h.service.EditionEvidence(r.Context(), ids.UUID(id), params.Metric, params.ContextId, optional.OrEmpty(params.GroupKey), params.Through, params.Cursor, pageLimit(params.Limit))
 	respond(w, r, out, err)
 }
 
