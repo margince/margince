@@ -5,7 +5,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { screen, userEvent, within } from "storybook/test";
 import { LocaleProvider } from "../i18n";
-import { Badge, Button } from "./atoms";
+import { Button } from "./atoms";
 import { Hash } from "./icons";
 import {
   type LinkedProject,
@@ -15,6 +15,7 @@ import {
 } from "./projectlinks";
 import { Chip } from "./readings";
 import type { RecordPickerCandidate } from "./recordpicker";
+import { StatusBadge } from "./statusbadge";
 
 const meta: Meta<typeof ProjectLinks> = {
   title: "Components/Text and data display/Project links",
@@ -31,10 +32,8 @@ const meta: Meta<typeof ProjectLinks> = {
 export default meta;
 type Story = StoryObj<typeof ProjectLinks>;
 
-// The phase arrives as a NODE, which is the whole reason the prop is one: the
-// badge that renders a project phase belongs to the projects screen, and this
-// tier may not reach into a screen. A caller hands in whatever it already
-// draws; here that is a plain Badge, and the key as the projects screen's chip.
+// The caller draws the phase and the key. These stand in for `PhaseBadge` and
+// `ProjectKeyTag`, which are in components/.
 const LINKED: readonly LinkedProject[] = [
   {
     project_id: "p-1",
@@ -44,7 +43,7 @@ const LINKED: readonly LinkedProject[] = [
         WH-14
       </Chip>
     ),
-    phase: <Badge tone="info">Delivery</Badge>,
+    phase: <StatusBadge kind="neutral" label="Delivery" />,
   },
   {
     project_id: "p-2",
@@ -54,7 +53,7 @@ const LINKED: readonly LinkedProject[] = [
         DM-7
       </Chip>
     ),
-    phase: <Badge>Discovery</Badge>,
+    phase: <StatusBadge kind="neutral" label="Discovery" />,
   },
 ];
 
