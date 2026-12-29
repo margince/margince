@@ -1,4 +1,5 @@
 import { type ReactNode, type RefObject, useEffect, useRef } from "react";
+import { scrolls } from "./scrollregion";
 import "./savebar.css";
 
 // The unsaved draft of a whole settings page, pinned to the foot of the view so
@@ -22,8 +23,7 @@ const FIELD_ROOM_PX = 8;
 
 function scrollerOf(element: HTMLElement): Element {
   for (let box = element.parentElement; box; box = box.parentElement) {
-    const { overflowY } = getComputedStyle(box);
-    if (overflowY === "auto" || overflowY === "scroll") return box;
+    if (scrolls(box)) return box;
   }
   return document.scrollingElement ?? document.documentElement;
 }
@@ -51,15 +51,24 @@ function useFocusClearOf(barRef: RefObject<HTMLElement | null>) {
     const bar = barRef.current;
     if (!bar) return;
     const scroller = scrollerOf(bar);
+    // While pressed, a scroll would move the target off the pointer, so it is owed.
     let pressed = false;
+    let owed = false;
+    // The reader scrolled since the last key or focus; that place is theirs.
+    let readerScrolled = false;
     const clear = () => {
+      if (pressed) {
+        owed = true;
+        return;
+      }
       const field = focusedField(scroller, bar)?.getBoundingClientRect();
       const view = scroller.getBoundingClientRect();
-      if (pressed || !field || field.top > view.bottom) return;
+      if (readerScrolled || !field || field.top > view.bottom) return;
       const covered =
         field.bottom + FIELD_ROOM_PX - bar.getBoundingClientRect().top;
       const roomAbove = field.top - Math.max(view.top, 0);
-      scroller.scrollTop += Math.max(0, Math.min(covered, roomAbove));
+      const by = Math.min(covered, roomAbove);
+      if (by > 0) scroller.scrollTop += by;
     };
     // An observer reports each new target once, in the next frame.
     const sizes = new ResizeObserver(clear);
@@ -69,28 +78,46 @@ function useFocusClearOf(barRef: RefObject<HTMLElement | null>) {
       const field = focusedField(scroller, bar);
       if (field) sizes.observe(field);
     };
-    // A scroll between press and release would move the target off the pointer.
+    const focus = () => {
+      readerScrolled = false;
+      watch();
+    };
     const press = () => {
       pressed = true;
+      owed = false;
     };
     const release = () => {
       pressed = false;
-      watch();
+      if (owed) watch();
+      owed = false;
+    };
+    // The browser takes a touch over to pan, and sends no pointerup.
+    const pan = () => {
+      pressed = false;
+      readerScrolled = true;
+    };
+    const wheel = () => {
+      readerScrolled = true;
+    };
+    // Also ends a press on a scrollbar, whose release a browser may not send.
+    const key = () => {
+      pressed = false;
+      readerScrolled = false;
     };
     watch();
     // The bar rises into place, so where it first stands is not where it stays.
-    bar.addEventListener("animationend", clear);
-    document.addEventListener("focusin", watch);
-    document.addEventListener("pointerdown", press);
-    document.addEventListener("pointerup", release);
-    document.addEventListener("pointercancel", release);
+    const listening = new AbortController();
+    const heard = { signal: listening.signal, passive: true };
+    bar.addEventListener("animationend", clear, heard);
+    document.addEventListener("focusin", focus, heard);
+    document.addEventListener("pointerdown", press, heard);
+    document.addEventListener("pointerup", release, heard);
+    document.addEventListener("pointercancel", pan, heard);
+    document.addEventListener("wheel", wheel, heard);
+    document.addEventListener("keydown", key, heard);
     return () => {
       sizes.disconnect();
-      bar.removeEventListener("animationend", clear);
-      document.removeEventListener("focusin", watch);
-      document.removeEventListener("pointerdown", press);
-      document.removeEventListener("pointerup", release);
-      document.removeEventListener("pointercancel", release);
+      listening.abort();
     };
   }, [barRef]);
 }

@@ -6,11 +6,7 @@ import { useEffect, useId, useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { useExitAsking } from "../../components/unsaved";
-import {
-  Badge,
-  Button,
-  SegmentedControl,
-} from "../../design-system/atoms";
+import { Badge, Button, SegmentedControl } from "../../design-system/atoms";
 import { describedByIds } from "../../design-system/describedby";
 import { ErrorLine } from "../../design-system/errorline";
 import { Heading } from "../../design-system/heading";

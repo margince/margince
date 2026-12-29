@@ -614,14 +614,18 @@ test.describe("the Email signature dialog under a thumb", () => {
 test("the save bar leaves the display name field clear on a phone", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+  // Short enough that the bar comes to stand on the field.
+  await page.setViewportSize({ width: 390, height: 600 });
   await page.goto("/#/settings/account");
   const field = page.getByRole("textbox", { name: de["settings.displayName"] });
-  // Low in the view, where the bar comes to stand.
-  await field.evaluate((input) => input.scrollIntoView({ block: "end" }));
+  await field.focus();
+  const start = await field.boundingBox();
   await field.fill("Ada Lovelace");
   const bar = page.getByRole("region", { name: de["saveBar.unsaved"] });
   await expect(bar).toBeVisible();
+  const stands = await bar.boundingBox();
+  if (start === null || stands === null) throw new Error("a box is missing");
+  expect(start.y + start.height).toBeGreaterThan(stands.y);
   await expect
     .poll(async () => {
       const [box, over] = [await field.boundingBox(), await bar.boundingBox()];

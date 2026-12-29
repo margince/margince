@@ -4,6 +4,7 @@ import { api } from "../../api/client";
 import { Field, TextInput } from "../../design-system/atoms";
 import { describedByIds } from "../../design-system/describedby";
 import {
+  type FieldFaults,
   useFieldFaults,
   useSaveDraft,
   useSavePage,
@@ -53,7 +54,6 @@ export function useAccountNames(): AccountNames {
   const t = useT();
   const { locale } = useLocale();
   const me = useMe();
-  const queryClient = useQueryClient();
   const storedDisplay = me.data?.user.display_name ?? "";
   const storedGreeting = me.data?.user.greeting_name ?? "";
   const [displayDraft, setDisplay] = useState<string | null>(null);
@@ -66,26 +66,12 @@ export function useAccountNames(): AccountNames {
   const greetingChanged = greeting !== storedGreeting;
 
   const [faults] = useFieldFaults();
-  const save = useMutation({
-    mutationFn: ({ field, name }: NameChange) => putName(field, name, t),
-    onSuccess: async (_saved, { field, name }) => {
-      // Awaited before the draft drops, so the field never flashes the old name.
-      await queryClient.invalidateQueries({ queryKey: ["me"] });
-      void queryClient.invalidateQueries({ queryKey: ["scheduling-profile"] });
-      if (field === "display_name") {
-        // A closing without a signature signs with this name.
-        void queryClient.invalidateQueries({ queryKey: [SIGN_OFF_QUERY] });
-      }
-      const drop = field === "display_name" ? setDisplay : setGreeting;
-      // A name typed on while the write was out stays a draft.
-      drop((draft) => (draft?.trim() === name ? null : draft));
-    },
-    onError: (error) => {
-      // The write may have landed though its answer did not.
-      void queryClient.invalidateQueries({ queryKey: ["me"] });
-      faults.show(problemFieldSentencesOf(error, locale));
-    },
-  });
+  const drop = (field: NameField, saved: string) => {
+    const set = field === "display_name" ? setDisplay : setGreeting;
+    // A name typed on while the write was out stays a draft.
+    set((draft) => (draft?.trim() === saved ? null : draft));
+  };
+  const save = useNameWrite(faults, drop);
   // One write per name: a refused greeting name leaves the display name saved.
   const saveChanged = async () => {
     const changes: NameChange[] = [];
@@ -97,18 +83,18 @@ export function useAccountNames(): AccountNames {
     for (const change of changes) await save.mutateAsync(change);
   };
 
-  const displayInvalid = !displayChanged
-    ? undefined
-    : display === ""
-      ? t("record.fieldRequired")
-      : tooLong(display, DISPLAY_MAX_RUNES, t, locale);
-  const greetingInvalid = tooLong(greeting, GREETING_MAX_RUNES, t, locale);
+  // A draft's own fault shows only once it is edited; a server refusal stays.
+  const displayInvalid = displayChanged
+    ? displayFault(display, t, locale)
+    : undefined;
+  const greetingInvalid = greetingChanged
+    ? tooLong(greeting, GREETING_MAX_RUNES, t, locale)
+    : undefined;
+  const displayShown = displayInvalid ?? faults.of("display_name");
   useSaveDraft({
     dirty: displayChanged || greetingChanged,
     // The field already says what is wrong; the bar holds Save until it is fixed.
-    invalid:
-      (displayChanged && displayInvalid !== undefined) ||
-      (greetingChanged && greetingInvalid !== undefined),
+    invalid: displayInvalid !== undefined || greetingInvalid !== undefined,
     save: saveChanged,
     placed: NAME_FIELDS,
     discard: () => {
@@ -126,11 +112,7 @@ export function useAccountNames(): AccountNames {
         faults.edited("display_name");
         setDisplay(next);
       },
-      invalid: shownInvalid(
-        displayChanged,
-        displayInvalid,
-        faults.of("display_name"),
-      ),
+      invalid: displayShown,
     },
     greeting: {
       shown: greetingDraft ?? storedGreeting,
@@ -138,29 +120,40 @@ export function useAccountNames(): AccountNames {
         faults.edited("greeting_name");
         setGreeting(next);
       },
-      invalid: shownInvalid(
-        greetingChanged,
-        greetingInvalid,
-        faults.of("greeting_name"),
-      ),
+      invalid: greetingInvalid ?? faults.of("greeting_name"),
     },
     // What greetings fall back to while the greeting name is empty.
     greetingFallback:
       greetingNameOf({ display_name: me.data?.user.display_name }) ?? undefined,
-    shownName:
-      (displayInvalid ?? faults.of("display_name")) === undefined
-        ? display
-        : storedDisplay,
+    shownName: displayShown === undefined ? display : storedDisplay,
   };
 }
 
-// A draft's own fault shows only once it is edited; a server refusal stays.
-function shownInvalid(
-  changed: boolean,
-  own: string | undefined,
-  refused: string | undefined,
+// Writes one name, and drops its draft once the page has read it back.
+function useNameWrite(
+  faults: FieldFaults,
+  drop: (field: NameField, saved: string) => void,
 ) {
-  return (changed ? own : undefined) ?? refused;
+  const t = useT();
+  const { locale } = useLocale();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ field, name }: NameChange) => putName(field, name, t),
+    onSuccess: async (_saved, { field, name }) => {
+      // Awaited before the draft drops, so the field never flashes the old name.
+      await queryClient.invalidateQueries({ queryKey: ["me"] });
+      void queryClient.invalidateQueries({ queryKey: ["scheduling-profile"] });
+      if (field === "display_name") {
+        // A closing without a signature signs with this name.
+        void queryClient.invalidateQueries({ queryKey: [SIGN_OFF_QUERY] });
+      }
+      drop(field, name);
+    },
+    // Not a `/me` read: when that fails too, the app replaces the page and its drafts.
+    onError: (error) => {
+      faults.show(problemFieldSentencesOf(error, locale));
+    },
+  });
 }
 
 async function putName(
@@ -182,6 +175,16 @@ async function putName(
     }),
     t,
   );
+}
+
+function displayFault(
+  name: string,
+  t: ReturnType<typeof useT>,
+  locale: Locale,
+): string | undefined {
+  return name === ""
+    ? t("record.fieldRequired")
+    : tooLong(name, DISPLAY_MAX_RUNES, t, locale);
 }
 
 function tooLong(
