@@ -75,12 +75,9 @@
 }
 
 .lt-vtab {
-  /* A tab is a control in the header's row of controls, so it stands at the one
-     control height. The flex box is what centres the name in it: `.lt-views` is
-     a row, so a bare button blockifies and hangs its label at the top. */
+  /* No height of its own: the track stands at --controlHeight round it. */
   display: inline-flex;
   align-items: center;
-  min-block-size: var(--controlHeight);
   /* A saved view's name is what a reader identifies it by, so the tab keeps its
      width: squeezed by the header's other content it lost the end of every
      name, and two views truncated to the same prefix are one tab drawn twice. */

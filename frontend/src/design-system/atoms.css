@@ -1010,6 +1010,7 @@
      --bgElevated and answers to that instead. */
   background: transparent;
   padding: var(--segmentPaddingY) var(--space-3);
+  min-block-size: calc(var(--controlHeight) - 2 * var(--segmentPaddingY));
   border-radius: var(--r-sm);
   cursor: pointer;
   /* Unselectable, for `.checkfield`'s reason. */
@@ -2757,9 +2758,6 @@ span.error-line {
 /* Under a thumb an option fills the track and takes a 44px press from a layer.
    Not on a wrapped strip: one row's layers would cover the other's options. */
 @media (pointer: coarse) {
-  .segmented button {
-    min-height: calc(var(--controlHeight) - 2 * var(--segmentPaddingY));
-  }
   .segmented:not([data-wrapped]) button {
     position: relative;
   }

@@ -144,11 +144,6 @@ export const ACCEPTED = new Map<string, string>([
     "a filter row's field gives its height to the chip it sits in",
   ],
   [
-    "topbar-search",
-    "a button drawn as the FIELD the palette opens with, so it wears the " +
-      "field's height too (app/topbar.css says so where it is drawn)",
-  ],
-  [
     ".standing-timeline-mark",
     "a glyph chip on the How it stands line: it marks one logged item among " +
       "others a few pixels apart, so it is a mark on an axis and not a verb in a row",
