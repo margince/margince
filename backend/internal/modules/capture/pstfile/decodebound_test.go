@@ -68,3 +68,28 @@ func TestFoldersOfEveryClassCountAgainstTheFolderCap(t *testing.T) {
 		t.Errorf("past the cap: err = %v, want ErrTooLarge", err)
 	}
 }
+
+// Cells of padding decode to no text, so only the bytes read can bound them.
+func TestAMessageOfPaddingStopsAtItsReadAllowance(t *testing.T) {
+	const limit = 1 << 20
+	const allowed = readFactor*limit + readFloor
+	padding := strings.Repeat("\x00", limit/8)
+	padded := func(cells int) *wmsg {
+		m := &wmsg{subject: "padded", plain: "x"}
+		for range cells {
+			m.rcpts = append(m.rcpts, wrcpt{name: padding, smtp: "a@example.test", kind: 1})
+		}
+		return m
+	}
+	few, many := padded(4), padded(2*allowed/(2*len(padding)))
+	inbox := &wfolder{name: "Inbox", msgs: []*wmsg{few, many, {subject: "next", plain: "y"}}}
+	r := openFile(t, buildPST(&wfolder{name: "Top", kids: []*wfolder{inbox}}, wopts{}), Limits{MaxMessageBytes: limit})
+
+	got := collect(t, r, nil)
+	if len(got) != 3 || got[0].Damaged != nil || !errors.Is(got[1].Damaged, ErrTooLarge) || got[2].Damaged != nil {
+		t.Fatalf("want three messages with the padded one alone failed, got %d: %v, %v", len(got), got[0].Damaged, got[1].Damaged)
+	}
+	if r.decoded > 2*allowed {
+		t.Errorf("read %d bytes, want one message to stop at %d", r.decoded, allowed)
+	}
+}

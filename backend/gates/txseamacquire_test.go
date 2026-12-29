@@ -77,6 +77,11 @@ var connectionAcquirers = map[string]string{
 	// be called ABOVE the report's transaction, exactly like the catalog reads
 	// above, so calling it from inside one reinstates the defect.
 	"labelDerivationRows": "names the drill-through's rows through the stores' label reads, each of which opens a transaction of its own",
+	// The company lookups that ask the pool once the shared proof has lapsed.
+	// Code inside a transaction names the company with database.WorkspaceTx.
+	"InstallationWorkspace": "names the installation's company from the pool",
+	"ProvenWorkspace":       "names the installation's company from the pool",
+	"Workspace":             "names the handle's company from the pool (database.DB.Workspace)",
 }
 
 func TestATxAcceptingFunctionAcquiresNoConnectionOfItsOwn(t *testing.T) {
@@ -463,8 +468,7 @@ func (b txBorrowing) acquires() []string {
 			if _, isAcquirer := connectionAcquirers[fn.Sel.Name]; !isAcquirer {
 				return true
 			}
-			// database.DB.Tx requires arguments; BatchResults.Tx retrieves a handle.
-			if fn.Sel.Name == "Tx" && len(call.Args) == 0 {
+			if sharesAnAcquirersName(fn.Sel.Name, len(call.Args)) {
 				return true
 			}
 			if b.receiverIsTheBorrowedTx(fn.X, fn.Sel.Name) {
@@ -480,6 +484,9 @@ func (b txBorrowing) acquires() []string {
 			// a borrowed transaction unseen: the defect this gate exists to
 			// catch, wearing the one spelling it could not read.
 			if _, isAcquirer := connectionAcquirers[fn.Name]; !isAcquirer {
+				return true
+			}
+			if sharesAnAcquirersName(fn.Name, len(call.Args)) {
 				return true
 			}
 			found = append(found, fn.Name)

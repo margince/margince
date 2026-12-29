@@ -3,12 +3,21 @@
 
 /** @vitest-environment happy-dom */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen } from "@testing-library/react";
+import {
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
 import { ToastProvider } from "../../design-system/toast";
 import { LocaleProvider } from "../../i18n";
+import "../../testing/shellwindows.preload";
+import { ShellWindows } from "../../testing/shellwindows";
 import { ItemDetailModal } from "./taskdetailmodal";
 import { row } from "./worklist.fixtures";
 import { WorklistRow } from "./worklist.row";
@@ -76,7 +85,9 @@ function draw(node: ReactNode) {
   return render(
     <LocaleProvider initial="en">
       <QueryClientProvider client={client}>
-        <ToastProvider>{node}</ToastProvider>
+        <ToastProvider>
+          <ShellWindows>{node}</ShellWindows>
+        </ToastProvider>
       </QueryClientProvider>
     </LocaleProvider>,
   );
@@ -88,6 +99,22 @@ it("offers the decision on the row, and reads the proposal only when asked", () 
 
   expect(screen.getByRole("button", { name: "Decide" })).toBeTruthy();
   expect(approvalReads(read)).toHaveLength(0);
+});
+
+it("opens the decision from the row and hands the focus back to it", async () => {
+  serve();
+  draw(<WorklistRow item={decision} owner="" />);
+  const user = userEvent.setup();
+  const decide = screen.getByRole("button", { name: "Decide" });
+  await user.click(decide);
+
+  const drawer = await screen.findByRole("dialog");
+  expect(
+    await within(drawer).findByText("Follow up on Acme Rollout"),
+  ).toBeTruthy();
+  await user.keyboard("{Escape}");
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(document.activeElement).toBe(decide);
 });
 
 it("answers the decision in its details instead of opening a second drawer", async () => {

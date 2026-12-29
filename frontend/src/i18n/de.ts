@@ -16179,7 +16179,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "mfa.copyKeyFailed":
     "Kopieren fehlgeschlagen. Markiere den Schlüssel oben und kopiere ihn von Hand.",
   "mfa.code": "Code aus der App",
-  "mfa.signsOut": "Beim Einschalten werden alle anderen Geräte abgemeldet.",
+  "mfa.signsOut":
+    "Beim Einschalten werden alle anderen Geräte abgemeldet und die Apps und Agenten getrennt, die für dich handeln.",
   "mfa.turnOn": "Einschalten",
   "mfa.turningOn": "Wird eingeschaltet…",
   "mfa.codeRefused":

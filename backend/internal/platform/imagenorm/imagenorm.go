@@ -70,13 +70,18 @@ const ContentType = "image/png"
 // 64 MiB even in the widest pixel format.
 const MaxSourcePixels = 8 << 20
 
+// MaxSourceSide bounds one side of a decoded image. Scaling holds a row for
+// every source line, so a strip within MaxSourcePixels still costs far more
+// than a square of the same area.
+const MaxSourceSide = 16 << 10
+
 // ErrUnsupported reports bytes this package cannot turn into a picture: a
 // format it carries no decoder for (SVG, a bitmap-only ICO), a truncated
 // body, or something that was never an image. It is a property of the input,
 // not a fault — callers treat it as "this candidate is unusable" and move on.
 var ErrUnsupported = errors.New("imagenorm: unsupported or undecodable image")
 
-// ErrTooManyPixels is a readable image past MaxSourcePixels. It wraps ErrUnsupported, so a
+// ErrTooManyPixels is a readable image past MaxSourcePixels or MaxSourceSide. It wraps ErrUnsupported, so a
 // candidate chain still skips it, while an upload route can name the bound to its sender.
 var ErrTooManyPixels = fmt.Errorf("%w: the image has more pixels than one decode may hold", ErrUnsupported)
 
@@ -154,6 +159,10 @@ func decodeWithinCaps(src []byte) (image.Image, error) {
 		return nil, fmt.Errorf("%w: %dx%d exceeds the %d-pixel decode cap",
 			ErrTooManyPixels, config.Width, config.Height, MaxSourcePixels)
 	}
+	if max(config.Width, config.Height) > MaxSourceSide {
+		return nil, fmt.Errorf("%w: %dx%d is longer than %d on one side",
+			ErrTooManyPixels, config.Width, config.Height, MaxSourceSide)
+	}
 	if bytes.HasPrefix(src, jpegMagic) {
 		if err := checkJPEGScans(src, config.Width, config.Height); err != nil {
 			return nil, err
@@ -170,6 +179,7 @@ func decodeWithinCaps(src []byte) (image.Image, error) {
 // longest side is capped at maxEdge and a smaller source is never enlarged.
 // This is the shape for a wordmark: unlike SquarePNG it adds no transparent
 // canvas around a wide logo, so a wide display can use the pixels it stored.
+// It waits for a decode slot as Decode does, and is ErrDecodeBusy without one.
 func FitPNG(img image.Image, maxEdge int) ([]byte, error) {
 	if maxEdge <= 0 {
 		return nil, fmt.Errorf("imagenorm: a fitted image needs a positive edge, got %d", maxEdge)
@@ -184,6 +194,11 @@ func FitPNG(img image.Image, maxEdge int) ([]byte, error) {
 	scale := min(1, float64(maxEdge)/float64(long))
 	fitWidth := max(1, int(float64(width)*scale+0.5))
 	fitHeight := max(1, int(float64(height)*scale+0.5))
+	release, err := acquireDecodeSlot()
+	if err != nil {
+		return nil, err
+	}
+	defer release()
 	fitted := image.NewNRGBA(image.Rect(0, 0, fitWidth, fitHeight))
 	xdraw.CatmullRom.Scale(fitted, fitted.Bounds(), img, bounds, xdraw.Src, nil)
 
@@ -240,12 +255,10 @@ func paintedBounds(img image.Image) (image.Rectangle, bool) {
 	return image.Rect(minX, minY, maxX, maxY), true
 }
 
-// SquarePNG re-encodes img as a transparent-background PNG square. The square's
-// edge is the source's longest side, capped at maxEdge: the source is scaled
-// down to fit and centred, keeping its aspect (a wide mark letterboxes, it
-// never stretches), and it is never scaled UP — inventing resolution a source
-// does not have only costs bytes and sharpness, so a 64px favicon is stored as
-// a 64px square.
+// SquarePNG re-encodes img as a transparent-background PNG square. The edge is
+// the source's longest side, capped at maxEdge. The source is centred and keeps
+// its aspect. It is never scaled up, which would cost bytes and sharpness. It
+// waits for a decode slot as Decode does, and is ErrDecodeBusy without one.
 func SquarePNG(img image.Image, maxEdge int) ([]byte, error) {
 	if maxEdge <= 0 {
 		return nil, fmt.Errorf("imagenorm: a square needs a positive edge, got %d", maxEdge)
@@ -262,6 +275,11 @@ func SquarePNG(img image.Image, maxEdge int) ([]byte, error) {
 	fitWidth := max(1, int(float64(width)*scale+0.5))
 	fitHeight := max(1, int(float64(height)*scale+0.5))
 
+	release, err := acquireDecodeSlot()
+	if err != nil {
+		return nil, err
+	}
+	defer release()
 	square := image.NewNRGBA(image.Rect(0, 0, edge, edge))
 	target := image.Rect(
 		(edge-fitWidth)/2, (edge-fitHeight)/2,

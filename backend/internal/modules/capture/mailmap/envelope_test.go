@@ -202,6 +202,9 @@ func TestAnHTMLWalkPastItsBoundIsCutShort(t *testing.T) {
 		cut  bool
 	}{
 		"too many tags":             {body: strings.Repeat("<b>x</b>", maxLinkTokens) + landing, cut: true},
+		"too many tags in noscript": {body: "<noscript>" + strings.Repeat("<i>x</i>", maxLinkTokens) + "</noscript>" + landing, cut: true},
+		"formatting left open":      {body: strings.Repeat(`<b id=x a b c d e f g h>`, 100) + strings.Repeat("<p>x", 5000) + landing, cut: true},
+		"formatting closed again":   {body: strings.Repeat(`<p><b id=x a b c d e f g h>x</b>`, 2000) + landing},
 		"too deep":                  {body: strings.Repeat("<div>", 520) + landing, cut: true},
 		"too long":                  {body: landing + strings.Repeat("x", maxLinkHTMLBytes), cut: true},
 		"deep but within the bound": {body: strings.Repeat("<div>", 400) + landing},

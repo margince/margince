@@ -11,7 +11,6 @@ package capture
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"log/slog"
 
@@ -65,7 +64,8 @@ func ChangeChatMessage(
 
 // fileRestatedEdit files the message an edit restated, then runs the edit again.
 // An original that lands in between wins the row. The second pass then applies
-// the edit to it by revision.
+// the edit to it by revision. It answers connector.ErrSkip for a message that may
+// not be filed, as filing does, and the caller then discards the stored original.
 func fileRestatedEdit(
 	ctx context.Context, sink ChatSink, binding connector.ChatBinding, key connector.NaturalKey, change connector.ChatChange,
 ) (connector.ChatChangeOutcome, error) {
@@ -73,9 +73,6 @@ func fileRestatedEdit(
 	restated.Revision, restated.RevisionSeq = change.Revision, change.RevisionSeq
 	restated.StoredOriginal = change.StoredOriginal
 	if _, err := FileChatMessage(ctx, sink, binding, restated); err != nil {
-		if errors.Is(err, connector.ErrSkip) {
-			return connector.ChatChangeStale, nil
-		}
 		return "", err
 	}
 	outcome, err := sink.ChangeChat(ctx, key, change)

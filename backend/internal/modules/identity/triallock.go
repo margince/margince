@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"path"
 	"strings"
 	"time"
 
@@ -77,10 +78,30 @@ var (
 )
 
 func mayMutateWhenLocked(r *http.Request) bool {
-	path := r.URL.Path
+	requested := r.URL.Path
 	return readSeatMayMutate(r) ||
-		strings.HasPrefix(path, licensePathPrefix) ||
-		(r.Method == http.MethodPost && path == exportPath) ||
-		strings.HasPrefix(path, dataSubjectRequestPathPrefix) ||
-		strings.HasPrefix(path, recipientPreferencePrefix)
+		strings.HasPrefix(requested, licensePathPrefix) ||
+		(r.Method == http.MethodPost && requested == exportPath) ||
+		strings.HasPrefix(requested, dataSubjectRequestPathPrefix) ||
+		strings.HasPrefix(requested, recipientPreferencePrefix)
+}
+
+// accessEndings are the requests that only take access away. Reads stay open
+// under the lock, so these do too. Each names a method and a path pattern.
+var accessEndings = map[string]string{
+	"/users/*/deactivate":                 http.MethodPost,
+	"/users/*/sessions/*":                 http.MethodDelete,
+	"/passports/*":                        http.MethodDelete,
+	"/deal-rooms/*/participants/*/revoke": http.MethodPost,
+	"/forecast/shares/*":                  http.MethodDelete,
+}
+
+func endsAccess(r *http.Request) bool {
+	for pattern, method := range accessEndings {
+		// The patterns are constants, so a match cannot fail on their syntax.
+		if matched, err := path.Match(httpserver.BaseURL+pattern, r.URL.Path); err == nil && matched && r.Method == method {
+			return true
+		}
+	}
+	return false
 }

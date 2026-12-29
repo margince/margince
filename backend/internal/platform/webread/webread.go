@@ -122,7 +122,29 @@ func New() *Fetcher {
 	// port oracle. The hook sees the literal dial address, so DNS answers
 	// cannot bypass it either.
 	dialer := &net.Dialer{Timeout: fetchTimeout, Control: netguard.RefusePrivate}
-	return newFetcher(&http.Transport{DialContext: dialer.DialContext})
+	return newFetcher(pageTransport(dialer.DialContext))
+}
+
+const (
+	// idleConnTimeout closes a kept connection that no later fetch reused.
+	idleConnTimeout = 30 * time.Second
+	// maxIdleConns bounds the kept connections over every host together. A page
+	// names the hosts, so an unbounded pool would be sized by the sites read.
+	maxIdleConns = 32
+	// maxResponseHeaderBytes bounds one answer's status line and headers. It is
+	// what the large CDNs forward, and net/http allows 10 MiB when it is unset.
+	maxResponseHeaderBytes = 128 << 10
+)
+
+// pageTransport is the production transport over dial. net/http leaves a
+// transport it did not build without any of these bounds.
+func pageTransport(dial func(ctx context.Context, network, addr string) (net.Conn, error)) *http.Transport {
+	return &http.Transport{
+		DialContext:            dial,
+		IdleConnTimeout:        idleConnTimeout,
+		MaxIdleConns:           maxIdleConns,
+		MaxResponseHeaderBytes: maxResponseHeaderBytes,
+	}
 }
 
 // newFetcher wires the client policy every fetcher shares — the timeout, the
@@ -154,6 +176,9 @@ func newFetcher(transport http.RoundTripper) *Fetcher {
 		CheckRedirect: func(req *http.Request, via []*http.Request) error {
 			if len(via) >= 5 {
 				return errors.New("webread: too many redirects")
+			}
+			if err := checkURLLength(req.URL); err != nil {
+				return err
 			}
 			if err := RedirectAllowed(req.Context(), req.URL); err != nil {
 				return err
@@ -326,6 +351,9 @@ func (f *Fetcher) getBytes(ctx context.Context, rawURL, accept string, limit int
 // pathAllowed resolves the host's robots policy (cached per host) and asks it
 // about the path.
 func (f *Fetcher) pathAllowed(ctx context.Context, page *url.URL) (bool, error) {
+	if err := checkURLLength(page); err != nil {
+		return false, err
+	}
 	// OUR policy first, and the ordering is the point: asking a denied
 	// platform for its robots.txt is itself a request to that platform.
 	if decision := MayFetch(page.String()); !decision.Allowed {

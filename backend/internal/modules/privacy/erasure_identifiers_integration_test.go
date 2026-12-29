@@ -7,10 +7,12 @@ package privacy
 
 import (
 	"context"
+	"fmt"
 	"testing"
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -122,5 +124,71 @@ func TestErasureKeepsAnOriginalUnderALegalHold(t *testing.T) {
 		if n := countRows(t, env, `SELECT count(*) FROM raw_capture WHERE id = $1`, original); n != want {
 			t.Errorf("original %s: %d rows after erasure, want %d", original, n, want)
 		}
+	}
+}
+
+// seedForwards stores what one Telegram account sent and what others forwarded
+// from it, each with an activity every seat may read.
+func seedForwards(t *testing.T, env *sarIdentifierEnv, account string) {
+	t.Helper()
+	const forward = `{"%s":{"from":{"id":4400},"forward_origin":{"type":"user","sender_user":{"id":%s}}}}`
+	author := []string{storekit.ChannelRawSubjectKey("telegram", "", "4400"), storekit.ChannelRawAuthorKey("telegram", "", account)}
+	for key, original := range map[string]struct {
+		payload  string
+		subjects []string
+	}{
+		"own":              {fmt.Sprintf(`{"message":{"from":{"id":%s}}}`, account), []string{storekit.ChannelRawSubjectKey("telegram", "", account)}},
+		"forwarded":        {fmt.Sprintf(forward, "message", account), author},
+		"unrecorded":       {fmt.Sprintf(forward, "edited_message", account), nil},
+		"somebody-elses":   {fmt.Sprintf(forward, "message", "4401"), nil},
+		"another-networks": {fmt.Sprintf(forward, "message", account), nil},
+	} {
+		source, raw := "telegram", ids.NewV7()
+		if key == "another-networks" {
+			source = "whatsapp"
+		}
+		mustExec(env.ctx, t, env.owner, `INSERT INTO raw_capture (id, source_system, source_id, payload, channel_subjects)
+			VALUES ($1, $2, $3, $4, $5)`, raw, source, key, original.payload, original.subjects)
+		mustExec(env.ctx, t, env.owner, `INSERT INTO activity (id, kind, audience, direction, occurred_at, source, captured_by, raw_capture_id)
+			VALUES ($1, 'note', 'workspace', 'inbound', now(), 'manual', 'system:test', $2)`, ids.NewV7(), raw)
+	}
+}
+
+func TestErasureDestroysOriginalsThatForwardTheSubjectsWords(t *testing.T) {
+	t.Parallel()
+	env := setupSARIdentifiers(t)
+	seedForwards(t, env, ident(env.contact, liveAccount))
+
+	if err := NewEraser(env.db).EraseContact(env.ctx, env.contact.UUID, "request"); err != nil {
+		t.Fatalf("erasing: %v", err)
+	}
+
+	for key, want := range map[string]int{"own": 0, "forwarded": 0, "unrecorded": 0, "somebody-elses": 1, "another-networks": 1} {
+		if n := countRows(t, env, `SELECT count(*) FROM raw_capture WHERE source_id = $1`, key); n != want {
+			t.Errorf("the %s original: %d rows after erasure, want %d", key, n, want)
+		}
+	}
+}
+
+// A forward holds its sender's data too, so its author learns that it is held
+// and does not get its content.
+func TestAnExportWithholdsWhatSomebodyElseForwarded(t *testing.T) {
+	t.Parallel()
+	env := setupSARIdentifiers(t)
+	seedForwards(t, env, ident(env.contact, liveAccount))
+
+	pkg, err := AssembleSAR(env.ctx, env.db, env.contact)
+	if err != nil {
+		t.Fatalf("AssembleSAR: %v", err)
+	}
+	disclosed := map[any]any{}
+	for _, row := range pkg.RawCapture {
+		disclosed[row["source_id"]] = row["content_disclosed"]
+		if (row["payload"] != nil) != (row["content_disclosed"] == true) {
+			t.Errorf("the %v original is flagged %v and its content is %v", row["source_id"], row["content_disclosed"], row["payload"])
+		}
+	}
+	if len(disclosed) != 2 || disclosed["own"] != true || disclosed["forwarded"] != false {
+		t.Errorf("disclosed = %v, want the subject's own message with its content and the forward without", disclosed)
 	}
 }

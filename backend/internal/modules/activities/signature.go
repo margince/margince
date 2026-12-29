@@ -153,13 +153,34 @@ func (d signatureDraft) over(stored SenderSignature) SenderSignature {
 	return stored
 }
 
+// validate holds a draft to the limits of the saved fields. The template
+// repeats the title and phone, so their length multiplies.
+func (d signatureDraft) validate() error {
+	for _, field := range []struct {
+		name  string
+		value *string
+		limit int
+	}{
+		{"html", d.HTML, signature.MaxHTMLRunes},
+		{"template", d.Template, signature.MaxTemplateRunes},
+		{"title", d.Title, signature.MaxFieldRunes},
+		{"phone", d.Phone, signature.MaxFieldRunes},
+	} {
+		if field.value == nil {
+			continue
+		}
+		if err := signature.ValidateField(field.name, *field.value, field.limit); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // previewSignOff is signOff with a form's unsaved values in place of the
 // stored ones, so a settings preview shows what Save would produce.
 func (s *Store) previewSignOff(ctx context.Context, body, subject string, draft signatureDraft) (SignOff, error) {
-	if draft.HTML != nil {
-		if err := signature.ValidateHTML(*draft.HTML); err != nil {
-			return SignOff{}, err
-		}
+	if err := draft.validate(); err != nil {
+		return SignOff{}, err
 	}
 	name, err := s.senderDisplayName(ctx)
 	if err != nil {

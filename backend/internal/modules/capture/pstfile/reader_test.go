@@ -356,8 +356,10 @@ func TestLimitsRefuseWithErrTooLarge(t *testing.T) {
 	if err != nil || !bytes.Contains(invoice, []byte("attachment not imported: report.pdf, too large")) {
 		t.Errorf("oversized attachment must become a note: err=%v", err)
 	}
-	if err := openFile(t, data, Limits{MaxMessageBytes: 300}).Walk(context.Background(), nil, func(Message) error { return nil }); !errors.Is(err, ErrTooLarge) {
-		t.Errorf("message over the byte limit: %v", err)
+	for i, m := range collect(t, openFile(t, data, Limits{MaxMessageBytes: 300}), nil) {
+		if !errors.Is(m.Damaged, ErrTooLarge) {
+			t.Errorf("message %d over the byte limit: %v", i, m.Damaged)
+		}
 	}
 }
 

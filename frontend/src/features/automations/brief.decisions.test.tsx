@@ -5,8 +5,8 @@ import { afterEach, describe, expect, it } from "vitest";
 import { en } from "../../i18n/en";
 import { proposal } from "../../testing/brief.fixtures";
 import { render } from "../../testing/brief.testkit";
-import { deckItems } from "./brief";
 import { DecisionsSection } from "./brief.decisions";
+import { deckItems } from "./brief.decisions.items";
 
 // What is WAITING ON YOU, as a zone of the page.
 //

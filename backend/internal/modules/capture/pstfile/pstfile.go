@@ -44,7 +44,8 @@ const (
 
 // Limits bounds one reader. A zero field takes the package default above.
 // MaxMessageBytes caps one assembled message. Attachments that do not fit
-// become a note, and a message whose text alone does not fit gets ErrTooLarge. MemoryBudget caps what is held in memory at once: the
+// become a note, and a message whose text alone does not fit is passed as
+// Damaged with ErrTooLarge. MemoryBudget caps what is held in memory at once: the
 // page cache and any single node's data. DecodeBudget caps the block bytes one
 // reader decodes, because nodes may share blocks, so the file's size does not
 // bound the work. Past it no further message or folder is decoded.
@@ -80,6 +81,8 @@ type Reader struct {
 	size int64
 	// decoded is the block bytes read so far, counted against DecodeBudget.
 	decoded int64
+	// reading is the message being read, nil between messages.
+	reading *readAllowance
 	lim     Limits
 	hdr     header
 	pages   map[int64][]byte
@@ -104,6 +107,31 @@ func damaged(where, what string) error {
 var errShared = errors.New("shared structure")
 
 func shared(err error) error { return fmt.Errorf("%w: %w", errShared, err) }
+
+const (
+	// A message is read about twice over at most, as UTF-16 text or as an
+	// attachment and its table. The allowance is this many times its size
+	// limit, plus a floor for small limits.
+	readFactor = 4
+	readFloor  = 8 << 20
+	// blockCost is charged for each block besides its bytes, because finding
+	// a small block costs more than decoding it.
+	blockCost = 512
+)
+
+// readAllowance is the block bytes one message may still read. The size limit
+// does not bound them: cells may share blocks, and padding decodes to nothing.
+type readAllowance struct{ left int64 }
+
+func (a *readAllowance) take(n int64) error {
+	if a == nil {
+		return nil
+	}
+	if a.left -= n + blockCost; a.left < 0 {
+		return fmt.Errorf("%w: one message reads more data than its size limit allows", ErrTooLarge)
+	}
+	return nil
+}
 
 // overread reports that the reader has decoded its whole budget.
 func (r *Reader) overread() error {

@@ -85,11 +85,12 @@ func (s *Sink) dropUnlinkedRaw(ctx context.Context, raw ids.UUID) error {
 	if raw.IsZero() {
 		return nil
 	}
-	return s.db.Tx(ctx, func(tx pgx.Tx) error { return dropUnlinkedRawTx(ctx, tx, raw) })
+	return s.db.Tx(ctx, func(tx pgx.Tx) error { return DropUnlinkedRawTx(ctx, tx, raw) })
 }
 
-// dropUnlinkedRawTx preserves originals even when their activity is held from the caller.
-func dropUnlinkedRawTx(ctx context.Context, tx pgx.Tx, raw ids.UUID) error {
+// DropUnlinkedRawTx destroys an original that no activity was filed from. It keeps
+// one with an activity, even when that activity is held from the caller.
+func DropUnlinkedRawTx(ctx context.Context, tx pgx.Tx, raw ids.UUID) error {
 	if raw.IsZero() {
 		return nil
 	}

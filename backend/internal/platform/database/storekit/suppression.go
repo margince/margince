@@ -209,6 +209,13 @@ func ChannelRawSubjectKey(provider, scope, channelUserID string) string {
 	return provider + ":" + ChannelSuppressionAccount(scope, channelUserID)
 }
 
+// ChannelRawAuthorKey names an identity whose words a raw row quotes without
+// being theirs, such as the author of a forward. An erasure finds the row by it.
+// An access request must not disclose the row, because the sender is in it too.
+func ChannelRawAuthorKey(provider, scope, channelUserID string) string {
+	return "by:" + ChannelRawSubjectKey(provider, scope, channelUserID)
+}
+
 // ChannelIdentityForms is SuppressionForms for a channel account.
 func ChannelIdentityForms(ctx context.Context, provider, channelUserID string) []string {
 	return SuppressionForms(ctx, channelIdentityValue(provider, channelUserID))

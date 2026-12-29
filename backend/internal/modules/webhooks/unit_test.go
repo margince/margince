@@ -13,10 +13,14 @@ import (
 	"context"
 	"encoding/base64"
 	"errors"
+	"go/ast"
+	"go/parser"
+	"go/token"
 	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -256,7 +260,7 @@ func TestEntityVisibleToClassification(t *testing.T) {
 		{"retention.applied over ai_call_payload", "retention.applied", "ai_call_payload", false},
 		// Workspace-level subjects deliver to any live owner. The runtime
 		// entity strings are the emit sites' — not the dotted event prefix.
-		{"user (user.* / role.changed)", "role.changed", "user", true},
+		{"user, as a bare reference", "user.updated", "user", true},
 		{"passport", "passport.revoked", "passport", true},
 		{"onboarding wizard state", "onboarding.state_changed", "onboarding_wizard_state", true},
 		{"audit ledger", "audit.appended", "audit", true},
@@ -266,7 +270,7 @@ func TestEntityVisibleToClassification(t *testing.T) {
 		// here: it is target-visibility gated (approvalVisibleTo) and needs
 		// the pool, so it is proven in the integration lane, not this
 		// DB-free classification test.
-		// The LinkedIn account events stamp entity "user" like role.changed
+		// The LinkedIn account events stamp entity "user" like user.updated
 		// above, but are NOT workspace-level: an empty context has no actor,
 		// so the self-only probe denies. The positive case needs a real
 		// principal and gets its own test below.
@@ -284,6 +288,117 @@ func TestEntityVisibleToClassification(t *testing.T) {
 				t.Fatalf("entityVisibleTo(%q, %q) = %v, want %v", tc.eventType, tc.entityType, got, tc.want)
 			}
 		})
+	}
+}
+
+// What an administrator did to a member reaches only an owner who may read it in
+// the API.
+func TestMemberAdministrationEventsNeedAGrantThatShowsThem(t *testing.T) {
+	s := NewStore(nil, nil)
+	holding := func(objects map[string]principal.ObjectGrant) context.Context {
+		return principal.WithActor(context.Background(), principal.Principal{
+			Type: principal.PrincipalHuman, UserID: ids.NewV7(),
+			Permissions: principal.Permissions{Objects: objects, RowScope: principal.RowScopeAll},
+		})
+	}
+	for name, tc := range map[string]struct {
+		objects map[string]principal.ObjectGrant
+		want    bool
+	}{
+		"member administration":   {map[string]principal.ObjectGrant{"user_admin": {Read: true}}, true},
+		"the audit trail":         {map[string]principal.ObjectGrant{"audit_log": {Read: true}}, true},
+		"webhooks only":           {map[string]principal.ObjectGrant{rbacObject: {Read: true, Create: true}}, false},
+		"a verb that is not read": {map[string]principal.ObjectGrant{"user_admin": {Delete: true}}, false},
+	} {
+		for event := range memberAdminEvents {
+			got, err := s.entityVisibleTo(holding(tc.objects), event, "user", ids.NewV7())
+			if err != nil || got != tc.want {
+				t.Errorf("%s: %s visible = %v, %v, want %v", name, event, got, err, tc.want)
+			}
+		}
+	}
+}
+
+// A forecast call goes to its author or to a reader of every record, and a
+// resolved finding to every reader of the forecast.
+func TestForecastEventsNeedAReaderOfTheForecast(t *testing.T) {
+	s := NewStore(nil, nil)
+	author := ids.NewV7()
+	reads := map[string]principal.ObjectGrant{"forecast": {Read: true}}
+	for name, tc := range map[string]struct {
+		user           ids.UUID
+		objects        map[string]principal.ObjectGrant
+		scope          principal.RowScope
+		call, resolved bool
+	}{
+		"the author":                {author, reads, principal.RowScopeOwn, true, true},
+		"a reader of every record":  {ids.NewV7(), reads, principal.RowScopeAll, true, true},
+		"a colleague":               {ids.NewV7(), reads, principal.RowScopeTeam, false, true},
+		"an owner without the read": {author, nil, principal.RowScopeAll, false, false},
+	} {
+		ctx := principal.WithActor(context.Background(), principal.Principal{
+			Type: principal.PrincipalHuman, UserID: tc.user,
+			Permissions: principal.Permissions{Objects: tc.objects, RowScope: tc.scope},
+		})
+		for event, want := range map[string]bool{"forecast.created": tc.call, "forecast.exception_resolved": tc.resolved} {
+			if got, err := s.entityVisibleTo(ctx, event, "user", author); err != nil || got != want {
+				t.Errorf("%s: %s visible = %v, %v, want %v", name, event, got, err, want)
+			}
+		}
+	}
+}
+
+// memberEventTypes reads the published events whose entity is a member from the
+// generated contract, so an event is found whatever its name begins with.
+func memberEventTypes(t *testing.T) []string {
+	t.Helper()
+	file, err := parser.ParseFile(token.NewFileSet(), "../../contracts/events/publicevents_gen.go", nil, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	answers := map[string]map[string]string{"EventType": {}, "EntityType": {}}
+	for _, decl := range file.Decls {
+		method, ok := decl.(*ast.FuncDecl)
+		if !ok || method.Recv == nil || answers[method.Name.Name] == nil {
+			continue
+		}
+		payload := method.Recv.List[0].Type.(*ast.Ident).Name
+		ast.Inspect(method.Body, func(node ast.Node) bool {
+			if literal, ok := node.(*ast.BasicLit); ok {
+				answers[method.Name.Name][payload] = strings.Trim(literal.Value, `"`)
+			}
+			return true
+		})
+	}
+	var types []string
+	for payload, entity := range answers["EntityType"] {
+		if entity == "user" {
+			types = append(types, answers["EventType"][payload])
+		}
+	}
+	return types
+}
+
+// Every published event about a member is classed, so a new one is not sent to
+// every owner before somebody has read what it carries.
+func TestEveryMemberEventHasAnAudience(t *testing.T) {
+	bareReference := map[string]string{
+		"user.activated":             "names the member only, and the roster shows who is active",
+		"user.updated":               "names the member and the administrator, not what changed",
+		"user_display_name.changed":  "the roster shows every seat this name",
+		"user_greeting_name.changed": "the roster shows every seat this name",
+	}
+	aboutMembers := memberEventTypes(t)
+	if len(aboutMembers) < len(memberAdminEvents) {
+		t.Fatalf("found %d events about a member, fewer than are classed", len(aboutMembers))
+	}
+	for _, event := range aboutMembers {
+		_, admin := memberAdminEvents[event]
+		_, self := selfOnlyEvents[event]
+		_, forecast := forecastEvents[event]
+		if _, bare := bareReference[event]; !admin && !self && !forecast && !bare {
+			t.Errorf("%s has no stated audience: class it in deliveryvisibility.go or say why every owner may have it", event)
+		}
 	}
 }
 

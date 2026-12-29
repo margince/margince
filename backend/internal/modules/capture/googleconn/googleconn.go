@@ -59,16 +59,28 @@ var ErrAuthRejected = fmt.Errorf("googleconn: the authorization was rejected: %w
 // a 502 and the registry retries with backoff.
 var ErrUnreachable = fmt.Errorf("googleconn: could not reach Google: %w", connector.ErrUnreachable)
 
-// Get performs an authorized GET against base+path and JSON-decodes the 200
-// body into out. It returns the HTTP status (so a caller can special-case a
-// provider code like 404/410) alongside the classified failure: a 429 or a
-// quota-reason 403 becomes a RateLimitedError carrying Retry-After, a 401/403
-// ErrAuthRejected, and any other non-2xx or transport fault ErrUnreachable —
-// each carrying the path and Google's own machine reason so the failure is
-// diagnosable. Google's raw body is never surfaced to the caller.
+// ErrAnswerTooLong marks a 200 whose body is longer than the caller reads.
+var ErrAnswerTooLong = fmt.Errorf("googleconn: the answer is too long: %w", ErrUnreachable)
+
+// MaxAnswerLen bounds the answer Get reads.
+const MaxAnswerLen = 8 << 20
+
+// Get is GetWithin the ordinary bound.
 //
 //craft:ignore naked-any out is the caller-supplied JSON decode target — its concrete type varies per endpoint
 func Get(ctx context.Context, client *http.Client, base, accessToken, path string, q url.Values, out any) (int, error) {
+	return GetWithin(ctx, client, base, accessToken, path, q, MaxAnswerLen, out)
+}
+
+// GetWithin performs an authorized GET against base+path and JSON-decodes the 200
+// body into out. The status comes back too, for a caller that treats 404 or 410
+// apart. A 429 or a quota-reason 403 is a RateLimitedError with Retry-After, and
+// a 401 or other 403 is ErrAuthRejected. Any other failure is ErrUnreachable.
+// Each names the path and Google's machine reason, never Google's raw body. A
+// 200 longer than limit bytes is ErrAnswerTooLong, so the caller can ask for less.
+//
+//craft:ignore naked-any out is the caller-supplied JSON decode target — its concrete type varies per endpoint
+func GetWithin(ctx context.Context, client *http.Client, base, accessToken, path string, q url.Values, limit int64, out any) (int, error) {
 	u := base + path
 	if len(q) > 0 {
 		u += "?" + q.Encode()
@@ -83,7 +95,7 @@ func Get(ctx context.Context, client *http.Client, base, accessToken, path strin
 		return 0, fmt.Errorf("googleconn: %s: %w", path, ErrUnreachable)
 	}
 	defer func() { closing.Logged(resp.Body) }()
-	body, readErr := io.ReadAll(io.LimitReader(resp.Body, 8<<20))
+	body, readErr := io.ReadAll(io.LimitReader(resp.Body, limit+1))
 	// A throttled provider is weather, not a bad credential: honor Retry-After
 	// and let the registry back off rather than parking the connection. Google
 	// signals quota/rate limits as 429, or as 403 with a rate/quota reason.
@@ -106,6 +118,9 @@ func Get(ctx context.Context, client *http.Client, base, accessToken, path strin
 		// A truncated body that happens to be a valid-JSON prefix must never
 		// pass as a complete response — treat the read failure as unreachable.
 		return resp.StatusCode, fmt.Errorf("googleconn: reading %s: %w", path, ErrUnreachable)
+	}
+	if int64(len(body)) > limit {
+		return resp.StatusCode, fmt.Errorf("googleconn: reading %s: %w", path, ErrAnswerTooLong)
 	}
 	if err := json.Unmarshal(body, out); err != nil {
 		return resp.StatusCode, fmt.Errorf("googleconn: decoding %s: %w", path, ErrUnreachable)
