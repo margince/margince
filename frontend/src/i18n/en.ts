@@ -23329,6 +23329,7 @@ export const en = {
   "sched.attentionReview": "Review",
   "sched.loading": "Loading scheduled messages…",
   "sched.zoneNote": "{time} in {zone}",
+  "sched.openMessageFor": "Open message: {subject}",
   "sched.openSentFor": "Open sent copy: {subject}",
   "sched.confirmTo": "To {recipient} · {when}",
   "sched.confirmChannel": "To the conversation it answers · {when}",

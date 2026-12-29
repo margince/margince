@@ -5,25 +5,29 @@ import { StatusBadge, type StatusKind } from "../../design-system/statusbadge";
 import { useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { deliveryUnconfirmed } from "../../lib/deliveryreason";
+import { valueFor } from "../../lib/labelfor";
 import type { ScheduledSend } from "./scheduledqueue";
 import { isUndelivered } from "./scheduledsends.undelivered";
 
 type Said = Readonly<{ kind: StatusKind; label: MessageKey; live?: true }>;
 
+type DeliveryStatus = NonNullable<ScheduledSend["delivery_status"]>;
+
+// Keyed by the contract's own type, so a state the contract adds fails the build here.
+const STOPPED_LABEL: Record<DeliveryStatus, MessageKey | undefined> = {
+  in_progress: undefined,
+  sent: undefined,
+  parked: undefined,
+  sent_by_hand: "email.sentByHand",
+  stopped_by_sender: "sched.status.stoppedBySender",
+  privacy_stopped: "sched.status.privacyStopped",
+};
+
 /** The label of a stopped delivery, which did not fail as a parked one did. */
 export function stoppedLabel(
   status: ScheduledSend["delivery_status"],
 ): MessageKey | undefined {
-  switch (status) {
-    case "sent_by_hand":
-      return "email.sentByHand";
-    case "stopped_by_sender":
-      return "sched.status.stoppedBySender";
-    case "privacy_stopped":
-      return "sched.status.privacyStopped";
-    default:
-      return undefined;
-  }
+  return status ? valueFor(STOPPED_LABEL, status, undefined) : undefined;
 }
 
 /**

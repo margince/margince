@@ -5,6 +5,7 @@
 import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import { ToastProvider } from "../../design-system/toast";
 import { browserZone } from "../../format/timezone";
@@ -67,7 +68,9 @@ function mountRow(send: ScheduledSend) {
   return openSource;
 }
 
-const openCopy = { name: `Open sent copy: ${SENT.subject}` };
+const openCopy = {
+  name: en["sched.openSentFor"].replace("{subject}", SENT.subject),
+};
 
 it.each<[string, ScheduledSend, MessageKey]>([
   ["sent by hand", stopped("released", "sent_by_hand"), "email.sentByHand"],
@@ -96,19 +99,41 @@ it.each<[string, ScheduledSend, MessageKey]>([
   },
 );
 
-it("opens no sent copy of a message its sender stopped", () => {
-  mountRow(stopped("cancelled", "stopped_by_sender"));
-  expect(screen.getByText(SENT.subject)).toBeTruthy();
-  expect(screen.queryByRole("button", openCopy)).toBeNull();
-});
+it.each([
+  ["its sender stopped", "stopped_by_sender"],
+  ["discarded and then resumed", "in_progress"],
+] as const)(
+  "links no copy of a message %s, as none has left",
+  (_, delivery_status) => {
+    mountRow(stopped("cancelled", delivery_status));
+    expect(screen.getByText(SENT.subject)).toBeTruthy();
+    expect(screen.queryByRole("button")).toBeNull();
+  },
+);
 
-it("places a sent message with no recorded moment by its last change", () => {
+it.each(["sent_by_hand", "privacy_stopped"] as const)(
+  "opens a %s message without calling it a sent copy",
+  async (delivery_status) => {
+    const user = userEvent.setup();
+    const openSource = mountRow(stopped("released", delivery_status));
+    expect(screen.queryByRole("button", openCopy)).toBeNull();
+    await user.click(
+      screen.getByRole("button", {
+        name: en["sched.openMessageFor"].replace("{subject}", SENT.subject),
+      }),
+    );
+    expect(openSource).toHaveBeenCalledWith(SENT.activity_id);
+  },
+);
+
+it("places a sent message with no recorded moment by its last change", async () => {
+  const user = userEvent.setup();
   const openSource = mountRow({ ...SENT, sent_at: null });
   expect(document.querySelector("time")).toHaveAttribute(
     "datetime",
     SENT.updated_at,
   );
   expect(document.body.textContent).not.toMatch(/Invalid|NaN/);
-  screen.getByRole("button", openCopy).click();
+  await user.click(screen.getByRole("button", openCopy));
   expect(openSource).toHaveBeenCalledWith(SENT.activity_id);
 });

@@ -23052,6 +23052,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "sched.attentionReview": "Xem",
   "sched.loading": "Đang tải tin nhắn hẹn giờ…",
   "sched.zoneNote": "{time} theo {zone}",
+  "sched.openMessageFor": "Mở tin nhắn: {subject}",
   "sched.openSentFor": "Mở bản đã gửi: {subject}",
   "sched.confirmTo": "Đến {recipient} · {when}",
   "sched.confirmChannel": "Gửi tới cuộc trò chuyện mà nó trả lời · {when}",

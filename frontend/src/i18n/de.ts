@@ -23688,6 +23688,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "sched.attentionReview": "Ansehen",
   "sched.loading": "Geplante Nachrichten werden geladen …",
   "sched.zoneNote": "{time} in {zone}",
+  "sched.openMessageFor": "Nachricht öffnen: {subject}",
   "sched.openSentFor": "Gesendete Kopie öffnen: {subject}",
   "sched.confirmTo": "An {recipient} · {when}",
   "sched.confirmChannel": "An das Gespräch, auf das sie antwortet · {when}",

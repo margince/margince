@@ -5,6 +5,7 @@
 import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, render, screen } from "@testing-library/react";
+import { type ReactNode, useState } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 import { formatDateTime } from "../../format/format";
 import { LocaleProvider } from "../../i18n";
@@ -48,6 +49,42 @@ const PARKED: ScheduledSend = {
   sent_at: null,
 };
 
+const DRAWN = "019f7e65-fbf7-7114-b114-40af4af63d00";
+
+/** Asserts the mail draws nothing, once a mail beside it, read after it, has drawn its line. */
+async function expectNoLine(answer: unknown) {
+  const drawn = [{ ...TIMED, activity_id: DRAWN }];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (request: Request) =>
+      Response.json(request.url.includes(DRAWN) ? drawn : answer),
+    ),
+  );
+  render(
+    <Providers>
+      <div data-testid="quiet">
+        <ScheduledOrigin activityId={COPY} />
+      </div>
+      <ScheduledOrigin activityId={DRAWN} />
+    </Providers>,
+  );
+  await screen.findByText(fromEntry);
+  expect(screen.getByTestId("quiet")).toBeEmptyDOMElement();
+}
+
+function Providers({ children }: Readonly<{ children: ReactNode }>) {
+  const [client] = useState(
+    () => new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+  );
+  return (
+    <QueryClientProvider client={client}>
+      <LocaleProvider initial="en">
+        <ViewerZoneProvider zone={STORED_ZONE}>{children}</ViewerZoneProvider>
+      </LocaleProvider>
+    </QueryClientProvider>
+  );
+}
+
 function mountOrigin(rows: unknown, activityId: string | null = COPY) {
   vi.stubGlobal(
     "fetch",
@@ -58,17 +95,10 @@ function mountOrigin(rows: unknown, activityId: string | null = COPY) {
         }),
     ),
   );
-  const client = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  });
   return render(
-    <QueryClientProvider client={client}>
-      <LocaleProvider initial="en">
-        <ViewerZoneProvider zone={STORED_ZONE}>
-          <ScheduledOrigin activityId={activityId ?? undefined} />
-        </ViewerZoneProvider>
-      </LocaleProvider>
-    </QueryClientProvider>,
+    <Providers>
+      <ScheduledOrigin activityId={activityId ?? undefined} />
+    </Providers>,
   );
 }
 
@@ -80,10 +110,7 @@ afterEach(() => {
 const fromEntry = new RegExp(`^${en["sched.fromEntry"].split("{when}")[0]}`);
 
 it("draws no scheduled-entry line on a mail that was sent anyway", async () => {
-  const { container } = mountOrigin([SENT_ANYWAY]);
-  await vi.waitFor(() => expect(vi.mocked(fetch)).toHaveBeenCalled());
-  expect(screen.queryByText(fromEntry)).toBeNull();
-  expect(container.textContent).toBe("");
+  await expectNoLine([SENT_ANYWAY]);
 });
 
 it("reads only the entry of the open message", async () => {
@@ -107,10 +134,7 @@ it.each([
   ["an answer that is not a list", { data: [] }],
   ["an entry of another message", [{ ...TIMED, activity_id: "other" }]],
 ])("draws no line on %s", async (_, answer) => {
-  const { container } = mountOrigin(answer);
-  await vi.waitFor(() => expect(vi.mocked(fetch)).toHaveBeenCalled());
-  await act(async () => {});
-  expect(container.textContent).toBe("");
+  await expectNoLine(answer);
 });
 
 it("still says a mail sent anyway did not leave once its delivery gave up", async () => {
@@ -143,12 +167,9 @@ it.each([
 );
 
 it("draws no line on a stopped mail nobody picked a time for", async () => {
-  const { container } = mountOrigin([
+  await expectNoLine([
     { ...SENT_ANYWAY, status: "released", delivery_status: "sent_by_hand" },
   ]);
-  await vi.waitFor(() => expect(vi.mocked(fetch)).toHaveBeenCalled());
-  await act(async () => {});
-  expect(container.textContent).toBe("");
 });
 
 it("keeps the scheduled-entry line, in the member's stored zone with no zone named, on a timed mail", async () => {

@@ -252,7 +252,6 @@
 .scheduledsends-subject.btn-link {
   --btnInk: var(--textPrimary);
   color: var(--textPrimary);
-  white-space: normal;
 }
 .scheduledsends-caption {
   grid-area: caption;

@@ -2,8 +2,10 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { fn } from "storybook/test";
 import { browserZone } from "../../format/timezone";
 import type { Locale } from "../../i18n";
+import { OpenSourceProvider } from "../../lib/opensource";
 import { StoryProviders } from "../../testing/story-utils";
 import type { QueueTab, ScheduledSend } from "./scheduledqueue";
 import { DaySurface } from "./scheduledsends.days";
@@ -24,6 +26,7 @@ type Story = StoryObj;
 
 const parked: ScheduledSend = {
   id: "019f7e65-fbf7-7114-b114-40af4af63af2",
+  activity_id: "019f7e65-fbf7-7114-b114-40af4af63b02",
   status: "released",
   delivery_status: "parked",
   can_send_again: true,
@@ -96,22 +99,24 @@ function Rows({
 }>) {
   return (
     <StoryProviders locale={locale}>
-      <DaySurface>
-        {sends.map((send) => (
-          <SendRow
-            key={send.id}
-            send={send}
-            readerZone={browserZone()}
-            now={new Date("2026-08-20T10:00:00Z")}
-            tab={tab}
-            isNext={false}
-            movePending={false}
-            onMove={() => {}}
-            onEdit={() => {}}
-            onDelete={() => {}}
-          />
-        ))}
-      </DaySurface>
+      <OpenSourceProvider openSource={fn()}>
+        <DaySurface>
+          {sends.map((send) => (
+            <SendRow
+              key={send.id}
+              send={send}
+              readerZone={browserZone()}
+              now={new Date("2026-08-20T10:00:00Z")}
+              tab={tab}
+              isNext={false}
+              movePending={false}
+              onMove={() => {}}
+              onEdit={() => {}}
+              onDelete={() => {}}
+            />
+          ))}
+        </DaySurface>
+      </OpenSourceProvider>
     </StoryProviders>
   );
 }
@@ -166,24 +171,6 @@ export const PrivacyStopped: Story = {
   render: () => (
     <StoryProviders>
       <SendStatusBadge send={privacyStopped} />
-    </StoryProviders>
-  ),
-};
-
-/** The author sent it from their own mailbox, so Margince stopped its copy. */
-export const SentByHand: Story = {
-  render: () => (
-    <StoryProviders>
-      <SendStatusBadge send={sentByHand} />
-    </StoryProviders>
-  ),
-};
-
-/** The sender pressed Cancel sending before it left. */
-export const SenderStopped: Story = {
-  render: () => (
-    <StoryProviders>
-      <SendStatusBadge send={senderStopped} />
     </StoryProviders>
   ),
 };
