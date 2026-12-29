@@ -29,6 +29,7 @@ import (
 	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 )
 
 // handledWindow is how far back a receipt is worth reporting when no window
@@ -259,9 +260,9 @@ func WireReceipt(receipt Receipt) commonapi.Receipt {
 		SummaryParts:    receipt.SummaryParts,
 		SystemDisplay:   receipt.SystemDisplay,
 		OccurredAt:      receipt.OccurredAt,
-		Headline:        optionalText(receipt.Headline),
-		Reason:          optionalText(receipt.Reason),
-		CustomerQuote:   optionalText(receipt.CustomerQuote),
+		Headline:        optional.NonEmpty(receipt.Headline),
+		Reason:          optional.NonEmpty(receipt.Reason),
+		CustomerQuote:   optional.NonEmpty(receipt.CustomerQuote),
 	}
 	// The record it was about, where the act named one. Not every approval is
 	// about a record, and an absent subject is a real state — the client draws
@@ -296,14 +297,6 @@ func WireReceipt(receipt Receipt) commonapi.Receipt {
 		}
 	}
 	return out
-}
-
-// optionalText is an empty string as an absent field.
-func optionalText(text string) *string {
-	if text == "" {
-		return nil
-	}
-	return &text
 }
 
 // WithHandledReceipts keeps history admission separate from the bounded attention feed.

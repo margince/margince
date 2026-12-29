@@ -22,6 +22,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
+	opt "github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/textcut"
 	"github.com/margince/margince/backend/pkg/extension"
@@ -68,13 +69,13 @@ func (m systemMailContent) Get(ctx context.Context, actAs extension.UserID, mail
 			return err
 		}
 		out.OccurredAt = at
-		out.CaptureLabel, out.SourceID = derefString(label), derefString(source)
+		out.CaptureLabel, out.SourceID = opt.OrEmpty(label), opt.OrEmpty(source)
 		if slices.Contains(redacted, "subject") || slices.Contains(redacted, "body") {
 			out.ContentState = extension.MailContentWithheld
 			return nil
 		}
-		out.Subject = derefString(subject)
-		out.Body = derefString(body)
+		out.Subject = opt.OrEmpty(subject)
+		out.Body = opt.OrEmpty(body)
 		if cut := textcut.Runes(out.Body, extension.MaxMailBody); cut != out.Body {
 			out.Body, out.BodyTruncated = cut, true
 		}

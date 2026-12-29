@@ -131,7 +131,7 @@ func (r RecordAccessReads) subject(ctx context.Context, table string, id ids.UUI
 		if err != nil {
 			return accessSubject{}, err
 		}
-		owner, archivedAt = optionalUUID(c.OwnerId), c.ArchivedAt
+		owner, archivedAt = (*ids.UUID)(c.OwnerId), c.ArchivedAt
 		if c.Visibility != nil {
 			visibility = string(*c.Visibility)
 		}
@@ -140,7 +140,7 @@ func (r RecordAccessReads) subject(ctx context.Context, table string, id ids.UUI
 		if err != nil {
 			return accessSubject{}, err
 		}
-		owner, archivedAt = optionalUUID(c.OwnerId), c.ArchivedAt
+		owner, archivedAt = (*ids.UUID)(c.OwnerId), c.ArchivedAt
 		if c.Visibility != nil {
 			visibility = string(*c.Visibility)
 		}
@@ -255,12 +255,4 @@ func (r RecordAccessReads) judge(ctx context.Context, subject accessSubject, ps 
 		return nil
 	})
 	return out, err
-}
-
-func optionalUUID(v *commonapi.Id) *ids.UUID {
-	if v == nil {
-		return nil
-	}
-	id := ids.UUID(*v)
-	return &id
 }

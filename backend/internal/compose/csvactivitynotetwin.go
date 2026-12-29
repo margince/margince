@@ -24,6 +24,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/migration"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	opt "github.com/margince/margince/backend/internal/shared/kernel/optional"
 )
 
 // noteTwinObject is the identity-map object a content key is filed under. A
@@ -51,8 +52,8 @@ func noteTwinKey(runID migration.RunID, in activities.LogActivityInput, pending 
 	}
 	content := strings.Join([]string{
 		runID.String(), strings.Join(links, ";"), strings.Join(pending, ";"),
-		derefString(in.Subject), derefString(in.Body), in.OccurredAt.UTC().Format(time.RFC3339Nano),
-		derefString(in.Author.AuthorName), owner,
+		opt.OrEmpty(in.Subject), opt.OrEmpty(in.Body), in.OccurredAt.UTC().Format(time.RFC3339Nano),
+		opt.OrEmpty(in.Author.AuthorName), owner,
 	}, "\x00")
 	sum := sha256.Sum256([]byte(content))
 	return hex.EncodeToString(sum[:])

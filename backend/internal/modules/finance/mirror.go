@@ -23,6 +23,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 )
 
 // mirrorLedger writes one customer's invoices and payments.
@@ -259,9 +260,10 @@ func findInvoice(
 // invoiceImageOf renders what this pass is about to write, in the shape
 // findInvoice read the previous one in.
 func invoiceImageOf(args mirrorArgs, values invoiceValues, hash string) invoiceImage {
+	// A blank invoice number is stored as NULL, because it is the absence of one.
 	inv := args.invoice
 	return invoiceImage{
-		CompanyID: args.companyID, CustomerLinkID: &args.linkID, Number: nullable(inv.Number),
+		CompanyID: args.companyID, CustomerLinkID: &args.linkID, Number: optional.NonEmpty(inv.Number),
 		IssuedAt: inv.IssuedOn, DueAt: inv.DueOn, Status: values.status,
 		Currency: inv.Currency, NetMinor: inv.NetMinor, TaxMinor: inv.TaxMinor,
 		GrossMinor: inv.GrossMinor, OpenMinor: values.openMinor,
@@ -338,7 +340,7 @@ func insertInvoice(
 		        $16, $17, $18, $19, $20, $21, $22, $23, $24, $25)
 		RETURNING fx_rate_to_base`,
 		id, args.connectionID, args.companyID,
-		inv.ExternalID, nullable(inv.Number), inv.IssuedOn, inv.DueOn, values.status,
+		inv.ExternalID, optional.NonEmpty(inv.Number), inv.IssuedOn, inv.DueOn, values.status,
 		inv.Currency, inv.NetMinor, inv.TaxMinor, inv.GrossMinor, values.openMinor,
 		values.credited, inv.FullyPaidAt, values.disputedAt, values.voidAt,
 		values.creditsID, hash, values.fxRate, values.fxDate,
@@ -386,7 +388,7 @@ func updateInvoice(
 		       dunning_level = $21
 		 WHERE id = $1
 		RETURNING fx_rate_to_base`,
-		id, args.companyID, nullable(inv.Number), inv.IssuedOn, inv.DueOn,
+		id, args.companyID, optional.NonEmpty(inv.Number), inv.IssuedOn, inv.DueOn,
 		values.status, inv.Currency, inv.NetMinor, inv.TaxMinor, inv.GrossMinor,
 		values.openMinor, values.credited, inv.FullyPaidAt, values.disputedAt,
 		values.voidAt, values.creditsID, hash,
@@ -436,11 +438,4 @@ func applyCredits(ledger SourceLedger) (map[string]int64, []string) {
 		credited[inv.CreditsExternalID] += inv.GrossMinor
 	}
 	return credited, orphans
-}
-
-func nullable(value string) *string {
-	if value == "" {
-		return nil
-	}
-	return &value
 }

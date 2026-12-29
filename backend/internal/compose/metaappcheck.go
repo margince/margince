@@ -10,6 +10,7 @@ import (
 	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/httperr"
+	opt "github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -35,5 +36,5 @@ func (h connectorAppHandlers) CheckMetaApp(w http.ResponseWriter, r *http.Reques
 			Result: identityapi.MetaAppCheckLineResult(line.Result),
 		})
 	}
-	httperr.WriteJSON(w, http.StatusOK, identityapi.MetaAppCheckResult{AppName: optionalString(check.AppName), Lines: lines})
+	httperr.WriteJSON(w, http.StatusOK, identityapi.MetaAppCheckResult{AppName: opt.NonEmpty(check.AppName), Lines: lines})
 }

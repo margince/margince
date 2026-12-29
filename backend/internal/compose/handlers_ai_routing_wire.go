@@ -11,6 +11,7 @@ import (
 	aiapi "github.com/margince/margince/backend/internal/contracts/ai"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/platform/httperr"
+	opt "github.com/margince/margince/backend/internal/shared/kernel/optional"
 )
 
 // routingToWire and routingFromWire carry a binding's broker preferences. The
@@ -84,7 +85,7 @@ func decisionsToWire(d *ai.DecisionsConfig, host func(provider string) string) *
 	if d == nil {
 		return nil
 	}
-	return &aiapi.AiDecisionsBinding{Provider: d.Provider, Model: d.Model, BaseUrl: optionalString(cmp.Or(d.BaseURL, host(d.Provider)))}
+	return &aiapi.AiDecisionsBinding{Provider: d.Provider, Model: d.Model, BaseUrl: opt.NonEmpty(cmp.Or(d.BaseURL, host(d.Provider)))}
 }
 
 func decisionsFromWire(d *aiapi.AiDecisionsBinding) *ai.DecisionsConfig {

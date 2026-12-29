@@ -18,6 +18,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/shared/homereview"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
 
@@ -212,7 +213,7 @@ func writtenByOtherOwner(a commonapi.Activity, owner *ids.UUID, reader ids.UUID)
 // dealSummary states the deal's name, stage, forecast, amount and scope.
 func dealSummary(d deals.HomeDeal, now time.Time, ownerZone *time.Location) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "%.100s %.100s; stage %.80s", d.Name, derefString(d.CompanyName), d.StageLabel)
+	fmt.Fprintf(&b, "%.100s %.100s; stage %.80s", d.Name, optional.OrEmpty(d.CompanyName), d.StageLabel)
 	if d.StageEnteredAt != nil {
 		fmt.Fprintf(&b, " since %s", d.StageEnteredAt.In(now.Location()).Format(time.DateOnly))
 	}
@@ -225,7 +226,7 @@ func dealSummary(d deals.HomeDeal, now time.Time, ownerZone *time.Location) stri
 	if d.AmountMinor != nil && d.Currency != nil {
 		fmt.Fprintf(&b, "; %s %s", values.MajorUnits(*d.AmountMinor, *d.Currency), *d.Currency)
 	}
-	if scope := values.CollapseSpace(derefString(d.Scope)); scope != "" {
+	if scope := values.CollapseSpace(optional.OrEmpty(d.Scope)); scope != "" {
 		fmt.Fprintf(&b, "; scope %.600s", scope)
 	}
 	return b.String()

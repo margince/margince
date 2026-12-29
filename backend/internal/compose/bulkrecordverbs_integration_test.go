@@ -220,7 +220,7 @@ func TestATagVerbNamingNoLiveTagIsRefusedBeforeAnyRowIsTried(t *testing.T) {
 }
 
 func taskChange(items []bulkapi.BulkItem, assignee *ids.UUID) bulkChange {
-	task := &bulkapi.BulkTask{Subject: "Call back about the renewal", AssigneeId: wireOwner(assignee)}
+	task := &bulkapi.BulkTask{Subject: "Call back about the renewal", AssigneeId: (*openapi_types.UUID)(assignee)}
 	return bulkChange{recordType: bulkapi.BulkRecordTypeContact, verb: bulkapi.BulkVerbCreateTask, items: items, task: task}
 }
 

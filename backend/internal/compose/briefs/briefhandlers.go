@@ -22,6 +22,7 @@ import (
 	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
 
@@ -195,6 +196,7 @@ func briefRunToWire(run BriefRun) briefapi.MorningBrief {
 	if run.RevenueNormCurrency != "" {
 		normCurrency = &run.RevenueNormCurrency
 	}
+	// Empty prose goes out as null. annotated_at says whether a pass ran and had nothing to say.
 	return briefapi.MorningBrief{
 		Id:                  openapi_types.UUID(run.ID),
 		GeneratedAt:         run.GeneratedAt,
@@ -203,7 +205,7 @@ func briefRunToWire(run BriefRun) briefapi.MorningBrief {
 		CandidateCount:      run.CandidateCount,
 		RevenueNormMinor:    &norm,
 		RevenueNormCurrency: normCurrency,
-		Narrative:           nullableText(run.Narrative),
+		Narrative:           optional.NonEmpty(run.Narrative),
 		AnnotatedAt:         run.AnnotatedAt,
 		Items:               items,
 		FactorsOmitted:      omittedFactorsWire(run.FactorsOmitted),
@@ -221,19 +223,6 @@ func omittedFactorsWire(stored []string) []briefapi.MorningBriefFactorsOmitted {
 		out = append(out, briefapi.MorningBriefFactorsOmitted(factor))
 	}
 	return out
-}
-
-// nullableText serves empty prose as JSON null rather than "".
-//
-// The distinction is the contract's: null means no pass wrote one, and the
-// screen tells that apart from "a pass ran and had nothing to say" through
-// annotated_at. An empty string on the wire would be a third spelling of the
-// same absence that neither field documents.
-func nullableText(text string) *string {
-	if text == "" {
-		return nil
-	}
-	return &text
 }
 
 // lineageToWire renders why a dismissed deal came back, absent when it never
@@ -271,8 +260,8 @@ func briefItemToWire(item BriefRunItem) briefapi.MorningBriefItem {
 		SnoozedUntil:  item.SnoozedUntil,
 		SnoozedIntent: item.SnoozedIntent,
 		ReopenOn:      reopenToWire(item.ReopenOn),
-		ReopenRef:     reopenRefToWire(item.ReopenRef),
-		Finding:       nullableText(item.Finding),
+		ReopenRef:     (*openapi_types.UUID)(item.ReopenRef),
+		Finding:       optional.NonEmpty(item.Finding),
 		Lineage:       lineageToWire(item.Lineage),
 	}
 }
@@ -285,14 +274,5 @@ func reopenToWire(on values.ReopenCondition) *briefapi.MorningBriefItemReopenOn 
 		return nil
 	}
 	wire := briefapi.MorningBriefItemReopenOn(on)
-	return &wire
-}
-
-// reopenRefToWire is the same carry for the meeting a condition may name.
-func reopenRefToWire(ref *ids.UUID) *openapi_types.UUID {
-	if ref == nil {
-		return nil
-	}
-	wire := openapi_types.UUID(*ref)
 	return &wire
 }

@@ -23,6 +23,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/config"
 	"github.com/margince/margince/backend/internal/platform/httperr"
+	opt "github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -158,7 +159,7 @@ func (h connectorAppHandlers) view(ctx context.Context, p capture.AppProvider) (
 	}
 	view := connectorAppView(p, status, composed)
 	if isUnitApp {
-		view.Title, view.Unit = &app.Title, optionalString(string(unit.Name))
+		view.Title, view.Unit = &app.Title, opt.NonEmpty(string(unit.Name))
 	}
 	locks := []commonapi.SettingLock{}
 	// Built here, not by Locks: a connector app is no registered setting.
@@ -187,9 +188,10 @@ func (h connectorAppHandlers) SetOauthApp(w http.ResponseWriter, r *http.Request
 		httperr.Write(w, r, err)
 		return
 	}
+	// An omitted secret becomes empty, and the store refuses an empty one by name.
 	err := h.store.Store(r.Context(), p, capture.AppInput{
-		ClientID: body.ClientId, ClientSecret: sent(body.ClientSecret), Tenant: sent(body.Tenant),
-		SigningSecret: sent(body.SigningSecret), ConfigID: sent(body.ConfigId),
+		ClientID: body.ClientId, ClientSecret: opt.OrEmpty(body.ClientSecret), Tenant: opt.OrEmpty(body.Tenant),
+		SigningSecret: opt.OrEmpty(body.SigningSecret), ConfigID: opt.OrEmpty(body.ConfigId),
 	})
 	if err != nil {
 		if errors.Is(err, capture.ErrNoVault) {
@@ -322,20 +324,6 @@ func (h connectorAppHandlers) envLock(ctx context.Context, p capture.AppProvider
 	return config.LockedError{Key: app.key, Origin: origin}, true
 }
 
-// sent reads an omitted string field as empty.
-//
-// The write-only fields arrive as pointers because the schema marks
-// `client_secret` writeOnly, which is what keeps it out of every generated
-// response type. Absent becomes empty, and the store refuses empty BY NAME
-// rather than sealing a zero-length secret that would authenticate nothing
-// while reading as configured.
-func sent(v *string) string {
-	if v == nil {
-		return ""
-	}
-	return *v
-}
-
 // connectorAppView answers WHICH app this installation will actually use, split
 // from the transport so the rule can be read and tested on its own.
 //
@@ -353,8 +341,8 @@ func connectorAppView(
 		Provider:     string(p),
 		Configured:   stored.Configured,
 		ClientId:     stored.ClientID,
-		Tenant:       optionalString(stored.Tenant),
-		ConfigId:     optionalString(stored.ConfigID),
+		Tenant:       opt.NonEmpty(stored.Tenant),
+		ConfigId:     opt.NonEmpty(stored.ConfigID),
 		Source:       identityapi.ConnectorAppSourceNone,
 		RedirectUris: composed.redirectURIs,
 	}
@@ -366,7 +354,7 @@ func connectorAppView(
 		// The environment's OWN directory, never the stored app's: pairing one
 		// app's id with another's directory would send an operator to check a
 		// registration that is not the one in use.
-		app.Tenant = optionalString(composed.envTenant)
+		app.Tenant = opt.NonEmpty(composed.envTenant)
 	case stored.Configured:
 		app.Source = identityapi.ConnectorAppSourceStored
 	}

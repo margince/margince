@@ -27,6 +27,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
@@ -316,7 +317,8 @@ func scanNextStep(row pgx.CollectableRow, reader textlang.Lang) (companiesapi.Co
 	step.DueHasTime = new(dueHasTime && step.DueAt != nil)
 	step.Version = &version
 	step.AssigneeId = (*openapi_types.UUID)(assignee)
-	step.AssigneeName = namedOrNobody(assigneeName)
+	// Null for an unknown name, so a client leaves the name out and draws no gap.
+	step.AssigneeName = optional.NonEmpty(assigneeName)
 	step.LinkedDealId = (*openapi_types.UUID)(dealID)
 	step.LinkedContactId = (*openapi_types.UUID)(contactID)
 	step.TaskType = new(commonapi.TaskType(taskType))

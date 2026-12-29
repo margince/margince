@@ -16,6 +16,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/homereview"
 	"github.com/margince/margince/backend/internal/shared/kernel/deliveryreason"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 	"github.com/margince/margince/backend/internal/shared/kernel/textcut"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
@@ -73,7 +74,7 @@ func roleIn(openTasks map[string]bool, a commonapi.Activity, role touchRole) tou
 func entryLabel(a commonapi.Activity) string {
 	switch a.Kind {
 	case commonapi.ActivityKindNote:
-		switch derefString(a.SourceSystem) {
+		switch optional.OrEmpty(a.SourceSystem) {
 		case provenance.DealRoomSource:
 			return entryDealRoom
 		case provenance.WebFormSource:
@@ -114,7 +115,7 @@ func sentLabel(delivery *commonapi.EmailDelivery) string {
 	case commonapi.EmailDeliveryStateBounced:
 		return "SENT, BOUNCED"
 	case commonapi.EmailDeliveryStateParked:
-		if derefString(delivery.ReasonCode) == deliveryreason.SentByHand {
+		if optional.OrEmpty(delivery.ReasonCode) == deliveryreason.SentByHand {
 			return entryByHand
 		}
 		return "NOT SENT, STOPPED"
@@ -168,7 +169,7 @@ func lastExchange(chosen []commonapi.Activity, loc *time.Location) string {
 // ours. An open task keeps only its body here.
 func touchEntry(f *homereview.Fact, a commonapi.Activity, role touchRole, loc *time.Location) homereview.Entry {
 	e := entryHead(a, loc)
-	detail, subject := derefString(a.Body), derefString(a.Subject)
+	detail, subject := optional.OrEmpty(a.Body), optional.OrEmpty(a.Subject)
 	if mail := a.EmailSummary; mail != nil {
 		if mail.DisplayStatus == commonapi.EmailAccessStatusWithheld {
 			e.Text = "withheld"
@@ -215,14 +216,14 @@ func entryHead(a commonapi.Activity, loc *time.Location) homereview.Entry {
 // other party, and files the fact under the mail's thread.
 func readMail(f *homereview.Fact, e *homereview.Entry, a commonapi.Activity, role touchRole, detail string) string {
 	mail := a.EmailSummary
-	if preview := derefString(mail.Preview); preview != "" && role != touchBuyer {
+	if preview := optional.OrEmpty(mail.Preview); preview != "" && role != touchBuyer {
 		detail = preview
 	}
-	if counterparty := derefString(mail.Counterparty); counterparty != "" && counterparty != authorName(a) {
+	if counterparty := optional.OrEmpty(mail.Counterparty); counterparty != "" && counterparty != authorName(a) {
 		e.Head += ", counterparty " + counterparty
 	}
 	if f.Thread == "" {
-		f.Thread = derefString(a.ThreadKey)
+		f.Thread = optional.OrEmpty(a.ThreadKey)
 	}
 	return detail
 }
@@ -232,7 +233,7 @@ func ownWords(a commonapi.Activity, detail string) string {
 	switch {
 	case a.Kind == commonapi.ActivityKindEmail || a.Kind == commonapi.ActivityKindMessage:
 		return textlang.OwnWords(detail)
-	case derefString(a.SourceSystem) == provenance.WebFormSource:
+	case optional.OrEmpty(a.SourceSystem) == provenance.WebFormSource:
 		// The form marks each line of the visitor's text as quoted, so the
 		// mail reader would drop the whole enquiry.
 		return strings.TrimSpace(quoteMark.ReplaceAllString(detail, ""))
@@ -281,7 +282,7 @@ func authorName(a commonapi.Activity) string {
 	if a.Voice == nil || a.Voice.Author == nil {
 		return ""
 	}
-	return derefString(a.Voice.Author.DisplayName)
+	return optional.OrEmpty(a.Voice.Author.DisplayName)
 }
 
 // writerName names who wrote a touch from its recorded author, never from the
@@ -294,7 +295,7 @@ func writerName(a commonapi.Activity) string {
 		return ""
 	}
 	author := a.Voice.Author
-	name := derefString(author.DisplayName)
+	name := optional.OrEmpty(author.DisplayName)
 	switch {
 	case author.IsReader:
 		return " by you"
