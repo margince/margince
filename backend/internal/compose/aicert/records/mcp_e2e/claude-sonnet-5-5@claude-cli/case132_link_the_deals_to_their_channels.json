@@ -21,19 +21,19 @@
       "gemini:cli": "fa1db64bc14e971b",
       "gpt:cli": "d48ca27c983f8b3f"
     },
-    "commit": "0602aacdb2f5b7ae4c1e50eedf11e34bd75654bc",
-    "ran_at": "2026-12-29T07:52:36Z",
-    "graded_commit": "0602aacdb2f5b7ae4c1e50eedf11e34bd75654bc",
-    "graded_at": "2026-12-29T07:52:36Z"
+    "commit": "061af57f6af421b14e01a146c65f81a24aa49c0f",
+    "ran_at": "2026-12-29T08:55:20Z",
+    "graded_commit": "061af57f6af421b14e01a146c65f81a24aa49c0f",
+    "graded_at": "2026-12-29T08:55:20Z"
   },
   "usage": {
     "input_tokens": 12,
-    "output_tokens": 2197,
-    "cache_creation_input_tokens": 12991,
-    "cache_read_input_tokens": 478419,
+    "output_tokens": 2079,
+    "cache_creation_input_tokens": 12340,
+    "cache_read_input_tokens": 477818,
     "runs_measured": 2,
     "runs_costed": 2,
-    "cost_usd": 0.1218
+    "cost_usd": 0.118
   },
   "tools_by_run": [
     {
@@ -42,7 +42,6 @@
         "describe_router_actions",
         "find_records",
         "link_channel",
-        "list_channel_providers",
         "read_workspace",
         "search_records",
         "send_outbound"
@@ -65,14 +64,14 @@
   "efficiency": {
     "runs": 2,
     "calls": {
-      "median": 5.5,
+      "median": 5,
       "min": 5,
-      "max": 6
+      "max": 5
     },
     "turns": {
-      "median": 6.5,
+      "median": 6,
       "min": 6,
-      "max": 7
+      "max": 6
     },
     "refused": {
       "median": 0,
@@ -90,19 +89,19 @@
       "max": 0
     },
     "prompt_tokens": {
-      "median": 245711,
-      "min": 245164,
-      "max": 246258
+      "median": 245085,
+      "min": 245083,
+      "max": 245087
     },
     "output_tokens": {
-      "median": 1098.5,
-      "min": 1058,
-      "max": 1139
+      "median": 1039.5,
+      "min": 1014,
+      "max": 1065
     },
     "duration_ms": {
-      "median": 9431,
-      "min": 7970,
-      "max": 10892
+      "median": 12686,
+      "min": 11531,
+      "max": 13841
     }
   }
 }

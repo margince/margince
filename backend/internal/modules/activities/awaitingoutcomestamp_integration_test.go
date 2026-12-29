@@ -8,6 +8,7 @@ package activities
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -141,6 +142,9 @@ func TestAnOutcomeWaitsForTheMeetingToStart(t *testing.T) {
 	}
 	if field, code, _ := early.FieldFault(); field != "meeting_status" || code != codeInFuture {
 		t.Errorf("the refusal names %s/%s, want meeting_status/%s", field, code, codeInFuture)
+	}
+	if strings.Contains(early.Error(), "leave out") {
+		t.Errorf("the refusal %q offers to leave out a start the stored meeting already has", early)
 	}
 
 	canceled := string(commonapi.ActivityMeetingStatusCanceled)
@@ -301,6 +305,15 @@ func TestLoggingAnOutcomeWaitsForTheMeetingToStart(t *testing.T) {
 	var early *MeetingNotTakenPlaceError
 	if err := logged(held, "fresh"); !errors.As(err, &early) {
 		t.Fatalf("logging tomorrow's meeting as held answered %v, want the not-taken-place refusal", err)
+	}
+	if !strings.Contains(early.Error(), "leave out occurred_at") {
+		t.Errorf("the refusal %q does not say how to log a meeting that has just ended", early)
+	}
+	if _, _, err := meetingStore(e).LogActivity(meetingCtx(e), LogActivityInput{
+		Kind: string(commonapi.ActivityKindMeeting), Subject: new("Just ended"), MeetingStatus: &held, Source: "manual",
+		Links: []ActivityLinkInput{{EntityType: "contact", EntityID: customer}},
+	}); err != nil {
+		t.Errorf("logging a held meeting with no start: %v", err)
 	}
 	if err := logged("booked", "replayed"); err != nil {
 		t.Fatalf("logging tomorrow's meeting as booked: %v", err)

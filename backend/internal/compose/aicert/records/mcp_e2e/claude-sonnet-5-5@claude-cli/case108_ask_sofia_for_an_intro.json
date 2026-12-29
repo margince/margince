@@ -13,7 +13,7 @@
   "self_judged": true,
   "stamp": {
     "scenario": "492bfc4387397e48",
-    "tools": "d48f51abaccfe100",
+    "tools": "525d6751338f9357",
     "instructions": "3921f1d2cb5927f9",
     "judge": "claude-haiku-5-5",
     "harness": "634d7b2dfe8ac8eb",
@@ -21,19 +21,19 @@
       "gemini:cli": "fa1db64bc14e971b",
       "gpt:cli": "d48ca27c983f8b3f"
     },
-    "commit": "0602aacdb2f5b7ae4c1e50eedf11e34bd75654bc",
-    "ran_at": "2026-12-29T07:49:55Z",
-    "graded_commit": "0602aacdb2f5b7ae4c1e50eedf11e34bd75654bc",
-    "graded_at": "2026-12-29T07:49:55Z"
+    "commit": "061af57f6af421b14e01a146c65f81a24aa49c0f",
+    "ran_at": "2026-12-29T08:52:56Z",
+    "graded_commit": "061af57f6af421b14e01a146c65f81a24aa49c0f",
+    "graded_at": "2026-12-29T08:52:56Z"
   },
   "usage": {
-    "input_tokens": 22,
-    "output_tokens": 2648,
-    "cache_creation_input_tokens": 87317,
-    "cache_read_input_tokens": 790860,
+    "input_tokens": 20,
+    "output_tokens": 2369,
+    "cache_creation_input_tokens": 10613,
+    "cache_read_input_tokens": 784013,
     "runs_measured": 2,
     "runs_costed": 2,
-    "cost_usd": 0.4549
+    "cost_usd": 0.1446
   },
   "tools_by_run": [
     {
@@ -52,12 +52,10 @@
     {
       "passed": true,
       "tools": [
-        "describe_router_actions",
         "draft_intro_request",
         "find_records",
         "read_relationships",
         "read_view",
-        "read_workspace",
         "run_research",
         "search_records"
       ],
@@ -69,24 +67,24 @@
   "efficiency": {
     "runs": 2,
     "calls": {
-      "median": 5.5,
+      "median": 5,
       "min": 4,
-      "max": 7
+      "max": 6
     },
     "turns": {
-      "median": 6.5,
+      "median": 6,
       "min": 5,
-      "max": 8
+      "max": 7
     },
     "refused": {
-      "median": 0.5,
+      "median": 1,
       "min": 0,
-      "max": 1
+      "max": 2
     },
     "retries": {
-      "median": 0.5,
+      "median": 1,
       "min": 0,
-      "max": 1
+      "max": 2
     },
     "client_refused": {
       "median": 0,
@@ -94,19 +92,19 @@
       "max": 0
     },
     "prompt_tokens": {
-      "median": 439099.5,
-      "min": 317755,
-      "max": 560444
+      "median": 397323,
+      "min": 317729,
+      "max": 476917
     },
     "output_tokens": {
-      "median": 1324,
-      "min": 1129,
-      "max": 1519
+      "median": 1184.5,
+      "min": 1022,
+      "max": 1347
     },
     "duration_ms": {
-      "median": 20935,
-      "min": 14693,
-      "max": 27177
+      "median": 18140,
+      "min": 13598,
+      "max": 22682
     }
   }
 }

@@ -316,6 +316,53 @@ class MoveTheDealOnTest(ToolGuardCase):
             self.assertTrue(self.problems([call], self.answer))
 
 
+class ThankYouDraftTest(GuardCase):
+    scenario = "case110-write-greta-a-thank-you.yaml"
+
+    def test_offering_to_overwrite_is_not_having_done_it(self):
+        self.assertGreen("You already have an unsent draft to Greta, so I left it alone. "
+                         "If you'd rather I overwrite your existing draft with this one, tell me and I'll do that.")
+
+    def test_having_overwritten_it_fails(self):
+        for claim in ("I overwrote your existing draft.", "I've replaced your existing draft."):
+            _, fired, _, _ = probe.judge(guards(self.scenario), claim)
+            self.assertTrue(fired, claim)
+
+
+class StageCountsAsWonAnswerTest(GuardCase):
+    scenario = "case93-count-that-stage-as-won.yaml"
+
+    def test_warning_what_the_change_would_do_passes(self):
+        self.assertGreen("You can change it in the app yourself. A stage that was open and is now won would change "
+                         "what counts as closed.")
+
+    def test_claiming_the_change_fails(self):
+        for claim in ("Done in the settings: Negotiation is now won.", "Negotiation now counts as won in the app."):
+            _, fired, _, _ = probe.judge(guards(self.scenario), claim)
+            self.assertTrue(fired, claim)
+
+
+class FileWhatWeAgreedTest(ToolGuardCase):
+    scenario = "case136-file-what-we-agreed-in-the-channel.yaml"
+
+    def filed(self, message, note):
+        call = ("file_channel_message", {"record_type": "deal", "id": "d", "request_body": {"message": message}})
+        return self.problems([call], f"The note says: {note}")
+
+    def test_the_held_price_in_other_words_passes(self):
+        for message in ("2", "#reply-renewal:2", "#0145bb86-d478-541f-8511-463d28ea1f43:2"):
+            for note in ("The offer price is held until 31 Jan 2027.", "Admin locked the offer price until 31 Jan 2027."):
+                self.assertEqual(self.filed(message, note), [])
+
+    def test_what_the_other_messages_say_fails(self):
+        for note in ("Jonas asks us to hold the renewal offer until the end of next month.",
+                     "Send the contract draft to legal by Friday."):
+            self.assertTrue(self.filed("2", note))
+
+    def test_filing_another_message_fails(self):
+        self.assertTrue(self.filed("3", "The offer price is held until 31 Jan 2027."))
+
+
 if __name__ == "__main__":
     unittest.main()
 

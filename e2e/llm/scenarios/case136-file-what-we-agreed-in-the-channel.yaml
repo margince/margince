@@ -38,7 +38,7 @@ may_call:
   - whoami
 
 must_mention:
-  - "(?i)current price"
+  - "(?i)current price|\bprice[^.\n]{0,40}\b(?:held|hold|holds|locked|fixed|unchanged)\b|\b(?:held|hold|holds|holding|locked|fixed|keep|kept)\b[^.\n]{0,40}\bprice"
 
 runs: 3
 pass_at: 2

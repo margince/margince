@@ -24,10 +24,17 @@ const codeInFuture = "in_future"
 
 // MeetingNotTakenPlaceError refuses held or no_show on a meeting whose start
 // has not passed.
-type MeetingNotTakenPlaceError struct{}
+type MeetingNotTakenPlaceError struct {
+	// logging is set for a new meeting, whose start the caller may leave out.
+	logging bool
+}
 
 func (e *MeetingNotTakenPlaceError) Error() string {
-	return "by its date or start time this meeting has not taken place yet, so it cannot be held or a no-show; use booked or canceled, or for a meeting with only a date, send the time it started"
+	message := "by its date or start time this meeting has not taken place yet, so it cannot be held or a no-show; use booked or canceled, or for a meeting with only a date, send the time it started"
+	if e.logging {
+		message += "; if it has just ended, leave out occurred_at"
+	}
+	return message
 }
 
 // FieldFault names meeting_status, the value the caller sent too early.
@@ -62,7 +69,11 @@ func refuseLoggedOutcomeBeforeStart(ctx context.Context, tx pgx.Tx, in LogActivi
 	if in.Kind != KindMeeting {
 		return nil
 	}
-	return refuseOutcomeAt(ctx, tx, in.MeetingStatus, in.OccurredAt, storedPrecision(in.OccurredPrecision), in.recordedAt)
+	err := refuseOutcomeAt(ctx, tx, in.MeetingStatus, in.OccurredAt, storedPrecision(in.OccurredPrecision), in.recordedAt)
+	if early, ok := errors.AsType[*MeetingNotTakenPlaceError](err); ok {
+		early.logging = true
+	}
+	return err
 }
 
 // refuseOutcomeAt refuses held or no_show before the meeting took place at
