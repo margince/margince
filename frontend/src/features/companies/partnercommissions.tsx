@@ -9,7 +9,11 @@ import { QueryGate } from "../../design-system/querystates";
 import { Row, Stack } from "../../design-system/stack";
 import { StatStrip } from "../../design-system/statstrip";
 import { stable } from "../../format/collate";
-import { formatDate, formatMoney, formatNumber } from "../../format/format";
+import {
+  formatDateAbbrev,
+  formatMoneyWhole,
+  formatNumber,
+} from "../../format/format";
 import { addMinor } from "../../format/minorsum";
 import { type Locale, useLocale, usePlural, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
@@ -205,7 +209,7 @@ function OutstandingStrip({
             value={
               amountMinor === undefined
                 ? t("format.tooLargeExact")
-                : formatMoney(amountMinor, currency, locale)
+                : formatMoneyWhole(amountMinor, currency, locale)
             }
             // What the figure is made of. Where paying happens is true of the
             // whole panel rather than of this one currency's total, so it is
@@ -266,7 +270,7 @@ function CommissionLedger({
               <Stack gap="1">
                 <EntityRef kind="deal" id={entry.deal_id} />
                 <span className="t-caption">
-                  {formatDate(entry.created_at, locale, zone)}
+                  {formatDateAbbrev(entry.created_at, locale, zone)}
                 </span>
               </Stack>
             ),
@@ -278,7 +282,7 @@ function CommissionLedger({
             header: t("commission.column.amount"),
             render: (entry) => (
               <span className="partnercommissions-earned">
-                {formatMoney(
+                {formatMoneyWhole(
                   entry.reversal_of ? -entry.amount_minor : entry.amount_minor,
                   entry.currency,
                   locale,
@@ -297,7 +301,11 @@ function CommissionLedger({
             key: "basis",
             header: t("commission.column.basis"),
             render: (entry) =>
-              formatMoney(entry.basis_amount_minor, entry.currency, locale),
+              formatMoneyWhole(
+                entry.basis_amount_minor,
+                entry.currency,
+                locale,
+              ),
           },
           {
             key: "status",
