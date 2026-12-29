@@ -15,6 +15,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -150,7 +151,7 @@ func (s *RunStore) advanceUndoCheckpoint(ctx context.Context, l Lease, st undoSt
 		}
 		return execFenced(ctx, tx, l, `checkpoint = GREATEST(checkpoint, $4), undo_report = $5, phase = $6,
 			progress = $7, phase_object = $8, progress_at = now(), heartbeat_at = now(), updated_at = now()`,
-			checkpoint, encoded, PhaseUndoing, encodedProgress, nullable(object))
+			checkpoint, encoded, PhaseUndoing, encodedProgress, optional.NonEmpty(object))
 	})
 }
 

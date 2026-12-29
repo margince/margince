@@ -28,6 +28,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/correspondence"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/ports/commsauthz"
 )
 
@@ -95,7 +96,7 @@ func recordBasis(ctx context.Context, tx pgx.Tx, subject subjectRef, res resolut
 		INSERT INTO communication_basis
 		  (contact_id, lead_id, kind, thread_key, source_activity_id, valid_until, captured_by)
 		VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-		contactID, leadID, string(res.Basis), nullableText(threadKey),
+		contactID, leadID, string(res.Basis), optional.NonEmpty(threadKey),
 		sourceActivity, validUntil, by); err != nil {
 		return fmt.Errorf("consent: record the ground this message relied on: %w", err)
 	}
@@ -166,7 +167,7 @@ func basisAlreadyLive(ctx context.Context, tx pgx.Tx, subject subjectRef, basis 
 			   -- is unknown, and a plain equality would write a new row on
 			   -- every unthreaded send.
 			   AND thread_key IS NOT DISTINCT FROM $4
-		)`, subject.Kind, subject.ID, string(basis), nullableText(threadKey)).Scan(&found); err != nil {
+		)`, subject.Kind, subject.ID, string(basis), optional.NonEmpty(threadKey)).Scan(&found); err != nil {
 		return false, fmt.Errorf("consent: read the grounds already on file: %w", err)
 	}
 	return found, nil

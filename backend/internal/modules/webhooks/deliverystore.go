@@ -14,6 +14,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -317,7 +318,7 @@ func (s *Store) loadTarget(ctx context.Context, deliveryID ids.UUID) (attemptTar
 				&t.priorAttempts, &entityType, &entityID, &t.ownerID); err != nil {
 			return err
 		}
-		t.contentType = deref(contentType)
+		t.contentType = optional.OrEmpty(contentType)
 		// A NULL subject scans to a nil pointer and stays the zero value, which
 		// refuseUnverifiable reads as "cannot be checked". Widening it to an
 		// empty string here rather than at the call site keeps the one meaning

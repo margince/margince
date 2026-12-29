@@ -19,6 +19,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/ports/commsauthz"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
@@ -57,7 +58,7 @@ func (g *Gate) recordDecisions(ctx context.Context, tx pgx.Tx, req commsauthz.Tr
 	for i, d := range set.Decisions {
 		// Both or neither, which the table's own CHECK also demands: a
 		// subject_kind naming a row with no id describes nothing.
-		subjectKind := nullableText(d.SubjectKind)
+		subjectKind := optional.NonEmpty(d.SubjectKind)
 		var subjectID *ids.UUID
 		if d.SubjectKind != "" {
 			id := d.SubjectID
@@ -70,15 +71,15 @@ func (g *Gate) recordDecisions(ctx context.Context, tx pgx.Tx, req commsauthz.Tr
 		values := []any{
 			req.DeliveryID, req.Attempt, setID, decisionRecipientKey(d.Recipient),
 			subjectKind, subjectID, string(d.Phase), nullableCategory(d.Requested), string(d.Resolved), string(d.Verdict),
-			d.ReasonCode, nullableBasis(d.Basis), nullableText(d.Suppression),
+			d.ReasonCode, nullableBasis(d.Basis), optional.NonEmpty(d.Suppression),
 			sum[:], d.LegacyVerdict, string(d.Mode), by,
 			// Named on the REFUSED rows only, as at staging: a message allowed
 			// for one recipient and directed for another did not go out on
 			// somebody's decision for both.
 			authorityFor(authority, d.Verdict), instructionFor(instruction, d.Verdict),
-			ruleset.Version, ruleset.Codes, ruleset.Digest, zeroAsNull(d.SendingEntity), nullableText(d.PurposeKey),
+			ruleset.Version, ruleset.Codes, ruleset.Digest, zeroAsNull(d.SendingEntity), optional.NonEmpty(d.PurposeKey),
 			groundNotice(d), groundOffer(d), groundSoldAt(d), protection,
-			nullableText(string(countries[i].Source)),
+			optional.NonEmpty(string(countries[i].Source)),
 		}
 		tag, err := tx.Exec(ctx, `
 			INSERT INTO communication_decision
@@ -100,23 +101,14 @@ func (g *Gate) recordDecisions(ctx context.Context, tx pgx.Tx, req commsauthz.Tr
 	return written, nil
 }
 
-// nullableBasis and nullableText carry the difference between "no value" and
-// "the empty string" to Postgres. A *string is what pgx reads as NULL, and the
-// distinction matters on both columns: a decision with no basis recorded is not
-// the same fact as one whose basis is blank.
+// nullableBasis stores a decision with no basis as NULL, which is a different fact
+// from a decision whose basis is blank.
 func nullableBasis(b commsauthz.Basis) *string {
 	if b == "" {
 		return nil
 	}
 	v := string(b)
 	return &v
-}
-
-func nullableText(s string) *string {
-	if s == "" {
-		return nil
-	}
-	return &s
 }
 
 // liveStop is one live communication_suppression row, resolved for a

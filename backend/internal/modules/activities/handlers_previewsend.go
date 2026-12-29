@@ -20,6 +20,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/correspondence"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/ports/commsauthz"
 )
 
@@ -34,7 +35,7 @@ func (h Handlers) PreviewSendAuthorization(w http.ResponseWriter, r *http.Reques
 		writeStoreErr(w, r, err)
 		return
 	}
-	in.Subject, in.Body, in.HTMLBody = deref(req.Subject), deref(req.Body), deref(req.HtmlBody)
+	in.Subject, in.Body, in.HTMLBody = optional.OrEmpty(req.Subject), optional.OrEmpty(req.Body), optional.OrEmpty(req.HtmlBody)
 	in.AttachmentIDs = attachmentIDsFrom(req.AttachmentIds)
 	h.answerPreview(w, r, FromActivity(pathID[ids.ActivityKind](id)), in)
 }
@@ -59,7 +60,7 @@ func (h Handlers) PreviewAccountSendAuthorization(w http.ResponseWriter, r *http
 		writeStoreErr(w, r, err)
 		return
 	}
-	in.Subject, in.Body, in.HTMLBody = deref(req.Subject), deref(req.Body), deref(req.HtmlBody)
+	in.Subject, in.Body, in.HTMLBody = optional.OrEmpty(req.Subject), optional.OrEmpty(req.Body), optional.OrEmpty(req.HtmlBody)
 	in.AttachmentIDs = attachmentIDsFrom(req.AttachmentIds)
 	h.answerPreview(w, r, FromAccount(links), in)
 }
@@ -92,7 +93,7 @@ func previewInputFrom(to []openapi_types.Email, category, marketing, purpose *st
 	return PreviewSendInput{
 		Recipients:       recipients,
 		Context:          claimed.category,
-		LegacyPurposeKey: legacyPurposeOf(purpose),
+		LegacyPurposeKey: optional.OrEmpty(purpose),
 		MarketingPurpose: claimed.marketing,
 		Evidence:         claimed.evidence,
 	}, nil

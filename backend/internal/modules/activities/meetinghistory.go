@@ -55,15 +55,6 @@ type meetingTransition struct {
 	SourceID     *string
 }
 
-// meetingStatusOrNone reads an optional status as the writer's "" sentinel: a
-// write that names no status is not a transition.
-func meetingStatusOrNone(status *string) string {
-	if status == nil {
-		return ""
-	}
-	return *status
-}
-
 // transitionStatus is the transition a patch records. A cleared status leaves
 // the meeting booked in the history, as a calendar reopen does, so the cancel
 // it undoes stops being the newest word.

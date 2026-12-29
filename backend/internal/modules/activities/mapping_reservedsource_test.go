@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
@@ -135,10 +136,10 @@ func TestAStatedMessageIDIsAcceptedAndClaimsOnlyAnIdentity(t *testing.T) {
 	// ('email', <Message-ID>), the planted row would collide with the real
 	// capture and take the message away from the mailbox that holds it.
 	if in.SourceSystem == nil || *in.SourceSystem != ordinary {
-		t.Fatalf("SourceSystem = %q, want the importer's own %q", deref(in.SourceSystem), ordinary)
+		t.Fatalf("SourceSystem = %q, want the importer's own %q", optional.OrEmpty(in.SourceSystem), ordinary)
 	}
 	if in.SourceID == nil || *in.SourceID != "engagement-4471" {
-		t.Errorf("SourceID = %q, want the importer's own record id", deref(in.SourceID))
+		t.Errorf("SourceID = %q, want the importer's own record id", optional.OrEmpty(in.SourceID))
 	}
 }
 

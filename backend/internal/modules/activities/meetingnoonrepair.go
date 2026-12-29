@@ -21,6 +21,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 )
 
 // MeetingNoonCutoffMigration is the first core migration merged after the
@@ -108,7 +109,7 @@ func RestoreMeetingStartTx(ctx context.Context, tx pgx.Tx, m NoonMeeting) (bool,
 	if err != nil {
 		return false, err
 	}
-	if deref(status) == deref(m.Status) {
+	if optional.OrEmpty(status) == optional.OrEmpty(m.Status) {
 		status = nil
 	}
 	if m.Archived {
@@ -167,7 +168,7 @@ func restoreArchivedMeetingStartTx(ctx context.Context, tx pgx.Tx, m NoonMeeting
 	original, precision := m.Original, eventsapi.ActivityTimeIsAnInstant
 	changed := eventsapi.PublicEventActivityChangedFields{OccurredAt: &original, OccurredPrecision: &precision}
 	if status != nil {
-		before[auditFieldMeetingStatus], after[auditFieldMeetingStatus] = deref(m.Status), *status
+		before[auditFieldMeetingStatus], after[auditFieldMeetingStatus] = optional.OrEmpty(m.Status), *status
 		changed.MeetingStatus = new(eventsapi.PublicEventActivityChangedFieldsMeetingStatus(*status))
 	}
 	auditID, err := storekit.Audit(ctx, tx, "update", "activity", m.ID, before, after)
@@ -181,6 +182,6 @@ func restoreArchivedMeetingStartTx(ctx context.Context, tx pgx.Tx, m NoonMeeting
 		return false, err
 	}
 	return true, recordMeetingTransition(ctx, tx, meetingTransition{
-		ActivityID: ids.From[ids.ActivityKind](m.ID), Status: meetingStatusOrNone(status), Scheduled: scheduledAs(m.Original, PrecisionInstant),
+		ActivityID: ids.From[ids.ActivityKind](m.ID), Status: optional.OrEmpty(status), Scheduled: scheduledAs(m.Original, PrecisionInstant),
 	})
 }

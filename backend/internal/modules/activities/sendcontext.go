@@ -25,6 +25,7 @@ import (
 	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/ports/commsauthz"
 	"github.com/margince/margince/backend/internal/shared/ports/jurisdiction"
 )
@@ -66,8 +67,8 @@ func (c sendContext) applyTo(in SendEmailInput) SendEmailInput {
 // claim was accepted when it was never read.
 func sendContextFrom(category *string, marketing, reason *string, evidence *commonapi.CommunicationEvidence) (sendContext, error) {
 	out := sendContext{
-		marketing: deref(marketing),
-		reason:    deref(reason),
+		marketing: optional.OrEmpty(marketing),
+		reason:    optional.OrEmpty(reason),
 		evidence:  evidenceFrom(evidence),
 	}
 	// The contract bounds the reason at 500 and nothing in this stack validates
@@ -220,9 +221,10 @@ func replySendInput(req activitiesapi.SendEmailRequest) (SendEmailInput, error) 
 	if claimed.evidence.RecipientCountries, err = countryOverridesFrom(req.RecipientCountries); err != nil {
 		return SendEmailInput{}, err
 	}
+	// No key claims nothing: the engine takes the category from the record, and an empty key authorizes nothing.
 	in := claimed.applyTo(sendInputFrom(
 		req.To, req.Cc, req.Bcc, req.Subject, req.Body, req.HtmlBody, req.AttachmentIds,
-		legacyPurposeOf(req.ConsentPurpose), req.DraftRef,
+		optional.OrEmpty(req.ConsentPurpose), req.DraftRef,
 	))
 	in.FollowUpGuard = req.FollowUpGuard
 	in.MailDraftID = optionalID(req.MailDraftId)
@@ -242,9 +244,10 @@ func DecodeCompanyEmailRequest(req activitiesapi.SendCompanyEmailRequest) (SendE
 	if claimed.evidence.RecipientCountries, err = countryOverridesFrom(req.RecipientCountries); err != nil {
 		return SendEmailInput{}, err
 	}
+	// No key claims nothing: the engine takes the category from the record, and an empty key authorizes nothing.
 	in := claimed.applyTo(sendInputFrom(
 		req.To, req.Cc, req.Bcc, req.Subject, req.Body, req.HtmlBody, req.AttachmentIds,
-		legacyPurposeOf(req.ConsentPurpose), req.DraftRef,
+		optional.OrEmpty(req.ConsentPurpose), req.DraftRef,
 	))
 	in.MailDraftID = optionalID(req.MailDraftId)
 	in.Replaces = optionalID(req.ReplacesScheduledSendId)
@@ -360,18 +363,4 @@ func decodeSendEvidence(in SendEvidenceInput) (commsauthz.Evidence, error) {
 		*field.onto = parsed
 	}
 	return out, nil
-}
-
-// legacyPurposeOf reads the deprecated purpose key a caller may still send.
-//
-// Omitted becomes the empty key, which claims nothing: the engine resolves the
-// category from the record, and consults a purpose row only where the record
-// supports no category on its own. An empty key reaching that fallback resolves
-// no row and authorizes nothing, which is the same default-deny an unknown key
-// has always produced. Omitting the claim is not a way past the gate.
-func legacyPurposeOf(key *string) string {
-	if key == nil {
-		return ""
-	}
-	return *key
 }

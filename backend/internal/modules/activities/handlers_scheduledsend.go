@@ -14,6 +14,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/deliveryreason"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/ports/commsauthz"
 )
 
@@ -215,10 +216,10 @@ func ScheduledSendResponse(row ScheduledSend) commonapi.ScheduledSend {
 		body := row.Body
 		out.Body = &body
 	}
-	out.HtmlBody = ptrOrNil(row.frozen.HTMLBody)
-	out.DraftRef = ptrOrNil(row.frozen.DraftRef)
-	out.OperatorReason = ptrOrNil(row.frozen.OperatorReason)
-	out.ChannelProvider = ptrOrNil(row.frozen.ChannelProvider)
+	out.HtmlBody = optional.NonEmpty(row.frozen.HTMLBody)
+	out.DraftRef = optional.NonEmpty(row.frozen.DraftRef)
+	out.OperatorReason = optional.NonEmpty(row.frozen.OperatorReason)
+	out.ChannelProvider = optional.NonEmpty(row.frozen.ChannelProvider)
 	if row.Anchor.UUID != (ids.UUID{}) {
 		anchor := openapi_types.UUID(row.Anchor.UUID)
 		out.AnchorActivityId = &anchor
@@ -273,9 +274,9 @@ func withDelivery(out *commonapi.ScheduledSend, row ScheduledSend) {
 		state := commonapi.ScheduledSendDeliveryStatus(row.DeliveryStatus)
 		out.DeliveryStatus = &state
 	}
-	out.DeliveryOutcome = ptrOrNil(row.DeliveryOutcome)
+	out.DeliveryOutcome = optional.NonEmpty(row.DeliveryOutcome)
 	if row.DeliveryStatus == "parked" {
-		out.DeliveryReasonCode = ptrOrNil(deliveryreason.Code(row.DeliveryOutcome))
+		out.DeliveryReasonCode = optional.NonEmpty(deliveryreason.Code(row.DeliveryOutcome))
 	}
 	out.SentAt = row.SentAt
 	out.CanSendAgain = &row.CanSendAgain
@@ -290,7 +291,7 @@ func withDelivery(out *commonapi.ScheduledSend, row ScheduledSend) {
 		out.DeliveryMaxAttempts = &row.DeliveryMaxAttempts
 	}
 	if row.DeliveryStatus == "in_progress" {
-		out.DeliveryLastFault = ptrOrNil(row.DeliveryLastFault)
+		out.DeliveryLastFault = optional.NonEmpty(row.DeliveryLastFault)
 	}
 }
 
