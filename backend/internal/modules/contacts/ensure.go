@@ -34,6 +34,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/owndomain"
 	"github.com/margince/margince/backend/internal/shared/kernel/correspondence"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/relationshipmark"
 )
@@ -381,12 +382,13 @@ func (s *Store) ensureContact(ctx context.Context, tx pgx.Tx, in EnsureCounterpa
 	if acqErr != nil {
 		return acqErr
 	}
+	// An unconfident parse leaves the split names NULL: "we do not know" is not "empty".
 	id, err := createContact(ctx, tx, s, match, ContactSpec{
 		CaptureEmployer:  &in,
 		EmployerResult:   res,
 		FullName:         name,
-		FirstName:        nameColumn(parsed.First),
-		LastName:         nameColumn(parsed.Last),
+		FirstName:        optional.NonEmpty(parsed.First),
+		LastName:         optional.NonEmpty(parsed.Last),
 		OwnerID:          ownerFromUUID(&in.OwnerID),
 		Visibility:       visibilityFor(in.OwnerScoped),
 		Narrowing:        narrowingFor(in.OwnerScoped, in.NarrowedBecause),

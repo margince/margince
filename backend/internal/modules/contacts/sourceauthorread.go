@@ -13,6 +13,8 @@ package contacts
 // platform→contracts edge for a struct literal.
 
 import (
+	openapi_types "github.com/oapi-codegen/runtime/types"
+
 	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
@@ -64,7 +66,7 @@ func sourceAuthorOf(id *ids.UUID, seatName, sourceName, sourceSystem *string) *c
 		return nil
 	}
 	return &commonapi.SourceAuthor{
-		UserId:      uuidPtr(id),
+		UserId:      (*openapi_types.UUID)(id),
 		DisplayName: name,
 		Via:         provenance.DisplayVia(sourceSystem),
 	}

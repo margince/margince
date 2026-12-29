@@ -15,6 +15,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/fieldcatalog"
 )
@@ -91,7 +92,7 @@ func (s *Store) PreviewLeadCreationForActor(ctx context.Context, in CreateLeadIn
 }
 
 func initialLeadScore(ctx context.Context, tx pgx.Tx, in CreateLeadInput) (LeadScoring, error) {
-	return scoreNewLead(ctx, tx, deref(in.Title), in.Origin)
+	return scoreNewLead(ctx, tx, optional.OrEmpty(in.Title), in.Origin)
 }
 
 // scoreNewLead is the score every new lead opens with, whoever writes the row.
@@ -104,7 +105,7 @@ func scoreNewLead(ctx context.Context, tx pgx.Tx, title string, origin *string) 
 }
 
 func (s *Store) previewCreatedLeadMatch(ctx context.Context, tx pgx.Tx, in CreateLeadInput, active []fieldcatalog.Column) (*commonapi.Lead, error) {
-	if deref(in.FullName) == "" {
+	if optional.OrEmpty(in.FullName) == "" {
 		return nil, nil //nolint:nilnil // No name means there is no fuzzy review candidate.
 	}
 	proposed := commonapi.Lead{FullName: in.FullName, CompanyName: in.CompanyName}

@@ -89,7 +89,7 @@ func (s *Store) reconcileContactEmployerTx(ctx context.Context, tx pgx.Tx, id id
 	if err != nil {
 		return false, err
 	}
-	spec := ContactSpec{Source: contact.Source, Title: contact.Title, OwnerID: ownerFromUUID(uuidPtrToIDs(contact.OwnerId)), CapturedBy: by}
+	spec := ContactSpec{Source: contact.Source, Title: contact.Title, OwnerID: ownerFromUUID((*ids.UUID)(contact.OwnerId)), CapturedBy: by}
 	if contact.ConvertedFromLeadId != nil {
 		lead, err := readLead(ctx, tx, ids.From[ids.LeadKind](ids.UUID(*contact.ConvertedFromLeadId)), storekit.IncludeArchived, nil)
 		if err != nil {

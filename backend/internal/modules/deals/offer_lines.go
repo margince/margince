@@ -22,6 +22,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -167,7 +168,8 @@ func (s *Store) AddOfferLineItem(ctx context.Context, offerID ids.OfferID, in Of
 			return err
 		}
 		basis := s.draftTaxBasis(ctx, tx, legalEntityIDOf(current))
-		if err := insertOfferLine(ctx, tx, offerID, current.Currency, languageOf(current.Language), basis, in); err != nil {
+		// An offer written before offers had a language has none, and its lines take product.name.
+		if err := insertOfferLine(ctx, tx, offerID, current.Currency, optional.OrEmpty(current.Language), basis, in); err != nil {
 			return err
 		}
 		totals, err := recomputeOfferTotals(ctx, tx, offerID)

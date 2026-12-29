@@ -24,6 +24,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -226,8 +227,8 @@ func callerIs(ctx context.Context, user ids.UUID) bool {
 
 func arrivalFields(in CreateLeadInput) LeadArrivalFields {
 	return LeadArrivalFields{
-		FullName: deref(in.FullName), Email: deref(in.Email), Phone: deref(in.Phone),
-		Title: deref(in.Title), CompanyName: deref(in.CompanyName), LinkedInURL: deref(in.LinkedInURL),
+		FullName: optional.OrEmpty(in.FullName), Email: optional.OrEmpty(in.Email), Phone: optional.OrEmpty(in.Phone),
+		Title: optional.OrEmpty(in.Title), CompanyName: optional.OrEmpty(in.CompanyName), LinkedInURL: optional.OrEmpty(in.LinkedInURL),
 	}
 }
 

@@ -33,6 +33,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/correspondence"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/pipelinetrace"
 	"github.com/margince/margince/backend/internal/shared/kernel/textcut"
 )
@@ -347,8 +348,8 @@ func tracePayload(ctx context.Context, tx pgx.Tx, in TraceEntry, payloads bool) 
 		// erasure removed.
 		return nil, nil, nil
 	}
-	return nonEmpty(textcut.Runes(address, maxTraceAddressChars)),
-		nonEmpty(textcut.Runes(in.Subject, maxTraceSubjectChars)), nil
+	return optional.NonEmpty(textcut.Runes(address, maxTraceAddressChars)),
+		optional.NonEmpty(textcut.Runes(in.Subject, maxTraceSubjectChars)), nil
 }
 
 // traceChannelPayload is tracePayload's other half: what to record about a
@@ -379,8 +380,8 @@ func traceChannelPayload(ctx context.Context, tx pgx.Tx, in TraceEntry) (*string
 	if suppressed {
 		return nil, nil, nil
 	}
-	return nonEmpty(textcut.Runes(name, maxTraceAddressChars)),
-		nonEmpty(textcut.Runes(in.Subject, maxTraceSubjectChars)), nil
+	return optional.NonEmpty(textcut.Runes(name, maxTraceAddressChars)),
+		optional.NonEmpty(textcut.Runes(in.Subject, maxTraceSubjectChars)), nil
 }
 
 // validate refuses an entry that would record a decision nobody can read back.
@@ -422,13 +423,6 @@ func traceSourceID(sourceID string, namesAContact bool) string {
 	}
 	sum := sha256.Sum256([]byte(sourceID))
 	return "sha256:" + hex.EncodeToString(sum[:])
-}
-
-func nonEmpty(text string) *string {
-	if text == "" {
-		return nil
-	}
-	return &text
 }
 
 // nullableID renders a zero id as SQL NULL. A zero user id is not a member with

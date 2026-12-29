@@ -166,10 +166,10 @@ func (in StagedOfferLineInput) wireTaxRefs() (*openapi_types.UUID, *offersapi.Of
 		productID = &in.ProductID.UUID
 	}
 	if in.taxCategory == nil {
-		return uuidPtr(productID), nil
+		return (*openapi_types.UUID)(productID), nil
 	}
 	category := offersapi.OfferLineItemTaxCategory(*in.taxCategory)
-	return uuidPtr(productID), &category
+	return (*openapi_types.UUID)(productID), &category
 }
 
 // CheckStagedLine judges the figures of a drafted line by the limits every

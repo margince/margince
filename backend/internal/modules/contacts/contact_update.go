@@ -21,6 +21,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/greetingregister"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/relationshipmark"
 	"github.com/margince/margince/backend/internal/shared/ports/fieldcatalog"
@@ -315,10 +316,10 @@ func updateAsWritten(current commonapi.Contact, in UpdateContactInput, active []
 // withRestatedNamePartsDropped forgets a supplied name part equal to the stored
 // one: restating a part moves nothing, so a rename still drops it.
 func withRestatedNamePartsDropped(current commonapi.Contact, in UpdateContactInput) UpdateContactInput {
-	if in.FirstName != nil && *in.FirstName == derefString(current.FirstName) {
+	if in.FirstName != nil && *in.FirstName == optional.OrEmpty(current.FirstName) {
 		in.FirstName = nil
 	}
-	if in.LastName != nil && *in.LastName == derefString(current.LastName) {
+	if in.LastName != nil && *in.LastName == optional.OrEmpty(current.LastName) {
 		in.LastName = nil
 	}
 	return in
@@ -341,7 +342,7 @@ func namePartsARenameDrops(current commonapi.Contact, in UpdateContactInput) []s
 		{columnFirstName, current.FirstName, in.FirstName != nil || slices.Contains(in.Clear, columnFirstName)},
 		{columnLastName, current.LastName, in.LastName != nil || slices.Contains(in.Clear, columnLastName)},
 	} {
-		if name := derefString(part.stored); !part.stated && name != "" && !containsRun(words, nameWords(foldedNameKey(name))) {
+		if name := optional.OrEmpty(part.stored); !part.stated && name != "" && !containsRun(words, nameWords(foldedNameKey(name))) {
 			dropped = append(dropped, part.column)
 		}
 	}
@@ -356,7 +357,7 @@ func displayNameAfter(current commonapi.Contact, in UpdateContactInput) *string 
 	if in.FullName != nil && *in.FullName != current.FullName {
 		return in.FullName
 	}
-	first, last := derefString(current.FirstName), derefString(current.LastName)
+	first, last := optional.OrEmpty(current.FirstName), optional.OrEmpty(current.LastName)
 	newFirst, newLast := namePartAfter(first, in.FirstName, in.Clear, columnFirstName), namePartAfter(last, in.LastName, in.Clear, columnLastName)
 	joined := JoinNameParts(newFirst, newLast)
 	if joined == "" || joined == current.FullName || current.FullName != JoinNameParts(first, last) {

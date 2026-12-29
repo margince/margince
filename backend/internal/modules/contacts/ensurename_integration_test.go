@@ -35,10 +35,8 @@ func (e *dedupeEnv) storedName(ctx context.Context, t *testing.T, id ids.Contact
 	return full, first, last
 }
 
-// nameOrNull renders a nullable name column for a failure message. The
-// package's own deref spells NULL as "", which is exactly the distinction these
-// tests are about — a column that says "we do not know" versus one holding an
-// empty string.
+// nameOrNull renders a nullable name column for a failure message.
+// Not optional.OrEmpty: it hides whether the column holds NULL or an empty string.
 func nameOrNull(s *string) string {
 	if s == nil {
 		return "NULL"

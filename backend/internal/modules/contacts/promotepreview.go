@@ -17,6 +17,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/fieldcatalog"
 )
@@ -110,7 +111,7 @@ func (s *Store) previewTarget(ctx context.Context, tx pgx.Tx, lead commonapi.Lea
 // padding is not identity, and a contact stored under a padded name is a contact
 // the next search does not find.
 func leadIdentityName(lead commonapi.Lead) string {
-	if name := strings.TrimSpace(deref(lead.FullName)); name != "" {
+	if name := strings.TrimSpace(optional.OrEmpty(lead.FullName)); name != "" {
 		return name
 	}
 	if lead.Email != nil {

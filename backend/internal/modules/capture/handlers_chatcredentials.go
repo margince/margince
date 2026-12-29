@@ -10,6 +10,7 @@ import (
 	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 )
 
 // UpdateWhatsAppConnectionCredentials replaces a number's secrets once Meta accepts them; the account and its readers stay.
@@ -21,7 +22,7 @@ func (h ChannelHandlers) UpdateWhatsAppConnectionCredentials(w http.ResponseWrit
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
-	out, err := h.store.ReplaceWhatsAppCredentials(r.Context(), ids.UUID(id), req.AccessToken, req.AppSecret, deref(h.webhookURL(whatsappWebhookPath)))
+	out, err := h.store.ReplaceWhatsAppCredentials(r.Context(), ids.UUID(id), req.AccessToken, req.AppSecret, optional.OrEmpty(h.webhookURL(whatsappWebhookPath)))
 	if err != nil {
 		writeChannelErr(w, r, err)
 		return
