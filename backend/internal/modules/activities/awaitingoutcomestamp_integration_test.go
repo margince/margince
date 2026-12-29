@@ -306,8 +306,10 @@ func TestLoggingAnOutcomeWaitsForTheMeetingToStart(t *testing.T) {
 	if err := logged(held, "fresh"); !errors.As(err, &early) {
 		t.Fatalf("logging tomorrow's meeting as held answered %v, want the not-taken-place refusal", err)
 	}
-	if !strings.Contains(early.Error(), "leave out occurred_at") {
-		t.Errorf("the refusal %q does not say how to log a meeting that has just ended", early)
+	for _, start := range []string{auditFieldOccurredAt, "occurred_precision", fieldMeetingIntent} {
+		if !strings.Contains(early.Error(), start) {
+			t.Errorf("the refusal %q does not say to leave out %s for a meeting that has just ended", early, start)
+		}
 	}
 	if _, _, err := meetingStore(e).LogActivity(meetingCtx(e), LogActivityInput{
 		Kind: string(commonapi.ActivityKindMeeting), Subject: new("Just ended"), MeetingStatus: &held, Source: "manual",

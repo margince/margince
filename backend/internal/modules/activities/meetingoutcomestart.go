@@ -32,7 +32,7 @@ type MeetingNotTakenPlaceError struct {
 func (e *MeetingNotTakenPlaceError) Error() string {
 	message := "by its date or start time this meeting has not taken place yet, so it cannot be held or a no-show; use booked or canceled, or for a meeting with only a date, send the time it started"
 	if e.logging {
-		message += "; if it has just ended, leave out occurred_at"
+		message += "; if it has just ended, log it with no start: leave out occurred_at, occurred_precision and meeting_intent"
 	}
 	return message
 }

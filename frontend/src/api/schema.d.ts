@@ -38208,8 +38208,9 @@ export interface components {
             /**
              * @description A native message ID or link in the record's linked channel. Dispact also accepts
              *     a sequence number, `#slug:seq`, or `<m:#slug:seq|…>` mention. A message in another
-             *     channel or outside a linked thread is not found. Nor is one posted before the channel
-             *     was linked, unless it was linked with `summarize_history: true`.
+             *     channel or outside a linked thread is not found. One posted before the channel was
+             *     linked may not be found: `summarize_history: true` on the link can reach it, but
+             *     never from before reading was last turned back on.
              */
             message: string;
             /** @description True files the complete available thread containing the selected message. */
