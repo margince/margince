@@ -4,8 +4,8 @@
 
 Your signature closes every email you send. Open **Settings → Account → Edit
 signature**. Choose **Plain text** and fill in **Signature text**, or choose
-**HTML** to paste a formatted signature. Check the preview and choose **Save**.
-The composer shows the same signature before you send. If your company
+**HTML** to paste a formatted signature and check its preview. Then choose
+**Save**. The composer shows the same signature before you send. If your company
 has a template, **Plain text** asks for your **Title** and **Phone** instead.
 
 The **Email signature** row shows how your emails end:
@@ -13,6 +13,9 @@ The **Email signature** row shows how your emails end:
 - **Your HTML signature** or **Company template**, when one of them is used;
 - the first line of your plain text;
 - **Closes with** and the greeting Margince adds, when you have no signature.
+
+The greeting in the row is an example in the installation's language. Each email
+closes in its own language.
 
 If the row says **Signature did not load**, choose **Retry**. You can edit your
 signature once it has loaded.
@@ -62,8 +65,8 @@ result.
 Fields such as `{name}` stay as typed in personal HTML. A plain message
 also has a formatted version when the signature uses HTML.
 
-The sign-off comes above any required notice and the unsubscribe footer. An email
-an agent sends carries no sign-off. AI drafts never add one.
+The signature comes above any required notice and the unsubscribe footer. An email
+an agent sends carries no signature. AI drafts never add one.
 
 ## Review a retained signature for an inactive member
 

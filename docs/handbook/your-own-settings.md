@@ -153,18 +153,18 @@ Also called: my name, profile name, rename myself.
 
 ### How do I change my profile picture?
 <!-- opens: settings/account -->
-To change your profile picture in Margince, open Settings → **Account**. Your picture is at the top of the **Profile** panel, next to your name. Without a picture of your own, choose **Upload picture**. With one, choose **Edit picture**, then **Upload picture**. You can also choose the picture itself, or drop a file on it. Pick a PNG, JPEG or WebP file of up to 5 MB. Margince cuts the middle square out of it, and colleagues see it next to your name. Your browser tries to make a larger phone photo of up to 25 MB smaller before it sends it. If the picture is still over 5 MB, pick a smaller file.
+To change your profile picture in Margince, open Settings → **Account**. Your picture is at the top of the **Profile** panel, next to your name. If it shows only your first letters, choose **Upload picture**. If it shows a picture, choose **Edit picture**, then **Upload picture**. You can also choose the picture itself, or drop a file on it.
+
+Pick a PNG, JPEG or WebP file of up to 5 MB. Margince cuts the middle square out of it, and colleagues see it next to your name. Your browser tries to make a larger phone photo of up to 25 MB smaller before it sends it. If the picture is still over 5 MB, pick a smaller file.
 Also called: photo, avatar, profile photo.
 
-Colleagues see a picture you uploaded first. Without one, they see the picture of the Google account you sign in with. It updates at each sign-in, and each time you connect that same account for mail or calendar. Without either, they see the first letters of your name. To remove your picture, choose **Edit picture**, then **Remove picture**. Margince asks first; choose **Remove picture** again to confirm. The picture then stays off, even after a later sign-in with Google. Only a new upload brings a picture back.
+Colleagues see a picture you uploaded first. Without one, they see the picture of the Google account you sign in with. It updates at each sign-in, and each time you connect that same account for mail or calendar. Without either, they see the first letters of your name.
+
+To remove your picture, choose **Edit picture**, then **Remove picture**. Margince asks first; choose **Remove picture** again to confirm. The picture then stays off, even after a later sign-in with Google. Only a new upload brings a picture back.
 
 ### How do I add an email signature?
 <!-- opens: settings/account -->
-Open **Settings → Account → Edit signature**, choose **Plain text** or **HTML**,
-check the preview and choose **Save**. Your own HTML comes before the company
-template. See [Your email signature](email-signatures.md) for clearing it, the
-sign-off order and what HTML a send keeps.
-
+Open **Settings → Account → Edit signature**, choose **Plain text** or **HTML**, write it and choose **Save**. Your own HTML comes before the company template. See [Your email signature](email-signatures.md) for how to clear it, which signature a send uses and what HTML it keeps.
 Also called: email footer, sign-off, signature block.
 
 ### How do I change the language?
