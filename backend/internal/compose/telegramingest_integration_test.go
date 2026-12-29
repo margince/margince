@@ -12,16 +12,19 @@ package compose
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/riverqueue/river"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -296,5 +299,119 @@ func TestIngestWorkerDestroysARefusedEditAndKeepsAFiledOriginal(t *testing.T) {
 	}
 	if n := e.WsCount(t, `SELECT count(*) FROM raw_capture WHERE id = $1`, filedID); n != 1 {
 		t.Error("the original of a filed message was destroyed by a job that ran twice")
+	}
+}
+
+// botMessage stores what sender 555 wrote to the bot at sentAt and works its job.
+func botMessage(t *testing.T, e *integration.Env, connID ids.UUID, message int, sentAt time.Time, text string) (rawID ids.UUID, work func() error) {
+	t.Helper()
+	rawID = e.SeedRawCapture(t, "telegram", fmt.Sprint(message), fmt.Appendf(nil, `{"update_id": %d, "message": {
+		"message_id": %[1]d, "date": %d, "text": %q,
+		"chat": {"id": 555, "type": "private"}, "from": {"id": 555, "first_name": "Ann"}}}`, message, sentAt.Unix(), text))
+	worker := newTelegramIngestWorker(e.Pool, CaptureConfig{}, quietTestLogger())
+	return rawID, func() error {
+		return worker.Work(boundBackground(t), &river.Job[TelegramIngestArgs]{
+			Args: TelegramIngestArgs{ConnectionID: connID.String(), BotID: "42", RawCaptureID: rawID.String()},
+		})
+	}
+}
+
+func startCodeAsAdmin(t *testing.T, e *integration.Env) string {
+	t.Helper()
+	code, _, err := identity.NewServiceFor(InstallationDB(e.Pool)).StartChatVerification(e.Admin(), identity.ChatTelegram)
+	if err != nil {
+		t.Fatalf("getting a code: %v", err)
+	}
+	return code
+}
+
+func wantHeldStart(t *testing.T, err error) {
+	t.Helper()
+	held, ok := errors.AsType[*river.JobSnoozeError](err)
+	if !ok {
+		t.Fatalf("a Start press while a code waits = %v, want it held", err)
+	}
+	if held.Duration <= 0 || held.Duration > identity.ChatCodeLifetime {
+		t.Errorf("the press is held for %v, want no longer than the code can be sent", held.Duration)
+	}
+}
+
+func TestAColleaguesStartPressIsNeverFiled(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	connID, _ := telegramIngestFixture(t, e)
+	code := startCodeAsAdmin(t, e)
+
+	pressID, press := botMessage(t, e, connID, 11, databaseNow(t, e), "/start")
+	wantHeldStart(t, press())
+	_, send := botMessage(t, e, connID, 12, databaseNow(t, e), code)
+	if err := send(); err != nil {
+		t.Fatalf("sending the code: %v", err)
+	}
+	if err := press(); err != nil {
+		t.Fatalf("the press after its sender was confirmed: %v", err)
+	}
+
+	if n := e.WsCount(t, `SELECT count(*) FROM activity WHERE source_system = 'telegram'`); n != 0 {
+		t.Errorf("confirming an account filed %d messages, want none", n)
+	}
+	if n := e.WsCount(t, `SELECT count(*) FROM contact_channel_identity WHERE channel_user_id = '555'`); n != 0 {
+		t.Errorf("confirming an account made %d contacts of a colleague, want none", n)
+	}
+	if n := e.WsCount(t, `SELECT count(*) FROM raw_capture WHERE id = $1`, pressID); n != 0 {
+		t.Error("the stored press outlived the confirmation")
+	}
+	if n := e.WsCount(t, `SELECT count(*) FROM capture_chat_notice WHERE kind <> 'confirmed'`); n != 0 {
+		t.Errorf("the press earned %d answers beside the confirmation, want none", n)
+	}
+}
+
+func TestACustomersStartPressIsFiledOnceNoCodeCanCome(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	connID, _ := telegramIngestFixture(t, e)
+	startCodeAsAdmin(t, e)
+
+	sentAt := databaseNow(t, e).Add(-time.Minute).Truncate(time.Second)
+	_, press := botMessage(t, e, connID, 11, sentAt, "/start")
+	wantHeldStart(t, press())
+	e.WsExec(t, `UPDATE app_user SET chat_telegram_code_expires_at = now() - interval '1 second' WHERE chat_telegram_code_hash IS NOT NULL`)
+	if err := press(); err != nil {
+		t.Fatalf("the press after the code expired: %v", err)
+	}
+	if n := e.WsCount(t, `SELECT count(*) FROM activity WHERE source_system = 'telegram' AND body = '/start' AND occurred_at = $1`, sentAt); n != 1 {
+		t.Errorf("%d presses are filed at the time they were sent, want 1", n)
+	}
+	if n := e.WsCount(t, `SELECT count(*) FROM contact_channel_identity WHERE channel_user_id = '555'`); n != 1 {
+		t.Errorf("the customer has %d channel identities, want 1", n)
+	}
+}
+
+func TestAStartPressIsFiledAtOnceWhenItCannotBeAColleagues(t *testing.T) {
+	t.Parallel()
+	for name, c := range map[string]struct {
+		text      string
+		age       time.Duration
+		codeWaits bool
+	}{
+		"no code waits":                       {text: "/start"},
+		"older than a code can be":            {text: "/start", age: 2 * identity.ChatCodeLifetime, codeWaits: true},
+		"a link's value names what they want": {text: "/start spring-offer", codeWaits: true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			e := integration.Setup(t)
+			connID, _ := telegramIngestFixture(t, e)
+			if c.codeWaits {
+				startCodeAsAdmin(t, e)
+			}
+			_, press := botMessage(t, e, connID, 11, databaseNow(t, e).Add(-c.age), c.text)
+			if err := press(); err != nil {
+				t.Fatalf("the press: %v", err)
+			}
+			if n := e.WsCount(t, `SELECT count(*) FROM activity WHERE source_system = 'telegram' AND body = $1`, c.text); n != 1 {
+				t.Errorf("%d presses are filed, want 1", n)
+			}
+		})
 	}
 }
