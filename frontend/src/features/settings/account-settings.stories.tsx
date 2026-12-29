@@ -6,6 +6,7 @@ import { userEvent, within } from "storybook/test";
 import type { components } from "../../api/schema";
 import { PageSaveBar, SavePageProvider } from "../../design-system/savepage";
 import { setSingleKeyShortcutsOn } from "../../lib/shortcuts";
+import { SIGNATURE_ROUTES } from "../../testing/emailsignature.fixtures";
 import { meFixture } from "../../testing/mefixture";
 import {
   installFetchStub,
@@ -27,6 +28,7 @@ export function accountStory(
     installFetchStub({
       "GET /me": () => jsonResponse({ ...me, user: { ...me.user, ...user } }),
       "GET /me/sessions": () => jsonResponse({ sessions: [] }),
+      ...SIGNATURE_ROUTES,
       ...routes,
     });
     return (

@@ -145,7 +145,7 @@ Keep your backup codes where you can find them without your phone. If you lose b
 
 ### How do I change my display name?
 <!-- opens: settings/account -->
-To change your display name in Margince, open Settings → **Account**, edit the **Display name** field, and choose **Save** or press Enter. **Save** shows once you change the name.
+To change your display name in Margince, open Settings → **Account**, edit the **Display name** field, and choose **Save** or press Enter. **Save** shows once you change the name. The name and the first letters at the top of the **Profile** panel follow what you type. **Discard** puts the saved name back.
 Your display name is what colleagues see on records you edit, in pickers and in the audit log.
 
 It cannot be empty, and it can be up to 120 characters long. Margince keeps it on one line: a new line or a tab turns into a blank, and characters that show nothing are removed. Your email address shows under it, and you do not change it here.
@@ -153,18 +153,18 @@ Also called: my name, profile name, rename myself.
 
 ### How do I change my profile picture?
 <!-- opens: settings/account -->
-To change your profile picture in Margince, open Settings → **Account**, choose **Edit** in the **Profile picture** row, then **Upload picture**. Pick a PNG, JPEG or WebP file of up to 5 MB. Margince cuts the middle square out of it, and colleagues see it next to your name. Your browser tries to make a larger phone photo of up to 25 MB smaller before it sends it. If the picture is still over 5 MB, pick a smaller file.
+To change your profile picture in Margince, open Settings → **Account**. Your picture is at the top of the **Profile** panel, next to your name. If the button reads **Upload picture**, choose it. If it reads **Edit picture**, choose it, then **Upload picture**. You can also choose the picture itself, or drop a file on it.
+
+Pick a PNG, JPEG or WebP file of up to 5 MB. Margince cuts the middle square out of it, and colleagues see it next to your name. Your browser tries to make a larger phone photo of up to 25 MB smaller before it sends it. If the picture is still over 5 MB, pick a smaller file.
 Also called: photo, avatar, profile photo.
 
-Colleagues see a picture you uploaded first. Without one, they see the picture of the Google account you sign in with. It updates at each sign-in, and each time you connect that same account for mail or calendar. Without either, they see the first letters of your name. **Remove picture** takes the picture off for good, even after a later sign-in with Google. Only a new upload brings a picture back.
+Colleagues see a picture you uploaded first. Without one, they see the picture of the Google account you sign in with. It updates at each sign-in, and each time you connect that same account for mail or calendar. Without either, they see the first letters of your name.
+
+To remove your picture, choose **Edit picture**, then **Remove picture**. Margince asks first; choose **Remove picture** again to confirm. The picture then stays off, even after a later sign-in with Google. Only a new upload brings a picture back.
 
 ### How do I add an email signature?
 <!-- opens: settings/account -->
-Open **Settings → Account → Edit signature**, choose **Plain text** or **HTML**,
-check the preview and choose **Save**. Your own HTML comes before the company
-template. See [Your email signature](email-signatures.md) for clearing it, the
-sign-off order and what HTML a send keeps.
-
+Open **Settings → Account → Edit signature**, choose **Plain text** or **HTML**, write it and choose **Save**. Your own HTML comes before the company template. See [Your email signature](email-signatures.md) for how to clear it, which signature a send uses and what HTML it keeps.
 Also called: email footer, sign-off, signature block.
 
 ### How do I change the language?

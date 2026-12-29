@@ -5,7 +5,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { SignatureHtml } from "../../components/signaturehtml";
 import { PageSaveBar, SavePageProvider } from "../../design-system/savepage";
 import { useToast } from "../../design-system/toast";
+import { translate } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
+import { NO_SIGNATURE } from "../../testing/emailsignature.fixtures";
 import { meFixture } from "../../testing/mefixture";
 import { jsonResponse, render } from "../../testing/settings.testkit";
 import { steppedClock } from "../../testing/steppedclock";
@@ -38,9 +40,8 @@ function backend(calls: Call[], templateActive: boolean) {
     }
     if (url.includes("/me/email-signature")) {
       return jsonResponse({
-        body: "",
+        ...NO_SIGNATURE,
         title: "Head of Sales",
-        phone: "",
         template_active: templateActive,
       });
     }
@@ -62,28 +63,38 @@ function Row() {
   return <SignatureSettingRow toast={useToast()} />;
 }
 
+async function loadedEdit() {
+  const edit = await screen.findByRole<HTMLButtonElement>("button", {
+    name: translate("en", "settings.signatureEdit"),
+  });
+  await waitFor(() => expect(edit.disabled).toBe(false));
+  return edit;
+}
+
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
 });
 
 describe("a member under a workspace template", () => {
-  it("fills in title and phone instead of writing a sign-off, and sees it rendered", async () => {
+  it("fills in title and phone instead of writing a signature, and sees it rendered", async () => {
     const user = steppedClock();
     const calls: Call[] = [];
     vi.stubGlobal("fetch", backend(calls, true));
     render(<Row />);
 
-    await user.click(
-      await screen.findByRole("button", {
-        name: englishCopy["settings.signatureEdit"],
-      }),
-    );
+    await user.click(await loadedEdit());
     const dialog = await screen.findByRole("dialog");
+    const boxes = within(dialog).getAllByRole<HTMLInputElement>("textbox");
+    expect(boxes.map((box) => box.labels?.[0]?.textContent)).toEqual([
+      translate("en", "settings.signatureTitle"),
+      translate("en", "settings.signaturePhone"),
+    ]);
     expect(
-      within(dialog).queryByRole("textbox", { name: "Sign-off" }),
-    ).toBeNull();
-    expect(await within(dialog).findByTitle("Signature preview")).toBeTruthy();
+      await within(dialog).findByTitle(
+        translate("en", "settings.signaturePreview"),
+      ),
+    ).toBeTruthy();
     await user.type(
       within(dialog).getByRole("textbox", { name: "Phone" }),
       "+49 30 1234",
@@ -97,28 +108,21 @@ describe("a member under a workspace template", () => {
             c.method === "PUT" &&
             c.url.endsWith("/me/email-signature") &&
             JSON.stringify(c.body) ===
-              JSON.stringify({
-                body: "",
-                title: "Head of Sales",
-                phone: "+49 30 1234",
-                html: "",
-              }),
+              JSON.stringify({ body: "", phone: "+49 30 1234" }),
         ),
       ).toBe(true),
     );
   });
 
-  it("keeps the plain sign-off box when the workspace has no template", async () => {
+  it("keeps the plain signature box when the workspace has no template", async () => {
     const user = userEvent.setup();
     vi.stubGlobal("fetch", backend([], false));
     render(<Row />);
-    await user.click(
-      await screen.findByRole("button", {
-        name: englishCopy["settings.signatureEdit"],
-      }),
-    );
+    await user.click(await loadedEdit());
     expect(
-      await screen.findByRole("textbox", { name: "Sign-off" }),
+      await screen.findByRole("textbox", {
+        name: translate("en", "settings.signatureLabel"),
+      }),
     ).toBeTruthy();
   });
 });
@@ -201,7 +205,9 @@ describe("a rendered signature", () => {
         title="Signature preview"
       />,
     );
-    const frame = await screen.findByTitle("Signature preview");
+    const frame = await screen.findByTitle(
+      translate("en", "settings.signaturePreview"),
+    );
     await waitFor(() =>
       expect(frame.getAttribute("srcdoc")).toContain(
         'src="data:image/png;base64,',

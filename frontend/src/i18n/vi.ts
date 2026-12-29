@@ -10543,15 +10543,16 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "settings.signatureGmailTooLong":
     "Chữ ký Gmail của bạn dài hơn 10.000 ký tự nên không dùng được ở đây.",
   "settings.signature": "Chữ ký email",
-  "settings.signatureSub":
-    "Chèn vào cuối mỗi email gửi đi, phía trên liên kết hủy đăng ký.",
-  "settings.signatureLabel": "Lời kết",
+  "settings.signatureSub": "Nằm ở cuối mỗi email bạn gửi.",
+  "settings.signatureLabel": "Nội dung chữ ký",
   "settings.signaturePlaceholder": "Tên của bạn\nCông ty · Điện thoại",
-  "settings.signatureHint":
-    "Văn bản thuần. Nếu để trống, thư sẽ kết thúc bằng lời chào và tên của bạn. AI không bao giờ tự thêm chữ ký.",
   "settings.signatureSaving": "Đang lưu…",
   "settings.signatureEdit": "Sửa chữ ký",
-  "settings.signatureNone": "Chưa thiết lập",
+  "settings.signatureNone": "Chưa có chữ ký",
+  "settings.signatureClosing": "Kết thúc bằng “{closing}”",
+  "settings.signatureLoadFailed": "Không thể tải chữ ký.",
+  "settings.signatureHtmlDropped":
+    "Lưu dạng văn bản thuần sẽ xóa chữ ký HTML của bạn.",
   "settings.signatureCancel": "Hủy",
   "delivery.loadFailed": "Không tải được bản tóm tắt qua email.",
   "delivery.morningLabel": "Bản tin sáng",
@@ -10604,10 +10605,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "settings.appearance": "Giao di\u1ec7n",
   "settings.displayName": "Tên hiển thị",
   "settings.displayNameHelp":
-    "Đồng nghiệp thấy tên này trong hồ sơ bạn chỉnh sửa, danh sách chọn người và nhật ký hoạt động.",
+    "Đồng nghiệp thấy tên này trong hồ sơ, danh sách chọn người và nhật ký hoạt động.",
   "settings.greetingName": "Tên gọi",
   "settings.greetingNameHelp":
-    "Tên Margince dùng để gọi bạn trong lời chào và bản nháp. Nếu để trống, Margince tự lấy tên từ tên hiển thị. Với tên tiếng Việt, đó là chữ cuối cùng.",
+    "Dùng để chào bạn trên Trang chủ và trong bản nháp của đồng nghiệp.",
   "settings.installApp": "Ứng dụng Margince",
   "settings.installAppHelp":
     "Cài Margince lên thiết bị này như một ứng dụng riêng, có cửa sổ và biểu tượng riêng.",
@@ -19493,12 +19494,13 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   // end polish: setup-popover
   "account.profileCard": "Hồ sơ",
   "account.pictureLabel": "Ảnh đại diện",
-  "account.pictureHelp":
-    "PNG, JPEG hoặc WebP, tối đa 5 MB. Đồng nghiệp sẽ thấy ảnh bên cạnh tên bạn.",
   "account.pictureEmpty": "Thả ảnh vào đây, hoặc chọn tệp",
   "account.pictureAdd": "Tải ảnh lên",
   "account.pictureRemove": "Gỡ ảnh",
-  "account.pictureEdit": "Sửa ảnh đại diện",
+  "account.pictureRemoveTitle": "Gỡ ảnh?",
+  "account.pictureRemoveBody":
+    "Đồng nghiệp sẽ thấy chữ viết tắt tên bạn. Muốn có lại ảnh, bạn phải tải ảnh mới lên.",
+  "account.pictureEdit": "Sửa ảnh",
   "account.pictureSaved": "Đã lưu ảnh",
   "account.pictureRemoved": "Đã gỡ ảnh",
   "account.chatWhatsapp": "WhatsApp",

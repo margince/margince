@@ -2,13 +2,12 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { Avatar } from "../../design-system/atoms";
-import { ErrorLine } from "../../design-system/errorline";
+import { ConfirmModal } from "../../design-system/confirmmodal";
 import { ImageSlot } from "../../design-system/imageslot";
-import { SettingRow } from "../../design-system/settingrow";
 import type { Toast } from "../../design-system/toast";
 import { useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
@@ -76,16 +75,29 @@ function usePictureWrite(toast: Toast) {
   return { write, verb } as const;
 }
 
-export function ProfilePictureRow({
+/**
+ * The seat's picture, changed in place at the head of the Profile card.
+ * `children` are the identity lines it stands beside.
+ */
+export function ProfilePicture({
   user,
+  name,
   toast,
-}: Readonly<{ user: User; toast: Toast }>) {
+  children,
+}: Readonly<{
+  user: User;
+  /** The name the initials are drawn from. */
+  name: string;
+  toast: Toast;
+  children: ReactNode;
+}>) {
   const t = useT();
   const { write, verb } = usePictureWrite(toast);
   const [refused, setRefused] = useState<MessageKey | null>(null);
-  const name = user.display_name || user.email || "";
-  const pick = (file: File | null) => {
-    const problem = file === null ? null : pictureProblem(file);
+  const [asking, setAsking] = useState(false);
+  const slot = useRef<HTMLDivElement>(null);
+  const pick = (file: File) => {
+    const problem = pictureProblem(file);
     setRefused(problem);
     if (problem === null) {
       write.mutate(file);
@@ -93,45 +105,67 @@ export function ProfilePictureRow({
       write.reset();
     }
   };
+  const ask = () => {
+    setRefused(null);
+    write.reset();
+    setAsking(true);
+  };
+  const close = () => {
+    setAsking(false);
+    write.reset();
+  };
   const refusal = refusalText(refused, write.error, verb, t);
+  const removing = write.isPending && verb === "remove";
   return (
-    <SettingRow
-      label={t("account.pictureLabel")}
-      description={t("account.pictureHelp")}
-      control={(control) => (
-        <div className="form-stack settings-picture">
-          <ImageSlot
-            shape="round"
-            filled={Boolean(user.avatar_url)}
-            preview={
-              <Avatar
-                identity={user.id}
-                name={name}
-                photo={user.avatar_url}
-                size="xl"
-              />
-            }
-            editable
-            labelledBy={control["aria-labelledby"]}
-            describedBy={control["aria-describedby"]}
-            refusalId={refusal ? `${control.id}-refusal` : undefined}
-            emptyLabel={t("account.pictureEmpty")}
-            accept={PICTURE_TYPES.join(",")}
-            verbs={{
-              edit: t("settings.imageEdit"),
-              editLabel: t("account.pictureEdit"),
-              upload: t("account.pictureAdd"),
-              remove: t("account.pictureRemove"),
-            }}
-            uploading={write.isPending && verb === "upload"}
-            removing={write.isPending && verb === "remove"}
-            onPick={pick}
-            onRemove={() => pick(null)}
+    <div ref={slot}>
+      <ImageSlot
+        layout="compact"
+        shape="round"
+        filled={Boolean(user.avatar_url)}
+        preview={
+          <Avatar
+            identity={user.id}
+            name={name}
+            photo={user.avatar_url}
+            size="xl"
           />
-          <ErrorLine id={`${control.id}-refusal`}>{refusal}</ErrorLine>
-        </div>
-      )}
-    />
+        }
+        editable
+        name={t("account.pictureLabel")}
+        refusal={verb === "upload" ? refusal : null}
+        emptyLabel={t("account.pictureEmpty")}
+        accept={PICTURE_TYPES.join(",")}
+        verbs={{
+          edit: t("account.pictureEdit"),
+          editLabel: t("account.pictureEdit"),
+          upload: t("account.pictureAdd"),
+          remove: t("account.pictureRemove"),
+        }}
+        uploading={write.isPending && verb === "upload"}
+        removing={removing}
+        onPick={pick}
+        onRemove={ask}
+      >
+        {children}
+      </ImageSlot>
+      <ConfirmModal
+        open={asking}
+        onClose={close}
+        title={t("account.pictureRemoveTitle")}
+        confirmLabel={t("account.pictureRemove")}
+        confirmVariant="danger"
+        pending={removing}
+        error={verb === "remove" ? refusal : null}
+        // The button that opened this is another one once the picture is gone.
+        returnFocusTo={() =>
+          slot.current?.querySelector<HTMLElement>(".image-slot-verb button") ??
+          null
+        }
+        onConfirm={() => write.mutate(null, { onSuccess: close })}
+      >
+        <p>{t("account.pictureRemoveBody")}</p>
+      </ConfirmModal>
+    </div>
   );
 }
 

@@ -173,9 +173,12 @@ export function OverflowMenu({
   pending = false,
   keepMounted = false,
   glyphs = "none",
+  describedBy,
   children,
 }: Readonly<{
   label: string;
+  /** The id of a sentence about the trigger, such as the refusal of its last write. */
+  describedBy?: string;
   /**
    * Whether every row leads with its `action` glyph, or none does. The census
    * rule `overflowmenu-icons` holds every menu to stating it; `none` is for a
@@ -332,6 +335,7 @@ export function OverflowMenu({
     "aria-expanded": open,
     "aria-controls": panelId,
     "aria-label": verbName(word, label),
+    "aria-describedby": describedBy,
     title: label,
     pending,
     onClick: () => {
@@ -373,7 +377,7 @@ export function OverflowMenu({
             {...triggerProps}
             {...tipTrigger}
             // The tip shows the name the label already gives, so it describes nothing.
-            aria-describedby={undefined}
+            aria-describedby={describedBy}
             title={undefined}
           >
             {icon}

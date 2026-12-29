@@ -10860,15 +10860,16 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "settings.signatureGmailTooLong":
     "Deine Gmail-Signatur ist länger als 10.000 Zeichen und kann hier nicht verwendet werden.",
   "settings.signature": "E-Mail-Signatur",
-  "settings.signatureSub":
-    "Steht unter jeder Nachricht, die du sendest, oberhalb der Fußzeile zum Abbestellen.",
-  "settings.signatureLabel": "Grußformel",
+  "settings.signatureSub": "Steht am Ende jeder E-Mail, die du sendest.",
+  "settings.signatureLabel": "Signaturtext",
   "settings.signaturePlaceholder": "Dein Name\nUnternehmen · Telefon",
-  "settings.signatureHint":
-    "Nur Text. Ohne Grußformel enden E-Mails mit einem Gruß und deinem Namen. Die KI fügt nie eine Grußformel hinzu.",
   "settings.signatureSaving": "Wird gespeichert…",
   "settings.signatureEdit": "Signatur bearbeiten",
-  "settings.signatureNone": "Keine Grußformel festgelegt",
+  "settings.signatureNone": "Keine Signatur",
+  "settings.signatureClosing": "Endet mit „{closing}“",
+  "settings.signatureLoadFailed": "Die Signatur wurde nicht geladen.",
+  "settings.signatureHtmlDropped":
+    "Speicherst du nur Text, wird deine HTML-Signatur gelöscht.",
   "settings.signatureCancel": "Abbrechen",
   "delivery.loadFailed":
     "Die Zusammenfassungen per E-Mail wurden nicht geladen.",
@@ -10922,10 +10923,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "settings.appearance": "Darstellung",
   "settings.displayName": "Anzeigename",
   "settings.displayNameHelp":
-    "Wird im Team an Datensätzen, die du bearbeitest, in Auswahllisten und im Audit-Log angezeigt.",
+    "Wird im Team an Datensätzen, in Auswahllisten und im Audit-Log angezeigt.",
   "settings.greetingName": "Rufname",
   "settings.greetingNameHelp":
-    "Mit diesem Namen wirst du in entworfenen Nachrichten und Begrüßungen angesprochen. Lässt du das Feld leer, gilt dein Vorname, bei einem vietnamesischen Familiennamen das letzte Wort.",
+    "Damit wirst du auf Home und in Entwürfen aus deinem Team begrüßt.",
   "settings.installApp": "Margince-App",
   "settings.installAppHelp":
     "Margince wird auf diesem Gerät als App mit eigenem Fenster und Symbol installiert.",
@@ -20057,12 +20058,13 @@ export const de: Readonly<Record<MessageKey, string>> = {
   // end polish: setup-popover
   "account.profileCard": "Profil",
   "account.pictureLabel": "Profilbild",
-  "account.pictureHelp":
-    "PNG, JPEG oder WebP bis 5 MB, für Teammitglieder neben deinem Namen sichtbar.",
   "account.pictureEmpty": "Bild hier ablegen oder Datei auswählen",
   "account.pictureAdd": "Bild hochladen",
   "account.pictureRemove": "Bild entfernen",
-  "account.pictureEdit": "Profilbild bearbeiten",
+  "account.pictureRemoveTitle": "Bild entfernen?",
+  "account.pictureRemoveBody":
+    "Dein Team sieht dann deine Initialen. Ein Bild gibt es erst wieder, wenn du ein neues hochlädst.",
+  "account.pictureEdit": "Bild bearbeiten",
   "account.pictureSaved": "Bild gespeichert",
   "account.pictureRemoved": "Bild entfernt",
   "account.chatWhatsapp": "WhatsApp",
