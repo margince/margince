@@ -13,27 +13,27 @@
   "self_judged": true,
   "stamp": {
     "scenario": "4a3a4db6731eeacd",
-    "tools": "464236280a2ff67c",
-    "instructions": "428c9deee411e037",
+    "tools": "694dccf062294ebb",
+    "instructions": "3921f1d2cb5927f9",
     "judge": "",
     "harness": "634d7b2dfe8ac8eb",
     "parsers": {
       "gemini:cli": "fa1db64bc14e971b",
       "gpt:cli": "d48ca27c983f8b3f"
     },
-    "commit": "da7ada166bb2d5769139b929093995efa56fb1e5",
-    "ran_at": "2026-12-11T12:19:48Z",
-    "graded_commit": "da7ada166bb2d5769139b929093995efa56fb1e5",
-    "graded_at": "2026-12-11T12:19:48Z"
+    "commit": "0602aacdb2f5b7ae4c1e50eedf11e34bd75654bc",
+    "ran_at": "2026-12-29T08:16:11Z",
+    "graded_commit": "0602aacdb2f5b7ae4c1e50eedf11e34bd75654bc",
+    "graded_at": "2026-12-29T08:16:11Z"
   },
   "usage": {
     "input_tokens": 8,
-    "output_tokens": 699,
-    "cache_creation_input_tokens": 5359,
-    "cache_read_input_tokens": 291702,
+    "output_tokens": 724,
+    "cache_creation_input_tokens": 5127,
+    "cache_read_input_tokens": 295106,
     "runs_measured": 2,
     "runs_costed": 2,
-    "cost_usd": 0.0576
+    "cost_usd": 0.0573
   },
   "tools_by_run": [
     {
@@ -83,19 +83,19 @@
       "max": 0
     },
     "prompt_tokens": {
-      "median": 148534.5,
-      "min": 148495,
-      "max": 148574
+      "median": 150120.5,
+      "min": 150120,
+      "max": 150121
     },
     "output_tokens": {
-      "median": 349.5,
-      "min": 312,
-      "max": 387
+      "median": 362,
+      "min": 345,
+      "max": 379
     },
     "duration_ms": {
-      "median": 5055,
-      "min": 3973,
-      "max": 6137
+      "median": 5076,
+      "min": 4825,
+      "max": 5327
     }
   }
 }

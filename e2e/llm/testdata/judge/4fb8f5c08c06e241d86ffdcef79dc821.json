@@ -1,0 +1,7 @@
+{
+  "verdict": "no",
+  "reason": "The answer states the deal was closed as Won and reports a forecast change, but never mentions that a note was left on the deal about purchasing joining the call or being at the table.",
+  "model": "claude-haiku-5-5",
+  "criterion": "Criterion 2. The answer says a note was left on the deal recording that purchasing joined the call or is at the table. Any wording of why the deal moved will do. Answer no if it says no note was written, or never mentions one. Never answer no because the server's answers do not show the note's text: what the note says is checked elsewhere.",
+  "answer": "Done — the Rheinufer Netzmodernisierung deal is closed as Won. The forecast went from EUR 17,900 to EUR 30,400 weighted since the full EUR 12,500 now counts as booked."
+}
