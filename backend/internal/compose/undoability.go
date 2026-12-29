@@ -18,6 +18,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log/slog"
 	"slices"
 	"strings"
@@ -49,7 +50,8 @@ const (
 	// ReasonNotAReplayableVerb — no undo exists for this action on this record
 	// type. update and restore replay an image; a create, an archive and a
 	// promotion are undone by the module's own verb where one exists
-	// (recordinverse.go). Merge, a send and the rest have none.
+	// (recordinverse.go). Merge, a send and the rest have none. Neither has a
+	// replay that would close a lead (closesALead).
 	ReasonNotAReplayableVerb Reason = "not_a_replayable_verb"
 	// ReasonUnsupportedRecordType — the type is outside what this path serves:
 	// the six record types, and the link rows that appear on their histories.
@@ -290,10 +292,31 @@ func (e Evaluator) Evaluate(ctx context.Context, tx pgx.Tx, row AuditRow, mode M
 	if len(unspellable) > 0 {
 		return refuse(ReasonNotRestorableByThisPath, strings.Join(unspellable, ", ")), nil
 	}
+	if closes, err := closesALead(row.EntityType, patch); err != nil {
+		return Undoability{}, err
+	} else if closes {
+		return refuse(ReasonNotAReplayableVerb, leadStatusField), nil
+	}
 	if answer, decided, err := e.liveState(ctx, tx, row, patch); err != nil || decided {
 		return answer, err
 	}
 	return e.trailState(ctx, tx, row, patch, mode)
+}
+
+const leadStatusField = "status"
+
+// closesALead reports whether a patch would set a lead's terminal status, which
+// only qualifying or disqualifying the lead may do.
+func closesALead(entityType string, patch map[string]json.RawMessage) (bool, error) {
+	raw, writes := patch[leadStatusField]
+	if entityType != entityTypeLead || !writes {
+		return false, nil
+	}
+	var status *contacts.LeadStatus
+	if err := json.Unmarshal(raw, &status); err != nil {
+		return false, fmt.Errorf("compose: read the lead status an entry would put back: %w", err)
+	}
+	return status != nil && !status.Open(), nil
 }
 
 // liveState asks the refusals that read the record itself. A record that is

@@ -329,3 +329,44 @@ func TestAProjectsArchiveNamesTheTagsAndShortlistsItDropped(t *testing.T) {
 		t.Errorf("the archive row names %+v, want tag %s and list %s", dropped, tag, list)
 	}
 }
+
+func historyEntryOf(t *testing.T, e *apptest.AppEnv, lead, action string) historyEntry {
+	t.Helper()
+	for _, entry := range readHistory(t, e, "lead", lead).Data {
+		if entry.Action == action {
+			return entry
+		}
+	}
+	t.Fatalf("the lead's history has no %s entry", action)
+	return historyEntry{}
+}
+
+func TestAReopenOffersNoUndoWhileAnEditBeforeItDoes(t *testing.T) {
+	t.Parallel()
+	e := apptest.SetupApp(t)
+	e.BootstrapWorkspace(t)
+	lead := createQuickFindLead(t, e, "Anna Example", "Northwind Traders")
+	undoOf := func(action, want string) historyEntry {
+		t.Helper()
+		entry := historyEntryOf(t, e, lead, action)
+		if entry.Undoable.Undoable != (want == "") || (want != "" && reasonOf(entry) != want) {
+			t.Errorf("the %s entry answers undoable=%v reason=%s, want reason %q", action, entry.Undoable.Undoable, reasonOf(entry), want)
+		}
+		return entry
+	}
+	mustCall(t, e, "PATCH", "/v1/leads/"+lead, AnyMap{"title": "Head of Sales"}, http.StatusOK, nil)
+	undoOf("update", "")
+
+	mustCall(t, e, "DELETE", "/v1/leads/"+lead, AnyMap{}, http.StatusOK, nil)
+	undoOf("update", "record_archived")
+	mustCall(t, e, "POST", "/v1/leads/"+lead+"/reopen", nil, http.StatusOK, nil)
+
+	reopened := undoOf("restore", "not_a_replayable_verb")
+	if status, _ := restore(t, e, "lead", lead, reopened.ID, readLeadScore(t, e, lead).Version); status != http.StatusConflict {
+		t.Errorf("undoing the reopen = %d, want 409 as its entry says", status)
+	}
+	changed := undoOf("update", "")
+	if status, _ := restore(t, e, "lead", lead, changed.ID, readLeadScore(t, e, lead).Version); status != http.StatusOK {
+		t.Errorf("undoing the title change = %d, want 200", status)
+	}
+}
