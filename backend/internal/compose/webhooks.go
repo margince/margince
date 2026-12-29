@@ -105,7 +105,7 @@ func WithWebhookKey(key string) (Option, error) {
 // callers must build their deliverer the same way.
 func WebhookEventHandler(pool *pgxpool.Pool, deliverer func(*database.DB) *webhooks.Deliverer,
 ) func(context.Context, kevents.Envelope) error {
-	handler := deliverer(InstallationDB(pool))
+	handler := deliverer(InstallationDB(pool)).WithFirstAttemptLanes()
 	return func(ctx context.Context, env kevents.Envelope) error {
 		return handler.HandleEvent(ctx, env)
 	}

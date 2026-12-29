@@ -13,7 +13,7 @@ import { FactList } from "../design-system/factlist";
 import { Heading } from "../design-system/heading";
 import { KeyCaps } from "../design-system/keycaps";
 import { Modal } from "../design-system/modal";
-import { DECK_KEY_WORDS } from "../features/brief/brief.deckwords";
+import { DECK_KEY_WORDS } from "../features/automations/brief.deckwords";
 import { type Translator, useT } from "../i18n";
 import type { MessageKey } from "../i18n/en";
 import {

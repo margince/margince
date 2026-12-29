@@ -177,7 +177,7 @@ func CheckStoredChatLinkTx(ctx context.Context, tx pgx.Tx, linkID, rawID ids.UUI
 		}
 	}
 	if !found {
-		return link, false, dropUnlinkedRawTx(ctx, tx, rawID)
+		return link, false, DropUnlinkedRawTx(ctx, tx, rawID)
 	}
 	return link, true, nil
 }

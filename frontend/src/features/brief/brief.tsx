@@ -6,8 +6,6 @@ import { useHostedWorklist } from "../../components/hostedworklist";
 import { VoicePaper } from "../../design-system/voice";
 import { greetingNameOf } from "../../format/greetingname";
 import { loadLocale, useLocale } from "../../i18n";
-import { lazy } from "../../i18n/lazy";
-import { APPROVAL_PARAM } from "../../lib/approvalhref";
 import { useCan } from "../../lib/capability";
 import { useMe } from "../../lib/session";
 import { TASK_PARAM } from "../../lib/taskreminders";
@@ -27,7 +25,8 @@ import { focusKey, useLinkedFocus } from "./home.focuslink";
 import { rowKey } from "./home.otherdue";
 import "./brief.css";
 
-export function BriefScreen() {
+/** Home. `children` is what the shell opens over it. */
+export function BriefScreen({ children }: Readonly<{ children?: ReactNode }>) {
   const me = useMe();
   const [params, setParams] = useUrlParams();
   const [picked, setPicked] = useState<string>();
@@ -47,8 +46,7 @@ export function BriefScreen() {
   );
   return (
     <div className="wrap">
-      {/* A link to one decision, from a notice or a receipt, opens it here. */}
-      <LinkedApprovalDrawer />
+      {children}
       <VoicePaper>
         <div className="brief-frame arrive-stack">
           {morning ? (
@@ -85,8 +83,6 @@ export function BriefScreen() {
     </div>
   );
 }
-
-export { deckItems } from "../../lib/brief.decisions.items";
 
 // Home's morning from the one Home read. A row opens its details on demand:
 // a task, a meeting, a decision or the rest of the row's context.
@@ -155,23 +151,4 @@ function FocusDetails({
   const open =
     item.source === "meeting_outcome" ? worklist?.meeting : worklist?.item;
   return <Quiet>{open?.({ item, onClose })}</Quiet>;
-}
-
-const loadApproval = () => import("../automations/approvaldrawer");
-
-const ApprovalDrawer = lazy(
-  async () => ({ default: (await loadApproval()).LinkedApprovalDrawer }),
-  "complete",
-  Quiet,
-);
-
-/**
- * A link to one decision, from a notice or a receipt, opens it over Home. Once
- * opened it stays mounted, so closing it plays the drawer's exit.
- */
-function LinkedApprovalDrawer() {
-  const [params] = useUrlParams();
-  const [asked, setAsked] = useState(false);
-  if (params.get(APPROVAL_PARAM) && !asked) setAsked(true);
-  return asked ? <ApprovalDrawer /> : null;
 }

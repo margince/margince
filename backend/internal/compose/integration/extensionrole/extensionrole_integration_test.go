@@ -50,17 +50,13 @@ type measuredVerb struct {
 }
 
 // unitArgs are what each verb that needs a composed unit is called with.
-//
-//craft:ignore naked-any an argument takes whichever JSON type its verb's schema names
-var unitArgs = map[string]map[string]any{
+var unitArgs = map[string]apptest.ToolArgs{
 	"get_extension_settings": {"name": unitName},
 }
 
 // routedCall is the tool a verb is served through and its arguments, with the
 // router's action field set where a router serves it.
-//
-//craft:ignore naked-any an argument takes whichever JSON type its verb's schema names
-func routedCall(t *testing.T, verb string) (string, map[string]any) {
+func routedCall(t *testing.T, verb string) (string, apptest.ToolArgs) {
 	t.Helper()
 	args := maps.Clone(unitArgs[verb])
 	for _, spec := range compose.NewRegistry(nil, compose.SendPath{}).Specs() {

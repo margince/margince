@@ -11,6 +11,7 @@ package telegram
 // reach it by.
 
 import (
+	"fmt"
 	"reflect"
 	"slices"
 	"strings"
@@ -239,4 +240,36 @@ func subjectEnvelopeUpdateKinds(t *testing.T) []string {
 	}
 	slices.Sort(kinds)
 	return kinds
+}
+
+// A forwarded message holds its author's words and name, so the author is a
+// subject beside the sender. An unnamed author has no account to add, and a
+// message out of scope names nobody at all.
+func TestInScopeSubjectsNamesTheAuthorOfAForward(t *testing.T) {
+	const author = `{"type":"user","date":1690000000,"sender_user":{"id":777,"first_name":"Anna"}}`
+	const message = `{"message_id":7,"chat":{"id":555,"type":"%s"},"from":{"id":555},"date":1690000100,"text":"see below","forward_origin":%s}`
+	for name, tc := range map[string]struct {
+		kind, chat, origin string
+		want               []string
+	}{
+		"a named author":              {"message", "private", author, []string{"555", "777"}},
+		"an edit":                     {"edited_message", "private", author, []string{"555", "777"}},
+		"through a business account":  {"business_message", "private", author, []string{"555", "777"}},
+		"the sender's own message":    {"message", "private", `{"type":"user","sender_user":{"id":555}}`, []string{"555"}},
+		"an author who hides":         {"message", "private", `{"type":"hidden_user","sender_user_name":"Anna"}`, []string{"555"}},
+		"an author with no usable id": {"message", "private", `{"type":"user","sender_user":{"id":0}}`, []string{"555"}},
+		"a group chat":                {"message", "group", author, nil},
+		"an answer to a forward":      {"message", "private", `null,"reply_to_message":{"message_id":3,"forward_origin":` + author + `}`, []string{"555", "777"}},
+		"an answer across chats":      {"message", "private", `null,"external_reply":{"origin":` + author + `}`, []string{"555", "777"}},
+		"the same author twice":       {"message", "private", author + `,"external_reply":{"origin":` + author + `}`, []string{"555", "777"}},
+	} {
+		update := fmt.Sprintf(`{"update_id":901,%q:`+message+`}`, tc.kind, tc.chat, tc.origin)
+		got, err := InScopeSubjects([]byte(update))
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		if !slices.Equal(got, tc.want) {
+			t.Errorf("%s: accounts = %v, want %v", name, got, tc.want)
+		}
+	}
 }

@@ -364,6 +364,9 @@ func (w *vcardIngestWorker) parseCard(ctx context.Context, key string) ([]contac
 		}
 	}()
 	entries, err := contacts.ParseVCards(body)
+	if errors.Is(err, contacts.ErrVCardUnread) {
+		return nil, fmt.Errorf("compose: reading a stored card: %w", err)
+	}
 	if err != nil {
 		w.log.InfoContext(ctx, "an attachment that looked like a card did not parse as one", "err", err)
 		return nil, nil

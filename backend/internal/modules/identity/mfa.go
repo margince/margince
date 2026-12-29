@@ -143,13 +143,11 @@ func (s *Service) StartTOTPEnrolment(ctx context.Context) (string, error) {
 // activates the factor and issues one-time recovery codes — returned once, the
 // only moment they are shown. A wrong code leaves the enrolment pending.
 //
-// Success also ends every OTHER session the member holds, sparing only the one
-// whose token hashes to keepTokenHash (empty keeps none). MustEnrolMFA is
-// account-wide, so a session opened before the factor existed would gain full
-// access the instant any session confirms — including one a hijacker was
-// sitting on, which the member enrolling a factor is often reacting to. The
-// accepted step is recorded so the confirmation code cannot be replayed at the
-// first login.
+// Success also ends the member's other sessions, and the apps and agents that act
+// for them. It spares only the session whose token hashes to keepTokenHash (empty
+// keeps none). MustEnrolMFA is account-wide, so any session from before the factor
+// would otherwise gain full access when one session confirms. The accepted step
+// is recorded so the confirmation code cannot be replayed at the first login.
 func (s *Service) ConfirmTOTP(ctx context.Context, currentPassword, code, keepTokenHash string) ([]string, error) {
 	human, wsID, err := s.selfWorkspace(ctx)
 	if err != nil {
@@ -189,7 +187,7 @@ func (s *Service) ConfirmTOTP(ctx context.Context, currentPassword, code, keepTo
 		if err != nil {
 			return err
 		}
-		if err := revokeOtherSessions(ctx, tx, human, keepTokenHash); err != nil {
+		if err := endPreFactorAuthority(ctx, tx, human, keepTokenHash); err != nil {
 			return err
 		}
 		return logAuthEvent(ctx, tx, human, "mfa_enrolled", "authenticator confirmed and recovery codes issued")
@@ -200,20 +198,18 @@ func (s *Service) ConfirmTOTP(ctx context.Context, currentPassword, code, keepTo
 	return recovery, nil
 }
 
-// revokeOtherSessions ends every live session of the member except the one
-// carrying keepTokenHash, and records why. Run in the confirming transaction so
-// the factor becoming live and the pre-factor sessions dying are one fact — a
-// crash between them would leave a session the new factor never vouched for.
-func revokeOtherSessions(ctx context.Context, tx pgx.Tx, userID ids.UserID, keepTokenHash string) error {
-	tag, err := tx.Exec(ctx,
-		`UPDATE session SET revoked_at = now()
-		  WHERE user_id = $1 AND revoked_at IS NULL AND token_hash <> $2`,
-		userID, keepTokenHash)
-	if err != nil {
+// mfaEnrolledRevokeReason is what the audit rows of the connections ended here say.
+const mfaEnrolledRevokeReason = "the member set up a second factor"
+
+// endPreFactorAuthority ends everything that acts for the member except the
+// session carrying keepTokenHash, and records the sessions. An agent connection
+// is never asked for the factor, so one made with the password alone would
+// outlive it. Run in the confirming transaction, so that the factor becoming
+// live and the rest ending are one fact.
+func endPreFactorAuthority(ctx context.Context, tx pgx.Tx, userID ids.UserID, keepTokenHash string) error {
+	sessions, err := endOtherCredentialAuthority(selfActorCtx(ctx, userID), tx, userID, keepTokenHash, mfaEnrolledRevokeReason)
+	if err != nil || sessions == 0 {
 		return err
-	}
-	if tag.RowsAffected() == 0 {
-		return nil
 	}
 	return logAuthEvent(ctx, tx, userID, "mfa_sessions_revoked",
 		"other sessions ended because a second factor was established")

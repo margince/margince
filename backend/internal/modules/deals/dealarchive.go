@@ -22,6 +22,7 @@ import (
 	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
+	"github.com/margince/margince/backend/internal/platform/recordarchive"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -122,18 +123,10 @@ func archiveDealInTx(ctx context.Context, tx pgx.Tx, id ids.DealID, ifVersion *i
 		pgx.StrictNamedArgs{"record": id, "archived": now}); err != nil {
 		return fmt.Errorf("archive the deal's relationships: %w", err)
 	}
-	if err := cascade.DropMemberships(ctx, tx,
-		`WITH gone AS (
-			DELETE FROM list_member WHERE `+dealArchiveMemberships+`
-			RETURNING list_id, entity_type, entity_id, added_by, created_at, note),
-		logged AS (
-			INSERT INTO list_member_event (list_id, entity_type, entity_id, action, reason, actor)
-			SELECT list_id, entity_type, entity_id, 'removed', 'record_archived', @actor FROM gone)
-		SELECT list_id, added_by, created_at, note FROM gone`, id.UUID); err != nil {
+	if err := recordarchive.DropMemberships(ctx, tx, &cascade, dealArchiveMemberships, id.UUID); err != nil {
 		return fmt.Errorf("detach list memberships: %w", err)
 	}
-	if err := cascade.DropTags(ctx, tx,
-		`DELETE FROM taggable WHERE `+dealArchiveMemberships+` RETURNING tag_id, assigned_by, assigned_by_kind, assigned_at`, pgx.StrictNamedArgs{"record": id.UUID}); err != nil {
+	if err := recordarchive.DropTags(ctx, tx, &cascade, dealArchiveMemberships, id.UUID); err != nil {
 		return fmt.Errorf("detach tags: %w", err)
 	}
 

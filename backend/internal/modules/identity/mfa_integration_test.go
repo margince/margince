@@ -363,3 +363,45 @@ func TestARestartedTOTPEnrolmentDestroysThePendingSecret(t *testing.T) {
 		t.Errorf("the replaced pending secret outlived the restart: %v", err)
 	}
 }
+
+// An app or agent connected with the password alone is never asked for the
+// factor, so it ends when the factor is set up. One connected afterwards works.
+func TestConfirmTOTPEndsWhatActsForTheMember(t *testing.T) {
+	t.Parallel()
+	e := setupRevocationEnv(t, "mfa-agents")
+	e.withVault()
+	id, sessionHash := signedInConsenter(t, e)
+	ctx := e.wsCtx(id)
+	mint := func() string {
+		t.Helper()
+		issued, err := e.svc.IssuePassport(ctx, id, IssuePassportInput{Label: new(testPassportLabel), Scopes: []string{"read"}})
+		if err != nil {
+			t.Fatalf("issue passport: %v", err)
+		}
+		return issued.Token
+	}
+	before := mint()
+	if _, err := e.svc.mintConsentedAuthorizationCode(ctx, id, sessionHash,
+		consentChoice{scopes: "read"}, consentRequestFor(e.registerOAuthClient(t, "before the factor"))); err != nil {
+		t.Fatalf("a consent on a live session: %v", err)
+	}
+
+	secret, err := e.svc.StartTOTPEnrolment(ctx)
+	if err != nil {
+		t.Fatalf("start: %v", err)
+	}
+	code, _ := totpCodeAt(secret, e.svc.now(), totpDigits)
+	if _, err := e.svc.ConfirmTOTP(ctx, seatNamePassword, code, sessionHash); err != nil {
+		t.Fatalf("confirm: %v", err)
+	}
+
+	if _, err := e.svc.AuthenticateAgent(e.wsOnlyCtx(), before); !errors.Is(err, apperrors.ErrNotFound) {
+		t.Errorf("a passport from before the factor: %v, want ErrNotFound", err)
+	}
+	if got := liveCodesOf(t, e, id.UserID); got != 0 {
+		t.Errorf("%d authorization codes from before the factor are still live", got)
+	}
+	if _, err := e.svc.AuthenticateAgent(e.wsOnlyCtx(), mint()); err != nil {
+		t.Errorf("a passport made after the factor: %v", err)
+	}
+}

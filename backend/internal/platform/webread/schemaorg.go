@@ -182,28 +182,39 @@ func linkedDataLogos(rawHTML string, base *url.URL, limit int) []string {
 }
 
 // ldImageRefs reads the address(es) one logo value names: a URL string, an
-// ImageObject, or a list of either. Nothing deeper — an ImageObject's own
-// nested nodes describe the picture, they do not name a second one.
+// ImageObject, or a list of either. Nothing deeper: a list inside the list
+// names nothing, and an ImageObject's own nested nodes describe the picture.
 //
 //craft:ignore naked-any the value IS a decoded JSON field of a shape nobody declares, the same reason collectLDClaims gives
 func ldImageRefs(value any) []string {
+	items, isList := value.([]any)
+	if !isList {
+		items = []any{value}
+	}
+	var refs []string
+	for _, item := range items {
+		if ref, ok := ldImageRef(item); ok {
+			refs = append(refs, ref)
+		}
+	}
+	return refs
+}
+
+// ldImageRef reads the address one URL string or ImageObject names.
+//
+//craft:ignore naked-any the value IS a decoded JSON field of a shape nobody declares, the same reason collectLDClaims gives
+func ldImageRef(value any) (string, bool) {
 	switch typed := value.(type) {
 	case string:
-		return []string{typed}
+		return typed, true
 	case map[string]any:
 		for _, key := range ldImageURLKeys {
 			if ref, ok := typed[key].(string); ok {
-				return []string{ref}
+				return ref, true
 			}
 		}
-	case []any:
-		var refs []string
-		for _, item := range typed {
-			refs = append(refs, ldImageRefs(item)...)
-		}
-		return refs
 	}
-	return nil
+	return "", false
 }
 
 // walkLinkedData visits every object node of one decoded document, depth-first

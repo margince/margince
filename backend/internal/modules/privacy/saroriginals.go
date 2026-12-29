@@ -15,13 +15,22 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-func subjectExternalOriginalsTx(ctx context.Context, tx pgx.Tx, contact ids.ContactID, emails []string) ([]ids.UUID, error) {
+// subjectOriginals is what the export's original query is asked with, beside the
+// contact and its addresses.
+type subjectOriginals struct {
+	ids []ids.UUID
+	// authorKeys find the originals that only quote the contact. Those are
+	// listed without their content, which holds the sender's data.
+	authorKeys []string
+}
+
+func subjectExternalOriginalsTx(ctx context.Context, tx pgx.Tx, contact ids.ContactID, emails []string) (subjectOriginals, error) {
 	channels, err := contactChannelIdentities(ctx, tx, contact)
 	if err != nil {
-		return nil, err
+		return subjectOriginals{}, err
 	}
 	matched, err := matchingExternalOriginalsTx(ctx, tx, rawSubjectScope{contact, emails, channels})
-	return matched.ids, err
+	return subjectOriginals{ids: matched.ids, authorKeys: authorKeysOf(channels)}, err
 }
 
 // The SQL disclosure gate runs before hydration; withheld originals never read
@@ -51,11 +60,13 @@ func resolveSAROriginals(ctx context.Context, rows []map[string]any) error {
 	return nil
 }
 
-// sarOriginalArgs binds the export's original query and names its two array placeholders.
-func sarOriginalArgs(contact ids.ContactID, emails []string, external []ids.UUID) ([]any, string, string) {
-	args := []any{contact}
-	args = append(args, external)
-	externalIDs := fmt.Sprintf("$%d::uuid[]", len(args))
+// sarOriginalArgs binds the export's original query and names its array
+// placeholders. quoted is the test for an original that only quotes the contact.
+func sarOriginalArgs(contact ids.ContactID, emails []string, external subjectOriginals) (args []any, externalIDs, patterns, quoted string) {
+	args = append(args, contact, external.ids)
+	externalIDs = fmt.Sprintf("$%d::uuid[]", len(args))
 	args = append(args, rawAddressPatterns(emails))
-	return args, externalIDs, fmt.Sprintf("$%d::text[]", len(args))
+	patterns = fmt.Sprintf("$%d::text[]", len(args))
+	args = append(args, external.authorKeys)
+	return args, externalIDs, patterns, fmt.Sprintf("coalesce(rc.channel_subjects && $%d::text[], false)", len(args))
 }

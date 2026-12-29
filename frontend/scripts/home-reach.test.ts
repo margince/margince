@@ -30,6 +30,7 @@ describe("which changes can reach Home's first load", () => {
 
   it("reaches the windows the shell opens over Home", () => {
     for (const window of [
+      "automations/approvaldrawer.tsx",
       "mail/openemaildrawer.tsx",
       "mail/composewindow.tsx",
       "worklist/taskdetailmodal.tsx",

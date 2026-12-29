@@ -13,8 +13,8 @@ import {
   type RouteMap,
   StoryProviders,
 } from "../../testing/story-utils";
-import { deckItems } from "./brief";
 import { DecisionsSection } from "./brief.decisions";
+import { deckItems } from "./brief.decisions.items";
 
 // WAITING ON YOU — the zone, and what the redesign gave it.
 //

@@ -12,7 +12,8 @@ import (
 	"maps"
 	"slices"
 	"sort"
-	"strings"
+
+	"github.com/margince/margince/backend/tools/internal/oasschema"
 )
 
 const (
@@ -23,8 +24,6 @@ const (
 	// The agent is offered those alone, and the agent gate refuses any other.
 	AgentValues = "x-agent-values"
 )
-
-const schemaPrefix = "#/components/schemas/"
 
 // combinators are the keys Narrow reads as one plain schema, in the order the
 // action catalog's walk reads them.
@@ -40,18 +39,16 @@ type Marks struct {
 // Narrow is body as an agent may send it, and the marks the agent gate enforces.
 // A body with no marker comes back as given. A marked one comes back as one flat
 // object: human-only members gone, each agent-valued enum cut to its values.
-// Neither body nor schemas, components.schemas as decoded YAML, are changed.
+// Neither body nor schemas, components.schemas, are changed.
 //
 // A marker the gate cannot hold is an error. The gate reads top-level members,
 // and a marked enum must hold the values it names.
-//
-//craft:ignore naked-any a JSON schema is walked as decoded YAML, whatever its shape
-func Narrow(body any, schemas map[string]any) (any, Marks, error) {
+func Narrow(body oasschema.Node, schemas oasschema.Object) (oasschema.Node, Marks, error) {
 	r := resolver{schemas: schemas}
 	if !r.carries(body, map[string]bool{}) {
 		return body, Marks{}, nil
 	}
-	top, isMap := body.(map[string]any)
+	top, isMap := body.(oasschema.Object)
 	if !isMap {
 		return nil, Marks{}, errors.New("a marked request body is not an object schema")
 	}
@@ -73,15 +70,13 @@ func Narrow(body any, schemas map[string]any) (any, Marks, error) {
 
 // narrowMembers applies each top-level member's marker to flat in place and
 // names what it applied.
-//
-//craft:ignore naked-any a JSON schema is walked as decoded YAML, whatever its shape
-func (r resolver) narrowMembers(flat map[string]any) (Marks, error) {
+func (r resolver) narrowMembers(flat oasschema.Object) (Marks, error) {
 	marks := Marks{AgentValues: map[string][]string{}}
-	props, _ := flat["properties"].(map[string]any)
-	required, _ := flat["required"].([]any)
-	kept := make(map[string]any, len(props))
+	props, _ := flat.Object("properties")
+	required, _ := flat.List("required")
+	kept := make(oasschema.Object, len(props))
 	for name, member := range props {
-		fields, isMap := member.(map[string]any)
+		fields, isMap := member.(oasschema.Object)
 		if !isMap {
 			kept[name] = member
 			continue
@@ -92,10 +87,10 @@ func (r resolver) narrowMembers(flat map[string]any) (Marks, error) {
 		}
 		switch {
 		case resolved[HumanOnly] != nil:
-			if resolved[HumanOnly] != true {
+			if resolved[HumanOnly] != oasschema.Flag(true) {
 				return Marks{}, fmt.Errorf("body member %s: %s is true or absent", name, HumanOnly)
 			}
-			if slices.Contains(required, any(name)) {
+			if required.HasText(name) {
 				return Marks{}, fmt.Errorf("body member %s is human-only and required, so no agent call could be complete", name)
 			}
 			marks.HumanOnly = append(marks.HumanOnly, name)
@@ -106,7 +101,7 @@ func (r resolver) narrowMembers(flat map[string]any) (Marks, error) {
 				return Marks{}, err
 			}
 			delete(resolved, AgentValues)
-			resolved["enum"] = toAny(allowed)
+			resolved["enum"] = oasschema.Texts(allowed)
 			marks.AgentValues[name] = allowed
 			member = resolved
 		}
@@ -123,34 +118,29 @@ func (r resolver) narrowMembers(flat map[string]any) (Marks, error) {
 }
 
 // agentValues reads one member's marker against its own enum.
-//
-//craft:ignore naked-any a JSON schema is walked as decoded YAML, whatever its shape
-func agentValues(name string, fields map[string]any) ([]string, error) {
-	listed, isList := fields[AgentValues].([]any)
-	enum, _ := fields["enum"].([]any)
+func agentValues(name string, fields oasschema.Object) ([]string, error) {
+	listed, isList := fields.List(AgentValues)
+	enum, _ := fields.List("enum")
 	if !isList || len(listed) == 0 || len(enum) == 0 {
 		return nil, fmt.Errorf("body member %s: %s lists values of the member's enum", name, AgentValues)
 	}
 	allowed := make([]string, 0, len(listed))
 	for _, value := range listed {
-		word, isWord := value.(string)
-		if !isWord || !slices.Contains(enum, any(word)) {
+		word, isWord := value.(oasschema.Text)
+		if !isWord || !enum.HasText(string(word)) {
 			return nil, fmt.Errorf("body member %s: %s names %v, which its enum %v does not hold", name, AgentValues, value, enum)
 		}
-		allowed = append(allowed, word)
+		allowed = append(allowed, string(word))
 	}
 	return allowed, nil
 }
 
 // resolver reads $refs against components.schemas.
-//
-//craft:ignore naked-any a JSON schema is walked as decoded YAML, whatever its shape
-type resolver struct{ schemas map[string]any }
+type resolver struct{ schemas oasschema.Object }
 
-//craft:ignore naked-any a JSON schema is walked as decoded YAML, whatever its shape
-func (r resolver) target(ref string) (map[string]any, error) {
-	target, known := r.schemas[strings.TrimPrefix(ref, schemaPrefix)].(map[string]any)
-	if !strings.HasPrefix(ref, schemaPrefix) || !known {
+func (r resolver) target(ref string) (oasschema.Object, error) {
+	target, known := r.schemas.Component(ref)
+	if !known {
 		return nil, fmt.Errorf("body names schema %s, which components.schemas does not declare", ref)
 	}
 	return target, nil
@@ -159,10 +149,8 @@ func (r resolver) target(ref string) (map[string]any, error) {
 // flat is a fresh copy of node's top with its $ref and combinators resolved. A
 // key beside a $ref wins over the target's: it is the member's own word. allOf
 // merges its members; oneOf and anyOf keep the first that is not null.
-//
-//craft:ignore naked-any a JSON schema is walked as decoded YAML, whatever its shape
-func (r resolver) flat(node map[string]any, open map[string]bool) (map[string]any, error) {
-	if ref, isRef := node["$ref"].(string); isRef {
+func (r resolver) flat(node oasschema.Object, open map[string]bool) (oasschema.Object, error) {
+	if ref, isRef := node.Text("$ref"); isRef {
 		if open[ref] {
 			return nil, fmt.Errorf("schema %s names itself at its own top", ref)
 		}
@@ -184,7 +172,7 @@ func (r resolver) flat(node map[string]any, open map[string]bool) (map[string]an
 		return out, nil
 	}
 	for _, key := range combinators {
-		if members, isList := node[key].([]any); isList {
+		if members, isList := node.List(key); isList {
 			return r.merged(node, key, members, open)
 		}
 	}
@@ -193,15 +181,13 @@ func (r resolver) flat(node map[string]any, open map[string]bool) (map[string]an
 
 // merged reads one combinator as a plain schema. A member it leaves out must
 // carry no marker, since no agent would ever be held to it.
-//
-//craft:ignore naked-any a JSON schema is walked as decoded YAML, whatever its shape
-func (r resolver) merged(node map[string]any, key string, members []any, open map[string]bool) (map[string]any, error) {
+func (r resolver) merged(node oasschema.Object, key string, members oasschema.List, open map[string]bool) (oasschema.Object, error) {
 	out := maps.Clone(node)
 	delete(out, key)
 	taken := false
 	for _, member := range members {
-		fields, isMap := member.(map[string]any)
-		if !isMap || fields["type"] == "null" {
+		fields, isMap := member.(oasschema.Object)
+		if !isMap || fields["type"] == oasschema.Text("null") {
 			continue
 		}
 		if taken && key != "allOf" {
@@ -214,48 +200,20 @@ func (r resolver) merged(node map[string]any, key string, members []any, open ma
 		if err != nil {
 			return nil, err
 		}
-		mergeInto(out, resolved)
+		out.Unite(resolved)
 		taken = true
 	}
 	return r.flat(out, open)
 }
 
-// mergeInto adds one resolved schema's members to another, uniting their
-// properties and required lists.
-//
-//craft:ignore naked-any a JSON schema is walked as decoded YAML, whatever its shape
-func mergeInto(into, member map[string]any) {
-	for key, value := range member {
-		switch key {
-		case "properties":
-			props := map[string]any{}
-			if have, ok := into[key].(map[string]any); ok {
-				maps.Copy(props, have)
-			}
-			if more, ok := value.(map[string]any); ok {
-				maps.Copy(props, more)
-			}
-			into[key] = props
-		case "required":
-			have, _ := into[key].([]any)
-			more, _ := value.([]any)
-			into[key] = append(slices.Clone(have), more...)
-		default:
-			into[key] = value
-		}
-	}
-}
-
 // carries reports a marker anywhere under node, following each $ref once.
-//
-//craft:ignore naked-any a JSON schema is walked as decoded YAML, whatever its shape
-func (r resolver) carries(node any, seen map[string]bool) bool {
+func (r resolver) carries(node oasschema.Node, seen map[string]bool) bool {
 	switch v := node.(type) {
-	case map[string]any:
+	case oasschema.Object:
 		if v[HumanOnly] != nil || v[AgentValues] != nil {
 			return true
 		}
-		if ref, isRef := v["$ref"].(string); isRef && !seen[ref] {
+		if ref, isRef := v.Text("$ref"); isRef && !seen[ref] {
 			seen[ref] = true
 			if target, err := r.target(ref); err == nil && r.carries(target, seen) {
 				return true
@@ -266,17 +224,8 @@ func (r resolver) carries(node any, seen map[string]bool) bool {
 				return true
 			}
 		}
-	case []any:
-		return slices.ContainsFunc(v, func(member any) bool { return r.carries(member, seen) })
+	case oasschema.List:
+		return slices.ContainsFunc(v, func(member oasschema.Node) bool { return r.carries(member, seen) })
 	}
 	return false
-}
-
-//craft:ignore naked-any an enum is written back as decoded YAML, whatever its values
-func toAny(words []string) []any {
-	out := make([]any, len(words))
-	for i, word := range words {
-		out[i] = word
-	}
-	return out
 }

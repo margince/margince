@@ -21,42 +21,40 @@ import (
 
 // adminFixtures fill the operator's calls: the release's data tasks, the home
 // repair review and the mapping of old loss notes.
-//
-//craft:ignore naked-any an argument takes whichever JSON type its verb's schema names
-var adminFixtures = map[string]func(p *recordPool) map[string]any{
-	"control_data_task": func(p *recordPool) map[string]any {
+var adminFixtures = map[string]fixture{
+	"control_data_task": func(p *recordPool) apptest.ToolArgs {
 		task := p.take("data_task")
-		return map[string]any{"request_body": map[string]any{
+		return apptest.ToolArgs{"request_body": map[string]any{
 			"task_id": p.fact(task, "task_id"), "step": p.fact(task, "step"), "action": "estimate", "version": versionOf(p, task),
 		}}
 	},
-	"activate_home_repair": func(p *recordPool) map[string]any {
+	"activate_home_repair": func(p *recordPool) apptest.ToolArgs {
 		review := p.take("home_repair_review")
 		var wire map[string]any
 		if json.Unmarshal([]byte(p.fact(review, "review")), &wire) != nil {
 			wire = map[string]any{}
 		}
-		return map[string]any{"request_body": map[string]any{"version": versionOf(p, review), "review": wire}}
+		return apptest.ToolArgs{"request_body": map[string]any{"version": versionOf(p, review), "review": wire}}
 	},
-	"start_search_reindex": func(p *recordPool) map[string]any {
+	"start_search_reindex": func(p *recordPool) apptest.ToolArgs {
 		p.take("idle_reindex")
-		return map[string]any{"request_body": map[string]any{"force": true}}
+		return apptest.ToolArgs{"request_body": map[string]any{"force": true}}
 	},
-	"read_site_read_logo":              func(p *recordPool) map[string]any { return map[string]any{"readId": p.take("logo_site_read")} },
-	"read_onboarding_company_proposal": func(p *recordPool) map[string]any { p.take("onboarding_with_read"); return map[string]any{} },
+	"read_site_read_logo":              func(p *recordPool) apptest.ToolArgs { return apptest.ToolArgs{"readId": p.take("logo_site_read")} },
+	"read_onboarding_company_proposal": func(p *recordPool) apptest.ToolArgs { p.take("onboarding_with_read"); return apptest.ToolArgs{} },
 	"read_card_photo":                  fileOf("card.png", "image/png", string(sweepPNG())),
-	"preview_ai_routing": func(*recordPool) map[string]any {
+	"preview_ai_routing": func(*recordPool) apptest.ToolArgs {
 		var config map[string]any
 		raw, err := json.Marshal(ai.FakeRoutingConfig())
 		if err != nil || json.Unmarshal(raw, &config) != nil {
 			config = map[string]any{}
 		}
-		return map[string]any{"request_body": config}
+		return apptest.ToolArgs{"request_body": config}
 	},
 	"retry_automation_run": byID("failed_automation_run"),
-	"apply_legacy_loss_reasons": func(p *recordPool) map[string]any {
+	"apply_legacy_loss_reasons": func(p *recordPool) apptest.ToolArgs {
 		mapping := p.take("loss_mapping")
-		return map[string]any{"request_body": map[string]any{"mappings": []any{map[string]any{"id": mapping, "version": versionOf(p, mapping)}}}}
+		return apptest.ToolArgs{"request_body": map[string]any{"mappings": []any{map[string]any{"id": mapping, "version": versionOf(p, mapping)}}}}
 	},
 }
 

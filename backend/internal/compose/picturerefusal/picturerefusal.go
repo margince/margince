@@ -21,11 +21,12 @@ var Busy = &httperr.DetailedError{
 	Detail: "the server is reading other pictures right now; send the same file again in a few seconds",
 }
 
-// TooManyPixels answers a readable picture past the decode bound, so its sender learns
+// TooManyPixels answers a readable picture past a decode bound, so its sender learns
 // to scale it down rather than to change its format.
 var TooManyPixels = &httperr.DetailedError{
 	Status: http.StatusUnprocessableEntity, Code: "too_many_pixels",
-	Detail: fmt.Sprintf("the picture has more than %d pixels; scale it down and upload it again", imagenorm.MaxSourcePixels),
+	Detail: fmt.Sprintf("the picture has more than %d pixels, or is longer than %d on one side; scale it down and upload it again",
+		imagenorm.MaxSourcePixels, imagenorm.MaxSourceSide),
 }
 
 // WriteMarkDecode names what a mark the decoder refused would need.

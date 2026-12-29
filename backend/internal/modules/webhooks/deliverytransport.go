@@ -67,7 +67,7 @@ func (c checkedTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 	}
 	// The body has its own cap, set by whoever reads it.
 	head.N = math.MaxInt64
-	resp.Body = &connBody{ReadCloser: resp.Body, conn: conn, stop: stop}
+	resp.Body = &connBody{Reader: resp.Body, conn: conn, stop: stop}
 	return resp, nil
 }
 
@@ -152,14 +152,16 @@ func writeWithin(conn net.Conn, wire []byte, limit time.Duration) error {
 	return conn.SetWriteDeadline(time.Time{})
 }
 
-// connBody closes the connection with the response body.
+// connBody ends the connection when the response body is closed. The inner
+// body's own Close is not called. It holds nothing, and it would read the
+// answer to its end for as long as the receiver keeps it open.
 type connBody struct {
-	io.ReadCloser
+	io.Reader
 	conn net.Conn
 	stop func() bool
 }
 
 func (b *connBody) Close() error {
 	b.stop()
-	return errors.Join(b.ReadCloser.Close(), b.conn.Close())
+	return b.conn.Close()
 }

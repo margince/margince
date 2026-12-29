@@ -22,6 +22,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
+	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -404,7 +405,7 @@ func (s *Service) authenticateAgentWhere(ctx context.Context, tx pgx.Tx, predica
 	// The workspace is the installation's, not a column on the granting human:
 	// ADR-0091 §8 phase D took the tenant column off app_user. Resolved before
 	// the row is read so a passport and a session mint the same value.
-	wsID, err := s.InstallationWorkspace(ctx)
+	wsID, err := database.WorkspaceTx(ctx, tx)
 	if err != nil {
 		return AgentIdentity{}, err
 	}

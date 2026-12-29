@@ -35,6 +35,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/platform/jobs"
 	"github.com/margince/margince/backend/internal/platform/storedobjects"
+	"github.com/margince/margince/backend/internal/shared/kernel/clock"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
@@ -102,21 +103,13 @@ func WithBackfillEstimator(router *ai.Router) Option {
 			router,
 			activities.NewStore(InstallationDB(pool)),
 			s.backfillHandlers.registry,
-			systemClock{},
+			clock.System,
 		)
 		s.estimator = estimator
 		s.reviewPricer = estimator
 		s.sharedEstimator = estimator.WithYields(costestimate.SharedYields{Registry: s.backfillHandlers.registry})
 	}
 }
-
-// systemClock is the wall clock the estimator's 7-day history window and rate
-// as-of day derive from in production; tests inject a fixed clock instead. It is
-// the composition-root adapter from the stdlib clock to the estimator's Clock
-// seam — the one place the estimator's time source is bound.
-type systemClock struct{}
-
-func (systemClock) Now() time.Time { return time.Now() }
 
 // The wire enum and the months are the SAME set in two spellings, derived
 // from capture's one statement of it rather than restated here.

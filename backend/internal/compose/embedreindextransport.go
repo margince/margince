@@ -39,6 +39,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/platform/jobs"
+	"github.com/margince/margince/backend/internal/shared/kernel/clock"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -154,7 +155,7 @@ type embedReindexEngine struct {
 	embedder  search.Embedder
 	estimator embedReindexEstimator
 	enqueue   embedReindexEnqueuer
-	clock     costestimate.Clock
+	clock     clock.Clock
 }
 
 // currentIdentity is the embedder's cheap, no-API-call stamp — the value
@@ -448,14 +449,14 @@ func WithEmbedReindex(router *ai.Router, inserter *jobs.Runner) Option {
 		}
 		store := search.NewStore(InstallationDB(pool))
 		estimator := costestimate.NewEmbedReindexEstimator(
-			store, ai.NewRateStore(InstallationDB(pool)), router, NewSeatBudget(pool), ai.NewMeter(InstallationDB(pool)), systemClock{},
+			store, ai.NewRateStore(InstallationDB(pool)), router, NewSeatBudget(pool), ai.NewMeter(InstallationDB(pool)), clock.System,
 		)
 		s.embedReindexHandlers = embedReindexHandlers{engine: &embedReindexEngine{
 			store:     store,
 			embedder:  router,
 			estimator: estimator,
 			enqueue:   inserter,
-			clock:     systemClock{},
+			clock:     clock.System,
 		}}
 		// /me reads the same predicate the routes answer by, so the two cannot drift.
 		s.authHandlers = s.WithEmbedReindexAvailable(s.serving)

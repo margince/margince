@@ -56,6 +56,13 @@ func droppedHeader(name string) bool {
 
 type rawHeader struct{ name, text string }
 
+// Stored transport headers past either bound are not used. A message that
+// crossed dozens of relays carries a few hundred fields in some tens of KiB.
+const (
+	maxHeaderText   = 1 << 20
+	maxHeaderFields = 4096
+)
+
 // soundHeaders splits stored transport headers into logical headers. It
 // reports false when they are not a plausible header block, in which case the
 // caller synthesizes headers instead of passing damage through.
@@ -85,6 +92,9 @@ func soundHeaders(raw string) ([]rawHeader, bool) {
 		}
 		i := strings.IndexByte(line, ':')
 		if i <= 0 || strings.ContainsAny(line[:i], " \t\x00") {
+			return nil, false
+		}
+		if len(out) >= maxHeaderFields {
 			return nil, false
 		}
 		flush()

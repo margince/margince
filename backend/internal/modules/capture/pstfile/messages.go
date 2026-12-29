@@ -19,8 +19,9 @@ type Message struct {
 	FolderSpecial string
 	ReceivedAt    time.Time
 	MIME          []byte
-	// Damaged is set, with no MIME, when the file cannot yield this message.
-	// The walk goes on, so one bad message does not stop the rest.
+	// Damaged is set, with no MIME, when the file cannot yield this message or
+	// the message is over a limit. The walk goes on, so one bad message does
+	// not stop the rest.
 	Damaged error
 }
 
@@ -63,8 +64,9 @@ const (
 
 // Walk calls fn for every message of the chosen folders (nil means all mail
 // folders), in folder id order and then message node id order. It stops at
-// the first context or callback error. A message the file cannot yield is passed
-// with Damaged set, naming the node, so the caller can count it and go on.
+// the first context or callback error. A message the file cannot yield, or one
+// over a message limit, is passed with Damaged set. It names the node, so the
+// caller can count it and go on.
 func (r *Reader) Walk(ctx context.Context, folderIDs []uint64, fn func(Message) error) error {
 	if err := r.loadFolders(); err != nil {
 		return err
@@ -117,7 +119,7 @@ func (r *Reader) walkFolder(ctx context.Context, f folderInfo, skip, limit int, 
 			return fn(Message{FolderID: uint64(f.id), FolderPath: f.path, FolderSpecial: f.special, Damaged: fmt.Errorf("message %#x: %w", id, err)})
 		}
 		m, err := r.message(f, id)
-		if errors.Is(err, ErrDamaged) && !errors.Is(err, errShared) {
+		if onlyThisMessage(err) {
 			return fn(Message{FolderID: uint64(f.id), FolderPath: f.path, FolderSpecial: f.special, Damaged: fmt.Errorf("message %#x: %w", id, err)})
 		}
 		if err != nil {
@@ -127,6 +129,12 @@ func (r *Reader) walkFolder(ctx context.Context, f folderInfo, skip, limit int, 
 	})
 }
 
+// onlyThisMessage reports a fault of one message, whose sender may be anybody.
+// The limits on folders and messages are checked outside the message read.
+func onlyThisMessage(err error) bool {
+	return (errors.Is(err, ErrDamaged) || errors.Is(err, ErrTooLarge)) && !errors.Is(err, errShared)
+}
+
 // message extracts the properties, recipients and attachments of one node and
 // hands them to the MIME builder.
 func (r *Reader) message(f folderInfo, nid uint32) (Message, error) {
@@ -134,6 +142,8 @@ func (r *Reader) message(f folderInfo, nid uint32) (Message, error) {
 	if err != nil {
 		return Message{}, shared(err)
 	}
+	r.reading = &readAllowance{left: readFactor*r.lim.MaxMessageBytes + readFloor}
+	defer func() { r.reading = nil }()
 	if n == nil {
 		// A key damaged in a shared page looks the same, so a miss refuses the file.
 		return Message{}, shared(damaged("message", "node listed in the folder is missing"))
@@ -152,9 +162,9 @@ func (r *Reader) message(f folderInfo, nid uint32) (Message, error) {
 	m := &parts{seed: nid}
 	m.subject = cleanSubject(bud.text(p, propSubject, cpid))
 	m.messageID = strings.TrimSpace(bud.text(p, propMessageID, cpid))
-	m.headers = bud.text(p, propTransportHdrs, cpid)
-	m.plain = bud.text(p, propBody, cpid)
-	m.html = bud.text(p, propHTML, cpid)
+	m.headers = bud.optional(p, propTransportHdrs, cpid, maxHeaderText)
+	m.plain = bud.body(p, propBody, cpid)
+	m.html = bud.body(p, propHTML, cpid)
 	if m.plain == "" && m.html == "" {
 		m.plain, m.html = rtfBody(p, bud, cpid)
 	}
@@ -203,6 +213,56 @@ func (b *budget) text(p *pc, id uint16, cpid int) string {
 	return s
 }
 
+// optional reads a property the message can do without. A value over limit is
+// treated as absent.
+func (b *budget) optional(p *pc, id uint16, cpid int, limit int64) string {
+	if p.err != nil {
+		return ""
+	}
+	s := p.text(id, cpid, min(limit, b.left))
+	if errors.Is(p.err, ErrTooLarge) {
+		p.err = nil
+		return ""
+	}
+	if p.err == nil {
+		p.err = b.take(int64(len(s)))
+	}
+	return s
+}
+
+// body reads one body property and charges what it costs as a
+// quoted-printable part, so the attachments after it see the room that is left.
+func (b *budget) body(p *pc, id uint16, cpid int) string {
+	s := p.text(id, cpid, b.left)
+	if p.err == nil {
+		p.err = b.take(textSize(s))
+	}
+	return s
+}
+
+// textSize is what s costs as a quoted-printable text part: three bytes for
+// each escaped one, a soft break every 73, and the part headers.
+func textSize(s string) int64 {
+	if s == "" {
+		return 0
+	}
+	n := int64(len(s))
+	for i := range len(s) {
+		switch c := s[i]; {
+		case c == '\r' || c == '\n':
+			n++
+		case c == ' ' || c == '\t':
+			// White space that ends a line is escaped too.
+			if i+1 == len(s) || s[i+1] == '\r' || s[i+1] == '\n' {
+				n += 2
+			}
+		case c == '=' || c < ' ' || c > '~':
+			n += 2
+		}
+	}
+	return n + (n/73+1)*3 + 512
+}
+
 // rtfBody reads a body kept only as compressed RTF. It returns the text, or
 // the HTML when the RTF wraps an HTML body. A body that cannot be decoded is
 // treated as absent so the rest of the message still imports.
@@ -220,7 +280,7 @@ func rtfBody(p *pc, bud *budget, cpid int) (plain, html string) {
 		return "", ""
 	}
 	s, isHTML := rtfText(raw, cpid)
-	if p.err = bud.take(int64(len(s))); p.err != nil {
+	if p.err = bud.take(textSize(s)); p.err != nil {
 		return "", ""
 	}
 	if isHTML {
@@ -234,6 +294,9 @@ func rtfBody(p *pc, bud *budget, cpid int) (plain, html string) {
 const (
 	maxRecipients  = 2048
 	maxAttachments = 512
+	// maxAttachmentText bounds an attachment's media type and content id. The
+	// type parser keeps a map for each parameter, far larger than its text.
+	maxAttachmentText = 4 << 10
 )
 
 func firstTime(ts ...time.Time) time.Time {
@@ -345,8 +408,8 @@ func (r *Reader) attachments(n *node, m *parts, cpid int, bud *budget) error {
 			return err
 		}
 		a := attachment{name: attachName(ap, bud, cpid)}
-		a.ctype = strings.TrimSpace(bud.text(ap, propAttachMime, cpid))
-		a.cid = strings.TrimSpace(bud.text(ap, propAttachContent, cpid))
+		a.ctype = strings.TrimSpace(bud.optional(ap, propAttachMime, cpid, maxAttachmentText))
+		a.cid = strings.TrimSpace(bud.optional(ap, propAttachContent, cpid, maxAttachmentText))
 		if ap.err != nil {
 			return ap.err
 		}
@@ -364,7 +427,7 @@ func (r *Reader) attachments(n *node, m *parts, cpid int, bud *budget) error {
 			}
 		}
 		if ap.err == nil {
-			ap.err = bud.take(noteSize(a.note))
+			ap.err = bud.take(textSize(a.note))
 		}
 		if ap.err != nil {
 			return ap.err
@@ -372,15 +435,6 @@ func (r *Reader) attachments(n *node, m *parts, cpid int, bud *budget) error {
 		m.atts = append(m.atts, a)
 		return nil
 	})
-}
-
-// noteSize is what a note costs as a quoted-printable text part. Every byte
-// may become three, and the part has headers and boundary lines.
-func noteSize(note string) int64 {
-	if note == "" {
-		return 0
-	}
-	return 3*int64(len(note)) + 512
 }
 
 // mimeSize is what an attachment of n bytes costs once it is base64 encoded,

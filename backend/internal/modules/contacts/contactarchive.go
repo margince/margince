@@ -21,6 +21,7 @@ import (
 	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
+	"github.com/margince/margince/backend/internal/platform/recordarchive"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -140,11 +141,10 @@ func archiveContactRows(ctx context.Context, tx pgx.Tx, id ids.ContactID, now ti
 	}
 	// Polymorphic membership/tag rows have no archived_at; the §1.10
 	// cleanup rule removes them with the entity.
-	if err := dropShortlistMemberships(ctx, tx, &cascade, contactArchiveMemberships, id.UUID); err != nil {
+	if err := recordarchive.DropMemberships(ctx, tx, &cascade, contactArchiveMemberships, id.UUID); err != nil {
 		return err
 	}
-	if err := cascade.DropTags(ctx, tx,
-		`DELETE FROM taggable WHERE `+contactArchiveMemberships+` RETURNING tag_id, assigned_by, assigned_by_kind, assigned_at`, pgx.StrictNamedArgs{archiveRecordKey: id.UUID}); err != nil {
+	if err := recordarchive.DropTags(ctx, tx, &cascade, contactArchiveMemberships, id.UUID); err != nil {
 		return err
 	}
 

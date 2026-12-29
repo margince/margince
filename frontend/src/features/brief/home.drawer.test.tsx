@@ -30,6 +30,8 @@ import {
   stubWithMeetingRead,
 } from "../../testing/meetingoutcome.testkit";
 import { meFixture, WRITES_RECORDS } from "../../testing/mefixture";
+import { ShellWindows } from "../../testing/shellwindows";
+import "../../testing/shellwindows.preload";
 import { BriefScreen } from "./brief";
 import { loadHomeDrawer } from "./brief.queue";
 import "../../testing/homepieces";
@@ -406,13 +408,24 @@ it("shows the System tab only when there are system issues, and Decisions as a c
       },
     ),
     // The pane beside the list opens the decision.
-    { "GET /approvals/a1": () => jsonResponse({}, 404) },
+    {
+      "GET /approvals/a1": () =>
+        jsonResponse(
+          { title: "Not found", status: 404, code: "not_found" },
+          404,
+        ),
+    },
   );
-  render(<BriefScreen />);
+  render(
+    <ShellWindows>
+      <BriefScreen />
+    </ShellWindows>,
+  );
   const { user, queue } = await openDrawer();
   expect(screen.getByRole("button", { name: /^System\s*,\s*1$/ })).toBeTruthy();
   await user.click(screen.getByRole("button", { name: /^Decisions\s*,\s*1$/ }));
   await waitFor(() => expect(titles(queue)).toEqual(["A decision"]));
+  expect(await screen.findByText(en["worklist.decision.gone"])).toBeTruthy();
 });
 
 it("drops a piece of other work from the queue and the count when it is put down", async () => {

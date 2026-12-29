@@ -14156,6 +14156,10 @@ paths:
         acknowledgement of this very request, because a stop that silenced the confirmation that it worked
         would leave the subject unable to tell whether anything happened.
 
+        `stop_all_contact` needs a live preference link. An all-marketing link, and a preference link that
+        has expired or been replaced, may ask for `stop_all_marketing` only. A link that stops one named
+        subscription may ask for neither.
+
         Only POST acts, for the reason RFC 8058 gives: a mail scanner following links must not stop
         somebody's mail. Idempotent: a replay records nothing new and reports the same receipt.
       requestBody:

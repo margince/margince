@@ -71,7 +71,7 @@ it("opens the meeting itself for a linked row that asks for its outcome", async 
 
 it("opens a meeting from its title and closes it again", async () => {
   const day = homeDeals([], [], {
-    meetings: [meetingRow("m3", true, new Date().toISOString())],
+    meetings: [meetingRow("m3", true)],
   });
   stubApi({
     "GET /home/deals": () => jsonResponse(day),
