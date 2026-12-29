@@ -103,7 +103,6 @@
   outline: 0;
   padding-block: var(--inputPaddingY);
   padding-inline: 0 var(--inputPaddingX);
-  font: inherit;
   color: inherit;
 }
 .ob-gate-input::placeholder {

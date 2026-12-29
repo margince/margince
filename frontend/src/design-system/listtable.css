@@ -193,14 +193,10 @@
   color: var(--accentText);
 }
 
-/* A place to type inside the toolbar's own box, so it wears the field's type
- * rather than the engine's: the app reset hands a form control the body FAMILY
- * and nothing else, which left this box at the browser's default size beside a
- * `.input` sized by the house. The shell around it owns the box. */
+/* A place to type inside the toolbar's own box. The shell around it owns the box. */
 .lt-search .lt-search-input {
   border: 0;
   outline: 0;
-  font: inherit;
   background: transparent;
   color: inherit;
   width: 100%;
@@ -682,7 +678,6 @@
   width: 100%;
   min-block-size: var(--inputHeight);
   padding: var(--inputPaddingY) var(--inputPaddingX);
-  font: inherit;
   border: 1px solid var(--borderControl);
   border-radius: var(--r-sm);
   background: var(--bgPage);

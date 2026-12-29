@@ -51,8 +51,6 @@ export interface HomeWalkAdapter {
   field(detail: Locator, name: string): Locator;
   /** The element holding Home's main column and right column, without the shell. */
   content(page: Page): Locator;
-  /** The height of the main action in the drawer. The dummy's is 32. */
-  mainHeight?: number;
   /** The words of the run's language. A run without them reads English, as the dummy does. */
   words?: HomeWalkWords;
 }
@@ -936,9 +934,7 @@ export const homeWalk: HomeWalkStep[] = [
       const main = detail.getByRole("link", {
         name: (a.words ?? englishWords).call("Mira"),
       });
-      expect(Math.round((await main.boundingBox())?.height ?? 0)).toBe(
-        a.mainHeight ?? 32,
-      );
+      expect(Math.round((await main.boundingBox())?.height ?? 0)).toBe(32);
       await shoot(page, info, "W23", desktop);
     },
   },

@@ -254,15 +254,6 @@ export const ACCEPTED = new Map<string, string>([
     ".brief-rail .stat-strip:has(.stat-card-narrow-row) .stat-card-narrow-row",
     "a row round its door: the door's --controlHeight and the row's own padding",
   ],
-  // A pane's one main action, taller than a control for every pointer.
-  [
-    ".home-focus .work-detail-verbs .home-main",
-    "the main action of a Worklist item, at 40px",
-  ],
-  [
-    ".home-task .work-detail-verbs .btn-primary",
-    "a task's own step in the Worklist, at 48px",
-  ],
   // The filter row's own segments, which fill the row they stand in.
   ["lt-frow-seg", "fills the filter row's height, whatever that row stands at"],
   [

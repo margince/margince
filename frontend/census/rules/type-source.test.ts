@@ -10,6 +10,8 @@ import {
   AI_CHIP,
   bareSerifFindings,
   cssFindings,
+  fieldClasses,
+  fieldFindings,
   inlineFindings,
   RESETS,
   rule,
@@ -402,6 +404,74 @@ describe("the gate sees what it claims to see", () => {
     ]) {
       expect(uppercased(source), source).toEqual([]);
     }
+  });
+});
+
+describe("a field's text on a touch screen", () => {
+  const sheet = "src/screens/fixture.css";
+  const tokens = `:root {
+      --fontBody: 400 0.875rem / 1.25rem x;
+      --fontBodyLarge: 400 1rem / 1.5rem x;
+      --fontField: var(--fontBody);
+    }
+    @media (pointer: coarse) { :root { --fontField: var(--fontBodyLarge); } }`;
+  const fields = new Set(["my-field"]);
+  const small = (css: string) => fieldFindings(sheet, css, fields, tokens);
+
+  it("refuses a smaller token and an inherited size on an element, a class or an editor", () => {
+    for (const selector of [
+      ".box input",
+      "textarea",
+      ".box .my-field",
+      ".box [contenteditable]",
+    ]) {
+      for (const value of ["var(--fontBody)", "inherit"]) {
+        expect(small(`${selector} { font: ${value}; }`)).toEqual([
+          `${sheet}: ${selector} sets a field's text by font: ${value}`,
+        ]);
+      }
+    }
+  });
+
+  it("takes the field token, a larger one, and any size on what holds no typing", () => {
+    expect(small(".my-field { font: var(--fontField); }")).toEqual([]);
+    expect(small(".my-field { font: var(--fontBodyLarge); }")).toEqual([]);
+    expect(small(".box input + span { font: var(--fontBody); }")).toEqual([]);
+    expect(small(".my-field { font-weight: var(--fontWeightMedium); }")).toEqual(
+      [],
+    );
+  });
+
+  it("reads a field's classes off its element, its component and an editor", () => {
+    const source = parseSource(
+      "p.tsx",
+      'const a = <><input className="one" /><Textarea className={x ? "two" : ""} /><div className="three" contentEditable /><div className="four" /></>;',
+    );
+    expect(fieldClasses(source)).toEqual(["one", "two", "three"]);
+  });
+
+  it("reports a planted small field through its own corpus and visit", () => {
+    expect(
+      plantedFindings(rule, [
+        {
+          path: join(srcDir, "screens", "planted.css"),
+          area: "src",
+          text: ".ask { font: var(--fontBody); }",
+        },
+        {
+          path: join(srcDir, "screens", "planted.tsx"),
+          area: "src",
+          text: 'const a = <input className="ask" />;',
+        },
+        {
+          path: join(srcDir, "design-system", "tokens.css"),
+          area: "src",
+          text: tokens,
+        },
+      ]),
+    ).toEqual([
+      "src/screens/planted.css: .ask sets a field's text by font: var(--fontBody)",
+    ]);
   });
 });
 

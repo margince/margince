@@ -641,6 +641,9 @@
   /* The gap between two blocks of default prose; app.css's paragraph rule
      reads this one. */
   --paragraphSpacing: 0.75rem;
+  /* The text a person types, and its placeholder. The coarse arm raises it:
+     iOS Safari zooms the page when a focused field's text is under 16px. */
+  --fontField: var(--fontBody);
   /* S — used sparingly: secondary-level content and semantic messaging. */
   --fontBodySmall:
     var(--fontWeightRegular) 0.75rem / 1rem var(--fontFamilyBody);
@@ -926,6 +929,7 @@
 @media (pointer: coarse) {
   :root {
     --controlHeight: 36px;
+    --fontField: var(--fontBodyLarge);
   }
 }
 

@@ -92,6 +92,21 @@ describe("the type scale and the control geometry", () => {
     }
   });
 
+  // iOS Safari zooms the page on a focused field whose text is under 16px.
+  it("sets a field's text at body size, and at 16px under a coarse pointer", () => {
+    const sizes = rulesIn(tokensCss).flatMap((rule) =>
+      declaredValues(rule.body, "--fontField").map((value) => [
+        rule.conditions,
+        value,
+      ]),
+    );
+    expect(sizes).toEqual([
+      [[], "var(--fontBody)"],
+      [["@media (pointer: coarse)"], "var(--fontBodyLarge)"],
+    ]);
+    expect(light["--fontBodyLarge"]).toContain(" 1rem / 1.5rem ");
+  });
+
   // An em follows each size; a length would space a tab and a headline alike.
   it("spaces the serif in em", () => {
     expect(light["--letterSpacingSerif"]).toMatch(/^-?\d*\.?\d+em$/);

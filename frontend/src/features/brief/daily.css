@@ -191,7 +191,7 @@
   padding-inline: 0;
 }
 /* The paper's section tabs: serif words, the open one in Bold, on a target of
-   44px or more, its rule as wide as the tab. */
+   44px or more for every pointer, its rule as wide as the tab. */
 .daily-tabs .recordtabs-strip {
   --recordtabs-face: 44px;
   --recordtabs-pad: var(--space-4);
@@ -199,24 +199,20 @@
     --space-1
   ); /* ds:ignore the paper's tabs sit closer than a record's tabs */
 }
-@media (pointer: coarse) {
-  .daily-tabs .recordtabs-strip {
-    --recordtabs-face: calc(44px - var(--recordtabs-band));
-  }
+/* Aleo rides high in its line, so 1px more above centres its letters. */
+.daily-tabs :is(.recordtabs-tab, .recordtabs-more .overflow-menu-labelled) {
+  padding-block: calc((var(--recordtabs-face) - 1lh) / 2 + 1px)
+    calc((var(--recordtabs-face) - 1lh) / 2 - 1px);
 }
 .daily-tabs .recordtabs-tab {
   font: var(--fontDailyTab);
   background-size: 100% var(--recordtabs-rule);
 }
-/* On the shared row a tab is as tall as the row. Aleo rides high in its line, so
-   1px more above sets its baseline level with the period and Add task. */
+/* On the shared row a tab is as tall as the row, its baseline level with the
+   period and Add task. */
 @container daily (inline-size >= 51rem) {
   .daily-tabs .recordtabs-strip {
     --recordtabs-face: var(--daily-bar-row);
-  }
-  .daily-tabs :is(.recordtabs-tab, .recordtabs-more .overflow-menu-labelled) {
-    padding-block: calc((var(--recordtabs-face) - 1lh) / 2 + 1px)
-      calc((var(--recordtabs-face) - 1lh) / 2 - 1px);
   }
 }
 .daily-tabs .recordtabs-tab[aria-pressed="true"] {

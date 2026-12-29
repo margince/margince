@@ -452,8 +452,8 @@
     block-size: var(--scrollPadTop);
     background-color: var(--pageCard);
   }
-  /* A control the keyboard reaches scrolls clear of the strip: its tab face
-     and the band under it that holds the open tab's rule (recordtabs.css). */
+  /* A control the keyboard reaches scrolls clear of the strip, which is as tall
+     as a tab (recordtabs.css). */
   .scroll:has(.record-split-tabs) {
     scroll-padding-block-start: calc(
       var(--controlHeight) +
