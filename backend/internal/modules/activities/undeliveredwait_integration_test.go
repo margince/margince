@@ -58,16 +58,17 @@ func moveOf(t *testing.T, e *loadEnv, activity ids.UUID) (commonapi.EmailSummary
 func TestAMailThatWasNotDeliveredWaitsForNoReply(t *testing.T) {
 	t.Parallel()
 	for name, c := range map[string]struct {
-		status, bounce   string
-		sent, waits      bool
-		providerAccepted bool
+		status, bounce string
+		sent, waits    bool
+		providerID     *string
 	}{
 		"parked":                            {status: "parked"},
-		"parked after the provider took it": {status: "parked", providerAccepted: true, waits: true},
-		"bounced hard":                      {status: "sent", sent: true, bounce: "hard"},
-		"bounced soft":                      {status: "sent", sent: true, bounce: "soft", waits: true},
-		"delivered":                         {status: "sent", sent: true, waits: true},
-		"on its way":                        {status: "pending", waits: true},
+		"parked after the provider took it": {status: "parked", providerID: new("provider-1"), waits: true},
+		"parked after a provider with no message ids took it": {status: "parked", providerID: new(""), waits: true},
+		"bounced hard": {status: "sent", sent: true, bounce: "hard"},
+		"bounced soft": {status: "sent", sent: true, bounce: "soft", waits: true},
+		"delivered":    {status: "sent", sent: true, waits: true},
+		"on its way":   {status: "pending", waits: true},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
@@ -75,8 +76,8 @@ func TestAMailThatWasNotDeliveredWaitsForNoReply(t *testing.T) {
 			s := storeAddressing(e, readerAddress)
 			mail, _ := e.sentTo(t, e.customerAt(t, "customer"), "", 3*24*time.Hour)
 			delivery := e.deliveredAs(t, mail, c.status, c.sent, c.bounce, nil)
-			if c.providerAccepted {
-				e.exec(t, `UPDATE comms_outbound SET provider_message_id = 'provider-1' WHERE id = $1`, delivery)
+			if c.providerID != nil {
+				e.exec(t, `UPDATE comms_outbound SET provider_message_id = $2 WHERE id = $1`, delivery, *c.providerID)
 			}
 
 			move, _ := moveOf(t, e, mail)

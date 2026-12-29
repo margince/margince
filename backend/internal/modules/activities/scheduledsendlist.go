@@ -26,9 +26,9 @@ type ScheduledSendFilter struct {
 	ActivityID *ids.UUID
 }
 
-// scheduledSendFinishedSQL holds for a message nothing more happens to: sent,
-// deleted, sent by hand, or stopped for privacy. It is never null, so its negation keeps the rest.
-const scheduledSendFinishedSQL = `((` + scheduledSendStatusExpr + `) IN ('` + ScheduledStatusSent + `', '` + ScheduledStatusCancelled + `')
+// scheduledSendFinishedSQL holds for a message sent, deleted, sent by hand or stopped for
+// privacy. "Send it anyway" reopens a hand-sent one. It is never null, so its negation keeps the rest.
+var scheduledSendFinishedSQL = `((` + scheduledSendStatusExpr + `) IN ('` + ScheduledStatusSent + `', '` + ScheduledStatusCancelled + `')
 	OR COALESCE(` + deliveryStateSQL + ` IN ('` + deliveryStateSentByHand + `', '` + deliveryStatePrivacyStopped + `'), false))`
 
 // scheduledSendClosedSQL is when a finished message closed. ClosedAt is the

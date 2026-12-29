@@ -7,6 +7,7 @@ package unsend_test
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
@@ -14,12 +15,16 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/comms"
 	"github.com/margince/margince/backend/internal/modules/privacy"
 	"github.com/margince/margince/backend/internal/modules/search"
+	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
 func (f fixture) eraseTheBuyer(t *testing.T) {
@@ -81,6 +86,7 @@ func TestAMessageTheProviderTookWithoutARecordedReceiptReadsSent(t *testing.T) {
 				t.Fatalf("ParkTransmitted: %v", err)
 			}
 			f.assertSentWithoutAMoment(t)
+			f.assertTheSavedCopyWaitsForAReply(t)
 			f.eraseTheBuyer(t)
 			f.assertSentWithoutAMoment(t)
 		})
@@ -109,15 +115,38 @@ func (f fixture) assertSentWithoutAMoment(t *testing.T) {
 	}
 }
 
-// A discarded failure is cancelled too, and the author may then send it by hand.
-func TestADiscardedMessageItsAuthorSentByHandNeverReadsStoppedBySender(t *testing.T) {
-	t.Parallel()
+func (f fixture) assertTheSavedCopyWaitsForAReply(t *testing.T) {
+	t.Helper()
+	mail := f.read(t).ActivityID
+	buyer := ids.MustParse(f.e.WsScalar(t, `SELECT contact_id::text FROM contact_email WHERE email = $1`, buyerAddress))
+	if err := database.WithTx(f.rep, f.e.Pool, func(tx pgx.Tx) error {
+		states, err := activities.EmailStatesFor(f.rep, tx, []ids.UUID{mail}, clocktest.Now(t))
+		if err != nil {
+			return err
+		}
+		if move := states[mail].Move; move != commonapi.EmailSummaryMoveWaitingForThem {
+			t.Errorf("the saved copy's move is %q, want it waiting for them", move)
+		}
+		nothing, err := activities.MailsAwaitingNothing(f.rep, tx, []ids.UUID{mail}, ids.From[ids.ContactKind](buyer))
+		if nothing[mail] {
+			t.Error("the saved copy reads as a mail that never reached the buyer")
+		}
+		return err
+	}); err != nil {
+		t.Fatalf("reading what the saved copy waits for: %v", err)
+	}
+}
+
+// discardedThenSentByHand gives up on the message, discards it, and matches the
+// copy its author then sent by hand.
+func discardedThenSentByHand(t *testing.T) (f fixture, delivery ids.UUID) {
+	t.Helper()
 	var mailbox ids.UUID
-	f := newFixtureSentFrom(t, func(e *integration.Env) ids.UUID {
+	f = newFixtureSentFrom(t, func(e *integration.Env) ids.UUID {
 		mailbox = seedSendingMailbox(t, e, "rep@example.test")
 		return mailbox
 	})
-	delivery := ids.MustParse(f.e.WsScalar(t, `SELECT id::text FROM comms_outbound`))
+	delivery = ids.MustParse(f.e.WsScalar(t, `SELECT id::text FROM comms_outbound`))
 	f.e.WsExec(t, `UPDATE comms_outbound SET connection_id = $2 WHERE id = $1`, delivery, mailbox)
 	worker := compose.SendWorkerContext(context.Background(), f.e.WS)
 	if err := compose.NewMailDeliveryStore(f.e.Pool, nil).Park(worker, delivery, "the retry ladder is exhausted after 5 attempts"); err != nil {
@@ -137,11 +166,47 @@ func TestADiscardedMessageItsAuthorSentByHandNeverReadsStoppedBySender(t *testin
 	}); err != nil {
 		t.Fatalf("matching the hand-sent copy: %v", err)
 	}
+	return f, delivery
+}
+
+func TestADiscardedMessageItsAuthorSentByHandNeverReadsStoppedBySender(t *testing.T) {
+	t.Parallel()
+	f, _ := discardedThenSentByHand(t)
 	if row := f.read(t); row.Status != activities.ScheduledStatusCancelled || row.DeliveryStatus != "sent_by_hand" {
 		t.Errorf("the message reads %q %q, want cancelled and sent_by_hand", row.Status, row.DeliveryStatus)
 	}
 	f.eraseTheBuyer(t)
 	if row := f.read(t); row.DeliveryStatus != "privacy_stopped" {
 		t.Errorf("after the erasure it reads %q, want privacy_stopped", row.DeliveryStatus)
+	}
+}
+
+func TestADiscardedMessageSentAnywayReadsSent(t *testing.T) {
+	t.Parallel()
+	f, delivery := discardedThenSentByHand(t)
+	if err := f.svc.RetryHandSent(f.rep, ids.From[ids.ActivityKind](f.read(t).ActivityID)); err != nil {
+		t.Fatalf("sending it anyway: %v", err)
+	}
+	if row := f.read(t); row.Status != activities.ScheduledStatusCancelled || row.DeliveryStatus != "in_progress" {
+		t.Fatalf("the resumed message reads %q %q, want cancelled and in progress", row.Status, row.DeliveryStatus)
+	}
+	worker := compose.SendWorkerContext(context.Background(), f.e.WS)
+	if err := compose.NewMailDeliveryStore(f.e.Pool, nil).RecordSent(worker, delivery, connector.SendReceipt{ProviderMessageID: "4711"}); err != nil {
+		t.Fatalf("RecordSent: %v", err)
+	}
+	if row := f.read(t); row.Status != activities.ScheduledStatusSent || row.DeliveryStatus != "sent" || row.SentAt == nil {
+		t.Errorf("the message reads %q %q, sent at %v, want sent with its moment", row.Status, row.DeliveryStatus, row.SentAt)
+	}
+	if !f.lists(t, activities.ScheduledSendFilter{Status: activities.ScheduledStatusSent}) {
+		t.Error("the sent filter leaves the message out")
+	}
+	if f.lists(t, activities.ScheduledSendFilter{Status: activities.ScheduledStatusCancelled}) {
+		t.Error("the cancelled filter still holds the message")
+	}
+	if err := f.svc.Sends.CancelScheduledSend(f.rep, f.scheduled); !errors.Is(err, apperrors.ErrVersionSkew) {
+		t.Errorf("discarding a sent message = %v, want the version refusal", err)
+	}
+	if _, err := f.svc.CancelSending(f.rep, f.scheduled); !errors.Is(err, activities.ErrSendNotWaiting) {
+		t.Errorf("CancelSending on a sent message = %v, want the not-waiting refusal", err)
 	}
 }

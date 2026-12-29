@@ -11,13 +11,13 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
-	"github.com/margince/margince/backend/internal/shared/kernel/deliveryreason"
+	"github.com/margince/margince/backend/internal/shared/kernel/deliverystop"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // SenderStoppedReason is what a delivery records when its sender took the
 // message back before any attempt handed it to the provider.
-const SenderStoppedReason = deliveryreason.SenderStoppedText
+const SenderStoppedReason = deliverystop.SenderReason
 
 // StopBySenderTx parks a pending delivery its sender withdrew, in the caller's
 // transaction. It leaves parked_at empty: the message did not fail, so the

@@ -421,12 +421,12 @@ const (
 	maxLowSpeedSeconds = 120
 
 	// Lower it only in a change that removes a workflow that checks out code.
-	minFetchingWorkflows = 20
+	minFetchingWorkflows = 22
 )
 
-var gitFetchCommand = regexp.MustCompile(`\bgit(\s+\\\n|\s+-\S+(\s+[^\s-]\S*)?)*\s+(fetch|clone|pull)\b`)
+var gitFetchCommand = regexp.MustCompile(`\bgit(\s+\\\n|\s+-\S+(\s+[^\s-]\S*)?)*\s+(fetch|clone|pull|(submodule|remote)(\s+-\S+)*\s+update)\b|\bgh\s+repo\s+clone\b`)
 
-// WHAT IT CANNOT SEE: a fetch inside a script that a step calls, or inside a third-party action.
+// What it cannot see: a fetch inside a script that a step calls, or inside a third-party action.
 func TestEveryWorkflowThatFetchesGivesUpOnADeadTransfer(t *testing.T) {
 	t.Parallel()
 	actions := map[string][]workflowStep{}
@@ -557,6 +557,10 @@ func TestTheDeadTransferScanJudgesEachPlaceAFetchReadsItsEnv(t *testing.T) {
 		{"git fetch", "jobs: {a: {steps: [{run: \"if ! git fetch -q origin; then exit 1; fi\"}]}}", true, 2},
 		{"git with options first", "jobs: {a: {steps: [{run: git -C dir --no-pager -c a=b pull}]}}", true, 2},
 		{"git on a continued line", "jobs: {a: {steps: [{run: \"git \\\\\\n  clone url\"}]}}", true, 2},
+		{"git submodule update", "jobs: {a: {steps: [{run: git submodule --quiet update --init}]}}", true, 2},
+		{"git remote update", "jobs: {a: {steps: [{run: git remote update}]}}", true, 2},
+		{"gh repo clone", "jobs: {a: {steps: [{run: gh repo clone owner/name}]}}", true, 2},
+		{"a remote and a submodule only read", "jobs: {a: {steps: [{run: git remote -v && git submodule status}]}}", false, 0},
 		{"a git command that transfers nothing", "jobs: {a: {steps: [{run: git -C dir log --grep fetch}]}}", false, 0},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

@@ -8,6 +8,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/platform/mailresend"
 	"github.com/margince/margince/backend/internal/shared/kernel/deliveryreason"
+	"github.com/margince/margince/backend/internal/shared/kernel/deliverystop"
 )
 
 // The delivery states another query tests for.
@@ -26,16 +27,18 @@ const currentDeliverySQL = `COALESCE(
 	scheduled_send.delivery_id)`
 
 // An empty id counts: a provider may accept a message and answer with none.
-const providerHasItSQL = `(o.status = 'sent' OR (o.status = 'parked' AND o.provider_message_id IS NOT NULL))`
+func providerHasItSQL(delivery string) string {
+	return `(` + delivery + `.status = 'sent' OR (` + delivery + `.status = 'parked' AND ` + delivery + `.provider_message_id IS NOT NULL))`
+}
 
 // A privacy scrub clears reason. A sender's stop still shows by its cancelled message.
 // A resumed send keeps its hand-sent copy, so without a reason it reads as the privacy stop.
-const deliveryStateSQL = `(SELECT CASE
-	WHEN ` + providerHasItSQL + ` THEN '` + deliveryStateSent + `'
+var deliveryStateSQL = `(SELECT CASE
+	WHEN ` + providerHasItSQL("o") + ` THEN '` + deliveryStateSent + `'
 	WHEN o.status = 'pending' THEN 'in_progress'
 	WHEN o.parked_at IS NOT NULL THEN 'parked'
 	WHEN o.reason = '` + deliveryreason.SentByHand + `' THEN '` + deliveryStateSentByHand + `'
-	WHEN o.reason = '` + deliveryreason.SenderStoppedText + `' OR (scheduled_send.status = 'cancelled'
+	WHEN o.reason = '` + deliverystop.SenderReason + `' OR (scheduled_send.status = 'cancelled'
 		AND o.reason IS NULL AND o.sent_by_hand_activity_id IS NULL) THEN 'stopped_by_sender'
 	ELSE '` + deliveryStatePrivacyStopped + `' END
 	FROM comms_outbound o WHERE o.id = ` + currentDeliverySQL + `)`
