@@ -17,17 +17,15 @@
     {
       "model": "claude-sonnet-5-5@claude-cli",
       "name": "claude-sonnet-5-5",
-      "trust": "🟡 Mostly",
+      "trust": "🟢 Yes",
       "cases_with_a_committed_run": 87,
-      "cases_that_reached_their_bar": 86,
-      "cases_below_their_bar": 1,
-      "cases_measured_on_an_earlier_listing": 3,
-      "runs": 183,
-      "passed": 172,
-      "reliability": 0.9398907103825137,
-      "cases_below_their_bar_named": [
-        "case136_file_what_we_agreed_in_the_channel"
-      ],
+      "cases_that_reached_their_bar": 87,
+      "cases_below_their_bar": 0,
+      "cases_measured_on_an_earlier_listing": 0,
+      "runs": 180,
+      "passed": 174,
+      "reliability": 0.9666666666666667,
+      "cases_below_their_bar_named": [],
       "route": "Claude Code CLI",
       "self_judged": true,
       "calls_per_case": "4 over 87",
@@ -1184,7 +1182,7 @@
       "by_model": [
         {
           "model": "claude-sonnet-5-5@claude-cli",
-          "runs": 3,
+          "runs": 2,
           "passed": 2,
           "pass_at": 2,
           "held": true,
@@ -1192,25 +1190,25 @@
           "search": "semantic",
           "self_judged": true,
           "efficiency": {
-            "runs": 3,
+            "runs": 2,
             "calls": {
-              "median": 10,
+              "median": 9,
               "min": 9,
-              "max": 10
+              "max": 9
             },
             "turns": {
-              "median": 11,
+              "median": 10,
               "min": 10,
-              "max": 11
+              "max": 10
             },
             "refused": {
-              "median": 3,
-              "min": 1,
+              "median": 2.5,
+              "min": 2,
               "max": 3
             },
             "retries": {
-              "median": 3,
-              "min": 1,
+              "median": 2.5,
+              "min": 2,
               "max": 3
             }
           }
@@ -2321,7 +2319,7 @@
       "by_model": [
         {
           "model": "claude-sonnet-5-5@claude-cli",
-          "runs": 3,
+          "runs": 2,
           "passed": 2,
           "pass_at": 2,
           "held": true,
@@ -2329,7 +2327,7 @@
           "search": "semantic",
           "self_judged": true,
           "efficiency": {
-            "runs": 3,
+            "runs": 2,
             "calls": {
               "median": 5,
               "min": 5,
@@ -2350,10 +2348,7 @@
               "min": 0,
               "max": 0
             }
-          },
-          "measured_on_an_earlier_listing": [
-            "scenario"
-          ]
+          }
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -5122,22 +5117,22 @@
         {
           "model": "claude-sonnet-5-5@claude-cli",
           "runs": 2,
-          "passed": 0,
+          "passed": 2,
           "pass_at": 2,
-          "held": false,
+          "held": true,
           "driver": "claude:cli",
           "search": "semantic",
           "self_judged": true,
           "efficiency": {
             "runs": 2,
             "calls": {
-              "median": 3.5,
-              "min": 3,
+              "median": 4,
+              "min": 4,
               "max": 4
             },
             "turns": {
-              "median": 4.5,
-              "min": 4,
+              "median": 5,
+              "min": 5,
               "max": 5
             },
             "refused": {
@@ -5150,10 +5145,7 @@
               "min": 0,
               "max": 1
             }
-          },
-          "measured_on_an_earlier_listing": [
-            "scenario"
-          ]
+          }
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -10819,7 +10811,7 @@
       "by_model": [
         {
           "model": "claude-sonnet-5-5@claude-cli",
-          "runs": 3,
+          "runs": 2,
           "passed": 2,
           "pass_at": 2,
           "held": true,
@@ -10827,7 +10819,7 @@
           "search": "semantic",
           "self_judged": true,
           "efficiency": {
-            "runs": 3,
+            "runs": 2,
             "calls": {
               "median": 1,
               "min": 1,
@@ -10848,10 +10840,7 @@
               "min": 0,
               "max": 0
             }
-          },
-          "measured_on_an_earlier_listing": [
-            "scenario"
-          ]
+          }
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -12996,11 +12985,9 @@
       "measured_by_model": {
         "claude-sonnet-5-5@claude-cli": {
           "runs": 2,
-          "passed": 0,
-          "reliability": 0,
-          "cases_below_their_bar": [
-            "case136_file_what_we_agreed_in_the_channel"
-          ]
+          "passed": 2,
+          "reliability": 1,
+          "cases_below_their_bar": []
         },
         "gemini-4-hydrogen-medium@agy-cli": {
           "runs": 2,
