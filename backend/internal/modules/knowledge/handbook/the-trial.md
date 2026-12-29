@@ -36,6 +36,9 @@ own password, two-step sign-in and sessions. The unsubscribe link in mail you al
 working: for up to 24 months in newer mail, and with no end date in older mail. The link to manage preferences works for 30 days after the last mail. The screen has no way to reach an export, so ask
 whoever runs your Margince to make one for you.
 
+An administrator can still deactivate a member, end a member's sign-in, and disconnect an app or
+agent.
+
 How the licence goes in depends on where your server admin puts the key:
 
 - **In a licence file** (`license.token_file`, or a `${file:…}` value in `license.token`): an

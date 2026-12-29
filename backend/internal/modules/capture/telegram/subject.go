@@ -19,6 +19,7 @@ package telegram
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 )
 
 // AllowedUpdates narrows what the poller asks Telegram for. It asks for seven kinds.
@@ -84,12 +85,11 @@ type subjectEnvelope struct {
 //   - an update kind outside the subscription, or one carrying two kinds, which
 //     is not a shape the Bot API posts.
 //
-// The two reads are deliberately the ones the domain already makes, not a
-// widened sweep of every user object the payload happens to contain: a
-// message's subject is its sender (`message.from`), and a my_chat_member
-// update's subject is the private chat, whose id IS the customer's own —
-// `new_chat_member.user` there is the BOT (membership.go), so reading it would
-// return an account no Contact ever carries.
+// The reads are the ones the domain already makes, not every user object in the
+// payload. A message's subjects are its sender (`message.from`) and the named
+// authors of what it forwards or answers (withQuotedAuthors). A my_chat_member update's
+// subject is the private chat, whose id is the customer's own.
+// `new_chat_member.user` there is the bot (membership.go).
 func InScopeSubjects(update []byte) ([]string, error) {
 	var env subjectEnvelope
 	if err := json.Unmarshal(update, &env); err != nil {
@@ -111,7 +111,7 @@ func InScopeSubjects(update []byte) ([]string, error) {
 		if msg.From.ID <= 0 {
 			return nil, nil
 		}
-		return subjectOf(msg.Chat, msg.Chat.ID), nil
+		return withQuotedAuthors(subjectOf(msg.Chat, msg.Chat.ID), msg), nil
 	case env.DeletedBusiness != nil:
 		// A deletion names the chat and no sender. The chat is the customer.
 		return subjectOf(env.DeletedBusiness.Chat, env.DeletedBusiness.Chat.ID), nil
@@ -120,7 +120,7 @@ func InScopeSubjects(update []byte) ([]string, error) {
 		if msg == nil {
 			msg = env.EditedMessage
 		}
-		return subjectOf(msg.Chat, msg.From.ID), nil
+		return withQuotedAuthors(subjectOf(msg.Chat, msg.From.ID), msg), nil
 	case env.MyChatMember != nil:
 		// The chat IS the subject of a membership report, so its id is read
 		// twice here: once as the scope gate, once as the account.
@@ -158,4 +158,27 @@ func subjectOf(chat telegramChat, account int64) []string {
 		return nil
 	}
 	return []string{fmt.Sprintf("%d", account)}
+}
+
+// withQuotedAuthors adds the accounts that wrote what the message forwards or
+// answers, because the update holds their words and names too. They follow the
+// message's own account. An update that is out of scope gains nothing.
+func withQuotedAuthors(subjects []string, msg *telegramMessage) []string {
+	if len(subjects) == 0 {
+		return subjects
+	}
+	origins := []*telegramForwardOrigin{msg.ForwardOrigin}
+	if msg.ReplyToMessage != nil {
+		origins = append(origins, msg.ReplyToMessage.ForwardOrigin)
+	}
+	if msg.ExternalReply != nil {
+		origins = append(origins, msg.ExternalReply.Origin)
+	}
+	for _, origin := range origins {
+		forward := chatForward(origin)
+		if forward != nil && forward.Author != nil && !slices.Contains(subjects, forward.Author.UserID) {
+			subjects = append(subjects, forward.Author.UserID)
+		}
+	}
+	return subjects
 }

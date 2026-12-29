@@ -65,6 +65,8 @@ type Deliverer struct {
 	clock    func() time.Time
 	resolver authz.Resolver
 	log      *slog.Logger
+	// first makes first attempts apart from HandleEvent. Nil makes them inline.
+	first *firstAttempts
 	// publicBaseURL is the app's origin for record links; empty sends none.
 	publicBaseURL string
 	// beforeSend runs in each attempt's send check, after the connection is up
@@ -77,6 +79,13 @@ type Deliverer struct {
 // from. Without it a delivery carries no link.
 func (d *Deliverer) WithPublicBaseURL(baseURL string) *Deliverer {
 	d.publicBaseURL = strings.TrimRight(baseURL, "/")
+	return d
+}
+
+// WithFirstAttemptLanes makes HandleEvent return once its deliveries are stored
+// and queued. The bus consumer needs it, because all subscriptions share its loop.
+func (d *Deliverer) WithFirstAttemptLanes() *Deliverer {
+	d.first = newFirstAttempts(d.attemptFirst, d.log)
 	return d
 }
 
@@ -94,14 +103,11 @@ func NewDeliverer(store *Store, client HTTPDoer, clock func() time.Time, resolve
 	return &Deliverer{store: store, client: client, clock: clock, resolver: resolver, log: log}
 }
 
-// HandleEvent is the cg:webhooks consumer entry point: for each active
-// subscription matching the event's type, deliver ONLY if the
-// subscription's owner may see the event's subject (BYO-EVT-4 — no
-// privilege escalation via a webhook), enqueue one pending delivery
-// (idempotent on the bus event), then attempt each immediately. Per-target
-// HTTP failures are recorded as retrying and left to the sweeper — only an
-// enqueue failure (which recorded nothing) is returned, so the bus entry
-// redelivers and the idempotent enqueue makes it a no-op.
+// HandleEvent is the cg:webhooks consumer entry point. For each active
+// subscription of the event's type whose owner may see its subject, it enqueues
+// one delivery, idempotent on the bus event. It then makes the first attempt, or
+// queues it when there are lanes. An HTTP failure is left to the sweeper. Only a
+// failure that recorded nothing is returned, so the bus delivers the entry again.
 func (d *Deliverer) HandleEvent(ctx context.Context, env kevents.Envelope) error {
 	wire, err := toWireEnvelope(env)
 	if err != nil {
@@ -158,30 +164,33 @@ func (d *Deliverer) HandleEvent(ctx context.Context, env kevents.Envelope) error
 	if err != nil {
 		return fmt.Errorf("webhooks: enqueue for %s: %w", env.Type, err)
 	}
-	d.attemptFirst(wsCtx, targets)
+	for _, t := range targets {
+		if d.first == nil {
+			d.attemptFirst(wsCtx, t)
+		} else if !d.first.submit(wsCtx, t) {
+			d.log.Warn("webhooks: too many first attempts are waiting; this one is left to the retry sweep",
+				"delivery", t.deliveryID, "subscription", t.subID)
+		}
+	}
 	if visErr != nil {
-		// The visible candidates were enqueued and attempted above (idempotent
-		// on the bus event id); returning the error asks the bus to redeliver
-		// so the owner(s) whose check transiently failed get re-evaluated.
+		// The error asks the bus to deliver again, which checks the failed
+		// owners again. The others were enqueued above, once per bus event id.
 		return fmt.Errorf("webhooks: owner visibility checks failed for event %s: %w", env.EventID, visErr)
 	}
 	return nil
 }
 
-// attemptFirst makes each enqueued delivery's first attempt. Authorizing the
-// owner and sending are not one moment: the owner can be deactivated or
-// replaced in between. So each is checked again right before its POST, as a
-// retry and a replay are, and a delivery whose owner changed is not sent.
-func (d *Deliverer) attemptFirst(ctx context.Context, targets []attemptTarget) {
-	for _, t := range targets {
-		authorized, err := d.attemptStillAuthorized(ctx, t)
-		if err != nil {
-			d.spendUncheckedAttempt(ctx, t, err)
-			continue
-		}
-		if authorized {
-			d.deliverOnce(ctx, t)
-		}
+// attemptFirst makes an enqueued delivery's first attempt. The owner can be
+// deactivated or replaced after the event was matched. So the owner is checked
+// again right before the POST, as for a retry and a replay.
+func (d *Deliverer) attemptFirst(ctx context.Context, t attemptTarget) {
+	authorized, err := d.attemptStillAuthorized(ctx, t)
+	if err != nil {
+		d.spendUncheckedAttempt(ctx, t, err)
+		return
+	}
+	if authorized {
+		d.deliverOnce(ctx, t)
 	}
 }
 

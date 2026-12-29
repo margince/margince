@@ -82,10 +82,13 @@ func (h Handlers) serveAsHuman(ctx context.Context, w http.ResponseWriter, r *ht
 		return
 	}
 
-	// After the seat ceiling, so a read seat keeps its own answer.
-	if err := h.refuseWhenLocked(ctx, r); err != nil {
-		httperr.Write(w, r, err)
-		return
+	// After the seat ceiling, so a read seat keeps its own answer. Ending
+	// somebody's access is open to a member only, not to an agent.
+	if !endsAccess(r) {
+		if err := h.refuseWhenLocked(ctx, r); err != nil {
+			httperr.Write(w, r, err)
+			return
+		}
 	}
 
 	// An account still on the password an OPERATOR chose reaches exactly one

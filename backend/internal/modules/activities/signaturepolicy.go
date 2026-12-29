@@ -34,7 +34,7 @@ var (
 		"colspan": isDimension, "rowspan": isDimension, attrWidth: isDimension, attrHeight: isDimension,
 		"align": isOneOf("left", "center", "right", "justify"), "valign": isOneOf("top", "middle", "bottom", "baseline"),
 	}
-	signaturePolicy = sanitizePolicy{styled: true, extra: map[atom.Atom]attributeRules{
+	signaturePolicy = sanitizePolicy{field: "html", styled: true, extra: map[atom.Atom]attributeRules{
 		atom.Table: {attrWidth: isDimension, "cellpadding": isDimension, "cellspacing": isDimension, "border": isDimension},
 		atom.Thead: {}, atom.Tbody: {}, atom.Tr: {},
 		atom.Td: cellAttributes, atom.Th: cellAttributes,

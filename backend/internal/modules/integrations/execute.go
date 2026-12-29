@@ -33,6 +33,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/keyvault"
 	"github.com/margince/margince/backend/internal/shared/ports/provider"
@@ -48,10 +49,8 @@ const (
 	// after it the worker is dead and nobody will ever settle the run.
 	inflightExpiry = 10 * time.Minute
 	// pollExpiry is how long an accepted job may stay in_progress before the
-	// sweep gives up on it. Generous against inflightExpiry because the wait
-	// is the PROVIDER's — Surfe resolves a bulk enrichment in seconds, so an
-	// hour without an answer means the handle will never resolve, not that
-	// they are slow.
+	// sweep gives up on it. Surfe resolves a bulk enrichment in seconds, so
+	// after an hour without an answer the handle will never resolve.
 	pollExpiry = time.Hour
 )
 
@@ -298,7 +297,7 @@ func (s *Store) readLiveConnection(ctx context.Context, tx pgx.Tx, name string) 
 // unseal resolves the credential INSIDE the lease transaction (GetOn), which
 // is what serializes it against the disconnect that would destroy it.
 func (s *Store) unseal(ctx context.Context, tx pgx.Tx, ref string) (provider.Credential, error) {
-	ws, err := s.db.Workspace(ctx)
+	ws, err := database.WorkspaceTx(ctx, tx)
 	if err != nil {
 		return nil, fmt.Errorf("integrations: resolving the workspace for the credential: %w", err)
 	}

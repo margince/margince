@@ -127,11 +127,16 @@ func telegramLockKeys(accounts []string) []storekit.ChannelIdentityKey {
 }
 
 // telegramSubjectKeys is what a stored update records about whose it is, so an
-// erasure finds it by identity and not by its payload.
+// erasure finds it by identity and not by its payload. The first account is the
+// one the update came from, and the others wrote something it quotes.
 func telegramSubjectKeys(accounts []string) []string {
 	keys := make([]string, 0, len(accounts))
-	for _, account := range accounts {
-		keys = append(keys, storekit.ChannelRawSubjectKey(telegram.Provider, "", account))
+	for i, account := range accounts {
+		key := storekit.ChannelRawSubjectKey
+		if i > 0 {
+			key = storekit.ChannelRawAuthorKey
+		}
+		keys = append(keys, key(telegram.Provider, "", account))
 	}
 	return keys
 }

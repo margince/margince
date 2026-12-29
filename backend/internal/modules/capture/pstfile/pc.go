@@ -127,11 +127,6 @@ func (p *pc) bytes(id uint16, limit int64) ([]byte, bool) {
 	return b, ok
 }
 
-// maxShortText bounds names and classes, which are never legitimately long.
-const maxShortText = 64 << 10
-
-func (p *pc) str(id uint16, cpid int) string { return p.text(id, cpid, maxShortText) }
-
 // text decodes a string property whose UTF-8 form is at most limit bytes. The
 // raw read allows what that form can come from. UTF-16 spends two bytes on an
 // ASCII character, and an 8-bit encoding never fewer than it yields. The

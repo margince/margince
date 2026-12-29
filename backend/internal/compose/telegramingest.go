@@ -156,9 +156,16 @@ func (w *telegramIngestWorker) Work(ctx context.Context, job *river.Job[Telegram
 
 // fileChatUpdate files one stored chat update. A business update is filed only
 // while its link is still live, and its original is destroyed when it is not.
+// The original of an update that may not be filed is destroyed on both paths.
 func (w *telegramIngestWorker) fileChatUpdate(actorCtx context.Context, businessLinkID string, rawID ids.UUID, raw connector.RawRecord) error {
 	if businessLinkID == "" {
-		return w.parseAndFile(actorCtx, raw, nil, rawID, capture.ChatCaptureWindow{})
+		err := w.parseAndFile(actorCtx, raw, nil, rawID, capture.ChatCaptureWindow{})
+		if errors.Is(err, capture.ErrDiscardOriginal) {
+			return database.WithTx(actorCtx, w.pool, func(tx pgx.Tx) error {
+				return capture.DropUnlinkedRawTx(actorCtx, tx, rawID)
+			})
+		}
+		return err
 	}
 	live, err := capture.FileThroughLiveChatLink(actorCtx, w.pool, businessLinkID, rawID, func(_ pgx.Tx, link capture.LiveChatLink) error {
 		return w.parseAndFile(actorCtx, raw, &link.ChatLink, rawID, link.ChatCaptureWindow)
@@ -190,13 +197,13 @@ func (w *telegramIngestWorker) parseAndFile(actorCtx context.Context, raw connec
 }
 
 // settleFilingError answers a refused filing. The Sink skips a record naming an
-// erased account, and one the provider already removed. Neither is a fault: a
-// job error would retry, then fail differently once the raw row is purged. The
-// log names the job, never the record.
+// erased account, and one the provider already removed. Neither is a fault, and
+// neither may keep its original, so the caller is told to destroy it. The log
+// names the job, never the record.
 func (w *telegramIngestWorker) settleFilingError(ctx context.Context, err error) error {
 	if errors.Is(err, connector.ErrSkip) {
 		w.log.InfoContext(ctx, "telegram_ingest: refused a record that may not be filed")
-		return nil
+		return capture.ErrDiscardOriginal
 	}
 	// River persists returned job errors, and the natural key holds the
 	// customer's account id, so the key stays out of this error.

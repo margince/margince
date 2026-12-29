@@ -189,9 +189,8 @@ func (a *httpAPI) ListInitial(ctx context.Context, accessToken string, page Page
 		// showDeleted=false alongside a syncToken, so the initial full sync must
 		// use the SAME parameter set the incremental sync will. Cancelled events
 		// are dropped by the mapper, not the query.
-		"showDeleted":      {qTrue},
-		calendarMaxResults: {strconv.Itoa(pageSize)},
-		"timeMin":          {timeMin},
+		"showDeleted": {qTrue},
+		"timeMin":     {timeMin},
 	}
 	return a.listPages(ctx, accessToken, q, page)
 }
@@ -200,7 +199,6 @@ func (a *httpAPI) ListIncremental(ctx context.Context, accessToken, syncToken st
 	q := url.Values{
 		calendarSingleEvents: {qTrue}, // must match the initial sync's expansion
 		"showDeleted":        {qTrue}, // deletions arrive as status=cancelled — the mapper drops them
-		calendarMaxResults:   {strconv.Itoa(pageSize)},
 		"syncToken":          {syncToken},
 	}
 	return a.listPages(ctx, accessToken, q, page)
@@ -212,6 +210,35 @@ type eventsPage struct {
 	Items         []json.RawMessage `json:"items"`
 	NextPageToken string            `json:"nextPageToken"`
 	NextSyncToken string            `json:"nextSyncToken"`
+}
+
+// The bytes read of one page, and of a page that holds a single event.
+const (
+	maxPageLen        = googleconn.MaxAnswerLen
+	maxSingleEventLen = 64 << 20
+)
+
+// page fetches one page, asking for fewer events each time the answer is too
+// long to read. Event texts are whatever the inviter sent, and failing the same
+// page on every pull would stop the calendar. A single event gets the larger
+// bound, since no smaller request can carry it.
+func (a *httpAPI) page(ctx context.Context, accessToken string, q url.Values) (eventsPage, int, error) {
+	var status int
+	var err error
+	for _, ask := range []struct {
+		events int
+		limit  int64
+	}{
+		{pageSize, maxPageLen}, {pageSize / 10, maxPageLen}, {1, maxSingleEventLen},
+	} {
+		q.Set(calendarMaxResults, strconv.Itoa(ask.events))
+		var page eventsPage
+		status, err = googleconn.GetWithin(ctx, a.client, a.base, accessToken, "/calendars/primary/events", q, ask.limit, &page)
+		if !errors.Is(err, googleconn.ErrAnswerTooLong) {
+			return page, status, err
+		}
+	}
+	return eventsPage{}, status, err
 }
 
 // listPages walks every page of an events.list query, handing each page's raw
@@ -226,8 +253,7 @@ func (a *httpAPI) listPages(ctx context.Context, accessToken string, base url.Va
 		if pageToken != "" {
 			q.Set("pageToken", pageToken)
 		}
-		var page eventsPage
-		status, err := googleconn.Get(ctx, a.client, a.base, accessToken, "/calendars/primary/events", q, &page)
+		page, status, err := a.page(ctx, accessToken, q)
 		if err != nil {
 			if status == http.StatusGone {
 				return "", ErrSyncTokenGone

@@ -46,7 +46,25 @@ import (
 
 	"golang.org/x/net/html"
 	"golang.org/x/net/html/atom"
+
+	"github.com/margince/margince/backend/internal/platform/htmltext"
 )
+
+// outboundTree bounds what one piece of caller markup may make the parser build.
+var outboundTree = htmltext.TreeBudget{Tokens: 200_000, Copies: 1_000_000}
+
+// MarkupTooComplexError refuses markup that leaves so much formatting open
+// that its tree would be far larger than its text.
+type MarkupTooComplexError struct{ Field string }
+
+func (e *MarkupTooComplexError) Error() string {
+	return "the formatting is too complex to send; remove some of it, or paste the text without formatting"
+}
+
+// FieldFault makes the refusal a 422 on the field that carries the markup.
+func (e *MarkupTooComplexError) FieldFault() (field, code, message string) {
+	return e.Field, "markup_too_complex", e.Error()
+}
 
 // allowedElements are the tags a formatted business email is made of. Anything
 // else is unwrapped to its text: a <div> becomes its content, a <script>
@@ -84,8 +102,10 @@ func SanitizeOutboundHTML(markup string) (string, error) {
 }
 
 // sanitizePolicy is what one kind of outbound markup may carry beyond the
-// shared element list. The zero value is the message body's rule.
+// shared element list. The message body's rule adds nothing.
 type sanitizePolicy struct {
+	// field is the request field a refusal names.
+	field string
 	// extra are the elements kept beyond allowedElements, each with the
 	// attributes it may carry.
 	extra map[atom.Atom]attributeRules
@@ -94,11 +114,14 @@ type sanitizePolicy struct {
 	styled bool
 }
 
-var bodyPolicy = sanitizePolicy{}
+var bodyPolicy = sanitizePolicy{field: "html_body"}
 
 func sanitizeHTML(markup string, policy sanitizePolicy) (string, error) {
 	if strings.TrimSpace(markup) == "" {
 		return "", nil
+	}
+	if !outboundTree.Admits(markup, true) {
+		return "", &MarkupTooComplexError{Field: policy.field}
 	}
 	// A fragment, not a document: a mail body is body content, and parsing it
 	// as a document would wrap it in html/head/body we would then have to strip.

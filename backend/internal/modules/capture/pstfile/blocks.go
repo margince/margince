@@ -31,6 +31,9 @@ func (r *Reader) readBlock(bid uint64) ([]byte, error) {
 		return nil, damaged("block", fmt.Sprintf("block %#x has size %d", bid, cb))
 	}
 	total := (cb + trailerSize + 63) &^ 63
+	if err := r.reading.take(int64(total)); err != nil {
+		return nil, err
+	}
 	raw, err := r.readAt(ib, total, "block")
 	if err != nil {
 		return nil, err

@@ -9,6 +9,7 @@ import (
 	"image"
 	"image/color"
 	"image/jpeg"
+	"image/png"
 	"io"
 	"runtime"
 	"testing"
@@ -239,4 +240,46 @@ func TestADecodeFindingTheQueueFullIsRefusedAtOnce(t *testing.T) {
 			t.Fatalf("a decode behind a full queue = %v, want ErrDecodeBusy and not a refusal of the bytes", err)
 		}
 	})
+}
+
+func grayPNG(t *testing.T, width, height int) []byte {
+	t.Helper()
+	var out bytes.Buffer
+	if err := png.Encode(&out, image.NewGray(image.Rect(0, 0, width, height))); err != nil {
+		t.Fatalf("encoding a %dx%d PNG: %v", width, height, err)
+	}
+	return out.Bytes()
+}
+
+func TestDecodeRefusesAStripLongerThanItsSideBound(t *testing.T) {
+	decodes := countPixelDecodes(t)
+	for _, side := range [][2]int{{1, MaxSourceSide + 1}, {MaxSourceSide + 1, 1}} {
+		if _, err := Decode(grayPNG(t, side[0], side[1])); !errors.Is(err, ErrTooManyPixels) {
+			t.Errorf("a %dx%d strip gave %v, want ErrTooManyPixels", side[0], side[1], err)
+		}
+	}
+	if *decodes != 0 {
+		t.Errorf("refusing the strips ran the pixel decoder %d times", *decodes)
+	}
+	if _, err := Decode(grayPNG(t, MaxSourceSide, 8)); err != nil || *decodes != 1 {
+		t.Errorf("a strip at the bound was refused: %v", err)
+	}
+}
+
+func TestScalingWaitsForADecodeSlot(t *testing.T) {
+	img := image.NewNRGBA(image.Rect(0, 0, 64, 48))
+	for name, scale := range map[string]func(image.Image, int) ([]byte, error){"fitted": FitPNG, "square": SquarePNG} {
+		t.Run(name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				holdEverySlot(t, 1, 1, 0)
+				if _, err := scale(img, 32); !errors.Is(err, ErrDecodeBusy) {
+					t.Errorf("scaling with every slot held = %v, want ErrDecodeBusy", err)
+				}
+				<-decodeSlots
+				if _, err := scale(img, 32); err != nil || len(decodeSlots) != 0 {
+					t.Errorf("scaling in a free slot = %v and left %d slots taken", err, len(decodeSlots))
+				}
+			})
+		})
+	}
 }

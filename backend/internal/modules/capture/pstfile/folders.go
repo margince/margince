@@ -47,6 +47,14 @@ const (
 	kindContents  = 0x0E
 )
 
+const (
+	// maxFolderText bounds a folder's name and class. Outlook takes 255 characters.
+	maxFolderText = 1 << 10
+	// maxPathBytes bounds the folder paths held together. Every folder keeps
+	// the names above it, so a deep tree would hold a long name many times.
+	maxPathBytes = 8 << 20
+)
+
 // checkStore refuses password-protected files and finds the top of the mail
 // folder tree. The format keeps only a CRC of the password. An owner who
 // protected the file did not mean it to be read elsewhere.
@@ -88,7 +96,7 @@ func (r *Reader) loadFolders() error {
 		root = nidRootFolder
 	}
 	seen := map[uint32]bool{root: true}
-	total := 0
+	total, pathBytes := 0, 0
 	if err := r.noteTopSpecials(root); err != nil {
 		return err
 	}
@@ -127,6 +135,9 @@ func (r *Reader) loadFolders() error {
 			}
 			if total += count; total > r.lim.MaxMessages {
 				return fmt.Errorf("%w: more than %d messages", ErrTooLarge, r.lim.MaxMessages)
+			}
+			if pathBytes += len(prefix) + len(name); pathBytes > maxPathBytes {
+				return fmt.Errorf("%w: folder paths are over %d bytes together", ErrTooLarge, maxPathBytes)
 			}
 			path := prefix + name
 			r.folders = append(r.folders, folderInfo{id: id, path: path, messages: count})
@@ -200,11 +211,11 @@ func (r *Reader) folderIdentity(id uint32) (name, class string, p *pc, err error
 	if err != nil {
 		return "", "", nil, err
 	}
-	name = strings.ReplaceAll(strings.TrimSpace(p.str(propDisplayName, 0)), "/", "_")
+	name = strings.ReplaceAll(strings.TrimSpace(p.text(propDisplayName, 0, maxFolderText)), "/", "_")
 	if name == "" {
 		name = "(unnamed)"
 	}
-	return name, p.str(propContainerClass, 0), p, p.err
+	return name, p.text(propContainerClass, 0, maxFolderText), p, p.err
 }
 
 // contentsTable keeps the last table it opened, so the pages of one folder
