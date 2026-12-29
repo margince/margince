@@ -97,7 +97,8 @@ export function clippedClass(base: string, edges: ClippedEdges): string {
 
 /**
  * Follows which ends of a sideways box are clipped. It is read again on every
- * render, on a scroll, and on a resize of the box or anything in it.
+ * render, on a scroll, and on a resize of the box or anything in it. An item
+ * the keyboard reaches scrolls clear of the ends.
  */
 export function useClippedEdges(
   box: RefObject<HTMLElement | null>,
@@ -111,6 +112,56 @@ export function useClippedEdges(
   return EDGES[key];
 }
 
+// A browser leaves a focused item that is in view under a faded end. Not on a
+// pointer press: the item would move from under it.
+function showFocused({ target, currentTarget: strip }: FocusEvent) {
+  if (
+    strip instanceof HTMLElement &&
+    target instanceof HTMLElement &&
+    target !== strip &&
+    target.matches(":focus-visible")
+  ) {
+    strip.scrollLeft += inViewShift(target.getBoundingClientRect(), strip);
+  }
+}
+
+/**
+ * How far a strip scrolls to show an item clear of both fades. One wider than
+ * the room between them rests its start past the start fade.
+ */
+export function inViewShift(itemBox: DOMRect, strip: HTMLElement): number {
+  const box = strip.getBoundingClientRect();
+  const room = fadeRoom(getComputedStyle(strip));
+  if (itemBox.width > box.width - 2 * room) {
+    return restingShift(itemBox, strip);
+  }
+  if (itemBox.left < box.left + room) {
+    return itemBox.left - (box.left + room);
+  }
+  return Math.max(0, itemBox.right - (box.right - room));
+}
+
+/**
+ * How far a strip scrolls to rest on an item. One that fits between the two
+ * fades is centred. A wider one rests its start just past the start fade.
+ */
+export function restingShift(itemBox: DOMRect, strip: HTMLElement): number {
+  const box = strip.getBoundingClientRect();
+  const style = getComputedStyle(strip);
+  const room = fadeRoom(style);
+  if (itemBox.width <= box.width - 2 * room) {
+    return (itemBox.left + itemBox.right - box.left - box.right) / 2;
+  }
+  return style.direction === "rtl"
+    ? itemBox.right - (box.right - room)
+    : itemBox.left - (box.left + room);
+}
+
+// The room a clipped end's fade and any button take, held as scroll padding.
+function fadeRoom(style: CSSStyleDeclaration): number {
+  return Number.parseFloat(style.scrollPaddingInlineStart) || 0;
+}
+
 // The box is read when React subscribes, after the commit that mounted it.
 function watchEdges(box: RefObject<HTMLElement | null>) {
   return (changed: () => void) => {
@@ -119,6 +170,7 @@ function watchEdges(box: RefObject<HTMLElement | null>) {
       return () => undefined;
     }
     element.addEventListener("scroll", changed, { passive: true });
+    element.addEventListener("focusin", showFocused);
     const observer =
       typeof ResizeObserver === "undefined"
         ? undefined
@@ -129,6 +181,7 @@ function watchEdges(box: RefObject<HTMLElement | null>) {
     }
     return () => {
       element.removeEventListener("scroll", changed);
+      element.removeEventListener("focusin", showFocused);
       observer?.disconnect();
     };
   };

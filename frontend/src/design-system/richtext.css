@@ -138,7 +138,6 @@
  * before it scrolls. The edge is the frame's, so the bounds count padding only. */
 .richtext-input {
   position: relative;
-  font: inherit;
   color: inherit;
   padding: var(--inputPaddingY) var(--inputPaddingX);
   min-block-size: calc(3lh + 2 * var(--inputPaddingY));
@@ -261,6 +260,11 @@
 .richtext-input :is(h1, h2, h3, h4, h5, h6) {
   margin: 0 0 8px;
   font: var(--fontHeadingXSmall);
+}
+@media (pointer: coarse) {
+  .richtext-input :is(h1, h2, h3, h4, h5, h6) {
+    font: var(--fontHeadingSmall);
+  }
 }
 
 .richtext-input code,

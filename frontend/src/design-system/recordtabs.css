@@ -112,9 +112,7 @@
    content below the fold, and a reader who cannot see the body has no reason
    to have opened the record. */
 .recordtabs-strip {
-  /* The face holds the words; the band under it holds the open tab's rule. */
   --recordtabs-rule: 2px;
-  --recordtabs-band: calc(var(--space-1) + var(--recordtabs-rule));
   --recordtabs-face: var(--controlHeight);
   --recordtabs-pad: var(--space-3);
   --recordtabs-travel: var(--dur-move);
@@ -131,7 +129,7 @@
 }
 @media (pointer: coarse) {
   .recordtabs-strip {
-    --recordtabs-face: calc(44px - var(--recordtabs-band));
+    --recordtabs-face: 44px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -218,15 +216,10 @@
   border-block-end: var(--recordtabs-rule) solid var(--recordtabs-ink);
   pointer-events: none;
 }
-/* A finger's tab keeps its 44px, so the whole band stays under its words. */
 @media (pointer: coarse) {
   .recordtabs-tab,
   .recordtabs-more .overflow-menu-labelled {
-    padding-block-end: calc(
-      (var(--recordtabs-face) - 1lh) /
-      2 +
-      var(--recordtabs-band)
-    );
+    padding-block: calc((var(--recordtabs-face) - 1lh) / 2);
   }
 }
 /* A count is a quiet figure after its name, not a chip: chips in a row of

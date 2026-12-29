@@ -46,12 +46,6 @@
     white-space: nowrap;
   }
 }
-@media (min-width: 701px) and (pointer: coarse) {
-  .oauthconsent-form .oauthconsent-actions .btn {
-    min-height: max(var(--controlHeight), 44px);
-  }
-}
-
 .oauthconsent-hints {
   display: flex;
   flex-direction: column;

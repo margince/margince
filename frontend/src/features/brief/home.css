@@ -6,13 +6,6 @@
   gap: var(--space-6);
 }
 
-/* div only: the drawer's main verb is a .btn that also carries .home-main. */
-div.home-main {
-  display: grid;
-  gap: var(--space-6);
-  min-width: 0;
-}
-
 .home {
   /* Review and Waiting are two steps of the brand green. */
   --home-review: color-mix(in srgb, var(--accent) 70%, var(--ground));
@@ -300,7 +293,7 @@ div.home-main {
   .home-waiting a {
     display: inline-flex;
     align-items: center;
-    min-height: 44px;
+    min-height: var(--controlHeight);
   }
 }
 

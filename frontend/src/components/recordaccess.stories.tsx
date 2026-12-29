@@ -193,8 +193,8 @@ export const NoOwner: Story = {
   play: openChip,
 };
 
-/** Under a thumb: the chip keeps its pill and grows its target to the touch
- *  floor, and the panel stays within the phone's width. */
+/** Under a thumb: the chip keeps its pill in a target as tall as a control, and
+ *  the panel stays within the phone's width. */
 export const Phone: Story = {
   tags: ["uat-phone"],
   render: () => <Access contact={{ ...base, visibility: "owner" }} />,

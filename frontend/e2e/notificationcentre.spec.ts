@@ -116,7 +116,7 @@ test.describe("AC-notification-centre-2: the centre on a phone", () => {
     expect(await pageOverflow(page)).toEqual([]);
     expect(
       await smallestCentreTarget(page, "[role=dialog]"),
-    ).toBeGreaterThanOrEqual(44);
+    ).toBeGreaterThanOrEqual(36);
     await expectNoAaViolations(page, "notification centre, phone sheet");
   });
 });
@@ -218,6 +218,6 @@ test.describe("AC-notification-centre-4: undoing on a phone", () => {
   test("AC-notification-centre-4: the toast stands above the phone sheet, and Undo leaves the sheet open", async ({
     page,
   }) => {
-    await undoFromToast(page, "the phone sheet", 44);
+    await undoFromToast(page, "the phone sheet", 36);
   });
 });

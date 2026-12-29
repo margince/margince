@@ -18,7 +18,7 @@ import {
   sortDirection,
 } from "./listsurface.dials";
 import { ArchivedSwitch, Toolbar, VIEW_MENU } from "./listtoolbar";
-import type { ViewRow, ViewToggle } from "./listviewmenu";
+import { VIEW_BUTTON, type ViewRow, type ViewToggle } from "./listviewmenu";
 import "./listtable.css";
 import { Heading } from "./heading";
 import { useTruncationTooltip } from "./tooltip";
@@ -426,6 +426,6 @@ function HeadCount({
 function rescueOf(chromeless: boolean, barClosed: boolean): string {
   if (chromeless) return ".lt-tools .lt-vtoggle";
   return barClosed
-    ? ".lt-tools :is(.lt-search-input, .lt-vtrigger)"
-    : ".lt-tools .lt-vtrigger";
+    ? `.lt-tools .lt-search-input, .lt-tools ${VIEW_BUTTON}`
+    : `.lt-tools ${VIEW_BUTTON}`;
 }
