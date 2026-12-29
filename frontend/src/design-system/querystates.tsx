@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useRef } from "react";
 import { useT } from "../i18n";
 import type { MessageKey } from "../i18n/en";
 import {
@@ -12,6 +12,7 @@ import {
 import { Button, EmptyState, PendingBody } from "./atoms";
 import { Callout } from "./callout";
 import { ErrorLine } from "./errorline";
+import { useLoadMoreFocus } from "./loadmorefocus";
 import "./querystates.css";
 
 // The minimal read surface QueryGate/QueryStates need. A real react-query
@@ -208,15 +209,7 @@ export function RefusedCallout({
   );
 }
 
-// The one "Load more" spelling for every keyset-paginated infinite query
-// (record history, field history, the settings audit log). A small button
-// fetches the next page and stays pending while it reads: focus stays on it
-// and it shows the turning mark. It renders only while the query still
-// reports another page.
-export function LoadMoreButton({
-  query,
-  label,
-}: Readonly<{
+type LoadMoreProps = Readonly<{
   query: Readonly<{
     hasNextPage: boolean;
     isFetchingNextPage: boolean;
@@ -224,16 +217,32 @@ export function LoadMoreButton({
   }>;
   // A list that pages over something named can say what comes next.
   label?: string;
-}>) {
+}>;
+
+// The one "Load more" spelling for every keyset-paginated infinite query
+// (record history, field history, the settings audit log). A small button
+// fetches the next page and stays pending while it reads: focus stays on it
+// and it shows the turning mark. It renders only while the query still
+// reports another page.
+export function LoadMoreButton(props: LoadMoreProps) {
+  return props.query.hasNextPage ? <NextPageButton {...props} /> : null;
+}
+
+// Apart from the check above, so this unmounts with the last page whether the
+// check or the caller takes the button away.
+function NextPageButton({ query, label }: LoadMoreProps) {
   const t = useT();
-  if (!query.hasNextPage) {
-    return null;
-  }
+  const button = useRef<HTMLButtonElement>(null);
+  const keepPlace = useLoadMoreFocus(button);
   return (
     <Button
+      ref={button}
       className="load-more"
       pending={query.isFetchingNextPage}
-      onClick={() => query.fetchNextPage()}
+      onClick={(press) => {
+        keepPlace(press);
+        query.fetchNextPage();
+      }}
     >
       {label ?? t("list.loadMore")}
     </Button>

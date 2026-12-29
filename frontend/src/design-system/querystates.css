@@ -6,6 +6,13 @@
   margin-top: var(--space-3);
 }
 
+/* The row focus lands on once the last page is in. Inside its own edge, because
+   a row can run to the edge of a box that clips. */
+[data-page-landing]:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: -2px;
+}
+
 /* QueryGate's failure: the cause reads under the headline, and Retry stands
    apart from both. */
 .querygate-cause {
