@@ -384,3 +384,39 @@ func TestABatchWhoseEveryMessageStoppedQualifyingCallsNoModel(t *testing.T) {
 		t.Errorf("the model was called %d times for a batch with nothing left to judge", len(brain.prompts))
 	}
 }
+
+func TestAMessageEditedOrDismissedAfterTheReadIsNeverSentToTheModel(t *testing.T) {
+	t.Parallel()
+	for name, change := range map[string]string{
+		"edited":    `UPDATE activity SET version = version + 1 WHERE id = $1`,
+		"dismissed": `INSERT INTO activity_sales_state (thread_key, kind, channel_provider) SELECT a.thread_key, a.kind, coalesce(a.channel_provider, '') FROM activity a WHERE a.id = $1`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			e := integration.Setup(t)
+			changed := seedWaitingMail(t, e, "Changed subject for the recheck")
+			brain := &owedBrainStub{verdict: activities.OwedVerdictAsksUs, confidence: 0.95}
+			classifier := NewOwedClassifier(e.Pool, brain, nil, slog.New(slog.DiscardHandler))
+			ctx := owedSweepContext(e)
+			batch, readAt, err := classifier.store.ForOwedReads().OwedBacklog(ctx, owedverdict.Ruleset, classifier.now(), owedBatchSize, owedBodyLimit, owedPriorBodyLimit)
+			if err != nil || len(batch) != 1 {
+				t.Fatalf("reading the backlog: %v (%d rows)", err, len(batch))
+			}
+			err = database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+				_, execErr := tx.Exec(context.Background(), change, changed)
+				return execErr
+			})
+			if err != nil {
+				t.Fatalf("changing the message: %v", err)
+			}
+
+			if _, err := classifier.judgeStillOffered(ctx, batch, readAt, newSweepCalls(owedBatchSize, owedBatchSize)); err != nil {
+				t.Fatalf("judging the batch: %v", err)
+			}
+
+			if len(brain.prompts) != 0 {
+				t.Errorf("a message %s after the read reached the model %d times", name, len(brain.prompts))
+			}
+		})
+	}
+}

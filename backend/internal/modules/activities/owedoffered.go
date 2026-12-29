@@ -32,10 +32,12 @@ func owedUnjudgedSQL(arg func(any) int, asOf time.Time, ruleset string, private 
 }
 
 // OwedStillOffered says which of these messages the backlog would still offer
-// now. The pass reads several batches at once, so a message can become private,
-// restricted, hidden or archived before its own batch reaches a model. This asks
-// by id, with the same predicate, and never repeats the walk of the waiting queue.
-func (s *Store) OwedStillOffered(ctx context.Context, ruleset string, asOf time.Time, messages []ids.UUID) (map[ids.UUID]bool, error) {
+// now, and the version each one has now. The pass reads several batches at once,
+// so a message can become private, restricted, hidden, archived, dismissed or
+// edited before its own batch reaches a model. This asks by id, with the same
+// predicate, and never repeats the walk of the waiting queue. The queue walk
+// applies the thread dismissal, so the recheck applies it here.
+func (s *Store) OwedStillOffered(ctx context.Context, ruleset string, asOf time.Time, messages []ids.UUID) (map[ids.UUID]int64, error) {
 	actor, ok := principal.Actor(ctx)
 	if !ok || actor.Type != principal.PrincipalSystem {
 		return nil, apperrors.ErrPermissionDenied
@@ -43,7 +45,7 @@ func (s *Store) OwedStillOffered(ctx context.Context, ruleset string, asOf time.
 	if err := auth.Require(ctx, "activity", principal.ActionRead); err != nil {
 		return nil, err
 	}
-	still := make(map[ids.UUID]bool, len(messages))
+	still := make(map[ids.UUID]int64, len(messages))
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
 		private, err := privateMailRequests(ctx, tx)
 		if err != nil {
@@ -51,17 +53,22 @@ func (s *Store) OwedStillOffered(ctx context.Context, ruleset string, asOf time.
 		}
 		args := []any{messages}
 		arg := func(v any) int { args = append(args, v); return len(args) }
-		query := `SELECT a.id FROM activity a WHERE a.id = ANY($1) AND a.archived_at IS NULL AND ` +
-			owedUnjudgedSQL(arg, asOf, ruleset, private)
+		query := `SELECT a.id, a.version FROM activity a WHERE a.id = ANY($1) AND a.archived_at IS NULL AND ` +
+			notDismissedSQL + ` AND ` + owedUnjudgedSQL(arg, asOf, ruleset, private)
 		rows, err := tx.Query(ctx, query, args...)
 		if err != nil {
 			return err
 		}
-		found, err := pgx.CollectRows(rows, pgx.RowTo[ids.UUID])
-		for _, id := range found {
-			still[id] = true
+		defer rows.Close()
+		for rows.Next() {
+			var id ids.UUID
+			var version int64
+			if err := rows.Scan(&id, &version); err != nil {
+				return err
+			}
+			still[id] = version
 		}
-		return err
+		return rows.Err()
 	})
 	if err != nil {
 		return nil, fmt.Errorf("activities: rechecking the unjudged messages still offered: %w", err)
