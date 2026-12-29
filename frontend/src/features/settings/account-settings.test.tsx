@@ -378,7 +378,8 @@ it("keeps a refused removal in its dialog, with the picture still there", async 
         ...seat,
         user: { ...seat.user, avatar_url: "/v1/users/me/avatar?v=1" },
       }),
-    "DELETE /me/avatar": () => jsonResponse({ status: 500, code: "x" }, 500),
+    "DELETE /me/avatar": () =>
+      jsonResponse({ status: 500, code: "internal" }, 500),
   });
   const dialog = await askToRemove(user);
   await user.click(within(dialog).getByRole("button", REMOVE));
