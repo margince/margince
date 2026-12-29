@@ -39,6 +39,10 @@ const (
 	Unknown             = "unknown"
 )
 
+// SenderStoppedText is the stored reason of a delivery its sender took back. It
+// has no code: such a delivery is not a failure.
+const SenderStoppedText = "the sender stopped this message before it left"
+
 // consentRefusal is the sentence consent.refusalReason writes, ending in the
 // first refused recipient's reason code.
 var consentRefusal = regexp.MustCompile(`recipients are not authorized for this message \(([a-z_]+)\)$`)

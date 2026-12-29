@@ -27,9 +27,9 @@ type ScheduledSendFilter struct {
 }
 
 // scheduledSendFinishedSQL holds for a message nothing more happens to: sent,
-// deleted, or stopped for privacy. It is never null, so its negation keeps the rest.
+// deleted, sent by hand, or stopped for privacy. It is never null, so its negation keeps the rest.
 const scheduledSendFinishedSQL = `((` + scheduledSendStatusExpr + `) IN ('` + ScheduledStatusSent + `', '` + ScheduledStatusCancelled + `')
-	OR ` + deliveryStateSQL + ` IS NOT DISTINCT FROM 'privacy_stopped')`
+	OR COALESCE(` + deliveryStateSQL + ` IN ('` + deliveryStateSentByHand + `', '` + deliveryStatePrivacyStopped + `'), false))`
 
 // scheduledSendClosedSQL is when a finished message closed. ClosedAt is the
 // same moment on a row already read.

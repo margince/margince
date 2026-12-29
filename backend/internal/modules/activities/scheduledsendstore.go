@@ -30,9 +30,7 @@ import (
 // filtering the raw column makes `?status=sent` return nothing and
 // `?status=released` return rows that read "sent".
 const scheduledSendStatusExpr = `
-	CASE WHEN status = 'released'
-	       AND EXISTS (SELECT 1 FROM comms_outbound o
-	                    WHERE o.id = ` + currentDeliverySQL + ` AND o.status = 'sent')
+	CASE WHEN status = 'released' AND ` + deliveryStateSQL + ` = '` + deliveryStateSent + `'
 	     THEN 'sent' ELSE status END`
 
 // scheduledSendColumns is the read shape. The list, the history and the detail

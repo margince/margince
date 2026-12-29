@@ -7,6 +7,14 @@ import (
 	"context"
 
 	"github.com/margince/margince/backend/internal/platform/mailresend"
+	"github.com/margince/margince/backend/internal/shared/kernel/deliveryreason"
+)
+
+// The delivery states another query tests for.
+const (
+	deliveryStateSent           = "sent"
+	deliveryStateSentByHand     = "sent_by_hand"
+	deliveryStatePrivacyStopped = "privacy_stopped"
 )
 
 // currentDeliverySQL is the delivery a fired message stands on: the one its
@@ -17,14 +25,19 @@ const currentDeliverySQL = `COALESCE(
 	(SELECT r.id FROM comms_outbound r WHERE r.resent_from = scheduled_send.delivery_id),
 	scheduled_send.delivery_id)`
 
-// The delivery's state, read where the delivery keeps it. A parked row counts
-// as a failure only with parked_at set. An erasure or a restriction parks a
-// send too, and that is not a message that went wrong.
+// An empty id counts: a provider may accept a message and answer with none.
+const providerHasItSQL = `(o.status = 'sent' OR (o.status = 'parked' AND o.provider_message_id IS NOT NULL))`
+
+// A privacy scrub clears reason. A sender's stop still shows by its cancelled message.
+// A resumed send keeps its hand-sent copy, so without a reason it reads as the privacy stop.
 const deliveryStateSQL = `(SELECT CASE
-	WHEN o.status = 'sent' THEN 'sent'
-	WHEN o.status = 'parked' AND o.parked_at IS NOT NULL THEN 'parked'
-	WHEN o.status = 'parked' THEN 'privacy_stopped'
-	ELSE 'in_progress' END
+	WHEN ` + providerHasItSQL + ` THEN '` + deliveryStateSent + `'
+	WHEN o.status = 'pending' THEN 'in_progress'
+	WHEN o.parked_at IS NOT NULL THEN 'parked'
+	WHEN o.reason = '` + deliveryreason.SentByHand + `' THEN '` + deliveryStateSentByHand + `'
+	WHEN o.reason = '` + deliveryreason.SenderStoppedText + `' OR (scheduled_send.status = 'cancelled'
+		AND o.reason IS NULL AND o.sent_by_hand_activity_id IS NULL) THEN 'stopped_by_sender'
+	ELSE '` + deliveryStatePrivacyStopped + `' END
 	FROM comms_outbound o WHERE o.id = ` + currentDeliverySQL + `)`
 
 const deliveryOutcomeExpr = `(SELECT o.reason FROM comms_outbound o
