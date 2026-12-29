@@ -43,6 +43,8 @@ export function useSaveSignature(onSaved: () => void) {
     onSuccess: (saved, _next, { sentBy }) => {
       // This answer can outlive its session; the next member must not see it.
       if (saved && sentBy !== undefined && sentBy === signedInId()) {
+        // An older read with nothing mounted on it would land over this answer.
+        void queryClient.cancelQueries({ queryKey: [SIGNATURE_QUERY] });
         queryClient.setQueryData([SIGNATURE_QUERY], saved);
       }
       queryClient.invalidateQueries({ queryKey: [SIGNATURE_QUERY] });

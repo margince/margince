@@ -533,6 +533,52 @@ it("never shows the next member a save the last one left in flight", async () =>
   expect(await screen.findByText("Grace Hopper")).toBeTruthy();
 });
 
+it("keeps the saved text when an older read answers after the page was left", async () => {
+  const user = steppedClock();
+  let answerSave: (() => void) | undefined;
+  let answerOldRead: (() => void) | undefined;
+  let reads = 0;
+  signatureBackend({
+    read: () => {
+      reads += 1;
+      if (reads <= 2) return jsonResponse(OWN_TEXT);
+      return new Promise<Response>((resolve) => {
+        answerOldRead ??= () => resolve(jsonResponse(OWN_TEXT));
+      });
+    },
+    saved: (value) =>
+      new Promise<Response>((resolve) => {
+        answerSave = () => resolve(jsonResponse({ ...OWN_TEXT, ...value }));
+      }),
+  });
+  const { client, unmount } = render(<Row />);
+  const dialog = within(await openEditor(user));
+  const text = dialog.getByRole("textbox", {
+    name: englishCopy["settings.signatureLabel"],
+  });
+  await user.clear(text);
+  await user.type(text, "Grace Hopper");
+  await user.click(dialog.getByRole("button", { name: "Save" }));
+  const queryKey = ["me-email-signature"];
+  void client.refetchQueries({ queryKey });
+  await waitFor(() =>
+    expect([answerSave, answerOldRead]).not.toContain(undefined),
+  );
+  unmount();
+  answerSave?.();
+  await waitFor(() => expect(client.isMutating()).toBe(0));
+  answerOldRead?.();
+  await waitFor(() => expect(client.isFetching({ queryKey })).toBe(0));
+  renderBare(
+    <QueryClientProvider client={client}>
+      <LocaleProvider initial="en">
+        <Row />
+      </LocaleProvider>
+    </QueryClientProvider>,
+  );
+  expect(await screen.findByText("Grace Hopper")).toBeTruthy();
+});
+
 const CHANGED_ELSEWHERE: EmailSignature = {
   body: "Ada, from another tab",
   html: "<p>Ada</p>",
