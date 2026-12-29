@@ -43,8 +43,8 @@ function focusedField(scroller: Element, bar: HTMLElement): Element | null {
 }
 
 /**
- * Scrolls the focused field out from under the pinned bar: when the bar appears
- * or grows, when the field grows an error, and when focus moves under it.
+ * Scrolls the focused field out from under the pinned bar. It answers a bar that
+ * appears or grows, a field that grows an error, and focus that moves under it.
  */
 function useFocusClearOf(barRef: RefObject<HTMLElement | null>) {
   useEffect(() => {

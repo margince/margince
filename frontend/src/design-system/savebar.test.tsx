@@ -13,8 +13,8 @@ import {
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { SaveBar } from "./savebar";
 
-// happy-dom lays nothing out, so the boxes are set by hand: a 600px scroller
-// with the bar's top at 500, and a field whose foot starts at 540.
+// happy-dom lays nothing out, so the boxes are set by hand. The scroller is
+// 600px tall, the bar's top is at 500 and the field's foot starts at 540.
 const FIELD_TOP = 500;
 const FIELD_BOTTOM = 540;
 let barTop: number;

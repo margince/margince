@@ -14,11 +14,7 @@ type SignatureDraft = components["schemas"]["EmailSignatureDraft"];
 // How long the words must rest before the closing's language is asked again.
 const SETTLE_MS = 1500;
 
-/**
- * The cache family every sign-off preview lives under. Saving a signature
- * invalidates the whole family; each entry is keyed by the user it was read
- * for, because it holds their signature and name.
- */
+/** The cache family of every sign-off preview. A saved signature invalidates all of it. */
 export const SIGN_OFF_QUERY = "email-sign-off";
 
 /** The cache key of the caller's own stored signature. */
@@ -73,9 +69,8 @@ export function useSignOff(
       );
     },
     enabled: userId !== undefined,
-    // The previous answer stays while the next is asked, so the block does not
-    // blink out on every pause in typing — but only the SAME user's: another
-    // member's signature is never a placeholder for this one's.
+    // The previous answer stays while the next is asked, or the block blinks as
+    // the reader types. Never another user's: it holds their signature.
     placeholderData: (previous, previousQuery) =>
       previousQuery?.queryKey[1] === userId ? previous : undefined,
   });
