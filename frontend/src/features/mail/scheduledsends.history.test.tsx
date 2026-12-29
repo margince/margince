@@ -82,6 +82,20 @@ it("adds the next page under Load more, with one heading for a week that spans b
   ]);
 });
 
+it("puts focus on the first new row once Load more brings the last page by key", async () => {
+  const user = userEvent.setup();
+  // The page of 50 ends with this week, so the new rows come in a week of their own.
+  const rows = Array.from({ length: 60 }, (_, n) => sent(n, n < 50 ? 0 : 5));
+  mountQueue([WAITING, ...rows]);
+  await openHistory(user);
+  (await loadMore()).focus();
+
+  await user.keyboard("{Enter}");
+
+  await waitFor(() => expect(drawn()).toBe(60));
+  expect(screen.getByText("Sent 50").closest("li")).toHaveFocus();
+});
+
 it("keeps the rows when the next page fails, and loads it on a second press", async () => {
   const user = userEvent.setup();
   const rows = Array.from({ length: 60 }, (_, n) => sent(n, 0));

@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { type RefObject, useEffect, useRef } from "react";
+import { focusDropped } from "../../design-system/focushandoff";
 import { pointerPressed } from "../../design-system/toastfocus";
 
 export function rowOf(id: string): HTMLElement | null {
@@ -14,12 +15,6 @@ export function rescheduleTriggerOf(id: string): HTMLButtonElement | null {
     rowOf(id)?.querySelector("[data-reschedule-label]")?.closest("button") ??
     null
   );
-}
-
-/** Whether the control that held focus left the page and nothing took it since. */
-export function focusDropped(): boolean {
-  const active = document.activeElement;
-  return !active?.isConnected || active === document.body;
 }
 
 /** The row in the tab order, or the selected tab when the tab has no row. */
