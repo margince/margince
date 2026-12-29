@@ -21,6 +21,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/snapshotreads"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -219,7 +220,7 @@ func evidenceMatches(fact Fact, metric commonapi.ReportingMetricID, contextID, g
 // and its owner to the reader. A restricted or withheld row names no owner, so
 // it never takes a place. Rows rank by value, then by record id.
 func largestNamedEvidence(frame commonapi.ReportingContext, facts []Fact, ref commonapi.ReportingEvidenceRef, limit int) []reportsapi.ReportingEvidenceRow {
-	group := textOrEmpty(ref.GroupKey)
+	group := optional.OrEmpty(ref.GroupKey)
 	week := evidenceWeek(frame, group)
 	rows := []reportsapi.ReportingEvidenceRow{}
 	for _, fact := range facts {

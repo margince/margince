@@ -16,6 +16,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -73,7 +74,7 @@ func (s *Store) RecordWithheldFiles(
 				ContentType: file.ContentType, DeclaredType: file.DeclaredType,
 			},
 			byteSize: file.ByteSize,
-			checksum: nullIfEmpty(file.Checksum),
+			checksum: optional.NonEmpty(file.Checksum),
 			withheld: true,
 		}
 		if _, err := insertCapturedAttachment(ctx, tx, activityID, from, row); err != nil {

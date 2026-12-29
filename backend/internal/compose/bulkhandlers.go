@@ -55,9 +55,9 @@ func (h bulkHandlers) PreviewBulkChange(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	out, err := h.engine.Preview(r.Context(), bulkChange{
-		recordType: body.RecordType, verb: body.Verb, items: body.Items, ownerID: bulkOwner(body.OwnerId),
-		listID: bulkOwner(body.ListId), note: body.Note, tagID: bulkOwner(body.TagId), task: body.Task,
-		stageID: bulkOwner(body.StageId),
+		recordType: body.RecordType, verb: body.Verb, items: body.Items, ownerID: (*ids.UUID)(body.OwnerId),
+		listID: (*ids.UUID)(body.ListId), note: body.Note, tagID: (*ids.UUID)(body.TagId), task: body.Task,
+		stageID: (*ids.UUID)(body.StageId),
 	})
 	if err != nil {
 		httperr.Write(w, r, err)
@@ -74,9 +74,9 @@ func (h bulkHandlers) ExecuteBulkChange(w http.ResponseWriter, r *http.Request, 
 		return
 	}
 	change := bulkChange{
-		recordType: body.RecordType, verb: body.Verb, items: body.Items, ownerID: bulkOwner(body.OwnerId),
-		listID: bulkOwner(body.ListId), note: body.Note, tagID: bulkOwner(body.TagId), task: body.Task,
-		stageID: bulkOwner(body.StageId),
+		recordType: body.RecordType, verb: body.Verb, items: body.Items, ownerID: (*ids.UUID)(body.OwnerId),
+		listID: (*ids.UUID)(body.ListId), note: body.Note, tagID: (*ids.UUID)(body.TagId), task: body.Task,
+		stageID: (*ids.UUID)(body.StageId),
 	}
 	if body.ConfirmToken != nil {
 		change.confirmToken = *body.ConfirmToken
@@ -127,12 +127,4 @@ func (h bulkHandlers) UndoBulkChange(w http.ResponseWriter, r *http.Request, id 
 		return
 	}
 	httperr.WriteJSON(w, http.StatusOK, out)
-}
-
-func bulkOwner(wire *openapi_types.UUID) *ids.UUID {
-	if wire == nil {
-		return nil
-	}
-	id := ids.UUID(*wire)
-	return &id
 }

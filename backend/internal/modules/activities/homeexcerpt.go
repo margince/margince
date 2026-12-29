@@ -11,6 +11,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/mailcopy"
 	"github.com/margince/margince/backend/internal/shared/kernel/calendarevent"
 	"github.com/margince/margince/backend/internal/shared/kernel/mailquote"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
 )
 
@@ -34,7 +35,7 @@ func homeEmailExcerpt(body, subject *string, completeness string) *string {
 // homeSourceExcerpt quotes the activity a row cites, or answers nil when it
 // holds no words of its author.
 func homeSourceExcerpt(ctx context.Context, kind string, text homeText) *string {
-	title := deref(text.subject)
+	title := optional.OrEmpty(text.subject)
 	shown, _ := text.system.Displays(title, "", systemtext.Locale(ctx))
 	if systemtext.SubjectBySystem(shown, text.system.GeneratedParts(title, "")) {
 		title = ""
@@ -47,7 +48,7 @@ func homeSourceExcerpt(ctx context.Context, kind string, text homeText) *string 
 		}
 	case commonapi.ActivityKindMeeting, commonapi.ActivityKindNote, commonapi.ActivityKindCall:
 		if words = title; strings.TrimSpace(words) == "" && !bodyBySystem(text.system) {
-			words = firstPlainLine(deref(text.body))
+			words = firstPlainLine(optional.OrEmpty(text.body))
 		}
 	}
 	return excerptOrNil(words, homeSourceExcerptChars)
@@ -69,7 +70,7 @@ func homeOwnWords(body, subject *string, completeness string) string {
 	if body == nil || completeness != "complete" && completeness != "partial" {
 		return ""
 	}
-	title := deref(subject)
+	title := optional.OrEmpty(subject)
 	written, _, _ := strings.Cut(*body, "\n\n["+htmlAlternativeNote+"]")
 	_, text := mailquote.Preamble(written)
 	lines := strings.Split(text, "\n")

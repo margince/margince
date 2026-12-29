@@ -4,9 +4,9 @@
 
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
-import { PROJECT_PHASES } from "../../format/projectphase";
-import { LocaleProvider } from "../../i18n";
-import { PhaseBadge } from "./projects";
+import { PROJECT_PHASES } from "../format/projectphase";
+import { LocaleProvider } from "../i18n";
+import { PhaseBadge } from "./projectbadges";
 
 afterEach(cleanup);
 
@@ -25,7 +25,10 @@ function badgeFor(phase: (typeof PROJECT_PHASES)[number]): Element {
 // takes a tone, the closed one included.
 it("draws every phase in the neutral tone", () => {
   for (const phase of PROJECT_PHASES) {
-    expect([...badgeFor(phase).classList], phase).toEqual(["badge"]);
+    expect([...badgeFor(phase).classList], phase).toEqual([
+      "badge",
+      "badge-status",
+    ]);
     cleanup();
   }
 });

@@ -3,7 +3,6 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { within } from "storybook/test";
-import { en } from "../../i18n/en";
 import { company } from "../../testing/company.fixtures";
 import { READS_RECORDS } from "../../testing/mefixture";
 import {
@@ -210,7 +209,7 @@ export const PartnersList: Story = {
     });
     return (
       <StoryProviders>
-        <PartnersScreen name={en["nav.partners"]} />
+        <PartnersScreen />
       </StoryProviders>
     );
   },
@@ -252,7 +251,7 @@ export const PartnersListPhone: Story = {
     });
     return (
       <StoryProviders>
-        <PartnersScreen name={en["nav.partners"]} />
+        <PartnersScreen />
       </StoryProviders>
     );
   },

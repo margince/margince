@@ -12,6 +12,7 @@ import {
 import { ArchiveAction } from "../../components/archive";
 import { CopyRecordLink } from "../../components/copyrecordlink";
 import { RecordMessenger } from "../../components/messenger/recordmessenger";
+import { ProjectKeyTag } from "../../components/projectbadges";
 import type { Project, ProjectPhase } from "../../components/projectform";
 import { useRailRename } from "../../components/railfield";
 import { useFieldsDialog } from "../../components/sectionedit";
@@ -48,7 +49,6 @@ import { type LogDrawer, ProjectLogVerbs } from "./projectlogverbs";
 import { ProjectNewDeal } from "./projectnewdeal";
 import { AssignProjectOwnerAction } from "./projectowner";
 import { AdvanceProjectModal } from "./projectphase";
-import { ProjectKeyTag } from "./projects";
 import type { Commitment, Project360 } from "./projectsections";
 import { ProjectStageChip } from "./projectstagechip";
 import { ProjectTabs } from "./projecttabs";

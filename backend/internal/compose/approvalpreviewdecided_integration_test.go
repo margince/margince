@@ -215,6 +215,9 @@ func TestADeclineByAReaderWhoCannotOpenThePlanAnswersWithoutIt(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if n := s.e.WsCount(t, `SELECT count(*) FROM approval WHERE id = $1 AND status = 'rejected' AND decision_reason IS NULL`, single.UUID); n != 1 {
+		t.Error("a decline without a reason stored one")
+	}
 	if declined.Summary != "" || declined.ProposedChange != nil || declined.Preview == nil || declined.Preview.State != approvals.PreviewNeedsWiderSight {
 		t.Fatalf("read_approval's decline answers with the plan: %+v", declined)
 	}
@@ -229,6 +232,23 @@ func TestADeclineByAReaderWhoCannotOpenThePlanAnswersWithoutIt(t *testing.T) {
 	for _, member := range members {
 		requireCarriesNoPlan(t, member.Approval, company.String(), "renewal terms")
 		s.requirePlanShown(s.rep1(), ids.From[ids.ApprovalKind](ids.UUID(member.Approval.Id)))
+	}
+}
+
+// A bundle declined over the tool surface without a reason stores none for any
+// member, so no audit row quotes words nobody wrote.
+func TestABundleDeclinedWithoutAReasonStoresNone(t *testing.T) {
+	t.Parallel()
+	s := newMailSight(t)
+	company := s.company("Open Account", s.e.Rep1, "")
+	bundle := ids.NewV7()
+	s.stageHiddenMail(company, approvals.StageInput{BundleID: bundle}, "First renewal terms.")
+	s.stageHiddenMail(company, approvals.StageInput{BundleID: bundle}, "Second renewal terms.")
+	if _, err := (approvalInbox{svc: s.svc}).DecideApprovalBundle(s.rep1(), bundle, false, ""); err != nil {
+		t.Fatal(err)
+	}
+	if n := s.e.WsCount(t, `SELECT count(*) FROM approval WHERE bundle_id = $1 AND status = 'rejected' AND decision_reason IS NULL`, bundle); n != 2 {
+		t.Errorf("%d of 2 declined members have no reason stored, want both", n)
 	}
 }
 

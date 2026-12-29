@@ -16,6 +16,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/mailquote"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -171,5 +172,5 @@ func restoredOwnEnd(ctx context.Context, tx pgx.Tx, r MailBodyRestoration) (*int
 			return nil, fmt.Errorf("activities: reading the subject of %s for its own text: %w", r.Activity, err)
 		}
 	}
-	return mailquote.OwnEnd(mailquote.MailKind, deref(subject), &r.Body), nil
+	return mailquote.OwnEnd(mailquote.MailKind, optional.OrEmpty(subject), &r.Body), nil
 }

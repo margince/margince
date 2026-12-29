@@ -9,6 +9,7 @@ import (
 
 	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
@@ -79,7 +80,7 @@ func checkMeetingIntent(kind, precision string, intent *commonapi.IntentTime) er
 
 // admitPickedTimes takes the stored row's kind: a patch cannot change it.
 func (in *UpdateActivityInput) admitPickedTimes(kind string) error {
-	if err := checkMeetingIntent(kind, deref(in.OccurredPrecision), in.MeetingIntent); err != nil {
+	if err := checkMeetingIntent(kind, optional.OrEmpty(in.OccurredPrecision), in.MeetingIntent); err != nil {
 		return err
 	}
 	if err := applyPickedTime(fieldMeetingIntent, in.MeetingIntent, &in.OccurredAt); err != nil {

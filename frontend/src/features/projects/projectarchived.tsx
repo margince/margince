@@ -2,15 +2,14 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { ComponentType } from "react";
-import { PHASE_LABEL, type Project } from "../../components/projectform";
+import { PhaseBadge, ProjectKeyTag } from "../../components/projectbadges";
+import type { Project } from "../../components/projectform";
 import { Badge, Button, EmptyState } from "../../design-system/atoms";
 import { RecordView } from "../../design-system/recordview";
 import { useT } from "../../i18n";
-import { labelFor } from "../../lib/labelfor";
 import { problemStatus } from "../../lib/problem";
 import { navigate } from "../../lib/router";
 import { useViewerZone } from "../../lib/viewerzone";
-import { ProjectKeyTag } from "./projects";
 
 /** The shared full history with its restore, passed in by the shell. */
 export type ArchivedHistory = ComponentType<
@@ -34,7 +33,7 @@ export function ArchivedProjectPage({
       pulse={
         <>
           <Badge tone="warning">{t("record.archived")}</Badge>
-          <Badge job="status">{t(labelFor(PHASE_LABEL, project.phase))}</Badge>
+          <PhaseBadge phase={project.phase} />
           {project.key && <ProjectKeyTag projectKey={project.key} />}
         </>
       }

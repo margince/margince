@@ -17,17 +17,6 @@ import (
 	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 )
 
-// nonEmpty is a citation field that is either the record's own words or
-// absent. An empty string on the wire would draw an empty quote block, which
-// reads as a record that said nothing rather than as words this reader may
-// not see.
-func nonEmpty(v string) *string {
-	if v == "" {
-		return nil
-	}
-	return &v
-}
-
 // fingerprint identifies a suggestion by what it fired ON, not by what kind
 // it is.
 //

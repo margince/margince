@@ -39,6 +39,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/settings"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	opt "github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 	"github.com/margince/margince/backend/pkg/extension"
 )
@@ -178,8 +179,8 @@ func (l crmLanding) company(ctx context.Context, key string, f extension.Company
 	}
 	create := func() (ids.UUID, error) {
 		made, err := l.contacts.CreateCompany(ctx, contacts.CreateCompanyInput{
-			DisplayName: f.DisplayName, LegalName: nonEmpty(f.LegalName), Description: nonEmpty(f.Description),
-			Industry: nonEmpty(f.Industry), Source: l.system, SourceSystem: &l.system, SourceID: &key,
+			DisplayName: f.DisplayName, LegalName: opt.NonEmpty(f.LegalName), Description: opt.NonEmpty(f.Description),
+			Industry: opt.NonEmpty(f.Industry), Source: l.system, SourceSystem: &l.system, SourceID: &key,
 			Domains: domainsOf(f.Domain), CustomFields: f.CustomFields,
 		})
 		return ids.UUID(made.Id), err
@@ -337,7 +338,7 @@ func (l crmLanding) deal(ctx context.Context, key string, f extension.DealFields
 	}
 	create := func() (ids.UUID, error) {
 		made, err := l.deals.CreateDeal(ctx, deals.CreateDealInput{
-			Name: f.Name, AmountMinor: f.AmountMinor, Currency: nonEmpty(f.Currency), CustomFields: f.CustomFields, CompanyID: company,
+			Name: f.Name, AmountMinor: f.AmountMinor, Currency: opt.NonEmpty(f.Currency), CustomFields: f.CustomFields, CompanyID: company,
 			PipelineID: ids.From[ids.PipelineKind](pipeline), StageID: ids.From[ids.StageKind](stage),
 			ReferencesFromRequest: true, Source: provenance.RecordSourceImport, SourceSystem: &l.system, SourceID: &key,
 		})
@@ -418,7 +419,7 @@ func (l crmLanding) advanceDeal(ctx context.Context, dealID ids.DealID, current 
 	imported := string(commonapi.DealWonWithoutContractReasonImported)
 	_, err := l.deals.AdvanceDeal(ctx, dealID, deals.AdvanceDealInput{
 		ToStageID: ids.From[ids.StageKind](stage), ReferencesFromRequest: true,
-		LostReason: nonEmpty(f.LostReason), WonWithoutContractReason: &imported,
+		LostReason: opt.NonEmpty(f.LostReason), WonWithoutContractReason: &imported,
 	})
 	return err
 }
@@ -440,13 +441,6 @@ func (l crmLanding) relink(ctx context.Context, keys []string, entityType string
 		}
 	}
 	return nil
-}
-
-func nonEmpty(s string) *string {
-	if s == "" {
-		return nil
-	}
-	return &s
 }
 
 func domainsOf(domain string) []contacts.CompanyDomainInput {

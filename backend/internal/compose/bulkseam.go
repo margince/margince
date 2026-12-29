@@ -77,7 +77,7 @@ func bulkTaskFromCommand(task *agents.BulkTask) *bulkapi.BulkTask {
 	if task == nil {
 		return nil
 	}
-	return &bulkapi.BulkTask{Subject: task.Subject, DueAt: task.DueAt, DueIntent: task.DueIntent, AssigneeId: wireOwner(task.AssigneeID)}
+	return &bulkapi.BulkTask{Subject: task.Subject, DueAt: task.DueAt, DueIntent: task.DueIntent, AssigneeId: (*openapi_types.UUID)(task.AssigneeID)}
 }
 
 // bulkChangeCommand decodes the bulk routes for the REST door's governance

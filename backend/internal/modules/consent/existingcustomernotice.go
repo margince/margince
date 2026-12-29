@@ -27,6 +27,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -141,7 +142,7 @@ func (s *Store) DeclareCustomerNotice(ctx context.Context, in DeclareNoticeInput
 			RETURNING id`,
 			in.LegalEntityID, strings.TrimSpace(in.CustomerGroup), strings.TrimSpace(in.CollectionChannel),
 			strings.TrimSpace(in.NoticeText), in.EffectiveFrom, in.EffectiveUntil,
-			nullableText(strings.TrimSpace(in.EvidenceReference)), in.EvidenceDatedAt, by).Scan(&id); err != nil {
+			optional.NonEmpty(strings.TrimSpace(in.EvidenceReference)), in.EvidenceDatedAt, by).Scan(&id); err != nil {
 			return fmt.Errorf("consent: recording the collection notice: %w", err)
 		}
 		if _, err := tx.Exec(ctx, `

@@ -14,6 +14,7 @@ import (
 
 	projectsapi "github.com/margince/margince/backend/internal/contracts/projects"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 )
 
 // Project360Result is the assembled project page as the surface serves it.
@@ -296,7 +297,7 @@ func project360Health(current *projectsapi.ProjectHealthAssessment) *Project360H
 	assessment := ids.UUID(current.Id)
 	return &Project360Health{
 		Judged: true, AssessmentID: &assessment, State: string(current.State),
-		Source: orBlank(current.Source), Author: orBlank(current.SourceAuthor),
-		Note: orBlank(current.Note), AssessedAt: &current.AssessedAt,
+		Source: optional.OrEmpty(current.Source), Author: optional.OrEmpty(current.SourceAuthor),
+		Note: optional.OrEmpty(current.Note), AssessedAt: &current.AssessedAt,
 	}
 }

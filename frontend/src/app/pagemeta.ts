@@ -6,6 +6,7 @@ import { useOpenableApp } from "../lib/extensionapps";
 import { findExtension, unitTitle } from "../lib/extensions";
 import { EXTENSION_SCREEN } from "../lib/extensionscreen";
 import { opensAFocusedFiltersPage } from "../lib/filtersaddress";
+import { LIST_PAGE_NAMES } from "../lib/listpagename";
 import { useReadsTeamProgress } from "../lib/progressreader";
 import type { Route, Screen } from "../lib/router";
 import { SETTINGS_SCREEN } from "../lib/settingsrouting";
@@ -93,7 +94,7 @@ export const PAGE_SUB_KEYS: Record<string, MessageKey> = {
 export const OFF_RAIL_TITLE_KEYS: Record<string, MessageKey> = {
   settings: "nav.settings",
   offers: "nav.offers",
-  partners: "nav.partners",
+  partners: LIST_PAGE_NAMES.partners,
   share: "nav.share",
   search: "nav.search",
   // Off the rail on purpose. The rail carries the product's destinations, and a
@@ -130,12 +131,8 @@ export function resolveTitle(
 /**
  * The name of a page, in the words the sidebar uses for it.
  *
- * For a screen that heads itself; the shell's `PageTitle` names every other
- * route. Not `t("nav.contacts")` at the call site: a rename of the rail's label
- * would leave that heading behind.
- *
- * The screen is a parameter rather than read from the route, so a story that
- * renders the surface outside the router still names it correctly.
+ * For the shell, which also names a page it only links to. A list page reads
+ * its own name with `useListPageName`, from the list the sidebar reads.
  */
 export function usePageName(screen: Screen): string {
   const t = useT();

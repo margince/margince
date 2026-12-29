@@ -18,6 +18,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
@@ -260,7 +261,7 @@ func availableSummary(
 		summary.Direction = &d
 	}
 	if activity.Body != nil {
-		if preview := EmailSummaryText(*activity.Body, deref(activity.Subject)); preview != "" {
+		if preview := EmailSummaryText(*activity.Body, optional.OrEmpty(activity.Subject)); preview != "" {
 			summary.Preview = &preview
 		}
 	}

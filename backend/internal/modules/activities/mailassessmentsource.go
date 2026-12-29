@@ -17,6 +17,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/correspondence"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/mailsubject"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 )
 
 // Scope the evidence to the importing reader. No audience is inferred from this join.
@@ -132,8 +133,8 @@ func mailSnapshotTx(ctx context.Context, tx pgx.Tx, id, reader ids.UUID, write b
 	if err != nil {
 		return snapshot, err
 	}
-	snapshot.Hold = deref(reason)
-	snapshot.PrivacyOrigin = privacyOrigin(snapshot.Hold, deref(status))
+	snapshot.Hold = optional.OrEmpty(reason)
+	snapshot.PrivacyOrigin = privacyOrigin(snapshot.Hold, optional.OrEmpty(status))
 	snapshot.Admission, err = CommitmentAdmissionEvidenceTx(ctx, tx, CommitmentAdmissionInput{Preview: !write, SourceID: ids.ActivityID{UUID: id}, ReadMessages: []ids.UUID{}})
 	if err != nil {
 		return snapshot, err

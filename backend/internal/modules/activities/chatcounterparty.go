@@ -21,6 +21,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
@@ -82,7 +83,7 @@ func chatParentIdentity(ctx context.Context, tx pgx.Tx, parentType string, paren
 		if phone != nil {
 			phones = []string{*phone}
 		}
-		return []string{deref(fullName)}, phones, nil
+		return []string{optional.OrEmpty(fullName)}, phones, nil
 	}
 	if err := auth.Require(ctx, "contact", principal.ActionRead); err != nil {
 		return nil, nil, err
@@ -100,7 +101,7 @@ func chatParentIdentity(ctx context.Context, tx pgx.Tx, parentType string, paren
 	if err != nil {
 		return nil, nil, fmt.Errorf("activities: reading the contact's phones: %w", err)
 	}
-	return []string{deref(fullName), deref(firstName), deref(lastName)}, phones, nil
+	return []string{optional.OrEmpty(fullName), optional.OrEmpty(firstName), optional.OrEmpty(lastName)}, phones, nil
 }
 
 // chatHeader is the name and number the reading grounded from the header.

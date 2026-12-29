@@ -28,6 +28,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/draftfloor"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
+	opt "github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/textcut"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
@@ -151,7 +152,7 @@ func (d replyDrafter) DraftEmailWithProvenance(ctx context.Context, anchor ids.U
 		return activities.DraftResult{}, err
 	}
 	addressee := d.recipientFor(ctx, ids.From[ids.ActivityKind](anchor))
-	topic, body := stringValue(activity.Subject), stringValue(activities.MeetingRecordBody(activity))
+	topic, body := opt.OrEmpty(activity.Subject), opt.OrEmpty(activities.MeetingRecordBody(activity))
 	threaded := activity.Kind == commonapi.ActivityKindEmail && draftcore.FromThem(activity)
 	state := d.conversationState(ctx, activity)
 	recipient, surname := addressee.GreetingNames()
@@ -364,8 +365,8 @@ func (d replyDrafter) replyInputs(ctx context.Context, anchor ids.UUID, steering
 		Salutation:   delivery.Salutation,
 		Addressee:    thread.addresseeEvidence(delivery.ContactID),
 		Stored:       activityLanguage(activity),
-		Body:         textlang.MessageOpening(stringValue(activities.MeetingRecordBody(activity)), draftcore.LanguageEvidenceRunes),
-		Subject:      stringValue(activity.Subject),
+		Body:         textlang.MessageOpening(opt.OrEmpty(activities.MeetingRecordBody(activity)), draftcore.LanguageEvidenceRunes),
+		Subject:      opt.OrEmpty(activity.Subject),
 		Thread:       draftcore.LanguageEvidence(thread.evidence, delivery.ContactID),
 		Rewrite:      steering.RewriteOf,
 		Purpose:      steering.Intent,
@@ -376,7 +377,7 @@ func (d replyDrafter) replyInputs(ctx context.Context, anchor ids.UUID, steering
 // repliedSubject is the subject the rep wrote for the reply, or "" when it is
 // the answered message's own: that one's language is the thread's.
 func repliedSubject(activity commonapi.Activity, steered string) string {
-	if activities.IsReplySubjectOf(steered, stringValue(activity.Subject)) {
+	if activities.IsReplySubjectOf(steered, opt.OrEmpty(activity.Subject)) {
 		return ""
 	}
 	return steered

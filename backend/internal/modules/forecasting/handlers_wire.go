@@ -88,13 +88,6 @@ func callToWire(in Call) reportsapi.ForecastCall {
 	return out
 }
 
-func derefString(s *string) string {
-	if s == nil {
-		return ""
-	}
-	return *s
-}
-
 // GetForecastMovement answers what moved between two snapshots.
 func (h Handlers) GetForecastMovement(
 	w http.ResponseWriter, r *http.Request, params reportsapi.GetForecastMovementParams,

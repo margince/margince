@@ -25,6 +25,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/mailquote"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 )
 
 // EvidenceKeyMaskedStoredText flags the audit row of a mail whose stored text
@@ -122,14 +123,14 @@ func maskRowTextTx(
 	if same(subject, maskedSubject) && same(body, maskedBody) {
 		return false, nil
 	}
-	before := map[string]any{fieldSubject: deref(subject), fieldBody: deref(body)}
+	before := map[string]any{fieldSubject: optional.OrEmpty(subject), fieldBody: optional.OrEmpty(body)}
 	// The caller holds the row lock; the old text guards against a writer that
 	// does not take it.
 	tag, err := tx.Exec(ctx, `
 		UPDATE activity SET subject = $2, body = $3, body_own_end = $6, closes_thread = NULL, `+declineStampsClearedWhen("true")+`
 		 WHERE id = $1
 		   AND subject IS NOT DISTINCT FROM $4 AND body IS NOT DISTINCT FROM $5`,
-		id, maskedSubject, maskedBody, subject, body, mailquote.OwnEnd(kind, deref(maskedSubject), maskedBody))
+		id, maskedSubject, maskedBody, subject, body, mailquote.OwnEnd(kind, optional.OrEmpty(maskedSubject), maskedBody))
 	if err != nil {
 		return false, fmt.Errorf("activities: masking the stored text of %s: %w", id, err)
 	}
@@ -138,7 +139,7 @@ func maskRowTextTx(
 		// audit row here would describe a change that did not happen.
 		return false, nil
 	}
-	after := map[string]any{fieldSubject: deref(maskedSubject), fieldBody: deref(maskedBody)}
+	after := map[string]any{fieldSubject: optional.OrEmpty(maskedSubject), fieldBody: optional.OrEmpty(maskedBody)}
 	changedBefore, changedAfter := storekit.ChangedColumns(before, after)
 	auditID, err := storekit.AuditWithEvidence(ctx, tx, "update", "activity", id.UUID,
 		changedBefore, changedAfter, map[string]any{EvidenceKeyMaskedStoredText: true})
