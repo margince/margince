@@ -335,8 +335,10 @@ function signatureBackend({
   read,
   signOff = () => jsonResponse(CLOSING),
   saved = (value) => jsonResponse({ ...NO_SIGNATURE, ...value }),
+  me = () => meFixture({}),
 }: Readonly<{
   read: () => Response | Promise<Response>;
+  me?: () => ReturnType<typeof meFixture>;
   saved?: (value: SignatureWrite) => Response | Promise<Response>;
   signOff?: () => Response | Promise<Response>;
 }>) {
@@ -348,7 +350,7 @@ function signatureBackend({
       if (!(input instanceof Request))
         throw new Error("Expected a generated-client request");
       const path = new URL(input.url).pathname;
-      if (path.endsWith("/me")) return jsonResponse(meFixture({}));
+      if (path.endsWith("/me")) return jsonResponse(me());
       if (path.endsWith("/emails:sign-off")) {
         previews.push(await input.clone().json());
         return signOff();
@@ -457,12 +459,40 @@ it("shows the new text once a save lands", async () => {
   expect(screen.queryByText("Ada Lovelace")).toBeNull();
 });
 
+it("shows the saved text when the read after the save fails", async () => {
+  const user = steppedClock();
+  let reachable = true;
+  signatureBackend({
+    read: () => (reachable ? jsonResponse(OWN_TEXT) : refused()),
+    saved: (value) => {
+      reachable = false;
+      return jsonResponse({ ...OWN_TEXT, ...value });
+    },
+  });
+  const { client } = render(<Row />);
+  await openEditor(user);
+  const text = await screen.findByRole("textbox", {
+    name: englishCopy["settings.signatureLabel"],
+  });
+  await user.clear(text);
+  await user.type(text, "Grace Hopper");
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() =>
+    expect(client.getQueryState(["me-email-signature"])?.status).toBe("error"),
+  );
+  expect(await screen.findByText("Grace Hopper")).toBeTruthy();
+  expect(screen.queryByText("Ada Lovelace")).toBeNull();
+});
+
 it("never shows the next member a save the last one left in flight", async () => {
   const user = steppedClock();
   let answerSave: (() => void) | undefined;
   let answerRead: (() => void) | undefined;
   let signedInNext = false;
+  const ada = meFixture({});
+  const grace = { ...ada, user: { ...ada.user, id: "user-grace" } };
   signatureBackend({
+    me: () => (signedInNext ? grace : ada),
     read: () =>
       signedInNext
         ? new Promise<Response>((resolve) => {
@@ -484,9 +514,9 @@ it("never shows the next member a save the last one left in flight", async () =>
   await user.type(text, "Ada, just typed");
   await user.click(screen.getByRole("button", { name: "Save" }));
   await waitFor(() => expect(answerSave).toBeDefined());
+  signedInNext = true;
   await act(() => resetToSignedOut(client));
   unmount();
-  signedInNext = true;
   renderBare(
     <QueryClientProvider client={client}>
       <LocaleProvider initial="en">

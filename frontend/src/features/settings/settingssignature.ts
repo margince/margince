@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { unwrap } from "../../lib/problem";
+import { sessionOptions } from "../../lib/session";
 import { SIGN_OFF_QUERY, SIGNATURE_QUERY } from "../../lib/signoff";
 
 export type EmailSignature = components["schemas"]["EmailSignature"];
@@ -26,7 +27,10 @@ export function useSignature() {
  */
 export function useSaveSignature(onSaved: () => void) {
   const queryClient = useQueryClient();
+  const signedInId = () =>
+    queryClient.getQueryData(sessionOptions.queryKey)?.user.id;
   return useMutation({
+    onMutate: () => ({ sentBy: signedInId() }),
     mutationFn: async (
       next: components["schemas"]["SaveEmailSignatureRequest"],
     ) => {
@@ -36,7 +40,11 @@ export function useSaveSignature(onSaved: () => void) {
         }),
       );
     },
-    onSuccess: () => {
+    onSuccess: (saved, _next, { sentBy }) => {
+      // This answer can outlive its session; the next member must not see it.
+      if (saved && sentBy !== undefined && sentBy === signedInId()) {
+        queryClient.setQueryData([SIGNATURE_QUERY], saved);
+      }
       queryClient.invalidateQueries({ queryKey: [SIGNATURE_QUERY] });
       queryClient.invalidateQueries({ queryKey: [SIGN_OFF_QUERY] });
       onSaved();
