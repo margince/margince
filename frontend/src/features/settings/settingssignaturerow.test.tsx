@@ -17,6 +17,23 @@ import { SignatureSettingRow } from "./settingssignaturerow";
 function Row() {
   return <SignatureSettingRow toast={useToast()} />;
 }
+
+const editButton = () =>
+  screen.findByRole<HTMLButtonElement>("button", {
+    name: englishCopy["settings.signatureEdit"],
+  });
+
+async function loadedEdit() {
+  const edit = await editButton();
+  await waitFor(() => expect(edit.disabled).toBe(false));
+  return edit;
+}
+
+async function openEditor(user: ReturnType<typeof steppedClock>) {
+  await user.click(await loadedEdit());
+  return screen.findByRole("dialog");
+}
+
 afterEach(() => {
   cleanup();
   onlineManager.setOnline(true);
@@ -75,12 +92,7 @@ it.each([true, false])(
     );
     render(<Row />);
     await screen.findByText(englishCopy["settings.signatureOwnHtml"]);
-    await user.click(
-      screen.getByRole("button", {
-        name: englishCopy["settings.signatureEdit"],
-      }),
-    );
-    const dialog = await screen.findByRole("dialog");
+    const dialog = await openEditor(user);
     const box = within(dialog).getByRole<HTMLTextAreaElement>("textbox", {
       name: englishCopy["settings.signatureHtmlLabel"],
     });
@@ -144,10 +156,7 @@ it("keeps the current edit open while its save is pending", async () => {
   );
   render(<Row />);
   await screen.findByText(englishCopy["settings.signatureOwnHtml"]);
-  await user.click(
-    screen.getByRole("button", { name: englishCopy["settings.signatureEdit"] }),
-  );
-  const dialog = await screen.findByRole("dialog");
+  const dialog = await openEditor(user);
   const box = within(dialog).getByRole("textbox", {
     name: englishCopy["settings.signatureHtmlLabel"],
   });
@@ -195,10 +204,7 @@ it("keeps Save disabled when changing format would submit the same empty HTML", 
   );
   render(<Row />);
   await screen.findByText("Saved plain");
-  await user.click(
-    screen.getByRole("button", { name: englishCopy["settings.signatureEdit"] }),
-  );
-  const dialog = await screen.findByRole("dialog");
+  const dialog = await openEditor(user);
   await user.click(within(dialog).getByRole("button", { name: "HTML" }));
   expect(
     within(dialog).getByRole<HTMLButtonElement>("button", { name: "Save" })
@@ -256,12 +262,7 @@ it("takes the Gmail signature into the draft and saves it only on Save", async (
     writes,
   );
   render(<Row />);
-  await user.click(
-    await screen.findByRole("button", {
-      name: englishCopy["settings.signatureEdit"],
-    }),
-  );
-  const dialog = await screen.findByRole("dialog");
+  const dialog = await openEditor(user);
   await user.click(
     within(dialog).getByRole("button", {
       name: englishCopy["settings.signatureUseGmail"],
@@ -289,12 +290,7 @@ it("says to reconnect when the grant cannot read Gmail's settings", async () => 
   const writes: components["schemas"]["SaveEmailSignatureRequest"][] = [];
   gmailBackend({ state: "needs_reconnect" }, writes);
   render(<Row />);
-  await user.click(
-    await screen.findByRole("button", {
-      name: englishCopy["settings.signatureEdit"],
-    }),
-  );
-  const dialog = await screen.findByRole("dialog");
+  const dialog = await openEditor(user);
   await user.click(
     within(dialog).getByRole("button", {
       name: englishCopy["settings.signatureUseGmail"],
@@ -361,10 +357,6 @@ function signatureBackend({
 }
 
 const refused = () => jsonResponse({ code: "internal", title: "No" }, 500);
-const editButton = () =>
-  screen.findByRole<HTMLButtonElement>("button", {
-    name: englishCopy["settings.signatureEdit"],
-  });
 
 it("cannot be edited before the stored signature has loaded", async () => {
   signatureBackend({ read: () => new Promise<Response>(() => undefined) });
@@ -391,7 +383,7 @@ it("offers a retry and no editor when the signature did not load", async () => {
   await user.click(
     screen.getByRole("button", { name: englishCopy["common.retry"] }),
   );
-  const edit = await editButton();
+  const edit = await loadedEdit();
   expect(screen.queryByRole("alert")).toBeNull();
   expect(document.activeElement).toBe(edit);
   await user.click(edit);
@@ -407,7 +399,7 @@ it("saves against the signature it opened with, whatever a refetch brings", asyn
   const { writes } = signatureBackend({ read: () => jsonResponse(stored) });
   const { client } = render(<Row />);
   await screen.findByText("Ada Lovelace");
-  await user.click(await editButton());
+  await openEditor(user);
   const text = await screen.findByRole<HTMLTextAreaElement>("textbox", {
     name: englishCopy["settings.signatureLabel"],
   });
@@ -445,7 +437,7 @@ it("shows the text just saved before the refetch answers", async () => {
   });
   render(<Row />);
   await screen.findByText("Ada Lovelace");
-  await user.click(await editButton());
+  await openEditor(user);
   const text = await screen.findByRole("textbox", {
     name: englishCopy["settings.signatureLabel"],
   });
@@ -470,7 +462,7 @@ it("edits what the server holds now, not what the page loaded with", async () =>
   render(<Row />);
   await screen.findByText(/^Closes with/);
   stored = CHANGED_ELSEWHERE;
-  await user.click(await editButton());
+  await openEditor(user);
   const html = await screen.findByRole<HTMLTextAreaElement>("textbox", {
     name: englishCopy["settings.signatureHtmlLabel"],
   });
@@ -491,7 +483,7 @@ it("sends a cleared field empty and leaves out one that did not change", async (
   });
   render(<Row />);
   await screen.findByText(englishCopy["settings.signatureFromTemplate"]);
-  await user.click(await editButton());
+  await openEditor(user);
   await user.clear(
     await screen.findByRole("textbox", {
       name: englishCopy["settings.signaturePhone"],
@@ -512,7 +504,7 @@ it("does not open when the read before editing fails, and opens on Retry", async
   render(<Row />);
   await screen.findByText("Ada Lovelace");
   reachable = false;
-  await user.click(await editButton());
+  await user.click(await loadedEdit());
   expect((await screen.findByRole("alert")).textContent).toBe(
     englishCopy["settings.signatureLoadFailed"],
   );
@@ -541,7 +533,7 @@ it("asks once for a double press and shows the button waiting", async () => {
   });
   render(<Row />);
   await screen.findByText("Ada Lovelace");
-  const edit = await editButton();
+  const edit = await loadedEdit();
   await user.dblClick(edit);
   await waitFor(() => expect(edit.getAttribute("aria-busy")).toBe("true"));
   await user.click(edit);
@@ -565,8 +557,7 @@ it.each([true, false])(
     });
     render(<Row />);
     await screen.findByText(englishCopy["settings.signatureOwnHtml"]);
-    await user.click(await editButton());
-    const dialog = within(await screen.findByRole("dialog"));
+    const dialog = within(await openEditor(user));
     expect(dialog.queryByRole("status")).toBeNull();
     const plain = dialog.getByRole("button", { name: "Plain text" });
     await user.click(plain);
@@ -585,8 +576,7 @@ it("does not warn about HTML when none is stored", async () => {
   signatureBackend({ read: () => jsonResponse(OWN_TEXT) });
   render(<Row />);
   await screen.findByText("Ada Lovelace");
-  await user.click(await editButton());
-  const dialog = within(await screen.findByRole("dialog"));
+  const dialog = within(await openEditor(user));
   await user.click(dialog.getByRole("button", { name: "HTML" }));
   await user.click(dialog.getByRole("button", { name: "Plain text" }));
   expect(dialog.queryByRole("status")).toBeNull();
@@ -628,7 +618,7 @@ it("claims nothing until the sign-off has answered", async () => {
     signOff: () => new Promise<Response>(() => undefined),
   });
   render(<Row />);
-  await waitFor(async () => expect((await editButton()).disabled).toBe(false));
+  await loadedEdit();
   expect(screen.queryByText(englishCopy["settings.signatureNone"])).toBeNull();
 });
 
@@ -641,10 +631,7 @@ it.each([
     const user = steppedClock();
     signatureBackend({ read: () => jsonResponse({ ...OWN_TEXT, html }) });
     render(<Row />);
-    await waitFor(async () =>
-      expect((await editButton()).disabled).toBe(false),
-    );
-    await user.click(await editButton());
+    await openEditor(user);
     await waitFor(() =>
       expect(document.activeElement).toBe(
         screen.getByRole("textbox", { name: englishCopy[label] }),
@@ -658,7 +645,7 @@ it("asks before a close drops the typed signature", async () => {
   const { writes } = signatureBackend({ read: () => jsonResponse(OWN_TEXT) });
   render(<Row />);
   await screen.findByText("Ada Lovelace");
-  await user.click(await editButton());
+  await openEditor(user);
   await user.type(
     await screen.findByRole("textbox", {
       name: englishCopy["settings.signatureLabel"],
@@ -687,8 +674,7 @@ it("sends every field again once an answer was lost, however often", async () =>
   });
   render(<Row />);
   await screen.findByText(englishCopy["settings.signatureOwnHtml"]);
-  await user.click(await editButton());
-  const dialog = within(await screen.findByRole("dialog"));
+  const dialog = within(await openEditor(user));
   const save = dialog.getByRole("button", { name: "Save" });
   await user.click(dialog.getByRole("button", { name: "Plain text" }));
   await user.click(save);
@@ -722,8 +708,7 @@ it("can put the opening's HTML back after an answer was lost", async () => {
   });
   render(<Row />);
   await screen.findByText(englishCopy["settings.signatureOwnHtml"]);
-  await user.click(await editButton());
-  const dialog = within(await screen.findByRole("dialog"));
+  const dialog = within(await openEditor(user));
   const html = dialog.getByRole("textbox", {
     name: englishCopy["settings.signatureHtmlLabel"],
   });
@@ -756,7 +741,7 @@ it("says the signature did not load when Edit is pressed offline", async () => {
   await screen.findByText("Ada Lovelace");
   reachable = false;
   onlineManager.setOnline(false);
-  await user.click(await editButton());
+  await user.click(await loadedEdit());
   expect((await screen.findByRole("alert")).textContent).toBe(
     englishCopy["settings.signatureLoadFailed"],
   );
@@ -807,7 +792,7 @@ it.each([
     </>,
   );
   await screen.findByText("Ada Lovelace");
-  const edit = await editButton();
+  const edit = await loadedEdit();
   await user.click(edit);
   await waitFor(() => expect(answer).toBeDefined());
   edit.blur();
@@ -833,7 +818,7 @@ it("keeps Edit when a background read fails after an earlier refusal", async () 
     client.refetchQueries({ queryKey: ["me-email-signature"] });
   await screen.findByText("Ada Lovelace");
   reachable = false;
-  await user.click(await editButton());
+  await user.click(await loadedEdit());
   await screen.findByRole("alert");
   reachable = true;
   await readInBackground();

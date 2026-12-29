@@ -54,6 +54,15 @@ afterEach(() => {
   globalThis.localStorage.clear();
 });
 
+async function openSignatureEditor(user: ReturnType<typeof userEvent.setup>) {
+  const edit = await screen.findByRole("button", {
+    name: en["settings.signatureEdit"],
+  });
+  await waitFor(() => expect(edit).toBeEnabled());
+  await user.click(edit);
+  await screen.findByRole("dialog");
+}
+
 // A principal holding the allowance read and the model-price grants, without
 // `ai_diagnostics:read`. Shared by the cases below, one claim on two addresses.
 function allowanceReaderBackend() {
@@ -164,14 +173,14 @@ describe("SettingsScreen RBAC surfaces", () => {
     render(<SettingsScreen route={settingsHref("account")} />);
     await waitFor(() => expect(screen.getByText("ada@acme.test")).toBeTruthy());
 
-    await user.click(screen.getByRole("button", { name: /signature/ }));
+    await openSignatureEditor(user);
     const draft = await screen.findByRole("textbox", {
       name: en["settings.signatureLabel"],
     });
     await user.type(draft, "half a sign-off nobody meant to keep");
     await user.click(screen.getByRole("button", { name: "Cancel" }));
 
-    await user.click(screen.getByRole("button", { name: /signature/ }));
+    await openSignatureEditor(user);
     const reopened = await screen.findByRole("textbox", {
       name: en["settings.signatureLabel"],
     });
@@ -196,11 +205,7 @@ describe("SettingsScreen RBAC surfaces", () => {
       kind: "closing",
     });
 
-    await user.click(
-      screen.getByRole("button", {
-        name: en["settings.signatureEdit"],
-      }),
-    );
+    await openSignatureEditor(user);
     await user.type(
       await screen.findByRole("textbox", {
         name: en["settings.signatureLabel"],
