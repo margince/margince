@@ -10,7 +10,7 @@ import "github.com/margince/margince/backend/internal/shared/kernel/provenance"
 // model with a's, so it must be judgeable by a's rule (judgeableAudienceSQL).
 func priorOutboundJoin(includePrivate bool) string {
 	return `LEFT JOIN LATERAL (
-  SELECT prior.id, prior.subject, left(prior.body, $%[4]d) AS body, prior.occurred_at
+  SELECT prior.id, prior.subject, left(prior.body, $%[4]d) AS body, prior.occurred_at, prior.version
     ` + priorOutboundFrom(includePrivate) + `) prior ON true`
 }
 

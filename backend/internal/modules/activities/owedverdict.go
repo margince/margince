@@ -55,7 +55,6 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 )
@@ -83,6 +82,8 @@ const owedVerdictField = "owed_verdict"
 // plan it answers — and the classifier judged the first reading, because the
 // first reading was all it had ever been shown.
 type PriorOutbound struct {
+	ID      ids.UUID
+	Version int64
 	Subject string
 	Body    string // pre-truncated to priorBodyLimit
 	At      time.Time
@@ -134,11 +135,11 @@ const candidateColumns = `a.id, a.kind, coalesce(a.subject, ''), coalesce(left(a
                 FILTER (WHERE p.role = 'to' AND p.address <> ''), '{}'),
        coalesce(array_agg(DISTINCT p.address)
                 FILTER (WHERE p.role = 'cc' AND p.address <> ''), '{}'),
-       prior.id, coalesce(prior.subject, ''), coalesce(prior.body, ''), prior.occurred_at, a.version`
+       prior.id, coalesce(prior.subject, ''), coalesce(prior.body, ''), prior.occurred_at, prior.version, a.version`
 
 // candidateGroupBy keeps the participant aggregation from multiplying the row.
 const candidateGroupBy = `a.id, a.kind, a.subject, a.body, a.has_calendar_part, a.calendar_method, a.occurred_at, a.version,
-          prior.id, prior.subject, prior.body, prior.occurred_at`
+          prior.id, prior.subject, prior.body, prior.occurred_at, prior.version`
 
 // scanCandidates reads the rows both candidate queries return, each body cut
 // to the sender's current message of at most bodyLimit runes.
@@ -162,13 +163,14 @@ func scanOwedCandidate(row pgx.CollectableRow, extra ...any) (OwedCandidate, err
 	var priorID *ids.UUID
 	var priorSubject, priorBody string
 	var priorAt *time.Time
-	fields := []any{&m.ID, &m.Kind, &m.Subject, &m.Body, &m.HasCalendarPart, &m.CalendarMethod, &m.To, &m.Cc, &priorID, &priorSubject, &priorBody, &priorAt, &m.Version}
+	var priorVersion *int64
+	fields := []any{&m.ID, &m.Kind, &m.Subject, &m.Body, &m.HasCalendarPart, &m.CalendarMethod, &m.To, &m.Cc, &priorID, &priorSubject, &priorBody, &priorAt, &priorVersion, &m.Version}
 	fields = append(fields, extra...)
 	if err := row.Scan(fields...); err != nil {
 		return OwedCandidate{}, err
 	}
 	if priorID != nil && priorAt != nil {
-		m.PriorOutbound = &PriorOutbound{Subject: priorSubject, Body: priorBody, At: *priorAt}
+		m.PriorOutbound = &PriorOutbound{ID: *priorID, Version: *priorVersion, Subject: priorSubject, Body: priorBody, At: *priorAt}
 	}
 	return m, nil
 }
@@ -249,11 +251,7 @@ func (s *Store) OwedBacklog(ctx context.Context, ruleset string, asOf time.Time,
 		waiting, err := waitingReplyExistsClause(ctx, arg, asOf, nil, nil, own, activitySet{}, horizon,
 			// The floor bounds the walk before the cap, so a large mailbox is
 			// read newest first and the rest waits for a later hour.
-			occurredday.FromSQL("a", fmt.Sprintf("$%d", arg(owedBacklogFloor(asOf))))+" AND "+
-				`a.owed_verdict IS NULL AND `+owedVerdictDecline.offeredSQL("a.", fmt.Sprintf("$%d", arg(ruleset)))+
-				` AND `+judgeableAudienceSQL("a", private)+` AND `+provenance.MailBodyCompleteSQL("a")+
-				` AND NOT `+auth.ActivityRestrictedSQL("a.id")+
-				` AND `+priorContextComplete(private),
+			owedUnjudgedSQL(arg, asOf, ruleset, private),
 			// An unjudged calendar response is off the lane until judged, and
 			// judged it must be: any sender can mark a request REPLY.
 			scopeUnbounded)
