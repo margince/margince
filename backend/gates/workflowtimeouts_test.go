@@ -516,7 +516,11 @@ func withCompositeSteps(steps []workflowStep, actions map[string][]workflowStep)
 }
 
 func fetchesCode(step workflowStep) bool {
-	return strings.HasPrefix(strings.ToLower(step.Uses), "actions/checkout@") || gitFetchCommand.MatchString(step.Run)
+	return isCheckout(step.Uses) || gitFetchCommand.MatchString(step.Run)
+}
+
+func isCheckout(uses string) bool {
+	return strings.HasPrefix(strings.ToLower(uses), "actions/checkout@")
 }
 
 func TestTheDeadTransferScanJudgesEachPlaceAFetchReadsItsEnv(t *testing.T) {
@@ -572,6 +576,288 @@ func TestTheDeadTransferScanJudgesEachPlaceAFetchReadsItsEnv(t *testing.T) {
 			fetches, problems := deadTransferProblems(wf, actions)
 			if fetches != tc.fetches || len(problems) != tc.problems {
 				t.Errorf("fetches=%v with problems %q, want fetches=%v and %d problems", fetches, problems, tc.fetches, tc.problems)
+			}
+		})
+	}
+}
+
+const (
+	// Twice the slowest healthy checkout, and two tries fit in a ten-minute job.
+	maxCheckoutMinutes = 4
+
+	// Lower it only in a change that removes a checkout.
+	minCheckoutSteps = 111
+
+	mergeWorkflow = "ci.yml"
+
+	// The merge rules require this job's check, and `ci` does not wait for it.
+	scanJob = "sonarcloud"
+)
+
+// The limits and continue-on-error stay text, so an expression is a finding and not a decode error.
+type checkoutWorkflow struct {
+	Jobs map[string]checkoutJob `yaml:"jobs"`
+}
+
+type checkoutJob struct {
+	//nolint:tagliatelle // GitHub names this key, not us.
+	TimeoutMinutes string         `yaml:"timeout-minutes"`
+	Uses           string         `yaml:"uses"`
+	Needs          stringList     `yaml:"needs"`
+	Steps          []checkoutStep `yaml:"steps"`
+}
+
+type checkoutStep struct {
+	ID   string            `yaml:"id"`
+	If   string            `yaml:"if"`
+	Uses string            `yaml:"uses"`
+	With map[string]string `yaml:"with"`
+	//nolint:tagliatelle // GitHub names this key, not us.
+	TimeoutMinutes string `yaml:"timeout-minutes"`
+	//nolint:tagliatelle // GitHub names this key, not us.
+	ContinueOnError string `yaml:"continue-on-error"`
+}
+
+type workflowJob struct{ file, name string }
+
+func TestEveryCheckoutIsBoundedAndAMergeJobTriesTwice(t *testing.T) {
+	t.Parallel()
+	workflows := map[string]checkoutWorkflow{}
+	for _, file := range workflowFiles(t) {
+		raw, err := gatekit.ReadFile(file) // #nosec G304 -- a repo-relative workflow path from the glob
+		if err != nil {
+			t.Fatalf("reading %s: %v", file, err)
+		}
+		var wf checkoutWorkflow
+		if err := unmarshalYAML(raw, &wf); err != nil {
+			t.Fatalf("%s: %v", file, err)
+		}
+		workflows[filepath.Base(file)] = wf
+	}
+	actions := map[string][]workflowStep{}
+	for _, file := range compositeActionFiles(t) {
+		actions[filepath.Base(filepath.Dir(file))] = readCompositeSteps(t, file)
+	}
+	checkouts, problems := checkoutProblems(workflows, actions)
+	if len(problems) > 0 {
+		t.Errorf("%s\n\nactions/checkout can hang in git fetch with no output. Give each checkout "+
+			"timeout-minutes: %d. In a job a merge waits for, also give it an id and continue-on-error: true, "+
+			"and repeat it in the next step with the same `uses` and `with` (a YAML alias) and "+
+			"if: steps.<id>.outcome == 'failure'",
+			strings.Join(problems, "\n"), maxCheckoutMinutes)
+	}
+	if checkouts < minCheckoutSteps {
+		t.Errorf("found %d checkout steps, want at least %d: the scan no longer matches how jobs check out code",
+			checkouts, minCheckoutSteps)
+	}
+}
+
+func checkoutProblems(workflows map[string]checkoutWorkflow, actions map[string][]workflowStep) (checkouts int, problems []string) {
+	merge, problems := mergeJobs(workflows)
+	for _, file := range slices.Sorted(maps.Keys(workflows)) {
+		for _, name := range slices.Sorted(maps.Keys(workflows[file].Jobs)) {
+			job := workflows[file].Jobs[name]
+			found, wrong := checkoutLimitProblems(job)
+			if merge[workflowJob{file, name}] {
+				wrong = append(wrong, secondTryProblems(job.Steps)...)
+			}
+			for _, problem := range wrong {
+				problems = append(problems, fmt.Sprintf("%s: job %q %s", file, name, problem))
+			}
+			checkouts += found
+		}
+	}
+	for _, action := range slices.Sorted(maps.Keys(actions)) {
+		if slices.ContainsFunc(actions[action], func(step workflowStep) bool { return isCheckout(step.Uses) }) {
+			problems = append(problems, fmt.Sprintf("composite action %s checks out code, and GitHub refuses timeout-minutes there", action))
+		}
+	}
+	return checkouts, problems
+}
+
+// A name it cannot follow is a problem, or a broken reference would shrink the merge jobs with no sign.
+func mergeJobs(workflows map[string]checkoutWorkflow) (jobs map[workflowJob]bool, problems []string) {
+	jobs = map[workflowJob]bool{}
+	var follow func(file, name string)
+	follow = func(file, name string) {
+		if jobs[workflowJob{file, name}] {
+			return
+		}
+		job, exists := workflows[file].Jobs[name]
+		if !exists {
+			problems = append(problems, fmt.Sprintf("%s: a merge waits for job %q, which does not exist", file, name))
+			return
+		}
+		jobs[workflowJob{file, name}] = true
+		for _, need := range job.Needs {
+			follow(file, need)
+		}
+		if job.Uses == "" {
+			return
+		}
+		called := strings.TrimPrefix(job.Uses, "./.github/workflows/")
+		if len(workflows[called].Jobs) == 0 {
+			problems = append(problems, fmt.Sprintf("%s: job %q calls %s, which has no jobs this gate can read", file, name, job.Uses))
+		}
+		for _, inner := range slices.Sorted(maps.Keys(workflows[called].Jobs)) {
+			follow(called, inner)
+		}
+	}
+	follow(mergeWorkflow, aggregateJob)
+	follow(mergeWorkflow, scanJob)
+	if len(workflows[mergeWorkflow].Jobs[aggregateJob].Needs) == 0 {
+		problems = append(problems, fmt.Sprintf("%s: job %q needs no job, so no merge job can be derived", mergeWorkflow, aggregateJob))
+	}
+	return jobs, problems
+}
+
+func checkoutLimitProblems(job checkoutJob) (checkouts int, problems []string) {
+	total := 0
+	for i, step := range job.Steps {
+		if !isCheckout(step.Uses) {
+			continue
+		}
+		checkouts++
+		limit, err := strconv.Atoi(step.TimeoutMinutes)
+		if err != nil || limit < 1 || limit > maxCheckoutMinutes {
+			problems = append(problems, fmt.Sprintf("has a checkout (step %d) with timeout-minutes %q, want 1 to %d",
+				i+1, step.TimeoutMinutes, maxCheckoutMinutes))
+		}
+		total += limit
+	}
+	if checkouts == 0 {
+		return 0, nil
+	}
+	if limit, err := strconv.Atoi(job.TimeoutMinutes); err != nil || limit <= total {
+		problems = append(problems, fmt.Sprintf("has timeout-minutes %q, want a number above the %d minutes its checkouts may take",
+			job.TimeoutMinutes, total))
+	}
+	return checkouts, problems
+}
+
+func secondTryProblems(steps []checkoutStep) (problems []string) {
+	for i := 0; i < len(steps); i++ {
+		first := steps[i]
+		if !isCheckout(first.Uses) {
+			continue
+		}
+		if i+1 == len(steps) || !isCheckout(steps[i+1].Uses) {
+			problems = append(problems, fmt.Sprintf("has a checkout (step %d) with no second try in the next step", i+1))
+			continue
+		}
+		i++
+		second := steps[i]
+		if first.ID == "" || first.ContinueOnError != "true" {
+			problems = append(problems, "has a first try without an id and continue-on-error: true, so the second never runs")
+		}
+		if want := fmt.Sprintf("steps.%s.outcome == 'failure'", first.ID); bareCondition(second.If) != want {
+			problems = append(problems, fmt.Sprintf("has a second try with if: %q, want %q", second.If, want))
+		}
+		if second.ContinueOnError != "" && second.ContinueOnError != "false" {
+			problems = append(problems, "has a second try with continue-on-error, so the job goes on without its code")
+		}
+		if second.Uses != first.Uses || !maps.Equal(second.With, first.With) {
+			problems = append(problems, "has a second try whose `uses` or `with` differs from the first")
+		}
+	}
+	return problems
+}
+
+func bareCondition(condition string) string {
+	bare := strings.TrimSuffix(strings.TrimPrefix(strings.TrimSpace(condition), "${{"), "}}")
+	return normalizeCondition(bare)
+}
+
+func TestTheCheckoutScanFindsEachWayACheckoutCanHoldAMerge(t *testing.T) {
+	t.Parallel()
+	const (
+		first    = "{uses: actions/checkout@v7, id: code, timeout-minutes: 4, continue-on-error: true, with: {fetch-depth: 0}}"
+		second   = "{uses: actions/checkout@v7, if: steps.code.outcome == 'failure', timeout-minutes: 4, with: {fetch-depth: 0}}"
+		twoTries = "{timeout-minutes: 10, steps: [" + first + ", " + second + "]}"
+		bounded  = "{timeout-minutes: 5, steps: [{uses: actions/checkout@v7, timeout-minutes: 4}]}"
+	)
+	// No merge waits for the job `other`.
+	type planted struct{ needs, needed, calls, lane, scan, other, action string }
+	good := planted{
+		needs: "[needed, called]", needed: twoTries, calls: "./.github/workflows/_lane.yml",
+		lane: twoTries, scan: twoTries, other: bounded, action: "make build",
+	}
+	twoTriesWith := func(old, replacement string) string { return strings.Replace(twoTries, old, replacement, 1) }
+	secondWith := func(old, replacement string) string {
+		return "{timeout-minutes: 10, steps: [" + first + ", " + strings.Replace(second, old, replacement, 1) + "]}"
+	}
+	for _, tc := range []struct {
+		name  string
+		plant func(*planted)
+		want  string
+	}{
+		{"a tree that keeps every rule", func(*planted) {}, ""},
+		{"needs written as a string", func(p *planted) { p.needs = "called" }, ""},
+		{"a condition in expression marks", func(p *planted) {
+			p.needed = secondWith("steps.code.outcome == 'failure'", "\"${{ steps.code.outcome == 'failure' }}\"")
+		}, ""},
+		{"no limit", func(p *planted) { p.other = "{timeout-minutes: 5, steps: [{uses: actions/checkout@v7}]}" }, `timeout-minutes ""`},
+		{"a limit past the maximum", func(p *planted) {
+			p.other = "{timeout-minutes: 30, steps: [{uses: actions/checkout@v7, timeout-minutes: 5}]}"
+		}, `timeout-minutes "5"`},
+		{"a limit only the runner knows", func(p *planted) {
+			p.other = "{timeout-minutes: 30, steps: [{uses: actions/checkout@v7, timeout-minutes: \"${{ vars.T }}\"}]}"
+		}, "vars.T"},
+		{"a job limit the checkout can use up", func(p *planted) {
+			p.other = "{timeout-minutes: 4, steps: [{uses: actions/checkout@v7, timeout-minutes: 4}]}"
+		}, "above the 4 minutes"},
+		{"a job limit two tries can use up", func(p *planted) {
+			p.needed = twoTriesWith("timeout-minutes: 10", "timeout-minutes: 8")
+		}, "above the 8 minutes"},
+		{"a checkout in a composite action", func(p *planted) { p.action = "actions/checkout@v7" }, "composite action planted"},
+		{"one try in a needed job", func(p *planted) { p.needed = bounded }, `job "needed" has a checkout (step 1) with no second try`},
+		{"one try in a called workflow", func(p *planted) { p.lane = bounded }, `job "lane" has a checkout (step 1) with no second try`},
+		{"one try in the scan", func(p *planted) { p.scan = bounded }, `job "sonarcloud" has a checkout (step 1) with no second try`},
+		{"one try in a job that a needed job needs", func(p *planted) {
+			p.needed, p.other = "{needs: other, timeout-minutes: 5}", bounded
+		}, `job "other" has a checkout (step 1) with no second try`},
+		{"a step between the tries", func(p *planted) {
+			p.needed = twoTriesWith(first, "{run: make}, "+first+", {run: make}")
+		}, "no second try"},
+		{"a first try that ends the job", func(p *planted) {
+			p.needed = twoTriesWith("continue-on-error: true", "continue-on-error: false")
+		}, "the second never runs"},
+		{"a tolerant second try", func(p *planted) {
+			p.needed = secondWith("timeout-minutes: 4", "timeout-minutes: 4, continue-on-error: true")
+		}, "goes on without its code"},
+		{"a second try with other inputs", func(p *planted) { p.needed = secondWith("fetch-depth: 0", "fetch-depth: 1") }, "differs from the first"},
+		{"a second try at another version", func(p *planted) { p.needed = secondWith("checkout@v7", "checkout@v6") }, "differs from the first"},
+		{"a second try with no condition", func(p *planted) { p.needed = secondWith("if: steps.code.outcome == 'failure', ", "") }, `if: ""`},
+		{"a second try that reads the forgiven result", func(p *planted) { p.needed = secondWith("outcome", "conclusion") }, "conclusion"},
+		{"a second try that waits for another step", func(p *planted) { p.needed = secondWith("steps.code", "steps.build") }, "steps.build"},
+		{"no needs", func(p *planted) { p.needs = "[]" }, "no merge job can be derived"},
+		{"a need that does not exist", func(p *planted) { p.needs = "[needed, called, gone]" }, `job "gone", which does not exist`},
+		{"a called workflow that does not exist", func(p *planted) { p.calls = "./.github/workflows/gone.yml" }, "gone.yml, which has no jobs"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			tree := good
+			tc.plant(&tree)
+			workflows := map[string]checkoutWorkflow{}
+			for file, text := range map[string]string{
+				"ci.yml": fmt.Sprintf("jobs:\n  ci: {needs: %s}\n  needed: %s\n  called: {uses: %s}\n  sonarcloud: %s\n  other: %s\n",
+					tree.needs, tree.needed, tree.calls, tree.scan, tree.other),
+				"_lane.yml": "jobs: {lane: " + tree.lane + "}",
+			} {
+				var wf checkoutWorkflow
+				if err := unmarshalYAML([]byte(text), &wf); err != nil {
+					t.Fatalf("parsing the planted %s: %v", file, err)
+				}
+				workflows[file] = wf
+			}
+			_, problems := checkoutProblems(workflows, map[string][]workflowStep{"planted": {{Uses: tree.action}}})
+			if (len(problems) == 0) != (tc.want == "") {
+				t.Fatalf("problems %q, want %q", problems, tc.want)
+			}
+			for _, problem := range problems {
+				if !strings.Contains(problem, tc.want) {
+					t.Errorf("problem %q, want one that holds %q", problem, tc.want)
+				}
 			}
 		})
 	}

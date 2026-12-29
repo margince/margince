@@ -58,6 +58,7 @@ jobs:
       shards: ${{ steps.plan.outputs.shards }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 4
         with:
           persist-credentials: false
       # A step, not a job condition: a job-level `if` cannot read `secrets`.
@@ -115,6 +116,7 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 4
         with:
           persist-credentials: false
       # The lane reaches the app through Vite's port, whose /v1 and /mcp proxy is
@@ -240,6 +242,7 @@ jobs:
       publish: ${{ steps.collect.outputs.publish }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 4
         with:
           persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -316,6 +319,7 @@ jobs:
       issues: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 4
         with:
           persist-credentials: false
       - name: File or update an issue per failing check

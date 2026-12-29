@@ -75,6 +75,7 @@ jobs:
       revision: ${{ steps.version.outputs.revision }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 4
         with:
           ref: refs/tags/${{ inputs.tag }}
           persist-credentials: false
@@ -115,6 +116,7 @@ jobs:
     environment: ${{ inputs.target == 'production' && 'dist-production' || 'dist-test' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 4
         with:
           ref: ${{ needs.version.outputs.revision }}
           persist-credentials: false
@@ -224,6 +226,7 @@ jobs:
       images: ${{ steps.bake.outputs.images }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 4
         with:
           ref: ${{ needs.version.outputs.revision }}
           persist-credentials: false
@@ -369,6 +372,7 @@ jobs:
     environment: ${{ inputs.target == 'production' && 'dist-production' || 'dist-test' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 4
         with:
           ref: ${{ needs.version.outputs.revision }}
           persist-credentials: false

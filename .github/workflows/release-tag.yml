@@ -68,6 +68,7 @@ jobs:
       prerelease: ${{ steps.v.outputs.prerelease }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 4
         with:
           ref: ${{ github.ref }}
           persist-credentials: false
@@ -328,6 +329,7 @@ jobs:
       packages: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 4
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
@@ -401,6 +403,7 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 4
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
@@ -447,6 +450,7 @@ jobs:
       id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 4
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
@@ -500,6 +504,7 @@ jobs:
       # The merge subjects since the last release, and the script that lists
       # them: full history and tags, no file contents but the script.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 4
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
