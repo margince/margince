@@ -19,19 +19,19 @@ import {
   splitMultiselectValue,
   submittedValues,
   visibleFields,
-} from "../../components/create";
-import { CATALOG_WAIT_MS } from "../../components/create.dialog";
+} from "../components/create";
+import { CATALOG_WAIT_MS } from "../components/create.dialog";
 import {
   type CustomField,
   useObjectCustomFields,
-} from "../../components/customfields.form";
-import { pickOption, toggleOptions } from "../../design-system/select-testing";
-import { LocaleProvider } from "../../i18n";
-import { en } from "../../i18n/en";
-import { meFixture, seedWriter } from "../../testing/mefixture";
-import { CompaniesScreen } from "../companies/companies";
-import { ContactsScreen } from "../contacts/contacts";
-import { DealsScreen } from "../deals/deals";
+} from "../components/customfields.form";
+import { pickOption, toggleOptions } from "../design-system/select-testing";
+import { CompaniesScreen } from "../features/companies/companies";
+import { ContactsScreen } from "../features/contacts/contacts";
+import { DealsScreen } from "../features/deals/deals";
+import { LocaleProvider } from "../i18n";
+import { en } from "../i18n/en";
+import { meFixture, seedWriter } from "../testing/mefixture";
 
 // Create flows (the "you can actually add a record" acceptance): the list
 // screens open a create modal, the POST body carries the server's shape

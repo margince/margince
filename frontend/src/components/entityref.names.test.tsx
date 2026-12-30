@@ -11,46 +11,23 @@ import {
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { components } from "../../api/schema";
-import { EntityRef } from "../../components/entityref";
-import { companyReferenceQuery } from "../../components/entityref.queries";
-import { LocaleProvider } from "../../i18n";
-import { en } from "../../i18n/en";
-import { companyNamesAnswer } from "../../testing/companynames.testkit";
-import { seedWriter } from "../../testing/mefixture";
-import { DealBulkBar } from "../deals/dealbulk";
+import { LocaleProvider } from "../i18n";
+import { en } from "../i18n/en";
+import { companyNamesAnswer } from "../testing/companynames.testkit";
+import { seedWriter } from "../testing/mefixture";
+import { BulkVerbs } from "./bulkverbs";
+import { EntityRef } from "./entityref";
+import { companyReferenceQuery } from "./entityref.queries";
 
-type Deal = components["schemas"]["Deal"];
-type Stage = components["schemas"]["Stage"];
-
-// The bulk bar is this file's HOST for the roster picker: it draws the same
-// owner combobox off useRoster("user") and the same partial-list note, with
-// the roster enabled on mount, so these tests reach the picker directly.
-const HOST_DEAL: Deal = {
-  id: "d-1",
-  name: "Brandt renewal",
-  pipeline_id: "p-1",
-  stage_id: "s-1",
-  status: "open",
-  source: "manual",
-  captured_by: "human:u-1",
-  version: 1,
-  created_at: "2026-07-01T08:00:00Z",
-  updated_at: "2026-07-01T08:00:00Z",
-};
-
-const HOST_STAGE: Stage = {
-  id: "s-1",
-  pipeline_id: "p-1",
-  name: "Qualified",
-  position: 1,
-  semantic: "open",
-  win_probability: 40,
-};
-
+// The bulk bar hosts the roster picker here. It reads the roster as soon as it
+// mounts, and it shows the note on a partial list.
 function renderRosterHost() {
   return render(
-    <DealBulkBar deals={[HOST_DEAL]} stages={[HOST_STAGE]} onDone={() => {}} />,
+    <BulkVerbs
+      recordType="deal"
+      rows={[{ id: "d-1", version: 1, label: "Brandt renewal" }]}
+      onDone={() => {}}
+    />,
   );
 }
 

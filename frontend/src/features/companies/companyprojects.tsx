@@ -16,11 +16,11 @@ import {
   ProjectLinks,
   type ProjectLinksAdapter,
 } from "../../design-system/projectlinks";
-import type { RecordPickerCandidate } from "../../design-system/recordpicker";
 import { SurfaceState, sectionState } from "../../design-system/surfacestate";
 import { useT } from "../../i18n";
 import { COMPANY_ROLE_LABEL, COMPANY_ROLES } from "../../lib/companyroles";
 import { unwrap } from "../../lib/problem";
+import { searchProjects } from "../../lib/projectsearch";
 import { NewProjectAction } from "./companyactions";
 
 type Company360 = components["schemas"]["Company360"];
@@ -187,26 +187,4 @@ export function CompanyProjectsPanel({
       </PanelBody>
     </Panel>
   );
-}
-
-// The projects a company may be PUT on: every live one, not only this
-// company's. Attaching is how a company joins a delivery it is not yet part of,
-// so narrowing the search to the projects it already has would offer only the
-// rows the section is already showing.
-export async function searchProjects(
-  query: string,
-): Promise<RecordPickerCandidate[]> {
-  const data = unwrap(
-    await api.GET("/projects", {
-      params: { query: { q: query, limit: 10 } },
-    }),
-  );
-  // The key rides in the NAME because a candidate carries no second line: a
-  // reader picking between two "Rollout" projects needs the handle that tells
-  // them apart, and dropping it would make the list ambiguous exactly when it
-  // matters.
-  return (data?.data ?? []).map((project) => ({
-    id: project.id,
-    name: project.key ? `${project.name} · ${project.key}` : project.name,
-  }));
 }
