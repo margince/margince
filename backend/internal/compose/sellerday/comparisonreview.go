@@ -34,7 +34,7 @@ func (j Judgment) supported() bool {
 
 // ComparisonSummary separates failed and unjudged cases from measured improvements.
 // FreshStart repeats the case totals for the live reviews without an earlier answer,
-// where neither side can build on a previous result.
+// including cases where the candidate can reuse its own saved decisions.
 type ComparisonSummary struct {
 	CaseTotals
 	Baseline                  ReviewCost
@@ -259,12 +259,15 @@ func (c *Comparison) summaryLocked() ComparisonSummary {
 }
 
 func (c *Comparison) finishReport(out *ComparisonSummary) {
+	out.Baseline.ratios(out.EligibleLines, out.Live.Supported)
+	out.CandidateCost.ratios(out.EligibleLines, out.Candidate.Supported)
 	if out.UnknownCosts == 0 && out.EligibleLines > 0 && c.pending == 0 && !c.busy {
 		rate := float64(out.SpentMicros) * 100 / float64(out.EligibleLines)
 		out.MicrosPerHundredLines = &rate
 	}
 	out.MeetsReaderTarget = !c.stopped && c.pending == 0 && !c.now().Before(c.plan.End) && out.Matched >= c.plan.Minimum && out.Unresolved == 0 && out.Excluded == 0 &&
-		out.UnknownCosts == 0 && out.betterAdvice()
+		out.UnknownCosts == 0 && out.Failed == 0 && out.EligibleLines > 0 && out.CandidateCost.Requests >= 0 &&
+		out.CandidateCost.Requests < out.Baseline.Requests && out.betterAdvice()
 }
 
 // ReviewExample omits the answers until the reviewer commits a reference.

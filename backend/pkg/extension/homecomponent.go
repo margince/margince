@@ -86,6 +86,12 @@ type HomeReader interface {
 	Read(func(HomeQuery) error) error
 }
 
+// HomeSettingReader lets a provider discover its display settings on hosts that supply them.
+type HomeSettingReader interface {
+	HomeReader
+	Setting(Name) (string, bool)
+}
+
 // HomeQuery restricts content providers to reads during a request.
 type HomeQuery interface {
 	Query(ctx context.Context, sql string, args ...any) (Rows, error)
@@ -112,10 +118,19 @@ type HomeSettings interface {
 	SettingsSchema() []HomeSetting
 }
 
-// HomeSetting limits a choice to values the unit supports.
+// HomeSetting describes one field. Values use canonical decimal integers, local
+// HH:MM times or a declared choice. The host binds permissions to the component object.
 type HomeSetting struct {
-	Name    Name
-	Choices []string
+	Name                       Name
+	Version                    int
+	Type, Unit                 Name
+	Min, Max                   int
+	Choices                    []string
+	Default                    string
+	LabelKey, HelpKey          Name
+	Scope, Read, Write, Effect string
+	Owner                      string
+	Preview                    bool
 }
 
 // HomeActions names admitted tools that can act on a row.

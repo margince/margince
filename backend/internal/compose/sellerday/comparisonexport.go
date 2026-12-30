@@ -21,12 +21,12 @@ import (
 // CaseExport names each side, so it serves a data comparison and never a blind score.
 // It holds record text and no reviewer notes.
 type CaseExport struct {
-	ID                      ids.UUID
-	FreshStart, Failed      bool
-	Withheld                bool
-	Evidence                string
-	Live, Candidate         BlindAnswer
-	LiveCost, CandidateCost ReviewCost
+	ID                        ids.UUID
+	FreshStart, Failed        bool
+	Withheld                  bool
+	Evidence, RequestEvidence string
+	Live, Candidate           BlindAnswer
+	LiveCost, CandidateCost   ReviewCost
 }
 
 func (item *comparisonCaseRecord) candidateCost() ReviewCost {
@@ -36,12 +36,16 @@ func (item *comparisonCaseRecord) candidateCost() ReviewCost {
 // export leaves out the answers until the candidate has read the evidence,
 // because only then do both sides use the aliases of that evidence.
 func (item *comparisonCaseRecord) export() CaseExport {
+	totals := newCaseTotals(0)
+	totals.count(item)
 	out := CaseExport{
 		ID: item.id, FreshStart: item.fresh, Failed: item.candidate == nil || item.failed,
-		LiveCost: item.baseline, CandidateCost: item.candidateCost(),
+		LiveCost: totals.LiveCost, CandidateCost: totals.CandidateCost,
 	}
+	out.LiveCost.ratios(len(item.facts), 0)
+	out.CandidateCost.ratios(len(item.facts), 0)
 	if item.evidence != "" {
-		out.Evidence = item.evidence
+		out.Evidence, out.RequestEvidence = item.evidence, item.requestEvidence
 		out.Live = BlindAnswer{item.first[0], slices.Clone(item.live)}
 		out.Candidate = BlindAnswer{item.first[1], slices.Clone(item.candidate)}
 	}
@@ -72,6 +76,7 @@ func (c *Comparison) Export(ctx context.Context) (report, cases string, err erro
 	for i, check := range checks {
 		if check(ctx) != nil {
 			exports[i].Withheld = true
+			exports[i].RequestEvidence = ""
 			exports[i].Evidence, exports[i].Live, exports[i].Candidate = "", BlindAnswer{}, BlindAnswer{}
 		}
 	}

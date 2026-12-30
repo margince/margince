@@ -109,6 +109,15 @@ func (s Scheduler) seedReview(ctx context.Context, now time.Time, passport ids.P
 	if trigger == "" && stamp.readable() {
 		return nil
 	}
+	if trigger != "" && day.beforeDaily(stamp) {
+		unchanged, err := s.unchangedBeforeDaily(runCtx, stamp, day)
+		if errors.Is(err, apperrors.ErrConflict) {
+			return nil
+		}
+		if err != nil || unchanged {
+			return err
+		}
+	}
 	restored, err := s.revalidate(runCtx, stamp, day, ref, trigger != "")
 	if errors.Is(err, apperrors.ErrConflict) {
 		return nil
@@ -377,7 +386,7 @@ func (s Scheduler) assess(ctx context.Context, stamp reviewStamp, body []byte, l
 		defer func() {
 			if !published {
 				cost := meter.cost(s.Comparison.now())
-				if !cost.Usage.Known || cost.Usage.Calls > 0 {
+				if !cost.Usage.Known || cost.Usage.Calls > 0 || cost.Usage.PricingFailures > 0 || cost.Usage.BudgetRefusals > 0 {
 					s.Comparison.observe(input, fresh, homereview.Result{}, local, cost, nil, nil)
 				}
 			}

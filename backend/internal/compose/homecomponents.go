@@ -8,7 +8,9 @@ import (
 	"fmt"
 	"reflect"
 	"slices"
+	"strconv"
 	"strings"
+	"time"
 
 	"github.com/margince/margince/backend/pkg/extension"
 )
@@ -30,6 +32,7 @@ type (
 		spec       extension.HomeDefinition
 		activation extension.HomeActivation
 		outcomes   []extension.HomeOutcome
+		fields     []extension.HomeSetting
 	}
 )
 
@@ -105,7 +108,8 @@ func (e *homeEntry) validate(unit extension.Extension, admitted bool) error {
 		return errors.New("the Home cache needs a positive lifetime")
 	}
 	if settings {
-		if err := validateSettings(configurable.SettingsSchema()); err != nil {
+		e.fields = cloneFields(configurable.SettingsSchema())
+		if err := e.validateSettings(); err != nil {
 			return err
 		}
 	}
@@ -240,27 +244,6 @@ func (d homeDirectory) checkInputs() error {
 	return nil
 }
 
-func validateSettings(fields []extension.HomeSetting) error {
-	if len(fields) == 0 {
-		return errors.New("missing Home settings")
-	}
-	seen := map[extension.Name]bool{}
-	for _, field := range fields {
-		if field.Name.Validate() != nil || seen[field.Name] || len(field.Choices) == 0 {
-			return fmt.Errorf("invalid Home setting %q", field.Name)
-		}
-		seen[field.Name] = true
-		options := map[string]bool{}
-		for _, option := range field.Choices {
-			if strings.TrimSpace(option) == "" || options[option] {
-				return fmt.Errorf("invalid choice for %q", field.Name)
-			}
-			options[option] = true
-		}
-	}
-	return nil
-}
-
 func (d homeDirectory) checkInput(id, key string, input extension.HomeInput, seen map[string]bool) error {
 	owner, name, qualified := strings.Cut(input.From, ".")
 	if !qualified || extension.Name(owner) != d[id].unit || extension.Name(name).Validate() != nil || seen[key] || input.Port.Name.Validate() != nil || input.Port.Unit.Validate() != nil || input.Port.Version < 1 {
@@ -271,4 +254,98 @@ func (d homeDirectory) checkInput(id, key string, input extension.HomeInput, see
 		return fmt.Errorf("compose: Home %s needs a safe input policy for %q", id, key)
 	}
 	return nil
+}
+
+const (
+	evidenceEffect  = "evidence"
+	scheduleEffect  = "schedule"
+	providerField   = "provider"
+	promptField     = "prompt"
+	budgetField     = "budget"
+	personalScope   = "personal"
+	homeFieldRead   = "read"
+	homeFieldUpdate = "update"
+	homeModelField  = "model"
+	actionEffect    = "action"
+	displayEffect   = "display"
+	choiceField     = "choice"
+	integerField    = "integer"
+)
+
+func cloneFields(fields []extension.HomeSetting) []extension.HomeSetting {
+	out := slices.Clone(fields)
+	for i := range out {
+		out[i].Choices = slices.Clone(out[i].Choices)
+	}
+	return out
+}
+
+func (e homeEntry) validateSettings() error {
+	if len(e.fields) == 0 || len(e.fields) > 32 {
+		return errors.New("expected 1 to 32 Home settings")
+	}
+	owner := string(e.unit) + "." + string(e.spec.Name)
+	seen := map[extension.Name]bool{}
+	for _, f := range e.fields {
+		if seen[f.Name] || f.Owner != owner || f.Scope != e.spec.Scope || !validHomeField(f) {
+			return fmt.Errorf("invalid Home setting %q", f.Name)
+		}
+		seen[f.Name] = true
+	}
+	return nil
+}
+
+func validHomeField(f extension.HomeSetting) bool {
+	if f.Name.Validate() != nil || f.Version < 1 || f.Unit.Validate() != nil || f.LabelKey.Validate() != nil || f.HelpKey.Validate() != nil || f.Read != homeFieldRead {
+		return false
+	}
+	switch f.Name {
+	case providerField, promptField, homeModelField, budgetField, "spending-cap", "api-key", "retention":
+		return false
+	}
+	return validHomeEffect(f) && validFieldBounds(f)
+}
+
+func validHomeEffect(f extension.HomeSetting) bool {
+	switch f.Effect {
+	case displayEffect:
+		return f.Write == homeFieldRead || f.Write == homeFieldUpdate
+	case evidenceEffect, scheduleEffect, actionEffect:
+		return f.Preview && f.Write == homeFieldUpdate
+	default:
+		return false
+	}
+}
+
+func validFieldBounds(f extension.HomeSetting) bool {
+	if f.Type == choiceField {
+		if len(f.Choices) == 0 || len(f.Choices) > 64 {
+			return false
+		}
+		for i, v := range f.Choices {
+			if extension.Name(v).Validate() != nil || slices.Contains(f.Choices[:i], v) {
+				return false
+			}
+		}
+	} else if len(f.Choices) > 0 {
+		return false
+	}
+	if f.Type != integerField && (f.Min != 0 || f.Max != 0) {
+		return false
+	}
+	return acceptsHomeValue(f, f.Default)
+}
+
+func acceptsHomeValue(f extension.HomeSetting, value string) bool {
+	switch f.Type {
+	case choiceField:
+		return slices.Contains(f.Choices, value)
+	case integerField:
+		n, err := strconv.Atoi(value)
+		return err == nil && strconv.Itoa(n) == value && f.Min <= n && n <= f.Max
+	case "time":
+		t, err := time.Parse("15:04", value)
+		return err == nil && t.Format("15:04") == value
+	}
+	return false
 }

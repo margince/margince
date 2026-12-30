@@ -111,7 +111,7 @@ func TestComparisonExportNamesBothAnswersWithoutReviewerNotes(t *testing.T) {
 		t.Fatalf("exported %d cases", len(exported))
 	}
 	got := exported[0]
-	if got.ID != key || !got.FreshStart || got.Failed || got.Withheld || !strings.Contains(got.Evidence, "Buyer requested Friday") {
+	if got.ID != key || !got.FreshStart || got.Failed || got.Withheld || got.RequestEvidence != got.Evidence || !strings.Contains(got.Evidence, "Buyer requested Friday") {
 		t.Fatalf("case header: %+v", got)
 	}
 	if len(got.Live.Decisions) != 1 || got.Live.Decisions[0].Why != "private live answer" || got.Live.Decisions[0].ID != "f1" {
@@ -120,7 +120,7 @@ func TestComparisonExportNamesBothAnswersWithoutReviewerNotes(t *testing.T) {
 	if len(got.Candidate.Decisions) != 1 || got.Candidate.Decisions[0].Action != "wait" || got.Candidate.Decisions[0].Why != "Buyer requested Friday." {
 		t.Fatalf("candidate answer: %+v", got.Candidate)
 	}
-	if got.LiveCost.Usage.Micros != 20 || got.CandidateCost.Usage.InputTokens != 100 || got.CandidateCost.Usage.Micros != 30 {
+	if got.LiveCost.Requests != 1 || got.CandidateCost.Requests != 1 || got.LiveCost.Usage.Micros != 20 || got.CandidateCost.Usage.InputTokens != 100 || got.CandidateCost.Usage.Micros != 30 {
 		t.Fatalf("costs: %+v %+v", got.LiveCost, got.CandidateCost)
 	}
 	for _, path := range []string{report, cases} {
@@ -156,7 +156,7 @@ func TestComparisonExportWithholdsACaseTheReaderLostAccessTo(t *testing.T) {
 		t.Fatal(err)
 	}
 	exported := readExport(t, cases)
-	if len(exported) != 1 || !exported[0].Withheld || !exported[0].FreshStart || exported[0].Evidence != "" || exported[0].Live.Decisions != nil || exported[0].CandidateCost.Usage.Micros != 30 {
+	if len(exported) != 1 || !exported[0].Withheld || !exported[0].FreshStart || exported[0].Evidence != "" || exported[0].RequestEvidence != "" || exported[0].Live.Decisions != nil || exported[0].CandidateCost.Usage.Micros != 30 {
 		t.Fatalf("a revoked case kept its text or lost its counts: %+v", exported)
 	}
 	if strings.Contains(string(privateFile(t, cases)), "Friday") {

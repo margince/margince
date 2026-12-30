@@ -33,6 +33,7 @@ func (s *Service) DealPanel(ctx context.Context) (HomeDealsRead, error) {
 			carryReviewMoves(rows.Rows, day.Queue)
 		}
 		read = rows
+		read.PanelReadAt = s.now()
 		return ctx.Err()
 	})
 	if err != nil {

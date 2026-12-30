@@ -21,9 +21,12 @@ import (
 // A trial uses a dedicated fixture database. Only the host can turn a model
 // decision into a revision. The provider never receives the database handle.
 type trialWidgets struct {
-	db    *database.DB
-	actor principal.Principal
-	lines map[string]AdviceProposal
+	db      *database.DB
+	actor   principal.Principal
+	lines   map[string]AdviceProposal
+	saved   map[string]savedDecision
+	reused  map[string]homereview.Decision
+	expired map[string]bool
 }
 
 func trialSource(ref string) (AdviceSource, error) {
@@ -93,6 +96,12 @@ func citedSources(sources []AdviceSource, cited string) []AdviceSource {
 func (w *trialWidgets) prepare(ctx context.Context, plan ComparisonPlan, in homereview.Input, local time.Time) error {
 	proof := displayProof(in, w.actor.PassportID, homereview.Result{})
 	facts := portfolio(in)
+	if facts["context"] == "" {
+		return apperrors.ErrInvalidArgument
+	}
+	linked := in.LinkedEvidence()
+	w.reused = map[string]homereview.Decision{}
+	w.expired = map[string]bool{}
 	w.lines = make(map[string]AdviceProposal, len(in.Facts))
 	ctx = principal.WithActor(ctx, w.actor)
 	return w.db.Tx(ctx, func(tx pgx.Tx) error {
@@ -122,8 +131,11 @@ func (w *trialWidgets) prepare(ctx context.Context, plan ComparisonPlan, in home
 			}
 			w.lines[f.ID] = AdviceProposal{
 				Line: line, Generation: attempt.Generation, Expected: attempt.Expected, Access: attempt.Access,
-				Evidence: sources, Facts: facts[f.ID], Rules: "trial.v1", ReaderZone: local.Location().String(), Judged: local,
-				MaxAge: 24 * time.Hour, GoodUntil: local.Add(min(24*time.Hour, plan.End.Sub(local))),
+				Evidence: sources, Facts: homereview.AdviceFacts(append(linked[f.ID], facts[f.ID], facts["context"], local.Location().String()), homereview.AdviceTiming{}), Rules: "trial.v2", ReaderZone: local.Location().String(), Judged: local,
+				MaxAge: homereview.AdviceDays * 24 * time.Hour, GoodUntil: plan.End,
+			}
+			if err := w.reuse(ctx, tx, f, w.lines[f.ID]); err != nil {
+				return err
 			}
 		}
 		// Every line must fit before the model call, or paid answers cannot be saved.
@@ -152,6 +164,7 @@ func (w *trialWidgets) readBack(ctx context.Context, d homereview.Decision, now 
 	}
 	ctx = principal.WithActor(ctx, w.actor)
 	var answer homereview.Decision
+	var revision ids.UUID
 	err := w.db.Tx(ctx, func(tx pgx.Tx) error {
 		id, err := PublishAdvice(ctx, tx, p, now)
 		if err != nil {
@@ -166,9 +179,13 @@ func (w *trialWidgets) readBack(ctx context.Context, d homereview.Decision, now 
 			return apperrors.ErrConflict
 		}
 		// The saved line has no place for a lead's context and next step.
+		revision = id
 		answer = d
 		answer.Action, answer.Why, answer.Review = v.Summary.Action, v.Summary.Reason, v.Summary.When.DueOn
 		return nil
 	})
+	if err == nil {
+		w.saved[d.ID] = savedDecision{revision: revision, decision: answer}
+	}
 	return answer, err
 }

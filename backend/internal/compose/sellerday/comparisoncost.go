@@ -35,10 +35,13 @@ type attemptKey struct {
 
 // ReviewCost includes all attempts made for one review.
 type ReviewCost struct {
-	reserved int64
-	Usage    TrialUsage
-	SQL      database.StatementCost
-	Duration time.Duration
+	reserved                   int64
+	Requests, ZeroRequestCases int
+	RequestsPerHundredLines    float64
+	MicrosPerSupportedAction   *float64
+	Usage                      TrialUsage
+	SQL                        database.StatementCost
+	Duration                   time.Duration
 }
 
 func (c *Comparison) measure(ctx context.Context, reader ids.UUID) (context.Context, *reviewMeter) {
@@ -94,7 +97,7 @@ func (m *reviewMeter) record(attempts []ai.Call, rate func(ai.Call) (ai.ModelRat
 		}
 		m.seen[key] = true
 		u := &m.usage
-		u.Calls++
+		u.add(TrialUsage{Known: true, Calls: 1, Provider: call.Provider, Model: call.ModelID})
 		if call.Attempt > 1 {
 			u.Retries++
 		}
@@ -115,6 +118,7 @@ func (m *reviewMeter) record(attempts []ai.Call, rate func(ai.Call) (ai.ModelRat
 		u.CacheWriteTokens += call.CacheWriteTokens
 		price, ok := rate(call)
 		if !ok || !matchesPrice(call, price) {
+			u.PricingFailures++
 			u.Known = false
 			continue
 		}
@@ -126,7 +130,7 @@ func (m *reviewMeter) cost(end time.Time) ReviewCost {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	usage := m.usage
-	if usage.Calls == 0 && m.dispatched {
+	if usage.Calls == 0 && m.dispatched && usage.PricingFailures == 0 && usage.BudgetRefusals == 0 {
 		usage.Known = false
 	}
 	return ReviewCost{reserved: m.reserved, Usage: usage, SQL: m.db.Cost().Minus(m.before), Duration: end.Sub(m.start)}
@@ -134,12 +138,24 @@ func (m *reviewMeter) cost(end time.Time) ReviewCost {
 
 // add leaves the reservation alone: only the window settles what was held.
 func (r *ReviewCost) add(v ReviewCost) {
+	if v.Usage.zeroRequest() {
+		r.ZeroRequestCases++
+	}
 	r.Usage.add(v.Usage)
+	r.Requests = r.Usage.Calls - r.Usage.Hits
 	r.SQL = r.SQL.Plus(v.SQL)
 	r.Duration += v.Duration
 }
 
 func (u *TrialUsage) add(v TrialUsage) {
+	if u.Provider == "" {
+		u.Provider, u.Model, u.Thinking = v.Provider, v.Model, v.Thinking
+	} else if v.Provider != "" && (u.Provider != v.Provider || u.Model != v.Model || u.Thinking != v.Thinking) {
+		const mixed = "mixed"
+		u.Provider, u.Model, u.Thinking = mixed, mixed, mixed
+	}
+	u.BudgetRefusals += v.BudgetRefusals
+	u.PricingFailures += v.PricingFailures
 	u.Known = u.Known && v.Known
 	u.Micros += v.Micros
 	u.InputTokens += v.InputTokens
@@ -160,12 +176,19 @@ func matchesPrice(call ai.Call, rate ai.ModelRate) bool {
 // means the call is outside the authorized reader or time window.
 func (r TrialRecorder) ReserveComparison(ctx context.Context, provider, modelID string, req model.Request) error {
 	m, ok := ctx.Value(reviewMeterKey{}).(*reviewMeter)
-	if !ok || r.Rate == nil || ctx.Err() != nil {
+	if !ok || ctx.Err() != nil {
 		return ai.ErrBudgetDeferred
 	}
 	call := ai.Call{Provider: provider, ModelID: modelID}
-	price, ok := r.Rate(call)
+	var price ai.ModelRate
+	ok = false
+	if r.Rate != nil {
+		price, ok = r.Rate(call)
+	}
 	if !ok || !matchesPrice(call, price) {
+		m.mu.Lock()
+		m.usage.PricingFailures++
+		m.mu.Unlock()
 		m.trial.Stop()
 		return ai.ErrBudgetDeferred
 	}
@@ -176,6 +199,7 @@ func (r TrialRecorder) ReserveComparison(ctx context.Context, provider, modelID 
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if !c.active(c.now()) || !m.usage.Known || limit <= 0 || limit > c.plan.MaxCallMicros || limit > c.available() {
+		m.usage.BudgetRefusals++
 		return ai.ErrBudgetDeferred
 	}
 	c.pending += limit
@@ -185,4 +209,19 @@ func (r TrialRecorder) ReserveComparison(ctx context.Context, provider, modelID 
 
 func freeRefusal(call ai.Call) bool {
 	return call.UnbilledRefusal && !call.LogicalCallID.IsZero() && call.Attempt > 0 && call.TokensIn == 0 && call.TokensOut == 0 && call.CachedTokens == 0 && call.CacheWriteTokens == 0
+}
+
+func (cost *ReviewCost) ratios(lines, supported int) {
+	cost.Requests = cost.Usage.Calls - cost.Usage.Hits
+	if lines > 0 {
+		cost.RequestsPerHundredLines = 100 * float64(cost.Requests) / float64(lines)
+	}
+	if supported > 0 && cost.Usage.Known {
+		rate := float64(cost.Usage.Micros) / float64(supported)
+		cost.MicrosPerSupportedAction = &rate
+	}
+}
+
+func (u TrialUsage) zeroRequest() bool {
+	return u.Known && u.Calls == u.Hits && u.PricingFailures == 0 && u.BudgetRefusals == 0
 }

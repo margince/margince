@@ -26,6 +26,7 @@ type HomeDescription struct {
 	Definition extension.HomeDefinition
 	Activation extension.HomeActivation
 	Outcomes   []extension.HomeOutcome
+	Settings   []extension.HomeSetting
 }
 
 // HomeDirectory limits discovery to components the caller may read.
@@ -49,13 +50,52 @@ func (x *Extensions) permittedComponents(ctx context.Context) []HomeDescription 
 		spec.Inputs = slices.Clone(spec.Inputs)
 		spec.Outputs = slices.Clone(spec.Outputs)
 		spec.Capabilities = slices.Clone(spec.Capabilities)
-		descriptions = append(descriptions, HomeDescription{ID: id, Definition: spec, Activation: e.activation, Outcomes: slices.Clone(e.outcomes)})
+		descriptions = append(descriptions, HomeDescription{ID: id, Definition: spec, Activation: e.activation, Outcomes: slices.Clone(e.outcomes), Settings: cloneFields(e.fields)})
 	}
 	slices.SortFunc(descriptions, func(a, b HomeDescription) int { return strings.Compare(a.ID, b.ID) })
 	return descriptions
 }
 
-type homeReader struct{ rt *callRuntime }
+var _ extension.HomeSettingReader = homeReader{}
+
+type homeReader struct {
+	rt       *callRuntime
+	settings map[extension.Name]string
+}
+
+func (r homeReader) Setting(name extension.Name) (string, bool) {
+	if r.rt.usable() != nil {
+		return "", false
+	}
+	value, ok := r.settings[name]
+	return value, ok
+}
+
+//nolint:ireturn // Content providers accept the published reader contract.
+func (x *Extensions) componentReader(ctx context.Context, rt *callRuntime, entry homeEntry) (extension.HomeReader, error) {
+	reader := homeReader{rt: rt}
+	if len(entry.fields) == 0 {
+		return reader, nil
+	}
+	if rt.deps.pool == nil {
+		return nil, apperrors.ErrNotFound
+	}
+	prefs, err := (HomeLayouts{DB: InstallationDB(rt.deps.pool), Extensions: x}).Settings(ctx)
+	if err != nil {
+		return nil, err
+	}
+	reader.settings = make(map[extension.Name]string, len(entry.fields))
+	for _, field := range entry.fields {
+		value, ok := prefs.Fields[field.Owner+"."+string(field.Name)]
+		if !ok {
+			return nil, apperrors.ErrPermissionDenied
+		}
+		if field.Scope == personalScope && field.Effect == displayEffect {
+			reader.settings[field.Name] = value.Effective
+		}
+	}
+	return reader, nil
+}
 
 func (r homeReader) Caller() extension.Caller { return r.rt.Caller() }
 
@@ -104,7 +144,10 @@ func (x *Extensions) HomeContent(ctx context.Context, id string) (rows []extensi
 			err = fmt.Errorf("compose: Home provider %q panicked", id)
 		}
 	}()
-	var reader extension.HomeReader = homeReader{rt}
+	reader, err := x.componentReader(ctx, rt, entry)
+	if err != nil {
+		return nil, err
+	}
 	rows, err = provider.Content(ctx, reader)
 	if err != nil {
 		return nil, fmt.Errorf("compose: Home provider %q failed: %w", id, err)

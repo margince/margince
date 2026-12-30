@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: backend/pkg/extension/homecomponent.go backend/internal/compose/homecomponents.go backend/internal/compose/homecontent.go backend/internal/compose/homegrid.go backend/internal/compose/homelayout.go backend/internal/compose/homepanels.go backend/internal/compose/owedday.go backend/internal/compose/sellerday/comparison.go backend/internal/compose/sellerday/comparisonexport.go backend/internal/compose/sellerday/comparisonprogress.go backend/internal/compose/sellerday/comparisonwidgets.go -->
+<!-- describes: backend/pkg/extension/homecomponent.go backend/internal/compose/homecomponents.go backend/internal/compose/homecontent.go backend/internal/compose/homegrid.go backend/internal/compose/homelayout.go backend/internal/compose/homepanels.go backend/internal/compose/owedday.go backend/internal/compose/sellerday/comparison.go backend/internal/compose/sellerday/comparisonexport.go backend/internal/compose/sellerday/comparisonprogress.go backend/internal/compose/sellerday/comparisonwidgets.go backend/internal/compose/sellerday/comparisonreuse.go backend/internal/compose/homepreferences.go backend/internal/compose/homedealview.go backend/internal/compose/homecorrection.go backend/internal/compose/homeschedule.go backend/internal/compose/sellerday/reviewtime.go backend/internal/compose/processoroperations.go -->
 # How Home panels get their content
 
 A panel can point to a task in the reader's Worklist. Closing the task changes
@@ -18,6 +18,37 @@ version. Neither operation changes mail processing. When a provider goes
 away, its space stays in the saved list. The reader gets only the space until
 the provider returns and the reader can use it again. Keep the table when
 rolling back to an older binary or the reader will lose those choices.
+
+## What a setting changes
+
+A reader can choose to see only the first few deals. The [display
+rules](../../backend/internal/compose/homedealview.go) apply to a copy of
+the ranked list. A short history hides a dated source before the start of
+the window. A row without a source date stays. Zero keeps the full window.
+
+The assistant uses the same view. A filter leaves the Worklist and the facts
+for the next review alone.
+
+The [settings service](../../backend/internal/compose/homepreferences.go)
+keeps a second version on the same row as the panel order. A caller reads
+`Settings`, sends one field and its version to `PreviewSetting`, then passes
+the same change to `SaveSetting`. A missing value returns that field to its
+default. A saved zero stays when the reader returns to the first panel order. A field from a different
+schema stays in storage until a caller can read that version.
+
+The [review time](../../backend/internal/compose/homeschedule.go) follows
+the working week and time zone of the reader. The preview shows the next
+daily check. The worker leaves an hour before the end of work for a late check.
+A first review or a recovery can run sooner if Home has no safe answer.
+
+The job checks again when it takes a slot. A reader who moves a check after
+it ran gets the new time on the next working day. A refresh by the reader keeps
+its own limits. Saving a time never calls a model.
+
+[Deal changes](../../backend/internal/compose/homecorrection.go) use
+the choice the owner made in the approval queue. A company can pause changes
+without clearing the choice. A preview shows what would take effect. A
+change in the policy after the preview stops the save.
 
 ## Where the facts come from
 
@@ -42,6 +73,10 @@ deals. Completed work stays in its own history.
 
 ## What an extension can add
 
+A provider can check whether its reader implements `HomeSettingReader`.
+Its `Setting` method returns the display choices for that component alone.
+A provider on an older host can keep its defaults.
+
 A unit can list [Home components](../../backend/pkg/extension/homecomponent.go)
 without drawing a screen. A content provider receives the reader after the host
 checks access. The provider filters its own rows for that reader.
@@ -52,14 +87,20 @@ producer and matches the scope, version and unit of its output. An optional
 input must say what to leave out. A chain of inputs cannot lead back to itself.
 
 The directory checks the declarations for tasks, reviews, settings and cache
-life. The host does not call the task and review hooks, store custom settings
-or cache a result for the provider.
+life. A provider can ask the reader for one of its own display settings by
+name. Two providers can use the same name without sharing a value. The host
+does not call the task and review hooks or cache a result for the provider.
 
 A handler reports counts through the runtime. The host checks each result
 against the declared output. A failed attempt keeps the counts it reported
 before it stopped. The report separates these counts from completed work.
 A retry counts once even when it reports several outcomes. A delivery carries the event
 identifier so the operator can trace repeated deliveries.
+
+A reader with access to AI reports can see which calls share the trace of a
+job attempt. The [report](../../backend/internal/compose/processoroperations.go)
+leaves out cache hits. It counts calls without a price and attempts without
+a matching trace separately. A missing trace cannot prove that work was free.
 
 ## Why the comparison stays apart from Home
 
@@ -74,8 +115,12 @@ tools, so it cannot open more records. It checks the subjects and its rate
 before it sends the evidence. It refuses a tier the profile gives to another
 model, because its rate would then price the wrong model.
 
-The host prepares each line before calling the model. It saves the result under
+The host prepares each line before calling the model. A task that already
+tells its owner what to do can supply its own answer. The host checks the
+facts, time and access again before reusing a saved answer. A change to one
+deal can leave the other deals out of the request. It saves the result under
 a panel name for this run alone and reads the saved line back before scoring it.
+
 A failed line cannot replace the answer on Home. A line cites the same documents
 the model reads, so a long document history does not stop the run.
 
@@ -96,7 +141,7 @@ case file in the private directory, with both answers named. That file is for a
 local run on made-up records, so it keeps record text, and it leaves out the
 notes of the reviewer. The test database keeps the panel versions.
 
-The current Home can update its earlier answer, while the second model always
-answers all the facts from nothing. So the report repeats its counts and
-costs for the cases where the current Home had no earlier answer. Only those
-cases put the two sides on the same work.
+The report counts cases where the current Home had no earlier answer in
+a group of their own. The second model never sees the first answer. It
+can use its own saved lines in either group. The case file separates the
+full set of facts from the facts sent to the second model.

@@ -20,12 +20,13 @@ readers, write a small Go program. Copy the setup of `runHomeTrial` in
    the `home_review` ladder. The command stops without one.
 5. Run `make dev-stop`. The database keeps running, and the worker of the stack
    cannot take the review before the command does.
-6. Put the key of the provider in `.env.local`. For
-   `config/presets/openrouter_gemma4.yaml`, that is `OPENAI_COMPATIBLE_API_KEY`.
+6. Use a separate file for the run. Set the second tier to `Gemini Helium`.
+   Check the Home grade and agree on the cost before putting the key in
+   `.env.local`. Leave the paid run off if the grade is missing.
 7. Run the command. It calls both models, so it costs money.
 
 ```sh
-make home-compare ROUTING=config/presets/openrouter_gemma4.yaml READER=rep@demo.test REVIEWER=admin@demo.test
+make home-compare ROUTING="$HOME_COMPARE_ROUTING" READER=rep@demo.test REVIEWER=admin@demo.test
 ```
 
 The command opens one plan and runs passes of the scheduler until the plan sees
@@ -88,10 +89,13 @@ one reader, over all plans. Use a new database when a new plan would go over tha
 
 ## Run it
 
-1. Choose the tier of the second model. It must be in the `home_review` ladder,
-   which holds only `frontier` by default. The one other tier it can hold is
-   `premium`. To test that, set the `home_review` order in `TaskLadders` of the
-   `RoutingConfig` you pass.
+1. For a local test, use the fake provider. For a paid comparison the second
+   router needs a current Home grade for `Gemini Helium`. The grade covers the
+   live review and a [panel case](../../backend/internal/compose/aicert/corpus/home_review/widget_delivery_check.yaml)
+   that asks about a delivery date. Use its own endpoint
+   and a tier the Home task serves. If the grade is missing, leave the paid
+   comparison off. The [model check](../../backend/internal/modules/ai/homebudget.go)
+   runs before the router can send a request.
 2. Check the profile. The `sovereign` profile moves a cloud tier to a local
    model, so the run refuses that tier.
 3. For each reader, call `compose.NewHomeComparisonRun` on the database of that
@@ -128,7 +132,8 @@ while a case still runs. `<plan ID>.report.json` has the totals of `Report`. `<p
 | `FreshStart` | The current Home started without an earlier answer |
 | `Failed` | The second model gave no answer that could be used |
 | `Withheld` | The reader can no longer read the sources, so the text is left out |
-| `Evidence` | The facts the second model read |
+| `Evidence` | The full set of facts used to compare the answers |
+| `RequestEvidence` | The facts sent for a new answer, empty when there was no call to the second model |
 | `Live`, `Candidate` | The first item and the decisions of the current Home and of the second model |
 | `LiveCost`, `CandidateCost` | Calls, tokens, cost and time of each side |
 
@@ -175,10 +180,14 @@ Use the methods of `sellerday.Comparison` as the reviewer.
 2. Compare the two sides on `FreshStart` first. It counts in the same way as the
    totals. It covers the cases where the current Home started without an earlier
    answer. In the other cases, the current Home can update its earlier answer.
-   The second model always starts from nothing.
+   The second model can use its own saved lines in both groups.
 3. Compare the time to read and save the first answer with the extra time the
    second one takes. The second time includes the first save of the
    totals. They cover different work, and neither says how long the screen takes
    to open.
-4. Count the calls and cost of both, with each retry.
+4. Count requests that reached each provider, including retries. Report
+   requests per 100 lines in scope and cost per correct action. Separate
+   the first review from later checks. Show cases with no call, failures and
+   missing prices. A lower token count alone cannot pass the test. Each reader
+   needs more correct actions and fewer requests on the same work.
 5. Keep the current Home until the owner accepts the results.

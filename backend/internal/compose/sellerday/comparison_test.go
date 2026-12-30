@@ -38,7 +38,7 @@ func expectedWait() []ReferenceAction {
 }
 
 func validTrial() TrialReply {
-	return TrialReply{Answer: `{"first":"","decisions":[{"id":"f1","action":"wait","why":"Buyer requested Friday.","review":"2026-06-19"}]}`, Usage: TrialUsage{Micros: 30, Known: true, InputTokens: 100, OutputTokens: 20}}
+	return TrialReply{Answer: `{"first":"","decisions":[{"id":"f1","action":"wait","why":"Buyer requested Friday.","review":"2026-06-19"}]}`, Usage: TrialUsage{Calls: 1, Micros: 30, Known: true, InputTokens: 100, OutputTokens: 20}}
 }
 
 func TestComparisonKeepsLiveAnswersOutOfTheCandidate(t *testing.T) {
@@ -145,7 +145,7 @@ func TestComparisonRequiresIndependentOwnerDecision(t *testing.T) {
 	owner := principal.WithActor(t.Context(), principal.Principal{Type: principal.PrincipalHuman, UserID: plan.Reviewer})
 	other := principal.WithActor(t.Context(), principal.Principal{Type: principal.PrincipalAgent, UserID: plan.Reviewer})
 	revoked := false
-	key := trial.observe(input, false, live, now, ReviewCost{Usage: TrialUsage{Known: true}}, nil, func(context.Context) error {
+	key := trial.observe(input, false, live, now, ReviewCost{Usage: TrialUsage{Known: true, Calls: 2}}, nil, func(context.Context) error {
 		if revoked {
 			return errors.New("revoked")
 		}
@@ -457,7 +457,7 @@ func qualifiedTrial(ctx context.Context, t *testing.T, role string, shared Compa
 		t.Fatal(err)
 	}
 	live.Decisions = nil
-	key := trial.observe(input, false, live, now, ReviewCost{Usage: TrialUsage{Known: true}}, nil, func(context.Context) error { return nil })
+	key := trial.observe(input, false, live, now, ReviewCost{Usage: TrialUsage{Known: true, Calls: 2}}, nil, func(context.Context) error { return nil })
 	trial.Wait()
 	if _, err := trial.Compare(ctx, key, expectedWait()); err != nil {
 		t.Fatal(err)
@@ -679,5 +679,93 @@ func TestCandidateAnswerRequiresOneWholeDocument(t *testing.T) {
 		if json.Valid(CandidateAnswer(raw)) {
 			t.Fatal("extracted a decision from ambiguous text")
 		}
+	}
+}
+
+func TestComparisonRequiresFewerRequestsAtFullCoverage(t *testing.T) {
+	plan, _, _ := comparisonCase(t)
+	ctx := principal.WithActor(t.Context(), principal.Principal{Type: principal.PrincipalHuman, UserID: plan.Reviewer})
+	trial := qualifiedTrial(ctx, t, "rep", plan)
+	for _, tc := range []struct {
+		name        string
+		calls, hits int
+		pass        bool
+	}{
+		{"equal", 1, 0, false}, {"cache is not a request", 1, 1, false}, {"fewer", 2, 0, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			trial.baseline.Usage.Calls = tc.calls
+			trial.baseline.Usage.Hits = tc.hits
+			report := trial.summary()
+			if report.CandidateCost.RequestsPerHundredLines != 100 || report.Baseline.RequestsPerHundredLines != float64(tc.calls-tc.hits)*100 || report.CandidateCost.MicrosPerSupportedAction == nil || *report.CandidateCost.MicrosPerSupportedAction != 30 || report.Baseline.MicrosPerSupportedAction != nil {
+				t.Fatalf("bad denominators: %+v", report)
+			}
+			if got := report.MeetsReaderTarget; got != tc.pass {
+				t.Fatalf("ready = %v, want %v", got, tc.pass)
+			}
+		})
+	}
+}
+
+func TestMissingPriceStopsBeforeDispatchAndKeepsTheDenominator(t *testing.T) {
+	plan, input, live := comparisonCase(t)
+	trial, err := NewComparison(plan, func() time.Time { return plan.Start }, func(context.Context, TrialPrompt) (TrialReply, error) { panic("unexpected candidate request") })
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, meter := trial.measure(t.Context(), plan.Reader)
+	if err := (TrialRecorder{}).ReserveComparison(ctx, "fixture", "unknown", model.Request{}); !errors.Is(err, ai.ErrBudgetDeferred) {
+		t.Fatal(err)
+	}
+	trial.observe(input, false, live, plan.Start, meter.cost(plan.Start), nil, nil)
+	trial.Wait()
+	r := trial.summaryLocked()
+	if !trial.stopped || r.Baseline.Usage.PricingFailures != 1 || r.Baseline.Requests != 0 || r.EligibleLines != len(input.Facts) || r.Excluded != 1 || r.MeetsReaderTarget {
+		t.Fatalf("lost refusal: %+v", r)
+	}
+}
+
+func TestTrialOnlyUsesTheTitleForIndependentTasks(t *testing.T) {
+	t.Parallel()
+	chore := homereview.Fact{ID: "chore", Kind: "task", Owner: "me", Obligation: true, Due: "2027-02-01"}
+	sent, linked := chore, chore
+	sent.ID, sent.SourceActivity = "sent", "outbound"
+	linked.ID = "linked"
+	in := homereview.Input{Day: "2027-01-01", Facts: []homereview.Fact{chore, sent, linked}, TaskTitles: map[string]string{"chore": "File receipts", "sent": "Send quote", "linked": "Review offer"}, Dependencies: map[string][]string{"linked": {"deal:offer"}}}
+	pending, ready := (&trialWidgets{}).questions(in)
+	if len(ready) != 1 || ready[0].Action != "routine" || ready[0].ID != "chore" || len(pending.Facts) != 2 || pending.Facts[0].ID != "sent" || pending.Facts[1].ID != "linked" {
+		t.Fatalf("pending %+v, ready %+v", pending.Facts, ready)
+	}
+}
+
+func TestTrialCountsNeitherMissingPricesNorBudgetStopsAsReuse(t *testing.T) {
+	t.Parallel()
+	for _, usage := range []TrialUsage{{Known: true, PricingFailures: 1}, {Known: true, BudgetRefusals: 1}} {
+		if usage.zeroRequest() {
+			t.Fatalf("refusal counted as reuse: %+v", usage)
+		}
+	}
+}
+
+func TestTrialRechecksARealBoundaryButKeepsTheSamePromiseAcrossMidnight(t *testing.T) {
+	t.Parallel()
+	judged := time.Date(2027, 1, 1, 23, 59, 0, 0, time.UTC)
+	now := judged.Add(2 * time.Minute)
+	d := homereview.Decision{JudgedDay: "2027-01-01", Why: "Call tomorrow"}
+	if !d.DatedWording("2027-01-02") || d.DatedWording("2027-01-01") {
+		t.Fatal("relative wording crossed midnight")
+	}
+	for _, f := range []homereview.Fact{{Due: "2027-01-02"}, {Due: "2027-01-02T00:00:00Z"}, {WaitingUntil: "2027-01-02"}} {
+		if !d.NeedsJudgment(f, judged, now) {
+			t.Fatalf("missed boundary: %+v", f)
+		}
+	}
+	f := homereview.Fact{Due: "2027-01-10"}
+	if d.NeedsJudgment(f, judged, now) {
+		t.Fatal("midnight alone requested a review")
+	}
+	d.Review = "2027-01-02"
+	if !d.NeedsJudgment(f, judged, now) {
+		t.Fatal("due review lost")
 	}
 }

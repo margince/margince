@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 
 	"github.com/margince/margince/backend/internal/compose/aitasks"
+	"github.com/margince/margince/backend/internal/compose/sellerday"
 	"github.com/margince/margince/backend/internal/modules/agents/runner"
 	"github.com/margince/margince/backend/internal/shared/homereview"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
@@ -16,15 +17,24 @@ import (
 // homeLoopCase is the agent loop case of a Home review. The site check walks
 // its correction outcome too. So a change to how corrections count stales only
 // the Home records.
-type homeLoopCase struct{ *agentLoopCase }
+type homeLoopCase struct {
+	*agentLoopCase
+	widget bool
+}
 
 func (c *homeLoopCase) Evaluate(trace aitasks.Trace) aitasks.Outcome {
+	if c.widget {
+		return c.gradeHome(runner.Result{Final: sellerday.CandidateAnswer(trace.Output)})
+	}
 	return c.agentLoopCase.Evaluate(trace)
 }
 
 // CorrectionOutcome replays a recorded Home run and says how its correction turn
 // ended. The grade does not read it.
 func (c *homeLoopCase) CorrectionOutcome(trace aitasks.Trace) aitasks.Correction {
+	if c.widget {
+		return aitasks.Correction{}
+	}
 	var recorded agentLoopRun
 	if json.Unmarshal([]byte(trace.Output), &recorded) != nil {
 		return aitasks.Correction{}

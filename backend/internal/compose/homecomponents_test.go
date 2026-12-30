@@ -70,11 +70,35 @@ func TestHomeDirectory(t *testing.T) {
 	}
 	options := content
 	options.Capabilities = []string{"content", "settings", "cache"}
-	field := extension.HomeSetting{Name: "order", Choices: []string{"time", "station"}}
+	field := extension.HomeSetting{Name: "order", Version: 1, Type: "choice", Default: "time", Unit: "order", Owner: "demo.departures", Scope: "personal", Effect: "display", Read: "read", Write: "read", LabelKey: "order-label", HelpKey: "order-help", Choices: []string{"time", "station"}}
 	configured := departureOptions{departures: &departures{options}, lifetime: time.Minute, settings: []extension.HomeSetting{field}}
-	if _, err := build(configured); err != nil {
+	catalog, err := build(configured)
+	if err != nil {
 		t.Fatal(err)
 	}
+	field.Choices[0] = "other"
+	if catalog["demo.departures"].fields[0].Choices[0] != "time" {
+		t.Fatal("settings changed after admission")
+	}
+	field.Choices[0] = "time"
+	for _, change := range []func(*extension.HomeSetting){
+		func(f *extension.HomeSetting) { f.Owner = "demo.other" },
+		func(f *extension.HomeSetting) { f.Version = 0 },
+		func(f *extension.HomeSetting) { f.Type = "script" },
+		func(f *extension.HomeSetting) { f.Default = "unknown" },
+		func(f *extension.HomeSetting) { f.Name = "provider" },
+		func(f *extension.HomeSetting) { f.HelpKey = "<script>" },
+		func(f *extension.HomeSetting) { f.Choices = []string{"time", "time"} },
+		func(f *extension.HomeSetting) { f.Effect = "action" },
+	} {
+		invalid := field
+		change(&invalid)
+		configured.settings[0] = invalid
+		if _, err := build(configured); err == nil {
+			t.Fatalf("accepted %+v", invalid)
+		}
+	}
+	configured.settings[0] = field
 	configured.lifetime = 0
 	if _, err := build(configured); err == nil {
 		t.Fatal("missing cache lifetime")

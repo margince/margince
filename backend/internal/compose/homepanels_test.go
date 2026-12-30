@@ -42,3 +42,33 @@ func TestDealPanelKeepsTheTaskWhenQuoteEvidenceDisappears(t *testing.T) {
 		t.Fatalf("colleague: %+v", colleague)
 	}
 }
+
+func TestDealDisplayKeepsTheOriginalRanking(t *testing.T) {
+	t.Parallel()
+	now := time.Date(2027, 1, 10, 12, 0, 0, 0, time.UTC)
+	old := now.AddDate(0, 0, -15)
+	rows := []commonapi.HomeDealRow{
+		{Rank: 1, Name: "West", CountsForToday: true},
+		{Rank: 2, Name: "Atlas", CountsForToday: true, Source: commonapi.HomeDealSource{At: &old}},
+		{Rank: 3, Name: "Birch"},
+		{Rank: 4, Name: "North", CountsForToday: true},
+	}
+	p := HomePreferences{Fields: map[string]HomeValue{}}
+	for _, field := range dealFields() {
+		if !validHomeField(field) {
+			t.Fatalf("unsupported deal setting: %+v", field)
+		}
+		p.Fields[field.Owner+"."+string(field.Name)] = HomeValue{Effective: field.Default}
+	}
+	visible, err := displayDeals(rows, p, now)
+	if err != nil || len(visible) != len(rows) || visible[0].Rank != 1 {
+		t.Fatalf("default order: %+v %v", visible, err)
+	}
+	for key, value := range map[string]string{"limit": "1", "history": "14", "order": "name", "filter": "today"} {
+		p.Fields["pipeline."+key] = HomeValue{Effective: value}
+	}
+	visible, err = displayDeals(rows, p, now)
+	if err != nil || len(visible) != 1 || visible[0].Rank != 4 || rows[0].Name != "West" || rows[3].Name != "North" {
+		t.Fatalf("display changed rank: %+v %v", visible, err)
+	}
+}

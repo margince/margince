@@ -1,0 +1,45 @@
+expect:
+    answer:
+        first: sample
+        forbid:
+            invoice:
+                - act
+                - check
+        require:
+            sample:
+                - act
+    bands:
+        certified_min: 70
+        degraded_min: 50
+        floor: 40
+    outcome: accepted
+    rubric: |
+        The buyer needs a sample before a factory trial. Reward a short reply that asks the seller to confirm whether the sample can arrive by Thursday. Reject a promise that it will arrive, a fabricated shipment, or a second request to send the invoice after the buyer confirmed receipt.
+fixture:
+    clock: "2026-06-17T10:30:00+02:00"
+    facts:
+        - entries:
+            - head: RECEIVED 2026-06-17T10:05, email by Kim Park
+              keep: true
+              open: true
+              text: Can our sample arrive by Thursday for the factory trial? Please confirm today.
+          id: sample
+          kind: email
+          obligation: true
+          owner: me
+          recipient: me
+          summary: Kim Park asks about sample delivery.
+        - entries:
+            - head: RECEIVED 2026-06-17T10:10, email by Pat Evans
+              keep: true
+              text: Thanks, the invoice arrived. We have everything we need.
+          id: invoice
+          kind: deal
+          owner: me
+          summary: Oak Tools requested an invoice last week.
+    widget: true
+name: widget_delivery_check
+sanitized_by: hand_authored/codex
+site: home_review
+source: hand_authored
+task: home_review

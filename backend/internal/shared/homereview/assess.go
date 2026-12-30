@@ -360,10 +360,14 @@ func (r *Review) validateDecision(d Decision, f Fact) error {
 }
 
 func (r *Review) dueReached(f Fact) bool {
+	return f.reached(r.input.Day, r.now)
+}
+
+func (f Fact) reached(day string, now time.Time) bool {
 	if due, err := time.Parse(time.RFC3339, f.Due); err == nil {
-		return deadline.Arrived(&due, r.now)
+		return deadline.Arrived(&due, now)
 	}
-	return f.Due != "" && f.Due <= r.input.Day
+	return f.Due != "" && f.Due <= day
 }
 
 func (r *Review) checkPause(d Decision, f Fact) error {

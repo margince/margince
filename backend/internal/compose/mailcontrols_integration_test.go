@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/platform/config"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -228,4 +229,51 @@ func TestProcessorCountsSeparateRetriesAndPartialWork(t *testing.T) {
 		partial.Attempts != 1 || partial.Retries != 1 || partial.Counts["imported"] != 920 || partial.Counts["replayed"] != 0 {
 		t.Fatalf("lost outcomes or counted an attempt per outcome: %+v", ops)
 	}
+}
+
+func TestProcessorCountsOnlyItsOwnProviderAttempts(t *testing.T) {
+	t.Parallel()
+	e, _, _, _ := queuedReview(t)
+	ctx := e.Admin()
+	trace, unrelated := ids.NewV7(), ids.NewV7()
+	meter := ai.NewCallMeter(e.DB())
+	var start time.Time
+	if err := e.Pool.QueryRow(ctx, "SELECT statement_timestamp()").Scan(&start); err != nil {
+		t.Fatal(err)
+	}
+	call := ai.Call{LogicalCallID: ids.NewV7(), Attempt: 1, IsTerminal: true, Kind: "completion", Task: ai.TaskSummarize, Tier: ai.TierCheapCloud, Provider: ai.ProviderFake, ModelID: "unpriced", TokensIn: 12, TokensOut: 4, CorrelationID: &trace}
+	other := call
+	other.LogicalCallID, other.CorrelationID = ids.NewV7(), &unrelated
+	cached := call
+	cached.LogicalCallID, cached.CacheHit = ids.NewV7(), true
+	if err := meter.Record(ctx, []ai.Call{call, other, cached}); err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		recordMailAttempt(principal.WithCorrelationID(ctx, trace), e.DB(), string(PrivateAssessment), mailAccepted, 1, start)
+	}
+	ops, err := (MailControls{DB: e.DB()}).Operations(ctx, nil, start, start.Add(time.Hour))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, row := range ops.Observed {
+		if row.Component != string(PrivateAssessment) {
+			continue
+		}
+		if row.Usage == nil || row.Usage.Requests != 1 || row.Usage.Unknown != 1 || row.Usage.TokensIn != 12 || row.Usage.TokensOut != 4 || row.Unlinked == nil || *row.Unlinked != 0 {
+			t.Fatalf("wrong provider usage: %+v", row.Usage)
+		}
+		recordMailAttempt(principal.WithCorrelationID(ctx, trace), e.DB(), string(PrivateAssessment), mailFailed, 1, start)
+		expanded, err := (MailControls{DB: e.DB()}).Operations(ctx, nil, start, start.Add(time.Hour))
+		if err != nil || expanded.SharedUsage == nil || expanded.SharedUsage.Requests != 1 {
+			t.Fatalf("shared charge: %+v %v", expanded, err)
+		}
+		for _, item := range expanded.Observed {
+			if item.Usage != nil || item.Unlinked == nil || *item.Unlinked != 0 {
+				t.Fatalf("shared cost attributed to one status: %+v", item)
+			}
+		}
+		return
+	}
+	t.Fatal("missing private assessment")
 }

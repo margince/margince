@@ -10,6 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/auth"
@@ -17,6 +18,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/pkg/extension"
 )
@@ -61,6 +63,8 @@ func mailProcessors() []HomeDescription {
 
 // ProcessorOutcome counts attempts separately from reader decisions.
 type ProcessorOutcome struct {
+	Usage         *ai.TraceCost    `json:"usage,omitempty"`
+	Unlinked      *int64           `json:"attempts_without_provider_trace,omitempty"`
 	Component     string           `json:"component"`
 	Version       int              `json:"version"`
 	Retries       int64            `json:"retries"`
@@ -73,6 +77,7 @@ type ProcessorOutcome struct {
 
 // ProcessorOperations includes idle components so silence is visible.
 type ProcessorOperations struct {
+	SharedUsage  *ai.TraceCost
 	Declared     []HomeDescription
 	Observed     []ProcessorOutcome
 	SharedJob    string
@@ -102,22 +107,24 @@ func (s MailControls) Operations(ctx context.Context, x *Extensions, from, until
  SELECT component, version, status, count(*) AS runs,
         count(*) FILTER (WHERE (detail->>'retries')::int>0) AS retries,
         count(*) FILTER (WHERE component=@private AND status=ANY(@decisions)) AS decisions,
+        array_agg((detail->>'attempt_id')::uuid) FILTER (WHERE detail ? 'attempt_id') AS traces,
         sum((detail->>'elapsed_us')::bigint)::bigint AS elapsed
  FROM attempts GROUP BY component,version,status
 ), outcomes AS (
  SELECT component,version,status,key,sum(value::bigint) AS amount
  FROM attempts CROSS JOIN LATERAL jsonb_each_text(detail->'counts')
  GROUP BY component,version,status,key
+), counts AS (
+ SELECT component,version,status,jsonb_object_agg(key,amount) AS reported
+ FROM outcomes GROUP BY component,version,status
 )
-SELECT component,version,retries,COALESCE(jsonb_object_agg(key,amount) FILTER (WHERE key IS NOT NULL),'{}'),
-       status,runs,decisions,elapsed
- FROM totals LEFT JOIN outcomes USING (component,version,status)
- GROUP BY component,version,status,runs,retries,decisions,elapsed ORDER BY component,version,status`, pgx.NamedArgs{"start": from, "end": until, "visible": visible, privateProcessorArg: string(PrivateAssessment), decisionsArg: []string{mailAccepted, mailLocal}})
+SELECT component,version,retries,COALESCE(reported,'{}'),status,runs,decisions,elapsed,traces
+ FROM totals LEFT JOIN counts USING (component,version,status)
+ ORDER BY component,version,status`, pgx.NamedArgs{"start": from, "end": until, "visible": visible, privateProcessorArg: string(PrivateAssessment), decisionsArg: []string{mailAccepted, mailLocal}})
 		if err != nil {
 			return err
 		}
-		out.Observed, err = pgx.CollectRows(rows, pgx.RowToStructByPos[ProcessorOutcome])
-		return err
+		return out.processorUsage(ctx, tx, rows)
 	})
 	if err != nil {
 		return ProcessorOperations{}, err
@@ -180,4 +187,64 @@ func recordMailAttempt(ctx context.Context, db *database.DB, component, status s
 	if err != nil {
 		slog.ErrorContext(ctx, "mail outcome recording failed", "attempt_id", trace.String(), "error", err)
 	}
+}
+
+// Group the trace IDs before expanding outcomes. A single attempt may report many counts.
+func (ops *ProcessorOperations) processorUsage(ctx context.Context, tx pgx.Tx, rows pgx.Rows) error {
+	var out []ProcessorOutcome
+	var traces []ids.UUID
+	group := map[ids.UUID][]int{}
+	defer rows.Close()
+	for rows.Next() {
+		var o ProcessorOutcome
+		var keys []ids.UUID
+		if err := rows.Scan(&o.Component, &o.Version, &o.Retries, &o.Counts, &o.Status, &o.Attempts, &o.Decisions, &o.ElapsedMicros, &keys); err != nil {
+			return err
+		}
+
+		for _, key := range keys {
+			if key.IsZero() {
+				continue
+			}
+			if len(group[key]) == 0 {
+				traces = append(traces, key)
+			}
+			group[key] = append(group[key], len(out))
+		}
+		out = append(out, o)
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	ops.Observed = out
+	if !auth.Allows(ctx, "ai_diagnostics", principal.ActionRead) {
+		return nil
+	}
+	costs, err := ai.TraceCostsTx(ctx, tx, traces)
+	if err != nil {
+		return err
+	}
+	for i := range out {
+		out[i].Unlinked = new(out[i].Attempts)
+	}
+	for key, cost := range costs {
+		indexes := group[key]
+		target := &out[indexes[0]].Usage
+		for _, i := range indexes {
+			*out[i].Unlinked--
+			if i != indexes[0] {
+				target = &ops.SharedUsage
+			}
+		}
+		if *target == nil {
+			*target = &ai.TraceCost{}
+		}
+		usage := *target
+		usage.Requests += cost.Requests
+		usage.TokensIn += cost.TokensIn
+		usage.TokensOut += cost.TokensOut
+		usage.EstimatedMicroUSD += cost.EstimatedMicroUSD
+		usage.Unknown += cost.Unknown
+	}
+	return nil
 }
