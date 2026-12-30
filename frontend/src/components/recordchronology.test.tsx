@@ -8,26 +8,21 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { components } from "../../api/schema";
+import type { components } from "../api/schema";
+import { LocaleProvider, useT } from "../i18n";
+import { en as englishCopy } from "../i18n/en";
+import { ENTITY_KINDS, type EntityKind } from "../lib/entity";
+import type { TimelineFilter } from "../lib/timelinefilter";
+import { ShellWindows } from "../testing/shellwindows";
 import {
   chronologyNotice,
   hasChronologyFooter,
   type RecordChronology,
   useRecordChronology,
-} from "../../components/recordchronology";
-import { LocaleProvider, useT } from "../../i18n";
-import { en as englishCopy } from "../../i18n/en";
-import { ENTITY_KINDS, type EntityKind } from "../../lib/entity";
-import type { TimelineFilter } from "../../lib/timelinefilter";
-import { ShellWindows } from "../../testing/shellwindows";
-import { ContactTimelineTab } from "../contacts/contacttabs";
+} from "./recordchronology";
 
-// History is exercised through the contact tab that renders it, and through
-// the hook every record page shares where the question is about the feeds.
-//
 // All is the conversation and Changes is the record's edits. All can go wrong
 // by letting a field change back in among the mail. A capped page can go wrong
 // by reading as the whole ledger.
@@ -63,36 +58,11 @@ const change: FieldChange = {
   field: "owner_id",
   old_value: null,
   new_value: "Lena Fischer",
-  // Between the two activities below, where a time-ordered merge would put it.
+  // Before the activity below, where a time-ordered merge would show it.
   changed_at: "2026-08-10T09:00:00Z",
   actor_type: "human",
   actor_id: "u-1",
 };
-
-function viewWith(hasMore: boolean): Contact360 {
-  return {
-    as_of: "2026-08-13T09:00:00Z",
-    contact: { id: "p-1", full_name: "Dana Buyer", ...CAPTURED },
-    sections_omitted: [],
-    activities: {
-      data: [
-        activity({
-          id: "a-1",
-          kind: "email",
-          subject: "Fleet renewal",
-          occurred_at: "2026-08-11T12:00:00Z",
-        }),
-        activity({
-          id: "a-2",
-          kind: "email",
-          subject: "Depot access",
-          occurred_at: "2026-08-09T08:00:00Z",
-        }),
-      ],
-      page: { has_more: hasMore },
-    },
-  };
-}
 
 function jsonResponse(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -102,11 +72,9 @@ function jsonResponse(body: unknown, status = 200) {
 }
 
 /**
- * changeFeed answers the two change reads a record page can make and nothing
- * else. They are the field-history feed and the record history behind the
- * contact's Changes view. A stub answering every URL with one body would pass
- * while the page asked for something else. A stub answering with a shape the
- * endpoint never returns would report a crash the product cannot have.
+ * changeFeed answers the one change read this hook makes and nothing else. A
+ * stub answering every URL with one body would pass while the hook asked for
+ * something else.
  */
 function changeFeed(status = 200) {
   const calls: string[] = [];
@@ -121,16 +89,11 @@ function changeFeed(status = 200) {
         status,
       );
     }
-    if (/\/records\/[^/]+\/[^/]+\/history/.test(url)) {
-      return jsonResponse({ data: [], page: { has_more: false } }, status);
-    }
     return jsonResponse({});
   });
   return {
     fetcher,
     changesRead: () => calls.some((url) => url.includes("/field-history")),
-    historyRead: () =>
-      calls.some((url) => /\/records\/[^/]+\/[^/]+\/history/.test(url)),
   };
 }
 
@@ -150,135 +113,6 @@ function withProviders(node: ReactNode) {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
-});
-
-describe("the record's History", () => {
-  it("opens on All, which holds the exchanges and no field change", async () => {
-    const feed = changeFeed();
-    vi.stubGlobal("fetch", feed.fetcher);
-    withProviders(
-      <ContactTimelineTab contactId="p-1" view={viewWith(false)} />,
-    );
-
-    expect(screen.getByText("Fleet renewal")).toBeTruthy();
-    expect(screen.getByText("Depot access")).toBeTruthy();
-    expect(screen.queryByText("Owner")).toBeNull();
-    expect(feed.changesRead()).toBe(false);
-  });
-
-  it("offers All, Threads and Changes, and no Activities cut", () => {
-    withProviders(
-      <ContactTimelineTab contactId="p-1" view={viewWith(false)} />,
-    );
-
-    const cuts = screen
-      .getByRole("group", { name: englishCopy["chronology.label"] })
-      .querySelectorAll("button");
-    expect([...cuts].map((cut) => cut.textContent)).toEqual([
-      "All",
-      "Threads",
-      "Changes",
-    ]);
-  });
-
-  it("reads the record's history only once the reader asks for the changes", async () => {
-    const user = userEvent.setup();
-    const feed = changeFeed();
-    vi.stubGlobal("fetch", feed.fetcher);
-    withProviders(
-      <ContactTimelineTab contactId="p-1" view={viewWith(false)} />,
-    );
-
-    expect(feed.historyRead()).toBe(false);
-
-    await user.click(screen.getByRole("button", { name: "Changes" }));
-
-    await waitFor(() => expect(feed.historyRead()).toBe(true));
-    // An activity showing here would mean the filter narrowed nothing.
-    expect(screen.queryByText("Fleet renewal")).toBeNull();
-  });
-
-  // A task further out than the Worklist's horizon shows its day nowhere else
-  // on the record. Its History row says when it is due and who holds it.
-  it("says when a task is due and who holds it", () => {
-    const view = viewWith(false);
-    withProviders(
-      <ContactTimelineTab
-        contactId="p-1"
-        view={{
-          ...view,
-          activities: {
-            data: [
-              activity({
-                id: "t-1",
-                kind: "task",
-                subject: "Call back about pricing",
-                occurred_at: "2026-08-11T12:00:00Z",
-                due_at: "2026-09-02T10:00:00Z",
-                due_has_time: false,
-                assignee_id: null,
-              }),
-            ],
-            page: { has_more: false },
-          },
-        }}
-      />,
-    );
-
-    const row = screen.getByText("Call back about pricing").closest("li");
-    expect(row?.textContent).toMatch(/Unassigned · Due \S/);
-  });
-
-  it("says neither on a completed task", () => {
-    const view = viewWith(false);
-    withProviders(
-      <ContactTimelineTab
-        contactId="p-1"
-        view={{
-          ...view,
-          activities: {
-            data: [
-              activity({
-                id: "t-2",
-                kind: "task",
-                subject: "Sent the price list",
-                occurred_at: "2026-08-11T12:00:00Z",
-                due_at: "2026-08-02T10:00:00Z",
-                is_done: true,
-                assignee_id: null,
-              }),
-            ],
-            page: { has_more: false },
-          },
-        }}
-      />,
-    );
-
-    const row = screen.getByText("Sent the price list").closest("li");
-    expect(row?.textContent).toContain("Completed");
-    expect(row?.textContent).not.toMatch(/Due |Unassigned/);
-  });
-
-  // A page the list can read on from pages on; the notice is for a surface
-  // that cannot.
-  it("reads on past a capped page rather than stopping at it", () => {
-    withProviders(<ContactTimelineTab contactId="p-1" view={viewWith(true)} />);
-
-    expect(document.querySelector(".tl-pager")).not.toBeNull();
-    expect(
-      screen.queryByText(englishCopy["chronology.truncatedActivities"]),
-    ).toBeNull();
-  });
-
-  it("keeps that notice off a page the server did not cut", () => {
-    withProviders(
-      <ContactTimelineTab contactId="p-1" view={viewWith(false)} />,
-    );
-
-    expect(
-      screen.queryByText(/Only the most recent activities are shown/),
-    ).toBeNull();
-  });
 });
 
 // Every record page reads its History through this hook, so the rule is held

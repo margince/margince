@@ -11,20 +11,16 @@ import {
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, expect, it, vi } from "vitest";
-import type { components } from "../../api/schema";
-import { pickOption } from "../../design-system/select-testing";
-import { LocaleProvider } from "../../i18n";
-import { en as englishCopy } from "../../i18n/en";
-import {
-  company,
-  emptyPage,
-  jsonResponse,
-} from "../../testing/company.fixtures";
-import { stubFetch } from "../../testing/company.testkit";
-import { meFixture } from "../../testing/mefixture";
-import { CompanyScreen } from "../companies/companies";
-import { ContactDetails } from "../contacts/contactdetails";
-import { DealScreen } from "../deals/deals";
+import type { components } from "../api/schema";
+import { pickOption } from "../design-system/select-testing";
+import { CompanyScreen } from "../features/companies/companies";
+import { ContactDetails } from "../features/contacts/contactdetails";
+import { DealScreen } from "../features/deals/deals";
+import { LocaleProvider } from "../i18n";
+import { en as englishCopy } from "../i18n/en";
+import { company, emptyPage, jsonResponse } from "../testing/company.fixtures";
+import { stubFetch } from "../testing/company.testkit";
+import { meFixture } from "../testing/mefixture";
 
 const anna: components["schemas"]["Contact"] = {
   id: "p-1",

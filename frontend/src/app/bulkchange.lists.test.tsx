@@ -15,11 +15,11 @@ import {
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { LocaleProvider } from "../../i18n";
-import { en } from "../../i18n/en";
-import { type GrantSpec, meFixture } from "../../testing/mefixture";
-import { CompaniesScreen } from "../companies/companies";
-import { ContactsScreen } from "../contacts/contacts";
+import { CompaniesScreen } from "../features/companies/companies";
+import { ContactsScreen } from "../features/contacts/contacts";
+import { LocaleProvider } from "../i18n";
+import { en } from "../i18n/en";
+import { type GrantSpec, meFixture } from "../testing/mefixture";
 
 // The contacts and companies lists offer the same two bulk verbs over a
 // selection, and both open the preview before anything is written. The row a
