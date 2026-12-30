@@ -54,7 +54,23 @@ func (p ComparisonPlan) claim() error {
 	return p.persist(nil)
 }
 
-func (p ComparisonPlan) persist(progress *comparisonProgress) (err error) {
+func (p ComparisonPlan) persist(progress *comparisonProgress) error {
+	if progress == nil {
+		body, err := json.Marshal(p)
+		if err != nil {
+			return err
+		}
+		return p.save(p.ID.String()+".json", "", body)
+	}
+	body, err := json.Marshal(progress)
+	if err != nil {
+		return err
+	}
+	return p.save(p.ID.String()+".pending", p.ID.String()+".progress.json", body)
+}
+
+// save refuses a name that exists, so only a rename to final may replace a file.
+func (p ComparisonPlan) save(name, final string, body []byte) (err error) {
 	root, err := os.OpenRoot(p.Directory)
 	if err != nil {
 		return err
@@ -72,25 +88,16 @@ func (p ComparisonPlan) persist(progress *comparisonProgress) (err error) {
 	if info.Mode().Perm()&0o077 != 0 {
 		return errors.New("comparison requires a private directory")
 	}
-	name := p.ID.String() + ".json"
-	if progress != nil {
-		name = p.ID.String() + ".pending"
-	}
 	file, err := root.OpenFile(name, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
 	if err != nil {
 		return err
 	}
-	encoder := json.NewEncoder(file)
-	if progress == nil {
-		err = encoder.Encode(p)
-	} else {
-		err = encoder.Encode(progress)
-	}
+	_, err = file.Write(append(body, '\n'))
 	if err = errors.Join(err, file.Sync(), file.Close()); err != nil {
 		return err
 	}
-	if progress != nil {
-		if err = root.Rename(name, p.ID.String()+".progress.json"); err != nil {
+	if final != "" {
+		if err = root.Rename(name, final); err != nil {
 			return err
 		}
 	}

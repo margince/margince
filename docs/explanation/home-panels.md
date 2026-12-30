@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: backend/pkg/extension/homecomponent.go backend/internal/compose/homecomponents.go backend/internal/compose/homecontent.go backend/internal/compose/homegrid.go backend/internal/compose/homelayout.go backend/internal/compose/homepanels.go backend/internal/compose/owedday.go backend/internal/compose/sellerday/comparison.go backend/internal/compose/sellerday/comparisonprogress.go backend/internal/compose/sellerday/comparisonwidgets.go -->
+<!-- describes: backend/pkg/extension/homecomponent.go backend/internal/compose/homecomponents.go backend/internal/compose/homecontent.go backend/internal/compose/homegrid.go backend/internal/compose/homelayout.go backend/internal/compose/homepanels.go backend/internal/compose/owedday.go backend/internal/compose/sellerday/comparison.go backend/internal/compose/sellerday/comparisonexport.go backend/internal/compose/sellerday/comparisonprogress.go backend/internal/compose/sellerday/comparisonwidgets.go -->
 # How Home panels get their content
 
 A panel can point to a task in the reader's Worklist. Closing the task changes
@@ -91,5 +91,12 @@ customer text and no notes from the reviewer. It cannot start the run again or
 prove that the new Home is ready. A failed save stops the run, because later
 costs would have no record.
 
-Only the running process holds the examples and the pairs. The test database
-keeps the panel versions.
+The running process holds the examples and the pairs. An export writes them to a
+case file in the private directory, with both answers named. That file is for a
+local run on made-up records, so it keeps record text, and it leaves out the
+notes of the reviewer. The test database keeps the panel versions.
+
+The current Home can update its earlier answer, while the second model always
+answers all the facts from nothing. So the report repeats its counts and
+costs for the cases where the current Home had no earlier answer. Only those
+cases put the two sides on the same work.

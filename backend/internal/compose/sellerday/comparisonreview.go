@@ -33,20 +33,57 @@ func (j Judgment) supported() bool {
 }
 
 // ComparisonSummary separates failed and unjudged cases from measured improvements.
+// FreshStart repeats the case totals for the live reviews without an earlier answer,
+// where neither side can build on a previous result.
 type ComparisonSummary struct {
-	Baseline, CandidateCost         ReviewCost
-	FirstLive, FirstCandidate       time.Duration
-	RevisionMismatches              int
-	MicrosPerHundredLines           *float64
-	LiveP50, LiveP95                time.Duration
-	EligibleLines, Required, Failed int
+	CaseTotals
+	Baseline                  ReviewCost
+	FirstLive, FirstCandidate time.Duration
+	RevisionMismatches        int
+	MicrosPerHundredLines     *float64
+	LiveP50, LiveP95          time.Duration
+	EligibleLines             int
+	SpentMicros               int64
+	P50, P95                  time.Duration
+	UnknownCosts              int
+	MeetsReaderTarget         bool
+	FreshStart                CaseTotals
+}
 
-	Eligible, Excluded, Matched, Judged, Unresolved, Improved, Worse, Tied int
-	Live, Candidate                                                        Quality
-	SpentMicros                                                            int64
-	P50, P95                                                               time.Duration
-	UnknownCosts                                                           int
-	MeetsReaderTarget                                                      bool
+// CaseTotals counts one set of cases. Its LiveCost covers the live reviews of
+// these cases alone; Baseline covers every live review in the window.
+type CaseTotals struct {
+	Eligible, Excluded, Matched, Judged, Unresolved, Improved, Worse, Tied, Required, Failed int
+	Live, Candidate                                                                          Quality
+	LiveCost, CandidateCost                                                                  ReviewCost
+}
+
+func newCaseTotals(excluded int) CaseTotals {
+	out := CaseTotals{Eligible: excluded, Excluded: excluded}
+	out.LiveCost.Usage.Known = true
+	out.CandidateCost.Usage.Known = true
+	return out
+}
+
+// count reports whether both sides gave a usable answer.
+func (out *CaseTotals) count(item *comparisonCaseRecord) bool {
+	out.Eligible++
+	out.LiveCost.add(item.baseline)
+	out.CandidateCost.add(item.candidateCost())
+	matched := item.candidate != nil && !item.failed
+	if matched {
+		out.Matched++
+	} else {
+		out.Failed++
+	}
+	if item.scores != nil {
+		out.countActions(item)
+	}
+	return matched
+}
+
+func (out *CaseTotals) finish() {
+	out.Unresolved = out.Eligible - out.Excluded - out.Judged
 }
 
 // Quality counts actions so a busy day cannot hide several missed requests.
@@ -145,7 +182,7 @@ func (c *Comparison) recordScores(ctx context.Context, id ids.UUID, scores [][2]
 	return nil
 }
 
-func (out *ComparisonSummary) countActions(item *comparisonCaseRecord) {
+func (out *CaseTotals) countActions(item *comparisonCaseRecord) {
 	resolved := true
 	for i, pair := range item.scores {
 		live, candidate := pair[0], pair[1]
@@ -188,38 +225,27 @@ func (c *Comparison) summary() ComparisonSummary {
 }
 
 func (c *Comparison) summaryLocked() ComparisonSummary {
-	out := ComparisonSummary{Eligible: len(c.cases) + c.excluded, Excluded: c.excluded, SpentMicros: c.spent}
+	out := ComparisonSummary{CaseTotals: newCaseTotals(c.excluded), FreshStart: newCaseTotals(c.freshExcluded), SpentMicros: c.spent}
 	out.FirstLive, out.FirstCandidate = c.firstLive, c.firstCandidate
 	out.RevisionMismatches = c.mismatches
 	out.Baseline = c.baseline
 	out.UnknownCosts = c.unknown
 	out.EligibleLines = c.lines
-	out.CandidateCost.Usage.Known = true
 	var times, baselineTimes []time.Duration
 	for _, item := range c.cases {
-		out.CandidateCost.Usage.add(item.usage)
-		out.CandidateCost.SQL = out.CandidateCost.SQL.Plus(item.sql)
-		out.CandidateCost.Duration += item.duration
 		if !item.usage.Known {
 			out.UnknownCosts++
 		}
-		if item.candidate == nil {
-			out.Failed++
-			continue
+		if item.fresh {
+			out.FreshStart.count(item)
 		}
-		if item.failed {
-			out.Failed++
-		} else {
+		if out.count(item) {
 			times = append(times, item.duration)
 			baselineTimes = append(baselineTimes, item.baseline.Duration)
-			out.Matched++
 		}
-		if item.scores == nil {
-			continue
-		}
-		out.countActions(item)
 	}
-	out.Unresolved = out.Eligible - out.Excluded - out.Judged
+	out.finish()
+	out.FreshStart.finish()
 	if n := len(times); n > 0 {
 		slices.Sort(times)
 		slices.Sort(baselineTimes)

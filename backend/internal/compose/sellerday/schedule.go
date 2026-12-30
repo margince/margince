@@ -370,13 +370,15 @@ func (s Scheduler) assess(ctx context.Context, stamp reviewStamp, body []byte, l
 	if err != nil {
 		return err
 	}
+	// A replacement review builds on the reused leads, so only an empty Prior is a fresh start.
+	fresh := candidate.Prior == nil
 	published := false
 	if meter != nil {
 		defer func() {
 			if !published {
 				cost := meter.cost(s.Comparison.now())
 				if !cost.Usage.Known || cost.Usage.Calls > 0 {
-					s.Comparison.observe(input, homereview.Result{}, local, cost, nil, nil)
+					s.Comparison.observe(input, fresh, homereview.Result{}, local, cost, nil, nil)
 				}
 			}
 		}()
@@ -393,7 +395,7 @@ func (s Scheduler) assess(ctx context.Context, stamp reviewStamp, body []byte, l
 	}
 	published = true
 	if meter != nil {
-		s.comparePublished(ctx, stamp, input, result, local, meter)
+		s.comparePublished(ctx, stamp, input, fresh, result, local, meter)
 	}
 	return nil
 }
