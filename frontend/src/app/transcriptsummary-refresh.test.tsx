@@ -5,8 +5,8 @@ import { afterEach, expect, it } from "vitest";
 import { TranscriptSummary } from "../design-system/transcriptsummary";
 import { LocaleProvider } from "../i18n";
 import { transcriptReadLatestKey } from "../lib/activitykeys";
+import { createQueryClient } from "../lib/queryclient";
 import { installFetchStub, jsonResponse } from "../testing/story-utils";
-import { createQueryClient } from "./queryclient";
 
 const clients: QueryClient[] = [];
 const fetchBefore = globalThis.fetch;

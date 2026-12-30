@@ -11,12 +11,12 @@ import {
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, expect, it, vi } from "vitest";
-import { createQueryClient } from "../../app/queryclient";
 import { PageSaveBar, SavePageProvider } from "../../design-system/savepage";
 import { formatTimeOfDay, fullDayName } from "../../format/format";
 import { formatDayFull, formatTimeRange } from "../../format/meetingtime";
 import { browserZone, dayInZone } from "../../format/timezone";
 import { en as englishCopy } from "../../i18n/en";
+import { createQueryClient } from "../../lib/queryclient";
 import {
   bookingConnection,
   bookingHours,

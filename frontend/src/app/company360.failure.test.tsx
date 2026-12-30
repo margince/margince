@@ -3,12 +3,12 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render as rtlRender, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { components } from "../../api/schema";
-import { AppErrorBoundary } from "../../app/errorboundary";
-import { LocaleProvider } from "../../i18n";
-import { en as englishCopy } from "../../i18n/en";
-import { meFixture } from "../../testing/mefixture";
-import { CompanyScreen } from "./companies";
+import type { components } from "../api/schema";
+import { CompanyScreen } from "../features/companies/companies";
+import { LocaleProvider } from "../i18n";
+import { en as englishCopy } from "../i18n/en";
+import { meFixture } from "../testing/mefixture";
+import { AppErrorBoundary } from "./errorboundary";
 
 // What the company record page does when its composite read FAILS.
 //

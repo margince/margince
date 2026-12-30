@@ -12,6 +12,7 @@ import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { en } from "../i18n/en";
+import { createQueryClient } from "../lib/queryclient";
 import { checksAnswer, historyAnswer } from "../testing/scheduledsends.answers";
 import {
   type Call,
@@ -25,7 +26,6 @@ import {
   allowedPreview,
   refusedPreview,
 } from "../testing/sendpermission.testkit";
-import { createQueryClient } from "./queryclient";
 
 // When the page asks History and its one send check again, under the app's own
 // query client. Also what a row says of each check.

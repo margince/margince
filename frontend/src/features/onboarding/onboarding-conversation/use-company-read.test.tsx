@@ -3,8 +3,8 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createQueryClient } from "../../../app/queryclient";
 import { translate } from "../../../i18n";
+import { createQueryClient } from "../../../lib/queryclient";
 import { initialConversationState } from "./conversation-machine";
 import { safeStartError, useCompanyRead } from "./use-company-read";
 
@@ -15,9 +15,8 @@ import { safeStartError, useCompanyRead } from "./use-company-read";
 // through it rather than reading the caught value themselves, so neither can
 // regress into showing a raw exception or an unfiltered server body.
 //
-// The application's OWN client, not a bare one: what reaches the console for
-// each of those failures is half of what these cases pin, and that is the
-// client's mutation sink's decision to make (app/queryclient.ts, FE-PARAM-4).
+// The application's own client, not a bare one. Its mutation sink decides what
+// reaches the console (lib/queryclient.ts), and these cases check that too.
 
 const t = (key: Parameters<typeof translate>[1]) => translate("en", key);
 

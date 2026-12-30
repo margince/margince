@@ -6,32 +6,28 @@ import {
   QueryClient,
   type QueryKey,
 } from "@tanstack/react-query";
-import { ENTITY_NAME_KEY } from "../components/entityref.queries";
 import {
   isRecordRead,
   isTimelineRead,
   isTranscriptReadingRead,
-} from "../lib/activitykeys";
+} from "./activitykeys";
 import {
   ConnectivityError,
   connectivityNow,
   subscribeConnectivity,
-} from "../lib/connectivity";
-import { refreshTrialLock } from "../lib/license-posture";
-import {
-  logUnexpectedError,
-  problemCodeOf,
-  refusalShown,
-} from "../lib/problem";
-import { serverMayRecover } from "../lib/readretry";
-import { INSTALLATION_SETTINGS_KEY } from "../lib/uploadlimit";
-import { SEND_PERMISSION_KEY } from "../lib/usesendpermission";
+} from "./connectivity";
+import { ENTITY_NAME_KEY } from "./entity";
+import { refreshTrialLock } from "./license-posture";
+import { logUnexpectedError, problemCodeOf, refusalShown } from "./problem";
+import { serverMayRecover } from "./readretry";
+import { INSTALLATION_SETTINGS_KEY } from "./uploadlimit";
+import { SEND_PERMISSION_KEY } from "./usesendpermission";
 import {
   HOME_DAY_FRESH_MS,
   isHandledRead,
   isHomeDayRead,
   isLiveWorkRead,
-} from "../lib/workkeys";
+} from "./workkeys";
 
 // The data layer's parameters (architecture/frontend, FE-PARAM-1..5). The
 // library's defaults are not this product's: they hold nothing back from the

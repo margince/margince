@@ -7,10 +7,10 @@ import { api } from "../api/client";
 import { useOnboardingProgress } from "../features/onboarding/onboarding-progress";
 import { stable } from "../format/collate";
 import { useCompanyContextCapabilities } from "../lib/companycontextreach";
+import { createQueryClient } from "../lib/queryclient";
 import { AuthProbeError, sessionRefusalWatch, useMe } from "../lib/session";
 import { useInstallationSettings } from "../lib/uploadlimit";
 import { meFixture } from "../testing/mefixture";
-import { createQueryClient } from "./queryclient";
 import { prefetchStartupReads } from "./startup-reads";
 
 const clients: QueryClient[] = [];

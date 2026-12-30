@@ -500,10 +500,11 @@ jobs:
     permissions:
       contents: read
     # The uncached root fitness packages were most of the test leg, so they get
-    # a runner, and so does SOLO_TEST_PKGS. Only the gates leg runs the build and
-    # the gates that read the tree the same way on each (CHECK_TREE_GATES). The
-    # other legs compile what their tests import. Generated drift runs after the
-    # gates leg's tests (CHECK_GENERATOR_GATES). generators-twice runs in
+    # a runner for each of their two parts, and so does SOLO_TEST_PKGS. Only the
+    # gates-heavy leg, the shorter part, runs the build and the gates that read
+    # the tree the same way on each (CHECK_TREE_GATES). The other legs compile
+    # what their tests import. Generated drift runs after the gates-heavy leg's
+    # tests (CHECK_GENERATOR_GATES). generators-twice runs in
     # main-health only: on the solo leg it held up the integration lane.
     # TestTheTwoBackendJobsRunEveryCheckLeg reads the legs from these entries.
     # `unit-cover` marks the legs that run test-cached and test-solo, whose
@@ -518,10 +519,16 @@ jobs:
             generator-gates: ""
             census-minimum: "100"
             unit-cover: "on"
-          - part: gates
+          - part: gates-heavy
             legs: test-uncached
+            gates-parts: heavy
             tree-gates: "on"
             generator-gates: drift
+          - part: gates-rest
+            legs: test-uncached
+            gates-parts: rest
+            tree-gates: "off"
+            generator-gates: ""
           # SOLO_TEST_PKGS in backend/Makefile: a package whose time beside the
           # rest was the runner's load, not its own.
           - part: solo
@@ -606,11 +613,9 @@ jobs:
           # declaration and the gate enforces again — it goes inert on its own
           # rather than waiting for somebody to remember to delete this line.
           MIGRATION_VERSIONS_BASELINE_RESET: "1"
-          # The gates leg has this runner to itself, so collection need not
-          # hold the package to the limit a laptop running every leg wants, nor
-          # split it in two to fit under that limit.
+          # Each gates leg has its runner to itself, so collection need not
+          # hold the package to the limit a laptop running every leg wants.
           GATES_GOMEMLIMIT: 6GiB
-          GATES_PARTS: all
           # The unit coverage the integration lane used to run as a job of its
           # own, from the run that decides the verdict. Empty when Sonar merges
           # no Go coverage on this run (`unit_coverage`).
@@ -628,12 +633,12 @@ jobs:
         run: |
           set -o pipefail
           census=()
-          if [ "${{ matrix.part }}" != gates ] && [ "${{ needs.changes.outputs.full_lane }}" = true ]; then
+          if [ -n "${{ matrix.census-minimum }}" ] && [ "${{ needs.changes.outputs.full_lane }}" = true ]; then
             export TESTLOG_DIR="$RUNNER_TEMP/testlogs"
             mkdir -p "$TESTLOG_DIR"
             census=(TEST_EXEC="$PWD/scripts/testlog-exec.sh")
           fi
-          make check-backend CHECK_LEGS="${{ matrix.legs }}" CHECK_TREE_GATES="${{ matrix.tree-gates }}" CHECK_GENERATOR_GATES="${{ matrix.generator-gates }}" "${census[@]}" 2>&1 | tee "$RUNNER_TEMP/check-backend.log"
+          make check-backend CHECK_LEGS="${{ matrix.legs }}" CHECK_TREE_GATES="${{ matrix.tree-gates }}" CHECK_GENERATOR_GATES="${{ matrix.generator-gates }}" GATES_PARTS="${{ matrix.gates-parts }}" "${census[@]}" 2>&1 | tee "$RUNNER_TEMP/check-backend.log"
       # A test read outside its module that skips the tree digest merges green
       # and breaks cache-warm's save hours later. Here it fails the PR that
       # adds it. Skipped into develop: it guards main's cache-warm, and the
@@ -641,7 +646,7 @@ jobs:
       # pass: a failed test stops make before the rest log their reads, and a
       # verdict over part of the tree is not one.
       - name: Census the test cache's inputs (make test-input-census-judge)
-        if: ${{ success() && matrix.part != 'gates' && needs.changes.outputs.full_lane == 'true' }}
+        if: ${{ success() && matrix.census-minimum != '' && needs.changes.outputs.full_lane == 'true' }}
         working-directory: .
         run: make test-input-census-judge TESTLOG_DIR="$RUNNER_TEMP/testlogs" TESTLOG_MINIMUM="${{ matrix.census-minimum }}"
       # crm-hello declares capabilities no shipped unit does, so this is the one

@@ -285,10 +285,8 @@ describe("AuthScreen login", () => {
     expect(screen.queryByText(t("auth.forgotAskAdmin"))).toBeNull();
   });
 
-  // The reset UI-preview switch (app/ui-preview.ts), on the screen. The capability
-  // is `false` in both halves — the running installation's own answer, since it
-  // has no mailer — so the switch is the only difference, which is the property
-  // this pair exists to pin.
+  // The reset UI-preview switch (ui-preview.ts), on the screen. The capability
+  // is `false` in both halves, so the switch is the only difference.
   it("draws the forgot-password link on a false capability only under the UI-preview switch", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
     stubApi({ password: true, password_reset: false }, () => ok(200));

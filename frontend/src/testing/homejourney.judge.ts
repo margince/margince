@@ -267,7 +267,7 @@ export function tally(journeys: readonly Journey[]): {
   return { outcomes, reasons };
 }
 
-/** The query client's retries after a server error (app/queryclient.ts). */
+/** The query client's retries after a server error (lib/queryclient.ts). */
 export const QUERY_RETRIES = 2;
 
 /**

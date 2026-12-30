@@ -6,9 +6,9 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, expect, it, vi } from "vitest";
-import { createQueryClient } from "../app/queryclient";
 import { useContact360 } from "../features/contacts/contact360";
 import { LocaleProvider } from "../i18n";
+import { createQueryClient } from "../lib/queryclient";
 import { useReassignTask, useTakeOwnership } from "../lib/worklistwrites";
 import { jsonResponse } from "./worklist.testkit";
 

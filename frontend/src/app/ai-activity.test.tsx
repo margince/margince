@@ -10,7 +10,8 @@ import {
 } from "../api/model-inflight";
 import type { components } from "../api/schema";
 import { homeDealsKeyFor } from "../lib/homedeals";
-import { useAiActivity, watchStartedAiRun } from "./ai-activity";
+import { watchStartedAiRun } from "../lib/startedairuns";
+import { useAiActivity } from "./ai-activity";
 import { displayedKinds, speak } from "./ai-activity-speak";
 
 // What the rail asks the runner, and how often. Three things here can only be
