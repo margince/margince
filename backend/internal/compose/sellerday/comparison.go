@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"slices"
+	"strings"
 	"sync"
 	"time"
 
@@ -303,12 +304,18 @@ func (c *Comparison) finishCandidate(item *comparisonCaseRecord, usage TrialUsag
 	}
 }
 
+// The candidate prompt asks only leads for evidence and never suggests a deal,
+// so either field would name the live answer.
 func blindDecisions(original []homereview.Decision, aliases map[string]string) []homereview.Decision {
 	out := slices.Clone(original)
 	for i, d := range out {
 		out[i].ID = aliases[d.ID]
 		out[i].JudgedDay = ""
 		out[i].PriorityOnly = false
+		out[i].SuggestDeal = false
+		if !strings.HasPrefix(d.ID, leadKind+":") {
+			out[i].Evidence = ""
+		}
 	}
 	return out
 }

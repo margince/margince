@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: backend/pkg/extension/homecomponent.go backend/internal/compose/homecomponents.go backend/internal/compose/homecontent.go backend/internal/compose/homegrid.go backend/internal/compose/homelayout.go backend/internal/compose/homepanels.go backend/internal/compose/owedday.go -->
+<!-- describes: backend/pkg/extension/homecomponent.go backend/internal/compose/homecomponents.go backend/internal/compose/homecontent.go backend/internal/compose/homegrid.go backend/internal/compose/homelayout.go backend/internal/compose/homepanels.go backend/internal/compose/owedday.go backend/internal/compose/sellerday/comparison.go backend/internal/compose/sellerday/comparisonwidgets.go -->
 # How Home panels get their content
 
 A panel can point to a task in the reader's Worklist. Closing the task changes
@@ -61,51 +61,29 @@ before it stopped. The report separates these counts from completed work.
 A retry counts once even when it reports several outcomes. A delivery carries the event
 identifier so the operator can trace repeated deliveries.
 
-## How to compare two answers
+## Why the comparison stays apart from Home
 
-Use a separate database with made-up records. Only the old Home can
-change business records. A reader must have the same access for both answers. Before
-the run, record the readers, roles, facts, spending limit, first and last
-times, number of cases needed for each role and reasons to stop. Give
-each reader a separate share of the spending limit. Do not turn on a paid
-model without agreement on all of these.
-
-The [comparison](../../backend/internal/compose/sellerday/comparison.go)
-starts off. The test for
+The [comparison](../../backend/internal/compose/sellerday/comparison.go) of two
+answers starts off. [Compare two answers for Home](../how-to/compare-two-home-answers.md)
+has the steps. The test for
 [one deal](../../backend/internal/compose/integration/jobfanout/homecomparison_integration_test.go)
-runs both model calls with fixed answers. It uses separate routers and a
-single job. The second router has no tools. It checks the subjects and its
-rate before it sends the evidence.
+runs both model calls with fixed answers.
 
-The host prepares each line before
-calling the model. It saves the result under a panel name for this run alone
-and reads the saved line back before scoring it. A failed line cannot
-replace the answer on Home.
+The two calls use separate routers and a single job. The second router has no
+tools, so it cannot open more records. It checks the subjects and its rate
+before it sends the evidence. It refuses a tier the profile gives to another
+model, because its rate would then price the wrong model.
 
-Choose a reviewer who can read the sources and is separate from the reader.
+The host prepares each line before calling the model. It saves the result under
+a panel name for this run alone and reads the saved line back before scoring it.
+A failed line cannot replace the answer on Home. A line cites the same documents
+the model reads, so a long document history does not stop the run.
+
+The reviewer sees both answers in a random order. Both sides show the same
+fields, because a missing field would tell the reviewer which model wrote it.
 The reviewer records the expected action for each fact before opening either
-answer. An answer that leaves out a required fact counts as a miss.
+answer.
 
-Readers who can open the team board count as managers. Both groups
-need the agreed number of cases before the owner can decide.
-
-Keep one private directory for the run. Each plan takes its full share
-once. A second worker cannot open the same plan. Stop the run on a missing
-price, a loss of privacy, an action taken twice or a serious error. Keep
-the directory if a worker stops. Starting again needs a new plan.
-
-The plan file has no customer text. The pairs and scores live in
-memory until the process ends. The test database keeps the panel versions.
-
-Keep the facts fixed while the reviewer checks each example. If the facts
-change, the reader may lose access. Write down the right action and evidence
-for each line before opening either answer. Check the action, who should
-get it, the date and the evidence. Keep later changes to that first answer
-separate. Count missed actions and made-up actions even when the rest of
-the answer is right.
-
-Report the number of cases left out and the number without a result before
-giving a score. Compare the time to read and save the first answer with the
-extra time the second one takes. They cover different work. Neither tells
-us how fast the screen opens. Count the calls and cost of both, including
-retries. Keep the current Home until the owner accepts the results.
+Each plan takes its full share of the spending limit once, so a second worker
+cannot spend it again. The plan file has no customer text. The pairs and scores
+live in memory until the process ends. The test database keeps the panel versions.

@@ -438,3 +438,18 @@ func TestComparisonUsesAnIndependentRouter(t *testing.T) {
 		t.Fatalf("reply %+v: %v", got, err)
 	}
 }
+
+func TestComparisonRefusesATierTheProfileServesElsewhere(t *testing.T) {
+	cfg := ai.FakeRoutingConfig()
+	cfg.Profile = ai.ProfileSovereign
+	cfg.Tiers[ai.TierFrontier] = ai.ProviderConfig{Provider: ai.ProviderFake, Model: "approved"}
+	cfg.Tiers[ai.TierLocalLarge] = ai.ProviderConfig{Provider: ai.ProviderFake, Model: "other"}
+	rate := ai.ModelRate{Provider: ai.ProviderFake, ModelID: "approved"}
+	if _, err := NewHomeCandidateModel(cfg, ai.TierFrontier, rate, ai.NoRestrictionData{}, ai.NewFakeClient()); err == nil {
+		t.Fatal("the approved rate would price another model's answer")
+	}
+	cfg.Profile = ai.ProfileEUHosted
+	if _, err := NewHomeCandidateModel(cfg, ai.TierFrontier, rate, ai.NoRestrictionData{}, ai.NewFakeClient()); err != nil {
+		t.Fatalf("a tier on its own binding: %v", err)
+	}
+}

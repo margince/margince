@@ -158,7 +158,7 @@ ready before we need it, because the first date comes 24 hours after we learn of
 - [write-a-certification-case.md](how-to/write-a-certification-case.md): write a test case that
   certifies a model.
 - [evaluate-the-home-reviewer.md](how-to/evaluate-the-home-reviewer.md): test a model and its prompt
-  on the daily review, in the morning and later in the day.
+  on the daily review, in the morning and later in the day. Also [compare-two-home-answers.md](how-to/compare-two-home-answers.md): test a second model against it.
 - [design-a-bench-case.md](how-to/design-a-bench-case.md): add a screen to the daily-use speed test
   (`make bench-daily`).
 - [register-a-webhook.md](how-to/register-a-webhook.md): send events to your own HTTPS endpoint.

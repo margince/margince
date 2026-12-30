@@ -438,3 +438,35 @@ func TestComparisonNeedsBothRolesInTheSameWindow(t *testing.T) {
 		t.Fatal("duplicate reader counted twice")
 	}
 }
+
+func TestTrialCitesTheDocumentsTheModelSees(t *testing.T) {
+	plan, input, _ := comparisonCase(t)
+	deal := &input.Facts[0]
+	for range 40 {
+		deal.Documents = append(deal.Documents, homereview.DealDocument{Version: ids.NewV7(), Name: "Offer.pdf"})
+	}
+	input.Prior = nil
+	review, err := homereview.Prepare(input, plan.Start)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sources, err := trialEvidence(*deal, []string{"deal:" + deal.Record})
+	if err != nil {
+		t.Fatalf("a long document history: %v", err)
+	}
+	if shown := strings.Count(review.Evidence, "Offer.pdf"); shown == 0 || len(sources) != 1+shown {
+		t.Fatalf("the model saw %d documents, the trial cites %d sources", shown, len(sources))
+	}
+}
+
+func TestBlindAnswersHideFieldsOnlyTheLiveReviewFills(t *testing.T) {
+	record := ids.NewV7().String()
+	lead := homereview.Decision{ID: "lead:a", Engagement: "networking", Happened: "Casey wrote.", NextStep: "Send the quote.", LeadIntent: "buyer", Evidence: record, SuggestDeal: true}
+	deal := homereview.Decision{ID: "deal:b", Action: "check", Why: "Confirm the date.", Evidence: record}
+	got := blindDecisions([]homereview.Decision{lead, deal}, map[string]string{"lead:a": "f1", "deal:b": "f2"})
+	lead.ID, lead.SuggestDeal = "f1", false
+	deal.ID, deal.Evidence = "f2", ""
+	if got[0] != lead || got[1] != deal {
+		t.Fatalf("blind answers %+v", got)
+	}
+}

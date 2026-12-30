@@ -51,7 +51,7 @@ func trialEvidence(f homereview.Fact, refs []string) ([]AdviceSource, error) {
 			seen[src.ID] = true
 		}
 	}
-	for _, doc := range f.Documents {
+	for _, doc := range f.ShownDocuments() {
 		if !seen[doc.Version] {
 			sources = append(sources, AdviceSource{Kind: attachmentEvidence, ID: doc.Version})
 			seen[doc.Version] = true
@@ -129,7 +129,9 @@ func (w *trialWidgets) readBack(ctx context.Context, d homereview.Decision, now 
 		if v.ID != id || !v.Validity.AllowAction {
 			return apperrors.ErrConflict
 		}
-		answer = homereview.Decision{ID: d.ID, Action: v.Summary.Action, Why: v.Summary.Reason, Review: v.Summary.When.DueOn}
+		// The saved line has no place for a lead's context and next step.
+		answer = d
+		answer.Action, answer.Why, answer.Review = v.Summary.Action, v.Summary.Reason, v.Summary.When.DueOn
 		return nil
 	})
 	return answer, err

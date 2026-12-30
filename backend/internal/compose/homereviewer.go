@@ -167,6 +167,9 @@ func NewHomeCandidateModel(cfg ai.RoutingConfig, tier ai.Tier, rate ai.ModelRate
 	if !ok || tier == "" || restrictions == nil || binding.Provider != rate.Provider || binding.Model != rate.ModelID {
 		return nil, errors.New("comparison needs a matched tier, rate and restrictions")
 	}
+	if !cfg.ServesTier(tier) {
+		return nil, errors.New("comparison tier is served by another model in this profile")
+	}
 	options := []ai.LocalOption{ai.WithRestrictionCheck(restrictions), ai.WithoutResultCache()}
 	if binding.Provider == ai.ProviderFake {
 		if fixture == nil {
