@@ -1,4 +1,4 @@
-<!-- describes: backend/internal/modules/activities/classifybody.go backend/internal/modules/activities/mailservicerequest.go backend/internal/compose/owedverdict/prompt.go backend/internal/compose/mailworker.go backend/internal/compose/ownerassessment.go backend/internal/compose/ownerprompts.go backend/internal/compose/ownervotes.go backend/internal/modules/ai/mailbinding.go backend/internal/modules/ai/maildispatch.go backend/internal/compose/mailroute.go backend/internal/compose/ownerguidance.go backend/internal/compose/ownerinstructionprompt.go backend/internal/compose/mailguidancekinds.go backend/internal/compose/certcase_ownermail.go backend/internal/modules/ai/taskinstruction.go backend/internal/modules/ai/taskinstructionstore.go backend/internal/modules/ai/taskinstructionworkspace.go backend/internal/compose/maileval backend/internal/compose/mailevalcmd backend/internal/modules/activities/mailassessment.go backend/internal/modules/activities/mailassessmentsource.go backend/internal/modules/activities/mailevidence.go backend/internal/modules/activities/mailattention.go backend/internal/modules/activities/mailinstructions.go backend/internal/modules/activities/mailselection.go backend/internal/modules/capture/mailrevision.go backend/internal/modules/capture/mailqueue.go backend/internal/modules/capture/threadwakehidden.go -->
+<!-- describes: backend/internal/modules/activities/classifybody.go backend/internal/modules/activities/mailservicerequest.go backend/internal/compose/owedverdict/prompt.go backend/internal/compose/mailworker.go backend/internal/compose/ownerassessment.go backend/internal/compose/ownerprompts.go backend/internal/compose/ownervotes.go backend/internal/modules/ai/mailbinding.go backend/internal/modules/ai/maildispatch.go backend/internal/compose/mailroute.go backend/internal/compose/ownerguidance.go backend/internal/compose/ownerinstructionprompt.go backend/internal/compose/mailguidancekinds.go backend/internal/compose/certcase_ownermail.go backend/internal/modules/ai/taskinstruction.go backend/internal/modules/ai/taskinstructionstore.go backend/internal/modules/ai/taskinstructionworkspace.go backend/internal/compose/maileval backend/internal/compose/mailevalcmd backend/internal/modules/activities/mailassessment.go backend/internal/modules/activities/mailassessmentsource.go backend/internal/modules/activities/mailevidence.go backend/internal/modules/activities/mailattention.go backend/internal/modules/activities/mailinstructions.go backend/internal/modules/activities/mailselection.go backend/internal/modules/capture/mailrevision.go backend/internal/modules/capture/mailqueue.go backend/internal/modules/capture/threadwakehidden.go backend/internal/compose/mailcontrols.go backend/internal/compose/processoroperations.go -->
 # How Margince assesses email for one reader
 
 A salary negotiation can deserve a reply and still belong to its participants. An invitation
@@ -578,3 +578,22 @@ stage leaves unresolved items eligible for another pass. Pause the queue if it f
 Before release require separate approval for the exact task and provider, allowed evidence,
 disclosure risk, recovered work, false tasks, pool capacity and expense. A certification for
 another question supplies no authority. Leave automatic actions and paid owner routing off.
+
+## When a reader pauses suggestions
+
+A reader can pause private assessment and still receive mail. Shared labels, access checks,
+erasure and work the reader accepted continue. A pause hides suggestions that rely on the
+assessment. Turning assessment back on keeps a separate choice to hide suggestions.
+
+The preview shows pending mail and what the choice affects. Hiding suggestions alone saves
+no calls because the same assessment decides which messages need attention. A pending
+message may need no call, so the preview leaves savings unknown when assessment stops.
+
+The worker checks the choice before it asks the model and again before saving the result.
+If the reader pauses assessment during a call, the worker discards the late answer.
+A change to display alone leaves the assessment available for later.
+
+Before running an older worker, set `capture.queue_mail` and `capture.assess_mail` to
+`false` on every worker. Let calls finish and keep the database at its current version.
+An older worker cannot read a personal pause. Keep the queue off until every worker
+checks those choices again. Rolling back the table would lose the choices.

@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: backend/internal/modules/agents/registry.go backend/internal/modules/agents/toollist.go backend/internal/modules/agents/inputrequired.go backend/internal/compose/agentgate.go backend/internal/modules/agents/runner backend/internal/modules/ai/selectbrain.go backend/internal/modules/ai/router.go backend/internal/modules/ai/budget.go backend/tools/gen-agentcontract backend/internal/compose/agentbundle backend/internal/platform/workarea backend/internal/compose/workareaseam.go -->
+<!-- describes: backend/internal/modules/agents/registry.go backend/internal/modules/agents/toollist.go backend/internal/modules/agents/inputrequired.go backend/internal/compose/agentgate.go backend/internal/modules/agents/runner backend/internal/modules/ai/selectbrain.go backend/internal/modules/ai/router.go backend/internal/modules/ai/budget.go backend/tools/gen-agentcontract backend/internal/compose/agentbundle backend/internal/platform/workarea backend/internal/compose/workareaseam.go backend/internal/compose/hometools.go -->
 # The agent surface & the model runtime
 
 How AI agents *act* inside Margince, and what *runs the model* behind them. The write path covers how
@@ -267,3 +267,23 @@ contract or index.
 - Where the resume trigger of the runner comes from (the `approval.decided` event):
   [write-backbone.md](write-backbone.md).
 - What each module owns (`agents`, `ai`): [reference/modules.md](../reference/modules.md).
+
+## Trying Home with one assistant
+
+An evaluator builds a separate registry with
+[`NewHomeEvaluation`](../../backend/internal/compose/hometools.go) for one passport.
+The ordinary tool list stays the same. A passport limited to part of the work
+cannot use these tools. Revoking a passport stops the next read.
+
+The assistant can read changes on its user's deals, list available panels
+and preview a preset. Each page starts from the reader's current list. The total
+counts only deals on that list. Reading a change runs no model. Reading job
+outcomes also requires permission to see job health.
+
+Saving a preset requires write access and the reader's approval. The proposal
+shows where each panel will go. A later edit makes the preview stale.
+The assistant needs a new preview and approval before it can replace that edit.
+
+Use the time of the last visit to narrow the list. If the order or content changes
+between pages, start again. These tools cannot run a job, send mail, call a tool
+from an extension or edit a deal. Closing the session drops pending approvals.

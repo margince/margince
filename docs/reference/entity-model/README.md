@@ -30,9 +30,9 @@ module to put a change in, read [modules.md](../modules.md).
 
 | | |
 |---|--:|
-| Tables | 381 |
-| Columns | 4671 |
-| Foreign keys | 672 |
+| Tables | 384 |
+| Columns | 4703 |
+| Foreign keys | 676 |
 | Owning areas | 40 |
 
 ## The 12 records everything else hangs off
@@ -41,7 +41,7 @@ Ranked by how many foreign keys point at them.
 
 | Record | Lives in | Columns | Foreign keys pointing at it |
 |---|---|--:|--:|
-| [`app_user`](identity.md#app_user) | [identity](identity.md) | 53 | 164 |
+| [`app_user`](identity.md#app_user) | [identity](identity.md) | 53 | 167 |
 | [`activity`](activities.md#activity) | [activities](activities.md) | 104 | 56 |
 | [`company`](contacts.md#company) | [contacts](contacts.md) | 46 | 51 |
 | [`contact`](contacts.md#contact) | [contacts](contacts.md) | 50 | 51 |
@@ -51,8 +51,8 @@ Ranked by how many foreign keys point at them.
 | [`language`](compose.md#language) | [compose](compose.md) | 3 | 10 |
 | [`legal_entity`](contacts.md#legal_entity) | [contacts](contacts.md) | 30 | 10 |
 | [`team`](identity.md#team) | [identity](identity.md) | 6 | 10 |
+| [`passport`](identity.md#passport) | [identity](identity.md) | 14 | 9 |
 | [`consent_purpose`](consent.md#consent_purpose) | [consent](consent.md) | 8 | 8 |
-| [`passport`](identity.md#passport) | [identity](identity.md) | 14 | 8 |
 
 ```mermaid
 erDiagram
@@ -110,7 +110,7 @@ erDiagram
 | [collections](collections.md) | 13 |
 | [commissions](commissions.md) | 1 |
 | [comms](comms.md) | 1 |
-| [compose](compose.md) | 49 |
+| [compose](compose.md) | 52 |
 | [consent](consent.md) | 23 |
 | [contacts](contacts.md) | 50 |
 | [continuity](continuity.md) | 1 |
@@ -180,7 +180,7 @@ erDiagram
 | [`ai_usage`](ai.md#ai_usage) | ai | 7 | 0 |
 | [`ai_workspace_instruction`](ai.md#ai_workspace_instruction) | ai | 4 | 0 |
 | [`analytics_share`](compose.md#analytics_share) | compose | 14 | 0 |
-| [`app_user`](identity.md#app_user) | identity | 53 | 164 |
+| [`app_user`](identity.md#app_user) | identity | 53 | 167 |
 | [`approval`](approvals.md#approval) | approvals | 38 | 6 |
 | [`approval_autonomy_policy`](approvals.md#approval_autonomy_policy) | approvals | 10 | 0 |
 | [`approval_preference`](approvals.md#approval_preference) | approvals | 3 | 0 |
@@ -346,8 +346,10 @@ erDiagram
 | [`geocode_country_cache`](contacts.md#geocode_country_cache) | contacts | 4 | 0 |
 | [`graph_contact_edge`](search.md#graph_contact_edge) | search | 10 | 0 |
 | [`graph_interaction_edge`](search.md#graph_interaction_edge) | search | 18 | 0 |
+| [`home_advice_revision`](compose.md#home_advice_revision) | compose | 21 | 0 |
 | [`home_day_version`](compose.md#home_day_version) | compose | 5 | 0 |
-| [`home_day_version_everyone`](compose.md#home_day_version_everyone) | compose | 4 | 0 |
+| [`home_day_version_everyone`](compose.md#home_day_version_everyone) | compose | 5 | 0 |
+| [`home_layout`](compose.md#home_layout) | compose | 6 | 0 |
 | [`home_priority_order`](compose.md#home_priority_order) | compose | 5 | 0 |
 | [`home_read_cache`](compose.md#home_read_cache) | compose | 9 | 0 |
 | [`home_read_fence`](compose.md#home_read_fence) | compose | 2 | 0 |
@@ -385,6 +387,7 @@ erDiagram
 | [`list_member_event`](collections.md#list_member_event) | collections | 12 | 0 |
 | [`list_revision`](collections.md#list_revision) | collections | 11 | 0 |
 | [`list_visit`](collections.md#list_visit) | collections | 4 | 0 |
+| [`mail_choice`](compose.md#mail_choice) | compose | 4 | 0 |
 | [`mail_draft`](activities.md#mail_draft) | activities | 24 | 0 |
 | [`maskable_field`](identity.md#maskable_field) | identity | 2 | 1 |
 | [`meeting_calendar_episode`](activities.md#meeting_calendar_episode) | activities | 5 | 0 |
@@ -406,7 +409,7 @@ erDiagram
 | [`onboarding_wizard_state`](identity.md#onboarding_wizard_state) | identity | 15 | 0 |
 | [`partner`](contacts.md#partner) | contacts | 21 | 0 |
 | [`partner_stage`](contacts.md#partner_stage) | contacts | 13 | 1 |
-| [`passport`](identity.md#passport) | identity | 14 | 8 |
+| [`passport`](identity.md#passport) | identity | 14 | 9 |
 | [`pipeline`](deals.md#pipeline) | deals | 10 | 5 |
 | [`preference_token`](consent.md#preference_token) | consent | 9 | 0 |
 | [`privacy_notice_case`](consent.md#privacy_notice_case) | consent | 23 | 0 |

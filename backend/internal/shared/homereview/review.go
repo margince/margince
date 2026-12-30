@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/winprobability"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
@@ -39,6 +40,15 @@ type Input struct {
 	verifiedLeadReads []ReadProof
 }
 
+// DealDocument treats each upload as a distinct version. Only a verified completion sets SignedOn.
+type DealDocument struct {
+	State    string   `json:"state,omitempty"`
+	Version  ids.UUID `json:"version"`
+	Replaces string   `json:"replaces,omitempty"`
+	Name     string   `json:"name"`
+	SignedOn string   `json:"signed_on"`
+}
+
 // Fact keeps each obligation separate even when several share a deal.
 type Fact struct {
 	HistoryOnly    bool     `json:"history_only,omitempty"`
@@ -61,7 +71,8 @@ type Fact struct {
 	AsksNothing bool `json:"asks_nothing,omitempty"`
 	// Entries is the fact's history, newest first: a deal's or lead's touches,
 	// or the text of a mail.
-	Entries []Entry `json:"entries,omitempty"`
+	Entries   []Entry        `json:"entries,omitempty"`
+	Documents []DealDocument `json:"documents,omitempty"`
 }
 
 // Entry is one message, call, meeting, note or task of a deal or lead. Head

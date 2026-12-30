@@ -86,7 +86,7 @@ func readMailDecisionTx(ctx context.Context, tx pgx.Tx, args pgx.StrictNamedArgs
 	if !d.Fresh && d.Origin == mailMachine {
 		*d = MailAssessment{Origin: mailMachine, Work: mailUnresolved, Reason: mailUncertain}
 	}
-	if !d.Fresh || !s.ProposalsAllowed() {
+	if s.suggestionsPaused || !d.Fresh || !s.ProposalsAllowed() {
 		d.Suggestions = MailSuggestions{}
 	}
 	return nil

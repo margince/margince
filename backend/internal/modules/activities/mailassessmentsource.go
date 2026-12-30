@@ -52,6 +52,7 @@ func mailAssessmentSQL(write bool) string {
  EXISTS(SELECT 1 FROM activity_reply_verdict_history h WHERE h.activity_id=a.id AND h.is_human),
  EXISTS(SELECT 1 FROM activity_link l WHERE l.activity_id=a.id AND l.relevance_source='human'),
  EXISTS(SELECT 1 FROM activity t WHERE t.source_activity_id=a.id AND t.kind='task'),
+ EXISTS(SELECT 1 FROM mail_choice c WHERE c.user_id=@reader AND NOT (c.assess AND c.suggest)),
  EXISTS(SELECT 1 FROM activity_request_settlement s WHERE s.request_activity_id=a.id),
  ` + readerSetAsideSQL("i.user_id", "false") + `
  FROM activity a JOIN capture_import i ON i.activity_id=a.id AND i.user_id=@reader
@@ -69,6 +70,7 @@ func mailAssessmentSQL(write bool) string {
 
 // MailSnapshot joins reader decisions with live access and task facts from their owners.
 type MailSnapshot struct {
+	suggestionsPaused                   bool
 	ImportID                            ids.UUID
 	SetAside, Settled                   bool
 	Owed                                string
@@ -94,7 +96,7 @@ func mailSnapshotTx(ctx context.Context, tx pgx.Tx, id, reader ids.UUID, write b
 	var reason, status *string
 	err := tx.QueryRow(ctx, mailAssessmentSQL(write), args).Scan(&snapshot.ImportID, &snapshot.SourceVersion, &s.Delivery.Direction, &s.Delivery.Calendar, &s.At, &s.Subject, &s.Body, &s.BodyState, &s.NoticeDigest, &s.Mailbox, &received,
 		&sender.intact, &sender.address, &sender.machine, &sender.authenticated, &envelope.List, &envelope.VerifiedSender, &s.SourceRevision, &snapshot.Owed, &snapshot.ReviewedOwed, &s.OwnerRevision, &s.BusinessFile, &s.ImagesOnly, &s.Delivery.FileTitles, &s.DocumentRevision, &s.ParticipantRevision,
-		&envelope.From, &envelope.To, &envelope.Copies, &snapshot.Audience, &reason, &status, &snapshot.HumanReply, &snapshot.HumanLink, &snapshot.ExistingWork, &snapshot.Settled, &snapshot.SetAside)
+		&envelope.From, &envelope.To, &envelope.Copies, &snapshot.Audience, &reason, &status, &snapshot.HumanReply, &snapshot.HumanLink, &snapshot.ExistingWork, &snapshot.suggestionsPaused, &snapshot.Settled, &snapshot.SetAside)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return snapshot, apperrors.ErrNotFound
 	}

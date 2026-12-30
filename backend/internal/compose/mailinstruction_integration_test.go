@@ -35,6 +35,7 @@ func TestWorkerStoresGuidedApprovalWithoutCreatingATask(t *testing.T) {
 	for _, kind := range []string{"", "marketing", "business"} {
 		t.Run("exclude "+kind, func(t *testing.T) {
 			e, reader, id, at := queuedReview(t)
+			reader = config.WithBound(reader, config.Bound(revisionContext(t)))
 			if kind != "" {
 				if _, err := ai.NewInstructionStore(e.DB()).SaveMine(reader, ai.TaskMailAssessment, ai.Instruction{CountAsNotBusiness: []string{kind}}); err != nil {
 					t.Fatal(err)

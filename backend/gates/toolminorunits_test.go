@@ -50,6 +50,11 @@ func (p *minorUnitSources) toolResultRoots(dir string) []promptRoot {
 			if !isCall {
 				return true
 			}
+			if index, ok := call.Fun.(*ast.IndexListExpr); ok && len(index.Indices) == 2 {
+				if sel, ok := index.X.(*ast.SelectorExpr); ok && sel.Sel.Name == "GatedSpec" {
+					roots = append(roots, promptRoot{file, dir, index.Indices[1]})
+				}
+			}
 			if index, isIndex := call.Fun.(*ast.IndexExpr); isIndex {
 				if name, isIdent := index.X.(*ast.Ident); isIdent && name.Name == "schemaFor" {
 					roots = append(roots, promptRoot{file, dir, index.Index})
@@ -205,7 +210,9 @@ func toolMinorUnitFindings(t *testing.T, moduleRoot string, parse func(string) (
 	packages := newMinorUnitSources(moduleRoot, parse)
 	walk := &toolWalk{packages: packages, findings: map[string]bool{}}
 	rootNames, missing := map[string]bool{}, map[string]bool{}
-	for _, root := range packages.toolResultRoots(filepath.Join(moduleRoot, toolResultDir)) {
+	roots := packages.toolResultRoots(filepath.Join(moduleRoot, toolResultDir))
+	roots = append(roots, packages.toolResultRoots(filepath.Join(moduleRoot, "internal/compose"))...)
+	for _, root := range roots {
 		decl, found := packages.lookup(root.file, root.dir, stripStars(root.typ))
 		if !found {
 			missing[types.ExprString(root.typ)] = true
@@ -224,6 +231,7 @@ func toolMinorUnitFindings(t *testing.T, moduleRoot string, parse func(string) (
 // toolRootFloor names tool results the resolver must reach. Each once sent a
 // minor-unit amount to a model with no unit beside it.
 var toolRootFloor = []string{
+	"internal/compose.homeChangePage",
 	"internal/modules/agents.ForecastMovementResult",
 	"internal/modules/agents.ForecastReadingsResult",
 	"internal/modules/agents.InputChecksResult",
@@ -259,12 +267,17 @@ func TestNoToolResultCarriesAnAmountWithoutItsUnit(t *testing.T) {
 func TestTheToolMinorUnitDetectorSeesWhatItClaimsTo(t *testing.T) {
 	t.Parallel()
 	root := t.TempDir()
+	writePromptFixture(t, filepath.Join(root, "internal/compose", "gated.go"), `package compose
+ type Result struct{AmountMinor int64}
+ var tool=agents.GatedSpec[struct{},Result]()
+ `)
 	writePromptFixture(t, filepath.Join(root, toolResultDir, "tools.go"), toolFixture)
 	findings, resolved, unresolved := toolMinorUnitFindings(t, root, func(path string) (*ast.File, error) {
 		return gatekit.ParseFile(path, parser.SkipObjectResolution)
 	})
 	agents := filepath.Join(root, toolResultDir)
 	want := []string{
+		filepath.Join(root, "internal/compose.Result.AmountMinor"),
 		agents + ".Bare.CostMinor", agents + ".Hidden.AmountMinor", agents + ".Line.NetMinor",
 		agents + ".Numbered.AmountMinor", agents + ".Unspelled.FeeMinor",
 	}
@@ -272,6 +285,7 @@ func TestTheToolMinorUnitDetectorSeesWhatItClaimsTo(t *testing.T) {
 		t.Errorf("findings = %v, want %v", findings, want)
 	}
 	wantRoots := []string{
+		filepath.Join(root, "internal/compose.Result"),
 		agents + ".Bare", agents + ".Hidden", agents + ".Numbered", agents + ".Readings", agents + ".Row",
 		agents + ".Unspelled",
 	}

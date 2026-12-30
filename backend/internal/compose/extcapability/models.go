@@ -148,8 +148,11 @@ func withSubject(ctx context.Context, task ai.Task, req extension.CompleteReques
 // Trace writes the system_log row that names the unit beside the call's
 // correlation id, which the router's call record carries too. It commits before
 // the call, so a unit cannot spend and roll the trace away.
-func Trace(ctx context.Context, pool *pgxpool.Pool, unit string, task ai.Task) error {
+func Trace(ctx context.Context, pool *pgxpool.Pool, unit string, task ai.Task, component string) error {
 	detail := map[string]any{"extension": unit, "task": string(task)}
+	if component != "" {
+		detail["home_component"] = component
+	}
 	if cid, ok := principal.CorrelationID(ctx); ok {
 		detail["correlation_id"] = cid.String()
 	}

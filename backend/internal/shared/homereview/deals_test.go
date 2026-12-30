@@ -314,3 +314,19 @@ func TestQuietDealWaitEndsOnItsReviewDay(t *testing.T) {
 		t.Fatalf("wait survived its review date: %v", err)
 	}
 }
+
+func TestShortenedDocumentHistoryDoesNotAuthorizeReuse(t *testing.T) {
+	in, now := reviewedDeal(t)
+	for i := range 12 {
+		in.Facts[0].Documents = append(in.Facts[0].Documents, DealDocument{
+			Version: ids.NewV7(), Name: fmt.Sprintf("Order %d.pdf", i),
+		})
+	}
+	r, err := Prepare(in, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !r.input.Partial || !r.NeedsModel() || len(r.dealEvidence) > 0 || strings.Contains(r.Evidence, "Order 11.pdf") {
+		t.Fatalf("unbounded or reusable partial history: %s", r.Evidence)
+	}
+}

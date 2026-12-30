@@ -81,6 +81,7 @@ const mergeHistory = "history of the retired record, which is never rewritten"
 // stayOnTheRetiredRecord holds the columns a merge leaves where they are, and
 // why. Keys are table.column.
 var stayOnTheRetiredRecord = gatekit.Waive(map[string]string{
+	"home_advice_revision.subject_id":          "evidence and permission belong to the exact record the reader reviewed. A survivor needs its own review and must never inherit the other record’s advice",
 	"contact_address_country.contact_id":       "a check of the merged-away contact's own postal code and city, which says nothing about the survivor's address. The survivor keeps its own check, and the trigger deletes it when the merge moves the survivor's address; the next sweep checks the address the survivor ends with",
 	"generated_summary.contact_id":             "a cached sentence about one record. relinkReaderJudgements forgets the summaries of both halves (generatedsummary.ForgetContacts), so the next read writes one about the record that stands",
 	"standing_line.entity_id":                  "a cached status line about one record. generatedsummary.ForgetContacts deletes the lines of both halves, and the next activity on the survivor writes its own",

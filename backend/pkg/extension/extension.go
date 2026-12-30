@@ -440,6 +440,8 @@ type Extension struct {
 	// Home tailors the Home screen: hide, move or add sections, or replace it.
 	// Nil means none. See Home.
 	Home *Home
+	// HomeComponents declares the panels and background work that Home can discover.
+	HomeComponents []HomeComponent
 
 	// Instrumentation observes the whole process and the browser: logs,
 	// requests, jobs, panics, errors and navigation. See Instrumentation.

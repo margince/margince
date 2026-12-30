@@ -957,6 +957,12 @@ public.geocode_country_cache.provider document
 public.geocode_country_cache.query document checked: joined from bounded address columns
 public.graph_contact_edge.last_precision exempt a CHECK holds it to day or instant
 public.graph_interaction_edge.last_precision exempt a CHECK holds it to day or instant
+public.home_advice_revision.facts_key document
+public.home_advice_revision.purpose document
+public.home_advice_revision.ruleset document
+public.home_advice_revision.subject_type label
+public.home_advice_revision.widget label
+public.home_layout.preset label
 public.home_read_cache.read document
 public.home_read_cache.request_key document
 public.home_read_fence_pending.fence document

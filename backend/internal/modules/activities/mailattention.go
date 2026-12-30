@@ -81,7 +81,7 @@ func (s *Store) privateMailAttention(ctx context.Context, tx pgx.Tx, id ids.UUID
 		d = mail.LocalAssessment(asOf)
 	}
 	out := mailAttentionOf(mail, d)
-	if config.Enabled(ctx, ShowMailSuggestions) && d.Fresh && mail.canShowMailSuggestions(asOf) {
+	if !mail.suggestionsPaused && config.Enabled(ctx, ShowMailSuggestions) && d.Fresh && mail.canShowMailSuggestions(asOf) {
 		out.Requests = d.Suggestions.Requests
 		out.Promises = d.Suggestions.Promises
 	}

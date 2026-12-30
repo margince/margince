@@ -47,15 +47,15 @@ func TestOnlyALaterCalendarEntryWithTheSameVisibleSenderQualifiesTheAdvice(t *te
 	for _, row := range []commonapi.Activity{older, other, filed, hidden, sameDay, cancelled} {
 		in := homereview.Input{Subjects: &model.Subjects{}}
 		var f homereview.Fact
-		addLaterMeeting(&in, &f, []commonapi.Activity{email}, contactMeetings([]commonapi.Activity{row}, time.UTC), time.UTC)
-		if f.Summary != "" || len(in.Subjects.Activities) > 0 || len(in.Subjects.Contacts) > 0 {
+		added := addLaterMeeting(&in, &f, []commonapi.Activity{email}, contactMeetings([]commonapi.Activity{row}, time.UTC), time.UTC)
+		if added || f.Summary != "" || len(in.Subjects.Activities) > 0 || len(in.Subjects.Contacts) > 0 {
 			t.Fatal("unrelated evidence", f.Summary)
 		}
 	}
 	in := homereview.Input{Subjects: &model.Subjects{}}
 	var f homereview.Fact
-	addLaterMeeting(&in, &f, []commonapi.Activity{email}, contactMeetings([]commonapi.Activity{meeting, older}, time.UTC), time.UTC)
-	if !strings.Contains(f.Summary, "2026-01-07") || !strings.Contains(f.Summary, "Context only") || strings.Contains(f.Summary, "private") || f.Obligation || f.Due != "" {
+	added := addLaterMeeting(&in, &f, []commonapi.Activity{email}, contactMeetings([]commonapi.Activity{meeting, older}, time.UTC), time.UTC)
+	if !added || !strings.Contains(f.Summary, "2026-01-07") || !strings.Contains(f.Summary, "Context only") || strings.Contains(f.Summary, "private") || f.Obligation || f.Due != "" {
 		t.Fatal(f)
 	}
 	if len(in.Subjects.Activities) != 1 || in.Subjects.Activities[0] != ids.UUID(meeting.Id) || len(in.Subjects.Contacts) != 1 || in.Subjects.Contacts[0] != ids.UUID(contact) {

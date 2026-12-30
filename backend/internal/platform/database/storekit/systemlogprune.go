@@ -26,7 +26,7 @@ func SystemLogWindows() []SystemLogWindow {
 			"capture_sync_error", "capture_ensure_fault", "capture_deal_attribution_fault",
 			"capture_project_attribution_fault", "data_task.batch_failed", "home_repair.skipped",
 			"contact_employer_repair.skipped", "dedupe_recheck", "dedupe_near_match",
-			"comms_identity_reconcile_failed", "ai_task.state_changed",
+			"comms_identity_reconcile_failed", "ai_task.state_changed", "home_processor_attempt",
 		}},
 		{Name: "sign-in and credential entries of the system log", Days: 400, Actions: []string{
 			"login", "capture.credential_rotated",

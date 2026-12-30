@@ -48,6 +48,7 @@ func VerdictSwitch(correction string) string {
 // Why a verdict change was not applied, as the verdict records it.
 const (
 	VerdictApplied         = "applied"
+	VerdictDroppedPaused   = "dropped:writes_paused"
 	VerdictDroppedStale    = "dropped:stale"
 	VerdictDroppedSwitch   = "dropped:switch_off"
 	VerdictDroppedHuman    = "dropped:human_edit"
@@ -139,9 +140,7 @@ func (s *Store) ApplyVerdict(ctx context.Context, in VerdictInput) (VerdictResul
 	}
 	result := VerdictResult{Outcomes: make([]string, len(in.Changes))}
 	outcomes := result.Outcomes
-	for i := range outcomes {
-		outcomes[i] = VerdictDroppedStale
-	}
+
 	err := s.Tx(ctx, func(tx pgx.Tx) error {
 		active, err := s.activeColumnsIn(ctx, tx)
 		if err != nil {
@@ -155,8 +154,9 @@ func (s *Store) ApplyVerdict(ctx context.Context, in VerdictInput) (VerdictResul
 			result.dropAll(VerdictDroppedOwnerCannotEdit)
 			return nil
 		}
-		lock, current, ok, err := lockVerdictDeal(ctx, tx, in)
-		if err != nil || !ok {
+		lock, current, blocked, err := lockVerdictDeal(ctx, tx, in)
+		if err != nil || blocked != "" {
+			result.dropAll(blocked)
 			return err
 		}
 		in.moments, err = lockCitedMoments(ctx, tx, in.Changes)
@@ -238,20 +238,20 @@ func (r *VerdictResult) dropAll(why string) {
 
 // lockVerdictDeal locks the deal and re-asks what the decision rested on:
 // open, not on hold, the same owner, and maintenance writes switched on.
-func lockVerdictDeal(ctx context.Context, tx pgx.Tx, in VerdictInput) (storekit.RowLock, VerdictValues, bool, error) {
+func lockVerdictDeal(ctx context.Context, tx pgx.Tx, in VerdictInput) (storekit.RowLock, VerdictValues, string, error) {
 	lock, err := storekit.LockRow(ctx, tx, dealTable, in.DealID.UUID, storekit.LiveOnly)
 	if errors.Is(err, apperrors.ErrNotFound) {
-		return lock, VerdictValues{}, false, nil
+		return lock, VerdictValues{}, VerdictDroppedStale, nil
 	}
 	if err != nil {
-		return lock, VerdictValues{}, false, err
+		return lock, VerdictValues{}, VerdictDroppedStale, err
 	}
 	// The owner's agent writes only what the owner may write.
 	if err := auth.EnsureWritable(ctx, tx, dealTable, in.DealID.UUID); err != nil {
 		if errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) {
-			return lock, VerdictValues{}, false, nil
+			return lock, VerdictValues{}, VerdictDroppedStale, nil
 		}
-		return lock, VerdictValues{}, false, err
+		return lock, VerdictValues{}, VerdictDroppedStale, err
 	}
 	var status string
 	var owner *ids.UUID
@@ -263,16 +263,16 @@ func lockVerdictDeal(ctx context.Context, tx pgx.Tx, in VerdictInput) (storekit.
 		  FROM deal WHERE id = $1`, in.DealID).
 		Scan(&status, &owner, &legalHold, &current.CloseDate, &current.Provisional, &current.AmountMinor, &current.Currency,
 			&current.Probability, &current.ProbabilitySource, &current.StageID); err != nil {
-		return lock, VerdictValues{}, false, fmt.Errorf("deals: reading the deal a verdict changes: %w", err)
+		return lock, VerdictValues{}, VerdictDroppedStale, fmt.Errorf("deals: reading the deal a verdict changes: %w", err)
 	}
-	if DealStatus(status) != DealOpen || legalHold || owner == nil || *owner != in.Owner {
-		return lock, current, false, nil
+	if DealStatus(status) != DealOpen || owner == nil || *owner != in.Owner {
+		return lock, current, VerdictDroppedStale, nil
 	}
 	on, err := config.StoredApplyTx(ctx, tx, config.Bound(ctx), MaintenanceWritesEnabled)
-	if err != nil || !on {
-		return lock, current, false, err
+	if err != nil || !on || legalHold {
+		return lock, current, VerdictDroppedPaused, err
 	}
-	return lock, current, true, nil
+	return lock, current, "", nil
 }
 
 // applyVerdictChange writes one change, unless its switch is off, the field

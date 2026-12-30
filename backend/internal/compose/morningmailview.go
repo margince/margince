@@ -50,7 +50,8 @@ func (w *briefGenerateWorker) morningMessage(ctx context.Context, now time.Time,
 // Items whose ids are in excluded no longer qualify to be mailed and are left out.
 func (w *briefGenerateWorker) morningMessageItems(ctx context.Context, now time.Time, words mailcopy.Copy, embedded bool, excluded map[ids.UUID]bool) (emailview.Message, bool, []morningItem, error) {
 	service := newAttentionService(w.pool, NewApprovalsService(InstallationDB(w.pool)), func() time.Time { return now })
-	home, err := service.HomeDeals(ctx)
+	day := OwedDay{Attention: service, Pool: w.pool}
+	home, err := day.Morning(ctx)
 	if err != nil {
 		return emailview.Message{}, false, nil, err
 	}

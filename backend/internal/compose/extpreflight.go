@@ -168,13 +168,7 @@ func preflightPanels(e extension.Extension) error {
 // unit's operations gates on. No grant of such an object lets a reader use the
 // unit.
 func preflightEntryObjects(exts []extension.Extension, verbs []extension.Verb) error {
-	gated := map[extension.Name]map[string]bool{}
-	for _, v := range verbs {
-		if gated[v.Unit] == nil {
-			gated[v.Unit] = map[string]bool{}
-		}
-		gated[v.Unit][v.RbacObject] = true
-	}
+	gated := extensionObjects(verbs)
 	for _, e := range exts {
 		for _, entry := range e.Entries {
 			if !gated[e.Name][entry.Object] {

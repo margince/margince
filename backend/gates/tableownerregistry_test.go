@@ -80,6 +80,8 @@ var tableOwners = map[string]string{
 	// tables. They stay for the previous binary during a rolling deploy
 	// (docs/how-to/apply-migrations.md), and their fence triggers still run.
 	// A later release drops the tables, the triggers and these entries.
+	"home_layout":             "internal/compose",
+	"mail_choice":             "internal/compose",
 	"home_read_cache":         "internal/compose",
 	"home_read_fence":         "internal/compose",
 	"home_read_forgotten":     "internal/compose",
@@ -650,6 +652,7 @@ var tableOwners = map[string]string{
 	"home_day_version_everyone": "internal/compose",
 	"home_priority_order":       "internal/compose/sellerday",
 	"home_review":               "internal/compose/sellerday",
+	"home_advice_revision":      "internal/compose/sellerday",
 	"home_review_pending_mail":  "internal/compose/sellerday",
 }
 

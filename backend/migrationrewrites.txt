@@ -369,3 +369,6 @@
 1798363243_keep_home_during_history_expiry.down.sql | * | restores the Home scrub triggers and functions without changing stored reviews during rollback
 1798439494_bound_invitees.up.sql | * | replaces the two text bound triggers for future writes to conversation_claim without touching stored rows
 1798439494_bound_invitees.down.sql | * | replaces the two text bound triggers for future writes to conversation_claim without touching stored rows
+1798555130_home_quote_version.up.sql | * | installs triggers on offers and their lines without updating any existing record
+1798558558_home_text_bounds.up.sql | * | installs the two text guards on each new Home table without changing existing rows
+1798582803_advice_follows_its_reader.up.sql | home_advice_revision | the update empties saved advice, which no released caller writes, so the set is empty

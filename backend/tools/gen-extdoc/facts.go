@@ -86,13 +86,20 @@ func deriveDoors(src *pkgSource) doors {
 	for _, kind := range extension.NoticeRecordTypes() {
 		d.set(kind, doorNotice)
 	}
-	deriveEvents(d)
+	deriveEvents(d, src.erased)
 	deriveSlots(d)
 	return d
 }
 
-func deriveEvents(d doors) {
+func deriveEvents(d doors, erased []string) {
 	for _, typ := range events.Types() {
+		if typ == "retention.applied" {
+			for _, k := range erased {
+				if slices.Contains(knownKinds, k) || d[k] != nil {
+					d.set(k, doorErased)
+				}
+			}
+		}
 		kind, verb, err := events.SplitType(typ)
 		if err != nil {
 			continue

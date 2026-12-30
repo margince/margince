@@ -35,6 +35,7 @@ var checkKinds = map[string]dealsapi.DealMarginceCheckOutcomeKind{
 // checkWhys names each stored outcome a reader may be told. An outcome not
 // listed reads as other.
 var checkWhys = map[string]dealsapi.DealMarginceCheckOutcomeWhy{
+	deals.VerdictDroppedPaused:          dealsapi.DealMarginceCheckOutcomeWhyChangedWhileChecking,
 	dealverdict.DroppedSwitchOff:        dealsapi.DealMarginceCheckOutcomeWhySwitchedOff,
 	dealverdict.DroppedHumanEdit:        dealsapi.DealMarginceCheckOutcomeWhyKeptYourEdit,
 	dealverdict.DroppedHumanSet:         dealsapi.DealMarginceCheckOutcomeWhyKeptYourEdit,

@@ -26,6 +26,7 @@ const theKindIDFloor = 23
 // kindIDPairsTheMergeLeaves are the pairs the merge does not move,
 // each with the reason moving it would be wrong.
 var kindIDPairsTheMergeLeaves = gatekit.Waive(map[string]string{
+	"home_advice_revision.subject_id":          "advice belongs to the exact source and access checks at review time. The survivor needs a new review. TestAdviceLosesItsSource checks that archiving hides the old advice",
 	"approval.target_entity_id":                "an approval pins the record version it was decided against; moving it would have it vouch for a version of the survivor it never saw",
 	"approval.co_target_entity_id":             "the co-target pins a record version exactly as the target does",
 	"audit_log.entity_id":                      "the audit trail is the history of the retired record, which stays addressable through its merged_into pointer",

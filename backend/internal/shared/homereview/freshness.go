@@ -67,7 +67,7 @@ func (r *Review) checkDealEvidence(rows []Fact) {
 	}
 	for _, row := range rows {
 		full := r.facts[row.ID]
-		if len(row.Entries) != len(full.Entries) {
+		if len(row.Entries) != len(full.Entries) || len(row.Documents) != len(full.Documents) {
 			delete(r.dealEvidence, row.ID)
 			continue
 		}

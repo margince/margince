@@ -267,6 +267,8 @@ func TestFoldingDeadBackendsKeepsEverySumAndLeavesLiveBackendsAlone(t *testing.T
 	e := integration.Setup(t)
 	ctx := context.Background()
 	seats := map[string]ids.UUID{"rep1": e.Rep1, "rep2": e.Rep2}
+	// Issuing test passports can leave counters on live pool connections.
+	e.WsExec(t, `DELETE FROM home_day_version WHERE seller_id IN (@one, @two)`, pgx.NamedArgs{"one": e.Rep1, "two": e.Rep2})
 	// Two backends that no longer run, one for a seller and one for everyone.
 	e.WsExec(t, `INSERT INTO home_day_version (seller_id, backend, version) VALUES ($1, 2000000001, 5), ($1, 2000000002, 3), ($2, 2000000001, 2)`, e.Rep1, e.Rep2)
 	e.WsExec(t, `INSERT INTO home_day_version_everyone (backend, version) VALUES (2000000001, 4), (2000000002, 6)`)

@@ -88,6 +88,7 @@ type extensionRuntimeBinding struct {
 // is the whole namespace wall: not a check the store performs, but a name
 // the surface gives a unit no way to say.
 type callRuntime struct {
+	home *homeAttempt
 	unit string
 	// version and via are what a core write made through this Runtime is
 	// ATTRIBUTED to. Both are the core's own knowledge — the composed
@@ -268,8 +269,15 @@ func (r *callRuntime) Secrets() extension.Secrets {
 // each be an app_user read, so this carries only what the principal already
 // holds.
 func (r *callRuntime) Caller() extension.Caller {
-	actor, ok := principal.Actor(r.callCtx)
-	if !ok || (r.unattended && !r.actsAsSeat) {
+	if r.unattended && !r.actsAsSeat {
+		return extension.Caller{}
+	}
+	return extensionCaller(r.callCtx)
+}
+
+func extensionCaller(ctx context.Context) extension.Caller {
+	actor, ok := principal.Actor(ctx)
+	if !ok {
 		// No principal is the unauthenticated or unbound path, and the zero
 		// Caller is CallerSystem — the least authority, so a wiring gap reads
 		// as "nobody" rather than as a human whose id happens to be empty.

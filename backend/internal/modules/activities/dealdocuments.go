@@ -58,7 +58,11 @@ const fieldDealID = "deal_id"
 
 // hiddenFromDeal holds when the file at.id is hidden from the deal bound at pos.
 func hiddenFromDeal(pos int) string {
-	return fmt.Sprintf("EXISTS (SELECT 1 FROM deal_document_hide h WHERE h.deal_id = $%d AND h.attachment_id = at.id)", pos)
+	return hiddenDealFile(fmt.Sprintf("$%d", pos))
+}
+
+func hiddenDealFile(deal string) string {
+	return "EXISTS (SELECT 1 FROM deal_document_hide h WHERE h.deal_id = " + deal + " AND h.attachment_id = at.id)"
 }
 
 // ListDealDocuments returns the deal's Files area, newest first. The caller

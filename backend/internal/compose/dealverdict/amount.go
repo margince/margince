@@ -15,9 +15,6 @@ import (
 // and the rates, and sets the change in the deal's own currency. The amount
 // written is the one the quote states, to the minor unit.
 func decideAmount(in Input, state State, action Action, rates Rates, change *deals.VerdictChange) (string, error) {
-	if !buyerQuoteFound(in, action.Cited, action.QuotedWords) {
-		return DroppedQuoteNotFound, nil
-	}
 	quotedMinor, currency, ok := QuotedPrice(action.QuotedWords)
 	if !ok || currency != action.Currency || !nearQuote(action.Amount, quotedMinor, currency) {
 		return DroppedAmountMismatch, nil

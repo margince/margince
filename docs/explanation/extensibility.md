@@ -1,7 +1,7 @@
 <!-- prose:plain -->
 <!-- describes: backend/pkg/extension backend/internal/compose/extensions.go backend/internal/compose/extingress.go backend/internal/compose/extensiontools.go backend/internal/compose/channelprovider.go backend/internal/compose/extledger.go backend/internal/compose/unitsql backend/tools/gen-composition scripts/check-pkg-freeze.sh -->
 # Extensibility: the extension tier
-
+See also [how Home panels get their content](home-panels.md).
 The *extension tier* is how a small, closed add-on comes into this product without a change to any file the core owns. A unit is
 one named folder with a version under `extensions/<name>/`. It is its own Go module, it reaches the core through one small public
 surface, and the build composes it in. The plain tree, with no add-ons of its own, ships four units:

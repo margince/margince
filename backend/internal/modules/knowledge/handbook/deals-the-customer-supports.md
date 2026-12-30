@@ -138,11 +138,14 @@ email whose sender the mail service checked. It may set three things for the own
   raise or lower it only with a quote from the customer's current email.
   It never raises it above the probability of the deal's stage.
 
-Margince reads a deal again only when something new arrived on it, its close
+Margince reads a deal again when something new arrived on it, its close
 date passed, or its owner changed a switch. A deal whose price had no exchange
 rate is read again once the rate is stored. It is also read again when the
 evidence for a stage changes. So is a deal with a message from an own domain
 that was just added or removed.
+
+If a hold stops a change, Margince checks the deal again after the hold ends.
+If an admin pauses updates, the check waits until updates resume.
 
 Margince reads only what everyone in the workspace may read. A message only
 its participants can see never reaches the reason or the evidence.
@@ -150,7 +153,8 @@ its participants can see never reaches the reason or the evidence.
 Margince leaves a value alone in these cases:
 
 - It is not sure enough of what the words say.
-- A colleague changed the field after the message the change rests on arrived.
+- A colleague changed the field after the customer sent the message or after it arrived.
+  A later email about a meeting leaves an earlier price quote at its original date.
 - You set the win probability yourself.
 - The new close date is today or earlier, more than 18 months away, or not in the
   words of the message.

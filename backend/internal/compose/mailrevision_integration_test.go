@@ -30,11 +30,11 @@ import (
 
 func revisionContext(t *testing.T) context.Context {
 	t.Helper()
-	reg, err := config.NewRegistry([]config.Any{capture.RequireMailRevision, capture.QueueMail})
+	reg, err := config.NewRegistry([]config.Any{capture.RequireMailRevision, capture.QueueMail, capture.AssessMail, activities.ShowMailAttention, activities.ShowMailSuggestions})
 	if err != nil {
 		t.Fatal(err)
 	}
-	cfg, err := config.Load(reg, config.Sources{Environ: []string{capture.RequireMailRevision.Env() + "=true", capture.QueueMail.Env() + "=true"}})
+	cfg, err := config.Load(reg, config.Sources{Environ: []string{capture.RequireMailRevision.Env() + "=true", capture.QueueMail.Env() + "=true", capture.AssessMail.Env() + "=true", activities.ShowMailAttention.Env() + "=true", activities.ShowMailSuggestions.Env() + "=true"}})
 	if err != nil {
 		t.Fatal(err)
 	}

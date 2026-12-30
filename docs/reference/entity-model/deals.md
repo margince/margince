@@ -964,6 +964,7 @@ The 26 tables owned by `deals`, as the migrations build them. [Back to the entit
 
 **Triggers**
 
+- `home_day_version_offer`: `AFTER INSERT OR DELETE OR UPDATE FOR EACH ROW EXECUTE FUNCTION home_day_version_stage_history()`
 - `offer_source_channel`: `BEFORE UPDATE FOR EACH ROW WHEN ((new.source <> ALL (ARRAY['api', 'automation', 'capture', 'import', 'manual', 'webform']))) EXECUTE FUNCTION move_source_onto_its_channel()`
 - `source_change_is_remembered`: `AFTER UPDATE FOR EACH ROW WHEN ((old.source IS DISTINCT FROM new.source)) EXECUTE FUNCTION remember_a_triggered_source_change()`
 - `text_bound_insert`: `AFTER INSERT FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL, '{"source": 20000, "status": 20000, "language": 20000, "intro_text": 20000, "terms_text": 20000, "captured_by": 20000, "offer_number": 20000, "pdf_asset_ref": 20000}')) EXECUTE FUNCTION refuse_oversized_text('{"captured_by":20000,"intro_text":20000,"language":20000,"offer_number":20000,"pdf_asset_ref":20000,"source":20000,"status":20000,"terms_text":20000}')`
@@ -1030,6 +1031,7 @@ The 26 tables owned by `deals`, as the migrations build them. [Back to the entit
 
 **Triggers**
 
+- `home_day_version_offer_line`: `AFTER INSERT OR DELETE OR UPDATE FOR EACH ROW EXECUTE FUNCTION home_day_version_offer_line()`
 - `text_bound_insert`: `AFTER INSERT FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL, '{"unit": 20000, "description": 20000, "tax_category": 20000, "billing_model": 20000, "proposal_state": 20000}')) EXECUTE FUNCTION refuse_oversized_text('{"billing_model":20000,"description":20000,"proposal_state":20000,"tax_category":20000,"unit":20000}')`
 - `text_bound_update`: `AFTER UPDATE FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"unit": 20000, "description": 20000, "tax_category": 20000, "billing_model": 20000, "proposal_state": 20000}')) EXECUTE FUNCTION refuse_oversized_text('{"billing_model":20000,"description":20000,"proposal_state":20000,"tax_category":20000,"unit":20000}')`
 - `trg_oli_updated`: `BEFORE UPDATE FOR EACH ROW EXECUTE FUNCTION set_updated_at_bump_version()`

@@ -242,6 +242,27 @@ Home checks the price and the token allowance before it starts. Each running Hom
 counts against that allowance until it finishes. The worker checks the number of running reviews
 before it reads the tokens spent. A review that just ended counts in at least one of those reads.
 
+The [current review](../../backend/internal/compose/sellerday/store.go) supplies
+Home, lead details and Worklist. A signed order settles the signature on that
+copy. A separate file may still need a signature even if its name says “signed”.
+Home checks the recorded signature date. A new copy or a new signature changes
+the evidence. A quiet deal can reuse the last review while the reader has access.
+
+The separate [advice history](../../backend/internal/compose/sellerday/advice.go)
+keeps up to ten versions per reader, panel, subject, purpose and source.
+A change of wording keeps the same history. A different question about the same
+deal gets its own history. The writer checks the limit of 256 active questions
+under the reader lock. A failed review leaves the last good answer in place.
+
+Removing a source hides its advice. If the reader removes the latest answer, an older one cannot take its place.
+A change to the reader's access, such as a new field mask or a smaller role, hides the answer. Erasing a contact or lead clears all saved advice, because the text can name them without a source.
+Advice moves to the new passport when the automatic grant renews. If the reader ends the grant, the advice is cleared.
+
+The reader checks access, current facts, completed work and time on each read.
+A promise keeps its date. A business deadline follows the business clock.
+A meeting keeps its exact time and zone. Once advice expires, the caller can
+keep a reason it checked again, with the time of the original review.
+
 Before saving a change, an admin can **preview** a new `BudgetConfig` or routing edit against live spend.
 The preview and the save share `Revision()`, a hash of the config in its standard form. A save is refused
 if the stored config changed since the preview was made (someone else saved first). So it never writes

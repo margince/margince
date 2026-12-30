@@ -84,9 +84,9 @@ type Registry struct {
 	gate *auth.Gate
 	// tierFloor carries the contract's per-record-type tier declarations, which
 	// a verb's own tier cannot express (tierfloor.go, #982).
-	tierFloor TierFloor
-	// toolGate decides which callers a Gated tool exists for. Nil offers it to no one.
+	tierFloor        TierFloor
 	toolGate         ToolGate
+	gatedAccess      func(context.Context, mcp.ToolSpec) bool
 	callAvailability CallAvailability
 	installationLock func(context.Context) error
 	// volume budget is the MCP-SESS-* meter this surface CHARGES. The gate holds the
@@ -231,7 +231,7 @@ func (r *Registry) InvokeServing(ctx context.Context, name string, in json.RawMe
 		return nil, 0, &UnknownToolError{Name: name}
 	}
 
-	if spec.Gated && !r.offersGated(ctx) {
+	if spec.Gated && !r.permitsGated(ctx, spec) {
 		return nil, 0, &UnknownToolError{Name: name}
 	}
 
@@ -305,7 +305,7 @@ func (r *Registry) InvokeServing(ctx context.Context, name string, in json.RawMe
 	// redeemPresented, which validates the identical-call hash. A completed
 	// idempotent retry replays its recorded result before that.
 	case err == nil, !res.ApprovalID.IsZero() && errors.Is(err, apperrors.ErrRequiresApproval) && r.approvals != nil:
-		return r.runClaimed(ctx, t, spec, res)
+		return r.runApproved(ctx, t, spec, res)
 	// The user's yes in the conversation releases it like an approval (confirmcode.go).
 	case res.ConfirmCode != "" && confirmsInConversation(ctx, spec.WaitsEvenForItsUser, err):
 		return r.runClaimed(ctx, t, spec, res)

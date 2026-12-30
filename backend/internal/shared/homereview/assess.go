@@ -110,8 +110,9 @@ func Prepare(in Input, now time.Time) (*Review, error) {
 	if err != nil {
 		return nil, err
 	}
-	r.records.mintIn(string(body))
-	r.Evidence = r.redact(string(body))
+	evidence := promptref.Rewrite(string(body), documentLabels(rows))
+	r.records.mintIn(evidence)
+	r.Evidence = r.redact(evidence)
 	return r, nil
 }
 

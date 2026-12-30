@@ -14,13 +14,7 @@ import (
 // object one of its operations gates on. The set passes CheckHomes, so a
 // second replacement of Home refuses the boot.
 func preflightHomes(exts []extension.Extension, verbs []extension.Verb) error {
-	gated := map[extension.Name]map[string]bool{}
-	for _, v := range verbs {
-		if gated[v.Unit] == nil {
-			gated[v.Unit] = map[string]bool{}
-		}
-		gated[v.Unit][v.RbacObject] = true
-	}
+	gated := extensionObjects(verbs)
 	homes := map[extension.Name]extension.Home{}
 	for _, e := range exts {
 		if e.Home == nil {
@@ -49,4 +43,15 @@ func preflightHomes(exts []extension.Extension, verbs []extension.Verb) error {
 		return fmt.Errorf("compose: %w", err)
 	}
 	return nil
+}
+
+func extensionObjects(verbs []extension.Verb) map[extension.Name]map[string]bool {
+	gated := map[extension.Name]map[string]bool{}
+	for _, v := range verbs {
+		if gated[v.Unit] == nil {
+			gated[v.Unit] = map[string]bool{}
+		}
+		gated[v.Unit][v.RbacObject] = true
+	}
+	return gated
 }
