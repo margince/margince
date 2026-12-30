@@ -249,12 +249,13 @@ type comparisonCase struct{ prepared *agentLoopCase }
 func (c *comparisonCase) Run(ctx context.Context, client aitasks.Completer) (aitasks.Trace, error) {
 	review := c.prepared.job.Home
 	request := sellerday.CandidateRequest(sellerday.TrialPrompt{
-		Language: "en", Evidence: review.Evidence, Subjects: model.AboutNoContact("fictional Home case"),
+		Language: "en", Evidence: review.Evidence, HasLeads: review.HasLeads(),
+		Subjects: model.AboutNoContact("fictional Home case"),
 	})
 	reply, err := client.Complete(ctx, request)
 	return aitasks.Trace{Requests: []model.Request{request}, Output: reply.Text}, err
 }
 
 func (c *comparisonCase) Evaluate(trace aitasks.Trace) aitasks.Outcome {
-	return c.prepared.gradeHome(runner.Result{Final: json.RawMessage(trace.Output)})
+	return c.prepared.gradeHome(runner.Result{Final: sellerday.CandidateAnswer(trace.Output)})
 }

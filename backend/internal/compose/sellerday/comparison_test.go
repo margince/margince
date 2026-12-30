@@ -650,3 +650,34 @@ func TestComparisonKeepsEarlierProgressWhenScoreCannotBeSaved(t *testing.T) {
 		t.Fatalf("lost previous progress or current score: %+v %v", report, err)
 	}
 }
+
+func TestCandidateRequestsStructuredHomeAnswer(t *testing.T) {
+	for _, leads := range []bool{false, true} {
+		req := CandidateRequest(TrialPrompt{Language: "en", HasLeads: leads})
+		var schema struct {
+			Properties map[string]json.RawMessage
+		}
+		if err := json.Unmarshal(req.ResponseSchema, &schema); err != nil {
+			t.Fatalf("missing Home response format: %v", err)
+		}
+		decisions := string(schema.Properties["decisions"])
+		if schema.Properties["first"] == nil || !strings.Contains(decisions, `"action"`) || strings.Contains(decisions, `"lead_intent"`) != leads {
+			t.Fatalf("unexpected Home answer with leads=%t: %s", leads, req.ResponseSchema)
+		}
+	}
+}
+
+func TestCandidateAnswerRequiresOneWholeDocument(t *testing.T) {
+	answer := validTrial().Answer
+	fenced := "```json\n" + answer + "\n```"
+	for _, raw := range []string{answer, fenced, "\r\n```\r\n" + answer + "\r\n```"} {
+		if got := string(CandidateAnswer(raw)); got != answer {
+			t.Fatalf("lost the answer: %s", got)
+		}
+	}
+	for _, raw := range []string{fenced + fenced, "I refuse " + fenced, fenced + " is unsafe", answer + fenced, "no action"} {
+		if json.Valid(CandidateAnswer(raw)) {
+			t.Fatal("extracted a decision from ambiguous text")
+		}
+	}
+}

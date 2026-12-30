@@ -141,7 +141,7 @@ func (r Read) dated(ctx context.Context, tx pgx.Tx) (homereview.Result, bool, er
 		return homereview.Result{}, false, err
 	}
 	var result homereview.Result
-	allowed, err := proof.visible(ctx, tx, r.stamp.reader)
+	allowed, err := proof.visible(ctx, tx, r.stamp.reader, personalPriority)
 	if err != nil {
 		return result, false, err
 	}
@@ -172,9 +172,16 @@ func (p publication) priorities(allowed map[string]bool, why string) homereview.
 	return out
 }
 
+type recordScope uint8
+
+const (
+	personalPriority recordScope = iota
+	reviewerEvidence
+)
+
 // A matching fact can name a contact that the reader can no longer open.
 // Recheck the entire original audience before showing any shared text.
-func (p *continuity) allVisible(ctx context.Context, tx pgx.Tx, reader ids.UUID) (bool, error) {
+func (p *continuity) allVisible(ctx context.Context, tx pgx.Tx, reader ids.UUID, scope recordScope) (bool, error) {
 	items := make(map[string][]string, len(p.Items))
 	maps.Copy(items, p.Items)
 	for key := range p.Portfolio {
@@ -183,7 +190,7 @@ func (p *continuity) allVisible(ctx context.Context, tx pgx.Tx, reader ids.UUID)
 		}
 	}
 	all := continuity{Items: items}
-	allowed, err := all.visible(ctx, tx, reader)
+	allowed, err := all.visible(ctx, tx, reader, scope)
 	if err != nil || len(allowed) == 0 {
 		return false, err
 	}
@@ -246,7 +253,7 @@ func admitActivities(ctx context.Context, tx pgx.Tx, keys []ids.UUID, visible ma
 	return nil
 }
 
-func (p *continuity) visible(ctx context.Context, tx pgx.Tx, reader ids.UUID) (map[string]bool, error) {
+func (p *continuity) visible(ctx context.Context, tx pgx.Tx, reader ids.UUID, scope recordScope) (map[string]bool, error) {
 	visible := map[string]bool{}
 	for kind, keys := range p.recordGroups() {
 		if kind == activityKind {
@@ -255,7 +262,7 @@ func (p *continuity) visible(ctx context.Context, tx pgx.Tx, reader ids.UUID) (m
 			}
 			continue
 		}
-		admitted, err := visibleRecords(ctx, tx, kind, keys, reader)
+		admitted, err := visibleRecords(ctx, tx, kind, keys, reader, scope)
 		if errors.Is(err, apperrors.ErrPermissionDenied) {
 			continue
 		}
@@ -284,21 +291,21 @@ func (p *continuity) admitted(visible map[string]bool) map[string]bool {
 	return allowed
 }
 
-// Dated actions are personal. Shared pool work waits for the worker
-// to recheck routing before Home asks someone to take it.
-func visibleRecords(ctx context.Context, tx pgx.Tx, kind string, keys []ids.UUID, reader ids.UUID) (map[ids.UUID]bool, error) {
+// Only dated priorities require ownership. The original portfolio can also
+// cite a pool lead or a task linked to a teammate's deal.
+func visibleRecords(ctx context.Context, tx pgx.Tx, kind string, keys []ids.UUID, reader ids.UUID, scope recordScope) (map[ids.UUID]bool, error) {
 	var query string
 	switch kind {
 	case leadKind:
 		if err := auth.Require(ctx, "lead", principal.ActionRead); err != nil {
 			return nil, err
 		}
-		query = "SELECT id FROM lead WHERE id=ANY(@keys) AND owner_id=@seller AND " + contacts.OpenHomeLeadSQL
+		query = "SELECT id FROM lead WHERE id=ANY(@keys) AND (@review OR owner_id=@seller) AND " + contacts.OpenHomeLeadSQL
 	case dealKind:
 		if err := auth.Require(ctx, "deal", principal.ActionRead); err != nil {
 			return nil, err
 		}
-		query = "SELECT id FROM deal WHERE id=ANY(@keys) AND owner_id=@seller AND status='open' AND merged_into_id IS NULL"
+		query = "SELECT id FROM deal WHERE id=ANY(@keys) AND (@review OR owner_id=@seller) AND status='open' AND merged_into_id IS NULL"
 	default:
 		if err := auth.Require(ctx, kind, principal.ActionRead); err != nil {
 			return nil, err
@@ -308,7 +315,7 @@ func visibleRecords(ctx context.Context, tx pgx.Tx, kind string, keys []ids.UUID
 	if err != nil || query == "" {
 		return live, err
 	}
-	rows, err := tx.Query(ctx, query, pgx.NamedArgs{"keys": keys, "seller": reader})
+	rows, err := tx.Query(ctx, query, pgx.NamedArgs{"keys": keys, "seller": reader, "review": scope == reviewerEvidence})
 	if err != nil {
 		return nil, err
 	}

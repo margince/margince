@@ -29,7 +29,9 @@ import (
 func runHomeTrial(t *testing.T, re *runnerEnv, now time.Time, answer string, before ...func(widget string)) (*sellerday.Comparison, sellerday.ComparisonPlan, context.Context) {
 	t.Helper()
 	reviewer := re.colleague(t, "reviewer@example.test")
-	testworkspace.GrantSystemRole(re.wsCtx, t, re.pool, reviewer.UUID, "admin")
+	reviewWriter(t, re)(`WITH reviewer AS (
+  INSERT INTO role (key,name,permissions) SELECT 'reviewer','Reviewer',permissions FROM role WHERE key='admin' RETURNING id
+) INSERT INTO role_assignment (role_id,user_id) SELECT id,@user FROM reviewer`, pgx.StrictNamedArgs{"user": reviewer.UUID})
 	plan := sellerday.ComparisonPlan{Directory: t.TempDir(), Role: "manager", Reader: re.sessionUser(t).UUID, Reviewer: reviewer.UUID, ID: ids.NewV7(), Start: now, End: now.Add(time.Hour), BudgetMicros: 1000000, MaxCallMicros: 500000, Limit: 1, Minimum: 1}
 	if err := os.Chmod(plan.Directory, 0o700); err != nil {
 		t.Fatal(err)
@@ -214,5 +216,63 @@ func TestHomeComparisonCountsARetiredLineOnce(t *testing.T) {
 				}
 			})
 		}
+	}
+}
+
+func TestHomeComparisonRechecksSharedDealAccess(t *testing.T) {
+	t.Parallel()
+	for _, change := range []string{"account transferred", "own rows only", "no company read", "masked amount"} {
+		t.Run(change, func(t *testing.T) {
+			t.Parallel()
+			re, now, deal := reviewFixture(t)
+			owner := re.colleague(t, "salesperson@example.test")
+			testworkspace.GrantSystemRole(re.wsCtx, t, re.pool, owner.UUID, "rep")
+			if status := re.Call(t, http.MethodPatch, "/v1/deals/"+deal, integration.AnyMap{"owner_id": owner.String()}, nil, nil); status != http.StatusOK {
+				t.Fatalf("delegate deal: %d", status)
+			}
+			trial, _, ctx := runHomeTrial(t, re, now, `{"first":"f1","decisions":[{"id":"f1","action":"check","why":"Check the offer.","review":""}]}`)
+			write := reviewWriter(t, re)
+			examples, err := trial.Examples(ctx)
+			if err != nil || len(examples) != 1 || !strings.Contains(examples[0].Evidence, `"reader_role":"account_owner"`) {
+				t.Fatalf("expected the account owner's team deal, got %d examples: %v", len(examples), err)
+			}
+			switch change {
+			case "account transferred":
+				var company string
+				if err := re.Owner.QueryRow(re.wsCtx, "SELECT company_id::text FROM deal WHERE id=@key", pgx.StrictNamedArgs{"key": deal}).Scan(&company); err != nil {
+					t.Fatal(err)
+				}
+				if status := re.Call(t, http.MethodPatch, "/v1/companies/"+company, integration.AnyMap{"owner_id": owner.String()}, nil, nil); status != http.StatusOK {
+					t.Fatalf("transfer company: %d", status)
+				}
+			case "own rows only":
+				write(`UPDATE role SET permissions=jsonb_set(permissions,'{row_scope}','"own"') WHERE key='reviewer'`)
+			case "no company read":
+				write(`UPDATE role SET permissions=jsonb_set(permissions,'{objects,company,read}','false') WHERE key='reviewer'`)
+			case "masked amount":
+				write(`INSERT INTO field_mask (role_key,object,field,condition) VALUES ('reviewer','deal','amount_minor','always')`)
+			}
+			if remaining, err := trial.Examples(ctx); err != nil || len(remaining) != 0 {
+				t.Fatalf("after access narrowed got %d examples: %v", len(remaining), err)
+			}
+		})
+	}
+}
+
+func TestHomeComparisonIncludesTheReadersTaskOnAnUnassignedLead(t *testing.T) {
+	t.Parallel()
+	re, now, _ := reviewFixture(t)
+	lead := re.created(t, "/v1/leads", integration.AnyMap{"source": "manual", "email": "casey@example.test", "full_name": "Casey Lane"})
+	reviewWriter(t, re)(`UPDATE lead SET owner_id=NULL WHERE id=@lead`, pgx.StrictNamedArgs{"lead": lead})
+	re.created(t, "/v1/activities", integration.AnyMap{
+		"kind": "task", "source": "manual", "subject": "Send the plan", "assignee_id": re.sessionUser(t).String(),
+		"links": []integration.AnyMap{{"entity_type": "lead", "entity_id": lead}},
+	})
+	const answer = `{"first":"f1","decisions":[{"id":"f1","action":"check","why":"Send the plan.","review":""},{"id":"f2","action":"check","why":"Confirm the date.","review":""}]}`
+	re.brain = ai.NewFakeClient().Script(`{"final":` + answer + `}`)
+	trial, _, ctx := runHomeTrial(t, re, now, answer)
+	examples, err := trial.Examples(ctx)
+	if err != nil || len(examples) != 1 || !strings.Contains(examples[0].Evidence, "Send the plan") {
+		t.Fatalf("expected the task on the unassigned lead, got %d examples: %v", len(examples), err)
 	}
 }

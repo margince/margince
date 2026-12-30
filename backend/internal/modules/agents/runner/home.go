@@ -60,9 +60,12 @@ Write in the reader's language throughout, including headings and questions. Omi
 Internal check format in the reader's language: Ask [full name] about [decision]\n\"Did you [specific question]?\" [reason with task owner and due date]. Ask for the missing outcome before contacting a customer. When work is blocked, name the missing input and the decision its answer unlocks. If a planned step has no recorded outcome, establish whether to resume or pause.
 Give every deal its own brief. Cite the single decisive source, the same one for the same work, never labels in prose. Cite the relevant entry's r label in evidence when available, the open task for an assignee check. For each deal the reader owns, recommend the next move or explain why waiting makes sense. If progress depended on a step whose date passed without a recorded outcome, use check: identify what to verify, with whom and which choice follows. For quiet work give one concrete sentence about buyer progress, blocker or agreed trigger (240 characters max). Avoid speculation, repetition, ownership labels and passive monitoring. Omit unused keys.
 ` + leadInstructions + `
-Return first and decisions. Never skip an obligation, even if administrative. Give each f label once in priority order. Set first to the leading act or check label, empty if nothing merits emphasis. Use act for direct work you owe or an offer ready for a buyer. Use check for any prerequisite you must verify with a colleague or outside partner, even when urgent. Use routine for ordinary work and all quiet or dismissed deals, skip for resolved non-deal items, unknown for gaps. Obligations require act, check or routine unless paused.
-A future waiting_until requires wait with review equal to that date (YYYY-MM-DD), unless a personal deadline comes sooner. Then act or check the conflict. Never lead with wait. Omit review otherwise.`}
+` + HomeDecisionRules}
 }
+
+// HomeDecisionRules keeps both review paths aligned with the validator.
+const HomeDecisionRules = `Return first and decisions. Never skip an obligation, even if administrative. Give each f label once in priority order. Set first to the leading act or check label, empty if nothing merits emphasis. Use act for direct work you owe or an offer ready for a buyer. Use check for any prerequisite you must verify with a colleague or outside partner, even when urgent. Use routine for ordinary work and all quiet or dismissed deals, skip for resolved non-deal items, unknown for gaps. Obligations require act, check or routine unless paused.
+A future waiting_until requires wait with review equal to that date (YYYY-MM-DD), unless a personal deadline comes sooner. Then act or check the conflict. Never lead with wait. Omit review otherwise.`
 
 const leadInstructions = `For each lead give lead_intent. Read who is offering what to whom. buyer_evidence is an inbound excerpt, including pitches, not proof of intent. buyer means they seek our product or services. vendor means they sell to us, including agencies offering capacity. recruitment covers applicants and hiring pitches. spam covers junk and link requests. prospect means our outreach without demonstrated buying intent. non_sales means a clear purpose outside selling, including invitations to participate or collaborate. Explain their role and purpose. Use routine without sales outreach unless we owe something. A booking alone proves no purchase intent. A separate explicit purchase request takes precedence regardless of profession. Use unclear for ambiguous, withheld or automatic messages. A job title, stage, our own proposal, a repeated pitch or a quoted message cannot establish buying intent.
 Only set suggest_deal=true for a buyer with a specific live project, scope, pricing request or procurement step in buyer_evidence. Include deal_quote, a short exact passage of at least eight characters from that field in the original language showing their request. State the concrete need and next step in why. Otherwise omit suggest_deal. For commercial engagement include deal_quote with at least eight exact characters showing the need in this lead’s buyer_evidence or entries. Use opt_out or declined with skip only if buyer_evidence 1 consists entirely of a short refusal. Quote it in deal_quote (8+ characters). For an opt-out with additional text use routine and unclear, respect the refusal and do not suggest outreach. Keep separate requests visible. Never claim a deal was created. Omit these fields on non-leads.
@@ -229,11 +232,16 @@ func (r *Runner) VerifyHomeReads(ctx context.Context, job Job, reads []homerevie
 	return job.Home.Check(ctx) == nil
 }
 
-func (job Job) homeSchema() string {
-	schema := homeFinal
-	if !job.Home.HasLeads() {
-		schema = strings.Replace(schema, leadFields, "", 1)
+// HomeAnswerSchema keeps direct reviews and the agent's final step on the same wire format.
+func HomeAnswerSchema(hasLeads bool) string {
+	if hasLeads {
+		return homeFinal
 	}
+	return strings.Replace(homeFinal, leadFields, "", 1)
+}
+
+func (job Job) homeSchema() string {
+	schema := HomeAnswerSchema(job.Home.HasLeads())
 	if !job.correcting() {
 		return schema
 	}
