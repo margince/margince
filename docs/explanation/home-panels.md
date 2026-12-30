@@ -38,7 +38,8 @@ schema stays in storage until a caller can read that version.
 
 The [review time](../../backend/internal/compose/homeschedule.go) follows
 the working week and time zone of the reader. The preview shows the next
-daily check. The worker leaves an hour before the end of work for a late check.
+daily check. A later request moves to one hour before the end of work. In a
+working day of an hour or less, the check moves to its start.
 A first review or a recovery can run sooner if Home has no safe answer.
 
 The job checks again when it takes a slot. A reader who moves a check after

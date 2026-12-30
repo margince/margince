@@ -83,6 +83,14 @@ func TestComparisonReportsFreshStartsApart(t *testing.T) {
 	if first.LiveCost.Usage.Micros != 20 || first.LiveCost.Duration != 2*time.Second || first.CandidateCost.Usage.Micros != 30 || first.CandidateCost.Usage.InputTokens != 100 {
 		t.Fatalf("fresh-start costs: live %+v candidate %+v", first.LiveCost, first.CandidateCost)
 	}
+	for name, cost := range map[string]ReviewCost{"live": all.LiveCost, "candidate": all.CandidateCost, "fresh live": first.LiveCost, "fresh candidate": first.CandidateCost} {
+		if cost.RequestsPerHundredLines != 100 {
+			t.Errorf("%s: one request for each line reads as %v per hundred lines", name, cost.RequestsPerHundredLines)
+		}
+	}
+	if first.CandidateCost.MicrosPerSupportedAction == nil || *first.CandidateCost.MicrosPerSupportedAction != 30 {
+		t.Errorf("fresh-start cost per supported action: %+v", first.CandidateCost)
+	}
 	if saved := savedComparison(t, plan).LastObserved.FreshStart; saved.Judged != 1 || saved.Eligible != 2 {
 		t.Fatalf("the saved totals lost the fresh starts: %+v", saved)
 	}
@@ -132,6 +140,13 @@ func TestComparisonExportNamesBothAnswersWithoutReviewerNotes(t *testing.T) {
 	var summary ComparisonSummary
 	if err := json.Unmarshal(privateFile(t, report), &summary); err != nil || summary.FreshStart.Judged != 1 {
 		t.Fatalf("report %+v: %v", summary, err)
+	}
+}
+
+func TestAFailedCaseStillReportsItsRequestRate(t *testing.T) {
+	item := comparisonCaseRecord{lines: 2, baseline: liveCost(20, time.Second), usage: TrialUsage{Known: true, Calls: 1}}
+	if got := item.export(); !got.Failed || got.LiveCost.RequestsPerHundredLines != 50 || got.CandidateCost.RequestsPerHundredLines != 50 {
+		t.Fatalf("a paid case reads as free: %+v", got)
 	}
 }
 

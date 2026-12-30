@@ -38,12 +38,11 @@ func (item *comparisonCaseRecord) candidateCost() ReviewCost {
 func (item *comparisonCaseRecord) export() CaseExport {
 	totals := newCaseTotals(0)
 	totals.count(item)
+	totals.finish()
 	out := CaseExport{
 		ID: item.id, FreshStart: item.fresh, Failed: item.candidate == nil || item.failed,
 		LiveCost: totals.LiveCost, CandidateCost: totals.CandidateCost,
 	}
-	out.LiveCost.ratios(len(item.facts), 0)
-	out.CandidateCost.ratios(len(item.facts), 0)
 	if item.evidence != "" {
 		out.Evidence, out.RequestEvidence = item.evidence, item.requestEvidence
 		out.Live = BlindAnswer{item.first[0], slices.Clone(item.live)}

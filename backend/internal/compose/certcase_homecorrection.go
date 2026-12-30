@@ -29,6 +29,15 @@ func (c *homeLoopCase) Evaluate(trace aitasks.Trace) aitasks.Outcome {
 	return c.agentLoopCase.Evaluate(trace)
 }
 
+// EvaluateRecovery is the grader the certification run calls. A widget answer has
+// no loop to replay, so it carries no recovery measure.
+func (c *homeLoopCase) EvaluateRecovery(trace aitasks.Trace) (aitasks.Outcome, *aitasks.LoopRecoveryMeasure) {
+	if c.widget {
+		return c.Evaluate(trace), nil
+	}
+	return c.agentLoopCase.EvaluateRecovery(trace)
+}
+
 // CorrectionOutcome replays a recorded Home run and says how its correction turn
 // ended. The grade does not read it.
 func (c *homeLoopCase) CorrectionOutcome(trace aitasks.Trace) aitasks.Correction {

@@ -7,10 +7,13 @@ package jobfanout
 
 import (
 	"errors"
+	"net/http"
 	"testing"
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose"
+	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 )
 
@@ -91,4 +94,69 @@ func TestPersonalTimeCannotPostponeAMissingReview(t *testing.T) {
 		t.Fatal(err)
 	}
 	checkAdvice(t, re, saturday, currentAdvice, 1)
+}
+
+func TestAnUnchangedDayIsReadOnceUntilSomethingMoves(t *testing.T) {
+	t.Parallel()
+	re, saturday, deal := reviewFixture(t)
+	ctx := re.asRep(re.sessionUser(t))
+	layouts := compose.HomeLayouts{DB: compose.InstallationDB(re.pool)}
+	if err := re.svc.Tick(re.wsCtx, saturday); err != nil {
+		t.Fatal(err)
+	}
+	preview, err := layouts.PreviewReviewTime(ctx, saturday, "16:00")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := layouts.ConfirmReviewTime(ctx, saturday, preview); err != nil {
+		t.Fatal(err)
+	}
+	unrelatedChange := func() {
+		t.Helper()
+		if _, err := re.Owner.Exec(re.wsCtx, `SELECT bump_home_day_version_all()`); err != nil {
+			t.Fatal(err)
+		}
+	}
+	now := time.Date(2026, 1, 12, 4, 0, 0, 0, time.UTC)
+	tick := func(calls int) int64 {
+		t.Helper()
+		now = now.Add(30 * time.Second)
+		metered, meter := database.WithStatementMeter(re.wsCtx)
+		if err := re.svc.Tick(metered, now); err != nil {
+			t.Fatal(err)
+		}
+		if got := len(re.brain.Calls()); got != calls {
+			t.Fatalf("%s saw %d calls, want %d", now, got, calls)
+		}
+		return meter.Cost().Statements
+	}
+	unrelatedChange()
+	read, again := tick(1), tick(1)
+	if again >= read {
+		t.Fatalf("the second tick ran %d statements after %d, so it read the whole day again", again, read)
+	}
+	unrelatedChange()
+	if moved := tick(1); moved <= again {
+		t.Fatalf("a new change was not checked: %d statements after %d", moved, again)
+	}
+	if status := re.Call(t, http.MethodPatch, "/v1/deals/"+deal, integration.AnyMap{"name": "Atlas delivery"}, nil, nil); status != http.StatusOK {
+		t.Fatalf("rename deal: %d", status)
+	}
+	tick(2)
+}
+
+func TestAPublishedReviewLastsUntilTheNextDayWhenMidnightIsSkipped(t *testing.T) {
+	t.Parallel()
+	re, _, _ := reviewFixture(t)
+	setReviewZone(t, re, "America/Santiago")
+	if err := re.svc.Tick(re.wsCtx, time.Date(2026, 9, 5, 14, 0, 0, 0, time.UTC)); err != nil {
+		t.Fatal(err)
+	}
+	var next time.Time
+	if err := re.Owner.QueryRow(re.wsCtx, `SELECT next_at FROM home_review`).Scan(&next); err != nil {
+		t.Fatal(err)
+	}
+	if want := time.Date(2026, 9, 6, 4, 0, 0, 0, time.UTC); !next.Equal(want) {
+		t.Fatalf("the review ends at %s, want %s", next, want)
+	}
 }

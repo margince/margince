@@ -94,7 +94,7 @@ type comparisonCaseRecord struct {
 	baseline                  ReviewCost
 	sql                       database.StatementCost
 	widgets                   *trialWidgets
-	lineFailures              int
+	lines, lineFailures       int
 	check                     func(context.Context) error
 	started                   time.Time
 	duration                  time.Duration
@@ -201,7 +201,7 @@ func (c *Comparison) observe(input homereview.Input, fresh bool, live homereview
 	}
 	input.Prior = nil
 	input.Check = nil
-	item := &comparisonCaseRecord{widgets: widgets, id: ids.NewV7(), baseline: baseline, started: now, check: check, first: [2]string{live.First, ""}, live: slices.Clone(live.Decisions), fresh: fresh}
+	item := &comparisonCaseRecord{lines: len(input.Facts), widgets: widgets, id: ids.NewV7(), baseline: baseline, started: now, check: check, first: [2]string{live.First, ""}, live: slices.Clone(live.Decisions), fresh: fresh}
 	var order [1]byte
 	rand.Read(order[:])
 	item.reversed = order[0]&1 != 0
@@ -234,6 +234,11 @@ func (c *Comparison) runCandidate(window context.Context, item *comparisonCaseRe
 	defer cancel()
 	review, err := homereview.Prepare(input, local)
 	if err != nil || !review.NeedsModel() || len(review.Evidence) > 128<<10 || !c.canReview(ctx, item) {
+		return
+	}
+	// The reviewer scores each line against its fact, so a case whose evidence
+	// leaves a fact out cannot be scored.
+	if len(review.Empty().Labels.Facts) != len(input.Facts) {
 		return
 	}
 	ctx = principal.WithCorrelationID(ctx, item.id)

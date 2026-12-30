@@ -42,24 +42,16 @@ func (w *trialWidgets) reuse(ctx context.Context, tx pgx.Tx, fact homereview.Fac
 	if v.ID != saved.revision || v.Revision != p.Expected {
 		return nil
 	}
-	if saved.decision.NeedsJudgment(fact, v.Judged, p.Judged) {
+	// A line that cannot be shown again stays a question, so the reader never loses it.
+	if saved.decision.NeedsJudgment(fact, v.Judged, p.Judged) || saved.decision.DatedWording(p.Judged.Format(time.DateOnly)) {
 		return nil
 	}
-	switch v.Validity.Reason {
-	case homereview.AdviceCurrent:
-		if saved.decision.DatedWording(p.Judged.Format(time.DateOnly)) {
-			w.expired[id] = true
-			return nil
-		}
-		if !v.Validity.AllowAction {
-			return nil
-		}
-		d := saved.decision
-		d.Action, d.Why, d.Review = v.Summary.Action, v.Summary.Reason, v.Summary.When.DueOn
-		w.reused[id] = d
-	case homereview.AdviceAged, homereview.AdviceDeadline:
-		w.expired[id] = true
+	if v.Validity.Reason != homereview.AdviceCurrent || !v.Validity.AllowAction {
+		return nil
 	}
+	d := saved.decision
+	d.Action, d.Why, d.Review = v.Summary.Action, v.Summary.Reason, v.Summary.When.DueOn
+	w.reused[id] = d
 	return nil
 }
 
@@ -70,9 +62,6 @@ func (w *trialWidgets) questions(in homereview.Input) (homereview.Input, []homer
 	pending.Facts = make([]homereview.Fact, 0, len(in.Facts))
 	var ready []homereview.Decision
 	for _, fact := range in.Facts {
-		if w.expired[fact.ID] {
-			continue
-		}
 		if d, ok := w.reused[fact.ID]; ok {
 			ready = append(ready, d)
 			continue
@@ -108,7 +97,6 @@ func (c *Comparison) candidateBatch(ctx context.Context, item *comparisonCaseRec
 	var ready []homereview.Decision
 	if item.widgets != nil {
 		pending, ready = item.widgets.questions(in)
-		item.lineFailures += len(item.widgets.expired)
 	}
 	result := full.Empty()
 	if len(pending.Facts) > 0 {

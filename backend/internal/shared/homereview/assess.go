@@ -193,8 +193,7 @@ func (r *Review) Accept(raw json.RawMessage) (Result, error) {
 func (r *Review) acceptDecoded(answer homeAnswer) (Result, error) {
 	out := r.result()
 	out.Partial = r.input.Partial
-	next := r.now.AddDate(0, 0, 1)
-	out.Next = time.Date(next.Year(), next.Month(), next.Day(), 0, 0, 0, 0, next.Location())
+	out.Next = nextAdviceDay(r.now, r.now.Location())
 	seen, err := r.resolveDecisions(&out, *answer.First, answer.Decisions)
 	if err != nil {
 		return r.Empty(), err

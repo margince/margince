@@ -415,6 +415,20 @@ func TestReviewRefusalUsesTheActualRemainingWaitAndTheLocalDay(t *testing.T) {
 	check(false, reset)
 }
 
+func TestADailyLimitLastsUntilTheNextDayWhenMidnightIsSkipped(t *testing.T) {
+	t.Parallel()
+	zone, err := time.LoadLocation("America/Santiago")
+	if err != nil {
+		t.Fatal(err)
+	}
+	day := reviewDay{local: time.Date(2026, 9, 5, 22, 0, 0, 0, zone)}
+	_, err = day.manual(reviewStamp{})
+	limit, ok := err.(*RefreshLimit)
+	if !ok || !limit.Daily || limit.RetryAfter != 2*time.Hour {
+		t.Fatalf("wanted a two hour wait until 6 September, got %#v", err)
+	}
+}
+
 func TestHiddenReviewSharesTheRemainingHoursWithTheReader(t *testing.T) {
 	t.Parallel()
 	now := time.Date(2026, 3, 9, 12, 0, 0, 0, time.UTC)

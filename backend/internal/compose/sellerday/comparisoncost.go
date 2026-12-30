@@ -91,6 +91,9 @@ func (m *reviewMeter) record(attempts []ai.Call, rate func(ai.Call) (ai.ModelRat
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	for _, call := range attempts {
+		if call.Undispatched && !call.CacheHit {
+			continue
+		}
 		key := attemptKey{call.LogicalCallID, call.Attempt}
 		if m.seen[key] {
 			continue

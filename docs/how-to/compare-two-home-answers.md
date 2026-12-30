@@ -20,13 +20,16 @@ readers, write a small Go program. Copy the setup of `runHomeTrial` in
    the `home_review` ladder. The command stops without one.
 5. Run `make dev-stop`. The database keeps running, and the worker of the stack
    cannot take the review before the command does.
-6. Use a separate file for the run. Set the second tier to `Gemini Helium`.
-   Check the Home grade and agree on the cost before putting the key in
+6. Copy `config/presets/gemini_cloud.yaml` to `.tmp/home-routing.yaml`, which git
+   ignores. In the copy, set the model of `premium` to `gemini-helium`. Add
+   `home_review: [frontier, premium]` under `task_ladders`. The current Home then
+   answers on `frontier`, and the second model on `premium`.
+7. Check the Home grade and agree on the cost before putting the key in
    `.env.local`. Leave the paid run off if the grade is missing.
-7. Run the command. It calls both models, so it costs money.
+8. Run the command. It calls both models, so it costs money.
 
 ```sh
-make home-compare ROUTING="$HOME_COMPARE_ROUTING" READER=rep@demo.test REVIEWER=admin@demo.test
+make home-compare ROUTING=.tmp/home-routing.yaml READER=rep@demo.test REVIEWER=admin@demo.test ARGS='--tier premium'
 ```
 
 The command opens one plan and runs passes of the scheduler until the plan sees

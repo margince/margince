@@ -77,7 +77,7 @@ func newAttemptTrace(ctx context.Context, task Task, reason string, req model.Re
 		Task: task, Kind: callKindCompletion,
 		ContextScopes: append([]string(nil), req.ContextScopes...), ContextFingerprint: req.ContextFingerprint,
 		ContextBytes: req.ContextBytes, ContextTokensEstimate: req.ContextTokensEstimate,
-		AttemptReason: reason,
+		AttemptReason: reason, Undispatched: true,
 	}
 	withAmbientIdentity(ctx, &trace)
 	trace.Override = SiteOverrideFor(task, req.Site)
@@ -174,6 +174,7 @@ func (r *Router) attemptLadder(ctx context.Context, b *binding, lc *logicalCall,
 	var lastErr, skipped error
 	var lastTier Tier
 	for i, t := range boundRungs {
+		trace.Undispatched = true
 		// A caller that stopped waiting gets no further rung; nobody reads it.
 		if err := ctx.Err(); err != nil {
 			return model.Response{}, lastTier, false, err
@@ -191,7 +192,7 @@ func (r *Router) attemptLadder(ctx context.Context, b *binding, lc *logicalCall,
 		}
 		// Each rung gets its own deadline, so one slow host spends at most its share.
 		callCtx, cancel := r.tryContext(ctx, r.tryTimeout(lc, task))
-		lc.dispatched = true
+		lc.dispatched, trace.Undispatched = true, false
 		out, callErr := b.clients[t].Complete(callCtx, req)
 		cancel()
 		if settleErr := hold.settle(ctx, out, callErr); settleErr != nil {
@@ -202,6 +203,7 @@ func (r *Router) attemptLadder(ctx context.Context, b *binding, lc *logicalCall,
 			// traced or metered as a failure of this request, and it never
 			// replaces what a rung that WAS called answered.
 			if refusedUncalled(callErr) {
+				trace.Undispatched = true
 				// An account refused for lack of credit ends the walk, as the
 				// refusal itself does: skipping on would bill a premium rung
 				// for every call while the configured one is empty.

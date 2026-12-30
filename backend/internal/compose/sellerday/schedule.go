@@ -417,7 +417,7 @@ func (s Scheduler) commitReview(ctx context.Context, stamp reviewStamp, input ho
 			return stamp.confirm(ctx, tx, result, local)
 		})
 	}
-	next := time.Date(local.Year(), local.Month(), local.Day()+1, 0, 0, 0, 0, local.Location())
+	next := reviewDay{local: local}.midnight()
 	if result.Next.After(local) && result.Next.Before(next) {
 		next = result.Next
 	}
