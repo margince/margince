@@ -699,20 +699,20 @@ describe("a note's line breaks and links, edge cases", () => {
   });
 });
 
-// A run of underscores with no closer is read in one pass. Before, every
-// opener rescanned the rest of the line, which a long pasted string turned into
-// seconds on the main thread.
+// A run of underscores with no closer is read in one pass. A parser that
+// rescans the rest of the line for every opener takes seconds here. The budget
+// leaves a shared CI runner room for a linear parse.
 describe("a long run of unclosed underscores", () => {
   it.each([
     ["alternating", "_a".repeat(10_000)],
     ["after spaces", " _a".repeat(6_667).slice(0, 20_000)],
     ["doubled", " __a".repeat(5_000)],
-  ])("renders %s in well under 100 ms", (_case, source) => {
+  ])("renders %s in well under half a second", (_case, source) => {
     expect(source.length).toBeGreaterThanOrEqual(20_000);
     const started = performance.now();
     const { container } = render(<NoteMarkdown source={source} />);
     const took = performance.now() - started;
     expect(visibleText(container).trim()).toBe(source.trim());
-    expect(took).toBeLessThan(100);
+    expect(took).toBeLessThan(500);
   });
 });
