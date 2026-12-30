@@ -50,7 +50,7 @@ var PrivateMailRequests = config.DefineStored(config.Spec[bool]{
 	Env:     "MARGINCE_ACTIVITIES_PRIVATE_MAIL_REQUESTS",
 	Type:    config.Bool,
 	Default: config.Some(true),
-	Doc:     "Let the AI read private mail for requests: what a customer asks of its reader, and a request for a quote. It also reads sent private mail, to tell which of several fitting tasks it finishes. Only mail private because of a setting is read; mail held for any other reason never is. Sharing a quote request with the workspace is a separate setting.",
+	Doc:     "Let the AI read private mail for requests: what a customer asks of its reader, and a request for a quote. It also reads sent private mail, to tell which of several fitting tasks that mail finishes. Only mail private because of a setting is read; mail held for any other reason never is. Sharing a quote request with the workspace is a separate setting.",
 }, config.Store{
 	RBACObject: settingsObject, AuditVerb: settingsAuditVerb,
 	MachineryApplied: true, // the owed-reply pass reads it as the system, for every seat's mail
