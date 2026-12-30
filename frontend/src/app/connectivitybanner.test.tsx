@@ -3,7 +3,13 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { QueryClientProvider, useQuery } from "@tanstack/react-query";
-import { act, cleanup, render, screen } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { api } from "../api/client";
@@ -83,8 +89,22 @@ describe("the connectivity banner", () => {
     expect(notice("online").region.textContent).toBe("");
   });
 
+  it("offers a retry for a session read that failed while Margince answers", () => {
+    const onRetry = vi.fn();
+    render(
+      inEnglish(<ConnectivityNotice state="unconfirmed" onRetry={onRetry} />),
+    );
+    expect(screen.getByText(en["connectivity.unconfirmed.title"])).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: en["common.retry"] }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+
   it("follows the device as the browser reports it", () => {
-    render(inEnglish(<ConnectivityBanner />));
+    render(
+      <QueryClientProvider client={createQueryClient()}>
+        {inEnglish(<ConnectivityBanner />)}
+      </QueryClientProvider>,
+    );
     expect(screen.queryByText(en["connectivity.offline.title"])).toBeNull();
 
     act(() => {

@@ -14,7 +14,7 @@ import type { components } from "../../api/schema";
 import { grants } from "../../lib/accessgrants";
 import { healthScope } from "../../lib/healthscopekey";
 import { problemFieldErrorsOf, unwrap } from "../../lib/problem";
-import { useMe } from "../../lib/session";
+import { useMe, useSessionDoubt } from "../../lib/session";
 
 /** How long the tab must be hidden before the payments are read again. */
 export const PAYMENTS_AWAY_MS = 5 * 60_000;
@@ -40,10 +40,11 @@ function readFromFirstPage(client: QueryClient, scope: string | undefined) {
 export function useCustomerPayments(enabled: boolean) {
   const client = useQueryClient();
   const me = useMe();
+  const { doubted } = useSessionDoubt();
   const scope = healthScope(me.data);
   const allowed =
     me.isSuccess &&
-    !me.isRefetchError &&
+    !doubted &&
     grants(me.data, "finance", "read") &&
     grants(me.data, "company", "read");
   const query = useInfiniteQuery({

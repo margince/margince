@@ -230,8 +230,8 @@ standing notice is not read out at rest.
 - **Who:** a device whose pointer matches `(pointer: coarse)`, such as a phone, in state
   `available` or `manual-ios`. A desktop keeps the browser's address-bar icon and the Settings row.
 - **Where:** only on Home, and only when no other shell banner has something to say. The notice asks
-  the same hooks the banners draw from (`useConnectivity`, `useCaptureConcerns`, `useEconomyBand`,
-  `useReindexNeeded`, `useLicenseNotice`). A banner the reader put away for the session or the day
+  the same hooks the banners draw from (`useConnectivity`, `useSessionDoubt`, `useCaptureConcerns`,
+  `useEconomyBand`, `useReindexNeeded`, `useLicenseNoticeAt`). A banner the reader put away for the session or the day
   still keeps the notice back.
 - **What:** both states end on a "Not now" button. In `available`, Install follows it and
   calls `prompt()` inside the click. `manual-ios` shows the Share step with

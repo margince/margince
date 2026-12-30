@@ -284,6 +284,18 @@ describe("the install hint on Home", () => {
     expect(title()).toBeNull();
   });
 
+  it("gives way to the notice that the session could not be confirmed", async () => {
+    seed({ firstDay: EARLIER });
+    const client = await mount({ offer: offerEvent(unanswered()).event });
+    await screen.findByText(en["installHint.title"]);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json({}, { status: 503 })),
+    );
+    await act(() => client.refetchQueries({ queryKey: ["me"], exact: true }));
+    await waitFor(() => expect(title()).toBeNull());
+  });
+
   it("waits while a banner's read is still out, and shows once it says nothing", async () => {
     let answer: (body: unknown) => void = () => undefined;
     const budget = new Promise((resolve) => {

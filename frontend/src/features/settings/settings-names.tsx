@@ -21,7 +21,12 @@ import { type Locale, useLocale, useT } from "../../i18n";
 import { characterCount } from "../../lib/charactercount";
 import { isImeCommit } from "../../lib/imecommit";
 import { problemFieldSentencesOf, unwrap } from "../../lib/problem";
-import { readSession, sessionOptions, useMe } from "../../lib/session";
+import {
+  AuthProbeError,
+  readSession,
+  sessionOptions,
+  useMe,
+} from "../../lib/session";
 import { SIGN_OFF_QUERY } from "../../lib/signoff";
 import { TEXT_LIMITS } from "../../lib/textlimits_gen";
 
@@ -164,12 +169,17 @@ const sessionMoved = (client: QueryClient, turn: Turn) =>
 // out may hold the old one, so it is asked again.
 function holdName(client: QueryClient, field: NameField, user: User) {
   const session = { queryKey: sessionOptions.queryKey, exact: true };
+  // Holding a name clears the error, and a name confirms no session: an ended
+  // one stays ended, and one in doubt is asked for again.
+  const error = client.getQueryState(sessionOptions.queryKey)?.error;
+  if (error instanceof AuthProbeError && error.endsAnswer) return;
   client.setQueryData(sessionOptions.queryKey, (me) =>
     me?.user.id === user.id
       ? { ...me, user: { ...me.user, [field]: user[field] } }
       : me,
   );
-  if (client.isFetching(session) > 0) void client.invalidateQueries(session);
+  if (error || client.isFetching(session) > 0)
+    void client.invalidateQueries(session);
 }
 
 // Asks again for what the server builds from a name.

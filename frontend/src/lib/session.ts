@@ -9,6 +9,7 @@ export {
 import {
   type QueryClient,
   queryOptions,
+  type UseQueryResult,
   useMutation,
   useQuery,
   useQueryClient,
@@ -16,10 +17,11 @@ import {
 import type { Middleware } from "openapi-fetch";
 import { useEffect } from "react";
 import { api } from "../api/client";
+import type { components } from "../api/schema";
 import { healthScope } from "./healthscopekey";
 import { endIdBatches } from "./idbatch";
 import { unwrap } from "./problem";
-import { forgetSeat } from "./storage";
+import { forgetSeat, STORAGE_KEYS, watchStored } from "./storage";
 
 // authExitNotice marks a chosen sign-out so the boundary's next 401 reads
 // as "signed out", not "session expired". Module-scoped: one boundary
@@ -39,6 +41,47 @@ export function consumeAuthExitNotice(): "signed-out" | null {
 // the session cookie.
 export const SESSION_STALE_MS = 5 * 60_000;
 
+type Session = components["schemas"]["MeResponse"];
+
+// One mark per end of a client's held answer: /me refused it, or a tab of this
+// browser signed out. React Query keeps the data beside every later error, so
+// without this an outage after a refusal would bring the old page back.
+const endMarks = new WeakMap<QueryClient, symbol>();
+
+async function probeSession(
+  client: QueryClient,
+  signal: AbortSignal,
+): Promise<Session> {
+  const before = endMarks.get(client);
+  try {
+    const session = await readSession(signal);
+    // The session ended while this was on its way, so it confirms nothing.
+    if (endMarks.get(client) !== before) return probeSession(client, signal);
+    endMarks.delete(client);
+    return session;
+  } catch (error) {
+    if (!(error instanceof AuthProbeError)) throw error;
+    if (error.endsAnswer) endMarks.set(client, Symbol());
+    throw endMarks.has(client) ? error.endingAnswer() : error;
+  }
+}
+
+/** Ends the held answer when any tab of this browser gives up its session. */
+export function watchSessionEnd(client: QueryClient): () => void {
+  return watchStored(STORAGE_KEYS.sessionSeen, (change) => {
+    if (change === "write") return;
+    endMarks.set(client, Symbol());
+    // A page that already stands through an outage goes now. Any other learns of
+    // it from its next read of /me.
+    const query = client
+      .getQueryCache()
+      .find({ queryKey: sessionOptions.queryKey, exact: true });
+    const error = query?.state.error;
+    if (error instanceof AuthProbeError && !error.endsAnswer)
+      query?.setState({ error: error.endingAnswer() });
+  });
+}
+
 export const sessionOptions = queryOptions({
   queryKey: ["me"],
   staleTime: SESSION_STALE_MS,
@@ -52,7 +95,7 @@ export const sessionOptions = queryOptions({
   // A refused probe is asked again by sign-in or Retry. A mount after the
   // startup prefetch was refused would only repeat the refusal.
   retryOnMount: false,
-  queryFn: ({ signal }) => readSession(signal),
+  queryFn: ({ client, signal }) => probeSession(client, signal),
 });
 
 const channels = new WeakMap<QueryClient, BroadcastChannel>();
@@ -124,7 +167,43 @@ function forgetPreviousSeat(
     });
 }
 
-export function useMe(enabled = true) {
+// Whether the last read failed in a way that leaves the held answer standing.
+function inDoubt(query: UseQueryResult<Session>): boolean {
+  return (
+    query.isRefetchError &&
+    query.error instanceof AuthProbeError &&
+    !query.error.endsAnswer
+  );
+}
+
+// An outage is no answer about the account, so the one held still stands for
+// every reader of the session. As an error it would take down the page and each
+// card that waits on /me, and their drafts. `useSessionDoubt` reports it.
+function standingAnswer(
+  query: UseQueryResult<Session>,
+): UseQueryResult<Session> {
+  if (!query.isRefetchError || !inDoubt(query)) return query;
+  return {
+    ...query,
+    status: "success",
+    error: null,
+    isError: false,
+    isRefetchError: false,
+    isSuccess: true,
+  };
+}
+
+/** Whether the session shown is an earlier answer that /me could not confirm,
+ *  and the read that settles it. It never asks by itself. */
+export function useSessionDoubt() {
+  const query = useQuery({ ...sessionOptions, enabled: false });
+  return {
+    doubted: inDoubt(query),
+    recheck: () => void query.refetch({ cancelRefetch: false }),
+  };
+}
+
+export function useMe(enabled = true): UseQueryResult<Session> {
   const client = useQueryClient();
   const query = useQuery({ ...sessionOptions, enabled });
   const scope = healthScope(query.data);
@@ -132,7 +211,7 @@ export function useMe(enabled = true) {
   useEffect(() => {
     if (scope !== undefined) forgetPreviousSeat(client, scope, user);
   }, [client, scope, user]);
-  return query;
+  return standingAnswer(query);
 }
 
 /** A write stopped between its requests, because its reader is signed in no more. */
