@@ -5,8 +5,10 @@ package sellerday
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -22,6 +24,9 @@ import (
 func comparisonCase(t *testing.T) (ComparisonPlan, homereview.Input, homereview.Result) {
 	now := time.Date(2026, 6, 17, 9, 0, 0, 0, time.UTC)
 	plan := ComparisonPlan{Directory: t.TempDir(), Role: "rep", ID: ids.NewV7(), Start: now, End: now.Add(72 * time.Hour), Reader: ids.NewV7(), Reviewer: ids.NewV7(), BudgetMicros: 120, MaxCallMicros: 100, Limit: 10, Minimum: 1}
+	if err := os.Chmod(plan.Directory, 0o700); err != nil {
+		t.Fatal(err)
+	}
 	live := homereview.Result{Day: now.Format(time.DateOnly), Reader: plan.Reader.String(), Revision: "one", At: now, Decisions: []homereview.Decision{{ID: "open", Action: "act", Why: "private live answer"}}}
 	in := homereview.Input{Reader: live.Reader, Day: live.Day, Revision: live.Revision, Prior: &live, Facts: []homereview.Fact{{ID: "open", Kind: "deal", Summary: "Buyer requested Friday.", Record: "0198f3a1-7c42-7e0b-9d51-2a6f4b8c2d00", WaitingUntil: "2026-06-19"}}}
 	return plan, in, live
@@ -85,6 +90,7 @@ func TestComparisonKeepsLiveAnswersOutOfTheCandidate(t *testing.T) {
 	if !trial.observe(input, live, now, ReviewCost{Usage: TrialUsage{Known: true}}, nil, valid).IsZero() {
 		t.Fatal("accepted beyond maximum spend")
 	}
+	trial.Wait()
 }
 
 func TestComparisonFailuresNeverPublish(t *testing.T) {
@@ -181,6 +187,7 @@ func TestComparisonRequiresIndependentOwnerDecision(t *testing.T) {
 	if err != nil || !report.MeetsReaderTarget || report.Improved != 1 || report.Live.Invented != 1 || report.Candidate.Supported != 1 {
 		t.Fatalf("%+v %v", report, err)
 	}
+	assertSavedScores(t, plan, key)
 	revoked = true
 	if _, err := trial.Compare(owner, key, nil); err == nil {
 		t.Fatal("read after revocation")
@@ -203,9 +210,10 @@ func TestStoppedComparisonCancelsAnOutstandingCall(t *testing.T) {
 		t.Fatal("window closed")
 	}
 	<-started
+	saved := savedComparison(t, plan)
 	trial.Stop()
 	trial.Wait()
-	if report := trial.summary(); report.Matched != 0 || report.SpentMicros != 30 || report.MeetsReaderTarget {
+	if report := trial.summary(); saved.LastObserved.UnknownCosts != 1 || report.Matched != 0 || report.SpentMicros != 30 || report.MeetsReaderTarget {
 		t.Fatalf("%+v", report)
 	}
 }
@@ -238,6 +246,10 @@ func TestComparisonPricesEveryAttemptOnceAndStopsOnMissingCosts(t *testing.T) {
 	input.Revision = "new"
 	live.Revision = input.Revision
 	trial.observe(input, live, plan.Start, ReviewCost{}, nil, valid)
+	trial.Wait()
+	if saved := savedComparison(t, plan); saved.LastObserved.UnknownCosts != 1 || saved.LastObserved.SpentMicros != 46 {
+		t.Fatalf("missing unknown charge: %+v", saved)
+	}
 	if report := trial.summary(); report.UnknownCosts != 1 || report.MicrosPerHundredLines != nil || report.MeetsReaderTarget || !trial.stopped {
 		t.Fatalf("unknown live usage %+v", report)
 	}
@@ -313,6 +325,10 @@ func TestComparisonReservesLiveRetriesBeforeDispatch(t *testing.T) {
 	if !trial.observe(input, live, plan.Start, meter.cost(now), nil, nil).IsZero() {
 		t.Fatal("late reply triggered another call")
 	}
+	trial.Wait()
+	if saved := savedComparison(t, plan); saved.LastObserved.SpentMicros != 12 {
+		t.Fatalf("missing late charge: %+v", saved)
+	}
 	if report := trial.summary(); report.SpentMicros != 12 || report.Baseline.Usage.Retries != 1 || report.Matched != 0 || trial.pending != 0 {
 		t.Fatalf("late usage %+v", report)
 	}
@@ -385,6 +401,7 @@ func TestComparisonSeparatesChangedSourcesAndFirstCallCosts(t *testing.T) {
 	if !trial.observe(input, live, now, cost, nil, check).IsZero() {
 		t.Fatal("matched different revisions")
 	}
+	trial.Wait()
 	input.Revision, live.Revision = "next", "next"
 	cost.Duration = 2 * time.Second
 	trial.observe(input, live, now, cost, nil, check)
@@ -436,5 +453,95 @@ func TestComparisonNeedsBothRolesInTheSameWindow(t *testing.T) {
 	}
 	if _, err := ReportComparison(ctx, trial, trial); err == nil {
 		t.Fatal("duplicate reader counted twice")
+	}
+}
+
+func assertSavedScores(t *testing.T, plan ComparisonPlan, key ids.UUID) {
+	t.Helper()
+	saved := savedComparison(t, plan)
+	summary := saved.LastObserved
+	if saved.Window != plan.ID || summary.MeetsReaderTarget || summary.Judged != 1 || summary.Improved != 1 || summary.SpentMicros != 30 || len(saved.Scores[key]) != 1 || !saved.Scores[key][0][1].supported() {
+		t.Fatalf("lost scores or reopened approval: %+v", saved)
+	}
+}
+
+func savedComparison(t *testing.T, plan ComparisonPlan) comparisonProgress {
+	t.Helper()
+	path := filepath.Join(plan.Directory, plan.ID.String()+".progress.json")
+	info, err := os.Stat(path)
+	if err != nil || info.Mode().Perm() != 0o600 {
+		t.Fatalf("private progress file: %v %v", info, err)
+	}
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var saved comparisonProgress
+	if err := json.Unmarshal(raw, &saved); err != nil {
+		t.Fatal(err)
+	}
+	for _, private := range []string{"Friday", "private live answer", plan.Reader.String(), plan.Reviewer.String()} {
+		if strings.Contains(string(raw), private) {
+			t.Fatal("saved sensitive content")
+		}
+	}
+	return saved
+}
+
+func TestComparisonStopsOnStorageFailure(t *testing.T) {
+	plan, input, live := comparisonCase(t)
+	now := func() time.Time { return plan.Start }
+	model := func(context.Context, TrialPrompt) (TrialReply, error) { return validTrial(), nil }
+	if err := os.Chmod(plan.Directory, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := NewComparison(plan, now, model); err == nil {
+		t.Fatal("accepted shared directory")
+	}
+	if err := os.Chmod(plan.Directory, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	trial, err := NewComparison(plan, now, model)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(filepath.Join(plan.Directory, plan.ID.String()+".pending"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	trial.observe(input, live, now(), ReviewCost{Usage: TrialUsage{Known: true}}, nil, func(context.Context) error { return nil })
+	trial.Wait()
+	owner := principal.WithActor(t.Context(), principal.Principal{Type: principal.PrincipalHuman, UserID: plan.Reviewer})
+	if _, err := trial.Report(owner); !errors.Is(err, os.ErrExist) {
+		t.Fatalf("missing storage error: %v", err)
+	}
+	if _, meter := trial.measure(t.Context(), plan.Reader); meter != nil {
+		t.Fatal("continued spending")
+	}
+	if _, err := NewComparison(plan, now, model); !errors.Is(err, os.ErrExist) {
+		t.Fatalf("claim lost: %v", err)
+	}
+}
+
+func TestComparisonKeepsEarlierProgressWhenScoreCannotBeSaved(t *testing.T) {
+	plan, input, live := comparisonCase(t)
+	trial, err := NewComparison(plan, func() time.Time { return plan.Start }, func(context.Context, TrialPrompt) (TrialReply, error) { return validTrial(), nil })
+	if err != nil {
+		t.Fatal(err)
+	}
+	owner := principal.WithActor(t.Context(), principal.Principal{Type: principal.PrincipalHuman, UserID: plan.Reviewer})
+	key := trial.observe(input, live, plan.Start, ReviewCost{Usage: TrialUsage{Known: true}}, nil, func(context.Context) error { return nil })
+	trial.Wait()
+	if _, err := trial.Compare(owner, key, expectedWait()); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(filepath.Join(plan.Directory, plan.ID.String()+".pending"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := trial.Judge(owner, key, [][2]Judgment{{}}); !errors.Is(err, os.ErrExist) || !strings.Contains(err.Error(), "recorded in memory") {
+		t.Fatalf("unclear save error: %v", err)
+	}
+	report, err := trial.Report(owner)
+	if !errors.Is(err, os.ErrExist) || report.Judged != 1 || savedComparison(t, plan).LastObserved.Judged != 0 {
+		t.Fatalf("lost previous progress or current score: %+v %v", report, err)
 	}
 }

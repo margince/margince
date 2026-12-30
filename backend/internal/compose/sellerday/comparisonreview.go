@@ -5,6 +5,7 @@ package sellerday
 
 import (
 	"context"
+	"fmt"
 	"slices"
 	"strings"
 	"time"
@@ -183,6 +184,10 @@ func (out ComparisonSummary) betterAdvice() bool {
 func (c *Comparison) summary() ComparisonSummary {
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	return c.summaryLocked()
+}
+
+func (c *Comparison) summaryLocked() ComparisonSummary {
 	out := ComparisonSummary{Eligible: len(c.cases) + c.excluded, Excluded: c.excluded, SpentMicros: c.spent}
 	out.FirstLive, out.FirstCandidate = c.firstLive, c.firstCandidate
 	out.RevisionMismatches = c.mismatches
@@ -287,7 +292,14 @@ func (c *Comparison) Judge(ctx context.Context, id ids.UUID, scores [][2]Judgmen
 	if !c.owner(ctx) {
 		return apperrors.ErrPermissionDenied
 	}
-	return c.recordScores(ctx, id, scores)
+	if err := c.recordScores(ctx, id, scores); err != nil {
+		return err
+	}
+	c.saveProgress()
+	if err := c.storageError(); err != nil {
+		return fmt.Errorf("score recorded in memory but not saved: %w", err)
+	}
+	return nil
 }
 
 // Report returns aggregate costs and scores without record content.
@@ -295,7 +307,7 @@ func (c *Comparison) Report(ctx context.Context) (ComparisonSummary, error) {
 	if !c.owner(ctx) {
 		return ComparisonSummary{}, apperrors.ErrPermissionDenied
 	}
-	return c.summary(), nil
+	return c.summary(), c.storageError()
 }
 
 func validateReference(facts map[string]string, actions []ReferenceAction) error {

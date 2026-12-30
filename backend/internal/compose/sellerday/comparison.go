@@ -64,7 +64,8 @@ type CandidateModel func(context.Context, TrialPrompt) (TrialReply, error)
 
 // Comparison owns a single evaluation window and its private answers.
 type Comparison struct {
-	mu                        sync.Mutex
+	mu, writing               sync.Mutex
+	storageErr                error
 	unknown, lines            int
 	baseline                  ReviewCost
 	plan                      ComparisonPlan
@@ -146,17 +147,22 @@ func (c *Comparison) active(now time.Time) bool {
 }
 
 // Count failed attempts too. Only published replies qualify for comparison.
-func (c *Comparison) observe(input homereview.Input, live homereview.Result, local time.Time, baseline ReviewCost, widgets *trialWidgets, check func(context.Context) error) ids.UUID {
+func (c *Comparison) observe(input homereview.Input, live homereview.Result, local time.Time, baseline ReviewCost, widgets *trialWidgets, check func(context.Context) error) (submitted ids.UUID) {
 	if c == nil || input.Reader != c.plan.Reader.String() {
 		return ids.Nil
 	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	now := c.now()
-	active := c.active(now) && !local.Before(c.plan.Start) && local.Before(c.plan.End)
+	active := c.active(now) && c.active(local)
 	if !active && baseline.reserved == 0 {
 		return ids.Nil
 	}
+	defer func() {
+		if submitted.IsZero() {
+			c.running.Go(c.saveProgress)
+		}
+	}()
 	if !c.chargeLive(baseline) || !active {
 		return ids.Nil
 	}
@@ -194,6 +200,8 @@ func samePortfolio(input homereview.Input, live homereview.Result) bool {
 
 func (c *Comparison) runCandidate(window context.Context, item *comparisonCaseRecord, input homereview.Input, local time.Time) {
 	defer c.running.Done()
+	defer c.saveProgress()
+	c.saveProgress()
 	var result homereview.Result
 	var evidence string
 	usage := TrialUsage{Known: true}

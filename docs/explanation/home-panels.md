@@ -94,8 +94,19 @@ once. A second worker cannot open the same plan. Stop the run on a missing
 price, a loss of privacy, an action taken twice or a serious error. Keep
 the directory if a worker stops. Starting again needs a new plan.
 
-The plan file has no customer text. The pairs and scores live in
-memory until the process ends. The test database keeps the panel versions.
+The plan file has no customer text. Keep the directory private (mode `0700`).
+After each call and each score, read `*.progress.json` for the last saved
+totals and scores. Each pair of scores lists current Home first. Only the
+running process holds the examples and notes from the reviewer.
+
+The test database keeps the panel versions. Run and case IDs can link to
+call logs. The time for each candidate includes the first save before the
+call. A failed save stops the comparison. Read the report for each reader
+before exit to keep scores still in memory. Do not send the same score twice.
+
+After a crash the last file can miss calls. Check the cost against the
+records from the provider before asking for a new budget. A saved file
+cannot start the run again or prove that the new Home is ready.
 
 Keep the facts fixed while the reviewer checks each example. If the facts
 change, the reader may lose access. Write down the right action and evidence

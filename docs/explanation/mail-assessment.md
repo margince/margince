@@ -591,6 +591,8 @@ message may need no call, so the preview leaves savings unknown when assessment 
 
 The worker checks the choice before it asks the model and again before saving the result.
 If the reader pauses assessment during a call, the worker discards the late answer.
+When the reader turns assessment back on, the worker can review that message again.
+Both calls can cost money.
 A change to display alone leaves the assessment available for later.
 
 Before running an older worker, set `capture.queue_mail` and `capture.assess_mail` to

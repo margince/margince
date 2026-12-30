@@ -5,9 +5,6 @@ package sellerday
 
 import (
 	"context"
-	"encoding/json"
-	"errors"
-	"os"
 	"sync"
 	"time"
 
@@ -145,21 +142,6 @@ func (u *TrialUsage) add(v TrialUsage) {
 	u.Hits += v.Hits
 	u.Calls += v.Calls
 	u.Retries += v.Retries
-}
-
-// Reserve the whole allowance on the evaluation host. A crash or a second
-// worker must not be able to spend it again by reopening the same window.
-func (p ComparisonPlan) claim() error {
-	root, err := os.OpenRoot(p.Directory)
-	if err != nil {
-		return err
-	}
-	file, err := root.OpenFile(p.ID.String()+".json", os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
-	if err != nil {
-		return errors.Join(err, root.Close())
-	}
-	write := json.NewEncoder(file).Encode(p)
-	return errors.Join(write, file.Sync(), file.Close(), root.Close())
 }
 
 func matchesPrice(call ai.Call, rate ai.ModelRate) bool {
