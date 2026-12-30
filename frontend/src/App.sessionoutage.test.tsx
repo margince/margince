@@ -222,10 +222,11 @@ describe("the end of a session, with an outage around it", () => {
     const app = await openAs(signedInAs(ANNA));
     await openPage(ANNA);
     await app.probe(problem(403, "mfa_enrolment_required"));
-    const task = { name: en["forcedMfa.pageTitle"] };
-    await screen.findByRole("heading", task);
+    await screen.findByRole("heading", { name: en["forcedMfa.pageTitle"] });
     await app.probe(unavailable);
-    expect(screen.getByRole("heading", task)).toBeVisible();
+    expect(
+      screen.getByRole("heading", { name: en["forcedMfa.pageTitle"] }),
+    ).toBeVisible();
     expect(page(ANNA)).toBeNull();
   });
 

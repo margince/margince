@@ -141,8 +141,7 @@ it.each(FAILURES)(
     const read = vi.fn(failure);
     startOutage({
       "/": read,
-      "/timezone": () =>
-        jsonResponse({ ...meFixture().user, timezone: "America/New_York" }),
+      "/timezone": () => jsonResponse(meFixture().user),
       "/display-name": unavailable,
       "/greeting-name": unavailable,
     });
@@ -179,26 +178,33 @@ it("takes the notice away, and no draft, once a retry is answered", async () => 
 const savedName = () =>
   jsonResponse({ ...meFixture().user, display_name: "Grace Hopper" });
 
-it("still says the session is unconfirmed after a name lands during the outage", async () => {
+it("says the session is unconfirmed until /me answers, though a name lands in the outage", async () => {
   const user = userEvent.setup();
   const { client, startOutage } = await openAccount(user);
+  startOutage({ "/": unavailable });
+  await act(() => client.refetchQueries({ queryKey: ["me"], exact: true }));
+  let recover: () => void = () => undefined;
+  const recovered = new Promise<void>((resolve) => {
+    recover = resolve;
+  });
+  const read = vi.fn(() => recovered.then(() => jsonResponse(meFixture())));
   const write = vi.fn(savedName);
   startOutage({
-    "/": unavailable,
+    "/": read,
     "/display-name": write,
     "/greeting-name": unavailable,
   });
-  await act(() => client.refetchQueries({ queryKey: ["me"], exact: true }));
+  const notice = await screen.findByText(en["connectivity.unconfirmed.title"]);
   await user.click(pressProfileSave());
 
   await waitFor(() => expect(write).toHaveBeenCalled());
-  await waitFor(() => {
-    expect(client.isMutating() + client.isFetching()).toBe(0);
-    expect(client.getQueryState(["me"])?.status).toBe("error");
-  });
-  expect(
-    await screen.findByText(en["connectivity.unconfirmed.title"]),
-  ).toBeVisible();
+  await waitFor(() => expect(client.isMutating()).toBe(0));
+  await waitFor(() => expect(read).toHaveBeenCalled());
+  // The same node: a notice that went and came back would have let reads start.
+  expect(screen.getByText(en["connectivity.unconfirmed.title"])).toBe(notice);
+
+  await act(async () => recover());
+  await waitFor(() => expect(notice).not.toBeInTheDocument());
 });
 
 it("stays on sign-in when a name saved before the session ended lands after it", async () => {
@@ -220,8 +226,7 @@ it("stays on sign-in when a name saved before the session ended lands after it",
   await user.click(pressProfileSave());
   await waitFor(() => expect(write).toHaveBeenCalled());
   await act(() => client.refetchQueries({ queryKey: ["me"], exact: true }));
-  const signIn = { name: en["auth.loginTitle"] };
-  await screen.findByRole("heading", signIn);
+  await screen.findByRole("heading", { name: en["auth.loginTitle"] });
 
   // A read this name set off would hang here, with the page back on screen.
   const read = vi.fn(() => new Promise<Response>(() => undefined));
@@ -229,6 +234,8 @@ it("stays on sign-in when a name saved before the session ended lands after it",
   await act(async () => land(savedName()));
   await waitFor(() => expect(client.isMutating()).toBe(0));
   expect(read).not.toHaveBeenCalled();
-  expect(screen.getByRole("heading", signIn)).toBeVisible();
+  expect(
+    screen.getByRole("heading", { name: en["auth.loginTitle"] }),
+  ).toBeVisible();
   expect(client.getQueryState(["me"])?.status).toBe("error");
 });

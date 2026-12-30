@@ -15,8 +15,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { api } from "../api/client";
 import { LocaleProvider } from "../i18n";
 import { en } from "../i18n/en";
-import { type Connectivity, subscribeConnectivity } from "../lib/connectivity";
-import { ConnectivityBanner, ConnectivityNotice } from "./connectivitybanner";
+import { subscribeConnectivity } from "../lib/connectivity";
+import {
+  type Condition,
+  ConnectivityBanner,
+  ConnectivityNotice,
+} from "./connectivitybanner";
 import { createQueryClient } from "./queryclient";
 
 afterEach(() => {
@@ -30,7 +34,7 @@ function inEnglish(ui: ReactNode) {
   return <LocaleProvider initial="en">{ui}</LocaleProvider>;
 }
 
-function notice(state: Connectivity) {
+function notice(state: Condition) {
   const view = render(inEnglish(<ConnectivityNotice state={state} />));
   const region = view.container.firstElementChild;
   if (!(region instanceof HTMLElement)) {
@@ -38,7 +42,7 @@ function notice(state: Connectivity) {
   }
   return {
     region,
-    to: (next: Connectivity) =>
+    to: (next: Condition) =>
       view.rerender(inEnglish(<ConnectivityNotice state={next} />)),
   };
 }
@@ -87,6 +91,12 @@ describe("the connectivity banner", () => {
 
     cleanup();
     expect(notice("online").region.textContent).toBe("");
+  });
+
+  it("does not say so once the session is confirmed, for it was never gone", () => {
+    const { region, to } = notice("unconfirmed");
+    to("online");
+    expect(region.textContent).toBe("");
   });
 
   it("offers a retry for a session read that failed while Margince answers", () => {

@@ -15,7 +15,7 @@ import {
 import { useSessionDoubt } from "../lib/session";
 
 /** `unconfirmed`: Margince answers, and its last read of the session failed. */
-type Condition = Connectivity | "unconfirmed";
+export type Condition = Connectivity | "unconfirmed";
 
 const NOTICE: Readonly<
   Record<
@@ -64,7 +64,8 @@ export function ConnectivityNotice({
   const [restored, setRestored] = useState(false);
   if (state !== shown) {
     setShown(state);
-    setRestored(state === "online");
+    // An unconfirmed session had its connection all along.
+    setRestored(state === "online" && shown !== "unconfirmed");
   }
   const notice = state === "online" ? null : NOTICE[state];
   return (

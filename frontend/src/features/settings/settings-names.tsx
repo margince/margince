@@ -1,4 +1,5 @@
 import {
+  notifyManager,
   type QueryClient,
   useMutation,
   useQueryClient,
@@ -169,15 +170,23 @@ const sessionMoved = (client: QueryClient, turn: Turn) =>
 // out may hold the old one, so it is asked again.
 function holdName(client: QueryClient, field: NameField, user: User) {
   const session = { queryKey: sessionOptions.queryKey, exact: true };
-  // Holding a name clears the error, and a name confirms no session: an ended
-  // one stays ended, and one in doubt is asked for again.
+  // A name confirms no session: an ended one stays ended, and one in doubt
+  // stays so until it is asked for again.
   const error = client.getQueryState(sessionOptions.queryKey)?.error;
   if (endedAnswer(client, error)) return;
-  client.setQueryData(sessionOptions.queryKey, (me) =>
-    me?.user.id === user.id
-      ? { ...me, user: { ...me.user, [field]: user[field] } }
-      : me,
-  );
+  notifyManager.batch(() => {
+    client.setQueryData(sessionOptions.queryKey, (me) =>
+      me?.user.id === user.id
+        ? { ...me, user: { ...me.user, [field]: user[field] } }
+        : me,
+    );
+    // Setting the data cleared the failure, so it is put back.
+    if (error)
+      client
+        .getQueryCache()
+        .find(session)
+        ?.setState({ status: "error", error });
+  });
   if (error || client.isFetching(session) > 0)
     void client.invalidateQueries(session);
 }
