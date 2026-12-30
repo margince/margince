@@ -8,19 +8,18 @@ import {
 } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { components } from "../../api/schema";
-import { toneOf } from "../../design-system/avatarfallback";
-import { LocaleProvider } from "../../i18n";
-import { en } from "../../i18n/en";
+import type { components } from "../api/schema";
+import { toneOf } from "../design-system/avatarfallback";
 import {
-  company,
-  company360,
-  jsonResponse,
-} from "../../testing/company.fixtures";
-import { stubFetch } from "../../testing/company.testkit";
-import { mount, view } from "../../testing/contactpage.testkit";
-import { WriteToHost } from "../../testing/writetohost";
-import { CompaniesScreen, CompanyScreen } from "../companies/companies";
+  CompaniesScreen,
+  CompanyScreen,
+} from "../features/companies/companies";
+import { LocaleProvider } from "../i18n";
+import { en } from "../i18n/en";
+import { company, company360, jsonResponse } from "../testing/company.fixtures";
+import { stubFetch } from "../testing/company.testkit";
+import { mount, view } from "../testing/contactpage.testkit";
+import { WriteToHost } from "../testing/writetohost";
 
 // One record, one mark. Its list row, a card on another record, its own page
 // and a message it sent all key the chip on its id.
