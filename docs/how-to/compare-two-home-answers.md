@@ -57,7 +57,10 @@ one reader, over all plans. Use a new database when a new plan would go over tha
 6. For each reader, make a runner service on the database of that reader. Pass
    `compose.WithHomeReviewer` and `compose.WithHomeComparison`. Call `Tick`,
    then call `Wait` on the comparison. Do both again until the plan has enough
-   cases or its window ends. Each new case needs a new day or changed facts.
+   cases or its window ends.
+
+   Give `Tick` the current time on each call. Each new case needs a new day or
+   changed facts. Score each case before you change its facts.
 7. Call `Stop` if private data shows. Call it too for a second run of one action
    or a serious error. The run stops on its own when a price is missing.
 8. Keep the directory if a worker stops. To start again, make a new plan.
