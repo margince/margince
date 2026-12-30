@@ -76,6 +76,39 @@ func TestDispatchMetersNothingWhenTheReceiptFailedToRecord(t *testing.T) {
 	}
 }
 
+// No retry follows a mail parked as taken, so this attempt is the one that
+// counts it against the mailbox.
+func TestDispatchMetersAMailParkedBecauseItsReceiptWasLost(t *testing.T) {
+	meter := &recordingPolicy{}
+	store := &fakeStore{delivery: liveDelivery(), sentErr: errors.New("connection reset by peer")}
+	d := newTestDispatcher(store, fakeResolver{sender: &noLookupSender{}, granted: []string{sendScope}}, &stubConsent{}, meter)
+
+	got, err := dispatch(context.Background(), d, store.delivery.ID)
+	if err != nil || got != OutcomeParked {
+		t.Fatalf("outcome=%v err=%v, want OutcomeParked", got, err)
+	}
+	if meter.recorded != 1 {
+		t.Errorf("Recorded called %d times for a message the provider took, want 1", meter.recorded)
+	}
+}
+
+// The installation's own mail leaves no mailbox, so it takes no mailbox's budget.
+func TestDispatchMetersNoControllerMailParkedBecauseItsReceiptWasLost(t *testing.T) {
+	meter := &recordingPolicy{}
+	store := &fakeStore{delivery: controllerDelivery(), sentErr: errors.New("connection reset by peer")}
+	relay := &fakeRelay{}
+	d := newTestDispatcher(store, fakeResolver{}, &stubConsent{}, meter).
+		WithControllerRelay(relay, &fakeVault{secret: "https://margince.test/#/confirm/tok123"})
+
+	got, err := dispatch(context.Background(), d, store.delivery.ID)
+	if err != nil || got != OutcomeParked || store.parked != receiptUnrecordedReason {
+		t.Fatalf("outcome=%v reason=%q err=%v, want it parked as taken by the relay", got, store.parked, err)
+	}
+	if relay.calls != 1 || meter.recorded != 0 {
+		t.Errorf("relay called %d times and Recorded %d times, want 1 and 0", relay.calls, meter.recorded)
+	}
+}
+
 // A newer attempt that already closed the row leaves this one with nothing to
 // meter: the attempt that recorded the send is the one that counted it.
 func TestDispatchMetersNothingWhenANewerAttemptAlreadyClosedTheRow(t *testing.T) {

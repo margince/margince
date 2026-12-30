@@ -72,6 +72,55 @@ func TestADeadAddressIsTheOneTheReportNamedAndAWorkingSendRevivesIt(t *testing.T
 	}
 }
 
+// takenWithoutReceipt stages a mail and closes it as the dispatcher does when
+// the provider took it and the receipt was not written.
+func (e *storeEnv) takenWithoutReceipt(t *testing.T, in StageInput, providerID string) {
+	t.Helper()
+	id := e.stage(t, in)
+	e.mustAdvance(t, e.store.MarkHandover(e.ctx, id))
+	e.mustAdvance(t, e.store.ParkTransmitted(e.ctx, id, receiptUnrecordedReason, providerID))
+}
+
+func (e *storeEnv) bouncesHard(t *testing.T, messageID string) {
+	t.Helper()
+	if marked, err := e.store.RecordBounce(e.asCapturingConnector(e.user.UUID),
+		bounceFor(messageID, connector.BounceHard, "550 user unknown")); err != nil || !marked {
+		t.Fatalf("recording the bounce: marked=%v err=%v", marked, err)
+	}
+}
+
+func TestAMailWhoseReceiptWasLostRevivesADeadAddress(t *testing.T) {
+	t.Parallel()
+	for name, providerID := range map[string]string{"with a provider id": "prov-lost", "with an empty id": ""} {
+		t.Run(name, func(t *testing.T) {
+			e := setupStore(t)
+			refused := e.stage(t, e.baseInput(e.activity, "refused@myco.test"))
+			e.mustAdvance(t, e.store.RecordSent(e.ctx, refused, connector.SendReceipt{ProviderMessageID: "prov-refused"}))
+			e.bouncesHard(t, "refused@myco.test")
+			e.clockValue = e.clockValue.Add(time.Hour)
+			e.takenWithoutReceipt(t, e.baseInput(e.activity2, "taken@myco.test"), providerID)
+			if dead := e.deadFor(t, "buyer@example.com"); len(dead) != 0 {
+				t.Fatalf("a mail the provider took after the bounce left the address dead: %v", dead)
+			}
+		})
+	}
+}
+
+// The report of an old mail can arrive after a newer mail worked.
+func TestALateReportOfAMailWhoseReceiptWasLostDoesNotKillAWorkingAddress(t *testing.T) {
+	t.Parallel()
+	e := setupStore(t)
+	e.takenWithoutReceipt(t, e.baseInput(e.activity, "old@myco.test"), "")
+	e.clockValue = e.clockValue.Add(time.Hour)
+	newer := e.stage(t, e.baseInput(e.activity2, "newer@myco.test"))
+	e.mustAdvance(t, e.store.RecordSent(e.ctx, newer, connector.SendReceipt{ProviderMessageID: "prov-newer"}))
+	e.clockValue = e.clockValue.Add(time.Hour)
+	e.bouncesHard(t, "old@myco.test")
+	if dead := e.deadFor(t, "buyer@example.com"); len(dead) != 0 {
+		t.Fatalf("a late report of an older mail outranked a newer working one: %v", dead)
+	}
+}
+
 // A row stamped before bounce_recipient existed carries NULL: it may blame
 // its recipient only when it has exactly one, so a legacy multi-recipient row
 // marks nobody. The legacy state is produced by erasing the recorded
