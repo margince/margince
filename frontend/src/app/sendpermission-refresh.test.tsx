@@ -18,13 +18,13 @@ import {
 } from "../features/contacts/retractrequest";
 import { LocaleProvider } from "../i18n";
 import { en as englishCopy } from "../i18n/en";
+import { createQueryClient } from "../lib/queryclient";
 import { useSendPermission } from "../lib/usesendpermission";
 import {
   allowedPreview,
   refusedPreview,
 } from "../testing/sendpermission.testkit";
 import { installFetchStub, jsonResponse } from "../testing/story-utils";
-import { createQueryClient } from "./queryclient";
 
 const clients: QueryClient[] = [];
 const fetchBefore = globalThis.fetch;

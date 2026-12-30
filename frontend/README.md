@@ -22,7 +22,7 @@ needs Node 24, the version CI pins, and pnpm.
 ### Switches for previews of the app (`VITE_UI_PREVIEW_*`)
 
 Scaffolding for design review, off unless the variable is set. They can draw a flow but never make it work,
-which sets them apart from feature flags. They are in `src/app/ui-preview.ts`; the prefix tells a reader
+which sets them apart from feature flags. They are in `src/features/sign-in/ui-preview.ts`; the prefix tells a reader
 they are previews.
 
 | Var | What it draws |
@@ -70,7 +70,7 @@ gets a `501 not_implemented` back, and shows it as the failure note of the form.
 the deep-link form and the refusal of a spent token are checked in `src/features/sign-in/auth.test.tsx`
 instead, because no one can reach them here.
 
-When a switch is not set, it reads `undefined` and nothing changes. `src/app/ui-preview.test.ts` and
+When a switch is not set, it reads `undefined` and nothing changes. `src/features/sign-in/ui-preview.test.ts` and
 the `federated sign-in` cases in `src/features/sign-in/auth.test.tsx` pin both positions of both switches.
 The `e2e` lane builds without any of them, so `offers no identity provider that does not work` still
 measures the real default.

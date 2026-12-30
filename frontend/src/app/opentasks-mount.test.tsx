@@ -7,8 +7,8 @@ import { cleanup, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 import { openTasksQuery, useOpenTasks } from "../lib/opentasks";
+import { createQueryClient } from "../lib/queryclient";
 import { jsonResponse } from "../testing/story-utils";
-import { createQueryClient } from "./queryclient";
 
 afterEach(() => {
   cleanup();

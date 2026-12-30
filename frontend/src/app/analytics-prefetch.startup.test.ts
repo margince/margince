@@ -13,6 +13,7 @@ import {
 import { stable } from "../format/collate";
 import { companyContextCapabilitiesOptions } from "../lib/companycontextreach";
 import { pipelinesOptions } from "../lib/pipelines.queries";
+import { createQueryClient } from "../lib/queryclient";
 import { SESSION_STALE_MS, sessionOptions } from "../lib/session";
 import { readPreparedAnalyticsSession } from "../lib/session.read";
 import { installationSettingsOptions } from "../lib/uploadlimit";
@@ -24,7 +25,6 @@ import {
   reportingStoryScope,
 } from "../testing/reporting.fixtures";
 import { prefetchAnalytics } from "./analytics-prefetch";
-import { createQueryClient } from "./queryclient";
 
 const clients: ReturnType<typeof createQueryClient>[] = [];
 const startup: components["schemas"]["AnalyticsStartup"] = {

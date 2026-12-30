@@ -3,7 +3,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createQueryClient } from "../../../app/queryclient";
+import { createQueryClient } from "../../../lib/queryclient";
 import {
   LINKEDIN_ACCOUNT_KEY,
   useSaveLinkedInAccount,
@@ -15,7 +15,7 @@ import {
 // settings tab saw the save. Both are pinned here.
 //
 // The application's own client, not a bare one, so the cache these assertions
-// read is the cache the screens read (app/queryclient.ts).
+// read is the cache the screens read (lib/queryclient.ts).
 
 const SAVED = {
   profile_url: "https://linkedin.com/in/lars",

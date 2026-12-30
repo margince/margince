@@ -6,6 +6,9 @@ import type { Route } from "./router";
 // `activity` is intentionally absent: it is the timeline, not a 360 record.
 export type EntityKind = "contact" | "company" | "deal" | "lead" | "project";
 
+// In the query key of every record name, so a write can refresh them all.
+export const ENTITY_NAME_KEY = "ref";
+
 export const ENTITY_KINDS = [
   "contact",
   "company",

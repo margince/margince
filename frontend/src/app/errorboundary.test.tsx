@@ -9,8 +9,8 @@ import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LocaleProvider } from "../i18n";
+import { createQueryClient } from "../lib/queryclient";
 import { AppErrorBoundary } from "./errorboundary";
-import { createQueryClient } from "./queryclient";
 
 // Without a boundary the first throw in any screen takes the entire document
 // with it, and the reader gets a white page. These cases are the difference

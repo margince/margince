@@ -309,7 +309,7 @@ export function problemReferenceOf(
 // Its counterpart: writes a failure the reader is not shown to the console. A
 // ProblemError is the server's own answer, and an outage is on its banner.
 //
-// The client's mutation-cache sink (app/queryclient.ts) calls it once for every
+// The client's mutation-cache sink (lib/queryclient.ts) calls it once for every
 // mutation that rejects, even after the reader left. So a screen calls it only
 // from a mutation that resolves on failure.
 export function logUnexpectedError(error: unknown): void {

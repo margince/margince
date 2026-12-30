@@ -1,11 +1,5 @@
 import { Fragment, useEffect, useState } from "react";
 import {
-  previewedOidcProviders,
-  previewedPasswordReset,
-  previewedUnavailableProviders,
-  uiPreviewOidcEnabled,
-} from "../../app/ui-preview";
-import {
   AuthCardTitle,
   AuthExperience,
   type AuthPhase,
@@ -34,6 +28,12 @@ import { sessionAnswers } from "../../lib/session";
 import { RESET_ROUTE } from "./auth.route";
 import { FederatedOnlyCard } from "./auth-providers";
 import { MfaForm } from "./auth-signin";
+import {
+  previewedOidcProviders,
+  previewedPasswordReset,
+  previewedUnavailableProviders,
+  uiPreviewOidcEnabled,
+} from "./ui-preview";
 import "../../components/auth-core.css";
 
 // The default unauthenticated screen is LOGIN, not setup or signup
@@ -286,7 +286,7 @@ export function AuthScreen({
       }),
   );
   // Empty in the product, always: the capability carries no availability field,
-  // so only the preview layer can mark a provider (app/ui-preview.ts). Gated on
+  // so only the preview layer can mark a provider (ui-preview.ts). Gated on
   // the same served list as `federatedProviders` above, so the marker never
   // falls on a provider this installation genuinely serves.
   const unavailableProviders =

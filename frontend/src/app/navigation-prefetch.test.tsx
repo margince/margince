@@ -26,11 +26,11 @@ import {
 } from "../features/deals/deals.testkit";
 import { healthScope } from "../lib/healthscopekey";
 import { pipelinesOptions } from "../lib/pipelines.queries";
+import { createQueryClient } from "../lib/queryclient";
 import { sessionOptions } from "../lib/session";
 import { meFixture } from "../testing/mefixture";
 import { renderWith } from "../testing/shellharness";
 import { HANDOFF_MS, navigationPrefetch } from "./navigation-prefetch";
-import { createQueryClient } from "./queryclient";
 import { WorkspaceRail } from "./shell";
 
 afterEach(() => {

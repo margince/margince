@@ -16,12 +16,12 @@ import { api } from "../api/client";
 import { LocaleProvider } from "../i18n";
 import { en } from "../i18n/en";
 import { subscribeConnectivity } from "../lib/connectivity";
+import { createQueryClient } from "../lib/queryclient";
 import {
   type Condition,
   ConnectivityBanner,
   ConnectivityNotice,
 } from "./connectivitybanner";
-import { createQueryClient } from "./queryclient";
 
 afterEach(() => {
   cleanup();

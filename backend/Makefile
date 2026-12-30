@@ -436,7 +436,7 @@ test-uncached: composition
 	# anything in the diff. The perf lanes below name theirs for the same
 	# reason.
 	# GATES_PARTS runs the memory-heavy gates apart from the rest: in one run
-	# both held a live heap near 4 GB. CI's runner has the memory, so it runs `all`.
+	# both held a live heap near 4 GB. CI gives each part a runner of its own.
 	# GOMEMLIMIT, because the gates binary reaches about 10 GB with no limit and
 	# check runs beside other legs. A CI job with a runner to itself passes 6GiB.
 	# CHECK_BASE_REF, because the citation gate diffs against it and reads no

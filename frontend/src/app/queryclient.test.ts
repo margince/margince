@@ -27,7 +27,7 @@ import {
   liveOnReturn,
   retryQuery,
   staleFor,
-} from "./queryclient";
+} from "../lib/queryclient";
 
 // The data-layer parameters are invisible until they are wrong: a retried 4xx
 // doubles a refusal the server already made final, and an unreported failure

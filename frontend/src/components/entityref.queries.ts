@@ -7,7 +7,7 @@
 
 import { type UseQueryOptions, useQuery } from "@tanstack/react-query";
 import { api } from "../api/client";
-import type { EntityKind } from "../lib/entity";
+import { ENTITY_NAME_KEY, type EntityKind } from "../lib/entity";
 import { idBatcher } from "../lib/idbatch";
 import { unwrap } from "../lib/problem";
 
@@ -135,9 +135,6 @@ export function entityReferenceObserverQuery(
     staleTime: (query) => (typeof query.state.data === "string" ? 0 : 60_000),
   };
 }
-
-// Shared with mutation invalidation so renames refresh every mounted label.
-export const ENTITY_NAME_KEY = "ref";
 
 // Pending and failed reads cannot establish that a name is absent.
 // Only a settled omission may display the record ID as its fallback.

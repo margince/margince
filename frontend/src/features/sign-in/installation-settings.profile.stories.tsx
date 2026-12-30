@@ -4,8 +4,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
-import { DateFormatsProvider } from "../../app/dateformats";
 import { en as englishCopy } from "../../i18n/en";
+import { DateFormatsProvider } from "../../lib/dateformats";
 import { faultSentence } from "../../lib/problem";
 import { defaultAgentAllowances } from "../../testing/agentallowances.fixtures";
 import { defaultOperations } from "../../testing/operationsettings.fixtures";

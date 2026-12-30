@@ -134,7 +134,7 @@ export const SURFACES: readonly Surface[] = [
   },
   {
     selector: ".settingssearch-list",
-    sheet: "app/shell.css",
+    sheet: "features/settings/settingssearchbox.css",
     rows: [".settingssearch-hit"],
     floor:
       "pinned to the search box it drops from (left: 0; right: 0), so it has no width of its own",
