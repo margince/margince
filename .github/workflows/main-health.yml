@@ -170,7 +170,9 @@ jobs:
           EXT_COVER_OUT: ${{ github.workspace }}/backend/coverage-extensions.out
           # Always, since the integration lane and the sonar job always run here.
           UNIT_COVERDIR: ${{ matrix.unit-cover == 'on' && format('{0}/unit-covdata', runner.temp) || '' }}
-          GATES_GOMEMLIMIT: 6GiB
+          # The gates part's settings in ci.yml, for the reason given there.
+          GATES_GOMEMLIMIT: 12GiB
+          GATES_GOGC: "200"
           GATES_PARTS: all
         run: make check-backend CHECK_LEGS="${{ matrix.legs }}" CHECK_TREE_GATES="${{ matrix.tree-gates }}" CHECK_GENERATOR_GATES="${{ matrix.generator-gates }}" LINT_BASE_PART="${{ matrix.lint-base-part }}"
       # `error`, not ci.yml's `ignore`. There the artifact is optional because a

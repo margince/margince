@@ -606,10 +606,12 @@ jobs:
           # declaration and the gate enforces again — it goes inert on its own
           # rather than waiting for somebody to remember to delete this line.
           MIGRATION_VERSIONS_BASELINE_RESET: "1"
-          # The gates leg has this runner to itself, so collection need not
-          # hold the package to the limit a laptop running every leg wants, nor
-          # split it in two to fit under that limit.
-          GATES_GOMEMLIMIT: 6GiB
+          # The gates leg has this runner's 16 GB to itself, so collection need
+          # not hold the package to the limit a laptop running every leg wants,
+          # nor split it in two to fit under that limit. A 12GiB limit with
+          # GOGC=200 peaks near 12 GB and spends about 16% less CPU than 6GiB.
+          GATES_GOMEMLIMIT: 12GiB
+          GATES_GOGC: "200"
           GATES_PARTS: all
           # The unit coverage the integration lane used to run as a job of its
           # own, from the run that decides the verdict. Empty when Sonar merges
