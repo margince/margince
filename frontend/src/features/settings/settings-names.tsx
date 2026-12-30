@@ -22,7 +22,7 @@ import { characterCount } from "../../lib/charactercount";
 import { isImeCommit } from "../../lib/imecommit";
 import { problemFieldSentencesOf, unwrap } from "../../lib/problem";
 import {
-  AuthProbeError,
+  endedAnswer,
   readSession,
   sessionOptions,
   useMe,
@@ -172,7 +172,7 @@ function holdName(client: QueryClient, field: NameField, user: User) {
   // Holding a name clears the error, and a name confirms no session: an ended
   // one stays ended, and one in doubt is asked for again.
   const error = client.getQueryState(sessionOptions.queryKey)?.error;
-  if (error instanceof AuthProbeError && error.endsAnswer) return;
+  if (endedAnswer(client, error)) return;
   client.setQueryData(sessionOptions.queryKey, (me) =>
     me?.user.id === user.id
       ? { ...me, user: { ...me.user, [field]: user[field] } }

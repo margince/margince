@@ -223,8 +223,12 @@ it("stays on sign-in when a name saved before the session ended lands after it",
   const signIn = { name: en["auth.loginTitle"] };
   await screen.findByRole("heading", signIn);
 
+  // A read this name set off would hang here, with the page back on screen.
+  const read = vi.fn(() => new Promise<Response>(() => undefined));
+  startOutage({ "/": read });
   await act(async () => land(savedName()));
   await waitFor(() => expect(client.isMutating()).toBe(0));
+  expect(read).not.toHaveBeenCalled();
   expect(screen.getByRole("heading", signIn)).toBeVisible();
   expect(client.getQueryState(["me"])?.status).toBe("error");
 });

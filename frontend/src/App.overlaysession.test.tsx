@@ -22,6 +22,7 @@ import {
 } from "./design-system/toast";
 import { LocaleProvider } from "./i18n";
 import { resetToSignedOut } from "./lib/session";
+import { STORAGE_KEYS } from "./lib/storage";
 import { meFixture } from "./testing/mefixture";
 // Loaded while the file is collected, so a case never waits on its first compile.
 import "./features/sign-in/auth";
@@ -58,9 +59,13 @@ const UNDO_PREVIEW = {
   confirm_token: "tok-1",
 };
 
+const REFUSAL = { code: "unauthorized", status: 401 };
+const CONFINED = { code: "mfa_enrolment_required", status: 403 };
+const OUTAGE = { code: "service_unavailable", status: 503 };
+
 /** The app signed in as `reader`, with the overlay controls its screens hold. */
 async function signedIn() {
-  let session: typeof reader | null = reader;
+  let session: typeof reader | typeof REFUSAL = reader;
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: Request | string | URL) => {
@@ -68,9 +73,9 @@ async function signedIn() {
       if (url.endsWith("/undo/preview")) return Response.json(UNDO_PREVIEW);
       if (!url.endsWith("/v1/me"))
         return Response.json({ data: [], page: { has_more: false } });
-      return session
-        ? Response.json(session)
-        : Response.json({ code: "unauthorized" }, { status: 401 });
+      return "code" in session
+        ? Response.json({ code: session.code }, { status: session.status })
+        : Response.json(session);
     }),
   );
   const held: {
@@ -123,7 +128,7 @@ async function signedIn() {
     await act(() => client.refetchQueries({ queryKey: ["me"], exact: true }));
   };
   const signOut = async () => {
-    session = null;
+    session = REFUSAL;
     await act(() => resetToSignedOut(client));
   };
   return { show, openFile, openUndo, probeAs, signOut };
@@ -133,7 +138,21 @@ type SignedIn = Awaited<ReturnType<typeof signedIn>>;
 
 const ENDINGS: [string, (app: SignedIn) => Promise<void>][] = [
   ["a sign-out", (app) => app.signOut()],
-  ["an expired session", (app) => app.probeAs(null)],
+  ["an expired session", (app) => app.probeAs(REFUSAL)],
+  ["a refusal that confines the account", (app) => app.probeAs(CONFINED)],
+  [
+    "a sign-out in another tab, in an outage",
+    async (app) => {
+      await app.probeAs(OUTAGE);
+      const { name } = STORAGE_KEYS.sessionSeen;
+      localStorage.removeItem(name);
+      act(() => {
+        window.dispatchEvent(
+          new StorageEvent("storage", { key: name, newValue: null }),
+        );
+      });
+    },
+  ],
   ["another reader's sign-in", (app) => app.probeAs(nextReader)],
 ];
 
@@ -156,10 +175,13 @@ describe("a toast from a session that ended", () => {
     },
   );
 
-  it("stays while the same reader is asked for again", async () => {
+  it.each([
+    ["the same reader is asked for again", reader],
+    ["/me is out of reach", OUTAGE],
+  ])("stays while %s", async (_, answer) => {
     const app = await signedIn();
     app.show();
-    await app.probeAs(reader);
+    await app.probeAs(answer);
     expect(screen.getByText(REFUSED)).toBeInTheDocument();
   });
 });
@@ -183,10 +205,13 @@ describe("a dialog from a session that ended", () => {
     await waitFor(() => expect(dialog()).toBeNull());
   });
 
-  it("stays while the same reader is asked for again", async () => {
+  it.each([
+    ["the same reader is asked for again", reader],
+    ["/me is out of reach", OUTAGE],
+  ])("stays while %s", async (_, answer) => {
     const app = await signedIn();
     app.openFile();
-    await app.probeAs(reader);
+    await app.probeAs(answer);
     expect(screen.getByRole("dialog", { name: FILE })).toBeInTheDocument();
   });
 });

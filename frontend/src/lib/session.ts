@@ -167,12 +167,21 @@ function forgetPreviousSeat(
     });
 }
 
+/** Whether this failure of /me leaves the client's held answer over. The mark
+ *  counts too: a cancelled read puts back the error from before the end. */
+export function endedAnswer(client: QueryClient, error: unknown): boolean {
+  return (
+    error instanceof AuthProbeError &&
+    (error.endsAnswer || endMarks.has(client))
+  );
+}
+
 // Whether the last read failed in a way that leaves the held answer standing.
-function inDoubt(query: UseQueryResult<Session>): boolean {
+function inDoubt(client: QueryClient, query: UseQueryResult<Session>): boolean {
   return (
     query.isRefetchError &&
     query.error instanceof AuthProbeError &&
-    !query.error.endsAnswer
+    !endedAnswer(client, query.error)
   );
 }
 
@@ -180,9 +189,10 @@ function inDoubt(query: UseQueryResult<Session>): boolean {
 // every reader of the session. As an error it would take down the page and each
 // card that waits on /me, and their drafts. `useSessionDoubt` reports it.
 function standingAnswer(
+  client: QueryClient,
   query: UseQueryResult<Session>,
 ): UseQueryResult<Session> {
-  if (!query.isRefetchError || !inDoubt(query)) return query;
+  if (!query.isRefetchError || !inDoubt(client, query)) return query;
   return {
     ...query,
     status: "success",
@@ -196,9 +206,10 @@ function standingAnswer(
 /** Whether the session shown is an earlier answer that /me could not confirm,
  *  and the read that settles it. It never asks by itself. */
 export function useSessionDoubt() {
+  const client = useQueryClient();
   const query = useQuery({ ...sessionOptions, enabled: false });
   return {
-    doubted: inDoubt(query),
+    doubted: inDoubt(client, query),
     recheck: () => void query.refetch({ cancelRefetch: false }),
   };
 }
@@ -211,7 +222,7 @@ export function useMe(enabled = true): UseQueryResult<Session> {
   useEffect(() => {
     if (scope !== undefined) forgetPreviousSeat(client, scope, user);
   }, [client, scope, user]);
-  return standingAnswer(query);
+  return standingAnswer(client, query);
 }
 
 /** A write stopped between its requests, because its reader is signed in no more. */

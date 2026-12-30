@@ -24,8 +24,8 @@ import "./features/settings/account-settings";
 import "./features/sign-in/auth";
 import "./features/sign-in/forcedmfa";
 
-// An answer is on screen once `probe` returns, so a page that must stay away is
-// looked for after the app has drawn the failure, not before.
+// An answer is on screen once `probe` returns. So a page that must stay away is
+// looked for after the app has drawn the failure.
 notifyManager.setScheduler(queueMicrotask);
 
 afterEach(() => {
@@ -36,7 +36,7 @@ afterEach(() => {
   sessionStorage.clear();
 });
 
-type Answer = () => Response;
+type Answer = () => Response | Promise<Response>;
 
 const problem =
   (status: number, code: string): Answer =>
@@ -57,6 +57,7 @@ const signedInAs =
 const refused = problem(401, "unauthorized");
 const unavailable = problem(503, "service_unavailable");
 const broken = problem(500, "internal");
+const hanging: Answer = () => new Promise<Response>(() => undefined);
 const unreachable: Answer = () => {
   throw new TypeError("Failed to fetch");
 };
@@ -94,6 +95,13 @@ async function openAs(first: Answer) {
     answerWith(next);
     await act(() => client.refetchQueries({ queryKey: ["me"], exact: true }));
   };
+  /** Asks /me and does not wait for the answer. */
+  const ask = (next: Answer) => {
+    answerWith(next);
+    act(() => {
+      void client.refetchQueries({ queryKey: ["me"], exact: true });
+    });
+  };
   const signOut = async (next: Answer) => {
     answerWith(next);
     await act(() => resetToSignedOut(client));
@@ -102,7 +110,7 @@ async function openAs(first: Answer) {
     window.location.hash = hash;
     window.dispatchEvent(new HashChangeEvent("hashchange"));
   };
-  return { probe, answerWith, signOut, goTo };
+  return { probe, ask, answerWith, signOut, goTo };
 }
 
 const signInScreen = () =>
@@ -241,6 +249,20 @@ describe("the end of a session, with an outage around it", () => {
     expect(await screen.findByText(en["auth.unavailableTitle"])).toBeVisible();
     expect(page(ANNA)).toBeNull();
     expect(localStorage.getItem(STORAGE_KEYS.sessionSeen.name)).toBeNull();
+  });
+
+  it("keeps the page down when a read that hung through the sign-out is dropped", async () => {
+    const app = await openAs(signedInAs(ANNA));
+    await openPage(ANNA);
+    await app.probe(unavailable);
+    app.ask(hanging);
+    act(signOutElsewhere);
+    expect(await screen.findByText(en["auth.unavailableTitle"])).toBeVisible();
+    // Leaving the app drops its read, and the query goes back to the 503.
+    act(() => app.goTo("#/preferences/tok"));
+    act(() => app.goTo("#/settings/account"));
+    expect(await screen.findByText(en["auth.unavailableTitle"])).toBeVisible();
+    expect(page(ANNA)).toBeNull();
   });
 
   it("asks again when an answer was on its way as another tab signed out", async () => {
