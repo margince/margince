@@ -82,10 +82,16 @@ jobs:
             tree-gates: "off"
             generator-gates: ""
             unit-cover: "on"
-          - part: gates
+          - part: gates-heavy
             legs: test-uncached
+            gates-parts: heavy
             tree-gates: "on"
             generator-gates: drift
+          - part: gates-rest
+            legs: test-uncached
+            gates-parts: rest
+            tree-gates: "off"
+            generator-gates: ""
           - part: solo
             legs: test-solo
             tree-gates: "off"
@@ -171,8 +177,7 @@ jobs:
           # Always, since the integration lane and the sonar job always run here.
           UNIT_COVERDIR: ${{ matrix.unit-cover == 'on' && format('{0}/unit-covdata', runner.temp) || '' }}
           GATES_GOMEMLIMIT: 6GiB
-          GATES_PARTS: all
-        run: make check-backend CHECK_LEGS="${{ matrix.legs }}" CHECK_TREE_GATES="${{ matrix.tree-gates }}" CHECK_GENERATOR_GATES="${{ matrix.generator-gates }}" LINT_BASE_PART="${{ matrix.lint-base-part }}"
+        run: make check-backend CHECK_LEGS="${{ matrix.legs }}" CHECK_TREE_GATES="${{ matrix.tree-gates }}" CHECK_GENERATOR_GATES="${{ matrix.generator-gates }}" LINT_BASE_PART="${{ matrix.lint-base-part }}" GATES_PARTS="${{ matrix.gates-parts }}"
       # `error`, not ci.yml's `ignore`. There the artifact is optional because a
       # frontend-only pull request legitimately never runs this job; here the
       # gate above is unconditional, so no file means `test-extensions` produced
