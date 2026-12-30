@@ -700,7 +700,7 @@ describe("a note's line breaks and links, edge cases", () => {
 });
 
 // A run of underscores with no closer is read in one pass. A parser that
-// rescans the rest of the line for every opener takes seconds here; the budget
+// rescans the rest of the line for every opener takes seconds here. The budget
 // leaves a shared CI runner room for a linear parse.
 describe("a long run of unclosed underscores", () => {
   it.each([
