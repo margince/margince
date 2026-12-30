@@ -59,13 +59,17 @@ const UNDO_PREVIEW = {
   confirm_token: "tok-1",
 };
 
-const REFUSAL = { code: "unauthorized", status: 401 };
-const CONFINED = { code: "mfa_enrolment_required", status: 403 };
-const OUTAGE = { code: "service_unavailable", status: 503 };
+const asReader = () => Response.json(reader);
+const asNextReader = () => Response.json(nextReader);
+const refused = () => Response.json({ code: "unauthorized" }, { status: 401 });
+const confined = () =>
+  Response.json({ code: "mfa_enrolment_required" }, { status: 403 });
+const unavailable = () =>
+  Response.json({ code: "service_unavailable" }, { status: 503 });
 
 /** The app signed in as `reader`, with the overlay controls its screens hold. */
 async function signedIn() {
-  let session: typeof reader | typeof REFUSAL = reader;
+  let session = asReader;
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: Request | string | URL) => {
@@ -73,9 +77,7 @@ async function signedIn() {
       if (url.endsWith("/undo/preview")) return Response.json(UNDO_PREVIEW);
       if (!url.endsWith("/v1/me"))
         return Response.json({ data: [], page: { has_more: false } });
-      return "code" in session
-        ? Response.json({ code: session.code }, { status: session.status })
-        : Response.json(session);
+      return session();
     }),
   );
   const held: {
@@ -128,7 +130,7 @@ async function signedIn() {
     await act(() => client.refetchQueries({ queryKey: ["me"], exact: true }));
   };
   const signOut = async () => {
-    session = REFUSAL;
+    session = refused;
     await act(() => resetToSignedOut(client));
   };
   return { show, openFile, openUndo, probeAs, signOut };
@@ -138,12 +140,12 @@ type SignedIn = Awaited<ReturnType<typeof signedIn>>;
 
 const ENDINGS: [string, (app: SignedIn) => Promise<void>][] = [
   ["a sign-out", (app) => app.signOut()],
-  ["an expired session", (app) => app.probeAs(REFUSAL)],
-  ["a refusal that confines the account", (app) => app.probeAs(CONFINED)],
+  ["an expired session", (app) => app.probeAs(refused)],
+  ["a refusal that confines the account", (app) => app.probeAs(confined)],
   [
     "a sign-out in another tab, in an outage",
     async (app) => {
-      await app.probeAs(OUTAGE);
+      await app.probeAs(unavailable);
       const { name } = STORAGE_KEYS.sessionSeen;
       localStorage.removeItem(name);
       act(() => {
@@ -153,7 +155,7 @@ const ENDINGS: [string, (app: SignedIn) => Promise<void>][] = [
       });
     },
   ],
-  ["another reader's sign-in", (app) => app.probeAs(nextReader)],
+  ["another reader's sign-in", (app) => app.probeAs(asNextReader)],
 ];
 
 describe("a toast from a session that ended", () => {
@@ -169,15 +171,15 @@ describe("a toast from a session that ended", () => {
 
       app.show();
       expect(screen.queryByText(REFUSED)).toBeNull();
-      await app.probeAs(nextReader);
+      await app.probeAs(asNextReader);
       app.show();
       expect(screen.queryByText(REFUSED)).toBeNull();
     },
   );
 
   it.each([
-    ["the same reader is asked for again", reader],
-    ["/me is out of reach", OUTAGE],
+    ["the same reader is asked for again", asReader],
+    ["/me is out of reach", unavailable],
   ])("stays while %s", async (_, answer) => {
     const app = await signedIn();
     app.show();
@@ -206,8 +208,8 @@ describe("a dialog from a session that ended", () => {
   });
 
   it.each([
-    ["the same reader is asked for again", reader],
-    ["/me is out of reach", OUTAGE],
+    ["the same reader is asked for again", asReader],
+    ["/me is out of reach", unavailable],
   ])("stays while %s", async (_, answer) => {
     const app = await signedIn();
     app.openFile();
