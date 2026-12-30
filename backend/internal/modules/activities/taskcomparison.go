@@ -16,10 +16,11 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/threadverdict"
 )
 
-// ErrThreadVerdictPending asks the caller to compare again later: no model may
-// read the mail before its thread's confidentiality verdict lands.
+// ErrThreadVerdictPending asks the caller to compare again later: a verdict still
+// to land on the mail's thread decides whether a model may read it.
 var ErrThreadVerdictPending = errors.New("activities: the mail's thread verdict has not landed")
 
 // TieEnqueue schedules a comparison in the transaction that found the tie.
@@ -120,7 +121,7 @@ func currentTieTx(ctx context.Context, tx pgx.Tx, mail ids.ActivityID, stamp str
 	// Not in the locking statement: a statement that waited still reads its older snapshot.
 	var human string
 	var judgeable, awaited bool
-	err = tx.QueryRow(ctx, `SELECT `+answeringSenderSQL("sent")+`,`+judgeableAudienceSQL("sent", private)+`,`+awaitsVerdictSQL("sent")+`
+	err = tx.QueryRow(ctx, `SELECT `+answeringSenderSQL("sent")+`,`+comparableSQL("sent", private)+`,`+comparisonWaitsSQL("sent", private)+`
  FROM activity sent WHERE sent.id=@mail AND `+answeringMailSQL("sent"), pgx.StrictNamedArgs{IdentityKindMail: mail}).Scan(&human, &judgeable, &awaited)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
@@ -143,4 +144,22 @@ func currentTieTx(ctx context.Context, tx pgx.Tx, mail ids.ActivityID, stamp str
 		return nil, err
 	}
 	return rows, nil
+}
+
+// comparableSQL is whether a model may compare sent mail alias with its tasks.
+func comparableSQL(alias string, private bool) string {
+	return `(` + judgeableAudienceSQL(alias, private) + ` AND NOT ` + auth.ActivityRestrictedSQL(alias+".id") + `
+   AND NOT (` + uncapturedSQL(alias) + ` AND ` + threadverdict.AnySeatHoldsSQL(alias) + `))`
+}
+
+// comparisonWaitsSQL is whether a verdict on mail alias's thread is awaited first.
+func comparisonWaitsSQL(alias string, private bool) string {
+	return `(NOT ` + auth.ActivityRestrictedSQL(alias+".id") + ` AND (` + awaitsVerdictSQL(alias) + `
+   OR (` + judgeableAudienceSQL(alias, private) + ` AND ` + uncapturedSQL(alias) + ` AND ` + threadverdict.AnySeatAwaitsSQL(alias) + `)))`
+}
+
+// uncapturedSQL is true until a mailbox captures its copy of mail alias. Such mail
+// has no importing seat to ask, so its thread is asked about every seat.
+func uncapturedSQL(alias string) string {
+	return `NOT EXISTS (SELECT 1 FROM capture_import copy WHERE copy.activity_id=` + alias + `.id)`
 }

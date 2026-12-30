@@ -25,9 +25,8 @@ func judgeableAudienceSQL(alias string, includePrivate bool) string {
 	return `(` + audience + ` AND ` + alias + `.restricted_at IS NULL AND ` + alias + `.hidden_at IS NULL)`
 }
 
-// awaitsVerdictSQL is whether the verdict still to land on activity alias's thread
-// can open it to a model. A cleared one may open mail to the workspace, so the
-// private-mail setting is not asked.
+// awaitsVerdictSQL is whether routinely private activity alias awaits its thread's
+// verdict. With the private-mail setting off, clearing can still share the mail.
 func awaitsVerdictSQL(alias string) string {
 	return `(` + heldForSQL(alias, reasonsWhere(func(r privateReason) bool { return r.read })) + `
    AND ` + threadverdict.UnheldSQL(alias) + ` AND NOT ` + threadverdict.SettledUnheldSQL(alias) + `

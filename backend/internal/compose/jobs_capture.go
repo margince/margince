@@ -352,7 +352,8 @@ func enqueueTaskComparison(ctx context.Context, tx pgx.Tx, mail ids.ActivityID, 
 const (
 	// The pass that judges threads runs every ten minutes by default.
 	comparisonVerdictWait = 15 * time.Minute
-	// A mailbox that stops being classified leaves its thread's question pending for good.
+	// A question stays open for good once its mailbox stops being classified. After the
+	// quick tries fail, the next one comes a day or more later.
 	comparisonVerdictWaitMax = 24 * time.Hour
 )
 

@@ -222,7 +222,7 @@ func TestSettlingTasksAndRewritingTheirMailNeverDeadlock(t *testing.T) {
 				t.Run(path+" "+order+" against "+rival, func(t *testing.T) {
 					t.Parallel()
 					s := setupTiedSend(t)
-					// A classified mailbox puts the re-keyed mail under review, and the comparison then waits.
+					// A classified mailbox puts the rewritten mail under review, and the comparison then waits.
 					s.inWorkspace(t, `UPDATE capture_connection SET mail_posture='shared' WHERE user_id=@user`, pgx.StrictNamedArgs{"user": s.user})
 					meeting := overlap{hold: holdRows, held: []ids.UUID{s.answered, s.open}, first: s.settlement(t), second: s.rewrite(t, rival)}
 					if path == "comparison" {
@@ -247,21 +247,17 @@ func TestARewriteOfTheMailDuringTheModelCallKeepsTheVerdict(t *testing.T) {
 		t.Run(rival, func(t *testing.T) {
 			t.Parallel()
 			s := setupTiedSend(t)
-			compare, calls := s.comparison(t, sync.OnceValue(s.rewrite(t, rival))), int32(1)
-			err := compare()
-			if rival == "rekey" {
-				if !errors.Is(err, activities.ErrThreadVerdictPending) {
-					t.Fatalf("the copy put the thread under review and the comparison answered %v, want a wait", err)
-				}
-				s.assertTasks(t, "false")
-				s.judgeThread(t, "ordinary")
-				err, calls = compare(), 2
+			compare := s.comparison(t, sync.OnceValue(s.rewrite(t, rival)))
+			if err := compare(); !errors.Is(err, activities.ErrThreadVerdictPending) {
+				t.Fatalf("the rewrite put the thread under review and the comparison answered %v, want a wait", err)
 			}
-			if err != nil {
+			s.assertTasks(t, "false")
+			s.judgeThread(t, "ordinary")
+			if err := compare(); err != nil {
 				t.Fatal(err)
 			}
 			s.assertRewritten(t, rival)
-			s.assertSettled(t, "comparison", calls)
+			s.assertSettled(t, "comparison", 2)
 			s.assertNoDeadlock(t)
 		})
 	}
