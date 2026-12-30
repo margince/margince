@@ -297,7 +297,7 @@ func (s Scheduler) canRestore(ctx context.Context, stamp reviewStamp, candidate 
 		var visible bool
 		err := s.DB.Tx(ctx, func(tx pgx.Tx) error {
 			var err error
-			visible, err = candidate.Continuity.allVisible(ctx, tx, stamp.reader)
+			visible, err = candidate.Continuity.allVisible(ctx, tx, stamp.reader, personalPriority)
 			return err
 		})
 		return visible, err

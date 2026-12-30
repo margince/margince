@@ -6,7 +6,6 @@ package sellerday
 import (
 	"context"
 	"crypto/rand"
-	"encoding/json"
 	"errors"
 	"slices"
 	"strings"
@@ -44,6 +43,7 @@ type TrialPrompt struct {
 	Evaluation, Attempt ids.UUID
 	MaxMicros           int64
 	Language, Evidence  string
+	HasLeads            bool
 }
 
 // TrialUsage distinguishes a known zero from a missing price.
@@ -225,7 +225,7 @@ func (c *Comparison) runCandidate(window context.Context, item *comparisonCaseRe
 	}
 	prompt := TrialPrompt{
 		Subjects: review.Subjects(), Evaluation: c.plan.ID, Attempt: item.id,
-		MaxMicros: c.plan.MaxCallMicros, Language: input.Language, Evidence: review.Evidence,
+		MaxMicros: c.plan.MaxCallMicros, Language: input.Language, Evidence: review.Evidence, HasLeads: review.HasLeads(),
 	}
 	usage.Known = false
 	reply, err := c.generate(ctx, prompt)
@@ -238,7 +238,7 @@ func (c *Comparison) runCandidate(window context.Context, item *comparisonCaseRe
 	if err != nil || len(reply.Answer) > 64<<10 {
 		return
 	}
-	proposed, err := review.Accept(json.RawMessage(reply.Answer))
+	proposed, err := review.Accept(CandidateAnswer(reply.Answer))
 	if err != nil || !candidateAccepted(ctx, input, proposed) {
 		return
 	}
@@ -387,7 +387,7 @@ func (s Scheduler) checkComparison(ctx context.Context, stamp reviewStamp, proof
 			return err
 		}
 		reviewer := principal.WithActor(ctx, authz.HumanPrincipal(trial.plan.Reviewer, rights, seat))
-		visible, err := proof.allVisible(reviewer, tx, stamp.reader)
+		visible, err := proof.allVisible(reviewer, tx, stamp.reader, reviewerEvidence)
 		if err != nil {
 			return err
 		}

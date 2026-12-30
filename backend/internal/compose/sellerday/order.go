@@ -59,7 +59,7 @@ func savedOrder(ctx context.Context, tx pgx.Tx) (homereview.Result, error) {
 			proof.Items[refs[0]] = refs
 		}
 	}
-	allowed, err := proof.visible(ctx, tx, actor.UserID)
+	allowed, err := proof.visible(ctx, tx, actor.UserID, personalPriority)
 	if err != nil {
 		return out, err
 	}
