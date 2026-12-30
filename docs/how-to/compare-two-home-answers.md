@@ -69,7 +69,7 @@ one reader, over all plans. Use a new database when a new plan would go over tha
 The run does not save the examples or the pairs, so score them before the program
 ends.
 
-## Read the saved progress
+## Read the saved totals
 
 The run saves its totals and scores before and after each call of the second
 model, and after each score. The file is `<plan ID>.progress.json` in the
@@ -79,8 +79,8 @@ reviewer must not open the file before the last score.
 The file has no customer text. Run and case IDs in it can link to call logs.
 
 If a save fails, the run stops and `Report` returns the error with the totals.
-`Judge` says when a score is in memory but not saved. Do not send that score
-again. Call `Report` for each reader before the program ends, and keep the
+`Judge` returns an error when it keeps a score but cannot save it. Do not send
+that score again. Call `Report` for each reader before the program ends, and keep the
 totals.
 
 ## After a worker stops
@@ -114,8 +114,8 @@ Use the methods of `sellerday.Comparison` as the reviewer.
 1. Give the number of cases left out and the number without a result before you
    give a score.
 2. Compare the time to read and save the first answer with the extra time the
-   second one takes. The second time includes the first save of the progress
-   file. They cover different work, and neither says how long the screen takes
+   second one takes. The second time includes the first save of the
+   totals. They cover different work, and neither says how long the screen takes
    to open.
 3. Count the calls and cost of both, with each retry.
 4. Keep the current Home until the owner accepts the results.
