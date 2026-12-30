@@ -267,10 +267,8 @@ export function useClarifyAnswers({
         return;
       }
       // Never a raw exception message in the sentence the human reads. The
-      // failure itself needs no report from here: every mutation the
-      // application runs is observed by the client's own sink, which keeps
-      // exactly the ones nobody wrote words for (app/queryclient.ts,
-      // FE-PARAM-4) — a second copy here would report one failure twice.
+      // client's mutation sink reports the failure (lib/queryclient.ts), so a
+      // report from here would be a second one.
       setFailure({ kind: "unconfirmed" });
     },
   });

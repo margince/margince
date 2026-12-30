@@ -27,6 +27,7 @@ import {
   settingsSearchRoute,
 } from "./settingssearch";
 import { healthSectionKey } from "./systemhealthnavigation";
+import "./settingssearchbox.css";
 
 // The dials a hit opens its page with: the filter, when a setting's name found it.
 function hitDials(hit: SettingsHit, t: Translator): UrlParams {

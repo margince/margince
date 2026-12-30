@@ -2,7 +2,6 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
-import { watchStartedAiRun } from "../../app/ai-activity";
 import { ActionRow } from "../../design-system/actionrow";
 import { Button } from "../../design-system/atoms";
 import {
@@ -18,6 +17,7 @@ import { type Locale, useLocale, usePlural, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { isBillingTerm, useDealFacts } from "../../lib/dealfacts";
 import { unwrap } from "../../lib/problem";
+import { watchStartedAiRun } from "../../lib/startedairuns";
 import { GroundedField, OmittedList } from "./documentextraction.fields";
 
 // Accept by reading ID so a later extraction cannot replace what the seller reviewed.

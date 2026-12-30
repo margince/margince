@@ -3,8 +3,8 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
-import { DateFormatsProvider } from "../../app/dateformats";
 import { takesPress } from "../../design-system/pressable";
+import { DateFormatsProvider } from "../../lib/dateformats";
 import { defaultAgentAllowances } from "../../testing/agentallowances.fixtures";
 import { defaultOperations } from "../../testing/operationsettings.fixtures";
 import {

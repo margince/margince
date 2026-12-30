@@ -20,7 +20,6 @@ import { isPublicBookingId } from "./app/bookingroute";
 import { AuthSplash } from "./app/bootsplash";
 import { ChannelReplyHost } from "./app/channelreplyhost";
 import { lockScreen, useProbeAnswer } from "./app/confinement";
-import { DateFormatsProvider } from "./app/dateformats";
 import { isEmbedded, SignInScreen, unservedEmbedAddress } from "./app/embedded";
 import { useFeatureLanding } from "./app/featurelanding";
 import { useHomePrefetch } from "./app/homeprefetch";
@@ -47,6 +46,7 @@ import {
   useConfiguredCompanyZone,
 } from "./lib/companyzone";
 import { screenEnabled, useHiddenCoreFeatures } from "./lib/corefeatures";
+import { DateFormatsProvider } from "./lib/dateformats";
 import { watchHomeAccess } from "./lib/homedeals";
 import { useInstallationDescribed } from "./lib/installationcompany";
 import { notifyNavigate } from "./lib/instruments";

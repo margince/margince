@@ -903,7 +903,6 @@ frontend/src/app/custom.ts 1
 frontend/src/app/embedreindexbanner.test.tsx 1
 frontend/src/app/embedreindexbanner.tsx 1
 frontend/src/app/shellrail.tsx 1
-frontend/src/app/ui-preview.ts 1
 frontend/src/app/unavailableorclaimable.tsx 1
 frontend/src/components/auth-core.css 1
 frontend/src/components/auth-core.tsx 2

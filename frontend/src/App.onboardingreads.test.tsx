@@ -5,8 +5,8 @@ import userEvent from "@testing-library/user-event";
 import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
-import { createQueryClient } from "./app/queryclient";
 import { LocaleProvider } from "./i18n";
+import { createQueryClient } from "./lib/queryclient";
 import { memoryStorage, teardownApp, wizardRow } from "./testing/appharness";
 import { meFixture } from "./testing/mefixture";
 // Loaded while the file is collected, so no case races a screen's first import.

@@ -371,9 +371,9 @@ const DEAL_RECORD_KEY = (id: string): QueryKey => ["deal", id];
  * own fields and, for the three composite kinds, its open work and the first
  * page of its timeline.
  *
- * The data layer asks this to decide which reads are LIVE (FE-PARAM-5,
- * app/queryclient.ts): a record on screen re-reads itself, and everything else
- * is served from cache the way it always was.
+ * The query client asks this to decide which reads are live
+ * (lib/queryclient.ts). A record on screen re-reads itself, and everything else
+ * comes from the cache.
  *
  * Composite records derive their shapes from TIMELINE_SEED_KEYS. The deal
  * adds its field read, its facts-only status read — the latter cannot ask a

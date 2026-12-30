@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { describe, expect, it } from "vitest";
-import { MAX_RETRIES } from "../app/queryclient";
+import { MAX_RETRIES } from "../lib/queryclient";
 import { dealRow, homeDeals } from "./home.fixtures";
 import {
   type Answer,
