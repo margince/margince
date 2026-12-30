@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: backend/pkg/extension/homecomponent.go backend/internal/compose/homecomponents.go backend/internal/compose/homecontent.go backend/internal/compose/homegrid.go backend/internal/compose/homelayout.go backend/internal/compose/homepanels.go backend/internal/compose/owedday.go -->
+<!-- describes: backend/pkg/extension/homecomponent.go backend/internal/compose/homecomponents.go backend/internal/compose/homecontent.go backend/internal/compose/homegrid.go backend/internal/compose/homelayout.go backend/internal/compose/homepanels.go backend/internal/compose/owedday.go backend/internal/compose/sellerday/comparison.go backend/internal/compose/sellerday/comparisonwidgets.go -->
 # How Home panels get their content
 
 A panel can point to a task in the reader's Worklist. Closing the task changes
@@ -26,7 +26,11 @@ without a buyer message has no reply deadline. The deal panel reads the
 whole list so a refresh keeps the rank, mail coverage and colleague activity.
 A task supplies instructions only when the link points to that task.
 
-A quote names the deal, offer and version. The panel gets the price from
+The caller supplies the deal, offer and version for a quote.
+`QuoteRequested` tells a caller whether the panel tried to look up the offer.
+`Unconfirmed` means the panel tried and could not check it.
+
+The panel gets the price from
 that offer and keeps its status. A draft can show a price without claiming
 the buyer has seen it. Missing proof leaves the task in place. A price on
 the deal cannot fill in for a missing price on the offer.
@@ -47,7 +51,39 @@ to a job or subscription that the same unit already runs. Each input names a
 producer and matches the scope, version and unit of its output. An optional
 input must say what to leave out. A chain of inputs cannot lead back to itself.
 
+The directory checks the declarations for tasks, reviews, settings and cache
+life. The host does not call the task and review hooks, store custom settings
+or cache a result for the provider.
+
 A handler reports counts through the runtime. The host checks each result
-against the declared output and records counts only when the work finishes
-without error. A job carries its attempt number. A delivery carries the event
+against the declared output. A failed attempt keeps the counts it reported
+before it stopped. The report separates these counts from completed work.
+A retry counts once even when it reports several outcomes. A delivery carries the event
 identifier so the operator can trace repeated deliveries.
+
+## Why the comparison stays apart from Home
+
+The [comparison](../../backend/internal/compose/sellerday/comparison.go) of two
+answers starts off. [Compare two answers for Home](../how-to/compare-two-home-answers.md)
+has the steps. The test for
+[one deal](../../backend/internal/compose/integration/jobfanout/homecomparison_integration_test.go)
+runs both model calls with fixed answers.
+
+The two calls use separate routers and a single job. The second router has no
+tools, so it cannot open more records. It checks the subjects and its rate
+before it sends the evidence. It refuses a tier the profile gives to another
+model, because its rate would then price the wrong model.
+
+The host prepares each line before calling the model. It saves the result under
+a panel name for this run alone and reads the saved line back before scoring it.
+A failed line cannot replace the answer on Home. A line cites the same documents
+the model reads, so a long document history does not stop the run.
+
+The reviewer sees both answers in a random order. Both sides show the same
+fields, because a missing field would tell the reviewer which model wrote it.
+The reviewer records the expected action for each fact before opening either
+answer.
+
+Each plan takes its full share of the spending limit once, so a second worker
+cannot spend it again. The plan file has no customer text. The pairs and scores
+live in memory until the process ends. The test database keeps the panel versions.

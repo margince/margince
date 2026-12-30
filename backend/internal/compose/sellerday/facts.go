@@ -41,6 +41,7 @@ const (
 	activityKind = "activity"
 	sentKind     = "sent"
 	dealKind     = "deal"
+	projectKind  = "project"
 	leadKind     = "lead"
 )
 

@@ -8,13 +8,17 @@ package compose
 import (
 	"context"
 	"errors"
+	"log/slog"
+	"maps"
 	"testing"
 	"time"
 
 	"github.com/margince/margince/backend/internal/platform/config"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/decision"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
+	"github.com/margince/margince/backend/pkg/extension"
 )
 
 func TestMailControlsRespectTheReadersOwnChoice(t *testing.T) {
@@ -143,5 +147,66 @@ func TestMailControlsHideExistingSuggestionsWithoutReassessing(t *testing.T) {
 				t.Fatalf("after %+v: %+v", preview.Change, got.Decision)
 			}
 		}
+	}
+}
+
+func TestProcessorCountsSeparateRetriesAndPartialWork(t *testing.T) {
+	t.Parallel()
+	e, _, _, _ := queuedReview(t)
+	ctx := e.Admin()
+	interrupted := errors.New("interrupted import")
+	fail := false
+	x := registeredImporter(t, unitWithJob("refresh", func(_ context.Context, rt extension.Runtime) error {
+		reporter, ok := rt.(extension.HomeReporter)
+		if !ok {
+			return extension.ErrNotDeclared
+		}
+		if err := reporter.ReportHome(extension.HomeOutcome{Code: "imported", Port: "mail"}, 920); err != nil {
+			return err
+		}
+		if fail {
+			return interrupted
+		}
+		return reporter.ReportHome(extension.HomeOutcome{Code: "replayed", Port: "mail"}, 60)
+	}))
+	x.BindRuntime(e.Pool, nil)
+	job := x.jobs[0]
+	worker := extJobWorkspaceWorker{composed: x, decl: job.decl, handle: job.handle, log: slog.Default()}
+	if err := worker.tick(ctx, 1); err != nil {
+		t.Fatal(err)
+	}
+	fail = true
+	if err := worker.tick(ctx, 2); !errors.Is(err, interrupted) {
+		t.Fatal(err)
+	}
+	var end time.Time
+	if err := e.Pool.QueryRow(ctx, "SELECT statement_timestamp()").Scan(&end); err != nil {
+		t.Fatal(err)
+	}
+	controls := MailControls{DB: e.DB()}
+	hidden, err := controls.Operations(ctx, x, end.Add(-time.Hour), end)
+	if err != nil || len(hidden.Observed) != 0 {
+		t.Fatalf("unauthorized component: %+v %v", hidden, err)
+	}
+	caller, ok := principal.Actor(ctx)
+	if !ok {
+		t.Fatal("missing admin")
+	}
+	caller.Permissions.Objects = maps.Clone(caller.Permissions.Objects)
+	caller.Permissions.Objects[noteObject] = principal.ObjectGrant{Read: true}
+	ops, err := controls.Operations(principal.WithActor(ctx, caller), x, end.Add(-time.Hour), end)
+	if err != nil {
+		t.Fatal(err)
+	}
+	observed := map[string]ProcessorOutcome{}
+	for _, o := range ops.Observed {
+		if o.Component == "demo.import" {
+			observed[o.Status] = o
+		}
+	}
+	done, partial := observed[processorCompleted], observed[processorFailed]
+	if done.Attempts != 1 || done.Retries != 0 || done.Counts["imported"] != 920 || done.Counts["replayed"] != 60 ||
+		partial.Attempts != 1 || partial.Retries != 1 || partial.Counts["imported"] != 920 || partial.Counts["replayed"] != 0 {
+		t.Fatalf("lost outcomes or counted an attempt per outcome: %+v", ops)
 	}
 }

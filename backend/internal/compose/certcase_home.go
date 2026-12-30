@@ -20,9 +20,10 @@ import (
 	"github.com/margince/margince/backend/internal/modules/agents/runner"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/shared/homereview"
+	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
 
-type homeCases struct{}
+type homeCases struct{ comparison bool }
 
 // homeExpectation is what a right review of one moment looks like. First is
 // the fact that must lead, or "" for a day with nothing urgent. Require names
@@ -55,7 +56,7 @@ func (homeCases) Site() aitasks.Site {
 // right" answers by deal fact: the one memory that outlives the day.
 //
 //nolint:ireturn // The certification harness runs each site through PreparedCase.
-func (homeCases) Prepare(fixture, expected json.RawMessage) (aitasks.PreparedCase, error) {
+func (cases homeCases) Prepare(fixture, expected json.RawMessage) (aitasks.PreparedCase, error) {
 	var f struct {
 		Clock     time.Time             `json:"clock"`
 		Facts     []homereview.Fact     `json:"facts"`
@@ -87,7 +88,7 @@ func (homeCases) Prepare(fixture, expected json.RawMessage) (aitasks.PreparedCas
 		return nil, err
 	}
 	in := homereview.Input{Reader: "seller", Day: f.Clock.Format(time.DateOnly), Revision: "fixture", Facts: f.Facts, Check: func(ctx context.Context) error { return ctx.Err() }}
-	if len(f.Prior) > 0 {
+	if !cases.comparison && len(f.Prior) > 0 {
 		in.Prior = &homereview.Result{Reader: in.Reader, Day: in.Day, Revision: "prior"}
 		for _, id := range f.Prior {
 			in.Prior.Decisions = append(in.Prior.Decisions, homereview.Decision{ID: id})
@@ -97,7 +98,11 @@ func (homeCases) Prepare(fixture, expected json.RawMessage) (aitasks.PreparedCas
 	if err != nil {
 		return nil, err
 	}
-	return &homeLoopCase{&agentLoopCase{job: homeJob(review, "en"), tools: agentLoopToolSurface{answers: f.Tools}, home: want}}, nil
+	prepared := &agentLoopCase{job: homeJob(review, "en"), tools: agentLoopToolSurface{answers: f.Tools}, home: want}
+	if cases.comparison {
+		return &comparisonCase{prepared: prepared}, nil
+	}
+	return &homeLoopCase{prepared}, nil
 }
 
 // dismiss appends each answer as the scheduler's fact reader does.
@@ -237,4 +242,19 @@ func factOrNothing(value string) string {
 		return "nothing"
 	}
 	return value
+}
+
+type comparisonCase struct{ prepared *agentLoopCase }
+
+func (c *comparisonCase) Run(ctx context.Context, client aitasks.Completer) (aitasks.Trace, error) {
+	review := c.prepared.job.Home
+	request := sellerday.CandidateRequest(sellerday.TrialPrompt{
+		Language: "en", Evidence: review.Evidence, Subjects: model.AboutNoContact("fictional Home case"),
+	})
+	reply, err := client.Complete(ctx, request)
+	return aitasks.Trace{Requests: []model.Request{request}, Output: reply.Text}, err
+}
+
+func (c *comparisonCase) Evaluate(trace aitasks.Trace) aitasks.Outcome {
+	return c.prepared.gradeHome(runner.Result{Final: json.RawMessage(trace.Output)})
 }

@@ -15,6 +15,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
@@ -52,8 +53,8 @@ func refuseWebsiteLeadNotYetTold(ctx context.Context, tx pgx.Tx, leadIDs ...ids.
 // A website lead is one the accept captured under the reserved website source,
 // or one a notice row names; no request can write either.
 //
-// It fails closed. A website lead counts as told only when its queued notice
-// was sent, carries no bounce, and has been out for the whole bounce window.
+// It fails closed. A website lead counts as told only when the provider took its
+// queued notice and no bounce came. The whole bounce window must have passed too.
 // No row, a failed row, an unsent or a bounced mail all hold the lead.
 //
 // Nothing stores "delivered". It is read off the delivery each time, so a late
@@ -70,8 +71,8 @@ func websiteLeadNoticePending(ctx context.Context, tx pgx.Tx, leadIDs ...ids.UUI
 		           SELECT 1 FROM lead_privacy_notice n
 		             JOIN comms_outbound o ON o.id = n.delivery_id
 		            WHERE n.lead_id = l.id AND n.state = 'queued'
-		              AND o.status = 'sent' AND o.bounced_at IS NULL
-		              AND o.sent_at <= now() - $2::interval))`,
+		              AND `+storekit.ProviderAcceptedSQL("o")+` AND o.bounced_at IS NULL
+		              AND `+storekit.SentInstantSQL("o")+` <= now() - $2::interval))`,
 		leadIDs, websiteLeadBounceWindow, provenance.WebsiteLeadSource).Scan(&pending); err != nil {
 		return false, fmt.Errorf("contacts: reading whether the lead's privacy notice went out: %w", err)
 	}

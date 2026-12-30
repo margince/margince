@@ -138,16 +138,7 @@ func TestHomeDiagnosticsFollowTheAdmittedJob(t *testing.T) {
 		}
 		return reporter.ReportHome(extension.HomeOutcome{Code: "imported", Port: "mail"}, 920)
 	})
-	unit.Description = "Imports buyer messages."
-	unit.HomeComponents = []extension.HomeComponent{mailImport{extension.HomeDefinition{
-		Name: "import", Version: 1, Object: noteObject, Scope: "company", Capabilities: []string{"job"},
-		Binding: extension.HomeBinding{Kind: "job", Name: "refresh"},
-		Outputs: []extension.HomePort{{Name: "mail", Version: 1, Unit: "message"}},
-	}}}
-	composed, err := RegisterExtensions([]extension.Extension{unit}, []extension.Verb{gatedVerb("list_notes", extension.RbacRead)}, []extension.JobDeclaration{jobDecl()})
-	if err != nil {
-		t.Fatal(err)
-	}
+	composed := registeredImporter(t, unit)
 
 	var log bytes.Buffer
 	job := composed.jobs[0]
@@ -195,4 +186,20 @@ func TestHomeContentChecksTheReaderEachTime(t *testing.T) {
 	if err == nil || len(rows) > 0 || len(x.HomeDirectory(principal.WithActor(t.Context(), user))) != 0 {
 		t.Fatal("departures leaked after read access was removed")
 	}
+}
+
+func registeredImporter(t *testing.T, unit extension.Extension) *Extensions {
+	t.Helper()
+	unit.Description = "Imports buyer messages."
+	unit.HomeComponents = []extension.HomeComponent{mailImport{extension.HomeDefinition{
+		Name: "import", Version: 1, Object: noteObject, Scope: "company", Capabilities: []string{"job"},
+		Binding: extension.HomeBinding{Kind: "job", Name: "refresh"},
+		Outputs: []extension.HomePort{{Name: "mail", Version: 1, Unit: "message"}},
+	}}}
+	composed, err := RegisterExtensions([]extension.Extension{unit}, []extension.Verb{gatedVerb("list_notes", extension.RbacRead)}, []extension.JobDeclaration{jobDecl()})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return composed
 }

@@ -12,6 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/margince/margince/backend/internal/compose/sellerday"
 	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/agents/runner"
 	"github.com/margince/margince/backend/internal/modules/ai"
@@ -51,14 +52,15 @@ type RunnerService struct {
 	// pool reads the installation's base language, which a run's final summary
 	// is written in. A summary is filed on a record the whole team reads, so it
 	// takes the shared language rather than any one reader's.
-	pool      *pgxpool.Pool
-	store     *runner.Store
-	runner    *runner.Runner
-	homeBrain runner.Brain
-	home      *runner.Runner
-	identity  *identity.Service
-	retriever retrieval.Retriever
-	log       *slog.Logger
+	pool       *pgxpool.Pool
+	store      *runner.Store
+	runner     *runner.Runner
+	homeBrain  runner.Brain
+	comparison *sellerday.Comparison
+	home       *runner.Runner
+	identity   *identity.Service
+	retriever  retrieval.Retriever
+	log        *slog.Logger
 	// features are the seams its tools get, as the API's do.
 	features registryFeatures
 	// Resolve the catalog allowlist because a bare spec would admit every passport tool.

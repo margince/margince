@@ -240,12 +240,9 @@ func (f Fact) labelSavings() int {
 
 // Cut again after a drop so another copy gets the text of a dropped message.
 func (r *Review) fit(rows []Fact) ([]Fact, error) {
-	const documentsPerDeal = 8
 	for i, row := range rows {
-		if len(row.Documents) > documentsPerDeal {
-			r.input.Partial = true
-			rows[i].Documents = row.Documents[:documentsPerDeal]
-		}
+		rows[i].Documents = row.ShownDocuments()
+		rows[i].DocumentsOmitted = row.DocumentsOmitted || len(rows[i].Documents) < len(row.Documents)
 	}
 	limit := EvidenceLimit
 	// Bound the link index before allocating labels. A fact label is no
@@ -461,4 +458,38 @@ func linkedWork(rows []Fact) map[string][]string {
 		}
 	}
 	return links
+}
+
+// ShownDocuments selects what one review can cite from a long document history.
+func (f Fact) ShownDocuments() []DealDocument {
+	const documentsPerDeal = 8
+	if len(f.Documents) <= documentsPerDeal {
+		return f.Documents
+	}
+	return currentDocuments(f.Documents, documentsPerDeal)
+}
+
+// Keep the reader's newest-first order within each group. A signed predecessor
+// must not crowd out an unsigned replacement.
+func currentDocuments(documents []DealDocument, limit int) []DealDocument {
+	superseded := make(map[string]bool)
+	for _, doc := range documents {
+		if doc.Replaces != "" {
+			superseded[doc.Replaces] = true
+		}
+	}
+	kept := make([]DealDocument, 0, limit)
+	for _, old := range []bool{false, true} {
+		for _, signed := range []bool{false, true} {
+			for _, doc := range documents {
+				if superseded[doc.Version.String()] == old && (doc.SignedOn != "") == signed {
+					kept = append(kept, doc)
+					if len(kept) == limit {
+						return kept
+					}
+				}
+			}
+		}
+	}
+	return kept
 }

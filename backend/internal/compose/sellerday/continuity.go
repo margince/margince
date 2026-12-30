@@ -74,7 +74,7 @@ func portfolio(in homereview.Input) map[string]string {
 	}
 	out := make(map[string]string, len(in.Facts)+1)
 	s := in.Subjects
-	for kind, keys := range map[string][]ids.UUID{"contact": s.Contacts, "company": s.Companies, activityKind: s.Activities, leadKind: s.Leads, dealKind: s.Deals, "project": s.Projects} {
+	for kind, keys := range map[string][]ids.UUID{"contact": s.Contacts, "company": s.Companies, activityKind: s.Activities, leadKind: s.Leads, dealKind: s.Deals, projectKind: s.Projects} {
 		for _, key := range keys {
 			out["subject:"+kind+":"+key.String()] = "present"
 		}
@@ -212,7 +212,7 @@ func (p *continuity) recordGroups() map[string][]ids.UUID {
 			switch kind {
 			case "mail", sentKind, "history":
 				kind = activityKind
-			case activityKind, dealKind, leadKind, "company", "contact", "project":
+			case activityKind, dealKind, leadKind, "company", "contact", projectKind:
 			default:
 				continue
 			}
