@@ -49,7 +49,7 @@ func (item *comparisonCaseRecord) export() CaseExport {
 }
 
 // Export writes the summary and every case into the private directory and
-// returns both paths. A case whose sources the reader can no longer read keeps only its counts.
+// returns both paths. A case whose access check fails keeps only its counts.
 func (c *Comparison) Export(ctx context.Context) (report, cases string, err error) {
 	if !c.owner(ctx) {
 		return "", "", apperrors.ErrPermissionDenied

@@ -30,10 +30,12 @@ make home-compare ROUTING=config/presets/openrouter_gemma4.yaml READER=rep@demo.
 
 The command opens one plan and runs passes of the scheduler until the plan sees
 a review of the reader, at most five passes. Each pass takes only a few due jobs
-for the whole database, the first due first. Each other due job runs on the
-offline fake model, so the run pays for the two answers of Home alone. The command
-then writes the report and the case file into `.tmp/homecompare/` and prints their
-paths and totals. If you stop it, it still writes what it measured.
+for the whole database, the first due first. A due Home review of another reader
+gets no answer, because its model call is refused. Each other kind of job runs on
+the offline fake model. So the run pays for the two answers of Home alone.
+
+The command then writes the report and the case file into `.tmp/homecompare/`
+and prints their paths and totals. If you stop it, it still writes what it measured.
 
 One plan gives at most one case. Each new run opens a new plan, and needs a
 review that is due again, such as after changed facts.
@@ -50,8 +52,8 @@ Pass more options in `ARGS`:
 | `--max-call-micros` | `50000` | `MaxCallMicros` of the plan |
 | `--limit`, `--minimum` | `1`, `1` | `Limit` and `Minimum` of the plan, with `--minimum` no more than `--limit` |
 
-Outside `make`, `go run ./cmd/worker homecompare` also needs `--dsn`. It then
-refuses to run without `--made-up-records`. No database says that its records
+Outside `make`, run `go run ./cmd/worker homecompare` in `backend/`. It also
+needs `--dsn`. It then refuses to run without `--made-up-records`. No database says that its records
 are made up, so you confirm it. The make target passes the flag, because it names
 the dev database of this worktree.
 
@@ -127,7 +129,7 @@ while a case still runs. `<plan ID>.report.json` has the totals of `Report`. `<p
 | `ID` | The case ID, as in the saved totals |
 | `FreshStart` | The current Home started without an earlier answer |
 | `Failed` | The second model gave no answer that could be used |
-| `Withheld` | The reader can no longer read the sources, so the text is left out |
+| `Withheld` | The access check failed, so the text is left out. A lost right or a database error causes this |
 | `Evidence` | The facts the second model read |
 | `Live`, `Candidate` | The first item and the decisions of the current Home and of the second model |
 | `LiveCost`, `CandidateCost` | Calls, tokens, cost and time of each side |
