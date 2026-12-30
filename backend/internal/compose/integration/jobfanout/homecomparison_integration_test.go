@@ -7,6 +7,7 @@ package jobfanout
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"strings"
 	"testing"
@@ -122,5 +123,54 @@ func TestHomeComparisonShowsLeadContextOnBothSides(t *testing.T) {
 	}
 	if pair[0].Decisions[0] != pair[1].Decisions[0] || pair[0].Decisions[0].NextStep != "Ask for the meeting date." {
 		t.Fatalf("the same judgment reads differently on each side: %+v", pair)
+	}
+}
+
+func TestHomeComparisonRunsOnRecordsWithManySources(t *testing.T) {
+	t.Parallel()
+	re, now, deal := reviewFixture(t)
+	owner := re.sessionUser(t).String()
+	for i := range 33 {
+		contact := re.created(t, "/v1/contacts", integration.AnyMap{"full_name": fmt.Sprintf("Buyer %d", i), "source": "manual", "emails": []integration.AnyMap{{"email": fmt.Sprintf("buyer%d@acre.test", i), "email_type": "work", "is_primary": true}}})
+		re.created(t, "/v1/relationships", integration.AnyMap{"kind": "deal_stakeholder", "contact_id": contact, "deal_id": deal, "source": "manual"})
+	}
+	company := re.created(t, "/v1/companies", integration.AnyMap{"display_name": "Acre", "source": "manual"})
+	project := re.created(t, "/v1/projects", integration.AnyMap{"name": "Rollout", "company_id": company, "source": "manual"})
+	re.created(t, "/v1/activities", integration.AnyMap{
+		"kind": "task", "source": "manual", "subject": "Send the plan", "assignee_id": owner,
+		"links": []integration.AnyMap{{"entity_type": "project", "entity_id": project}},
+	})
+	const answer = `{"first":"f1","decisions":[{"id":"f1","action":"check","why":"Send the plan.","review":""},{"id":"f2","action":"check","why":"Confirm the date.","review":""}]}`
+	re.brain = ai.NewFakeClient().Script(`{"final":` + answer + `}`)
+	trial, plan, ctx := runHomeTrial(t, re, now, answer)
+	report, err := trial.Report(ctx)
+	if err != nil || report.Eligible != 1 || report.Matched != 1 || report.Failed != 0 {
+		t.Fatalf("comparison %+v: %v", report, err)
+	}
+	var most int
+	if err := re.Owner.QueryRow(re.wsCtx, `SELECT max(jsonb_array_length(evidence)) FROM home_advice_revision WHERE widget=@widget`,
+		pgx.StrictNamedArgs{"widget": "trial." + plan.ID.String()}).Scan(&most); err != nil || most != 32 {
+		t.Fatalf("the deal's line cites %d sources: %v", most, err)
+	}
+}
+
+func TestHomeComparisonRefusesLinesItCannotSaveBeforePaying(t *testing.T) {
+	t.Parallel()
+	re, now, _ := reviewFixture(t)
+	if _, err := re.Owner.Exec(re.wsCtx, `INSERT INTO home_advice_revision
+ (id,reader_id,passport_id,widget,subject_type,subject_id,purpose,source_id,revision,generation,schema_version,
+ facts_key,ruleset,evidence,payload,judged_at,published_at,good_until,max_age_seconds,access_stamp)
+ SELECT gen_random_uuid(),g.user_id,g.passport_id,'trial.earlier','deal',subject,'priority',subject,1,1,2,'f','r','[]','{}',now(),now(),now()+interval '1 hour',3600,decode(repeat('00',32),'hex')
+ FROM agent_standing_grant g, (SELECT gen_random_uuid() AS subject FROM generate_series(1,255)) AS subjects WHERE g.user_id=@reader AND g.state='granted'`,
+		pgx.StrictNamedArgs{"reader": re.sessionUser(t).UUID}); err != nil {
+		t.Fatal(err)
+	}
+	secondReviewDeal(t, re, apptest.DiscoverSeededPipeline(t, re.AppEnv))
+	const answer = `{"first":"f1","decisions":[{"id":"f1","action":"check","why":"Confirm the date.","review":""},{"id":"f2","action":"check","why":"Confirm the price.","review":""}]}`
+	re.brain = ai.NewFakeClient().Script(`{"final":` + answer + `}`)
+	trial, _, ctx := runHomeTrial(t, re, now, answer)
+	report, err := trial.Report(ctx)
+	if err != nil || report.Eligible != 1 || report.Failed != 1 || report.CandidateCost.Usage.Calls != 0 {
+		t.Fatalf("a full panel still paid for an answer: %+v %v", report, err)
 	}
 }

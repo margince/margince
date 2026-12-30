@@ -5,43 +5,79 @@ Test the answer of a second model against the review Home has now. Use one set
 of facts for both. [How Home panels get their content](../explanation/home-panels.md#why-the-comparison-stays-apart-from-home)
 says why the run stays apart from Home.
 
+No command starts a run. You write a small Go program or test. Copy the setup of
+`runHomeTrial` in
+[the test for one deal](../../backend/internal/compose/integration/jobfanout/homecomparison_integration_test.go).
+
 ## Before the run
 
 1. Use a separate database with made-up records. Only the old Home can change
    business records.
 2. Give each reader the same access for both answers.
-3. Write down the readers, their roles, the facts and the spending limit. Add
-   the first and last times and the reasons to stop. Add the number of cases for
-   each role. Do not turn on a paid
-   model until all of these are agreed.
-4. Give each reader a separate share of the spending limit.
-5. Choose a reviewer who can read the sources and is not the reader.
-6. Make one private directory for the run. A reader who can open the team board
+3. Write down the readers, their roles, the facts and the reasons to stop.
+4. Choose a reviewer who can read the sources and is not the reader.
+5. Make one private directory for the run. A reader who can open the team board
    counts as a team lead. Both groups need the agreed number of cases.
+6. Agree the values of each plan. Do not turn on a paid model before that.
+
+A plan is a `ComparisonPlan` for one reader. `NewComparison` refuses a value
+outside these limits:
+
+| Field | Limit |
+|---|---|
+| `Role` | `rep`, or `manager` for a team lead |
+| `Start`, `End` | at most 72 hours apart |
+| `Limit` | 1 to 256 cases |
+| `Minimum` | 1 or more cases, and no more than `Limit` |
+| `MaxCallMicros` | more than 0, the most one call may cost |
+| `BudgetMicros` | the share of this reader, no less than `MaxCallMicros` |
+
+A cost of 1,000,000 is one US dollar. Before a call, the run counts one token
+for each byte it sends and adds the longest answer. A call that could cost more
+than `MaxCallMicros` is not sent. The database holds at most 256 saved lines for
+one reader, over all plans. Use a new database when a new plan would go over that.
 
 ## Run it
 
-1. Bind the second model to a tier that the profile serves as it stands. The
-   `sovereign` profile moves a cloud tier to a local model, so the run refuses
-   that tier.
-2. Start one plan for each reader. A plan takes its full share once, and a
-   second worker cannot open it.
-3. Stop the run if a price is missing or private data shows. Stop it too for a
-   second run of one action or a serious error.
-4. Keep the directory if a worker stops. To start again, make a new plan.
+1. Choose the tier of the second model. It must be in the `home_review` ladder,
+   which holds only `frontier` by default. The one other tier it can hold is
+   `premium`. To test that, set the `home_review` order in `TaskLadders` of the
+   `RoutingConfig` you pass.
+2. Check the profile. The `sovereign` profile moves a cloud tier to a local
+   model, so the run refuses that tier.
+3. Build the second model with `compose.NewHomeCandidateModel`. Give it the
+   price of that model and the check for contacts under a restriction.
+4. Start one plan for each reader with `sellerday.NewComparison`. A plan takes
+   its full share once, and a second worker cannot open it.
+5. Build the path of the live model with `compose.NewLocalModelPath`. Pass a
+   `sellerday.TrialRecorder` to `ai.WithCallStore`, so the run counts the live
+   calls. Turn off the result cache with `ai.WithoutResultCache`.
+6. Make the runner service with `compose.WithHomeReviewer` and
+   `compose.WithHomeComparison`. Call `Tick`, then call `Wait` on the
+   comparison.
+7. Call `Stop` if private data shows. Call it too for a second run of one action
+   or a serious error. The run stops on its own when a price is missing.
+8. Keep the directory if a worker stops. To start again, make a new plan.
 
-The pairs and scores are not saved, so score them before the run ends.
+The pairs and scores are not saved, so score them before the program ends.
 
 ## Score the answers
 
+Use the methods of `sellerday.Comparison` as the reviewer.
+
 1. Keep the facts fixed while the reviewer checks each example. If the facts
    change, the reader may no longer have access.
-2. Write down the right action and evidence for each fact before you open either
-   answer.
-3. Check the action, who should get it, the date and the evidence.
-4. Count missed actions and made-up actions, even when the rest of the answer
+2. Call `Examples` to read the evidence of each case. It does not show the
+   answers.
+3. Write down the right action and evidence for each fact. Pass them to
+   `Compare`, which then shows both answers. You cannot change them later.
+4. Check the action, who should get it, the date and the evidence.
+5. Count missed actions and made-up actions, even when the rest of the answer
    is right. An answer that leaves out a required fact counts as a miss.
-5. Keep later changes to that first answer separate.
+6. Pass one pair of scores for each fact to `Judge`. Keep the order in which
+   `Compare` showed the answers.
+7. After the last time of the plan, call `Report` for one reader.
+   `sellerday.ReportComparison` puts the readers together.
 
 ## Report the result
 

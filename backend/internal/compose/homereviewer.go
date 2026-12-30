@@ -167,8 +167,8 @@ func NewHomeCandidateModel(cfg ai.RoutingConfig, tier ai.Tier, rate ai.ModelRate
 	if !ok || tier == "" || restrictions == nil || binding.Provider != rate.Provider || binding.Model != rate.ModelID {
 		return nil, errors.New("comparison needs a matched tier, rate and restrictions")
 	}
-	if !cfg.ServesTier(tier) {
-		return nil, errors.New("comparison tier is served by another model in this profile")
+	if !cfg.ServesTier(ai.TaskHomeReview, tier) {
+		return nil, errors.New("comparison tier must be in the home_review ladder and keep its own model in this profile")
 	}
 	options := []ai.LocalOption{ai.WithRestrictionCheck(restrictions), ai.WithoutResultCache()}
 	if binding.Provider == ai.ProviderFake {
@@ -193,7 +193,11 @@ func candidateRouter(router *ai.Router, tier ai.Tier, rate ai.ModelRate) sellerd
 		if p.Subjects == nil || p.MaxMicros <= 0 || limit < 0 || limit > p.MaxMicros || ctx.Err() != nil {
 			return sellerday.TrialReply{Usage: sellerday.TrialUsage{Known: true}}, ai.ErrBudgetDeferred
 		}
-		reply, _, err := router.Complete(ai.WithTierPin(ctx, string(tier)), ai.TaskHomeReview, req)
+		reply, route, err := router.Complete(ai.WithTierPin(ctx, string(tier)), ai.TaskHomeReview, req)
+		// The router names a call once it attempts one. A refusal before that is free.
+		if err != nil && route.LogicalCallID.IsZero() {
+			return sellerday.TrialReply{Usage: sellerday.TrialUsage{Known: true}}, err
+		}
 		used := ai.Usage{TokensIn: reply.InputTokens, TokensOut: reply.OutputTokens, CachedTokens: reply.CachedTokens, CacheWriteTokens: reply.CacheWriteTokens}
 		usage := sellerday.TrialUsage{
 			Known: (err == nil && reply.InputTokens > 0) || ai.UnbilledRefusal(reply, err), Micros: ai.PriceCall(used, rate),

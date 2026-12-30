@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -468,5 +469,41 @@ func TestBlindAnswersHideFieldsOnlyTheLiveReviewFills(t *testing.T) {
 	deal.ID, deal.Evidence = "f2", ""
 	if got[0] != lead || got[1] != deal {
 		t.Fatalf("blind answers %+v", got)
+	}
+}
+
+func TestALongHistoryKeepsTheSubjectAndTheCitedRecord(t *testing.T) {
+	deal := ids.NewV7()
+	fact := homereview.Fact{ID: "deal:" + deal.String()}
+	refs := []string{fact.ID, "contact:" + ids.NewV7().String(), "project:" + ids.NewV7().String()}
+	for range 8 {
+		fact.Documents = append(fact.Documents, homereview.DealDocument{Version: ids.NewV7()})
+	}
+	var oldest string
+	for range 24 {
+		oldest = ids.NewV7().String()
+		refs = append(refs, "history:"+oldest)
+	}
+	sources, err := trialEvidence(fact, refs)
+	if err != nil || len(sources) != 34 {
+		t.Fatalf("%d sources: %v", len(sources), err)
+	}
+	cited := citedSources(sources, oldest)
+	if len(cited) != 32 || cited[0].ID != deal || cited[1].ID.String() != oldest {
+		t.Fatalf("saved line cites %d sources, first %+v", len(cited), cited[:2])
+	}
+	if slices.ContainsFunc(cited, func(s AdviceSource) bool { return s.Kind == contactEvidence }) {
+		t.Fatal("a contact took the place of a document or message")
+	}
+	if len(sources) != 34 || sources[1].Kind != attachmentEvidence {
+		t.Fatal("one decision changed the evidence of the next")
+	}
+}
+
+func TestASkipWithoutAReasonIsNoFailedLine(t *testing.T) {
+	skip := homereview.Decision{ID: "mail:a", Action: "skip"}
+	widgets := trialWidgets{lines: map[string]AdviceProposal{skip.ID: {}}}
+	if got, err := widgets.readBack(t.Context(), skip, time.Time{}); err != nil || got != skip {
+		t.Fatalf("skip %+v: %v", got, err)
 	}
 }

@@ -33,6 +33,8 @@ const (
 	adviceDepth = 10
 	adviceLines = 256
 	adviceBytes = 12 << 10
+	// adviceSources is how many records one saved line may cite.
+	adviceSources = 32
 )
 
 // AdviceLine uses a stable widget identity, independent of panel placement.
@@ -98,7 +100,7 @@ func (l AdviceLine) valid() bool {
 
 func (p AdviceProposal) valid(now time.Time) bool {
 	if !p.Line.valid() || p.Expected < 0 || p.Generation < 1 || !adviceToken.MatchString(p.Facts) || !adviceToken.MatchString(p.Rules) ||
-		len(p.Evidence) == 0 || len(p.Evidence) > 32 || p.MaxAge < time.Second || p.MaxAge > 30*24*time.Hour || p.MaxAge%time.Second != 0 ||
+		len(p.Evidence) == 0 || len(p.Evidence) > adviceSources || p.MaxAge < time.Second || p.MaxAge > 30*24*time.Hour || p.MaxAge%time.Second != 0 ||
 		strings.TrimSpace(p.Summary.Action) == "" || strings.TrimSpace(p.Summary.Reason) == "" {
 		return false
 	}
@@ -246,7 +248,7 @@ func adviceHead(ctx context.Context, tx pgx.Tx, args pgx.NamedArgs, expected, ge
  AND judged_at=@judged AND good_until=@until AND max_age_seconds=@age AND access_stamp=@access,withdrawn_at IS NOT NULL
  FROM home_advice_revision WHERE `+adviceKey+` ORDER BY revision DESC LIMIT 1`, args).Scan(&id, &rev, &gen, &replay, &retired)
 	if errors.Is(err, pgx.ErrNoRows) && expected == 0 {
-		return ids.Nil, checkLineBudget(ctx, tx, args)
+		return ids.Nil, checkLineBudget(ctx, tx, args, 1)
 	}
 	if errors.Is(err, pgx.ErrNoRows) {
 		return ids.Nil, apperrors.ErrConflict
@@ -261,7 +263,7 @@ func adviceHead(ctx context.Context, tx pgx.Tx, args pgx.NamedArgs, expected, ge
 		return ids.Nil, apperrors.ErrConflict
 	}
 	if retired {
-		return ids.Nil, checkLineBudget(ctx, tx, args)
+		return ids.Nil, checkLineBudget(ctx, tx, args, 1)
 	}
 	return ids.Nil, nil
 }
@@ -304,7 +306,7 @@ func PrepareAdvice(ctx context.Context, tx pgx.Tx, line AdviceLine, now time.Tim
 	if err := line.requireRead(ctx); err != nil {
 		return AdviceAttempt{}, err
 	}
-	if err := auth.EnsureVisibleLive(ctx, tx, line.SubjectType, line.Subject); err != nil {
+	if err := line.ensureLive(ctx, tx); err != nil {
 		return AdviceAttempt{}, err
 	}
 	args := line.args(seat.reader)
@@ -318,7 +320,7 @@ func PrepareAdvice(ctx context.Context, tx pgx.Tx, line AdviceLine, now time.Tim
 		return AdviceAttempt{}, err
 	}
 	if next.Expected == 0 || next.Retired {
-		if err := checkLineBudget(ctx, tx, args); err != nil {
+		if err := checkLineBudget(ctx, tx, args, 1); err != nil {
 			return AdviceAttempt{}, err
 		}
 	}
@@ -326,9 +328,11 @@ func PrepareAdvice(ctx context.Context, tx pgx.Tx, line AdviceLine, now time.Tim
 	return next, err
 }
 
-func checkLineBudget(ctx context.Context, tx pgx.Tx, args pgx.NamedArgs) error {
+// checkLineBudget asks whether added new lines still fit beside the reader's own.
+func checkLineBudget(ctx context.Context, tx pgx.Tx, args pgx.NamedArgs, added int) error {
+	args["added"] = added
 	var full bool
-	err := tx.QueryRow(ctx, `SELECT count(*) FILTER (WHERE withdrawn_at IS NULL)>=@limit OR count(*)>=@ceiling AND NOT bool_or(`+adviceKey+`)
+	err := tx.QueryRow(ctx, `SELECT count(*) FILTER (WHERE withdrawn_at IS NULL)+@added>@limit OR count(*)+@added>@ceiling AND NOT bool_or(`+adviceKey+`)
  FROM (SELECT DISTINCT ON (widget,subject_type,subject_id,purpose,source_id)
  reader_id,widget,subject_type,subject_id,purpose,source_id,withdrawn_at FROM home_advice_revision WHERE reader_id=@reader
  ORDER BY widget,subject_type,subject_id,purpose,source_id,revision DESC) AS heads`, budgetArgs(args)).Scan(&full)
@@ -357,6 +361,14 @@ func (l AdviceLine) requireRead(ctx context.Context) error {
 	default:
 		return apperrors.ErrInvalidArgument
 	}
+}
+
+// An activity follows its audience and links instead of an owner column.
+func (l AdviceLine) ensureLive(ctx context.Context, tx pgx.Tx) error {
+	if l.SubjectType == activityKind {
+		return auth.EnsureActivityContentVisibleLive(ctx, tx, l.Subject)
+	}
+	return auth.EnsureVisibleLive(ctx, tx, l.SubjectType, l.Subject)
 }
 
 func canUseAdvice(actor principal.Principal, write bool) bool {
