@@ -73,7 +73,10 @@ func (s tiedSend) comparisonDue(t *testing.T, age time.Duration) {
 // Queue nothing before it returns, or that report can be missed.
 func (s tiedSend) runComparisons(t *testing.T, lane *verdictLane) func() river.EventKind {
 	t.Helper()
-	runner, completed, _ := jobtest.StartTestJobRunner(t, s.Pool, compose.JobRunnerConfig{SettlementBrain: lane})
+	// The reconcile pass settles sends too, so it must not run at the worker's start.
+	book := compose.DefaultSchedules()
+	book.CatchUpFrom(map[string]time.Time{compose.LinkReconcileArgs{}.Kind(): clocktest.Now(t)})
+	runner, completed, _ := jobtest.StartTestJobRunner(t, s.Pool, compose.JobRunnerConfig{SettlementBrain: lane, Schedules: book})
 	snoozed, stop := runner.SubscribeSnoozed()
 	t.Cleanup(stop)
 	return func() river.EventKind {
