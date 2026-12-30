@@ -160,7 +160,7 @@ func TestHomeComparisonRunsOnRecordsWithManySources(t *testing.T) {
 func TestHomeComparisonRefusesLinesItCannotSaveBeforePaying(t *testing.T) {
 	t.Parallel()
 	re, now, _ := reviewFixture(t)
-	seedAdviceHeads(t, re, "trial.earlier", ids.Nil, 255, false)
+	seedAdviceHeads(t, re, now, "trial.earlier", ids.Nil, 255, false)
 	secondReviewDeal(t, re, apptest.DiscoverSeededPipeline(t, re.AppEnv))
 	const answer = `{"first":"f1","decisions":[{"id":"f1","action":"check","why":"Confirm the date.","review":""},{"id":"f2","action":"check","why":"Confirm the price.","review":""}]}`
 	re.brain = ai.NewFakeClient().Script(`{"final":` + answer + `}`)
@@ -172,16 +172,16 @@ func TestHomeComparisonRefusesLinesItCannotSaveBeforePaying(t *testing.T) {
 }
 
 // seedAdviceHeads saves lines on the given deal, or on unknown ones for ids.Nil.
-func seedAdviceHeads(t *testing.T, re *runnerEnv, widget string, deal ids.UUID, count int, retired bool) {
+func seedAdviceHeads(t *testing.T, re *runnerEnv, now time.Time, widget string, deal ids.UUID, count int, retired bool) {
 	t.Helper()
 	if _, err := re.Owner.Exec(re.wsCtx, `INSERT INTO home_advice_revision
  (id,reader_id,passport_id,widget,subject_type,subject_id,purpose,source_id,revision,generation,schema_version,
  facts_key,ruleset,evidence,payload,judged_at,published_at,good_until,max_age_seconds,access_stamp,withdrawn_at)
- SELECT gen_random_uuid(),g.user_id,g.passport_id,@widget,'deal',subject,'priority',subject,1,1,2,'f','r','[]','{}',now(),now(),now()+interval '1 hour',3600,decode(repeat('00',32),'hex'),
- CASE WHEN @retired THEN now() END
+ SELECT gen_random_uuid(),g.user_id,g.passport_id,@widget,'deal',subject,'priority',subject,1,1,2,'f','r','[]','{}',@now,@now,@now::timestamptz+interval '1 hour',3600,decode(repeat('00',32),'hex'),
+ CASE WHEN @retired THEN @now::timestamptz END
  FROM agent_standing_grant g, (SELECT coalesce(nullif(@deal,'00000000-0000-0000-0000-000000000000'::uuid),gen_random_uuid()) AS subject FROM generate_series(1,@count)) AS subjects
  WHERE g.user_id=@reader AND g.state='granted'`,
-		pgx.StrictNamedArgs{"reader": re.sessionUser(t).UUID, "widget": widget, "deal": deal, "count": count, "retired": retired}); err != nil {
+		pgx.StrictNamedArgs{"reader": re.sessionUser(t).UUID, "widget": widget, "deal": deal, "count": count, "retired": retired, "now": now}); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -201,8 +201,8 @@ func TestHomeComparisonCountsARetiredLineOnce(t *testing.T) {
 				const answer = `{"first":"f1","decisions":[{"id":"f1","action":"check","why":"Confirm the date.","review":""},{"id":"f2","action":"check","why":"Confirm the price.","review":""}]}`
 				re.brain = ai.NewFakeClient().Script(`{"final":` + answer + `}`)
 				trial, _, ctx := runHomeTrial(t, re, now, answer, func(widget string) {
-					seedAdviceHeads(t, re, "trial.earlier", ids.Nil, others, true)
-					seedAdviceHeads(t, re, widget, line, 1, true)
+					seedAdviceHeads(t, re, now, "trial.earlier", ids.Nil, others, true)
+					seedAdviceHeads(t, re, now, widget, line, 1, true)
 				})
 				report, err := trial.Report(ctx)
 				if err != nil || (report.Matched == 1) != fits || (report.CandidateCost.Usage.Calls == 1) != fits {
