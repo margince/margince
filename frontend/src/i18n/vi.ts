@@ -3978,6 +3978,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectivity.unreachable.title": "Không thể kết nối Margince",
   "connectivity.unreachable.body":
     "Chưa thể lưu thay đổi cho đến khi máy chủ phản hồi trở lại.",
+  "connectivity.unconfirmed.title": "Chưa làm mới thông tin tài khoản",
+  "connectivity.unconfirmed.body":
+    "Không thể kiểm tra tài khoản ở lần gần nhất. Tên, cài đặt và quyền ở đây có thể đã cũ.",
   "connectivity.restored": "Đã kết nối lại",
   "connectivity.unsaved.offline":
     "Thiết bị này đang ngoại tuyến, nên chưa lưu gì. Thử lại khi có kết nối trở lại.",

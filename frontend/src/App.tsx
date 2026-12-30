@@ -60,6 +60,7 @@ import {
   consumeAuthExitNotice,
   sessionOptions,
   useMe,
+  watchSessionEnd,
 } from "./lib/session";
 import { sessionRefused, sessionSeenNow } from "./lib/session.read";
 import {
@@ -100,6 +101,7 @@ export function App() {
   useEffect(() => notifyNavigate(pattern), [pattern]);
   const queryClient = useQueryClient();
   useEffect(() => watchHomeAccess(queryClient), [queryClient]);
+  useEffect(() => watchSessionEnd(queryClient), [queryClient]);
   const { locale } = useLocale();
   const previousLocale = useRef(locale);
   useEffect(() => {
@@ -282,6 +284,7 @@ function useOnboardingHold(
 // states — a server outage must never read as "wrong password". On login
 // success the screen refetches and the app renders at the route the user
 // originally asked for. No redirect races: the gate owns the decision.
+// An outage after an answer is no error here (`useMe`), so an open page stays.
 function AuthedApp({
   route,
 }: Readonly<{ route: ReturnType<typeof useRoute> }>) {

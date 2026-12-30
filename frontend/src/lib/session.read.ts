@@ -10,12 +10,29 @@ export type AuthProbeKind =
   | "must-change-password"
   | "must-enrol-mfa";
 
+// Kinds that say nothing about the account, only that /me could not be read.
+const OUTAGES: ReadonlySet<AuthProbeKind> = new Set([
+  "connection",
+  "installation",
+]);
+
 export class AuthProbeError extends Error {
   readonly kind: AuthProbeKind;
-  constructor(kind: AuthProbeKind, message: string) {
+  /** Whether an answer held from before this failure may no longer be shown. */
+  readonly endsAnswer: boolean;
+  constructor(
+    kind: AuthProbeKind,
+    message: string,
+    endsAnswer = !OUTAGES.has(kind),
+  ) {
     super(message);
     this.name = "AuthProbeError";
     this.kind = kind;
+    this.endsAnswer = endsAnswer;
+  }
+  /** The same failure, met once the session had already ended. */
+  endingAnswer(): AuthProbeError {
+    return new AuthProbeError(this.kind, this.message, true);
   }
 }
 
@@ -52,7 +69,8 @@ export async function readSession(signal?: AbortSignal, prepare?: "analytics") {
     throw new AuthProbeError("connection", "the API could not be reached");
   }
   const { data, error, response } = result;
-  if (error) {
+  // A refusal whose body reads as empty is still one, and never an outage.
+  if (error || !response.ok) {
     throw new AuthProbeError(
       probeKindFor(response.status, codeInProblemBody(error)),
       problemMessage(error),

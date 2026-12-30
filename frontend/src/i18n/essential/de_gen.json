@@ -1950,6 +1950,8 @@
   "connectivity.offline.body": "Änderungen lassen sich erst speichern, wenn die Verbindung wiederhergestellt ist.",
   "connectivity.unreachable.title": "Margince nicht erreichbar",
   "connectivity.unreachable.body": "Änderungen lassen sich erst speichern, wenn der Server wieder antwortet.",
+  "connectivity.unconfirmed.title": "Kontodaten nicht aktualisiert",
+  "connectivity.unconfirmed.body": "Die letzte Kontoprüfung ist fehlgeschlagen. Die Namen, Einstellungen und Berechtigungen hier sind möglicherweise nicht aktuell.",
   "connectivity.restored": "Verbindung wiederhergestellt",
   "connectivity.unsaved.offline": "Es wurde nichts gespeichert, da dieses Gerät offline ist. Bitte versuche es erneut, sobald die Verbindung wiederhergestellt ist.",
   "connectivity.uncertain.offline": "Die Änderung wurde möglicherweise nicht gespeichert, da dieses Gerät die Verbindung verloren hat. Sobald die Verbindung wiederhergestellt ist, prüfe, ob die Änderung gespeichert wurde, bevor du es erneut versuchst.",

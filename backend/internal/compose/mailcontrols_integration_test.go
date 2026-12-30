@@ -15,6 +15,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/platform/config"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/decision"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
@@ -82,12 +83,13 @@ func TestMailControlsRespectTheReadersOwnChoice(t *testing.T) {
 
 type pauseDuringAssessment struct {
 	*ownerFixture
+	after int
 	pause func()
 }
 
 func (client pauseDuringAssessment) DecideMail(ctx context.Context, site string, q decision.Request, subjects *model.Subjects) (decision.Response, error) {
 	answer, err := client.ownerFixture.DecideMail(ctx, site, q, subjects)
-	if client.calls == 1 {
+	if client.calls == client.after {
 		client.pause()
 	}
 	return answer, err
@@ -95,10 +97,22 @@ func (client pauseDuringAssessment) DecideMail(ctx context.Context, site string,
 
 func TestMailControlsFenceInFlightResults(t *testing.T) {
 	t.Parallel()
-	e, reader, id, _ := queuedReview(t)
+	t.Run("first", func(t *testing.T) { checkPausedAssessment(t, 1) })
+	t.Run("last", func(t *testing.T) { checkPausedAssessment(t, 2) })
+}
+
+func checkPausedAssessment(t *testing.T, after int) {
+	t.Helper()
+	e, reader, ctx, address, at := serviceMailbox(t)
+	e.GrantRole(t, e.Rep1, "rep")
+	deliver := func(message string) ids.UUID {
+		raw := []byte("Message-ID: <" + message + "@example.test>\r\nFrom: editor@example.test\r\nTo: " + address + "\r\nDate: " + at.Format(time.RFC1123Z) + "\r\nSubject: Scheduling\r\n\r\nPlease approve the " + message + " schedule.")
+		return deliverReview(ctx, t, e, at, raw, address, "example.test", false)
+	}
+	id := deliver("first")
 	reader = config.WithBound(reader, config.Bound(revisionContext(t)))
 	controls := MailControls{DB: e.DB()}
-	client := pauseDuringAssessment{ownerFixture: &ownerFixture{id: id}, pause: func() {
+	client := pauseDuringAssessment{after: after, ownerFixture: &ownerFixture{id: id}, pause: func() {
 		preview, err := controls.Preview(reader, MailChange{Step: PrivateAssessment, Enabled: false})
 		if err != nil {
 			t.Fatal(err)
@@ -108,7 +122,7 @@ func TestMailControlsFenceInFlightResults(t *testing.T) {
 		}
 	}}
 	saved := passOver(reader, t, e, id, client)
-	if client.calls != 1 || saved.Decision.Fresh {
+	if client.calls != after || saved.Decision.Fresh {
 		t.Fatalf("late assessment: %d calls, %+v", client.calls, saved.Decision)
 	}
 	resume, err := controls.Preview(reader, MailChange{Step: PrivateAssessment, Enabled: true})
@@ -120,6 +134,11 @@ func TestMailControlsFenceInFlightResults(t *testing.T) {
 	}
 	again := &ownerFixture{id: id}
 	if retry := passOver(reader, t, e, id, again); !retry.Decision.Fresh || again.calls == 0 {
+		t.Fatalf("unchanged message did not get a fresh assessment: %+v calls %d", retry.Decision, again.calls)
+	}
+	next := deliver("revised")
+	again = &ownerFixture{id: next}
+	if retry := passOver(reader, t, e, next, again); !retry.Decision.Fresh || again.calls == 0 {
 		t.Fatalf("assessment failed to resume: %+v calls %d", retry.Decision, again.calls)
 	}
 }
