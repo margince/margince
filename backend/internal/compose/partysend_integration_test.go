@@ -117,8 +117,8 @@ func TestCapturedPartiesWaitsForTheGovernedSendReceiptAndRecoversDerivation(t *t
 	}
 }
 
-// lostReceiptIDs are the provider ids a send can carry when the provider took
-// it and its receipt was not written.
+// lostReceiptIDs are what a lost receipt can leave as the provider's id.
+// gatekit:fixture the provider ids the lost-receipt cases park a delivery with
 var lostReceiptIDs = map[string]string{"a provider id": "prov-lost", "an empty provider id": ""}
 
 // partyMail is a staged reply and the open task it answers.

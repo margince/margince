@@ -28,12 +28,17 @@ func (s *Store) SettlePartyAdmission(ctx context.Context, delivery ids.UUID) err
 	}
 	return s.db.Tx(ctx, func(tx pgx.Tx) error {
 		var activity, owner ids.UUID
-		err := tx.QueryRow(ctx, `SELECT activity_id,user_id FROM comms_outbound WHERE id=@delivery AND sender_kind='user' AND `+storekit.ProviderAcceptedSQL("comms_outbound"), pgx.NamedArgs{"delivery": delivery}).Scan(&activity, &owner)
+		var accepted bool
+		err := tx.QueryRow(ctx, `SELECT activity_id,user_id,`+storekit.ProviderAcceptedSQL("comms_outbound")+`
+ FROM comms_outbound WHERE id=@delivery AND sender_kind='user' FOR UPDATE`, pgx.NamedArgs{"delivery": delivery}).Scan(&activity, &owner, &accepted)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil
 		}
 		if err != nil {
 			return err
+		}
+		if !accepted {
+			return nil
 		}
 		actor, ok := principal.Actor(ctx)
 		if !ok {
@@ -52,7 +57,7 @@ func (s *Store) SettlePartyAdmission(ctx context.Context, delivery ids.UUID) err
 				return err
 			}
 		}
-		_, err = tx.Exec(ctx, `UPDATE comms_outbound SET party_admission_pending=false WHERE id=@delivery AND `+storekit.ProviderAcceptedSQL("comms_outbound"), pgx.NamedArgs{"delivery": delivery})
+		_, err = tx.Exec(ctx, `UPDATE comms_outbound SET party_admission_pending=false WHERE id=@delivery`, pgx.NamedArgs{"delivery": delivery})
 		return err
 	})
 }
