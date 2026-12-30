@@ -2562,6 +2562,12 @@ BEGIN
         )
     ));
 END 
+public.bump_home_scrub_version() secdef=false cfg=- acl=- 
+    INSERT INTO home_day_version_everyone (backend, access_version, scrub_version) VALUES (pg_backend_pid(), 1, 1)
+    ON CONFLICT (backend) DO UPDATE SET version = home_day_version_everyone.version + 1,
+        access_version = home_day_version_everyone.access_version + 1,
+        scrub_version = home_day_version_everyone.scrub_version + 1, bumped_at = now()
+
 public.capture_alias_refused acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.capture_alias_refused.capture_alias_refused_pkey PRIMARY KEY (user_id, value)
 public.capture_alias_refused.capture_alias_refused_user_id_fkey FOREIGN KEY (user_id) REFERENCES app_user(id) ON DELETE CASCADE
@@ -7302,19 +7308,30 @@ END
 
 public.forecast_snapshot_pkey CREATE UNIQUE INDEX forecast_snapshot_pkey ON public.forecast_snapshot USING btree (id)
 public.forget_advice_on_revocation() secdef=false cfg=- acl=- 
+DECLARE
+    renewed uuid;
 BEGIN
-    IF NOT EXISTS (
-        SELECT FROM agent_standing_grant g JOIN passport p ON p.id=g.passport_id
-        WHERE g.user_id=OLD.on_behalf_of AND g.agent_spec='home_review' AND g.state='granted'
-          AND g.defaulted AND p.revoked_at IS NULL AND p.expires_at>clock_timestamp()
-    ) THEN
+    SELECT p.id INTO renewed FROM agent_standing_grant g JOIN passport p ON p.id=g.passport_id
+     WHERE g.user_id=OLD.on_behalf_of AND g.agent_spec='home_review' AND g.state='granted'
+       AND g.defaulted AND p.revoked_at IS NULL AND p.expires_at>clock_timestamp();
+    IF renewed IS NULL THEN
         UPDATE home_advice_revision SET evidence='[]',payload='{}',facts_key='',withdrawn_at=statement_timestamp()
-        WHERE reader_id=OLD.on_behalf_of AND passport_id=OLD.id AND withdrawn_at IS NULL;
+         WHERE reader_id=OLD.on_behalf_of AND passport_id=OLD.id AND withdrawn_at IS NULL;
+    ELSE
+        UPDATE home_advice_revision SET passport_id=renewed
+         WHERE reader_id=OLD.on_behalf_of AND passport_id=OLD.id AND withdrawn_at IS NULL;
     END IF;
     RETURN NULL;
 END
 public.forget_advice_sources() secdef=false cfg=- acl=- 
 BEGIN
+    IF NEW.entity_type IN ('contact','lead') THEN
+        -- A publisher either finishes before this clear or sees the new access version.
+        LOCK TABLE home_review IN SHARE ROW EXCLUSIVE MODE;
+        UPDATE home_advice_revision SET evidence='[]',payload='{}',facts_key='',withdrawn_at=statement_timestamp()
+         WHERE withdrawn_at IS NULL;
+        RETURN NULL;
+    END IF;
     WITH RECURSIVE affected(kind,id) AS (
         SELECT NEW.entity_type::text, NEW.entity_id
         UNION
@@ -7372,7 +7389,7 @@ BEGIN
                 erased_id := NEW.entity_id;
                 messages := ARRAY[message_id];
             ELSE
-                PERFORM bump_home_access_version();
+                PERFORM bump_home_scrub_version();
             END IF;
         END IF;
         IF messages IS NOT NULL THEN
@@ -7541,6 +7558,7 @@ public.home_advice_evidence CREATE INDEX home_advice_evidence ON public.home_adv
 public.home_advice_generation_seq acl=margince_owner=rwU/margince_owner,margince_app=U/margince_owner rls=false force=false
 public.home_advice_passport CREATE INDEX home_advice_passport ON public.home_advice_revision USING btree (passport_id)
 public.home_advice_revision acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
+public.home_advice_revision.access_stamp bytea gen=- def=-
 public.home_advice_revision.evidence jsonb NOT NULL gen=- def=-
 public.home_advice_revision.facts_key text NOT NULL gen=- def=-
 public.home_advice_revision.generation bigint NOT NULL gen=- def=-
@@ -7672,6 +7690,7 @@ public.home_day_version_everyone.backend integer NOT NULL gen=- def=-
 public.home_day_version_everyone.bumped_at timestamp with time zone NOT NULL gen=- def=now()
 public.home_day_version_everyone.home_day_version_everyone_pkey PRIMARY KEY (backend)
 public.home_day_version_everyone.home_day_version_everyone_positive CHECK (((version >= 1) AND (version <= '9007199254740991'::bigint)))
+public.home_day_version_everyone.scrub_version bigint NOT NULL gen=- def=0
 public.home_day_version_everyone.version bigint NOT NULL gen=- def=1
 public.home_day_version_everyone_pkey CREATE UNIQUE INDEX home_day_version_everyone_pkey ON public.home_day_version_everyone USING btree (backend)
 public.home_day_version_filed_on(act uuid) secdef=false cfg=- acl=- 

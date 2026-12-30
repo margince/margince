@@ -169,10 +169,15 @@ func (r *Read) scan(row pgx.Row) error {
 	}
 	copy(stamp.cursor[:], current)
 	copy(stamp.saved[:], cursor)
-	stamp.access = sha256.Sum256(fmt.Appendf(nil, "%s/%s/%d/%d", stamp.reader, stamp.passport, access, until.UnixMicro()))
+	stamp.access = accessStamp(stamp.reader, stamp.passport, access, until)
 	stamp.valid = stamp.valid && bytes.Equal(cursor, stamp.cursor[:])
 	r.stamp = stamp
 	return nil
+}
+
+// Until is the next expiry of a record shared with the reader.
+func accessStamp(reader, passport ids.UUID, access int64, until time.Time) [sha256.Size]byte {
+	return sha256.Sum256(fmt.Appendf(nil, "%s/%s/%d/%d", reader, passport, access, until.UnixMicro()))
 }
 
 func readReviewStamp(ctx context.Context, tx pgx.Tx, now time.Time, withResult bool) (reviewStamp, []byte, error) {
@@ -289,10 +294,16 @@ func (s reviewStamp) lockPublication(ctx context.Context, tx pgx.Tx, result home
 		}
 		return err
 	}
-	if _, err := tx.Exec(ctx, `LOCK TABLE home_review IN ROW EXCLUSIVE MODE`); err != nil {
+	if err := waitForScrubs(ctx, tx); err != nil {
 		return err
 	}
 	return s.check(ctx, tx, now)
+}
+
+// An erasure holds this table until it commits. Read the access version only after this wait.
+func waitForScrubs(ctx context.Context, tx pgx.Tx) error {
+	_, err := tx.Exec(ctx, `LOCK TABLE home_review IN ROW EXCLUSIVE MODE`)
+	return err
 }
 
 // A verified publication with unchanged access only needs a fresh cursor.

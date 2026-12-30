@@ -36,11 +36,37 @@ type adviceDay struct {
 
 func setupAdvice(t *testing.T) adviceDay {
 	t.Helper()
+	return setupAdviceWith(t, integration.AnyMap{"granted": true})
+}
+
+func setupAdviceWith(t *testing.T, grant integration.AnyMap) adviceDay {
+	t.Helper()
 	re := setupRunner(t)
 	id := ids.MustParse(apptest.CreateOpenDeal(t, re.AppEnv, apptest.DiscoverSeededPipeline(t, re.AppEnv)))
-	if status := re.Call(t, http.MethodPut, "/v1/me/agent-grants/home_review", integration.AnyMap{"granted": true}, nil, nil); status != http.StatusOK {
+	re.answerHome(t, grant)
+	ctx := re.homeReader(t)
+	now := clocktest.Now(t).UTC().Truncate(time.Microsecond)
+	line := sellerday.AdviceLine{Widget: "deals", SubjectType: "deal", Subject: id, Purpose: "follow-up", Source: id}
+	proposal := sellerday.AdviceProposal{
+		ReaderZone: "UTC", Line: line, Generation: 1, Rules: "r1", Facts: "f1", Judged: now, GoodUntil: now.Add(time.Hour), MaxAge: time.Hour,
+		Evidence: []sellerday.AdviceSource{{Kind: "deal", ID: id, Version: 1}},
+		Summary:  sellerday.AdviceSummary{ActionSources: []ids.UUID{id}, ReasonSources: []ids.UUID{id}, Action: "Send a quote", Reason: "The buyer requested pricing."},
+	}
+	d := adviceDay{re, ctx, proposal, now}
+	d.proposal.Access = d.prepare(t).Access
+	return d
+}
+
+func (re *runnerEnv) answerHome(t *testing.T, answer integration.AnyMap) {
+	t.Helper()
+	if status := re.Call(t, http.MethodPut, homeGrantPath, answer, nil, nil); status != http.StatusOK {
 		t.Fatalf("grant: %d", status)
 	}
+}
+
+// homeReader signs in with the passport the Home grant names now.
+func (re *runnerEnv) homeReader(t *testing.T) context.Context {
+	t.Helper()
 	var passport ids.UUID
 	if err := re.Owner.QueryRow(re.wsCtx, `SELECT passport_id FROM agent_standing_grant WHERE agent_spec='home_review' AND user_id=@reader`, pgx.StrictNamedArgs{"reader": re.sessionUser(t)}).Scan(&passport); err != nil {
 		t.Fatal(err)
@@ -49,15 +75,20 @@ func setupAdvice(t *testing.T) adviceDay {
 	if err != nil {
 		t.Fatal(err)
 	}
-	ctx := principal.WithActor(re.wsCtx, reader.Principal())
-	now := clocktest.Now(t).UTC().Truncate(time.Microsecond)
-	line := sellerday.AdviceLine{Widget: "deals", SubjectType: "deal", Subject: id, Purpose: "follow-up", Source: id}
-	proposal := sellerday.AdviceProposal{
-		ReaderZone: "UTC", Line: line, Generation: 1, Rules: "r1", Facts: "f1", Judged: now, GoodUntil: now.Add(time.Hour), MaxAge: time.Hour,
-		Evidence: []sellerday.AdviceSource{{Kind: "deal", ID: id, Version: 1}},
-		Summary:  sellerday.AdviceSummary{ActionSources: []ids.UUID{id}, ReasonSources: []ids.UUID{id}, Action: "Send a quote", Reason: "The buyer requested pricing."},
+	return principal.WithActor(re.wsCtx, reader.Principal())
+}
+
+func (d adviceDay) prepare(t *testing.T) sellerday.AdviceAttempt {
+	t.Helper()
+	var next sellerday.AdviceAttempt
+	if err := database.WithTx(d.ctx, d.pool, func(tx pgx.Tx) error {
+		var err error
+		next, err = sellerday.PrepareAdvice(d.ctx, tx, d.proposal.Line, d.now)
+		return err
+	}); err != nil {
+		t.Fatal(err)
 	}
-	return adviceDay{re, ctx, proposal, now}
+	return next
 }
 
 func (d adviceDay) publish(proposal sellerday.AdviceProposal) error {
@@ -230,7 +261,7 @@ func TestAdviceQuotaProtectsExistingHeads(t *testing.T) {
 	d := setupAdvice(t)
 	p := d.proposal
 	capacity := func() error {
-		return database.WithTx(d.ctx, d.pool, func(tx pgx.Tx) error { _, err := sellerday.PrepareAdvice(d.ctx, tx, p.Line); return err })
+		return database.WithTx(d.ctx, d.pool, func(tx pgx.Tx) error { _, err := sellerday.PrepareAdvice(d.ctx, tx, p.Line, d.now); return err })
 	}
 	if err := capacity(); err != nil {
 		t.Fatal(err)
@@ -294,14 +325,7 @@ func TestAdviceCanReplaceExpiredAndWithdrawnHeads(t *testing.T) {
 	d := setupAdvice(t)
 	p := d.proposal
 	for n := range int64(3) {
-		var next sellerday.AdviceAttempt
-		if err := database.WithTx(d.ctx, d.pool, func(tx pgx.Tx) error {
-			var err error
-			next, err = sellerday.PrepareAdvice(d.ctx, tx, p.Line)
-			return err
-		}); err != nil {
-			t.Fatal(err)
-		}
+		next := d.prepare(t)
 		if next.Expected != n || next.Retired != (n == 2) {
 			t.Fatalf("head before %d: %+v", n+1, next)
 		}

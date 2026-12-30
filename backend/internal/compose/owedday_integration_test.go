@@ -22,7 +22,8 @@ func TestOwedDayCompletesOnlyTheLinkedPromise(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
 	ctx := e.Admin()
-	now := clocktest.Now(t).UTC()
+	// Tomorrow mid-day: after the rows are written, and an hour on is still the same day.
+	now := clocktest.Now(t).UTC().Truncate(24 * time.Hour).Add(36 * time.Hour)
 	owner := ids.From[ids.UserKind](e.AdminUser)
 	contact := e.SeedContact(t, "Taylor Buyer", &e.AdminUser)
 	task := func(subject string, links ...activities.ActivityLinkInput) ids.UUID {

@@ -4,14 +4,65 @@
 package sellerday
 
 import (
+	"bytes"
 	"context"
+	"crypto/sha256"
+	"errors"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/modules/agents/runner"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/homereview"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
+
+// AdviceAccess proves what the reader could see when the review began.
+// The passport stays out because it has its own column, which a renewal moves.
+type AdviceAccess [sha256.Size]byte
+
+const adviceAccessSQL = `SELECT (SELECT COALESCE(sum(access_version-scrub_version),0) FROM home_day_version_everyone),expiry.until` +
+	reviewGrantSQL + reviewExpirySQL + `@teams::uuid[]` + liveReviewSQL + ` AND g.user_id=@reader`
+
+func currentAdviceAccess(ctx context.Context, tx pgx.Tx, now time.Time) (AdviceAccess, error) {
+	actor, ok := principal.Actor(ctx)
+	if !ok {
+		return AdviceAccess{}, apperrors.ErrPermissionDenied
+	}
+	var access int64
+	var until time.Time
+	err := tx.QueryRow(ctx, adviceAccessSQL, pgx.StrictNamedArgs{
+		adviceReaderArg: actor.UserID, "teams": actor.TeamIDs, reviewNowParam: now, reviewSpecParam: runner.HomeReviewSpec().Name,
+	}).Scan(&access, &until)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return AdviceAccess{}, apperrors.ErrPermissionDenied
+	}
+	return accessStamp(actor.UserID, ids.Nil, access, until), err
+}
+
+func (p AdviceProposal) checkAccess(ctx context.Context, tx pgx.Tx, now time.Time) error {
+	if err := waitForScrubs(ctx, tx); err != nil {
+		return err
+	}
+	access, err := currentAdviceAccess(ctx, tx, now)
+	if err != nil {
+		return err
+	}
+	if access != p.Access {
+		return apperrors.ErrConflict
+	}
+	return nil
+}
+
+// A field the reader can no longer see may stand in prose whose sources all remain readable.
+func (r adviceRecord) readable(seat adviceSeat, access AdviceAccess, versions sourceVersions) error {
+	if r.passport != seat.passport || !bytes.Equal(r.access, access[:]) {
+		return apperrors.ErrNotFound
+	}
+	return versions.check(r.version.Evidence, false)
+}
 
 // AdviceRead supplies the facts and clock for a freshness check.
 type AdviceRead struct {
