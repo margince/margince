@@ -132,8 +132,10 @@ func TestHomeComparisonRunNeedsAPriceBeforeThePlanOpens(t *testing.T) {
 	routing.Tiers[ai.TierFrontier] = ai.ProviderConfig{Provider: "openai_compatible", Model: "home-reviewer-unpriced"}
 	user := re.sessionUser(t).UUID
 	now := clocktest.Now(t)
-	plan := sellerday.ComparisonPlan{Directory: t.TempDir(), Role: "rep", Reader: user, Reviewer: ids.NewV7(), ID: ids.NewV7(),
-		Start: now, End: now.Add(time.Hour), BudgetMicros: 2, MaxCallMicros: 1, Limit: 1, Minimum: 1}
+	plan := sellerday.ComparisonPlan{
+		Directory: t.TempDir(), Role: "rep", Reader: user, Reviewer: ids.NewV7(), ID: ids.NewV7(),
+		Start: now, End: now.Add(time.Hour), BudgetMicros: 2, MaxCallMicros: 1, Limit: 1, Minimum: 1,
+	}
 	if err := os.Chmod(plan.Directory, 0o700); err != nil {
 		t.Fatal(err)
 	}

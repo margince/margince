@@ -232,6 +232,12 @@ func NewHomeComparisonRun(ctx context.Context, pool *pgxpool.Pool, models HomeCo
 	if err != nil {
 		return nil, nil, err
 	}
+	//nolint:contextcheck // boot-time wiring: the model paths and the plan outlive the context that read the prices
+	return assembleHomeComparison(pool, models, rates, plan, now, log)
+}
+
+// assembleHomeComparison takes no context, as NewLocalModelPath takes none.
+func assembleHomeComparison(pool *pgxpool.Pool, models HomeComparisonModels, rates map[modelKey]ai.ModelRate, plan sellerday.ComparisonPlan, now func() time.Time, log *slog.Logger) (*sellerday.Comparison, *RunnerService, error) {
 	binding := models.Routing.Tiers[models.Tier]
 	rate, ok := rates[modelKey{binding.Provider, binding.Model}]
 	if binding.Provider == ai.ProviderFake {
