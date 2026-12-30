@@ -6,15 +6,22 @@ package compose
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/compose/correspondence"
 	"github.com/margince/margince/backend/internal/compose/sellerday"
 	"github.com/margince/margince/backend/internal/modules/agents/runner"
 	"github.com/margince/margince/backend/internal/modules/ai"
+	"github.com/margince/margince/backend/internal/modules/identity"
+	"github.com/margince/margince/backend/internal/modules/search"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/homereview"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
 
@@ -206,4 +213,99 @@ func candidateRouter(router *ai.Router, tier ai.Tier, rate ai.ModelRate) sellerd
 		}
 		return sellerday.TrialReply{Answer: reply.Text, Usage: usage}, err
 	}
+}
+
+// HomeComparisonModels names the models of a local comparison run. Live and
+// Candidate answer offline, and only when Routing binds the fake provider.
+type HomeComparisonModels struct {
+	Routing         ai.RoutingConfig
+	Tier            ai.Tier
+	Live, Candidate *ai.FakeClient
+}
+
+type modelKey struct{ provider, model string }
+
+// NewHomeComparisonRun opens one plan and a runner service whose Home review it
+// measures. Every other lane answers offline, so a pass pays for the two Home answers alone.
+func NewHomeComparisonRun(ctx context.Context, pool *pgxpool.Pool, models HomeComparisonModels, plan sellerday.ComparisonPlan, now func() time.Time, log *slog.Logger) (*sellerday.Comparison, *RunnerService, error) {
+	rates, err := homeReviewRates(ctx, pool, models.Routing, now())
+	if err != nil {
+		return nil, nil, err
+	}
+	binding := models.Routing.Tiers[models.Tier]
+	rate, ok := rates[modelKey{binding.Provider, binding.Model}]
+	if binding.Provider == ai.ProviderFake {
+		rate, ok = ai.ModelRate{Provider: ai.ProviderFake, ModelID: binding.Model}, true
+	}
+	if !ok {
+		return nil, nil, fmt.Errorf("tier %q is not in the home_review ladder of this routing", models.Tier)
+	}
+	restrictions := subjectRestrictions{pool: pool}
+	candidate, err := NewHomeCandidateModel(models.Routing, models.Tier, rate, restrictions, models.Candidate)
+	if err != nil {
+		return nil, nil, err
+	}
+	meter := sellerday.TrialRecorder{CallRecorder: ai.NewCallMeter(InstallationDB(pool)), Rate: func(call ai.Call) (ai.ModelRate, bool) {
+		if call.Provider == ai.ProviderFake {
+			return ai.ModelRate{Provider: call.Provider, ModelID: call.ModelID}, true
+		}
+		rate, ok := rates[modelKey{call.Provider, call.ModelID}]
+		return rate, ok
+	}}
+	options := []ai.LocalOption{ai.WithRestrictionCheck(restrictions), ai.WithoutResultCache(), ai.WithCallStore(meter)}
+	if models.Live != nil {
+		options = append(options, ai.WithFakeClient(models.Live))
+	}
+	live, err := NewLocalModelPath(models.Routing, options...)
+	if err != nil {
+		return nil, nil, err
+	}
+	offline, err := NewLocalModelPath(ai.FakeRoutingConfig())
+	if err != nil {
+		return nil, nil, err
+	}
+	// Last, because a plan takes its whole allowance when it opens.
+	trial, err := sellerday.NewComparison(plan, now, candidate)
+	if err != nil {
+		return nil, nil, err
+	}
+	retriever := search.NewRetriever(search.NewStore(InstallationDB(pool)), offline.Embedder)
+	service := NewRunnerService(pool, offline.AgentLoop, offline.DraftReply, retriever, log, SendPath{},
+		WithHomeReviewer(live.HomeReview), WithHomeComparison(trial))
+	return trial, service, nil
+}
+
+// homeReviewRates reads the price at the pass time of each tier the Home review may use, as
+// its admission does. A missing price stops the run before any plan opens.
+func homeReviewRates(ctx context.Context, pool *pgxpool.Pool, cfg ai.RoutingConfig, at time.Time) (map[modelKey]ai.ModelRate, error) {
+	store := ai.NewRateStore(InstallationDB(pool))
+	rates := map[modelKey]ai.ModelRate{}
+	for tier, binding := range cfg.Tiers {
+		if binding.Provider == ai.ProviderFake || !cfg.ServesTier(ai.TaskHomeReview, tier) {
+			continue
+		}
+		rate, err := store.RateFor(ctx, binding.Provider, binding.Model, at)
+		if err != nil {
+			return nil, err
+		}
+		if rate == nil {
+			return nil, fmt.Errorf("no price for %s %s in this database: add one in Settings, AI models, Prices", binding.Provider, binding.Model)
+		}
+		rates[modelKey{binding.Provider, binding.Model}] = *rate
+	}
+	return rates, nil
+}
+
+// HomeComparisonMember finds a live member by sign-in email.
+func HomeComparisonMember(ctx context.Context, pool *pgxpool.Pool, email string) (ids.UUID, error) {
+	var member identity.Identity
+	err := InstallationDB(pool).Tx(ctx, func(tx pgx.Tx) error {
+		var err error
+		member, err = identity.LiveMemberBySignIn(ctx, tx, email)
+		return err
+	})
+	if errors.Is(err, identity.ErrNoSeat) {
+		return ids.Nil, fmt.Errorf("no active member signs in as %q", email)
+	}
+	return member.UserID.UUID, err
 }

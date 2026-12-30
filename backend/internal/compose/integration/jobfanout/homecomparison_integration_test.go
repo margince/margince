@@ -7,7 +7,10 @@ package jobfanout
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
+	"log/slog"
+	"maps"
 	"net/http"
 	"os"
 	"strings"
@@ -22,6 +25,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/compose/sellerday"
 	"github.com/margince/margince/backend/internal/modules/ai"
+	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -38,23 +42,13 @@ func runHomeTrial(t *testing.T, re *runnerEnv, now time.Time, answer string, bef
 	}
 	client := ai.NewFakeClient()
 	client.Script(answer)
-	model, err := compose.NewHomeCandidateModel(ai.FakeRoutingConfig(), ai.TaskLadder(ai.TaskHomeReview)[0], ai.ModelRate{Provider: ai.ProviderFake}, ai.NoRestrictionData{}, client)
-	if err != nil {
-		t.Fatal(err)
-	}
-	trial, err := sellerday.NewComparison(plan, func() time.Time { return now }, model)
+	models := compose.HomeComparisonModels{Routing: ai.FakeRoutingConfig(), Tier: ai.TaskLadder(ai.TaskHomeReview)[0], Live: re.brain, Candidate: client}
+	trial, service, err := compose.NewHomeComparisonRun(t.Context(), re.pool, models, plan, func() time.Time { return now }, slog.Default())
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(trial.Stop)
-	meter := sellerday.TrialRecorder{CallRecorder: ai.NewCallMeter(compose.InstallationDB(re.pool)), Rate: func(call ai.Call) (ai.ModelRate, bool) {
-		return ai.ModelRate{Provider: call.Provider, ModelID: call.ModelID}, true
-	}}
-	path, err := compose.NewLocalModelPath(ai.FakeRoutingConfig(), ai.WithFakeClient(re.brain), ai.WithoutResultCache(), ai.WithCallStore(meter))
-	if err != nil {
-		t.Fatal(err)
-	}
-	re.svc = re.newService(path, compose.WithHomeReviewer(path.HomeReview), compose.WithHomeComparison(trial))
+	re.svc = service
 	for _, seed := range before {
 		seed("trial." + plan.ID.String())
 	}
@@ -81,6 +75,9 @@ func TestHomeComparisonLeavesThePublishedReviewInCharge(t *testing.T) {
 	if err != nil || report.Matched != 1 || report.SpentMicros != 0 || report.CandidateCost.Usage.Calls != 1 || report.Baseline.Usage.Calls != 1 || report.CandidateCost.SQL.Statements == 0 {
 		t.Fatalf("comparison %+v: %v", report, err)
 	}
+	if report.FreshStart.Matched != 1 || report.FreshStart.LiveCost.Usage.Calls != 1 || report.FreshStart.CandidateCost.Usage.Calls != 1 {
+		t.Fatalf("the first review had no earlier answer, so it is a fresh start: %+v", report.FreshStart)
+	}
 	if _, err := trial.Examples(re.asRep(user)); err == nil {
 		t.Fatal("reader could see the blind review")
 	}
@@ -92,6 +89,7 @@ func TestHomeComparisonLeavesThePublishedReviewInCharge(t *testing.T) {
 	if err != nil || len(pair[0].Decisions) != 1 || len(pair[1].Decisions) != 1 || pair[0].Decisions[0].Why == pair[1].Decisions[0].Why {
 		t.Fatalf("independent judgments %+v: %v", pair, err)
 	}
+	assertExportedCase(ctx, t, trial, "Confirm the date.", "Check the offer.")
 
 	secondReviewDeal(t, re, apptest.DiscoverSeededPipeline(t, re.AppEnv))
 	if _, err := trial.Compare(ctx, examples[0].ID, nil); err != nil {
@@ -102,6 +100,55 @@ func TestHomeComparisonLeavesThePublishedReviewInCharge(t *testing.T) {
 	}
 	if _, err := trial.Compare(ctx, examples[0].ID, nil); err == nil {
 		t.Fatal("revoked reader recovered the evidence")
+	}
+}
+
+func assertExportedCase(ctx context.Context, t *testing.T, trial *sellerday.Comparison, live, candidate string) {
+	t.Helper()
+	_, path, err := trial.Export(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var cases []sellerday.CaseExport
+	if err := json.Unmarshal(raw, &cases); err != nil || len(cases) != 1 {
+		t.Fatalf("export %s: %v", raw, err)
+	}
+	got := cases[0]
+	if !got.FreshStart || got.Failed || got.Evidence == "" || len(got.Live.Decisions) != 1 || len(got.Candidate.Decisions) != 1 ||
+		got.Live.Decisions[0].Why != live || got.Candidate.Decisions[0].Why != candidate || got.CandidateCost.Usage.Calls != 1 {
+		t.Fatalf("exported case %+v", got)
+	}
+}
+
+func TestHomeComparisonRunNeedsAPriceBeforeThePlanOpens(t *testing.T) {
+	t.Parallel()
+	re := setupRunner(t)
+	routing := ai.FakeRoutingConfig()
+	routing.Tiers = maps.Clone(routing.Tiers)
+	routing.Tiers[ai.TierFrontier] = ai.ProviderConfig{Provider: "openai_compatible", Model: "home-reviewer-unpriced"}
+	user := re.sessionUser(t).UUID
+	now := clocktest.Now(t)
+	plan := sellerday.ComparisonPlan{Directory: t.TempDir(), Role: "rep", Reader: user, Reviewer: ids.NewV7(), ID: ids.NewV7(),
+		Start: now, End: now.Add(time.Hour), BudgetMicros: 2, MaxCallMicros: 1, Limit: 1, Minimum: 1}
+	if err := os.Chmod(plan.Directory, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	models := compose.HomeComparisonModels{Routing: routing, Tier: ai.TierFrontier}
+	if _, _, err := compose.NewHomeComparisonRun(t.Context(), re.pool, models, plan, func() time.Time { return now }, slog.Default()); err == nil || !strings.Contains(err.Error(), "home-reviewer-unpriced") {
+		t.Fatalf("a run opened without a price for the reviewer: %v", err)
+	}
+	if opened, err := os.ReadDir(plan.Directory); err != nil || len(opened) != 0 {
+		t.Fatalf("the refused run claimed its plan: %v %v", opened, err)
+	}
+	if found, err := compose.HomeComparisonMember(t.Context(), re.pool, "Runner@Fable.TEST"); err != nil || found != user {
+		t.Fatalf("the sign-in email named %s, want %s: %v", found, user, err)
+	}
+	if _, err := compose.HomeComparisonMember(t.Context(), re.pool, "nobody@fable.test"); err == nil {
+		t.Fatal("an unknown email named a member")
 	}
 }
 

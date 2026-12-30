@@ -181,7 +181,7 @@ TEST_SHUFFLE_NOTE = $(if $(TEST_SHUFFLE_SEED),@echo "$@: test order -shuffle=$(T
 
 .DEFAULT_GOAL := help
 
-.PHONY: preflight-gates mcp-inaccessible perfdoc config-gen extdoc-gen extdoc-check messaging-rules-drift policy-refresh help check check-static build fetch-test-deps compile-integration test test-cached test-uncached test-v test-cover test-integration e2e-siteread e2e-ai e2e-ai-mail e2e-ai-report e2e-agent-loop e2e-ai-restamp ai-probe ai-eval test-db-up test-it test-select-map test-roles test-integration-serial lint lint-base lint-strict lint-untagged lint-modules lint-tool arch-lint vet gen gen-workflow mcp-apps-vocab drift generators-twice composition check-composition test-extensions db-up db-init db-wait seed-reset seed-dev-db migrate migrate-up migrate-down run psql redis-cli tidy dev infra-down infra-logs infra-reset clean vuln tools tools-go hooks
+.PHONY: preflight-gates mcp-inaccessible perfdoc config-gen extdoc-gen extdoc-check messaging-rules-drift policy-refresh help check check-static build fetch-test-deps compile-integration test test-cached test-uncached test-v test-cover test-integration e2e-siteread e2e-ai e2e-ai-mail e2e-ai-report e2e-agent-loop e2e-ai-restamp ai-probe ai-eval home-compare test-db-up test-it test-select-map test-roles test-integration-serial lint lint-base lint-strict lint-untagged lint-modules lint-tool arch-lint vet gen gen-workflow mcp-apps-vocab drift generators-twice composition check-composition test-extensions db-up db-init db-wait seed-reset seed-dev-db migrate migrate-up migrate-down run psql redis-cli tidy dev infra-down infra-logs infra-reset clean vuln tools tools-go hooks
 
 help: ## List targets with their descriptions (the default goal)
 	@grep -hE '^[a-zA-Z][a-zA-Z0-9_-]*:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-18s %s\n", $$1, $$2}'
@@ -673,6 +673,18 @@ ai-eval: composition ## Rank the shipped handbook for one question and capture w
 	  --question "$$AIEVAL_Q" --model "$$AIEVAL_MODEL" \
 	  $(if $(PAGE),--page "$$AIEVAL_PAGE",) $(ARGS) \
 	  --work-dir $(CURDIR)/../.tmp/aitask
+
+# home-compare confirms made-up records for you, so run it only on the dev database `make seed-dev` fills.
+# ROUTING= is a path from the repository root; the run writes into the gitignored .tmp/homecompare.
+home-compare: export HOMECOMPARE_ROUTING := $(ROUTING)
+home-compare: export HOMECOMPARE_READER := $(READER)
+home-compare: export HOMECOMPARE_REVIEWER := $(REVIEWER)
+home-compare: composition ## Compare the Home review with a second model for one reader on the dev database seeded by `make seed-dev` (paid: calls both models). ROUTING=config/presets/openrouter_gemma4.yaml READER=rep@demo.test REVIEWER=admin@demo.test ARGS='--at 2026-06-17T09:00:00+02:00'
+	@[ -n "$$HOMECOMPARE_ROUTING" ] && [ -n "$$HOMECOMPARE_READER" ] && [ -n "$$HOMECOMPARE_REVIEWER" ] || { echo "home-compare: set ROUTING=, READER= and REVIEWER=; see docs/how-to/compare-two-home-answers.md" >&2; exit 2; }
+	$(LOAD_ENV_LOCAL) $(GOWORK_COMPOSED) $(GO) run ./cmd/worker homecompare \
+	  --dsn 'postgres://margince_app:margince_app_dev@localhost:$(PG_PORT)/$(DEV_DB_NAME)' \
+	  --routing "$(CURDIR)/../$$HOMECOMPARE_ROUTING" --reader "$$HOMECOMPARE_READER" --reviewer "$$HOMECOMPARE_REVIEWER" \
+	  --dir $(CURDIR)/../.tmp/homecompare --made-up-records $(ARGS)
 
 # Composed for the same reason as migrate: build_template shells out to
 # cmd/migrate, and a template built from the vanilla stub carries no
