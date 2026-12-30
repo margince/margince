@@ -190,10 +190,11 @@ func TestComparisonRequiresIndependentOwnerDecision(t *testing.T) {
 
 func TestStoppedComparisonCancelsAnOutstandingCall(t *testing.T) {
 	plan, input, live := comparisonCase(t)
-	started := make(chan struct{})
+	started, cancelled := make(chan struct{}), make(chan struct{})
 	trial, err := NewComparison(plan, func() time.Time { return plan.Start }, func(ctx context.Context, _ TrialPrompt) (TrialReply, error) {
 		close(started)
 		<-ctx.Done()
+		close(cancelled)
 		return validTrial(), ctx.Err()
 	})
 	if err != nil {
@@ -205,6 +206,11 @@ func TestStoppedComparisonCancelsAnOutstandingCall(t *testing.T) {
 	}
 	<-started
 	trial.Stop()
+	select {
+	case <-cancelled:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the outstanding call kept running after Stop")
+	}
 	trial.Wait()
 	if report := trial.summary(); report.Matched != 0 || report.SpentMicros != 30 || report.MeetsReaderTarget {
 		t.Fatalf("%+v", report)
@@ -423,20 +429,50 @@ func TestReferenceIncludesWorkMissingFromHome(t *testing.T) {
 	}
 }
 
-func TestComparisonNeedsBothRolesInTheSameWindow(t *testing.T) {
-	plan, _, _ := comparisonCase(t)
-	ctx := principal.WithActor(t.Context(), principal.Principal{Type: principal.PrincipalHuman, UserID: plan.Reviewer})
-	trial, err := NewComparison(plan, func() time.Time { return plan.End }, func(context.Context, TrialPrompt) (TrialReply, error) { return validTrial(), nil })
+// qualifiedTrial judges one case in favour of the candidate, then ends the window.
+func qualifiedTrial(ctx context.Context, t *testing.T, role string, shared ComparisonPlan) *Comparison {
+	t.Helper()
+	plan, input, live := comparisonCase(t)
+	plan.Role, plan.Reviewer, plan.Start, plan.End = role, shared.Reviewer, shared.Start, shared.End
+	now := plan.Start
+	trial, err := NewComparison(plan, func() time.Time { return now }, func(context.Context, TrialPrompt) (TrialReply, error) { return validTrial(), nil })
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer trial.Stop()
-	partial, err := ReportComparison(ctx, trial)
-	if err != nil || partial.ReadyForDecision || partial.Managers != 0 {
-		t.Fatalf("partial evidence: %+v %v", partial, err)
+	live.Decisions = nil
+	key := trial.observe(input, live, now, ReviewCost{Usage: TrialUsage{Known: true}}, nil, func(context.Context) error { return nil })
+	trial.Wait()
+	if _, err := trial.Compare(ctx, key, expectedWait()); err != nil {
+		t.Fatal(err)
 	}
-	if _, err := ReportComparison(ctx, trial, trial); err == nil {
+	right := Judgment{Action: true, Recipient: true, Date: true, Evidence: true}
+	if err := trial.Judge(ctx, key, [][2]Judgment{{right, right}}); err != nil {
+		t.Fatal(err)
+	}
+	now = plan.End
+	return trial
+}
+
+func TestComparisonNeedsBothRolesInTheSameWindow(t *testing.T) {
+	plan, _, _ := comparisonCase(t)
+	ctx := principal.WithActor(t.Context(), principal.Principal{Type: principal.PrincipalHuman, UserID: plan.Reviewer})
+	seller, manager := qualifiedTrial(ctx, t, "rep", plan), qualifiedTrial(ctx, t, managerRole, plan)
+	for _, alone := range []*Comparison{seller, manager} {
+		report, err := ReportComparison(ctx, alone)
+		if err != nil || !report.Readers[alone.plan.Reader].MeetsReaderTarget || report.ReadyForDecision {
+			t.Fatalf("one role alone: %+v %v", report, err)
+		}
+	}
+	if both, err := ReportComparison(ctx, seller, manager); err != nil || !both.ReadyForDecision {
+		t.Fatalf("both roles: %+v %v", both, err)
+	}
+	if _, err := ReportComparison(ctx, seller, seller); err == nil {
 		t.Fatal("duplicate reader counted twice")
+	}
+	shorter := plan
+	shorter.End = plan.End.Add(-time.Hour)
+	if _, err := ReportComparison(ctx, seller, qualifiedTrial(ctx, t, managerRole, shorter)); err == nil {
+		t.Fatal("combined two different windows")
 	}
 }
 

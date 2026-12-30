@@ -96,7 +96,7 @@ func (w *trialWidgets) prepare(ctx context.Context, plan ComparisonPlan, in home
 	w.lines = make(map[string]AdviceProposal, len(in.Facts))
 	ctx = principal.WithActor(ctx, w.actor)
 	return w.db.Tx(ctx, func(tx pgx.Tx) error {
-		added, args := 0, pgx.NamedArgs{}
+		var live, heads int
 		for _, f := range in.Facts {
 			sources, err := trialEvidence(f, proof.Items[f.ID])
 			if err != nil {
@@ -108,9 +108,8 @@ func (w *trialWidgets) prepare(ctx context.Context, plan ComparisonPlan, in home
 			if err != nil {
 				return err
 			}
-			if attempt.Expected == 0 || attempt.Retired {
-				added, args = added+1, line.args(w.actor.UserID)
-			}
+			moreLive, moreHeads := attempt.adds()
+			live, heads = live+moreLive, heads+moreHeads
 			versions, err := adviceVersions(ctx, tx, line, sources, false)
 			if err != nil {
 				return err
@@ -127,11 +126,8 @@ func (w *trialWidgets) prepare(ctx context.Context, plan ComparisonPlan, in home
 				MaxAge: 24 * time.Hour, GoodUntil: local.Add(min(24*time.Hour, plan.End.Sub(local))),
 			}
 		}
-		if added == 0 {
-			return nil
-		}
 		// Every line must fit before the model call, or paid answers cannot be saved.
-		return checkLineBudget(ctx, tx, args, added)
+		return checkLineBudget(ctx, tx, pgx.NamedArgs{adviceReaderArg: w.actor.UserID}, live, heads)
 	})
 }
 

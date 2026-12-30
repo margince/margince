@@ -11,14 +11,16 @@ No command starts a run. You write a small Go program or test. Copy the setup of
 
 ## Before the run
 
-1. Use a separate database with made-up records. Only the old Home can change
+1. Use a separate database with made-up records for each reader. Only the old Home can change
    business records.
 2. Give each reader the same access for both answers.
 3. Write down the readers, their roles, the facts and the reasons to stop.
 4. Choose a reviewer who can read the sources and is not the reader.
 5. Make one private directory for the run. A reader who can open the team board
    counts as a team lead. Both groups need the agreed number of cases.
-6. Agree the values of each plan. Do not turn on a paid model before that.
+6. Agree the values of each plan. All plans need the same `Start`, `End` and
+   `Reviewer`, or `ReportComparison` refuses them. Do not turn
+   on a paid model before that.
 
 A plan is a `ComparisonPlan` for one reader. `NewComparison` refuses a value
 outside these limits:
@@ -26,7 +28,7 @@ outside these limits:
 | Field | Limit |
 |---|---|
 | `Role` | `rep`, or `manager` for a team lead |
-| `Start`, `End` | at most 72 hours apart |
+| `Start`, `End` | `End` after `Start`, at most 72 hours apart |
 | `Limit` | 1 to 256 cases |
 | `Minimum` | 1 or more cases, and no more than `Limit` |
 | `MaxCallMicros` | more than 0, the most one call may cost |
@@ -52,9 +54,10 @@ one reader, over all plans. Use a new database when a new plan would go over tha
 5. Build the path of the live model with `compose.NewLocalModelPath`. Pass a
    `sellerday.TrialRecorder` to `ai.WithCallStore`, so the run counts the live
    calls. Turn off the result cache with `ai.WithoutResultCache`.
-6. Make the runner service with `compose.WithHomeReviewer` and
-   `compose.WithHomeComparison`. Call `Tick`, then call `Wait` on the
-   comparison.
+6. For each reader, make a runner service on the database of that reader. Pass
+   `compose.WithHomeReviewer` and `compose.WithHomeComparison`. Call `Tick`,
+   then call `Wait` on the comparison. Do both again until the plan has enough
+   cases or its window ends. Each new case needs a new day or changed facts.
 7. Call `Stop` if private data shows. Call it too for a second run of one action
    or a serious error. The run stops on its own when a price is missing.
 8. Keep the directory if a worker stops. To start again, make a new plan.

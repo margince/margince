@@ -25,7 +25,7 @@ import (
 )
 
 // runHomeTrial publishes one live review and answers it with the candidate.
-func runHomeTrial(t *testing.T, re *runnerEnv, now time.Time, answer string) (*sellerday.Comparison, sellerday.ComparisonPlan, context.Context) {
+func runHomeTrial(t *testing.T, re *runnerEnv, now time.Time, answer string, before ...func(widget string)) (*sellerday.Comparison, sellerday.ComparisonPlan, context.Context) {
 	t.Helper()
 	reviewer := re.colleague(t, "reviewer@example.test")
 	testworkspace.GrantSystemRole(re.wsCtx, t, re.pool, reviewer.UUID, "admin")
@@ -49,6 +49,9 @@ func runHomeTrial(t *testing.T, re *runnerEnv, now time.Time, answer string) (*s
 		t.Fatal(err)
 	}
 	re.svc = re.newService(path, compose.WithHomeReviewer(path.HomeReview), compose.WithHomeComparison(trial))
+	for _, seed := range before {
+		seed("trial." + plan.ID.String())
+	}
 	if err := re.svc.Tick(re.wsCtx, now); err != nil {
 		t.Fatal(err)
 	}
@@ -157,14 +160,7 @@ func TestHomeComparisonRunsOnRecordsWithManySources(t *testing.T) {
 func TestHomeComparisonRefusesLinesItCannotSaveBeforePaying(t *testing.T) {
 	t.Parallel()
 	re, now, _ := reviewFixture(t)
-	if _, err := re.Owner.Exec(re.wsCtx, `INSERT INTO home_advice_revision
- (id,reader_id,passport_id,widget,subject_type,subject_id,purpose,source_id,revision,generation,schema_version,
- facts_key,ruleset,evidence,payload,judged_at,published_at,good_until,max_age_seconds,access_stamp)
- SELECT gen_random_uuid(),g.user_id,g.passport_id,'trial.earlier','deal',subject,'priority',subject,1,1,2,'f','r','[]','{}',now(),now(),now()+interval '1 hour',3600,decode(repeat('00',32),'hex')
- FROM agent_standing_grant g, (SELECT gen_random_uuid() AS subject FROM generate_series(1,255)) AS subjects WHERE g.user_id=@reader AND g.state='granted'`,
-		pgx.StrictNamedArgs{"reader": re.sessionUser(t).UUID}); err != nil {
-		t.Fatal(err)
-	}
+	seedAdviceHeads(t, re, "trial.earlier", ids.Nil, 255, false)
 	secondReviewDeal(t, re, apptest.DiscoverSeededPipeline(t, re.AppEnv))
 	const answer = `{"first":"f1","decisions":[{"id":"f1","action":"check","why":"Confirm the date.","review":""},{"id":"f2","action":"check","why":"Confirm the price.","review":""}]}`
 	re.brain = ai.NewFakeClient().Script(`{"final":` + answer + `}`)
@@ -172,5 +168,47 @@ func TestHomeComparisonRefusesLinesItCannotSaveBeforePaying(t *testing.T) {
 	report, err := trial.Report(ctx)
 	if err != nil || report.Eligible != 1 || report.Failed != 1 || report.CandidateCost.Usage.Calls != 0 {
 		t.Fatalf("a full panel still paid for an answer: %+v %v", report, err)
+	}
+}
+
+// seedAdviceHeads saves lines on the given deal, or on unknown ones for ids.Nil.
+func seedAdviceHeads(t *testing.T, re *runnerEnv, widget string, deal ids.UUID, count int, retired bool) {
+	t.Helper()
+	if _, err := re.Owner.Exec(re.wsCtx, `INSERT INTO home_advice_revision
+ (id,reader_id,passport_id,widget,subject_type,subject_id,purpose,source_id,revision,generation,schema_version,
+ facts_key,ruleset,evidence,payload,judged_at,published_at,good_until,max_age_seconds,access_stamp,withdrawn_at)
+ SELECT gen_random_uuid(),g.user_id,g.passport_id,@widget,'deal',subject,'priority',subject,1,1,2,'f','r','[]','{}',now(),now(),now()+interval '1 hour',3600,decode(repeat('00',32),'hex'),
+ CASE WHEN @retired THEN now() END
+ FROM agent_standing_grant g, (SELECT coalesce(nullif(@deal,'00000000-0000-0000-0000-000000000000'::uuid),gen_random_uuid()) AS subject FROM generate_series(1,@count)) AS subjects
+ WHERE g.user_id=@reader AND g.state='granted'`,
+		pgx.StrictNamedArgs{"reader": re.sessionUser(t).UUID, "widget": widget, "deal": deal, "count": count, "retired": retired}); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestHomeComparisonCountsARetiredLineOnce(t *testing.T) {
+	t.Parallel()
+	for _, retired := range []string{"first", "second"} {
+		for others, fits := range map[int]bool{2558: true, 2559: false} {
+			t.Run(fmt.Sprintf("%s deal retired beside %d", retired, others), func(t *testing.T) {
+				t.Parallel()
+				re, now, first := reviewFixture(t)
+				secondReviewDeal(t, re, apptest.DiscoverSeededPipeline(t, re.AppEnv))
+				var line ids.UUID
+				if err := re.Owner.QueryRow(re.wsCtx, `SELECT id FROM deal WHERE (id=@first)=@match`, pgx.StrictNamedArgs{"first": first, "match": retired == "first"}).Scan(&line); err != nil {
+					t.Fatal(err)
+				}
+				const answer = `{"first":"f1","decisions":[{"id":"f1","action":"check","why":"Confirm the date.","review":""},{"id":"f2","action":"check","why":"Confirm the price.","review":""}]}`
+				re.brain = ai.NewFakeClient().Script(`{"final":` + answer + `}`)
+				trial, _, ctx := runHomeTrial(t, re, now, answer, func(widget string) {
+					seedAdviceHeads(t, re, "trial.earlier", ids.Nil, others, true)
+					seedAdviceHeads(t, re, widget, line, 1, true)
+				})
+				report, err := trial.Report(ctx)
+				if err != nil || (report.Matched == 1) != fits || (report.CandidateCost.Usage.Calls == 1) != fits {
+					t.Fatalf("fits=%t: %+v %v", fits, report, err)
+				}
+			})
+		}
 	}
 }

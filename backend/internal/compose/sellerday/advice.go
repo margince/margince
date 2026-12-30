@@ -248,7 +248,7 @@ func adviceHead(ctx context.Context, tx pgx.Tx, args pgx.NamedArgs, expected, ge
  AND judged_at=@judged AND good_until=@until AND max_age_seconds=@age AND access_stamp=@access,withdrawn_at IS NOT NULL
  FROM home_advice_revision WHERE `+adviceKey+` ORDER BY revision DESC LIMIT 1`, args).Scan(&id, &rev, &gen, &replay, &retired)
 	if errors.Is(err, pgx.ErrNoRows) && expected == 0 {
-		return ids.Nil, checkLineBudget(ctx, tx, args, 1)
+		return ids.Nil, checkLineBudget(ctx, tx, args, 1, 1)
 	}
 	if errors.Is(err, pgx.ErrNoRows) {
 		return ids.Nil, apperrors.ErrConflict
@@ -263,7 +263,7 @@ func adviceHead(ctx context.Context, tx pgx.Tx, args pgx.NamedArgs, expected, ge
 		return ids.Nil, apperrors.ErrConflict
 	}
 	if retired {
-		return ids.Nil, checkLineBudget(ctx, tx, args, 1)
+		return ids.Nil, checkLineBudget(ctx, tx, args, 1, 0)
 	}
 	return ids.Nil, nil
 }
@@ -319,8 +319,8 @@ func PrepareAdvice(ctx context.Context, tx pgx.Tx, line AdviceLine, now time.Tim
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return AdviceAttempt{}, err
 	}
-	if next.Expected == 0 || next.Retired {
-		if err := checkLineBudget(ctx, tx, args, 1); err != nil {
+	if live, heads := next.adds(); live > 0 {
+		if err := checkLineBudget(ctx, tx, args, live, heads); err != nil {
 			return AdviceAttempt{}, err
 		}
 	}
@@ -328,11 +328,22 @@ func PrepareAdvice(ctx context.Context, tx pgx.Tx, line AdviceLine, now time.Tim
 	return next, err
 }
 
-// checkLineBudget asks whether added new lines still fit beside the reader's own.
-func checkLineBudget(ctx context.Context, tx pgx.Tx, args pgx.NamedArgs, added int) error {
-	args["added"] = added
+// adds counts what publishing will take. A retired line already has its head.
+func (a AdviceAttempt) adds() (live, heads int) {
+	switch {
+	case a.Expected == 0:
+		return 1, 1
+	case a.Retired:
+		return 1, 0
+	}
+	return 0, 0
+}
+
+// checkLineBudget asks whether more live lines and new heads still fit.
+func checkLineBudget(ctx context.Context, tx pgx.Tx, args pgx.NamedArgs, live, heads int) error {
+	args["live"], args["heads"] = live, heads
 	var full bool
-	err := tx.QueryRow(ctx, `SELECT count(*) FILTER (WHERE withdrawn_at IS NULL)+@added>@limit OR count(*)+@added>@ceiling AND NOT bool_or(`+adviceKey+`)
+	err := tx.QueryRow(ctx, `SELECT count(*) FILTER (WHERE withdrawn_at IS NULL)+@live>@limit OR @heads>0 AND count(*)+@heads>@ceiling
  FROM (SELECT DISTINCT ON (widget,subject_type,subject_id,purpose,source_id)
  reader_id,widget,subject_type,subject_id,purpose,source_id,withdrawn_at FROM home_advice_revision WHERE reader_id=@reader
  ORDER BY widget,subject_type,subject_id,purpose,source_id,revision DESC) AS heads`, budgetArgs(args)).Scan(&full)
