@@ -136,27 +136,35 @@ func (s *Store) StageChannelTx(ctx context.Context, tx pgx.Tx, in StageChannelIn
 // that fact down, and a job deadline expiring must not be what turns it into no
 // record at all.
 //
-// A business reply parked here reached the customer, so its reply task is
-// settled as a recorded receipt settles it.
+// The provider took the message, so what waits on the send settles as after
+// RecordSent. No identity is reconciled: these transports report no new one.
 func (s *Store) ParkTransmitted(ctx context.Context, id ids.UUID, reason, providerMessageID string) error {
+	parked, err := s.commitTransmittedPark(ctx, id, reason, providerMessageID)
+	if err != nil {
+		return err
+	}
+	s.settleAccepted(ctx, parked)
+	return nil
+}
+
+func (s *Store) commitTransmittedPark(ctx context.Context, id ids.UUID, reason, providerMessageID string) (sentReceipt, error) {
 	ctx, cancel := detachedWrite(ctx)
 	defer cancel()
 	parked := sentReceipt{sentAt: s.now().UTC()}
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
 		return tx.QueryRow(ctx, `
 			UPDATE comms_outbound
-			   SET status = 'parked', reason = $2, provider_message_id = $3
+			   SET status = 'parked', party_admission_pending = true, reason = $2, provider_message_id = $3
 			 WHERE id = $1 AND status = 'pending'
-			RETURNING activity_id, `+sentAsAccountSQL, id, reason, providerMessageID).Scan(&parked.activity, &parked.asAccount)
+			RETURNING activity_id, coalesce(message_id, ''), `+sentAsAccountSQL, id, reason, providerMessageID).Scan(&parked.activity, &parked.staged, &parked.asAccount)
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
-		return ErrTerminal
+		return sentReceipt{}, ErrTerminal
 	}
 	if err != nil {
-		return fmt.Errorf("comms: updating delivery: %w", err)
+		return sentReceipt{}, fmt.Errorf("comms: updating delivery: %w", err)
 	}
-	s.settleSentReply(ctx, parked)
-	return nil
+	return parked, nil
 }
 
 // MarkInFlight records — DURABLY, before anything reaches the provider — that

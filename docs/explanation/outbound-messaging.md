@@ -292,9 +292,10 @@ The runner marks work with nobody there; `auth.TierFor` stages each send, even a
 `MailboxRatePolicy` keys on the **mailbox**, because a key per message would give every send its own
 window and slow down nothing. It *looks at* the limiter instead of using up a place in it, because a
 place stands for a message that reached the provider. It learns of a real send only once the
-receipt is durable (`SendRecorder.Recorded`). A limiter that counts checks instead of sends slows down
-nothing. A policy that stays full for good would defer a delivery with no end and no signal. So past
-the most wait the config allows, the delivery parks with a reason instead.
+delivery is closed as taken, its receipt saved or lost (`SendRecorder.Recorded`). A limiter that
+counts checks instead of sends slows down nothing. A policy that stays full for good would defer a
+delivery with no end and no signal. So past the most wait the config allows, the delivery parks with
+a reason instead.
 
 ### The 5 results
 
@@ -389,6 +390,8 @@ one flag that tells them apart, and it turns on two things:
 - **`ParkTransmitted` instead of the ladder** when the receipt fails to write. Going back to the
   ladder would be a *loss*: the next try parks it as a result nobody knows, while the customer has it.
   Parking says it went and **keeps the provider's message id**, the only handle left on it.
+  The mail counts as sent. What waits on a send runs as after a saved receipt: the task the mail
+  answers closes, its recipients are settled, and a restriction ends with its lift notice.
 
 Every seam commits `handover_at` before the call (`MarkHandover`), and **Cancel sending** is refused
 while it is set. Only an answer that proves nothing left clears it (`provesNothingLeft` in

@@ -95,7 +95,7 @@ type Store struct {
 	// echoIdentity recovers a stamped identity the read-back could not
 	// (echoidentity.go). Nil leaves such a message on its staged identity.
 	echoIdentity EchoIdentity
-	// sentEffect is the domain change a receipt releases (sendeffect.go).
+	// sentEffect is the domain change a sent message releases (sendeffect.go).
 	sentEffect SentEffect
 	// sentReply settles the work a reply sent as a business account answered.
 	sentReply func(context.Context, ids.ActivityID, time.Time) error
@@ -346,9 +346,7 @@ func (s *Store) RecordSent(ctx context.Context, id ids.UUID, receipt connector.S
 		return err
 	}
 	s.reconcileIdentity(ctx, id, sent.activity, sent.staged, s.identityAfterReceipt(ctx, id, sent, receipt))
-	s.admitSentParties(ctx, sent.activity)
-	s.applySentEffect(ctx, sent.staged)
-	s.settleSentReply(ctx, sent)
+	s.settleAccepted(ctx, sent)
 	return nil
 }
 

@@ -9,6 +9,12 @@ func ProviderAcceptedSQL(delivery string) string {
 	return `(` + delivery + `.status = 'sent' OR ` + delivery + `.status = 'parked' AND ` + delivery + `.provider_message_id IS NOT NULL)`
 }
 
+// SentInstantSQL is when the provider took an accepted message. A lost receipt
+// leaves no sent_at, so the handover, committed before each provider call, dates it.
+func SentInstantSQL(delivery string) string {
+	return `coalesce(` + delivery + `.sent_at, ` + delivery + `.handover_at)`
+}
+
 // DeliveryStatusSQL is the status a reader is told: an accepted message is sent.
 func DeliveryStatusSQL(delivery string) string {
 	return `CASE WHEN ` + ProviderAcceptedSQL(delivery) + ` THEN 'sent' ELSE ` + delivery + `.status END`

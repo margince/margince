@@ -76,32 +76,22 @@ func (d *Dispatcher) transmit(ctx context.Context, del Delivery, seam sendSeam, 
 	// The one-time link has now been sent and must stop being live.
 	d.retireLink(ctx, del)
 
-	// Metering follows the DURABLE record, not the provider call, because the
-	// send call is not the countable event: a receipt that failed to record
-	// comes back on the ladder, and Send answers a retry from Gmail's
-	// prior-send lookup rather than transmitting again. Metering at the call
-	// would count that one message twice. RecordSent is guarded on
-	// status = 'pending' and reports ErrTerminal otherwise, so exactly one
-	// attempt per delivery ever reaches this line — which is what makes
-	// "metered" mean "one message, once".
-	//
-	// Policies are told here rather than at Wait for the same reason in the
-	// other direction: a limiter counting checks instead of sends paces
-	// nothing.
-	//
-	// Metered only for a sender the policies actually pace. A controller row is
-	// not paced, and its user id is the zero value, so recording it would fill
-	// one bucket forever under a key naming nobody — harmless until somebody
-	// turns pacing on for this sender and finds it already throttled by years
-	// of accumulated slots.
-	if profileFor(del).paced {
-		for _, policy := range d.policies {
-			if recorder, meters := policy.(SendRecorder); meters {
-				recorder.Recorded(del)
-			}
+	d.meterSend(del)
+	return OutcomeSent, 0, nil
+}
+
+// meterSend counts one message the provider took, for a sender the policies pace.
+// Metered at the provider call, a retry that finds its prior send would count one mail twice.
+func (d *Dispatcher) meterSend(del Delivery) {
+	// A controller row has no user, so it would fill a bucket that names nobody.
+	if !profileFor(del).paced {
+		return
+	}
+	for _, policy := range d.policies {
+		if recorder, meters := policy.(SendRecorder); meters {
+			recorder.Recorded(del)
 		}
 	}
-	return OutcomeSent, 0, nil
 }
 
 // receiptUnrecordedReason is what a delivery the provider ACCEPTED records when
@@ -133,6 +123,7 @@ func (d *Dispatcher) parkTransmitted(ctx context.Context, del Delivery, receipt 
 		// than messaging the customer twice, and both causes reach the job log.
 		return OutcomeRetry, 0, errors.Join(cause, err)
 	}
+	d.meterSend(del)
 	// The cause goes to the LOG rather than back to the caller. The delivery is
 	// terminal — a returned error would fail a job whose work is done and put a
 	// closed row back on the ladder — and the reason column may not carry a

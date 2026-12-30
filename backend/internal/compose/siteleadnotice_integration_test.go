@@ -447,6 +447,67 @@ func TestTheNoticeHoldFailsClosed(t *testing.T) {
 	}
 }
 
+// A lost receipt leaves no send time. The hold then counts its window from the
+// handover to the provider, and any doubt still holds the lead.
+func TestTheNoticeHoldDatesALostReceiptByItsHandover(t *testing.T) {
+	t.Parallel()
+	for name, providerID := range lostReceiptIDs {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			l := setupNoticeLane(t)
+			if err := l.accept(l.stage(t, annaOnTheTeamPage)); err != nil {
+				t.Fatalf("accepting the website lead: %v", err)
+			}
+			e, leadID := l.e, l.websiteLead(t)
+			rep := e.As(e.Rep1, nil, integration.AdminPerms)
+			delivery := ids.MustParse(e.WsScalar(t, `SELECT id::text FROM comms_outbound WHERE template_key = 'privacy_notice'`))
+			store, worker := NewMailDeliveryStore(e.Pool, nil), sendWorkerScope(l.ctx)
+			if err := store.MarkHandover(worker, delivery); err != nil {
+				t.Fatal(err)
+			}
+			if err := store.ParkTransmitted(worker, delivery, "receipt lost", providerID); err != nil {
+				t.Fatal(err)
+			}
+			assertHeld := func(why string) {
+				t.Helper()
+				if _, err := e.Contacts.ClaimRecord(rep, "lead", leadID.UUID, nil); !errors.Is(err, contacts.ErrWebsiteLeadNotYetTold) {
+					t.Fatalf("claiming a website lead %s = %v, want the pending refusal", why, err)
+				}
+			}
+			assertHeld("whose notice was just handed over")
+			e.WsExec(t, `UPDATE comms_outbound SET handover_at = NULL WHERE id = $1`, delivery)
+			assertHeld("whose notice has no time at all")
+			e.WsExec(t, `UPDATE comms_outbound SET handover_at = now() - interval '4 days', bounced_at = now(), bounce_kind = 'soft' WHERE id = $1`, delivery)
+			assertHeld("whose notice bounced")
+			e.WsExec(t, `UPDATE comms_outbound SET bounced_at = NULL, bounce_kind = NULL WHERE id = $1`, delivery)
+			if _, err := e.Contacts.ClaimRecord(rep, "lead", leadID.UUID, nil); err != nil {
+				t.Fatalf("claiming a website lead whose notice was handed over four days ago = %v, want it claimed", err)
+			}
+		})
+	}
+}
+
+func TestTheNoticeHoldKeepsALeadWhoseNoticeTheProviderNeverTook(t *testing.T) {
+	t.Parallel()
+	l := setupNoticeLane(t)
+	if err := l.accept(l.stage(t, annaOnTheTeamPage)); err != nil {
+		t.Fatalf("accepting the website lead: %v", err)
+	}
+	e, leadID := l.e, l.websiteLead(t)
+	delivery := ids.MustParse(e.WsScalar(t, `SELECT id::text FROM comms_outbound WHERE template_key = 'privacy_notice'`))
+	store, worker := NewMailDeliveryStore(e.Pool, nil), sendWorkerScope(l.ctx)
+	if err := store.MarkHandover(worker, delivery); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.Park(worker, delivery, "the relay refused the message"); err != nil {
+		t.Fatal(err)
+	}
+	e.WsExec(t, `UPDATE comms_outbound SET handover_at = now() - interval '4 days' WHERE id = $1`, delivery)
+	if _, err := e.Contacts.ClaimRecord(e.As(e.Rep1, nil, integration.AdminPerms), "lead", leadID.UUID, nil); !errors.Is(err, contacts.ErrWebsiteLeadNotYetTold) {
+		t.Fatalf("claiming a website lead whose notice never left = %v, want the pending refusal", err)
+	}
+}
+
 // The writers of the notice and of its erasure act on what the accept itself
 // recorded, never on a column a request can set.
 func TestTheNoticeWritersRefuseAnyOtherRecord(t *testing.T) {

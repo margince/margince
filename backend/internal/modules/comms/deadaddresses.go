@@ -18,6 +18,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -47,7 +48,7 @@ func deadAddressesSQL(ctx context.Context, addresses []string, args *[]any) (str
 	}
 	return fmt.Sprintf(`
 SELECT went.addr,
-       max(coalesce(o.sent_at, o.bounced_at)) FILTER (
+       max(coalesce(`+storekit.SentInstantSQL("o")+`, o.bounced_at)) FILTER (
          WHERE o.bounce_kind = 'hard' AND (
            o.bounce_recipient = went.addr
            OR (o.bounce_recipient IS NULL AND o.bounced_at IS NOT NULL AND (
@@ -56,8 +57,8 @@ SELECT went.addr,
              ) AS one(addr)) = 1)
          )
        ) AS last_hard,
-       max(o.sent_at) FILTER (
-         WHERE o.status = 'sent' AND (
+       max(`+storekit.SentInstantSQL("o")+`) FILTER (
+         WHERE `+storekit.ProviderAcceptedSQL("o")+` AND (
            o.bounced_at IS NULL
            OR (o.bounce_recipient IS NOT NULL AND o.bounce_recipient <> went.addr)
          )
