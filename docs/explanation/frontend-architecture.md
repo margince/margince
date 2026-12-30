@@ -199,6 +199,14 @@ refuses a second one while the first is in flight.
   session already explains the refusal: a signed-out session explains any, a locked one a 403. So an
   expired session sends one session read, in whatever order its other reads answer.
 
+  A session read can fail after an earlier one answered. A refusal is a 401, or a 403 that holds the
+  account to one task. It takes the page down at once. An outage is a 503, some other server error or a
+  lost connection, and it says nothing about the account. So `useMe` goes on giving the earlier answer,
+  and the page keeps its drafts. A banner then says that the account details may be out of date.
+
+  The earlier answer ends with a refusal, or when another tab of the browser signs out. An outage after
+  that shows the same screen as an outage on the first load.
+
   `frontend/src/app/analytics-prefetch.ts` keeps the response time when
   filling the shared query cache. Expired responses are read again.
   Once the session grants are known, it starts `Analytics` reads in that cache.

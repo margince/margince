@@ -4113,6 +4113,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectivity.unreachable.title": "Margince nicht erreichbar",
   "connectivity.unreachable.body":
     "Änderungen lassen sich erst speichern, wenn der Server wieder antwortet.",
+  "connectivity.unconfirmed.title": "Kontodaten nicht aktualisiert",
+  "connectivity.unconfirmed.body":
+    "Die letzte Kontoprüfung ist fehlgeschlagen. Die Namen, Einstellungen und Berechtigungen hier sind möglicherweise nicht aktuell.",
   "connectivity.restored": "Verbindung wiederhergestellt",
   "connectivity.unsaved.offline":
     "Es wurde nichts gespeichert, da dieses Gerät offline ist. Bitte versuche es erneut, sobald die Verbindung wiederhergestellt ist.",

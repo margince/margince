@@ -23,6 +23,11 @@ export const Offline: Story = { args: { state: "offline" } };
 
 export const Unreachable: Story = { args: { state: "unreachable" } };
 
+export const Unconfirmed: Story = {
+  name: "Session not confirmed",
+  args: { state: "unconfirmed", onRetry: () => undefined },
+};
+
 // `uat-phone` makes the capture gate draw this at 390px, where the sentence
 // has to wrap inside the notice rather than push the page sideways.
 export const Phone: Story = {
