@@ -7,6 +7,7 @@ import { findExtension, unitTitle } from "../lib/extensions";
 import { EXTENSION_SCREEN } from "../lib/extensionscreen";
 import { opensAFocusedFiltersPage } from "../lib/filtersaddress";
 import { LIST_PAGE_NAMES } from "../lib/listpagename";
+import type { NavLevelEntry, NavSection } from "../lib/navsection";
 import { useReadsTeamProgress } from "../lib/progressreader";
 import type { Route, Screen } from "../lib/router";
 import { SETTINGS_SCREEN } from "../lib/settingsrouting";
@@ -14,8 +15,6 @@ import { useUrlParams } from "../lib/urlstate";
 import {
   entryLabel,
   NAV,
-  type NavLevelEntry,
-  type NavSection,
   navLabelKey,
   opensWorklistPanel,
   parentScreenOf,

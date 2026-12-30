@@ -7,9 +7,9 @@ import {
 import type { ReactNode } from "react";
 import { vi } from "vitest";
 import type { components } from "../api/schema";
-import type { NavSection } from "../app/nav";
 import { Database, ShieldCheck, UserRound } from "../design-system/icons";
 import { LocaleProvider } from "../i18n";
+import type { NavSection } from "../lib/navsection";
 import { PHONE_MAX_WIDTH, widthMedia } from "../lib/viewport";
 
 // The doubles the shell's chrome suites share, in one place.

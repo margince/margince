@@ -130,6 +130,23 @@ describe("AuditLogCard", () => {
     expect(document.querySelector("details")).toBeNull();
   });
 
+  it.each([
+    ["contact", "users"],
+    ["company", "building"],
+    ["deal", "handshake"],
+    ["lead", "user-add"],
+    ["project", "folder-board"],
+    ["onboarding_wizard_state", "package"],
+  ])("marks an entry about a %s with the %s icon", async (kind, icon) => {
+    const entry = { ...created, entity_type: kind };
+    vi.stubGlobal("fetch", auditLogBackend({ entries: [entry] }));
+    render(<AuditLogCard />);
+    await screen.findByText("Created");
+    expect(
+      document.querySelector(`.auditlog-target-cell [data-icon="${icon}"]`),
+    ).not.toBeNull();
+  });
+
   it("narrows the request to the filters, keeping the page size and dropping the cursor", async () => {
     const user = steppedClock();
     const backend = auditLogBackend();

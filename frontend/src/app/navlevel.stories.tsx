@@ -5,8 +5,9 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useRef } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { House, UserRound } from "../design-system/icons";
+import type { NavSection } from "../lib/navsection";
 import { StoryProviders } from "../testing/story-utils";
-import { type NavSection, railTrail } from "./nav";
+import { railTrail } from "./nav";
 import { NavLevelView } from "./navlevel";
 import { useNavTip } from "./navtip";
 

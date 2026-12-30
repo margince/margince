@@ -2,11 +2,15 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { ReactNode } from "react";
-import type { Glyph } from "../design-system/materialsymbols";
 import type { Locale } from "../i18n";
 import type { MessageKey } from "../i18n/en";
+import type {
+  NavLevelEntry,
+  NavLevelGroup,
+  NavSection,
+} from "../lib/navsection";
 import { isScreen, type Route, routeHash } from "../lib/router";
-import { type CustomLabel, resolveCustomLabel } from "./custom";
+import { resolveCustomLabel } from "./custom";
 
 // The sidebar is a STACK of navigation levels, not one rail with a special case
 // bolted on for Settings. Level one is the rail's own destinations; a screen
@@ -19,53 +23,6 @@ import { type CustomLabel, resolveCustomLabel } from "./custom";
 // grant-dependent and belongs to the screen that owns the entries — a section
 // arrives already filtered and with its active entry resolved, which is how the
 // shell stays ignorant of grants and this module stays free of any screen.
-
-export type NavLevelEntry = {
-  // The route segment this entry addresses at its own depth: `#/settings/admin/privacy`
-  // is the `privacy` entry of the section the `settings` screen publishes, one
-  // segment deeper than the personal entries — see `prefix` below.
-  id: string;
-  // Route segments between the level's own path and this entry's `id`. Absent
-  // for every entry that sits directly under its level, which is most of them.
-  //
-  // It exists because one level can address two depths: the settings level
-  // lists the personal entries at `#/settings/voice` and the admin ones at
-  // `#/settings/admin/privacy`, under one heading pair in one panel. The
-  // alternative was a second nav LEVEL for the admin group, which would make a
-  // reader drill through a row to reach a list the panel can already show, and
-  // the `id` stays the entry's identity either way — so `activeId` matching is
-  // unaffected by how deep the entry lives.
-  prefix?: readonly string[];
-  // Whether this row addresses the LEVEL itself rather than something under it.
-  // Settings home is the only one today: it is the settings address with no
-  // page segment, so its id names a row and never a destination.
-  level?: true;
-  // Whose state this page changes, in the reader's own words — "Only you",
-  // "Company", "Installation". A settings page is the one place a contact cannot
-  // tell that from the controls: a toggle that changes your signature and a
-  // toggle that changes everybody's mail routing look identical.
-  //
-  // On the entry because a section is many pages behind one screen. The
-  // section knows which page this is; a screen-keyed table would not.
-  scopeKey?: MessageKey;
-  icon: Glyph;
-  // The level this entry opens. Grouping is possible at every depth, so the
-  // children are a flat list only until one needs headings.
-  children?: readonly NavLevelEntry[];
-} & EntryLabel;
-
-// How an entry is named: a key into the catalog, or the words themselves.
-//
-// Two arms rather than one optional field, so exactly one is set and neither is
-// missing. The product's own entries take a KEY — that is what makes a
-// relabelled destination one edit in three locale files and what stops a typo
-// compiling. A fork's entry takes the words, because its screens live in a
-// directory upstream never writes to (app/custom.ts) and a key would send it
-// back into `i18n/en.ts` for the one string that names its row — which is the
-// upstream file the whole seam exists to keep it out of.
-type EntryLabel =
-  | { labelKey: MessageKey; label?: never }
-  | { label: CustomLabel; labelKey?: never };
 
 /**
  * The words this entry shows, whichever way it was named.
@@ -84,34 +41,6 @@ export function entryLabel(
     ? resolveCustomLabel(entry.label, locale, t)
     : t(entry.labelKey);
 }
-
-export type NavLevelGroup = {
-  headingKey?: MessageKey;
-  items: readonly NavLevelEntry[];
-};
-
-// What a screen hands the shell. `activeId` is the screen's OWN answer —
-// fallbacks for an unknown or forbidden segment included — so the rail and the
-// content beside it can never disagree about which entry is current.
-export type NavSection = {
-  screen: string;
-  titleKey: MessageKey;
-  groups: readonly NavLevelGroup[];
-  activeId?: string;
-  // Something that stands ABOVE the level's rows without being one of them —
-  // settings puts its search box here. On the section AND on NavTrailLevel
-  // below, because the trail is what the rail actually renders: a slot added to
-  // one alone is a field nothing draws.
-  lead?: ReactNode;
-  // The same thing for a host that must close itself once the lead has moved
-  // the reader — the phone-width section drawer, which is a full-screen sheet
-  // and would otherwise stay open over the page just opened.
-  //
-  // A second field rather than making `lead` a function: the rail has nothing
-  // to dismiss and would have to invent an empty callback, and `navTrail`
-  // carries `lead` down to a level that never wants this one.
-  leadFor?: (onPick: () => void) => ReactNode;
-};
 
 // The attention counts the rail badges. They ride the level rather than being
 // read from module scope inside a row, so a deeper level that grows badges one

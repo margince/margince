@@ -71,9 +71,7 @@ reach features/settings/account-settings.tsx features/sign-in/passwordcard.tsx
 reach features/settings/acquisitionsources.tsx features/leads/leadvocab.rows.tsx
 reach features/settings/financesource.tsx features/contacts/contactemployers.tsx
 reach features/settings/operationsettings.tsx features/sign-in/installation-settings.tsx
-reach features/settings/settings-audit.tsx app/nav.ts
 reach features/settings/settings-passports.tsx features/automations/agentusage.tsx
-reach features/settings/settingsnav.tsx app/nav.ts
 reach features/sign-in/installation-setup.ai-step.tsx features/ai/ai-provider-key-hooks.ts
 reach features/sign-in/installation-setup.platform.tsx features/capture/imap-connect-form.tsx
 reach features/sign-in/installation-setup.tsx features/onboarding/onboarding-first-run.css

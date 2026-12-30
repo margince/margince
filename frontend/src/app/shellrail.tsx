@@ -24,12 +24,12 @@ import { useGoToShortcuts } from "../lib/shortcuts";
 import { usePhoneViewport } from "../lib/viewport";
 import "./agentrail.css";
 import { useFirstScreenSettled } from "../lib/journeymarks";
+import type { NavSection } from "../lib/navsection";
 import {
   currentClaim,
   firstAvailableRoute,
   MOBILE_PRIMARY,
   NAV,
-  type NavSection,
   type NavTrailLevel,
 } from "./nav";
 import { DESTINATION_ROW, NavLevelView, useNavLevel } from "./navlevel";

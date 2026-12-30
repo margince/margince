@@ -29,6 +29,7 @@ import {
 import { SettingsSearchBox } from "../features/settings/settingssearchbox";
 import type { Locale } from "../i18n";
 import { en } from "../i18n/en";
+import type { NavSection } from "../lib/navsection";
 import type { Route } from "../lib/router";
 import { SETTINGS_PAGES } from "../lib/settingscatalog";
 import { type GrantSpec, READS_DESTINATIONS } from "../testing/mefixture";
@@ -39,7 +40,6 @@ import {
   type RouteMap,
   StoryProviders,
 } from "../testing/story-utils";
-import type { NavSection } from "./nav";
 import { PageTitle, Shell } from "./shell";
 import {
   COUNTS,

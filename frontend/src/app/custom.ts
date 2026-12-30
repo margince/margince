@@ -3,6 +3,7 @@ import type { LineIcon } from "../design-system/icons";
 import type { Locale } from "../i18n";
 import type { MessageKey } from "../i18n/en";
 import type { ExtensionAppGroup } from "../lib/extensionapps";
+import type { CustomLabel } from "../lib/navsection";
 
 // The fork seam for UI, mirroring the one the backend already has.
 //
@@ -34,25 +35,6 @@ import type { ExtensionAppGroup } from "../lib/extensionapps";
 // `x-${string}` would make that Record impossible to write, and the
 // exhaustiveness is what stops a destination existing in the router and being
 // missing from the dispatch.
-
-/**
- * What a fork screen is called, in the reader's language.
- *
- * Two arms, and the second is what makes this seam whole. A `MessageKey` reuses
- * a word the product already has — right for a screen that IS one of the
- * product's nouns seen differently. But a fork's own noun has no key, and
- * minting one means editing `i18n/en.ts`, `de.ts` and `vi.ts`: three upstream
- * files, for the one string that names a row. That is the conflict this whole
- * directory exists to avoid, so a fork ships its words WITH its screen instead.
- *
- * English is required and the rest are optional, which is the honest shape: the
- * product ships three languages and a fork may not, so there is always
- * something to render and never a locale that renders a key. A fork adds
- * locales as it has them, in its own file, at no cost to anyone.
- */
-export type CustomLabel =
-  | MessageKey
-  | Readonly<Partial<Record<Locale, string>> & { en: string }>;
 
 /**
  * The words a fork label resolves to for one reader.
