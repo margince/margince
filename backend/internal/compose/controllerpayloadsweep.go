@@ -72,7 +72,7 @@ type controllerPayloadSweepWorker struct {
 	meetings *activities.Store
 	alarm    receiptAlarm
 	// restrictions ends a restriction whose lift notice went out while the
-	// receipt's own effect did not apply.
+	// send's own effect did not apply.
 	restrictions *consent.Store
 	clock        func() time.Time
 	log          *slog.Logger

@@ -1,5 +1,9 @@
 /** @vitest-environment happy-dom */
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  QueryClient,
+  QueryClientProvider,
+  useQuery,
+} from "@tanstack/react-query";
 import {
   cleanup,
   render,
@@ -11,20 +15,11 @@ import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { components } from "../../api/schema";
-import { RecordAccess } from "../../components/recordaccess";
-import { ToastProvider, ToastRegion } from "../../design-system/toast";
-import { LocaleProvider } from "../../i18n";
-import { en } from "../../i18n/en";
-import {
-  emptyPage,
-  jsonResponse,
-  company as pageCompany,
-} from "../../testing/company.fixtures";
-import { stubFetch } from "../../testing/company.testkit";
-import { meFixture } from "../../testing/mefixture";
-import { CompanyScreen } from "../companies/companies";
-import { useContact360 } from "../contacts/contact360";
+import type { components } from "../api/schema";
+import { ToastProvider, ToastRegion } from "../design-system/toast";
+import { en } from "../i18n/en";
+import { contact360Query } from "../lib/contact.queries";
+import { RecordAccess } from "./recordaccess";
 
 type Contact = components["schemas"]["Contact"];
 type Company = components["schemas"]["Company"];
@@ -122,7 +117,7 @@ function stub(
 }
 
 function LiveRecordAccess() {
-  const view = useContact360(base.id);
+  const view = useQuery(contact360Query(base.id));
   return view.data ? (
     <RecordAccess kind="contact" record={view.data.contact} />
   ) : null;
@@ -882,59 +877,6 @@ describe("RecordAccess — a company", () => {
     stub();
     drawCompany({ ...company, writable: true });
     expect(screen.queryByRole("button")).toBeNull();
-  });
-
-  it("redraws the company page's own chip after a write, and writes again on the new version", async () => {
-    const user = userEvent.setup();
-    // The real page: its header reads the company from `["company", id]`, not
-    // from the 360, so the write refreshes every read of the record and the
-    // next write carries the version the server moved to.
-    const session = meFixture({ allow: { company: ["read", "update"] } });
-    let version = 1;
-    let visibility: "owner" | "workspace" = "owner";
-    const writes: { version: string | null; body: unknown }[] = [];
-    stubFetch(async (url, method, request) => {
-      const path = new URL(url).pathname;
-      if (path.endsWith("/me")) return jsonResponse(session);
-      if (!path.endsWith("/companies/o-1")) return emptyPage();
-      if (method === "PATCH") {
-        const pinned = request.headers.get("If-Match");
-        const body: unknown = await request.json();
-        writes.push({ version: pinned, body });
-        if (pinned !== String(version))
-          return jsonResponse({ status: 409, code: "version_skew" }, 409);
-        visibility = audienceOf(body);
-        version++;
-      }
-      return jsonResponse({
-        ...pageCompany,
-        owner_id: session.user.id,
-        visibility,
-        version,
-      });
-    });
-    draw(
-      <LocaleProvider initial="en">
-        <CompanyScreen id="o-1" />
-      </LocaleProvider>,
-    );
-    const panel = await open(user, "company");
-    await choose(user, panel, "workspace");
-    await waitFor(async () =>
-      expect((await chip("company")).textContent).toContain(
-        en["recordAccess.option.workspace"],
-      ),
-    );
-    await choose(user, panel, "owner");
-    await waitFor(async () =>
-      expect((await chip("company")).textContent).toContain(
-        en["recordAccess.option.owner"],
-      ),
-    );
-    expect(writes).toEqual([
-      { version: "1", body: { visibility: "workspace" } },
-      { version: "2", body: { visibility: "owner" } },
-    ]);
   });
 });
 

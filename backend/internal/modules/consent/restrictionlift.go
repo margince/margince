@@ -116,8 +116,8 @@ func (s *Store) queueRestrictionLiftTx(ctx context.Context, tx pgx.Tx, sub subje
 	return err
 }
 
-// LiftNoticedRestriction ends the restriction a sent lift notice names. It is
-// what the delivery store runs once the notice's receipt has committed.
+// LiftNoticedRestriction ends the restriction a sent lift notice names. The
+// delivery store runs it once the provider took the notice.
 func (s *Store) LiftNoticedRestriction(ctx context.Context, messageID string) error {
 	if err := auth.RequireSystem(ctx); err != nil {
 		return err
@@ -129,8 +129,8 @@ func (s *Store) LiftNoticedRestriction(ctx context.Context, messageID string) er
 	return s.db.Tx(ctx, func(tx pgx.Tx) error { return s.liftNoticedTx(ctx, tx, stopID) })
 }
 
-// LiftSentRestrictions ends every restriction whose lift notice comms records
-// as sent, and answers how many it ended. It repeats what the receipt's own
+// LiftSentRestrictions ends every restriction whose lift notice the provider
+// took, and answers how many it ended. It repeats what the delivery's own
 // effect may have failed to do; one stop that fails does not hold the others.
 func (s *Store) LiftSentRestrictions(ctx context.Context) (int, error) {
 	if err := auth.RequireSystem(ctx); err != nil {
@@ -141,7 +141,7 @@ func (s *Store) LiftSentRestrictions(ctx context.Context) (int, error) {
 		rows, err := tx.Query(ctx, `SELECT s.id FROM communication_suppression s
 			 WHERE `+auth.LiveRestrictionSQL("s")+` AND EXISTS (
 			       SELECT 1 FROM comms_outbound o
-			        WHERE o.status = '`+deliverySent+`' AND o.message_id LIKE `+liftNoticeLikeSQL("s.id")+`)`)
+			        WHERE `+storekit.ProviderAcceptedSQL("o")+` AND o.message_id LIKE `+liftNoticeLikeSQL("s.id")+`)`)
 		if err != nil {
 			return err
 		}
@@ -197,7 +197,7 @@ func (s *Store) liftNoticedTx(ctx context.Context, tx pgx.Tx, stopID ids.UUID) e
 	// stamps are stopLockInstantTx reads, so they compare in the order the lock was held.
 	var requestedAt *time.Time
 	if err := tx.QueryRow(ctx, `SELECT max(o.created_at) FROM comms_outbound o
-		 WHERE o.status = '`+deliverySent+`' AND o.message_id LIKE `+liftNoticeLikeSQL("$1::uuid"), stopID).Scan(&requestedAt); err != nil {
+		 WHERE `+storekit.ProviderAcceptedSQL("o")+` AND o.message_id LIKE `+liftNoticeLikeSQL("$1::uuid"), stopID).Scan(&requestedAt); err != nil {
 		return fmt.Errorf("consent: reading whether the lift notice was sent: %w", err)
 	}
 	if requestedAt == nil {
@@ -249,7 +249,7 @@ func refuseLiftUnderwayTx(ctx context.Context, tx pgx.Tx, contact ids.UUID) erro
 		SELECT 1 FROM communication_suppression s
 		  JOIN comms_outbound o ON o.message_id LIKE `+liftNoticeLikeSQL("s.id")+`
 		 WHERE s.contact_id = $1 AND `+auth.LiveRestrictionSQL("s")+`
-		   AND o.status IN ('`+deliveryPending+`', '`+deliverySent+`'))`, contact).Scan(&underway); err != nil {
+		   AND (o.status = '`+deliveryPending+`' OR `+storekit.ProviderAcceptedSQL("o")+`))`, contact).Scan(&underway); err != nil {
 		return fmt.Errorf("consent: reading whether a lift notice is underway: %w", err)
 	}
 	if underway {

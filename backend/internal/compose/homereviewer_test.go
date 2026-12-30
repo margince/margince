@@ -438,3 +438,48 @@ func TestComparisonUsesAnIndependentRouter(t *testing.T) {
 		t.Fatalf("reply %+v: %v", got, err)
 	}
 }
+
+func TestComparisonRefusesATierTheProfileServesElsewhere(t *testing.T) {
+	cfg := ai.FakeRoutingConfig()
+	cfg.Profile = ai.ProfileSovereign
+	cfg.Tiers[ai.TierFrontier] = ai.ProviderConfig{Provider: ai.ProviderFake, Model: "approved"}
+	cfg.Tiers[ai.TierLocalLarge] = ai.ProviderConfig{Provider: ai.ProviderFake, Model: "other"}
+	rate := ai.ModelRate{Provider: ai.ProviderFake, ModelID: "approved"}
+	if _, err := NewHomeCandidateModel(cfg, ai.TierFrontier, rate, ai.NoRestrictionData{}, ai.NewFakeClient()); err == nil {
+		t.Fatal("the approved rate would price another model's answer")
+	}
+	cfg.Profile = ai.ProfileEUHosted
+	if _, err := NewHomeCandidateModel(cfg, ai.TierFrontier, rate, ai.NoRestrictionData{}, ai.NewFakeClient()); err != nil {
+		t.Fatalf("a tier on its own binding: %v", err)
+	}
+}
+
+func TestComparisonRefusesATierHomeReviewNeverTries(t *testing.T) {
+	rate := ai.ModelRate{Provider: ai.ProviderFake}
+	cfg := ai.FakeRoutingConfig()
+	if _, err := NewHomeCandidateModel(cfg, ai.TierPremium, rate, ai.NoRestrictionData{}, ai.NewFakeClient()); err == nil {
+		t.Fatal("a tier outside the review ladder would fail on its first call")
+	}
+	cfg.TaskLadders = map[ai.Task][]ai.Tier{ai.TaskHomeReview: {ai.TierPremium}}
+	if _, err := NewHomeCandidateModel(cfg, ai.TierPremium, rate, ai.NoRestrictionData{}, ai.NewFakeClient()); err != nil {
+		t.Fatalf("a tier the review ladder names: %v", err)
+	}
+}
+
+type restrictedSubjects struct{}
+
+func (restrictedSubjects) AnyRestricted(context.Context, model.Subjects) (bool, error) {
+	return true, nil
+}
+
+func TestARefusedSubjectCostsTheComparisonNothing(t *testing.T) {
+	client := ai.NewFakeClient()
+	generate, err := NewHomeCandidateModel(ai.FakeRoutingConfig(), ai.TierFrontier, ai.ModelRate{Provider: ai.ProviderFake}, restrictedSubjects{}, client)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := generate(t.Context(), sellerday.TrialPrompt{MaxMicros: 100, Language: "en", Evidence: "Quote.", Subjects: &model.Subjects{Contacts: []ids.UUID{ids.NewV7()}}})
+	if !errors.Is(err, model.ErrSubjectRestricted) || got.Usage != (sellerday.TrialUsage{Known: true}) || len(client.Calls()) != 0 {
+		t.Fatalf("refused call %+v: %v", got, err)
+	}
+}

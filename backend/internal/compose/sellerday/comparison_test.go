@@ -9,6 +9,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -196,10 +197,11 @@ func TestComparisonRequiresIndependentOwnerDecision(t *testing.T) {
 
 func TestStoppedComparisonCancelsAnOutstandingCall(t *testing.T) {
 	plan, input, live := comparisonCase(t)
-	started := make(chan struct{})
+	started, cancelled := make(chan struct{}), make(chan struct{})
 	trial, err := NewComparison(plan, func() time.Time { return plan.Start }, func(ctx context.Context, _ TrialPrompt) (TrialReply, error) {
 		close(started)
 		<-ctx.Done()
+		close(cancelled)
 		return validTrial(), ctx.Err()
 	})
 	if err != nil {
@@ -212,6 +214,11 @@ func TestStoppedComparisonCancelsAnOutstandingCall(t *testing.T) {
 	<-started
 	saved := savedComparison(t, plan)
 	trial.Stop()
+	select {
+	case <-cancelled:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the outstanding call kept running after Stop")
+	}
 	trial.Wait()
 	if report := trial.summary(); saved.LastObserved.UnknownCosts != 1 || report.Matched != 0 || report.SpentMicros != 30 || report.MeetsReaderTarget {
 		t.Fatalf("%+v", report)
@@ -439,20 +446,118 @@ func TestReferenceIncludesWorkMissingFromHome(t *testing.T) {
 	}
 }
 
-func TestComparisonNeedsBothRolesInTheSameWindow(t *testing.T) {
-	plan, _, _ := comparisonCase(t)
-	ctx := principal.WithActor(t.Context(), principal.Principal{Type: principal.PrincipalHuman, UserID: plan.Reviewer})
-	trial, err := NewComparison(plan, func() time.Time { return plan.End }, func(context.Context, TrialPrompt) (TrialReply, error) { return validTrial(), nil })
+// qualifiedTrial judges one case in favour of the candidate, then ends the window.
+func qualifiedTrial(ctx context.Context, t *testing.T, role string, shared ComparisonPlan) *Comparison {
+	t.Helper()
+	plan, input, live := comparisonCase(t)
+	plan.Role, plan.Reviewer, plan.Start, plan.End = role, shared.Reviewer, shared.Start, shared.End
+	now := plan.Start
+	trial, err := NewComparison(plan, func() time.Time { return now }, func(context.Context, TrialPrompt) (TrialReply, error) { return validTrial(), nil })
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer trial.Stop()
-	partial, err := ReportComparison(ctx, trial)
-	if err != nil || partial.ReadyForDecision || partial.Managers != 0 {
-		t.Fatalf("partial evidence: %+v %v", partial, err)
+	live.Decisions = nil
+	key := trial.observe(input, live, now, ReviewCost{Usage: TrialUsage{Known: true}}, nil, func(context.Context) error { return nil })
+	trial.Wait()
+	if _, err := trial.Compare(ctx, key, expectedWait()); err != nil {
+		t.Fatal(err)
 	}
-	if _, err := ReportComparison(ctx, trial, trial); err == nil {
+	right := Judgment{Action: true, Recipient: true, Date: true, Evidence: true}
+	if err := trial.Judge(ctx, key, [][2]Judgment{{right, right}}); err != nil {
+		t.Fatal(err)
+	}
+	now = plan.End
+	return trial
+}
+
+func TestComparisonNeedsBothRolesInTheSameWindow(t *testing.T) {
+	plan, _, _ := comparisonCase(t)
+	ctx := principal.WithActor(t.Context(), principal.Principal{Type: principal.PrincipalHuman, UserID: plan.Reviewer})
+	seller, manager := qualifiedTrial(ctx, t, "rep", plan), qualifiedTrial(ctx, t, managerRole, plan)
+	for _, alone := range []*Comparison{seller, manager} {
+		report, err := ReportComparison(ctx, alone)
+		if err != nil || !report.Readers[alone.plan.Reader].MeetsReaderTarget || report.ReadyForDecision {
+			t.Fatalf("one role alone: %+v %v", report, err)
+		}
+	}
+	if both, err := ReportComparison(ctx, seller, manager); err != nil || !both.ReadyForDecision {
+		t.Fatalf("both roles: %+v %v", both, err)
+	}
+	if _, err := ReportComparison(ctx, seller, seller); err == nil {
 		t.Fatal("duplicate reader counted twice")
+	}
+	shorter := plan
+	shorter.End = plan.End.Add(-time.Hour)
+	if _, err := ReportComparison(ctx, seller, qualifiedTrial(ctx, t, managerRole, shorter)); err == nil {
+		t.Fatal("combined two different windows")
+	}
+}
+
+func TestTrialCitesTheDocumentsTheModelSees(t *testing.T) {
+	plan, input, _ := comparisonCase(t)
+	deal := &input.Facts[0]
+	for range 40 {
+		deal.Documents = append(deal.Documents, homereview.DealDocument{Version: ids.NewV7(), Name: "Offer.pdf"})
+	}
+	input.Prior = nil
+	review, err := homereview.Prepare(input, plan.Start)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sources, err := trialEvidence(*deal, []string{"deal:" + deal.Record})
+	if err != nil {
+		t.Fatalf("a long document history: %v", err)
+	}
+	if shown := strings.Count(review.Evidence, "Offer.pdf"); shown == 0 || len(sources) != 1+shown {
+		t.Fatalf("the model saw %d documents, the trial cites %d sources", shown, len(sources))
+	}
+}
+
+func TestBlindAnswersHideFieldsOnlyTheLiveReviewFills(t *testing.T) {
+	record := ids.NewV7().String()
+	lead := homereview.Decision{ID: "lead:a", Engagement: "networking", Happened: "Casey wrote.", NextStep: "Send the quote.", LeadIntent: "buyer", Evidence: record, SuggestDeal: true}
+	deal := homereview.Decision{ID: "deal:b", Action: "check", Why: "Confirm the date.", Evidence: record}
+	got := blindDecisions([]homereview.Decision{lead, deal}, map[string]string{"lead:a": "f1", "deal:b": "f2"})
+	lead.ID, lead.SuggestDeal = "f1", false
+	deal.ID, deal.Evidence = "f2", ""
+	if got[0] != lead || got[1] != deal {
+		t.Fatalf("blind answers %+v", got)
+	}
+}
+
+func TestALongHistoryKeepsTheSubjectAndTheCitedRecord(t *testing.T) {
+	deal := ids.NewV7()
+	fact := homereview.Fact{ID: "deal:" + deal.String()}
+	refs := []string{fact.ID, "contact:" + ids.NewV7().String(), "project:" + ids.NewV7().String()}
+	for range 8 {
+		fact.Documents = append(fact.Documents, homereview.DealDocument{Version: ids.NewV7()})
+	}
+	var oldest string
+	for range 24 {
+		oldest = ids.NewV7().String()
+		refs = append(refs, "history:"+oldest)
+	}
+	sources, err := trialEvidence(fact, refs)
+	if err != nil || len(sources) != 34 {
+		t.Fatalf("%d sources: %v", len(sources), err)
+	}
+	cited := citedSources(sources, oldest)
+	if len(cited) != 32 || cited[0].ID != deal || cited[1].ID.String() != oldest {
+		t.Fatalf("saved line cites %d sources, first %+v", len(cited), cited[:2])
+	}
+	if slices.ContainsFunc(cited, func(s AdviceSource) bool { return s.Kind == contactEvidence }) {
+		t.Fatal("a contact took the place of a document or message")
+	}
+	if len(sources) != 34 || sources[1].Kind != attachmentEvidence {
+		t.Fatal("one decision changed the evidence of the next")
+	}
+}
+
+func TestASkipWithoutAReasonIsNoFailedLine(t *testing.T) {
+	skip := homereview.Decision{ID: "mail:a", Action: "skip"}
+	widgets := trialWidgets{lines: map[string]AdviceProposal{skip.ID: {}}}
+	if got, err := widgets.readBack(t.Context(), skip, time.Time{}); err != nil || got != skip {
+		t.Fatalf("skip %+v: %v", got, err)
 	}
 }
 

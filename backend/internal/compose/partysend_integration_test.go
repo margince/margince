@@ -16,6 +16,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/agents"
+	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/comms"
 	"github.com/margince/margince/backend/internal/modules/consent"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -25,7 +26,9 @@ import (
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
-func stagePartyReply(t *testing.T, e *integration.Env) ids.UUID {
+// stagePartyReply sends a reply to three correspondents and stops before the
+// provider is called. beforeSend, when set, runs with the reply's recipient.
+func stagePartyReply(t *testing.T, e *integration.Env, beforeSend func(recipient string)) ids.UUID {
 	t.Helper()
 	e.GrantRole(t, e.Rep1, "admin")
 	activatePartySeat(t, e, e.Rep1)
@@ -50,6 +53,9 @@ func stagePartyReply(t *testing.T, e *integration.Env) ids.UUID {
 			t.Fatal(err)
 		}
 	}
+	if beforeSend != nil {
+		beforeSend(recipient)
+	}
 	sent, err := adapter.SendEmail(ctx, anchor, agents.SendEmailArgs{
 		To: []string{recipient}, Cc: []string{"bob@buyer.test", "casey@buyer.test"},
 		Subject: "Product requirements", Body: "Could we discuss the product requirements?", ConsentPurpose: "transactional",
@@ -63,7 +69,7 @@ func stagePartyReply(t *testing.T, e *integration.Env) ids.UUID {
 func TestCapturedPartiesWaitsForTheGovernedSendReceiptAndRecoversDerivation(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
-	sent := stagePartyReply(t, e)
+	sent := stagePartyReply(t, e, nil)
 	ctx := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.SchedulerPerms)
 	var delivery ids.UUID
 	if err := e.DB().Tx(e.Admin(), func(tx pgx.Tx) error {
@@ -109,4 +115,97 @@ func TestCapturedPartiesWaitsForTheGovernedSendReceiptAndRecoversDerivation(t *t
 	if e.WsCount(t, `SELECT count(*) FROM comms_outbound WHERE activity_id=$1 AND status='sent' AND provider_message_id='accepted'`, sent) != 1 {
 		t.Fatal("recovery replaced or duplicated the accepted delivery")
 	}
+}
+
+// lostReceiptIDs are what a lost receipt can leave as the provider's id.
+// gatekit:fixture the provider ids the lost-receipt cases park a delivery with
+var lostReceiptIDs = map[string]string{"a provider id": "prov-lost", "an empty provider id": ""}
+
+// partyMail is a staged reply and the open task it answers.
+type partyMail struct {
+	e        *integration.Env
+	sink     *capture.Sink
+	worker   context.Context
+	delivery ids.UUID
+	task     ids.UUID
+}
+
+func stagePartyMailWithTask(t *testing.T) partyMail {
+	t.Helper()
+	e := integration.Setup(t)
+	m := partyMail{
+		e: e, sink: newCaptureSink(e.Pool, CaptureConfig{}),
+		worker: sendWorkerScope(e.As(e.Rep1, []ids.UUID{e.Team1}, integration.SchedulerPerms)),
+	}
+	sent := stagePartyReply(t, e, func(recipient string) {
+		contact := ids.MustParse(e.WsScalar(t, `SELECT contact_id::text FROM contact_email WHERE email = $1`, recipient))
+		task, _, err := e.Activities.LogActivity(e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AdminPerms), activities.LogActivityInput{
+			Kind: "task", Subject: new("Answer Anna"), Source: "manual", AssigneeID: new(ids.From[ids.UserKind](e.Rep1)),
+			Links: []activities.ActivityLinkInput{{EntityType: "contact", EntityID: contact}},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		m.task = ids.UUID(task.Id)
+	})
+	m.delivery = ids.MustParse(e.WsScalar(t, `SELECT id::text FROM comms_outbound WHERE activity_id = $1`, sent))
+	return m
+}
+
+func (m partyMail) assertSettled(t *testing.T, when string, want bool) {
+	t.Helper()
+	if done := m.e.WsCount(t, `SELECT count(*) FROM activity WHERE id = $1 AND is_done`, m.task) == 1; done != want {
+		t.Errorf("%s: the task the mail answers is done = %v, want %v", when, done, want)
+	}
+	if settled := m.e.WsCount(t, `SELECT count(*) FROM comms_outbound WHERE id = $1 AND NOT party_admission_pending`, m.delivery) == 1; settled != want {
+		t.Errorf("%s: the correspondents are settled = %v, want %v", when, settled, want)
+	}
+}
+
+func (m partyMail) recover(t *testing.T) {
+	t.Helper()
+	if err := m.sink.RecoverPartyAdmissions(principal.SystemActing(m.e.Admin(), "party-recovery-test"), 200); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestAMailWhoseReceiptWasLostSettlesItsTaskAndCorrespondentsAtOnce(t *testing.T) {
+	t.Parallel()
+	for name, providerID := range lostReceiptIDs {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			m := stagePartyMailWithTask(t)
+			if err := NewMailDeliveryStore(m.e.Pool, m.sink.AdmitActivityParties).ParkTransmitted(m.worker, m.delivery, "receipt lost", providerID); err != nil {
+				t.Fatal(err)
+			}
+			m.assertSettled(t, "after the send", true)
+		})
+	}
+}
+
+func TestTheRecoveryPassSettlesAMailWhoseReceiptWasLostWhenItsEffectFailed(t *testing.T) {
+	t.Parallel()
+	for name, providerID := range lostReceiptIDs {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			m := stagePartyMailWithTask(t)
+			failing := func(context.Context, ids.ActivityID) error { return errors.New("derivation unavailable") }
+			if err := NewMailDeliveryStore(m.e.Pool, failing).ParkTransmitted(m.worker, m.delivery, "receipt lost", providerID); err != nil {
+				t.Fatalf("a failing effect must not undo the record of the send: %v", err)
+			}
+			m.assertSettled(t, "after the failed effect", false)
+			m.recover(t)
+			m.assertSettled(t, "after the recovery pass", true)
+		})
+	}
+}
+
+func TestAMailTheProviderNeverTookSettlesNothing(t *testing.T) {
+	t.Parallel()
+	m := stagePartyMailWithTask(t)
+	if err := NewMailDeliveryStore(m.e.Pool, m.sink.AdmitActivityParties).Park(m.worker, m.delivery, "the mailbox refused the credential"); err != nil {
+		t.Fatal(err)
+	}
+	m.recover(t)
+	m.assertSettled(t, "after the recovery pass", false)
 }

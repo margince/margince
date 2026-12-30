@@ -254,9 +254,13 @@ func TestARestrictionStaysWhileItsLiftNoticeFailsAndSaysWhy(t *testing.T) {
 	if notice == nil || notice.Status != complianceapi.RestrictionLiftNoticeStatusFailed {
 		t.Fatalf("a notice given up on shows as %+v, want failed", notice)
 	}
+	if err := DriveControllerPayloadSweepForTest(context.Background(), l.e.Pool, nil, clocktest.Now(t)); err != nil {
+		t.Fatalf("the sweep: %v", err)
+	}
 	if !stopIsLive(t, l, stop) {
 		t.Fatal("the restriction ended with its notice given up on")
 	}
+	askToLift(t, l, stop)
 }
 
 // Only a human admin lifts a restriction, as only one records it.
@@ -280,35 +284,80 @@ func TestOnlyAnAdminSignedInAsksToLiftARestriction(t *testing.T) {
 	}
 }
 
-// The receipt commits on its own. When the lift that follows it fails, the stop
-// shows the notice as sent, no second lift is offered, and the sweep ends it.
-func TestTheSweepEndsARestrictionWhoseSentNoticeTheReceiptCouldNotLift(t *testing.T) {
+// sentNoticeClosings are the ways a delivery closes once the provider took the notice.
+var sentNoticeClosings = map[string]func(context.Context, *comms.Store, ids.UUID) error{
+	"receipt recorded": func(ctx context.Context, store *comms.Store, delivery ids.UUID) error {
+		return store.RecordSent(ctx, delivery, connector.SendReceipt{ProviderMessageID: "relay-accepted"})
+	},
+	"receipt lost": func(ctx context.Context, store *comms.Store, delivery ids.UUID) error {
+		return store.ParkTransmitted(ctx, delivery, "receipt lost", "relay-accepted")
+	},
+	"receipt lost, no provider id": func(ctx context.Context, store *comms.Store, delivery ids.UUID) error {
+		return store.ParkTransmitted(ctx, delivery, "receipt lost", "")
+	},
+}
+
+// A lost receipt does not make the notice unsent. The notice still ends only
+// the restrictions that stood when the admin asked.
+func TestARestrictionEndsAtOnceHoweverItsTakenLiftNoticeClosed(t *testing.T) {
 	t.Parallel()
-	l := setupConfirmLane(t)
-	stop := restrictLaneContact(t, l)
-	delivery := askToLift(t, l, stop)
+	for name, closeSent := range sentNoticeClosings {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			l := setupConfirmLane(t)
+			stop := restrictLaneContact(t, l)
+			delivery := askToLift(t, l, stop)
+			newer := restrictLaneContact(t, l)
+			if err := closeSent(sendWorkerScope(l.ctx), NewMailDeliveryStore(l.e.Pool, nil), delivery); err != nil {
+				t.Fatal(err)
+			}
+			if stopIsLive(t, l, stop) {
+				t.Error("the restriction stayed after the provider took its lift notice")
+			}
+			if !stopIsLive(t, l, newer) {
+				t.Error("a restriction recorded after the lift was asked for ended with it")
+			}
+		})
+	}
+}
 
-	failing := comms.NewStore(InstallationDB(l.e.Pool), func() time.Time { return clocktest.Now(t) },
-		activities.NewStore(InstallationDB(l.e.Pool)),
-		comms.WithSentEffect(func(context.Context, string) error { return errors.New("the database went away") }))
-	if err := failing.RecordSent(sendWorkerScope(l.ctx), delivery, connector.SendReceipt{ProviderMessageID: "relay-accepted"}); err != nil {
-		t.Fatalf("a failing lift must not fail the receipt: %v", err)
-	}
-	if n := l.e.WsCount(t, `SELECT count(*) FROM comms_outbound WHERE id = '`+delivery.String()+`' AND status = 'sent'`); n != 1 {
-		t.Fatal("the receipt did not commit")
-	}
-	if !stopIsLive(t, l, stop) {
-		t.Fatal("the failing lift ended the restriction")
-	}
-	if notice := liftNoticeOf(t, l, stop, false); notice == nil || notice.Status != complianceapi.RestrictionLiftNoticeStatusSent {
-		t.Fatalf("the stops panel shows %+v, want the notice as sent", notice)
-	}
+// The delivery closes on its own. When the lift that follows it fails, the stop
+// shows the notice as sent, no second lift is taken, and the sweep ends it.
+func TestTheSweepEndsARestrictionWhoseSentNoticeCouldNotLiftIt(t *testing.T) {
+	t.Parallel()
+	for name, closeSent := range sentNoticeClosings {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			l := setupConfirmLane(t)
+			stop := restrictLaneContact(t, l)
+			delivery := askToLift(t, l, stop)
 
-	if err := DriveControllerPayloadSweepForTest(context.Background(), l.e.Pool, nil, clocktest.Now(t)); err != nil {
-		t.Fatalf("the sweep: %v", err)
-	}
-	if stopIsLive(t, l, stop) {
-		t.Fatal("the sweep left a restriction whose lift notice was sent")
+			failing := comms.NewStore(InstallationDB(l.e.Pool), func() time.Time { return clocktest.Now(t) },
+				activities.NewStore(InstallationDB(l.e.Pool)),
+				comms.WithSentEffect(func(context.Context, string) error { return errors.New("the database went away") }))
+			if err := closeSent(sendWorkerScope(l.ctx), failing, delivery); err != nil {
+				t.Fatalf("a failing lift must not undo the record of the send: %v", err)
+			}
+			if !stopIsLive(t, l, stop) {
+				t.Fatal("the failing lift ended the restriction")
+			}
+			notice := liftNoticeOf(t, l, stop, false)
+			if notice == nil || notice.Status != complianceapi.RestrictionLiftNoticeStatusSent || notice.Reason != nil {
+				t.Errorf("the stops panel shows %+v, want the notice as sent and no failure reason", notice)
+			}
+			if err := l.store.RequestRestrictionLift(l.e.Admin(), consent.LiftInput{
+				ContactID: ids.From[ids.ContactKind](l.contact), SuppressionID: stop, Reason: "again",
+			}); !errors.Is(err, apperrors.ErrConflict) {
+				t.Errorf("a second lift after a sent notice answered %v, want a conflict", err)
+			}
+
+			if err := DriveControllerPayloadSweepForTest(context.Background(), l.e.Pool, nil, clocktest.Now(t)); err != nil {
+				t.Fatalf("the sweep: %v", err)
+			}
+			if stopIsLive(t, l, stop) {
+				t.Error("the sweep left a restriction whose lift notice was sent")
+			}
+		})
 	}
 }
 
