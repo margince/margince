@@ -30,13 +30,14 @@ type SalesPanels struct {
 
 // DealPanelItem keeps an exact offer separate from a deal estimate.
 type DealPanelItem struct {
-	Row         commonapi.HomeDealRow
-	Owner, Task ids.UUID
-	Action      string
-	Due         *commonapi.HomeDealDue
-	Quote       *deals.HomeQuote
-	Documents   []homereview.DealDocument
-	Unconfirmed bool
+	Row            commonapi.HomeDealRow
+	Owner, Task    ids.UUID
+	Action         string
+	Due            *commonapi.HomeDealDue
+	Quote          *deals.HomeQuote
+	Documents      []homereview.DealDocument
+	QuoteRequested bool
+	Unconfirmed    bool
 }
 
 func dealPanelItem(reader ids.UUID, owners map[ids.UUID]ids.UUID, row commonapi.HomeDealRow, quote *deals.HomeQuote) DealPanelItem {
@@ -130,8 +131,8 @@ func (s SalesPanels) Deals(ctx context.Context, refs map[ids.UUID]deals.HomeQuot
 		}
 		item := dealPanelItem(reader, read.TaskOwners, row, quote)
 		item.Documents = docs[id]
-		_, requested := selected[id]
-		item.Unconfirmed = requested && quote == nil
+		_, item.QuoteRequested = selected[id]
+		item.Unconfirmed = item.QuoteRequested && quote == nil
 		out.Items = append(out.Items, item)
 	}
 	return out, nil

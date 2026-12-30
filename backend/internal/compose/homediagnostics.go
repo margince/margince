@@ -82,9 +82,7 @@ func (x *Extensions) runHomeHandler(ctx context.Context, rt *callRuntime, bindin
 func (r *callRuntime) recordHomeAttempt(ctx context.Context, log *slog.Logger, status string, attempt int, elapsed time.Duration) {
 	a := r.home
 	detail := map[string]any{"component": a.id, "version": a.entry.spec.Version, "elapsed_us": elapsed.Microseconds(), processorStatus: status, "attempt_id": a.trace.String()}
-	if status == processorCompleted {
-		detail["counts"] = a.counts
-	}
+	detail["counts"] = a.counts
 	if attempt > 0 {
 		detail["retries"] = attempt - 1
 	}

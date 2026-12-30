@@ -70,6 +70,13 @@ func profileLadder(profile Profile, hasLarge bool, ladder []Tier) []Tier {
 	return out
 }
 
+// ServesTier reports whether the task accepts a call pinned to tier and keeps it
+// on that tier's own binding.
+func (cfg RoutingConfig) ServesTier(task Task, tier Tier) bool {
+	_, hasLarge := cfg.Tiers[TierLocalLarge]
+	return slices.Contains(cfg.Ladder(task), tier) && slices.Equal(profileLadder(cfg.Profile, hasLarge, []Tier{tier}), []Tier{tier})
+}
+
 type plannedBinding struct {
 	tier       Tier
 	config     ProviderConfig
