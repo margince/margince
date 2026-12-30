@@ -67,8 +67,8 @@ func setupTiedSend(t *testing.T) tiedSend {
 			"links": []AnyMap{{"entity_type": "contact", "entity_id": p.contactID}},
 		}))
 	}
-	s := tiedSend{answered: task("Send a quote"), open: task("Send the terms"), deadlocks: &deadlockCount{}, modelCalls: &atomic.Int32{}}
-	s.recoveryEnv = p.stageSend(t)
+	answered, open := task("Send a quote"), task("Send the terms")
+	s := tiedSend{recoveryEnv: p.stageSend(t), answered: answered, open: open, deadlocks: &deadlockCount{}, modelCalls: &atomic.Int32{}}
 	s.echo = s.sendRefusingReadBack(t, http.StatusTooManyRequests, "rateLimitExceeded").transmitted(t)
 
 	pool, err := testdb.OwnPoolWith(t.Context(), testdb.For(t).AppDSN, func(cfg *pgxpool.Config) {
