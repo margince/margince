@@ -914,3 +914,41 @@ func TestHomeKeepsExplanationsAcrossExternalDomainChanges(t *testing.T) {
 		}
 	}
 }
+
+func TestHomeReusesAQuietDealUntilTheSignedOrderChanges(t *testing.T) {
+	t.Parallel()
+	re, now, deal := reviewFixture(t)
+	owner := re.colleague(t, "seller@example.test")
+	if status := re.Call(t, http.MethodPatch, "/v1/deals/"+deal, integration.AnyMap{"owner_id": owner.String()}, nil, nil); status != http.StatusOK {
+		t.Fatalf("delegate deal: %d", status)
+	}
+	write := reviewWriter(t, re)
+	note := re.created(t, "/v1/activities", integration.AnyMap{"kind": "note", "source": "manual", "subject": "Budget frozen", "body": "The buyer paused spending.", "links": []integration.AnyMap{{"entity_type": "deal", "entity_id": deal}}})
+	write(`UPDATE activity SET created_at=@day,occurred_at=@day,captured_by=@author WHERE id=@note`, pgx.StrictNamedArgs{"day": now.AddDate(0, 0, -60), "author": "user:" + owner.String(), "note": note})
+	const reply = `{"final":{"first":"","decisions":[{"id":"f1","action":"routine","why":"Budget frozen.","evidence":"r3","review":""}]}}`
+	re.brain = ai.NewFakeClient().Script(reply, reply)
+	path, err := compose.NewLocalModelPath(ai.FakeRoutingConfig(), ai.WithFakeClient(re.brain), ai.WithoutResultCache())
+	if err != nil {
+		t.Fatal(err)
+	}
+	re.svc = re.newService(path, compose.WithHomeReviewer(path.HomeReview))
+	tick := func(want int) {
+		t.Helper()
+		if err := re.svc.Tick(re.wsCtx, now); err != nil {
+			t.Fatal(err)
+		}
+		checkAdvice(t, re, now, currentAdvice, want)
+		now = now.AddDate(0, 0, 1)
+	}
+	attachSignedOrder := func() {
+		id := ids.NewV7()
+		write(`INSERT INTO attachment(id,entity_type,entity_id,filename,storage_key,signed_on,source,captured_by)
+ VALUES (@id,'deal',@deal,'Order.pdf',@key,'2025-12-30','manual',@author)`, pgx.StrictNamedArgs{"id": id, "deal": deal, "key": id.String(), "author": "user:" + owner.String()})
+	}
+	attachSignedOrder()
+	tick(1)
+	tick(1)
+	write(`UPDATE attachment SET archived_at=@now WHERE entity_id=@deal AND entity_type='deal'`, pgx.StrictNamedArgs{"now": now, "deal": deal})
+	attachSignedOrder()
+	tick(2)
+}
