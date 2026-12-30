@@ -467,10 +467,12 @@ kinds:
     opts_owner: args
     args:
       ActivityID: id
-      Stamp: {scalar: true, reason: "A digest of the tied row IDs and versions guards against edits. No message text is stored."}
+      Stamp: {scalar: true, reason: "A digest guards against edits. It covers the mail's subject, body and file names, and the tied tasks' IDs, versions and file names. No text is stored. Erasure does not reach river_job, so the row leaves with River's own job retention."}
     reason: >-
       Compare a sent email with equally good task matches after the receipt
       commits. Recheck the receipt and every task before recording completion.
+      While the email's thread awaits its confidentiality verdict, the job waits,
+      for up to a day after it was queued.
 
   owed_verdict:
     role: worker

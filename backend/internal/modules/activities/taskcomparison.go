@@ -13,8 +13,14 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
+
+// ErrThreadVerdictPending asks the caller to compare again later: no model may
+// read the mail before its thread's confidentiality verdict lands.
+var ErrThreadVerdictPending = errors.New("activities: the mail's thread verdict has not landed")
 
 // TieEnqueue schedules a comparison in the transaction that found the tie.
 type TieEnqueue func(context.Context, pgx.Tx, ids.ActivityID, string) error
@@ -30,8 +36,8 @@ type ComparisonRow struct {
 	Files         []string
 }
 
-// The first row is the mail. A re-key or a thread merge raises its version and
-// changes nothing the model judges, so its content is stamped instead.
+// The first row is the mail. A re-key or a thread merge raises its version but
+// leaves its text and files alone, so those are stamped instead.
 func tieStamp(rows []ComparisonRow) string {
 	var stamp strings.Builder
 	for i, row := range rows {
@@ -97,26 +103,36 @@ func (s *Store) CompareAnswers(ctx context.Context, mail ids.ActivityID, stamp s
 
 // currentTieTx locks the mail before its delivery, as the re-key and the thread merge do.
 func currentTieTx(ctx context.Context, tx pgx.Tx, mail ids.ActivityID, stamp string) ([]ComparisonRow, error) {
-	var held ids.UUID
-	err := tx.QueryRow(ctx, `SELECT id FROM activity WHERE id=@mail AND archived_at IS NULL AND restricted_at IS NULL FOR UPDATE`, pgx.StrictNamedArgs{IdentityKindMail: mail}).Scan(&held)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, nil
-	}
-	if err != nil {
+	if _, err := storekit.LockRow(ctx, tx, "activity", mail.UUID, storekit.LiveOnly); err != nil {
+		if errors.Is(err, apperrors.ErrNotFound) {
+			return nil, nil
+		}
 		return nil, err
 	}
 	bounced, chat, err := lockDeliveryTx(ctx, tx, mail)
 	if err != nil || bounced || chat {
 		return nil, err
 	}
+	private, err := privateMailRequests(ctx, tx)
+	if err != nil {
+		return nil, err
+	}
 	// Not in the locking statement: a statement that waited still reads its older snapshot.
 	var human string
-	err = tx.QueryRow(ctx, `SELECT `+answeringSenderSQL("sent")+` FROM activity sent WHERE sent.id=@mail AND `+answeringMailSQL("sent"), pgx.StrictNamedArgs{IdentityKindMail: mail}).Scan(&human)
+	var judgeable, awaited bool
+	err = tx.QueryRow(ctx, `SELECT `+answeringSenderSQL("sent")+`,`+judgeableAudienceSQL("sent", private)+`,`+awaitsVerdictSQL("sent")+`
+ FROM activity sent WHERE sent.id=@mail AND `+answeringMailSQL("sent"), pgx.StrictNamedArgs{IdentityKindMail: mail}).Scan(&human, &judgeable, &awaited)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
 	if err != nil || human == "" {
 		return nil, err
+	}
+	if awaited {
+		return nil, ErrThreadVerdictPending
+	}
+	if !judgeable {
+		return nil, nil
 	}
 	var tied []ids.UUID
 	if _, err := mailAnswerTx(ctx, tx, mail, human, nil, &tied); err != nil || len(tied) < 2 {

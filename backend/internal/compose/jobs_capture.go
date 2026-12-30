@@ -349,6 +349,13 @@ func enqueueTaskComparison(ctx context.Context, tx pgx.Tx, mail ids.ActivityID, 
 	return q.EnqueueTx(ctx, tx, TaskComparisonArgs{ActivityID: mail.UUID, Stamp: stamp}, nil)
 }
 
+const (
+	// The pass that judges threads runs every ten minutes by default.
+	comparisonVerdictWait = 15 * time.Minute
+	// A mailbox that stops being classified leaves its thread's question pending for good.
+	comparisonVerdictWaitMax = 24 * time.Hour
+)
+
 type taskComparisonWorker struct{ settler *RequestSettler }
 
 func (w *taskComparisonWorker) Work(ctx context.Context, job *river.Job[TaskComparisonArgs]) error {
@@ -358,9 +365,16 @@ func (w *taskComparisonWorker) Work(ctx context.Context, job *river.Job[TaskComp
 	ctx = principal.WithActor(ctx, principal.Principal{Type: principal.PrincipalSystem, ID: activities.RequestSettlementActor, Permissions: principal.Permissions{RowScope: principal.RowScopeAll}})
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	mail := ids.From[ids.ActivityKind](job.Args.ActivityID)
-	return jobs.FaultContext(ctx, w.settler.store.CompareAnswers(ctx, mail, job.Args.Stamp, func(rows []activities.ComparisonRow) (map[ids.UUID]bool, error) {
+	err := w.settler.store.CompareAnswers(ctx, mail, job.Args.Stamp, func(rows []activities.ComparisonRow) (map[ids.UUID]bool, error) {
 		return w.settler.compareTasks(ctx, rows)
-	}))
+	})
+	if errors.Is(err, activities.ErrThreadVerdictPending) {
+		if w.settler.now().Sub(job.CreatedAt) < comparisonVerdictWaitMax {
+			return river.JobSnooze(comparisonVerdictWait)
+		}
+		return nil
+	}
+	return jobs.FaultContext(ctx, err)
 }
 
 func (s *RequestSettler) compareTasks(ctx context.Context, rows []activities.ComparisonRow) (map[ids.UUID]bool, error) {

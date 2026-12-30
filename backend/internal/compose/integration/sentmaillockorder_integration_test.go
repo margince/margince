@@ -7,6 +7,7 @@ package integration
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"sync"
 	"sync/atomic"
@@ -17,7 +18,6 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/compose"
-	"github.com/margince/margince/backend/internal/compose/integration/apptest"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/capture/mailmap"
@@ -26,7 +26,6 @@ import (
 	"github.com/margince/margince/backend/internal/platform/testdb"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
-	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
 const earlierConversation = "earlier-conversation@preflight.test"
@@ -61,10 +60,7 @@ type tiedSend struct {
 
 func setupTiedSend(t *testing.T) tiedSend {
 	t.Helper()
-	p := setupPreflight(t)
-	p.connect(t, apptest.GmailReadonlyScope, apptest.GmailSendScope)
-	p.inWorkspace(t, `UPDATE capture_connection SET account_label=@mailbox WHERE user_id=@user`, pgx.StrictNamedArgs{"user": p.user, "mailbox": sendingMailbox})
-	p.stakeADeal(t)
+	p := setupSendingMailbox(t)
 	task := func(title string) ids.UUID {
 		return uuidOf(t, createdID(t, p.AppEnv, "/v1/activities", AnyMap{
 			"kind": "task", "subject": title, "assignee_id": p.user,
@@ -72,9 +68,7 @@ func setupTiedSend(t *testing.T) tiedSend {
 		}))
 	}
 	s := tiedSend{answered: task("Send a quote"), open: task("Send the terms"), deadlocks: &deadlockCount{}, modelCalls: &atomic.Int32{}}
-	activity := p.sendExpectingAcceptance(t, "transactional", "Re: Inbound question", "As discussed.")
-	delivery, minted := p.deliveryFor(t, activity)
-	s.recoveryEnv = recoveryEnv{preflightEnv: p, activity: activity, delivery: delivery, minted: minted}
+	s.recoveryEnv = p.stageSend(t)
 	s.echo = s.sendRefusingReadBack(t, http.StatusTooManyRequests, "rateLimitExceeded").transmitted(t)
 
 	pool, err := testdb.OwnPoolWith(t.Context(), testdb.For(t).AppDSN, func(cfg *pgxpool.Config) {
@@ -87,17 +81,6 @@ func setupTiedSend(t *testing.T) tiedSend {
 	t.Cleanup(pool.Close)
 	s.pool, s.sink = pool, compose.NewCaptureSink(pool, compose.CaptureConfig{})
 	return s
-}
-
-func (s tiedSend) sentRecord(t *testing.T, raw []byte, providerID string) connector.NormalizedRecord {
-	t.Helper()
-	parsed, err := mailmap.Parse(raw, sendingMailbox)
-	if err != nil {
-		t.Fatal(err)
-	}
-	record := parsed.AttestSentByOwner(true).ToRecord("gmail", raw)
-	record.ProviderMessageID = providerID
-	return record
 }
 
 // settlement is the admission of the sent mail's recipients, which ends in the settlement of its tasks.
@@ -126,7 +109,7 @@ func (s tiedSend) comparison(t *testing.T, during func() error) func() error {
 // rekey captures the seat's own copy of the send under the identity the provider gave it.
 func (s tiedSend) rekey(t *testing.T) func() error {
 	t.Helper()
-	seat, echo := s.ownMailbox(t), s.sentRecord(t, s.echo, gmailSentID)
+	seat, echo := s.ownMailbox(t), sentRecord(t, sendingMailbox, s.echo, gmailSentID)
 	return func() error {
 		_, err := s.sink.Upsert(seat, echo)
 		return err
@@ -139,7 +122,7 @@ func (s tiedSend) merge(t *testing.T) func() error {
 	seat := s.ownMailbox(t)
 	earlier := []byte("From: " + sendingMailbox + "\r\nTo: buyer@preflight.test\r\nSubject: Inbound question\r\n" +
 		"Date: " + clocktest.Now(t).AddDate(0, 0, -2).UTC().Format(time.RFC1123Z) + "\r\nMessage-ID: <" + earlierConversation + ">\r\n\r\nHello.\r\n")
-	if _, err := s.sink.Upsert(seat, s.sentRecord(t, earlier, "gmail-msg-earlier")); err != nil {
+	if _, err := s.sink.Upsert(seat, sentRecord(t, sendingMailbox, earlier, "gmail-msg-earlier")); err != nil {
 		t.Fatal(err)
 	}
 	raw := replyFrom(s.minted, earlierConversation)
@@ -168,19 +151,19 @@ func startQueued(t *testing.T, release func(), write func() error) (<-chan error
 	return result, returned
 }
 
-// overlap is two paths meeting on one mail. hold stops first before second
-// starts. passes says second is not stopped by hold or by first.
+// overlap is two paths meeting on one mail. hold locks held and stops first before second
+// starts. passes says second may return while first is still held.
 type overlap struct {
 	hold          string
+	held          []ids.UUID
 	first, second func() error
 	passes        bool
 }
 
 const (
-	holdTasks       = `SELECT 1 FROM activity WHERE id<>@mail AND id=ANY(@tasks) FOR UPDATE`
-	holdMailAndTask = `SELECT 1 FROM activity WHERE id=@mail OR id=ANY(@tasks) FOR UPDATE`
+	holdRows = `SELECT 1 FROM activity WHERE id=ANY(@held) FOR UPDATE`
 	// A key share stops the comparison's lock on the mail and no update of it.
-	holdMailKey = `SELECT 1 FROM activity WHERE id=@mail AND id<>ALL(@tasks) FOR KEY SHARE`
+	holdKeys = `SELECT 1 FROM activity WHERE id=ANY(@held) FOR KEY SHARE`
 )
 
 func (s tiedSend) run(t *testing.T, meeting overlap) {
@@ -195,7 +178,7 @@ func (s tiedSend) run(t *testing.T, meeting overlap) {
 			t.Errorf("releasing the held rows: %v", err)
 		}
 	})
-	if _, err := tx.Exec(t.Context(), meeting.hold, pgx.StrictNamedArgs{"mail": s.activity, "tasks": []ids.UUID{s.answered, s.open}}); err != nil {
+	if _, err := tx.Exec(t.Context(), meeting.hold, pgx.StrictNamedArgs{"held": meeting.held}); err != nil {
 		t.Fatal(err)
 	}
 	pid := int32(holder.PgConn().PID())
@@ -221,6 +204,11 @@ func (s tiedSend) run(t *testing.T, meeting overlap) {
 	if err := <-secondResult; err != nil {
 		t.Errorf("the second path: %v", err)
 	}
+	s.assertNoDeadlock(t)
+}
+
+func (s tiedSend) assertNoDeadlock(t *testing.T) {
+	t.Helper()
 	if seen := s.deadlocks.seen.Load(); seen != 0 {
 		t.Errorf("Postgres broke %d lock cycles, want none", seen)
 	}
@@ -234,16 +222,18 @@ func TestSettlingTasksAndRewritingTheirMailNeverDeadlock(t *testing.T) {
 				t.Run(path+" "+order+" against "+rival, func(t *testing.T) {
 					t.Parallel()
 					s := setupTiedSend(t)
-					meeting := overlap{hold: holdTasks, first: s.settlement(t), second: s.rewrite(t, rival)}
+					// A classified mailbox puts the re-keyed mail under review, and the comparison then waits.
+					s.inWorkspace(t, `UPDATE capture_connection SET mail_posture='shared' WHERE user_id=@user`, pgx.StrictNamedArgs{"user": s.user})
+					meeting := overlap{hold: holdRows, held: []ids.UUID{s.answered, s.open}, first: s.settlement(t), second: s.rewrite(t, rival)}
 					if path == "comparison" {
-						meeting.hold, meeting.passes = holdMailKey, true
+						meeting.hold, meeting.held, meeting.passes = holdKeys, []ids.UUID{s.activity}, true
 						meeting.first = s.comparison(t, func() error { return nil })
 					}
 					if order == "second" {
-						meeting = overlap{hold: holdMailAndTask, first: meeting.second, second: meeting.first}
+						meeting = overlap{hold: holdRows, held: []ids.UUID{s.activity, s.answered, s.open}, first: meeting.second, second: meeting.first}
 					}
 					s.run(t, meeting)
-					s.assertSettled(t, path)
+					s.assertSettled(t, path, 1)
 					s.assertRewritten(t, rival)
 				})
 			}
@@ -257,11 +247,22 @@ func TestARewriteOfTheMailDuringTheModelCallKeepsTheVerdict(t *testing.T) {
 		t.Run(rival, func(t *testing.T) {
 			t.Parallel()
 			s := setupTiedSend(t)
-			if err := s.comparison(t, s.rewrite(t, rival))(); err != nil {
+			compare, calls := s.comparison(t, sync.OnceValue(s.rewrite(t, rival))), int32(1)
+			err := compare()
+			if rival == "rekey" {
+				if !errors.Is(err, activities.ErrThreadVerdictPending) {
+					t.Fatalf("the copy put the thread under review and the comparison answered %v, want a wait", err)
+				}
+				s.assertTasks(t, "false")
+				s.judgeThread(t, "ordinary")
+				err, calls = compare(), 2
+			}
+			if err != nil {
 				t.Fatal(err)
 			}
 			s.assertRewritten(t, rival)
-			s.assertSettled(t, "comparison")
+			s.assertSettled(t, "comparison", calls)
+			s.assertNoDeadlock(t)
 		})
 	}
 }
@@ -274,7 +275,7 @@ func (s tiedSend) rewrite(t *testing.T, rival string) func() error {
 	return s.rekey(t)
 }
 
-func (s tiedSend) assertSettled(t *testing.T, path string) {
+func (s tiedSend) assertSettled(t *testing.T, path string, asked int32) {
 	t.Helper()
 	if pending := s.scalar(t, `SELECT party_admission_pending::text FROM comms_outbound WHERE id=$1`, s.delivery); pending != "false" {
 		t.Error("the settlement did not retire the delivery")
@@ -282,16 +283,21 @@ func (s tiedSend) assertSettled(t *testing.T, path string) {
 	if queued := s.scalar(t, `SELECT count(*)::text FROM river_job WHERE kind=$1 AND args->>'activity_id'=$2`, compose.TaskComparisonArgs{}.Kind(), s.activity.String()); queued != "1" {
 		t.Errorf("%s comparisons are queued, want 1", queued)
 	}
-	done := `SELECT is_done::text FROM activity WHERE id=$1`
 	want := "false"
 	if path == "comparison" {
 		want = "true"
-		if calls := s.modelCalls.Load(); calls != 1 {
-			t.Errorf("the model was asked %d times, want 1", calls)
+		if calls := s.modelCalls.Load(); calls != asked {
+			t.Errorf("the model was asked %d times, want %d", calls, asked)
 		}
 	}
-	if got := s.scalar(t, done, s.answered); got != want {
-		t.Errorf("the answered task's is_done=%s, want %s", got, want)
+	s.assertTasks(t, want)
+}
+
+func (s tiedSend) assertTasks(t *testing.T, answered string) {
+	t.Helper()
+	done := `SELECT is_done::text FROM activity WHERE id=$1`
+	if got := s.scalar(t, done, s.answered); got != answered {
+		t.Errorf("the answered task's is_done=%s, want %s", got, answered)
 	}
 	if got := s.scalar(t, done, s.open); got != "false" {
 		t.Error("the task the mail does not answer was closed")
