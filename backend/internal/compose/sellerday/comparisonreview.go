@@ -239,12 +239,12 @@ func (c *Comparison) summaryLocked() ComparisonSummary {
 		if item.fresh {
 			out.FreshStart.count(item)
 		}
-		if out.CaseTotals.count(item) {
+		if out.count(item) {
 			times = append(times, item.duration)
 			baselineTimes = append(baselineTimes, item.baseline.Duration)
 		}
 	}
-	out.CaseTotals.finish()
+	out.finish()
 	out.FreshStart.finish()
 	if n := len(times); n > 0 {
 		slices.Sort(times)

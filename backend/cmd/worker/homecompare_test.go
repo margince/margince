@@ -23,7 +23,7 @@ func TestHomeCompareRefusesRecordsNobodyCalledMadeUp(t *testing.T) {
 	}
 }
 
-func TestHomeCompareNeedsTheDatabaseRoutingAndBothPeople(t *testing.T) {
+func TestHomeCompareNeedsTheDatabaseRoutingAndBothMembers(t *testing.T) {
 	t.Parallel()
 	for i := 0; i < len(homeCompareRequired); i += 2 {
 		args := append([]string{"--made-up-records"}, homeCompareRequired[:i]...)
@@ -81,12 +81,12 @@ func TestHomeComparePlanCoversTheWindowFromTheChosenTime(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	people := map[string]ids.UUID{"rep@demo.test": ids.NewV7(), "admin@demo.test": ids.NewV7()}
-	plan, err := homeComparePlan(f, func(email string) (ids.UUID, error) { return people[email], nil })
+	members := map[string]ids.UUID{"rep@demo.test": ids.NewV7(), "admin@demo.test": ids.NewV7()}
+	plan, err := homeComparePlan(f, func(email string) (ids.UUID, error) { return members[email], nil })
 	if err != nil {
 		t.Fatal(err)
 	}
-	if plan.Reader != people["rep@demo.test"] || plan.Reviewer != people["admin@demo.test"] || plan.Role != "manager" || plan.ID.IsZero() ||
+	if plan.Reader != members["rep@demo.test"] || plan.Reviewer != members["admin@demo.test"] || plan.Role != "manager" || plan.ID.IsZero() ||
 		!plan.Start.Equal(at) || !plan.End.Equal(at.Add(30*time.Minute)) || plan.MaxCallMicros != 50_000 || plan.Directory != f.dir {
 		t.Fatalf("plan %+v", plan)
 	}
