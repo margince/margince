@@ -44,7 +44,7 @@ const sendIdentityActor = "system:comms-send"
 
 var errIdentityReadDenied = errors.New("comms: read_denied: the mailbox refused to read the sent message back, so its identity stays unknown")
 
-// sentReceipt is what commitReceipt read back from the row it closed.
+// sentReceipt is what closing a delivery the provider took read back from its row.
 type sentReceipt struct {
 	activity       ids.ActivityID
 	staged         string

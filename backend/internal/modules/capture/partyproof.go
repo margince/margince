@@ -12,12 +12,15 @@ import (
 
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
 
+// sentUserMailSQL holds for a member's mail the provider took. The partial indexes
+// idx_comms_outbound_addressed and comms_outbound_party_admission repeat its accepted test.
 func sentUserMailSQL(alias string) string {
-	return fmt.Sprintf("%[1]s.sender_kind='user' AND %[1]s.status='sent' AND %[1]s.user_id IS NOT NULL AND %[1]s.channel_user_id IS NULL", alias)
+	return alias + `.sender_kind='user' AND ` + storekit.ProviderAcceptedSQL(alias) + ` AND ` + alias + `.user_id IS NOT NULL AND ` + alias + `.channel_user_id IS NULL`
 }
 
 func partySendProofSQL(activity, address string) string {

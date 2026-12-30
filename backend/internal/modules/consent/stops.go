@@ -14,6 +14,7 @@ import (
 
 	complianceapi "github.com/margince/margince/backend/internal/contracts/compliance"
 	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/commsauthz"
@@ -74,7 +75,8 @@ func (s *Store) stopsOfSubject(ctx context.Context, in RecordInput) ([]complianc
 			  LEFT JOIN passport p ON live.origin = $8 || p.id::text
 			  LEFT JOIN app_user u ON live.origin = $4 || u.id::text OR u.id = p.on_behalf_of
 			  LEFT JOIN LATERAL (
-			       SELECT o.status, o.reason, o.created_at
+			       SELECT `+storekit.DeliveryStatusSQL("o")+` AS status,
+			              CASE WHEN NOT `+storekit.ProviderAcceptedSQL("o")+` THEN o.reason END AS reason, o.created_at
 			         FROM communication_suppression rs
 			         JOIN comms_outbound o ON o.message_id LIKE `+liftNoticeLikeSQL("rs.id")+`
 			        WHERE live.kind = '`+kindProcessingRestriction+`' AND rs.`+sub.column+` = $1
