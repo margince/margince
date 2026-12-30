@@ -245,6 +245,21 @@ func TestQuietDealRequiresOlderUnsharedWorkByOthers(t *testing.T) {
 	}
 }
 
+func TestAQuietDealCountsWholeDaysWhenMidnightIsSkipped(t *testing.T) {
+	t.Parallel()
+	zone, err := time.LoadLocation("America/Santiago")
+	if err != nil {
+		t.Fatal(err)
+	}
+	reader, owner := ids.NewV7(), ids.NewV7()
+	d := deals.HomeDeal{ID: ids.NewV7(), CompanyOwnerID: &reader, OwnerID: &owner}
+	note := touchAt(commonapi.ActivityKindNote, commonapi.ActivityDirectionInbound, time.Date(2026, 9, 5, 23, 30, 0, 0, zone), "Budget frozen")
+	filings := map[ids.UUID]filing{ids.UUID(note.Id): {count: 1}}
+	if !quietDeal(d, reader, time.Date(2026, 9, 13, 12, 0, 0, 0, zone), []commonapi.Activity{note}, filings) {
+		t.Fatal("a note from the evening before the window kept the deal out")
+	}
+}
+
 func TestAgeAloneCannotMakeMailBackground(t *testing.T) {
 	t.Parallel()
 	now := time.Date(2026, 6, 15, 12, 0, 0, 0, time.UTC)

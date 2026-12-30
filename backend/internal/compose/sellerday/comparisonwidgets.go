@@ -21,12 +21,11 @@ import (
 // A trial uses a dedicated fixture database. Only the host can turn a model
 // decision into a revision. The provider never receives the database handle.
 type trialWidgets struct {
-	db      *database.DB
-	actor   principal.Principal
-	lines   map[string]AdviceProposal
-	saved   map[string]savedDecision
-	reused  map[string]homereview.Decision
-	expired map[string]bool
+	db     *database.DB
+	actor  principal.Principal
+	lines  map[string]AdviceProposal
+	saved  map[string]savedDecision
+	reused map[string]homereview.Decision
 }
 
 func trialSource(ref string) (AdviceSource, error) {
@@ -101,7 +100,6 @@ func (w *trialWidgets) prepare(ctx context.Context, plan ComparisonPlan, in home
 	}
 	linked := in.LinkedEvidence()
 	w.reused = map[string]homereview.Decision{}
-	w.expired = map[string]bool{}
 	w.lines = make(map[string]AdviceProposal, len(in.Facts))
 	ctx = principal.WithActor(ctx, w.actor)
 	return w.db.Tx(ctx, func(tx pgx.Tx) error {

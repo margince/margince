@@ -7,6 +7,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -195,6 +196,28 @@ func TestComparisonRequiresIndependentOwnerDecision(t *testing.T) {
 	}
 }
 
+func TestAFactTheEvidenceLeavesOutIsNeverScored(t *testing.T) {
+	plan, input, live := comparisonCase(t)
+	input.Facts, live.Decisions = nil, nil
+	for i := range 25 {
+		id := fmt.Sprintf("lead:%d", i)
+		input.Facts = append(input.Facts, homereview.Fact{ID: id, Kind: leadKind, Owner: "me", Summary: "A lead that got our first mail."})
+		live.Decisions = append(live.Decisions, homereview.Decision{ID: id, Action: "routine"})
+	}
+	trial, err := NewComparison(plan, func() time.Time { return plan.Start }, func(context.Context, TrialPrompt) (TrialReply, error) {
+		t.Error("paid for a case the reviewer cannot score")
+		return validTrial(), nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	key := trial.observe(input, false, live, plan.Start, ReviewCost{Usage: TrialUsage{Known: true}}, nil, func(context.Context) error { return nil })
+	trial.Wait()
+	if report := trial.summary(); key.IsZero() || report.Failed != 1 || report.Matched != 0 || trial.cases[key].evidence != "" {
+		t.Fatalf("an incomplete case became scorable: %+v", report)
+	}
+}
+
 func TestStoppedComparisonCancelsAnOutstandingCall(t *testing.T) {
 	plan, input, live := comparisonCase(t)
 	started, cancelled := make(chan struct{}), make(chan struct{})
@@ -239,7 +262,8 @@ func TestComparisonPricesEveryAttemptOnceAndStopsOnMissingCosts(t *testing.T) {
 	retry := call
 	retry.Attempt++
 	refused := ai.Call{LogicalCallID: ids.NewV7(), Attempt: 1, UnbilledRefusal: ai.UnbilledRefusal(model.Response{}, ai.ErrProviderQuota)}
-	meter.record([]ai.Call{refused, call, retry, call}, price)
+	unsent := ai.Call{LogicalCallID: ids.NewV7(), Attempt: 1, Undispatched: true}
+	meter.record([]ai.Call{refused, call, retry, call, unsent}, price)
 	cost := meter.cost(plan.Start.Add(time.Second))
 	if cost.Usage.Calls != 3 || cost.Usage.Micros != 16 || cost.Usage.Retries != 1 || cost.Usage.CachedTokens != 2 {
 		t.Fatalf("meter %+v", cost)

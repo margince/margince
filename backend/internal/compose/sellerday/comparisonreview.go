@@ -53,6 +53,7 @@ type ComparisonSummary struct {
 // CaseTotals counts one set of cases. Its LiveCost covers the live reviews of
 // these cases alone; Baseline covers every live review in the window.
 type CaseTotals struct {
+	lines                                                                                    int
 	Eligible, Excluded, Matched, Judged, Unresolved, Improved, Worse, Tied, Required, Failed int
 	Live, Candidate                                                                          Quality
 	LiveCost, CandidateCost                                                                  ReviewCost
@@ -68,6 +69,7 @@ func newCaseTotals(excluded int) CaseTotals {
 // count reports whether both sides gave a usable answer.
 func (out *CaseTotals) count(item *comparisonCaseRecord) bool {
 	out.Eligible++
+	out.lines += item.lines
 	out.LiveCost.add(item.baseline)
 	out.CandidateCost.add(item.candidateCost())
 	matched := item.candidate != nil && !item.failed
@@ -84,6 +86,8 @@ func (out *CaseTotals) count(item *comparisonCaseRecord) bool {
 
 func (out *CaseTotals) finish() {
 	out.Unresolved = out.Eligible - out.Excluded - out.Judged
+	out.LiveCost.ratios(out.lines, out.Live.Supported)
+	out.CandidateCost.ratios(out.lines, out.Candidate.Supported)
 }
 
 // Quality counts actions so a busy day cannot hide several missed requests.
@@ -260,7 +264,6 @@ func (c *Comparison) summaryLocked() ComparisonSummary {
 
 func (c *Comparison) finishReport(out *ComparisonSummary) {
 	out.Baseline.ratios(out.EligibleLines, out.Live.Supported)
-	out.CandidateCost.ratios(out.EligibleLines, out.Candidate.Supported)
 	if out.UnknownCosts == 0 && out.EligibleLines > 0 && c.pending == 0 && !c.busy {
 		rate := float64(out.SpentMicros) * 100 / float64(out.EligibleLines)
 		out.MicrosPerHundredLines = &rate

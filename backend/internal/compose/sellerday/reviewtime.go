@@ -13,6 +13,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/agents/runner"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -55,7 +56,7 @@ func nextDailyCheck(h identity.WorkingHours, now time.Time, request string, used
 		if offset == 0 && used {
 			continue
 		}
-		day := time.Date(local.Year(), local.Month(), local.Day()+offset, 0, 0, 0, 0, loc)
+		day := storekit.StartOfDay(time.Date(local.Year(), local.Month(), local.Day()+offset, 12, 0, 0, 0, loc), loc)
 		if request == "" {
 			return laterCheck(day, local), nil
 		}
@@ -133,6 +134,13 @@ func (d reviewDay) deferDaily(stamp reviewStamp) bool {
 }
 
 func (s Scheduler) unchangedBeforeDaily(ctx context.Context, stamp reviewStamp, day reviewDay) (bool, error) {
+	// The saved cursor stays behind until the next review, so remember the answer
+	// for this cursor instead of reading the whole portfolio on every tick.
+	const memo = "home_review:unchanged"
+	key := fmt.Sprintf("%s:%s:%x:%x:%s", stamp.passport, stamp.revision, stamp.cursor, stamp.access, day.local.Format("2006-01-02T15"))
+	if s.Seeded.Has(day.local, memo, key) {
+		return true, nil
+	}
 	saved, found, err := s.savedReview(ctx, stamp, day.local)
 	if err != nil || !found {
 		return false, err
@@ -144,5 +152,9 @@ func (s Scheduler) unchangedBeforeDaily(ctx context.Context, stamp reviewStamp, 
 	if err := stamp.bindOriginalDay(&in, saved.Result); err != nil {
 		return false, err
 	}
-	return !in.Partial && in.Revision == saved.Revision, nil
+	unchanged := !in.Partial && in.Revision == saved.Revision
+	if unchanged {
+		s.Seeded.Add(memo, key)
+	}
+	return unchanged, nil
 }

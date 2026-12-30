@@ -38,12 +38,11 @@ func (item *comparisonCaseRecord) candidateCost() ReviewCost {
 func (item *comparisonCaseRecord) export() CaseExport {
 	totals := newCaseTotals(0)
 	totals.count(item)
+	totals.finish()
 	out := CaseExport{
 		ID: item.id, FreshStart: item.fresh, Failed: item.candidate == nil || item.failed,
 		LiveCost: totals.LiveCost, CandidateCost: totals.CandidateCost,
 	}
-	out.LiveCost.ratios(len(item.facts), 0)
-	out.CandidateCost.ratios(len(item.facts), 0)
 	if item.evidence != "" {
 		out.Evidence, out.RequestEvidence = item.evidence, item.requestEvidence
 		out.Live = BlindAnswer{item.first[0], slices.Clone(item.live)}
@@ -53,7 +52,7 @@ func (item *comparisonCaseRecord) export() CaseExport {
 }
 
 // Export writes the summary and every case into the private directory and
-// returns both paths. A case whose sources the reader can no longer read keeps only its counts.
+// returns both paths. A case whose access check fails keeps only its counts.
 func (c *Comparison) Export(ctx context.Context) (report, cases string, err error) {
 	if !c.owner(ctx) {
 		return "", "", apperrors.ErrPermissionDenied

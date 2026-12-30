@@ -407,3 +407,23 @@ func TestHomeComparisonRechecksOnlyTheChangedDeal(t *testing.T) {
 	}
 	t.Fatal("export omitted the changed deal")
 }
+
+func TestHomeComparisonAsksAgainWhenASavedLineNamesYesterdaysTomorrow(t *testing.T) {
+	t.Parallel()
+	re, start, _ := reviewFixture(t)
+	const dated = `{"first":"f1","decisions":[{"id":"f1","action":"check","why":"Call the buyer tomorrow.","review":""}]}`
+	client := ai.NewFakeClient().Script(dated, oneDealAnswer)
+	now := start
+	trial, _, ctx := startHomeTrial(t, re, func() time.Time { return now }, client)
+	for matched := 1; matched <= 2; matched++ {
+		if err := re.svc.Tick(re.wsCtx, now); err != nil {
+			t.Fatal(err)
+		}
+		trial.Wait()
+		report, err := trial.Report(ctx)
+		if err != nil || report.Matched != matched || report.Failed != 0 || len(client.Calls()) != matched {
+			t.Fatalf("at %s want %d answered cases: %+v %v", now, matched, report, err)
+		}
+		now = now.Add(25 * time.Hour)
+	}
+}

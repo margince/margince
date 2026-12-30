@@ -20,21 +20,26 @@ readers, write a small Go program. Copy the setup of `runHomeTrial` in
    the `home_review` ladder. The command stops without one.
 5. Run `make dev-stop`. The database keeps running, and the worker of the stack
    cannot take the review before the command does.
-6. Use a separate file for the run. Set the second tier to `Gemini Helium`.
-   Check the Home grade and agree on the cost before putting the key in
+6. Copy `config/presets/gemini_cloud.yaml` to `.tmp/home-routing.yaml`, which git
+   ignores. In the copy, set the model of `premium` to `gemini-helium`. Add
+   `home_review: [frontier, premium]` under `task_ladders`. The current Home then
+   answers on `frontier`, and the second model on `premium`.
+7. Check the Home grade and agree on the cost before putting the key in
    `.env.local`. Leave the paid run off if the grade is missing.
-7. Run the command. It calls both models, so it costs money.
+8. Run the command. It calls both models, so it costs money.
 
 ```sh
-make home-compare ROUTING="$HOME_COMPARE_ROUTING" READER=rep@demo.test REVIEWER=admin@demo.test
+make home-compare ROUTING=.tmp/home-routing.yaml READER=rep@demo.test REVIEWER=admin@demo.test ARGS='--tier premium'
 ```
 
 The command opens one plan and runs passes of the scheduler until the plan sees
 a review of the reader, at most five passes. Each pass takes only a few due jobs
-for the whole database, the first due first. Each other due job runs on the
-offline fake model, so the run pays for the two answers of Home alone. The command
-then writes the report and the case file into `.tmp/homecompare/` and prints their
-paths and totals. If you stop it, it still writes what it measured.
+for the whole database, the first due first. A due Home review of another reader
+gets no answer, because its model call is refused. Each other kind of job runs on
+the offline fake model. So the run pays for the two answers of Home alone.
+
+The command then writes the report and the case file into `.tmp/homecompare/`
+and prints their paths and totals. If you stop it, it still writes what it measured.
 
 One plan gives at most one case. Each new run opens a new plan, and needs a
 review that is due again, such as after changed facts.
@@ -51,8 +56,8 @@ Pass more options in `ARGS`:
 | `--max-call-micros` | `50000` | `MaxCallMicros` of the plan |
 | `--limit`, `--minimum` | `1`, `1` | `Limit` and `Minimum` of the plan, with `--minimum` no more than `--limit` |
 
-Outside `make`, `go run ./cmd/worker homecompare` also needs `--dsn`. It then
-refuses to run without `--made-up-records`. No database says that its records
+Outside `make`, run `go run ./cmd/worker homecompare` in `backend/`. It also
+needs `--dsn`. It then refuses to run without `--made-up-records`. No database says that its records
 are made up, so you confirm it. The make target passes the flag, because it names
 the dev database of this worktree.
 
@@ -131,7 +136,7 @@ while a case still runs. `<plan ID>.report.json` has the totals of `Report`. `<p
 | `ID` | The case ID, as in the saved totals |
 | `FreshStart` | The current Home started without an earlier answer |
 | `Failed` | The second model gave no answer that could be used |
-| `Withheld` | The reader can no longer read the sources, so the text is left out |
+| `Withheld` | The access check failed, so the text is left out. A lost right or a database error causes this |
 | `Evidence` | The full set of facts used to compare the answers |
 | `RequestEvidence` | The facts sent for a new answer, empty when there was no call to the second model |
 | `Live`, `Candidate` | The first item and the decisions of the current Home and of the second model |

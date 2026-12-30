@@ -907,3 +907,19 @@ func TestPartialReviewProtectsOnlyOpenPriorities(t *testing.T) {
 		t.Fatal("a completed task blocked the new deal review")
 	}
 }
+
+func TestAReviewLastsTheWholeDayWhenTheNextMidnightIsSkipped(t *testing.T) {
+	zone, err := time.LoadLocation("America/Santiago")
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := time.Date(2026, 9, 5, 10, 0, 0, 0, zone)
+	review, err := Prepare(Input{Reader: "rep", Revision: "1", Day: "2026-09-05", Facts: []Fact{{ID: "deal:a", Kind: "deal", Owner: "me", Summary: "Hall"}}}, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	result, err := review.Accept(json.RawMessage(`{"first":"","decisions":[{"id":"f1","action":"routine","why":"Nothing is due.","review":""}]}`))
+	if want := time.Date(2026, 9, 6, 1, 0, 0, 0, zone); err != nil || !result.Next.Equal(want) {
+		t.Fatalf("review ends at %s, want %s: %v", result.Next, want, err)
+	}
+}

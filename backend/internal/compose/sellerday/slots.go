@@ -14,6 +14,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/agents/runner"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -92,7 +93,7 @@ func (e *RefreshLimit) Error() string { return apperrors.ErrConflict.Error() }
 func (e *RefreshLimit) Unwrap() error { return apperrors.ErrConflict }
 
 func (d reviewDay) midnight() time.Time {
-	return time.Date(d.local.Year(), d.local.Month(), d.local.Day()+1, 0, 0, 0, 0, d.local.Location())
+	return storekit.StartOfNextDay(d.local, d.local.Location())
 }
 
 // Once the last hourly slot is spent, a hidden review cannot wait for another shift.
