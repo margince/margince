@@ -71,6 +71,19 @@ it("keeps accounting setup in Settings even when the reader can connect a source
   expect(container.textContent).toBe("");
 });
 
+it("withholds the figures while the reader's grants cannot be confirmed", async () => {
+  let me = () => jsonResponse(allowed);
+  stubApi({
+    "GET /me": () => me(),
+    "GET /finance/customer-payments": () => jsonResponse(customerPayments()),
+  });
+  const { container, client } = render(<CustomerPaymentsCard />);
+  await findOverdueRow("EUR");
+  me = () => jsonResponse({ code: "service_unavailable" }, 503);
+  await client.refetchQueries({ queryKey: ["me"], exact: true });
+  await waitFor(() => expect(container.textContent).toBe(""));
+});
+
 it("does not request financial figures without both read grants", async () => {
   const calls = stubApi({
     "GET /me": () => jsonResponse(meFixture({ allow: { company: ["read"] } })),

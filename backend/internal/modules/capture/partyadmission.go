@@ -21,7 +21,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
 )
 
-// PartyReceiptSettlement retires delivery work without changing its successful receipt.
+// PartyReceiptSettlement retires delivery work without changing how the delivery closed.
 type PartyReceiptSettlement func(context.Context, ids.UUID) error
 
 // WithPartyReceiptSettlement binds the delivery owner's completion marker.

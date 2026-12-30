@@ -5,6 +5,7 @@ package sellerday
 
 import (
 	"context"
+	"slices"
 	"strings"
 	"time"
 
@@ -38,29 +39,55 @@ func trialSource(ref string) (AdviceSource, error) {
 	return AdviceSource{Kind: kind, ID: id}, nil
 }
 
+// trialEvidence lists the subject first, then its documents, activities and
+// contacts. A project is no evidence kind; the portfolio check guards its access.
 func trialEvidence(f homereview.Fact, refs []string) ([]AdviceSource, error) {
 	var sources []AdviceSource
 	seen := map[ids.UUID]bool{}
-	for _, ref := range refs {
-		src, err := trialSource(ref)
-		if err != nil {
-			return nil, err
-		}
+	add := func(src AdviceSource) {
 		if !seen[src.ID] {
 			sources = append(sources, src)
 			seen[src.ID] = true
 		}
 	}
-	for _, doc := range f.Documents {
-		if !seen[doc.Version] {
-			sources = append(sources, AdviceSource{Kind: attachmentEvidence, ID: doc.Version})
-			seen[doc.Version] = true
+	for _, ref := range refs {
+		src, err := trialSource(ref)
+		if err != nil {
+			return nil, err
+		}
+		if src.Kind == projectKind {
+			continue
+		}
+		add(src)
+		if len(sources) == 1 {
+			for _, doc := range f.ShownDocuments() {
+				add(AdviceSource{Kind: attachmentEvidence, ID: doc.Version})
+			}
 		}
 	}
-	if len(sources) == 0 || len(sources) > 32 {
+	if len(sources) == 0 {
 		return nil, apperrors.ErrInvalidArgument
 	}
+	slices.SortStableFunc(sources[1:], func(a, b AdviceSource) int { return a.contactRank() - b.contactRank() })
 	return sources, nil
+}
+
+func (s AdviceSource) contactRank() int {
+	if s.Kind == contactEvidence || s.Kind == companyEvidence {
+		return 1
+	}
+	return 0
+}
+
+// citedSources fits a long history to one saved line. The subject and the
+// record the decision cites always stay.
+func citedSources(sources []AdviceSource, cited string) []AdviceSource {
+	out := slices.Clone(sources)
+	if i := slices.IndexFunc(out, func(s AdviceSource) bool { return s.ID.String() == cited }); i > 0 {
+		src := out[i]
+		out = slices.Insert(slices.Delete(out, i, i+1), 1, src)
+	}
+	return out[:min(len(out), adviceSources)]
 }
 
 func (w *trialWidgets) prepare(ctx context.Context, plan ComparisonPlan, in homereview.Input, local time.Time) error {
@@ -69,6 +96,7 @@ func (w *trialWidgets) prepare(ctx context.Context, plan ComparisonPlan, in home
 	w.lines = make(map[string]AdviceProposal, len(in.Facts))
 	ctx = principal.WithActor(ctx, w.actor)
 	return w.db.Tx(ctx, func(tx pgx.Tx) error {
+		var live, heads int
 		for _, f := range in.Facts {
 			sources, err := trialEvidence(f, proof.Items[f.ID])
 			if err != nil {
@@ -80,6 +108,8 @@ func (w *trialWidgets) prepare(ctx context.Context, plan ComparisonPlan, in home
 			if err != nil {
 				return err
 			}
+			moreLive, moreHeads := attempt.adds()
+			live, heads = live+moreLive, heads+moreHeads
 			versions, err := adviceVersions(ctx, tx, line, sources, false)
 			if err != nil {
 				return err
@@ -96,7 +126,8 @@ func (w *trialWidgets) prepare(ctx context.Context, plan ComparisonPlan, in home
 				MaxAge: 24 * time.Hour, GoodUntil: local.Add(min(24*time.Hour, plan.End.Sub(local))),
 			}
 		}
-		return nil
+		// Every line must fit before the model call, or paid answers cannot be saved.
+		return checkLineBudget(ctx, tx, pgx.NamedArgs{adviceReaderArg: w.actor.UserID}, live, heads)
 	})
 }
 
@@ -105,6 +136,11 @@ func (w *trialWidgets) readBack(ctx context.Context, d homereview.Decision, now 
 	if !ok {
 		return homereview.Decision{}, apperrors.ErrNotFound
 	}
+	// A skip may omit its reason. Home shows no line for it, so none is saved.
+	if strings.TrimSpace(d.Why) == "" {
+		return d, nil
+	}
+	p.Evidence = citedSources(p.Evidence, d.Evidence)
 	refs := make([]ids.UUID, 0, len(p.Evidence))
 	for _, source := range p.Evidence {
 		refs = append(refs, source.ID)
@@ -129,7 +165,9 @@ func (w *trialWidgets) readBack(ctx context.Context, d homereview.Decision, now 
 		if v.ID != id || !v.Validity.AllowAction {
 			return apperrors.ErrConflict
 		}
-		answer = homereview.Decision{ID: d.ID, Action: v.Summary.Action, Why: v.Summary.Reason, Review: v.Summary.When.DueOn}
+		// The saved line has no place for a lead's context and next step.
+		answer = d
+		answer.Action, answer.Why, answer.Review = v.Summary.Action, v.Summary.Reason, v.Summary.When.DueOn
 		return nil
 	})
 	return answer, err

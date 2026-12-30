@@ -292,9 +292,9 @@ The runner marks work with nobody there; `auth.TierFor` stages each send, even a
 `MailboxRatePolicy` keys on the **mailbox**, because a key per message would give every send its own
 window and slow down nothing. It *looks at* the limiter instead of using up a place in it, because a
 place stands for a message that reached the provider. It learns of a real send only once the
-receipt is durable (`SendRecorder.Recorded`). A limiter that counts checks instead of sends slows down
-nothing. A policy that stays full for good would defer a delivery with no end and no signal. So past
-the most wait the config allows, the delivery parks with a reason instead.
+delivery closes, its receipt saved or lost (`SendRecorder.Recorded`). A limiter that counts checks
+slows down nothing. A policy that stays full for good would defer a delivery with no end and no
+signal. So past the most wait the config allows, the delivery parks with a reason instead.
 
 ### The 5 results
 
@@ -377,18 +377,18 @@ job cannot take back the mail, so it must not take back the record either.
 
 ### The seam that cannot look back: at most once
 
-Mail can find a past send: the RFC822 identity can be searched at the provider, so a mail delivery
-uses the retry ladder. The `sendMessage` call of Telegram has **neither a key that makes a second send
-safe nor a lookup of past sends**. So no later try could ever tell. `sendSeam.detectsPriorSend` is the
-one flag that tells them apart, and it turns on two things:
+Gmail and Graph can find a past send by its RFC822 identity, so they use the retry ladder. A messaging
+channel, an IMAP mailbox and the installation's own relay have **no lookup of past sends**. There, no
+later try could ever tell. `sendSeam.detectsPriorSend` is the one flag that tells them apart, and it
+turns on two things:
 
 - **`MarkInFlight` before the provider call.** Marked after the call, a worker that stopped
   in a send leaves a row that looks never tried. The next run sends a second copy. A row that *already*
   carries the mark parks under the reason for an unknown result. `ClearInFlight` takes it off only on
   a **clear** answer, which proves nothing was sent.
-- **`ParkTransmitted` instead of the ladder** when the receipt fails to write. Going back to the
-  ladder would be a *loss*: the next try parks it as a result nobody knows, while the customer has it.
-  Parking says it went and **keeps the provider's message id**, the only handle left on it.
+- **`ParkTransmitted` instead of the ladder** when the receipt fails to write. A retry would record a
+  result nobody knows, while the customer has the mail. The park keeps the provider's message id and
+  counts as sent: its task closes, its recipients are settled, and a lift notice ends its restriction.
 
 Every seam commits `handover_at` before the call (`MarkHandover`), and **Cancel sending** is refused
 while it is set. Only an answer that proves nothing left clears it (`provesNothingLeft` in

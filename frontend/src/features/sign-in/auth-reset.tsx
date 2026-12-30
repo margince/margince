@@ -1,4 +1,4 @@
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 import { api } from "../../api/client";
 import { AuthCardTitle } from "../../components/auth-core";
@@ -12,6 +12,7 @@ import {
 import { useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { blankRequired } from "../../lib/problem";
+import { sessionOptions } from "../../lib/session";
 import { MIN_PASSWORD, passwordFault } from "./passwordrule";
 
 /*
@@ -75,6 +76,7 @@ export function ResetForm({
   const t = useT();
   const { locale } = useLocale();
   const [faults, faultsRoot] = useFieldFaults();
+  const queryClient = useQueryClient();
   const [password, setPassword] = useState("");
   const reveal = usePasswordReveal({
     show: t("auth.showPassword"),
@@ -99,7 +101,15 @@ export function ResetForm({
         throw new ResetError(resetFailureOf(result.response?.status));
       }
     },
-    onSuccess: onDone,
+    onSuccess: () => {
+      // The reset signs the account out everywhere, so what /me answered in this
+      // tab before it may be over. The gate asks as on a first load.
+      void queryClient.resetQueries({
+        queryKey: sessionOptions.queryKey,
+        exact: true,
+      });
+      onDone();
+    },
   });
   const failure =
     reset.error instanceof ResetError ? reset.error.failure : "server";

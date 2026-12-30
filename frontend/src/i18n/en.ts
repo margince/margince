@@ -4009,6 +4009,9 @@ export const en = {
   "connectivity.unreachable.title": "Margince unreachable",
   "connectivity.unreachable.body":
     "Changes cannot be saved until the server answers again.",
+  "connectivity.unconfirmed.title": "Account details not refreshed",
+  "connectivity.unconfirmed.body":
+    "The last account check failed. Names, settings and permissions shown here may be out of date.",
   "connectivity.restored": "Connection restored",
   "connectivity.unsaved.offline":
     "This device is offline, so nothing was saved. Retry when the connection returns.",

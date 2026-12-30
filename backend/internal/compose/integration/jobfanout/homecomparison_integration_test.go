@@ -6,6 +6,8 @@
 package jobfanout
 
 import (
+	"context"
+	"fmt"
 	"net/http"
 	"os"
 	"strings"
@@ -23,19 +25,17 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-func TestHomeComparisonLeavesThePublishedReviewInCharge(t *testing.T) {
-	t.Parallel()
-	re, now, deal := reviewFixture(t)
-	user := re.sessionUser(t)
+// runHomeTrial publishes one live review and answers it with the candidate.
+func runHomeTrial(t *testing.T, re *runnerEnv, now time.Time, answer string, before ...func(widget string)) (*sellerday.Comparison, sellerday.ComparisonPlan, context.Context) {
+	t.Helper()
 	reviewer := re.colleague(t, "reviewer@example.test")
 	testworkspace.GrantSystemRole(re.wsCtx, t, re.pool, reviewer.UUID, "admin")
-	ctx := re.asRep(reviewer)
-	plan := sellerday.ComparisonPlan{Directory: t.TempDir(), Role: "manager", Reader: user.UUID, Reviewer: reviewer.UUID, ID: ids.NewV7(), Start: now, End: now.Add(time.Hour), BudgetMicros: 1000000, MaxCallMicros: 500000, Limit: 1, Minimum: 1}
+	plan := sellerday.ComparisonPlan{Directory: t.TempDir(), Role: "manager", Reader: re.sessionUser(t).UUID, Reviewer: reviewer.UUID, ID: ids.NewV7(), Start: now, End: now.Add(time.Hour), BudgetMicros: 1000000, MaxCallMicros: 500000, Limit: 1, Minimum: 1}
 	if err := os.Chmod(plan.Directory, 0o700); err != nil {
 		t.Fatal(err)
 	}
 	client := ai.NewFakeClient()
-	client.Script(`{"first":"f1","decisions":[{"id":"f1","action":"check","why":"Check the offer.","review":""}]}`)
+	client.Script(answer)
 	model, err := compose.NewHomeCandidateModel(ai.FakeRoutingConfig(), ai.TaskLadder(ai.TaskHomeReview)[0], ai.ModelRate{Provider: ai.ProviderFake}, ai.NoRestrictionData{}, client)
 	if err != nil {
 		t.Fatal(err)
@@ -44,7 +44,7 @@ func TestHomeComparisonLeavesThePublishedReviewInCharge(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer trial.Stop()
+	t.Cleanup(trial.Stop)
 	meter := sellerday.TrialRecorder{CallRecorder: ai.NewCallMeter(compose.InstallationDB(re.pool)), Rate: func(call ai.Call) (ai.ModelRate, bool) {
 		return ai.ModelRate{Provider: call.Provider, ModelID: call.ModelID}, true
 	}}
@@ -53,10 +53,21 @@ func TestHomeComparisonLeavesThePublishedReviewInCharge(t *testing.T) {
 		t.Fatal(err)
 	}
 	re.svc = re.newService(path, compose.WithHomeReviewer(path.HomeReview), compose.WithHomeComparison(trial))
+	for _, seed := range before {
+		seed("trial." + plan.ID.String())
+	}
 	if err := re.svc.Tick(re.wsCtx, now); err != nil {
 		t.Fatal(err)
 	}
 	trial.Wait()
+	return trial, plan, re.asRep(reviewer)
+}
+
+func TestHomeComparisonLeavesThePublishedReviewInCharge(t *testing.T) {
+	t.Parallel()
+	re, now, deal := reviewFixture(t)
+	user := re.sessionUser(t)
+	trial, plan, ctx := runHomeTrial(t, re, now, `{"first":"f1","decisions":[{"id":"f1","action":"check","why":"Check the offer.","review":""}]}`)
 	checkAdvice(t, re, now, currentAdvice, 1)
 	var stored string
 	if err := re.Owner.QueryRow(re.wsCtx, `SELECT payload->>'reason' FROM home_advice_revision
@@ -89,5 +100,119 @@ func TestHomeComparisonLeavesThePublishedReviewInCharge(t *testing.T) {
 	}
 	if _, err := trial.Compare(ctx, examples[0].ID, nil); err == nil {
 		t.Fatal("revoked reader recovered the evidence")
+	}
+}
+
+func TestHomeComparisonShowsLeadContextOnBothSides(t *testing.T) {
+	t.Parallel()
+	re := setupRunner(t)
+	setReviewHours(t, re)
+	now := recentKolkataMidnight(t, 0)
+	lead := re.created(t, "/v1/leads", integration.AnyMap{"owner_id": re.sessionUser(t).String(), "source": "manual", "email": "casey@example.test", "full_name": "Casey Lane"})
+	note := re.created(t, "/v1/activities", integration.AnyMap{
+		"kind": "note", "source": "manual", "subject": "Budget review", "body": "Casey will decide after the next budget meeting.",
+		"occurred_at": now.Add(-time.Hour).Format(time.RFC3339), "links": []integration.AnyMap{{"entity_type": "lead", "entity_id": lead}},
+	})
+	reviewWriter(t, re)("UPDATE activity SET created_at=occurred_at WHERE id=@id", pgx.NamedArgs{"id": note})
+	if status := re.Call(t, http.MethodPut, homeGrantPath, integration.AnyMap{"granted": true}, nil, nil); status != http.StatusOK {
+		t.Fatalf("grant: %d", status)
+	}
+	const answer = `{"first":"","decisions":[{"id":"f1","action":"routine","why":"The budget is open.","lead_intent":"prospect","lead_engagement":"networking","what_happened":"Casey named a budget meeting.","next_step":"Ask for the meeting date."}]}`
+	re.brain.Script(`{"final":` + answer + `}`)
+	trial, _, ctx := runHomeTrial(t, re, now, answer)
+	examples, err := trial.Examples(ctx)
+	if err != nil || len(examples) != 1 {
+		t.Fatalf("examples %d: %v", len(examples), err)
+	}
+	pair, err := trial.Compare(ctx, examples[0].ID, []sellerday.ReferenceAction{{Fact: "f1", Expected: "Ask for the date.", Evidence: "Budget review", Required: true}})
+	if err != nil || len(pair[0].Decisions) != 1 || len(pair[1].Decisions) != 1 {
+		t.Fatalf("pair %+v: %v", pair, err)
+	}
+	if pair[0].Decisions[0] != pair[1].Decisions[0] || pair[0].Decisions[0].NextStep != "Ask for the meeting date." {
+		t.Fatalf("the same judgment reads differently on each side: %+v", pair)
+	}
+}
+
+func TestHomeComparisonRunsOnRecordsWithManySources(t *testing.T) {
+	t.Parallel()
+	re, now, deal := reviewFixture(t)
+	owner := re.sessionUser(t).String()
+	for i := range 33 {
+		contact := re.created(t, "/v1/contacts", integration.AnyMap{"full_name": fmt.Sprintf("Buyer %d", i), "source": "manual", "emails": []integration.AnyMap{{"email": fmt.Sprintf("buyer%d@acre.test", i), "email_type": "work", "is_primary": true}}})
+		re.created(t, "/v1/relationships", integration.AnyMap{"kind": "deal_stakeholder", "contact_id": contact, "deal_id": deal, "source": "manual"})
+	}
+	company := re.created(t, "/v1/companies", integration.AnyMap{"display_name": "Acre", "source": "manual"})
+	project := re.created(t, "/v1/projects", integration.AnyMap{"name": "Rollout", "company_id": company, "source": "manual"})
+	re.created(t, "/v1/activities", integration.AnyMap{
+		"kind": "task", "source": "manual", "subject": "Send the plan", "assignee_id": owner,
+		"links": []integration.AnyMap{{"entity_type": "project", "entity_id": project}},
+	})
+	const answer = `{"first":"f1","decisions":[{"id":"f1","action":"check","why":"Send the plan.","review":""},{"id":"f2","action":"check","why":"Confirm the date.","review":""}]}`
+	re.brain = ai.NewFakeClient().Script(`{"final":` + answer + `}`)
+	trial, plan, ctx := runHomeTrial(t, re, now, answer)
+	report, err := trial.Report(ctx)
+	if err != nil || report.Eligible != 1 || report.Matched != 1 || report.Failed != 0 {
+		t.Fatalf("comparison %+v: %v", report, err)
+	}
+	var most int
+	if err := re.Owner.QueryRow(re.wsCtx, `SELECT max(jsonb_array_length(evidence)) FROM home_advice_revision WHERE widget=@widget`,
+		pgx.StrictNamedArgs{"widget": "trial." + plan.ID.String()}).Scan(&most); err != nil || most != 32 {
+		t.Fatalf("the deal's line cites %d sources: %v", most, err)
+	}
+}
+
+func TestHomeComparisonRefusesLinesItCannotSaveBeforePaying(t *testing.T) {
+	t.Parallel()
+	re, now, _ := reviewFixture(t)
+	seedAdviceHeads(t, re, now, "trial.earlier", ids.Nil, 255, false)
+	secondReviewDeal(t, re, apptest.DiscoverSeededPipeline(t, re.AppEnv))
+	const answer = `{"first":"f1","decisions":[{"id":"f1","action":"check","why":"Confirm the date.","review":""},{"id":"f2","action":"check","why":"Confirm the price.","review":""}]}`
+	re.brain = ai.NewFakeClient().Script(`{"final":` + answer + `}`)
+	trial, _, ctx := runHomeTrial(t, re, now, answer)
+	report, err := trial.Report(ctx)
+	if err != nil || report.Eligible != 1 || report.Failed != 1 || report.CandidateCost.Usage.Calls != 0 {
+		t.Fatalf("a full panel still paid for an answer: %+v %v", report, err)
+	}
+}
+
+// seedAdviceHeads saves lines on the given deal, or on unknown ones for ids.Nil.
+func seedAdviceHeads(t *testing.T, re *runnerEnv, now time.Time, widget string, deal ids.UUID, count int, retired bool) {
+	t.Helper()
+	if _, err := re.Owner.Exec(re.wsCtx, `INSERT INTO home_advice_revision
+ (id,reader_id,passport_id,widget,subject_type,subject_id,purpose,source_id,revision,generation,schema_version,
+ facts_key,ruleset,evidence,payload,judged_at,published_at,good_until,max_age_seconds,access_stamp,withdrawn_at)
+ SELECT gen_random_uuid(),g.user_id,g.passport_id,@widget,'deal',subject,'priority',subject,1,1,2,'f','r','[]','{}',@now,@now,@now::timestamptz+interval '1 hour',3600,decode(repeat('00',32),'hex'),
+ CASE WHEN @retired THEN @now::timestamptz END
+ FROM agent_standing_grant g, (SELECT coalesce(nullif(@deal,'00000000-0000-0000-0000-000000000000'::uuid),gen_random_uuid()) AS subject FROM generate_series(1,@count)) AS subjects
+ WHERE g.user_id=@reader AND g.state='granted'`,
+		pgx.StrictNamedArgs{"reader": re.sessionUser(t).UUID, "widget": widget, "deal": deal, "count": count, "retired": retired, "now": now}); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestHomeComparisonCountsARetiredLineOnce(t *testing.T) {
+	t.Parallel()
+	for _, retired := range []string{"first", "second"} {
+		for others, fits := range map[int]bool{2558: true, 2559: false} {
+			t.Run(fmt.Sprintf("%s deal retired beside %d", retired, others), func(t *testing.T) {
+				t.Parallel()
+				re, now, first := reviewFixture(t)
+				secondReviewDeal(t, re, apptest.DiscoverSeededPipeline(t, re.AppEnv))
+				var line ids.UUID
+				if err := re.Owner.QueryRow(re.wsCtx, `SELECT id FROM deal WHERE (id=@first)=@match`, pgx.StrictNamedArgs{"first": first, "match": retired == "first"}).Scan(&line); err != nil {
+					t.Fatal(err)
+				}
+				const answer = `{"first":"f1","decisions":[{"id":"f1","action":"check","why":"Confirm the date.","review":""},{"id":"f2","action":"check","why":"Confirm the price.","review":""}]}`
+				re.brain = ai.NewFakeClient().Script(`{"final":` + answer + `}`)
+				trial, _, ctx := runHomeTrial(t, re, now, answer, func(widget string) {
+					seedAdviceHeads(t, re, now, "trial.earlier", ids.Nil, others, true)
+					seedAdviceHeads(t, re, now, widget, line, 1, true)
+				})
+				report, err := trial.Report(ctx)
+				if err != nil || (report.Matched == 1) != fits || (report.CandidateCost.Usage.Calls == 1) != fits {
+					t.Fatalf("fits=%t: %+v %v", fits, report, err)
+				}
+			})
+		}
 	}
 }

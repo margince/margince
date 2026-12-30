@@ -25,6 +25,7 @@ import {
 } from "../lib/installhint";
 import { type InstallState, useInstallState } from "../lib/pwa";
 import { useRoute } from "../lib/router";
+import { useSessionDoubt } from "../lib/session";
 import { useViewerZone } from "../lib/viewerzone";
 import { useCoarsePointer } from "../lib/viewport";
 import { useCaptureConcerns } from "./capturehealthbanner";
@@ -42,12 +43,14 @@ export type HintedInstall = Extract<
 function useBannerAhead(now: number): boolean {
   const offline =
     useSyncExternalStore(subscribeConnectivity, connectivityNow) !== "online";
+  const { doubted } = useSessionDoubt();
   const capture = useCaptureConcerns();
   const economy = useEconomyBand();
   const reindex = useReindexNeeded();
   const license = useLicenseNoticeAt(now);
   return (
     offline ||
+    doubted ||
     capture === undefined ||
     capture.length > 0 ||
     !economy.known ||

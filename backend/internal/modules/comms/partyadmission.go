@@ -10,12 +10,12 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-// WithPartyAdmission derives recipients after the successful receipt commits.
+// WithPartyAdmission derives recipients once the provider took the message, also when its receipt was lost.
 func WithPartyAdmission(admit func(context.Context, ids.ActivityID) error) StoreOption {
 	return func(s *Store) { s.partyAdmission = admit }
 }
 
-// Derivation follows the durable receipt, so its faults cannot request another transmission.
+// Derivation follows the committed close, so its faults cannot request another transmission.
 func (s *Store) admitSentParties(caller context.Context, activity ids.ActivityID) {
 	if s.partyAdmission == nil {
 		return
