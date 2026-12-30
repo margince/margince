@@ -191,17 +191,17 @@ func writeHomeComparison(reviewer context.Context, stdout io.Writer, trial *sell
 	summary, saveErr := trial.Report(reviewer)
 	fresh := summary.FreshStart
 	_, printErr := fmt.Fprintf(stdout, "cases %d (fresh start %d), left out %d, failed %d\n"+
-		"current Home: %d calls, %d micros, %s; second model: %d calls, %d micros, %s\n"+
-		"fresh starts: current Home %d calls, %d micros, %s; second model %d calls, %d micros, %s\n"+
+		"current Home: %d requests, %d micros, %s; second model: %d requests, %d micros, %s\n"+
+		"fresh starts: current Home %d requests, %d micros, %s; second model %d requests, %d micros, %s\n"+
 		"report: %s\ncases (record text, both answers by name): %s\n",
 		summary.Eligible-summary.Excluded, fresh.Eligible-fresh.Excluded, summary.Excluded, summary.Failed,
-		summary.LiveCost.Usage.Calls, summary.LiveCost.Usage.Micros, summary.LiveCost.Duration,
-		summary.CandidateCost.Usage.Calls, summary.CandidateCost.Usage.Micros, summary.CandidateCost.Duration,
-		fresh.LiveCost.Usage.Calls, fresh.LiveCost.Usage.Micros, fresh.LiveCost.Duration,
-		fresh.CandidateCost.Usage.Calls, fresh.CandidateCost.Usage.Micros, fresh.CandidateCost.Duration,
+		summary.LiveCost.Requests, summary.LiveCost.Usage.Micros, summary.LiveCost.Duration,
+		summary.CandidateCost.Requests, summary.CandidateCost.Usage.Micros, summary.CandidateCost.Duration,
+		fresh.LiveCost.Requests, fresh.LiveCost.Usage.Micros, fresh.LiveCost.Duration,
+		fresh.CandidateCost.Requests, fresh.CandidateCost.Usage.Micros, fresh.CandidateCost.Duration,
 		report, cases)
 	if summary.Eligible == 0 {
-		_, hintErr := fmt.Fprintf(stdout, "no case: the reader needs Home review on, working hours that hold --at, and a review due by then that calls the model. "+
+		_, hintErr := fmt.Fprintf(stdout, "no case: the reader needs Home review on, working hours that hold --at, and a review due by then. "+
 			"Each pass claims only a few due jobs for the whole installation, oldest first, so %d passes may not reach the reader's\n", passLimit)
 		printErr = errors.Join(printErr, hintErr)
 	}

@@ -48,6 +48,8 @@ type TrialPrompt struct {
 
 // TrialUsage distinguishes a known zero from a missing price.
 type TrialUsage struct {
+	Provider, Model, Thinking                            string
+	BudgetRefusals, PricingFailures                      int
 	Known                                                bool
 	Micros                                               int64
 	InputTokens, OutputTokens                            int
@@ -72,6 +74,7 @@ type Comparison struct {
 	plan                      ComparisonPlan
 	now                       func() time.Time
 	generate                  CandidateModel
+	saved                     map[string]savedDecision
 	ctx                       context.Context
 	cancel                    context.CancelFunc
 	running                   sync.WaitGroup
@@ -87,24 +90,24 @@ type Comparison struct {
 type comparisonKey struct{ day, revision string }
 
 type comparisonCaseRecord struct {
-	id              ids.UUID
-	baseline        ReviewCost
-	sql             database.StatementCost
-	widgets         *trialWidgets
-	lineFailures    int
-	check           func(context.Context) error
-	started         time.Time
-	duration        time.Duration
-	usage           TrialUsage
-	evidence        string
-	facts           map[string]string
-	reference       []ReferenceAction
-	first           [2]string
-	live, candidate []homereview.Decision
-	reversed        bool
-	failed          bool
-	fresh           bool
-	scores          [][2]Judgment
+	id                        ids.UUID
+	baseline                  ReviewCost
+	sql                       database.StatementCost
+	widgets                   *trialWidgets
+	lines, lineFailures       int
+	check                     func(context.Context) error
+	started                   time.Time
+	duration                  time.Duration
+	usage                     TrialUsage
+	evidence, requestEvidence string
+	facts                     map[string]string
+	reference                 []ReferenceAction
+	first                     [2]string
+	live, candidate           []homereview.Decision
+	reversed                  bool
+	failed                    bool
+	fresh                     bool
+	scores                    [][2]Judgment
 }
 
 func (p ComparisonPlan) valid() bool {
@@ -123,7 +126,7 @@ func NewComparison(plan ComparisonPlan, now func() time.Time, generate Candidate
 		return nil, err
 	}
 	ctx, cancel := context.WithCancel(context.Background())
-	return &Comparison{baseline: ReviewCost{Usage: TrialUsage{Known: true}}, plan: plan, now: now, generate: generate, ctx: ctx, cancel: cancel, cases: make(map[ids.UUID]*comparisonCaseRecord), seen: make(map[comparisonKey]bool)}, nil
+	return &Comparison{saved: map[string]savedDecision{}, baseline: ReviewCost{Usage: TrialUsage{Known: true}}, plan: plan, now: now, generate: generate, ctx: ctx, cancel: cancel, cases: make(map[ids.UUID]*comparisonCaseRecord), seen: make(map[comparisonKey]bool)}, nil
 }
 
 // Stop cancels outstanding work without disturbing the published answer.
@@ -166,7 +169,7 @@ func (c *Comparison) observe(input homereview.Input, fresh bool, live homereview
 	defer c.mu.Unlock()
 	now := c.now()
 	active := c.active(now) && c.active(local)
-	if !active && baseline.reserved == 0 {
+	if !active && baseline.reserved == 0 && baseline.Usage.PricingFailures == 0 && baseline.Usage.BudgetRefusals == 0 {
 		return ids.Nil
 	}
 	defer func() {
@@ -174,14 +177,20 @@ func (c *Comparison) observe(input homereview.Input, fresh bool, live homereview
 			c.running.Go(c.saveProgress)
 		}
 	}()
-	if !c.chargeLive(baseline, fresh) || !active {
+	key := comparisonKey{input.Day, input.Revision}
+	if !c.seen[key] {
+		c.lines += len(input.Facts)
+	}
+	if !c.chargeLive(baseline, fresh) {
 		return ids.Nil
 	}
-	key := comparisonKey{input.Day, input.Revision}
+	if !active {
+		c.exclude(fresh)
+		return ids.Nil
+	}
 	if c.seen[key] {
 		return ids.Nil
 	}
-	c.lines += len(input.Facts)
 	if live.Revision != "" && live.Revision != input.Revision {
 		c.mismatches++
 	}
@@ -192,7 +201,7 @@ func (c *Comparison) observe(input homereview.Input, fresh bool, live homereview
 	}
 	input.Prior = nil
 	input.Check = nil
-	item := &comparisonCaseRecord{widgets: widgets, id: ids.NewV7(), baseline: baseline, started: now, check: check, first: [2]string{live.First, ""}, live: slices.Clone(live.Decisions), fresh: fresh}
+	item := &comparisonCaseRecord{lines: len(input.Facts), widgets: widgets, id: ids.NewV7(), baseline: baseline, started: now, check: check, first: [2]string{live.First, ""}, live: slices.Clone(live.Decisions), fresh: fresh}
 	var order [1]byte
 	rand.Read(order[:])
 	item.reversed = order[0]&1 != 0
@@ -227,36 +236,28 @@ func (c *Comparison) runCandidate(window context.Context, item *comparisonCaseRe
 	if err != nil || !review.NeedsModel() || len(review.Evidence) > 128<<10 || !c.canReview(ctx, item) {
 		return
 	}
+	// The reviewer scores each line against its fact, so a case whose evidence
+	// leaves a fact out cannot be scored.
+	if len(review.Empty().Labels.Facts) != len(input.Facts) {
+		return
+	}
 	ctx = principal.WithCorrelationID(ctx, item.id)
 	if item.widgets != nil {
+		item.widgets.saved = c.saved
 		if err := item.widgets.prepare(ctx, c.plan, input, local); err != nil || !c.canReview(ctx, item) {
 			return
 		}
 	}
-	prompt := TrialPrompt{
-		Subjects: review.Subjects(), Evaluation: c.plan.ID, Attempt: item.id,
-		MaxMicros: c.plan.MaxCallMicros, Language: input.Language, Evidence: review.Evidence, HasLeads: review.HasLeads(),
+	result = c.candidateBatch(ctx, item, input, local, review, &usage)
+	if c.canReview(ctx, item) {
+		evidence = review.Evidence
+	} else {
+		result = homereview.Result{}
 	}
-	usage.Known = false
-	reply, err := c.generate(ctx, prompt)
-	usage = reply.Usage
-	if !c.canReview(ctx, item) {
-		return
-	}
-	evidence = review.Evidence
-	result = review.Empty()
-	if err != nil || len(reply.Answer) > 64<<10 {
-		return
-	}
-	proposed, err := review.Accept(CandidateAnswer(reply.Answer))
-	if err != nil || !candidateAccepted(ctx, input, proposed) {
-		return
-	}
-	result = c.widgetAnswers(ctx, item, proposed)
 }
 
 func candidateAccepted(ctx context.Context, input homereview.Input, proposed homereview.Result) bool {
-	return !proposed.Partial && input.CanPublish(proposed) && ctx.Err() == nil
+	return len(proposed.Decisions) == len(input.Facts) && !proposed.Partial && input.CanPublish(proposed) && ctx.Err() == nil
 }
 
 func (c *Comparison) widgetAnswers(ctx context.Context, item *comparisonCaseRecord, proposed homereview.Result) homereview.Result {
@@ -267,6 +268,10 @@ func (c *Comparison) widgetAnswers(ctx context.Context, item *comparisonCaseReco
 	for _, d := range proposed.Decisions {
 		if ctx.Err() != nil || !c.now().Before(c.plan.End) {
 			return homereview.Result{}
+		}
+		if _, ok := item.widgets.reused[d.ID]; ok {
+			visible = append(visible, d)
+			continue
 		}
 		answer, err := item.widgets.readBack(ctx, d, c.now())
 		if err != nil {
@@ -350,9 +355,6 @@ func (s Scheduler) comparePublished(ctx context.Context, stamp reviewStamp, inpu
 		return s.checkComparison(current, stamp, proof, local)
 	}
 	cost := meter.cost(trial.now())
-	if cost.Usage.Known && cost.Usage.Calls == 0 {
-		return
-	}
 	trial.observe(input, fresh, result, local, cost, &trialWidgets{actor: actor, db: db}, check)
 }
 

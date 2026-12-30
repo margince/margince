@@ -7873,7 +7873,10 @@ public.home_layout.home_layout_revision_check CHECK ((revision > 0))
 public.home_layout.home_layout_revision_safe CHECK (((revision >= '-9007199254740991'::bigint) AND (revision <= '9007199254740991'::bigint)))
 public.home_layout.home_layout_schema_version_check CHECK ((schema_version > 0))
 public.home_layout.home_layout_user_id_fkey FOREIGN KEY (user_id) REFERENCES app_user(id) ON DELETE CASCADE
+public.home_layout.home_preferences_bounded CHECK (((jsonb_typeof(preferences) = 'object'::text) AND (octet_length((preferences)::text) <= 32768)))
 public.home_layout.panels jsonb gen=- def=-
+public.home_layout.preference_revision uuid gen=- def=-
+public.home_layout.preferences jsonb NOT NULL gen=- def='{}'::jsonb
 public.home_layout.preset text NOT NULL gen=- def=-
 public.home_layout.preset_version integer NOT NULL gen=- def=-
 public.home_layout.revision bigint NOT NULL gen=- def=-

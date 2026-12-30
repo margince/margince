@@ -22,6 +22,7 @@ import (
 func TestSalesPanelsKeepLiveDealsAndOutboundLeadsWithoutAdvice(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
+	e.GrantRole(t, e.AdminUser, "admin")
 	ctx := e.Admin()
 	now := clocktest.Now(t).UTC()
 	clock := func() time.Time { return now }
@@ -60,11 +61,11 @@ func TestSalesPanelsKeepLiveDealsAndOutboundLeadsWithoutAdvice(t *testing.T) {
 	}
 	pipeline, open, _ := integration.DealFixture(t, e)
 	id := e.SeedDeal(t, "Annual seats", pipeline, open, &e.AdminUser)
-	rows, err := panels.Deals(ctx, nil)
+	rows, err := panels.RankedDeals(ctx, nil)
 	if err != nil || len(rows.Items) != 1 || rows.Items[0].QuoteRequested || rows.Items[0].Quote != nil {
 		t.Fatalf("unexpected quote lookup: %+v %v", rows, err)
 	}
-	rows, err = panels.Deals(ctx, map[ids.UUID]deals.HomeQuoteRef{id: {ID: ids.NewV7(), Revision: 1}})
+	rows, err = panels.RankedDeals(ctx, map[ids.UUID]deals.HomeQuoteRef{id: {ID: ids.NewV7(), Revision: 1}})
 	if err != nil || len(rows.Items) != 1 || ids.UUID(rows.Items[0].Row.Id) != id || !rows.Items[0].QuoteRequested || !rows.Items[0].Unconfirmed || rows.Items[0].Quote != nil {
 		t.Fatalf("missing price: %+v %v", rows, err)
 	}

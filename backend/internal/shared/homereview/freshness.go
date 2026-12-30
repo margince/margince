@@ -12,7 +12,7 @@ import (
 
 func (r *Review) withinAdviceAge(d Decision) bool {
 	day, err := time.Parse(time.DateOnly, d.JudgedDay)
-	return err == nil && d.JudgedDay <= r.input.Day && r.input.Day < day.AddDate(0, 0, 7).Format(time.DateOnly)
+	return err == nil && d.JudgedDay <= r.input.Day && r.input.Day < day.AddDate(0, 0, AdviceDays).Format(time.DateOnly)
 }
 
 func (d Decision) relative() bool {
@@ -21,7 +21,7 @@ func (d Decision) relative() bool {
 
 // Bind each shared source to its complete neighbourhood. Hashing a group
 // once bounds the work even when many leads name one contact.
-func (in Input) linkedEvidence() map[string][]string {
+func (in Input) LinkedEvidence() map[string][]string {
 	bySource := map[string][]string{}
 	keys := map[string][]string{}
 	for _, f := range in.Facts {
@@ -77,4 +77,25 @@ func (r *Review) checkDealEvidence(rows []Fact) {
 			}
 		}
 	}
+}
+
+// AdviceDays limits reuse of a saved Home decision.
+const AdviceDays = 7
+
+// NeedsJudgment detects a due date or pause boundary even when the record is unchanged.
+func (d Decision) NeedsJudgment(f Fact, judged, now time.Time) bool {
+	day := now.Format(time.DateOnly)
+	before := judged.In(now.Location()).Format(time.DateOnly)
+	if d.Review != "" && d.Review <= day || f.WaitingUntil > before && f.WaitingUntil <= day {
+		return true
+	}
+	if f.Due == "" {
+		return false
+	}
+	return f.reached(day, now) != f.reached(before, judged)
+}
+
+// DatedWording protects a new day from relative dates in a previous answer.
+func (d Decision) DatedWording(day string) bool {
+	return d.JudgedDay != day && d.relative()
 }

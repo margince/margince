@@ -413,10 +413,6 @@ func (s *Service) SetAutoApply(ctx context.Context, kind string, on bool) ([]Kin
 		return nil, fmt.Errorf("a policy belongs to a contact, and this call names none: %w",
 			apperrors.ErrPermissionDenied)
 	}
-	mode := ModeManual
-	if on {
-		mode = ModeAuto
-	}
 	var settings []KindAutonomy
 	// veto_window stays NULL: the table's CHECK allows one only on 'veto', and
 	// neither rung this writes waits.
@@ -424,16 +420,10 @@ func (s *Service) SetAutoApply(ctx context.Context, kind string, on bool) ([]Kin
 		if err := lockPersonalPolicy(ctx, tx, rep.UserID, kind); err != nil {
 			return err
 		}
-		muted, err := preferenceMuted(ctx, tx, rep.UserID, kind)
-		if err != nil {
+		if err := setAutoApplyLocked(ctx, tx, rep.UserID, kind, on); err != nil {
 			return err
 		}
-		if on && muted {
-			return fmt.Errorf("restore this kind in your queue before enabling automatic changes: %w", apperrors.ErrConflict)
-		}
-		if err := writeAutonomyMode(ctx, tx, rep.UserID, kind, mode); err != nil {
-			return err
-		}
+		var err error
 		settings, err = autonomySettingsInTx(ctx, tx, rep.UserID)
 		return err
 	})

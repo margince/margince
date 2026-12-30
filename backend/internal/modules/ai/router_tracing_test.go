@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"log/slog"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -717,4 +718,45 @@ type brokenMeter struct{ memMeter }
 
 func (*brokenMeter) MonthTokens(context.Context) (int64, error) {
 	return 0, errors.New("the usage store is unreachable")
+}
+
+func TestOnlyADispatchedAttemptCountsAsARequest(t *testing.T) {
+	down := errors.New("premium down")
+	for _, tc := range []struct {
+		name    string
+		premium error
+		cancel  bool
+		want    []bool
+	}{
+		{name: "canceled before the first rung", cancel: true, want: []bool{true}},
+		{name: "a failed rung, then one that answers", premium: down, want: []bool{false, false}},
+		{name: "a failed rung, then a blocked provider", premium: down, want: []bool{false, true}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			fcs := &fakeCallStore{}
+			cheap := stubClient{resp: model.Response{Text: "answer", InputTokens: 1, OutputTokens: 1}}
+			if tc.want[len(tc.want)-1] {
+				cheap = stubClient{err: &ProviderDownError{Provider: "openai"}}
+			}
+			r := assembleRouter(
+				map[Tier]model.Client{TierPremium: stubClient{err: tc.premium}, TierCheapCloud: cheap},
+				nil, ProfileCloudFrontier, stubMeter{}, unlimitedBudget{}, fcs,
+				map[Tier]routeMeta{TierPremium: {provider: "anthropic", model: "a"}, TierCheapCloud: {provider: "openai", model: "b"}},
+				false, nil,
+			)
+			ctx, cancel := context.WithCancel(wsCtx())
+			defer cancel()
+			if tc.cancel {
+				cancel()
+			}
+			_, _, err := r.serveCompletion(ctx, TaskColdStart, []Tier{TierPremium, TierCheapCloud}, model.Request{})
+			var got []bool
+			for _, call := range fcs.recorded {
+				got = append(got, call.Undispatched)
+			}
+			if !slices.Equal(got, tc.want) {
+				t.Fatalf("undispatched rows %v, want %v (%v)", got, tc.want, err)
+			}
+		})
+	}
 }

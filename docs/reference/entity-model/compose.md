@@ -768,11 +768,13 @@ The 52 tables owned by `compose`, as the migrations build them. [Back to the ent
 
 ## home_layout
 
-6 columns · primary key `(user_id)` · referenced by 0 foreign keys
+8 columns · primary key `(user_id)` · referenced by 0 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
 | `panels` | `jsonb` |  | At most 64 characters. |
+| `preference_revision` | `uuid` |  |  |
+| `preferences` | `jsonb`, default `'{}'::jsonb` | yes |  |
 | `preset` | `text` | yes | At most 64 characters. |
 | `preset_version` | `integer` | yes |  |
 | `revision` | `bigint` | yes |  |
@@ -793,6 +795,7 @@ The 52 tables owned by `compose`, as the migrations build them. [Back to the ent
 - `home_layout_revision_check`: `CHECK ((revision > 0))`
 - `home_layout_revision_safe`: `CHECK (((revision >= '-9007199254740991'::bigint) AND (revision <= '9007199254740991'::bigint)))`
 - `home_layout_schema_version_check`: `CHECK ((schema_version > 0))`
+- `home_preferences_bounded`: `CHECK (((jsonb_typeof(preferences) = 'object') AND (octet_length((preferences)) <= 32768)))`
 
 **Indexes**
 

@@ -75,13 +75,21 @@ type DealPanel struct {
 	Failed []string
 }
 
-// Deals includes a price only for a visible matching offer revision.
-func (s SalesPanels) Deals(ctx context.Context, refs map[ids.UUID]deals.HomeQuoteRef) (DealPanel, error) {
+// RankedDeals includes a price only for a visible matching offer revision.
+func (s SalesPanels) RankedDeals(ctx context.Context, refs map[ids.UUID]deals.HomeQuoteRef) (DealPanel, error) {
 	reader, err := auth.OwnSeat(ctx)
 	if err != nil {
 		return DealPanel{}, err
 	}
+	preferences, err := s.dealPreferences(ctx, reader)
+	if err != nil {
+		return DealPanel{}, err
+	}
 	read, err := s.Day.DealPanel(ctx)
+	if err != nil {
+		return DealPanel{}, err
+	}
+	read.Rows, err = displayDeals(read.Rows, preferences, read.PanelReadAt)
 	if err != nil {
 		return DealPanel{}, err
 	}

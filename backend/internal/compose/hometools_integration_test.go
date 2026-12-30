@@ -163,3 +163,45 @@ func homeAnswer(t *testing.T, raw json.RawMessage) json.RawMessage {
 	}
 	return reply.Data
 }
+
+func TestHomeToolsApplyTheDealLimitWithoutOfferingSettingsWrites(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	e.GrantRole(t, e.Rep1, "rep")
+	pipeline, open, _ := integration.DealFixture(t, e)
+	for _, name := range []string{"West", "East"} {
+		e.SeedDeal(t, name, pipeline, open, &e.Rep1)
+	}
+	passport := seedTaskPassport(t, e, "home")
+	agent, err := identityServiceFor(e.DB()).AuthenticateAgentByID(t.Context(), ids.From[ids.PassportKind](passport))
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := principal.WithActor(e.Admin(), agent.Principal())
+	layouts := HomeLayouts{DB: e.DB()}
+	registry := (&Server{}).NewHomeEvaluation(layouts, e.Deals, passport)
+	read := func(want int) {
+		t.Helper()
+		out, err := registry.Invoke(ctx, homeDealsTool, json.RawMessage(`{}`))
+		if err != nil {
+			t.Fatal(err)
+		}
+		var list homeDealList
+		if err := json.Unmarshal(homeAnswer(t, out), &list); err != nil || len(list.Deals) != want {
+			t.Fatalf("want %d deals: %+v %v", want, list, err)
+		}
+	}
+	read(2)
+	human := e.As(e.Rep1, nil, principal.Permissions{})
+	if _, err := layouts.SaveSetting(human, HomeEdit{Component: "pipeline", Name: "limit", Version: 1, Value: new("1")}); err != nil {
+		t.Fatal(err)
+	}
+	read(1)
+	if _, err := registry.Invoke(ctx, homeDealsTool, json.RawMessage(`{"limit":"5"}`)); err == nil {
+		t.Fatal("agent replaced the limit")
+	}
+	e.WsExec(t, `UPDATE passport SET revoked_at=now() WHERE id=@id`, pgx.StrictNamedArgs{"id": passport})
+	if _, err := registry.Invoke(ctx, homeDealsTool, json.RawMessage(`{}`)); err == nil {
+		t.Fatal("revoked agent read the panel")
+	}
+}
