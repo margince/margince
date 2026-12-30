@@ -25,8 +25,8 @@ import { useEntityName } from "../../components/entityref";
 import { PhaseBadge } from "../../components/projectbadges";
 import type { Project } from "../../components/projectform";
 import { problemMessageOf } from "../../lib/problem";
+import { searchProjects } from "../../lib/projectsearch";
 import { useProjectRecord } from "../projects/projectrecord";
-import { searchProjectReferences } from "../records/recordreferences";
 import type { LeadWriter } from "./leads";
 
 // The lead's Deals tab: the deal chosen during qualification once qualified, and the project
@@ -187,7 +187,7 @@ function useProjectPick(lead: Lead, writer: LeadWriter) {
   return {
     title,
     searchLabel: t("projectLinks.searchLabel"),
-    search: searchProjectReferences,
+    search: searchProjects,
     selected: lead.project_id ?? undefined,
     onPick: (option: ListPopoverOption, done: () => void) => {
       if (option.id === lead.project_id) {
