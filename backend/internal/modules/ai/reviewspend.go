@@ -44,6 +44,12 @@ type homeHold struct {
 	amount  int64
 }
 
+// A local comparison must cover every retry before dispatch, even though the
+// ordinary installation's account is absent.
+type comparisonBudget interface {
+	ReserveComparison(context.Context, string, string, model.Request) error
+}
+
 // Reserve each paid rung separately, after cache lookup and before dispatch.
 func (r *Router) reserveHome(ctx context.Context, task Task, route routeMeta, req model.Request, now time.Time) (homeHold, error) {
 	if task != TaskHomeReview || route.provider == ProviderFake {
@@ -51,6 +57,12 @@ func (r *Router) reserveHome(ctx context.Context, task Task, route routeMeta, re
 	}
 	// Offline certification runs against an in-memory meter without a reader.
 	if _, local := r.meter.(*memoryMeter); local {
+		if trial, ok := r.calls.(comparisonBudget); ok {
+			if !pricedTextRequest(req) {
+				return homeHold{}, ErrBudgetDeferred
+			}
+			return homeHold{}, trial.ReserveComparison(ctx, route.provider, route.model, req)
+		}
 		return homeHold{}, nil
 	}
 	account, ok := ctx.Value(homeAccountKey{}).(homeAccount)
@@ -70,7 +82,7 @@ func (r *Router) reserveHome(ctx context.Context, task Task, route routeMeta, re
 			return errors.New("missing Home review rate")
 		}
 		hold.rate = *rate
-		hold.amount = homeReservation(*rate, req)
+		hold.amount = HomeReservation(*rate, req)
 		if hold.amount < 0 {
 			return ErrBudgetDeferred
 		}
@@ -101,8 +113,8 @@ func pricedTextRequest(req model.Request) bool {
 	return req.MaxTokens > 0 && len(req.Attachments) == 0 && len(req.Tools) == 0
 }
 
-// Budget one token per UTF-8 byte plus protocol framing, including both price bands.
-func homeReservation(rate ModelRate, req model.Request) int64 {
+// HomeReservation budgets one token per UTF-8 byte plus protocol framing, including both price bands.
+func HomeReservation(rate ModelRate, req model.Request) int64 {
 	input := len(req.System) + len(req.ResponseSchema) + homeFraming
 	for _, m := range req.Messages {
 		input += len(m.Content) + 64
@@ -124,7 +136,7 @@ func (h homeHold) settle(ctx context.Context, out model.Response, callErr error)
 		return nil
 	}
 	actual := PriceCall(usageOf(TaskHomeReview, "", out), h.rate)
-	if out.InputTokens == 0 && out.OutputTokens == 0 && noGeneration(callErr) {
+	if UnbilledRefusal(out, callErr) {
 		actual = 0
 	} else if out.InputTokens <= 0 || out.OutputTokens < 0 || (out.OutputTokens == 0 && withheld == nil) || actual < 0 {
 		return nil
@@ -142,7 +154,11 @@ func (h homeHold) settle(ctx context.Context, out model.Response, callErr error)
 	})
 }
 
-func noGeneration(callErr error) bool {
+// UnbilledRefusal requires positive proof the provider did not generate an answer.
+func UnbilledRefusal(out model.Response, callErr error) bool {
+	if callErr == nil || out.InputTokens != 0 || out.OutputTokens != 0 || out.CachedTokens != 0 || out.CacheWriteTokens != 0 {
+		return false
+	}
 	var refusal httpRefusal
 	return refusedUncalled(callErr) || errors.As(callErr, &refusal) || classifyFailure(callErr) == failUnreachable ||
 		errors.Is(callErr, ErrProviderQuota) || errors.Is(callErr, ErrProviderUnauthorized) || errors.Is(callErr, model.ErrRequestRejected) || errors.Is(callErr, errModelNotFound)

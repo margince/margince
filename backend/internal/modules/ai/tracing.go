@@ -91,6 +91,7 @@ func newAttemptTrace(ctx context.Context, task Task, reason string, req model.Re
 func (r *Router) finalizeAttempt(ctx context.Context, b *binding, lc *logicalCall, trace *Call, req model.Request, resp model.Response, callErr error, start time.Time) {
 	trace.LatencyMS = r.now().Sub(start).Milliseconds()
 	trace.ErrorSentinel = sentinelFor(ctx, callErr)
+	trace.UnbilledRefusal = UnbilledRefusal(resp, callErr)
 	if m := b.routeMeta[trace.Tier]; trace.Tier != "" {
 		trace.Provider, trace.ModelID = m.provider, m.model
 	}
@@ -373,6 +374,7 @@ func (r *Router) traceForFailedRung(ctx context.Context, b *binding, base Call, 
 		c.Provider, c.ModelID = m.provider, m.model
 	}
 	c.ErrorSentinel = sentinelFor(ctx, callErr)
+	c.UnbilledRefusal = UnbilledRefusal(model.Response{}, callErr)
 	c.ServedModel, c.ServedIdentitySource = servedIdentity(c.Provider, c.ModelID, "")
 	c.LatencyMS = r.now().Sub(start).Milliseconds()
 	// A rung that fell back is stored too, so it needs the terminal for the

@@ -61,11 +61,14 @@ func mailProcessors() []HomeDescription {
 
 // ProcessorOutcome counts attempts separately from reader decisions.
 type ProcessorOutcome struct {
-	Component     string `json:"component"`
-	Status        string `json:"status"`
-	Attempts      int64  `json:"attempts"`
-	Decisions     int64  `json:"reader_decisions"`
-	ElapsedMicros int64  `json:"elapsed_micros"`
+	Component     string           `json:"component"`
+	Version       int              `json:"version"`
+	Retries       int64            `json:"retries"`
+	Counts        map[string]int64 `json:"counts"`
+	Status        string           `json:"status"`
+	Attempts      int64            `json:"attempts"`
+	Decisions     int64            `json:"reader_decisions"`
+	ElapsedMicros int64            `json:"elapsed_micros"`
 }
 
 // ProcessorOperations includes idle components so silence is visible.
@@ -90,11 +93,26 @@ func (s MailControls) Operations(ctx context.Context, x *Extensions, from, until
 		visible = append(visible, component.ID)
 	}
 	err := s.DB.Tx(ctx, func(tx pgx.Tx) error {
-		rows, err := tx.Query(ctx, `SELECT detail->>'component',detail->>'status',count(*),
- count(*) FILTER (WHERE detail->>'component'=@private AND detail->>'status'=ANY(@decisions)),
- sum((detail->>'elapsed_us')::bigint)::bigint FROM system_log
- WHERE action='home_processor_attempt' AND occurred_at>=@start AND occurred_at<@end
- AND detail->>'component'=ANY(@visible) GROUP BY 1,2 ORDER BY 1,2`, pgx.NamedArgs{"start": from, "end": until, "visible": visible, privateProcessorArg: string(PrivateAssessment), decisionsArg: []string{mailAccepted, mailLocal}})
+		rows, err := tx.Query(ctx, `WITH attempts AS (
+ SELECT detail->>'component' AS component, COALESCE((detail->>'version')::int,1) AS version,
+        detail->>'status' AS status, detail
+ FROM system_log WHERE action='home_processor_attempt' AND occurred_at>=@start AND occurred_at<@end
+ AND detail->>'component'=ANY(@visible)
+), totals AS (
+ SELECT component, version, status, count(*) AS runs,
+        count(*) FILTER (WHERE (detail->>'retries')::int>0) AS retries,
+        count(*) FILTER (WHERE component=@private AND status=ANY(@decisions)) AS decisions,
+        sum((detail->>'elapsed_us')::bigint)::bigint AS elapsed
+ FROM attempts GROUP BY component,version,status
+), outcomes AS (
+ SELECT component,version,status,key,sum(value::bigint) AS amount
+ FROM attempts CROSS JOIN LATERAL jsonb_each_text(detail->'counts')
+ GROUP BY component,version,status,key
+)
+SELECT component,version,retries,COALESCE(jsonb_object_agg(key,amount) FILTER (WHERE key IS NOT NULL),'{}'),
+       status,runs,decisions,elapsed
+ FROM totals LEFT JOIN outcomes USING (component,version,status)
+ GROUP BY component,version,status,runs,retries,decisions,elapsed ORDER BY component,version,status`, pgx.NamedArgs{"start": from, "end": until, "visible": visible, privateProcessorArg: string(PrivateAssessment), decisionsArg: []string{mailAccepted, mailLocal}})
 		if err != nil {
 			return err
 		}

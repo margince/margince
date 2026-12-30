@@ -17,6 +17,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/sellerday"
 	"github.com/margince/margince/backend/internal/modules/agents/runner"
+	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/homereview"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -416,4 +417,24 @@ func TestHomeReusesTheDealBriefUntilItsDocumentsChange(t *testing.T) {
 	in.Facts[0].Documents[1].SignedOn = "2026-06-17"
 	check("verified addendum", 4)
 	check("same signature", 4)
+}
+
+func TestComparisonUsesAnIndependentRouter(t *testing.T) {
+	client := ai.NewFakeClient()
+	const answer = `{"first":"","decisions":[]}`
+	client.Script(answer)
+	tier := ai.TaskLadder(ai.TaskHomeReview)[0]
+	generate, err := NewHomeCandidateModel(ai.FakeRoutingConfig(), tier, ai.ModelRate{Provider: ai.ProviderFake}, ai.NoRestrictionData{}, client)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req := sellerday.TrialPrompt{MaxMicros: 100, Language: "en", Evidence: "Buyer requested Friday."}
+	if _, err := generate(t.Context(), req); !errors.Is(err, ai.ErrBudgetDeferred) {
+		t.Fatalf("missing subjects: %v", err)
+	}
+	req.Subjects = model.AboutNoContact("fictional test case")
+	got, err := generate(t.Context(), req)
+	if err != nil || got.Answer != answer || !got.Usage.Known || got.Usage.InputTokens <= 0 {
+		t.Fatalf("reply %+v: %v", got, err)
+	}
 }

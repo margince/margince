@@ -15,6 +15,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/homereview"
+	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
 
 func (b agentBrain) route() ai.Task {
@@ -86,6 +87,7 @@ func (s *RunnerService) reviewHome(ctx context.Context, now time.Time, input hom
 		job.Budget.MaxSteps, job.Budget.MaxOutputTokens = steps, room
 	}
 	job.HomeDraft = new(homereview.Draft)
+	sellerday.LiveReviewDispatched(ctx)
 	res, err := s.home.Run(sellerday.WithoutLeadAdvice(ctx), job)
 	if err != nil && (!errors.Is(err, runner.ErrHomeCorrectionUnavailable) || errors.Is(err, apperrors.ErrConflict)) {
 		return review.Empty(), err
@@ -119,7 +121,7 @@ func (s *RunnerService) sellerDay() sellerday.Scheduler {
 	db := InstallationDB(s.pool)
 	waiting := newAttentionWaiting(db)
 	return sellerday.Scheduler{
-		DB: db, Identity: s.identity, Seeded: &s.seeded,
+		Comparison: s.comparison, DB: db, Identity: s.identity, Seeded: &s.seeded,
 		Forecast: chances.WinChances, Deals: waiting.Deals, Activities: waiting.Activities, SDRTeam: sdrTeamSeatSQL,
 		ReadCheck: s.homeReadCheck, Review: s.reviewHome, Mail: waiting.UnansweredMail,
 		Sent:     correspondence.FollowUps{Activities: waiting.Activities}.ReviewFollowUps,
@@ -150,4 +152,51 @@ func homeReviewOutcome(err error) (runner.Result, string, error) {
 		return result, string(runner.FailureRunFaulted), nil
 	}
 	return result, string(runner.FailureRunFaulted), err
+}
+
+// WithHomeComparison is supplied only by the evaluation owner. Ordinary workers
+// have no secondary model, queue or budget.
+func WithHomeComparison(c *sellerday.Comparison) RunnerOption {
+	return func(s *RunnerService) { s.comparison = c }
+}
+
+// NewHomeCandidateModel pins a separate router to one approved binding. It has
+// no tools, fallback tier, shared result cache or access to live spend.
+func NewHomeCandidateModel(cfg ai.RoutingConfig, tier ai.Tier, rate ai.ModelRate, restrictions model.SubjectRestrictions, fixture *ai.FakeClient) (sellerday.CandidateModel, error) {
+	binding, ok := cfg.Tiers[tier]
+	if !ok || tier == "" || restrictions == nil || binding.Provider != rate.Provider || binding.Model != rate.ModelID {
+		return nil, errors.New("comparison needs a matched tier, rate and restrictions")
+	}
+	options := []ai.LocalOption{ai.WithRestrictionCheck(restrictions), ai.WithoutResultCache()}
+	if binding.Provider == ai.ProviderFake {
+		if fixture == nil {
+			return nil, errors.New("missing comparison fixture")
+		}
+		options = append(options, ai.WithFakeClient(fixture))
+	} else if fixture != nil || rate.InputPerMTokMicroUSD <= 0 || rate.OutputPerMTokMicroUSD <= 0 {
+		return nil, errors.New("missing comparison price")
+	}
+	path, err := NewLocalModelPath(cfg, options...)
+	if err != nil {
+		return nil, err
+	}
+	return candidateRouter(path.Router(), tier, rate), nil
+}
+
+func candidateRouter(router *ai.Router, tier ai.Tier, rate ai.ModelRate) sellerday.CandidateModel {
+	return func(ctx context.Context, p sellerday.TrialPrompt) (sellerday.TrialReply, error) {
+		req := sellerday.CandidateRequest(p)
+		limit := ai.HomeReservation(rate, req)
+		if p.Subjects == nil || p.MaxMicros <= 0 || limit < 0 || limit > p.MaxMicros || ctx.Err() != nil {
+			return sellerday.TrialReply{Usage: sellerday.TrialUsage{Known: true}}, ai.ErrBudgetDeferred
+		}
+		reply, _, err := router.Complete(ai.WithTierPin(ctx, string(tier)), ai.TaskHomeReview, req)
+		used := ai.Usage{TokensIn: reply.InputTokens, TokensOut: reply.OutputTokens, CachedTokens: reply.CachedTokens, CacheWriteTokens: reply.CacheWriteTokens}
+		usage := sellerday.TrialUsage{
+			Known: (err == nil && reply.InputTokens > 0) || ai.UnbilledRefusal(reply, err), Micros: ai.PriceCall(used, rate),
+			InputTokens: reply.InputTokens, OutputTokens: reply.OutputTokens,
+			CachedTokens: reply.CachedTokens, CacheWriteTokens: reply.CacheWriteTokens, Calls: 1,
+		}
+		return sellerday.TrialReply{Answer: reply.Text, Usage: usage}, err
+	}
 }

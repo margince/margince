@@ -303,3 +303,28 @@ func TestOnlyAHomeRunReportsACorrection(t *testing.T) {
 		t.Fatal("an agent loop run with no Home review reports a correction")
 	}
 }
+
+func TestComparisonGradesIndependentAnswersAgainstHomeRules(t *testing.T) {
+	factory := homeCases{comparison: true}
+	prepared, err := factory.Prepare(fixtureJSON(t, homeFixture("timing")), fixtureJSON(t, homeWant))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for action, want := range map[string]string{"check": aitasks.OutcomeAccepted, "routine": aitasks.OutcomeWrongAnswer} {
+		reply := homeReply(t, "f1", [2]string{"f1", "act"}, [2]string{"f2", action}, [2]string{"f3", "routine"})
+		var answer struct {
+			Final json.RawMessage `json:"final"`
+		}
+		if err := json.Unmarshal([]byte(reply), &answer); err != nil {
+			t.Fatal(err)
+		}
+		script := &agentLoopScript{replies: []string{string(answer.Final)}}
+		trace, err := prepared.Run(t.Context(), script)
+		if err != nil || len(script.requests) != 1 || !strings.Contains(script.requests[0].Messages[0].Content, `"PriorOrder":null`) {
+			t.Fatalf("candidate needs one independent call: %v", err)
+		}
+		if got := prepared.Evaluate(trace); got.Result != want {
+			t.Fatalf("partner action %s: %+v, want %s", action, got, want)
+		}
+	}
+}

@@ -72,6 +72,7 @@ type homeHealthWindow struct {
 	Until time.Time `json:"until"`
 }
 type homeHealth struct {
+	Declared []string           `json:"declared"`
 	Outcomes []ProcessorOutcome `json:"outcomes"`
 }
 
@@ -172,7 +173,11 @@ func (t homeTool) Handle(ctx context.Context, raw json.RawMessage) (json.RawMess
 		if err != nil {
 			return nil, err
 		}
-		return json.Marshal(homeHealth{operations.Observed})
+		health := homeHealth{Outcomes: operations.Observed}
+		for _, component := range operations.Declared {
+			health.Declared = append(health.Declared, component.ID)
+		}
+		return json.Marshal(health)
 	case homeDiscoveryTool, homePreviewTool:
 		return e.preview(live, t.spec.Name, raw)
 	default:

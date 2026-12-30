@@ -113,9 +113,10 @@ type Call struct {
 	ServedProvider string
 	// FinishReason is the provider's normalized stop reason, empty when none was
 	// reported. The metrics count it per route; the stored row does not keep it.
-	FinishReason  string
-	Degraded      bool
-	ErrorSentinel string
+	FinishReason    string
+	Degraded        bool
+	ErrorSentinel   string
+	UnbilledRefusal bool `json:"-"`
 	// FloorServed is the site's declaration (WithFloor) that it answers with its
 	// own result when this call fails. The rail reads it; the trace keeps none.
 	FloorServed bool

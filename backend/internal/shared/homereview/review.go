@@ -71,8 +71,9 @@ type Fact struct {
 	AsksNothing bool `json:"asks_nothing,omitempty"`
 	// Entries is the fact's history, newest first: a deal's or lead's touches,
 	// or the text of a mail.
-	Entries   []Entry        `json:"entries,omitempty"`
-	Documents []DealDocument `json:"documents,omitempty"`
+	Entries          []Entry        `json:"entries,omitempty"`
+	DocumentsOmitted bool           `json:"documents_omitted,omitempty"`
+	Documents        []DealDocument `json:"documents,omitempty"`
 }
 
 // Entry is one message, call, meeting, note or task of a deal or lead. Head

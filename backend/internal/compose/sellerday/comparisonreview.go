@@ -1,0 +1,319 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package sellerday
+
+import (
+	"context"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/margince/margince/backend/internal/shared/apperrors"
+	"github.com/margince/margince/backend/internal/shared/homereview"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+)
+
+// ReferenceAction binds a human expectation to one fact before either answer is shown.
+type ReferenceAction struct {
+	Fact, Expected, Evidence string
+	Required                 bool
+}
+
+// Judgment scores each part of an action independently.
+type Judgment struct {
+	Action, Recipient, Date, Evidence            bool
+	Missing, Invented, MaterialError, Unresolved bool
+}
+
+func (j Judgment) supported() bool {
+	return j.Action && j.Recipient && j.Date && j.Evidence && !j.Missing && !j.Invented && !j.MaterialError && !j.Unresolved
+}
+
+// ComparisonSummary separates failed and unjudged cases from measured improvements.
+type ComparisonSummary struct {
+	Baseline, CandidateCost         ReviewCost
+	FirstLive, FirstCandidate       time.Duration
+	RevisionMismatches              int
+	MicrosPerHundredLines           *float64
+	LiveP50, LiveP95                time.Duration
+	EligibleLines, Required, Failed int
+
+	Eligible, Excluded, Matched, Judged, Unresolved, Improved, Worse, Tied int
+	Live, Candidate                                                        Quality
+	SpentMicros                                                            int64
+	P50, P95                                                               time.Duration
+	UnknownCosts                                                           int
+	MeetsReaderTarget                                                      bool
+}
+
+// Quality counts actions so a busy day cannot hide several missed requests.
+type Quality struct{ Supported, Missing, Invented, MaterialErrors int }
+
+func (q *Quality) count(j Judgment, required bool) {
+	if required && j.supported() {
+		q.Supported++
+	}
+	if j.Missing {
+		q.Missing++
+	}
+	if j.Invented {
+		q.Invented++
+	}
+	if j.MaterialError {
+		q.MaterialErrors++
+	}
+}
+
+func (c *Comparison) reference(ctx context.Context, id ids.UUID, actions []ReferenceAction) error {
+	c.mu.Lock()
+	item := c.cases[id]
+	c.mu.Unlock()
+	if item == nil || item.check(ctx) != nil {
+		return apperrors.ErrNotFound
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if item.candidate == nil || item.reference != nil || len(actions) == 0 || len(actions) > 256 {
+		return apperrors.ErrInvalidArgument
+	}
+	if err := validateReference(item.facts, actions); err != nil {
+		return err
+	}
+	item.reference = slices.Clone(actions)
+	return nil
+}
+
+// BlindAnswer uses the same aliases as the evidence.
+type BlindAnswer struct {
+	First     string
+	Decisions []homereview.Decision
+}
+
+// BlindPair keeps a stable random order for repeated reads of one example.
+type BlindPair [2]BlindAnswer
+
+func (c *Comparison) answers(ctx context.Context, id ids.UUID) (BlindPair, error) {
+	c.mu.Lock()
+	item := c.cases[id]
+	if item == nil || item.reference == nil || item.candidate == nil {
+		c.mu.Unlock()
+		return BlindPair{}, apperrors.ErrNotFound
+	}
+	pair := BlindPair{{item.first[0], slices.Clone(item.live)}, {item.first[1], slices.Clone(item.candidate)}}
+	if item.reversed {
+		pair[0], pair[1] = pair[1], pair[0]
+	}
+	c.mu.Unlock()
+	if item.check(ctx) != nil {
+		return BlindPair{}, apperrors.ErrNotFound
+	}
+	return pair, nil
+}
+
+func (c *Comparison) recordScores(ctx context.Context, id ids.UUID, scores [][2]Judgment) error {
+	if _, err := c.answers(ctx, id); err != nil {
+		return err
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	item := c.cases[id]
+	if item.scores != nil {
+		return apperrors.ErrConflict
+	}
+	if len(scores) != len(item.reference) {
+		return apperrors.ErrInvalidArgument
+	}
+	item.scores = slices.Clone(scores)
+	for i, pair := range scores {
+		if item.reversed {
+			item.scores[i] = [2]Judgment{pair[1], pair[0]}
+		}
+		for side, answer := range [2][]homereview.Decision{item.live, item.candidate} {
+			action := item.reference[i]
+			if action.Required && !slices.ContainsFunc(answer, func(d homereview.Decision) bool { return d.ID == action.Fact }) {
+				item.scores[i][side].Missing = true
+			}
+		}
+		if pair[0].MaterialError || pair[1].MaterialError {
+			c.stopped = true
+			c.cancel()
+		}
+	}
+	return nil
+}
+
+func (out *ComparisonSummary) countActions(item *comparisonCaseRecord) {
+	resolved := true
+	for i, pair := range item.scores {
+		live, candidate := pair[0], pair[1]
+		required := item.reference[i].Required
+		if required {
+			out.Required++
+		}
+		out.Live.count(live, required)
+		out.Candidate.count(candidate, required)
+		if live.Unresolved || candidate.Unresolved {
+			resolved = false
+			continue
+		}
+		if !required {
+			continue
+		}
+		switch {
+		case live.supported() == candidate.supported():
+			out.Tied++
+		case candidate.supported():
+			out.Improved++
+		default:
+			out.Worse++
+		}
+	}
+	if resolved {
+		out.Judged++
+	}
+}
+
+func (out ComparisonSummary) betterAdvice() bool {
+	return out.Candidate.Supported > out.Live.Supported && out.Candidate.Invented <= out.Live.Invented &&
+		out.Candidate.Missing == 0 && out.Candidate.MaterialErrors == 0
+}
+
+func (c *Comparison) summary() ComparisonSummary {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	out := ComparisonSummary{Eligible: len(c.cases) + c.excluded, Excluded: c.excluded, SpentMicros: c.spent}
+	out.FirstLive, out.FirstCandidate = c.firstLive, c.firstCandidate
+	out.RevisionMismatches = c.mismatches
+	out.Baseline = c.baseline
+	out.UnknownCosts = c.unknown
+	out.EligibleLines = c.lines
+	out.CandidateCost.Usage.Known = true
+	var times, baselineTimes []time.Duration
+	for _, item := range c.cases {
+		out.CandidateCost.Usage.add(item.usage)
+		out.CandidateCost.SQL = out.CandidateCost.SQL.Plus(item.sql)
+		out.CandidateCost.Duration += item.duration
+		if !item.usage.Known {
+			out.UnknownCosts++
+		}
+		if item.candidate == nil {
+			out.Failed++
+			continue
+		}
+		if item.failed {
+			out.Failed++
+		} else {
+			times = append(times, item.duration)
+			baselineTimes = append(baselineTimes, item.baseline.Duration)
+			out.Matched++
+		}
+		if item.scores == nil {
+			continue
+		}
+		out.countActions(item)
+	}
+	out.Unresolved = out.Eligible - out.Excluded - out.Judged
+	if n := len(times); n > 0 {
+		slices.Sort(times)
+		slices.Sort(baselineTimes)
+		out.LiveP50 = baselineTimes[(n-1)/2]
+		out.LiveP95 = baselineTimes[(95*n-1)/100]
+		out.P50 = times[(n-1)/2]
+		out.P95 = times[(95*n-1)/100]
+	}
+	c.finishReport(&out)
+	return out
+}
+
+func (c *Comparison) finishReport(out *ComparisonSummary) {
+	if out.UnknownCosts == 0 && out.EligibleLines > 0 && c.pending == 0 && !c.busy {
+		rate := float64(out.SpentMicros) * 100 / float64(out.EligibleLines)
+		out.MicrosPerHundredLines = &rate
+	}
+	out.MeetsReaderTarget = !c.stopped && c.pending == 0 && !c.now().Before(c.plan.End) && out.Matched >= c.plan.Minimum && out.Unresolved == 0 && out.Excluded == 0 &&
+		out.UnknownCosts == 0 && out.betterAdvice()
+}
+
+// ReviewExample omits the answers until the reviewer commits a reference.
+type ReviewExample struct {
+	ID       ids.UUID
+	Evidence string
+}
+
+func (c *Comparison) owner(ctx context.Context) bool {
+	p, ok := principal.Actor(ctx)
+	return ok && p.Type == principal.PrincipalHuman && p.UserID == c.plan.Reviewer
+}
+
+// Examples omits both answers. Opening either answer seals the reference first.
+func (c *Comparison) Examples(ctx context.Context) ([]ReviewExample, error) {
+	if !c.owner(ctx) {
+		return nil, apperrors.ErrPermissionDenied
+	}
+	c.mu.Lock()
+	var pending []*comparisonCaseRecord
+	for _, item := range c.cases {
+		if item.candidate != nil && item.reference == nil {
+			pending = append(pending, item)
+		}
+	}
+	c.mu.Unlock()
+	var examples []ReviewExample
+	for _, item := range pending {
+		if item.check(ctx) == nil {
+			examples = append(examples, ReviewExample{item.id, item.evidence})
+		}
+	}
+	return examples, nil
+}
+
+// Compare seals the reference on first read. Pass nil to reopen the same pair.
+func (c *Comparison) Compare(ctx context.Context, id ids.UUID, reference []ReferenceAction) (BlindPair, error) {
+	if !c.owner(ctx) {
+		return BlindPair{}, apperrors.ErrPermissionDenied
+	}
+	if reference != nil {
+		if err := c.reference(ctx, id, reference); err != nil {
+			return BlindPair{}, err
+		}
+	}
+	return c.answers(ctx, id)
+}
+
+// Judge accepts a single assessment in the order the reviewer saw.
+func (c *Comparison) Judge(ctx context.Context, id ids.UUID, scores [][2]Judgment) error {
+	if !c.owner(ctx) {
+		return apperrors.ErrPermissionDenied
+	}
+	return c.recordScores(ctx, id, scores)
+}
+
+// Report returns aggregate costs and scores without record content.
+func (c *Comparison) Report(ctx context.Context) (ComparisonSummary, error) {
+	if !c.owner(ctx) {
+		return ComparisonSummary{}, apperrors.ErrPermissionDenied
+	}
+	return c.summary(), nil
+}
+
+func validateReference(facts map[string]string, actions []ReferenceAction) error {
+	seen := map[string]bool{}
+	for _, action := range actions {
+		if action.Fact == "" || seen[action.Fact] || strings.TrimSpace(action.Expected) == "" || strings.TrimSpace(action.Evidence) == "" || len(action.Expected)+len(action.Evidence) > 4096 {
+			return apperrors.ErrInvalidArgument
+		}
+		seen[action.Fact] = true
+	}
+	for _, fact := range facts {
+		if !seen[fact] {
+			return apperrors.ErrInvalidArgument
+		}
+		delete(seen, fact)
+	}
+	if len(seen) != 0 {
+		return apperrors.ErrInvalidArgument
+	}
+	return nil
+}

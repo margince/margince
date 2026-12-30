@@ -33,6 +33,7 @@ const reviewsPerDay = 1 + 8
 
 // Scheduler uses the seller’s own passport to read and publish their day.
 type Scheduler struct {
+	Comparison *Comparison
 	DB         *database.DB
 	Identity   *identity.Service
 	Seeded     *runner.SeededMemo
@@ -360,6 +361,7 @@ func (s Scheduler) reviewCandidate(ctx context.Context, stamp reviewStamp, input
 }
 
 func (s Scheduler) assess(ctx context.Context, stamp reviewStamp, body []byte, local time.Time, requested bool) error {
+	ctx, meter := s.Comparison.measure(ctx, stamp.reader)
 	input, err := s.evidence(ctx, stamp, body, local)
 	if err != nil {
 		return err
@@ -368,6 +370,17 @@ func (s Scheduler) assess(ctx context.Context, stamp reviewStamp, body []byte, l
 	if err != nil {
 		return err
 	}
+	published := false
+	if meter != nil {
+		defer func() {
+			if !published {
+				cost := meter.cost(s.Comparison.now())
+				if !cost.Usage.Known || cost.Usage.Calls > 0 {
+					s.Comparison.observe(input, homereview.Result{}, local, cost, nil, nil)
+				}
+			}
+		}()
+	}
 	result, err := s.Review(ctx, local, candidate)
 	if err != nil {
 		return err
@@ -375,6 +388,17 @@ func (s Scheduler) assess(ctx context.Context, stamp reviewStamp, body []byte, l
 	if !input.CanPublish(result) || (replacement && !input.CoversReplacement(candidate.Prior, result)) {
 		return errors.New("review did not cover the submitted work")
 	}
+	if err := s.commitReview(ctx, stamp, input, result, local); err != nil {
+		return err
+	}
+	published = true
+	if meter != nil {
+		s.comparePublished(ctx, stamp, input, result, local, meter)
+	}
+	return nil
+}
+
+func (s Scheduler) commitReview(ctx context.Context, stamp reviewStamp, input homereview.Input, result homereview.Result, local time.Time) error {
 	// The reviewer already checked every read on reuse. Confirm its cursor
 	// without replacing the original preparation time.
 	if input.Prior != nil && result.Revision == input.Prior.Revision && result.At.Equal(input.Prior.At) {

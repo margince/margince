@@ -326,7 +326,26 @@ func TestShortenedDocumentHistoryDoesNotAuthorizeReuse(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !r.input.Partial || !r.NeedsModel() || len(r.dealEvidence) > 0 || strings.Contains(r.Evidence, "Order 11.pdf") {
+	if r.input.Partial || !strings.Contains(r.Evidence, `"documents_omitted":true`) || !r.NeedsModel() || len(r.dealEvidence) > 0 || strings.Contains(r.Evidence, "Order 11.pdf") {
 		t.Fatalf("unbounded or reusable partial history: %s", r.Evidence)
+	}
+}
+
+func TestUnsignedAddendumPreservesQuietNeighbour(t *testing.T) {
+	in, now := reviewedDeal(t)
+	other := ids.NewV7()
+	in.Subjects.Deals = append(in.Subjects.Deals, other)
+	row := Fact{ID: "deal:b", Record: other.String(), Kind: "deal", Summary: "Expansion"}
+	for i := range 8 {
+		row.Documents = append(row.Documents, DealDocument{Version: ids.NewV7(), Name: fmt.Sprintf("Order %d", i), SignedOn: "2026-06-12"})
+	}
+	row.Documents = append(row.Documents, DealDocument{Version: ids.NewV7(), Name: "Addendum", Replaces: row.Documents[0].Version.String()})
+	in.Facts = append(in.Facts, row)
+	r, err := Prepare(in, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.input.Partial || len(r.reused) != 1 || r.reused[0].ID != "deal:a" || !strings.Contains(r.Evidence, "Addendum") || strings.Contains(r.Evidence, "Order 0") {
+		t.Fatalf("expected current addendum and quiet neighbour: %s", r.Evidence)
 	}
 }
