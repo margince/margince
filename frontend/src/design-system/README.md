@@ -905,7 +905,7 @@ the refused-filter note with no chip.
 
 A list read is asked once more, after 300 ms, when the server reports a failure that may clear. A
 client error, or no answer at all, is never asked again (`LIST_READ_RETRY` in `lib/readretry.ts`).
-Every other query keeps the global policy in `app/queryclient.ts`.
+Every other query keeps the global policy in `lib/queryclient.ts`.
 
 ## Absent, disabled, or withheld: the cause decides
 

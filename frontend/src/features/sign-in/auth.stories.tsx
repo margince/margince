@@ -63,9 +63,8 @@ function AuthStory({
   // Empty is what the running installation serves — the OIDC flow has not
   // shipped (§19) — so it stays the default here too. A STORY seeds providers to
   // review the federated design; the shipped app never seeds the capability
-  // response. The one way to see this block on the running app is the
-  // `VITE_UI_PREVIEW_OIDC` preview switch (`app/ui-preview.ts`), which overrides
-  // at the render boundary and leaves the wire alone.
+  // response. On the running app only the `VITE_UI_PREVIEW_OIDC` switch
+  // (`ui-preview.ts`) shows this block.
   oidcProviders = [],
   locale = "en",
   passwordReset = true,
@@ -101,7 +100,7 @@ export const SignIn: Story = {
  * component renders nothing for an empty list. Seeding it here reviews the design
  * without claiming the build can complete the flow. The same block can be put on
  * the running app for a walkthrough with `VITE_UI_PREVIEW_OIDC=1 pnpm dev` — same
- * override discipline, same inert buttons (`app/ui-preview.ts`).
+ * override discipline, same inert buttons (`ui-preview.ts`).
  *
  * The password form is still there and still complete — it is the fallback door,
  * which is why the divider labels IT rather than the buttons above.
@@ -118,7 +117,7 @@ export const WithProviders: Story = {
 };
 
 /**
- * One provider offered, one marked **not yet available** (§11 + `app/ui-preview.ts`).
+ * One provider offered, one marked **not yet available** (`ui-preview.ts`).
  *
  * This state exists only for design review, and the reason is structural rather
  * than a policy someone could relax: `oidc_providers[]` items are `{ key, label }`

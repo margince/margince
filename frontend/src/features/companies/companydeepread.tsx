@@ -11,7 +11,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
-import { watchStartedAiRun } from "../../app/ai-activity";
 import { AiTag } from "../../design-system/aitag";
 import { Badge, Button, Skeleton } from "../../design-system/atoms";
 import {
@@ -27,6 +26,7 @@ import type { MessageKey } from "../../i18n/en";
 import { deferralDetail } from "../../lib/deferral-detail";
 import { throwProblem, unwrap } from "../../lib/problem";
 import { navigate } from "../../lib/router";
+import { watchStartedAiRun } from "../../lib/startedairuns";
 import { factsKey } from "./companyfactspanel";
 import "./companydeepread.css";
 import { labelFor } from "../../lib/labelfor";

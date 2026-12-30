@@ -5,9 +5,9 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
 import { api } from "./api/client";
-import { createQueryClient } from "./app/queryclient";
 import { LocaleProvider } from "./i18n";
 import { en as englishCopy } from "./i18n/en";
+import { createQueryClient } from "./lib/queryclient";
 import { sessionRefusalWatch } from "./lib/session";
 import { memoryStorage } from "./testing/appharness";
 

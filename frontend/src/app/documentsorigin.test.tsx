@@ -10,7 +10,7 @@ import { CompanyDocumentsCard } from "../features/companies/companydocuments";
 import { ContactFilesTab } from "../features/contacts/contactfiles";
 import { DealFiles } from "../features/deals/dealfiles";
 import { LocaleProvider } from "../i18n";
-import { createQueryClient } from "./queryclient";
+import { createQueryClient } from "../lib/queryclient";
 
 type Attachment = components["schemas"]["Attachment"];
 type Deal = components["schemas"]["Deal"];

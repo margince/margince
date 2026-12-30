@@ -54,10 +54,8 @@ const NO_UNAVAILABLE_PROVIDERS: ReadonlySet<string> = new Set();
  * capability response — the empty list IS the gate, and this component must
  * keep asking only "did I get providers?".
  *
- * The one thing that may put providers here without a server is
- * `app/ui-preview.ts`, and it is not an exception to the above: it substitutes
- * at the CALL SITE in `AuthScreen`, off unless `VITE_UI_PREVIEW_OIDC` is set at
- * build time, and it draws the block without making the flow work. This
+ * Only `ui-preview.ts` may put providers here without a server. It does so in
+ * `AuthScreen`, and only in a build with `VITE_UI_PREVIEW_OIDC` set. This
  * component cannot tell the difference and must not try to.
  *
  * **The label is the server's string, not ours.** The contract types it as
@@ -81,12 +79,9 @@ export function ProviderButtons({
    */
   passwordFormBelow?: boolean;
   /**
-   * Provider keys to render as not-yet-available. **Empty in the product**, and
-   * structurally so: the capability's items are `{ key, label }` with no
-   * availability field, so nothing on the wire can populate this — only
-   * `app/ui-preview.ts` can, for a design review, and §3.3 keeps a dead provider
-   * control illegal on the shipped surface. This component never infers
-   * availability from a key: a provider it has no logo for is still a working one.
+   * Provider keys to render as not yet available. **Empty in the product**: the
+   * capability has no availability field, so only `ui-preview.ts` can fill it,
+   * for a design review. A provider without a logo here is still a working one.
    */
   unavailable?: ReadonlySet<string>;
   onSelect: (providerKey: string) => void;
@@ -201,7 +196,7 @@ function ProviderLabel({
 // working buttons even under a preview build; the flag alone would make
 // every real provider inert the moment someone enabled it against a real
 // backend. Only a button that stands in for a server with none configured
-// (app/ui-preview.ts's own reason for existing) has nowhere real to go.
+// (the case ui-preview.ts is for) has nowhere real to go.
 export function startFederatedSignIn(
   providerKey: string,
   synthesized: boolean,

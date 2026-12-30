@@ -56,7 +56,7 @@ class ReadStartError extends ProblemError {}
  * rendering, once per render for as long as the error stands, and a console
  * the same failure fills a screenful of is one nobody can read. The mutation
  * that failed is observed by the client's own sink, which keeps exactly the
- * failures nobody wrote words for, once each (app/queryclient.ts, FE-PARAM-4).
+ * failures nobody wrote words for, once each (lib/queryclient.ts, FE-PARAM-4).
  */
 export function safeStartError(
   error: unknown,

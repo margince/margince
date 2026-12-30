@@ -63,7 +63,7 @@ describe("federated sign-in", () => {
     expect(screen.getByText("or")).toBeTruthy();
   });
 
-  // The UI-preview switch (app/ui-preview.ts), on the screen rather than on the
+  // The UI-preview switch (ui-preview.ts), on the screen rather than on the
   // pure function. Both positions, and the OFF one is the assertion that matters:
   // every other case in this file runs with the var unset, so the default is
   // pinned by the whole suite — this pair pins that the switch is what changes it
@@ -149,7 +149,7 @@ describe("federated sign-in", () => {
     expect(document.querySelector(".btn-unavailable")).toBeNull();
   });
 
-  // The preview marker (app/ui-preview.ts), on the component that renders it.
+  // The preview marker (ui-preview.ts), on the component that renders it.
   // Passing the set explicitly rather than through the env switch is deliberate:
   // this case is about what the MARKUP does with a marked key, and the switch is
   // pinned where it lives.

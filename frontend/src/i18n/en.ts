@@ -15931,7 +15931,7 @@ export const en = {
   // NOT the label of a served provider button. A real installation's button text
   // is `oidc_providers[].label` off the wire, server-owned, and the client never
   // composes it. This is what the ui-preview fixture uses to stand in for that
-  // server in the reader's own language — see app/ui-preview.ts.
+  // server in the reader's own language (features/sign-in/ui-preview.ts).
   "auth.continueWith": "Continue with {brand}",
   // Labels the password path, not the provider buttons above it: where the
   // installation runs SSO, the form beneath this divider is the fallback door.

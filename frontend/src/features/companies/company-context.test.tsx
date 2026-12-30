@@ -14,9 +14,9 @@ import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SLOWEST_MEASURED_TEST_MS } from "../../../vitest.budget";
 import type { components } from "../../api/schema";
-import { createQueryClient } from "../../app/queryclient";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
+import { createQueryClient } from "../../lib/queryclient";
 import { CompanyContextCard } from "./company-context";
 
 type Capabilities = components["schemas"]["CompanyContextCapabilities"];

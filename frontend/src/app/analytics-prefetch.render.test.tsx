@@ -12,11 +12,11 @@ import { overviewRoutes } from "../features/analytics/analytics.overview.routes.
 import { bySeat } from "../features/analytics/analytics.overview.testkit";
 import { LocaleProvider } from "../i18n";
 import { CompanyZoneProvider } from "../lib/companyzone";
+import { createQueryClient } from "../lib/queryclient";
 import { forgetSeat } from "../lib/storage";
 import { REPORTING_FIXTURE_ZONE } from "../testing/reporting.fixtures";
 import { installFetchStub, jsonResponse } from "../testing/story-utils";
 import { prefetchAnalytics } from "./analytics-prefetch";
-import { createQueryClient } from "./queryclient";
 
 const originalFetch = globalThis.fetch;
 const clients: ReturnType<typeof createQueryClient>[] = [];

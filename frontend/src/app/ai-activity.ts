@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import type { QueryClient } from "@tanstack/react-query";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { api } from "../api/client";
@@ -11,6 +10,11 @@ import { useLocale, useT } from "../i18n";
 import { readActivity } from "../lib/activityread";
 import { homeDealsKey } from "../lib/homedeals";
 import { unwrap } from "../lib/problem";
+import {
+  AI_ACTIVITY_KEY,
+  aiRunStarts,
+  subscribeToAiRunStarts,
+} from "../lib/startedairuns";
 import { displayedSubject } from "../lib/systemdisplay";
 import { displayedKinds } from "./ai-activity-speak";
 
@@ -54,47 +58,6 @@ const ASK_LINGER_MS = 900;
  * holds the cadence — the watch only has to cover the gap before it.
  */
 const START_WATCH_MS = POLL_IDLE_MS;
-
-const ACTIVITY_KEY = ["me", "ai-activity"] as const;
-
-/**
- * How many durable runs this tab has started. A counter and not a flag: two
- * presses are two waits, and the second must re-arm the first's rather than
- * expire on its clock.
- */
-let starts = 0;
-const startListeners = new Set<() => void>();
-
-function startCount(): number {
-  return starts;
-}
-
-function subscribeToStarts(onChange: () => void): () => void {
-  startListeners.add(onChange);
-  return () => {
-    startListeners.delete(onChange);
-  };
-}
-
-/**
- * Report that this tab just started a durable run, so the feed goes looking for
- * it instead of waiting for it.
- *
- * For the surfaces that START a run and answer 202 — a website read from a
- * company page, a document reading from an attachment — rather than hold a
- * model call open: those never count as an ask in flight, so nothing else here
- * knows the agent has been given work. The immediate read is kept for the case
- * it can actually answer — a request that JOINED a crawl already in flight,
- * whose occurrence has been in the feed for minutes — and the watch covers the
- * one it cannot.
- */
-export function watchStartedAiRun(client: QueryClient): void {
-  starts += 1;
-  for (const listener of startListeners) {
-    listener();
-  }
-  void client.refetchQueries({ queryKey: ACTIVITY_KEY });
-}
 
 /** One frozen empty list, so an absent read never mints a new array identity. */
 const NOTHING: readonly AiActivityItem[] = Object.freeze([]);
@@ -172,7 +135,7 @@ export function useAiActivity(): AiActivity {
   }, []);
 
   const query = useQuery({
-    queryKey: ACTIVITY_KEY,
+    queryKey: AI_ACTIVITY_KEY,
     enabled: visible,
     queryFn: async () => {
       // The rail asks for the kinds it draws. Without this the server's bounds
@@ -235,7 +198,7 @@ export function useAiActivity(): AiActivity {
       return;
     }
     previousOpen.current = open;
-    void client.refetchQueries({ queryKey: ACTIVITY_KEY });
+    void client.refetchQueries({ queryKey: AI_ACTIVITY_KEY });
   }, [open, client]);
 
   // The app disables focus refetching for every query (FE-PARAM-3), so
@@ -252,7 +215,7 @@ export function useAiActivity(): AiActivity {
     const returned = visible && !wasVisible.current;
     wasVisible.current = visible;
     if (returned) {
-      void client.refetchQueries({ queryKey: ACTIVITY_KEY });
+      void client.refetchQueries({ queryKey: AI_ACTIVITY_KEY });
     }
   }, [visible, client]);
 
@@ -316,9 +279,9 @@ export function useAiActivity(): AiActivity {
  */
 function useStartedRunWatch(): boolean {
   const started = useSyncExternalStore(
-    subscribeToStarts,
-    startCount,
-    startCount,
+    subscribeToAiRunStarts,
+    aiRunStarts,
+    aiRunStarts,
   );
   const [watching, setWatching] = useState(false);
   const seen = useRef(started);

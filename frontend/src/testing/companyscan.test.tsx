@@ -11,10 +11,10 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { createQueryClient } from "../app/queryclient";
 import { CompanyScreen } from "../features/companies/companies";
 import { LocaleProvider } from "../i18n";
 import { en } from "../i18n/en";
+import { createQueryClient } from "../lib/queryclient";
 import { company, company360 } from "./company.fixtures";
 import { installFetchStub, jsonResponse, meRoute } from "./story-utils";
 

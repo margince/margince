@@ -14,9 +14,9 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
-import { createQueryClient } from "../../app/queryclient";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
+import { createQueryClient } from "../../lib/queryclient";
 import { view as liveView } from "../../testing/contactpage.testkit";
 import {
   installFetchStub,

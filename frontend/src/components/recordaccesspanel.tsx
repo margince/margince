@@ -8,7 +8,7 @@
 //
 // The server judges each colleague by the record's own read and edit gates;
 // this file only groups and words the answer. It is refetched after every
-// successful write (app/queryclient.ts) and when the earliest share lapses.
+// successful write (lib/queryclient.ts) and when the earliest share lapses.
 // Role, team and seat changes made elsewhere show on the next load. A reader
 // outside member administration is shown every colleague judged without their
 // teams, and a count of the colleagues a team adds.

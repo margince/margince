@@ -83,7 +83,8 @@ func TestTheTwoBackendJobsRunEveryCheckLeg(t *testing.T) {
 	}
 
 	ran := append(slices.Clone(testLegs), staticRan...)
-	parts := lintBaseParts(t, wf, staticLegsJob, "check-static", "STATIC_LEGS")
+	lintParts := legParts(t, wf, staticLegsJob, "check-static", "STATIC_LEGS", lintBaseLeg, lintBasePartVar)
+	gatesParts := legParts(t, wf, testLegsJob, "check-backend", "CHECK_LEGS", gatesLeg, gatesPartsVar)
 	for _, leg := range all {
 		count := countOf(ran, leg)
 		switch {
@@ -91,7 +92,9 @@ func TestTheTwoBackendJobsRunEveryCheckLeg(t *testing.T) {
 			t.Errorf("CHECK_LEGS leg %q runs in a local `make check` but in neither %s (CHECK_LEGS=%q) nor %s (%v). "+
 				"Add it to one of them, or `ci` passes without it.", leg, testLegsJob, strings.Join(testLegs, " "), staticLegsJob, staticRan)
 		case leg == lintBaseLeg:
-			checkLintBaseParts(t, aggregateWorkflow, staticLegsJob, parts, count)
+			checkLintBaseParts(t, aggregateWorkflow, staticLegsJob, lintParts, count)
+		case leg == gatesLeg:
+			checkGatesParts(t, aggregateWorkflow, testLegsJob, gatesParts)
 		case count > 1:
 			t.Errorf("CHECK_LEGS leg %q runs on %d runners of %s and %s (%v); one run decides it, so the others only spend runner time",
 				leg, count, testLegsJob, staticLegsJob, ran)
@@ -99,12 +102,17 @@ func TestTheTwoBackendJobsRunEveryCheckLeg(t *testing.T) {
 	}
 }
 
-// lintBaseLeg may run on several runners, each passing its own LINT_BASE_PART.
-const lintBaseLeg = "lint-base"
+// These legs may run on several runners, each passing its own part variable.
+const (
+	lintBaseLeg     = "lint-base"
+	lintBasePartVar = "LINT_BASE_PART"
+	gatesLeg        = "test-uncached"
+	gatesPartsVar   = "GATES_PARTS"
+)
 
-// lintBaseParts answers the LINT_BASE_PART of each matrix entry of job whose
-// legs hold lint-base, "" for an entry that passes none.
-func lintBaseParts(t *testing.T, wf stepRuns, job, target, legsVar string) []string {
+// legParts answers the partVar of each matrix entry of job whose legs hold leg,
+// "" for an entry that passes none.
+func legParts(t *testing.T, wf stepRuns, job, target, legsVar, leg, partVar string) []string {
 	t.Helper()
 	include := wf.Jobs[job].Strategy.Matrix.Include
 	for _, step := range wf.Jobs[job].Steps {
@@ -115,7 +123,7 @@ func lintBaseParts(t *testing.T, wf stepRuns, job, target, legsVar string) []str
 		if !found {
 			continue
 		}
-		part, partSet, _, err := legsOverride(step.Run, target, "LINT_BASE_PART")
+		part, partSet, _, err := legsOverride(step.Run, target, partVar)
 		if err != nil {
 			t.Fatalf("job %q: %v", job, err)
 		}
@@ -125,7 +133,7 @@ func lintBaseParts(t *testing.T, wf stepRuns, job, target, legsVar string) []str
 		}
 		var parts []string
 		for _, entry := range include {
-			if !slices.Contains(strings.Fields(entry[legsKey[1]]), lintBaseLeg) {
+			if !slices.Contains(strings.Fields(entry[legsKey[1]]), leg) {
 				continue
 			}
 			switch {
@@ -162,6 +170,55 @@ func checkLintBaseParts(t *testing.T, path, job string, parts []string, runners 
 	if !slices.Equal(got, want) {
 		t.Errorf("%s job %q: the runners of lint-base pass LINT_BASE_PART %q, want each of %q once, "+
 			"or a part of the tree is linted on no runner or on two", path, job, got, want)
+	}
+}
+
+// checkGatesParts fails unless the runners of test-uncached together run every
+// gate once: `all`, or each of `heavy` and `rest`.
+func checkGatesParts(t *testing.T, path, job string, parts []string) {
+	t.Helper()
+	if err := gatesPartsFault(parts); err != nil {
+		t.Errorf("%s job %q: %v", path, job, err)
+	}
+}
+
+func gatesPartsFault(parts []string) error {
+	var ran []string
+	for i, value := range parts {
+		named := strings.Fields(value)
+		if len(named) == 0 {
+			return fmt.Errorf("runner %d of %s passes no %s, so it runs no gate", i+1, gatesLeg, gatesPartsVar)
+		}
+		ran = append(ran, named...)
+	}
+	slices.Sort(ran)
+	if slices.Equal(ran, []string{"all"}) || slices.Equal(ran, []string{"heavy", "rest"}) {
+		return nil
+	}
+	return fmt.Errorf("the runners of %s pass %s %q, want `all` once or `heavy` and `rest` once each, "+
+		"or a gate runs nowhere or twice", gatesLeg, gatesPartsVar, ran)
+}
+
+func TestGatesPartsFaultNamesAMissingOrRepeatedPart(t *testing.T) {
+	t.Parallel()
+	cases := []struct {
+		name  string
+		parts []string
+		fault bool
+	}{
+		{"one runner for all", []string{"all"}, false},
+		{"one runner for both parts", []string{"heavy rest"}, false},
+		{"a runner for each part", []string{"rest", "heavy"}, false},
+		{"rest runs nowhere", []string{"heavy"}, true},
+		{"heavy runs twice", []string{"heavy", "heavy", "rest"}, true},
+		{"all beside a part", []string{"all", "rest"}, true},
+		{"a runner without a part", []string{"heavy", "rest", ""}, true},
+		{"no runner", nil, true},
+	}
+	for _, tc := range cases {
+		if err := gatesPartsFault(tc.parts); (err != nil) != tc.fault {
+			t.Errorf("%s: gatesPartsFault(%q) = %v, want a fault: %v", tc.name, tc.parts, err, tc.fault)
+		}
 	}
 }
 
@@ -295,9 +352,11 @@ func TestMainHealthSplitsTheCheckLegsAsCIDoes(t *testing.T) {
 		t.Errorf("%s job %q runs the legs on runners %q; ci.yml runs them on %q. Give main-health one matrix "+
 			"entry per ci.yml runner, or its legs share a runner and time out again.", mainHealthWorkflow, mainHealthGatesJob, got, want)
 	}
-	healthParts := lintBaseParts(t, health, mainHealthGatesJob, "check-backend", "CHECK_LEGS")
+	checkGatesParts(t, mainHealthWorkflow, mainHealthGatesJob,
+		legParts(t, health, mainHealthGatesJob, "check-backend", "CHECK_LEGS", gatesLeg, gatesPartsVar))
+	healthParts := legParts(t, health, mainHealthGatesJob, "check-backend", "CHECK_LEGS", lintBaseLeg, lintBasePartVar)
 	checkLintBaseParts(t, mainHealthWorkflow, mainHealthGatesJob, healthParts, len(healthParts))
-	if ciParts := lintBaseParts(t, ci, staticLegsJob, "check-static", "STATIC_LEGS"); !slices.Equal(slices.Sorted(slices.Values(healthParts)), slices.Sorted(slices.Values(ciParts))) {
+	if ciParts := legParts(t, ci, staticLegsJob, "check-static", "STATIC_LEGS", lintBaseLeg, lintBasePartVar); !slices.Equal(slices.Sorted(slices.Values(healthParts)), slices.Sorted(slices.Values(ciParts))) {
 		t.Errorf("%s splits lint-base into parts %q; ci.yml into %q", mainHealthWorkflow, healthParts, ciParts)
 	}
 	trees, _ := legsRunBy(t, health, mainHealthGatesJob, "check-backend", "CHECK_TREE_GATES", []string{"on"})

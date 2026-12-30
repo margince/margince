@@ -12,9 +12,9 @@ import {
 } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { createQueryClient } from "../lib/queryclient";
 import { sessionOptions } from "../lib/session";
 import { meFixture } from "../testing/mefixture";
-import { createQueryClient } from "./queryclient";
 import { HOVER_INTENT_MS, useRecordPrefetch } from "./recordprefetch";
 
 const ID = "01a2185f-ee02-74ff-8cff-f0905876d387";
