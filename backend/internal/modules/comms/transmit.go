@@ -80,8 +80,8 @@ func (d *Dispatcher) transmit(ctx context.Context, del Delivery, seam sendSeam, 
 	return OutcomeSent, 0, nil
 }
 
-// meterSend counts one message the provider took, for a sender the policies pace.
-// Metered at the provider call, a retry that finds its prior send would count one mail twice.
+// meterSend counts one mail for a paced sender. Call it only after the guarded close:
+// at the provider call, a retry that finds its prior send would count one mail twice.
 func (d *Dispatcher) meterSend(del Delivery) {
 	// A controller row has no user, so it would fill a bucket that names nobody.
 	if !profileFor(del).paced {

@@ -13,8 +13,8 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// Postgres uses a partial index only when the query's own words prove the
-// index predicate. A worker of the release before asks for status 'sent' alone.
+// Postgres uses a partial index only when the query's own words prove the index
+// predicate. A query that asks for status 'sent' alone must be served too.
 func TestTheSentMailIndexesServeEveryFormOfTheSentTest(t *testing.T) {
 	t.Parallel()
 	owner := ownerConn(t)

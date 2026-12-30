@@ -552,10 +552,9 @@ language. Its link opens the same disclosure page.
   deletes the lead, its notice mail and its captured original. The contact's entry
   in the site read is removed, and the accepted proposal is emptied
   (`privacy.EraseUntoldLeadTx`).
-- **A lead waits for its notice.** It cannot be made a contact, claimed, given
-  an owner, routed or merged until its notice has been sent for 72 hours without
-  a bounce. When the provider took the notice but its receipt was lost, the 72 hours
-  count from the handover to the provider. A website lead with no notice record is held too.
+- **A lead waits for its notice.** It cannot be made a contact, claimed, given an owner, routed or
+  merged until its notice has been sent for 72 hours without a bounce. If the receipt was lost, the
+  hours count from the send attempt. A website lead with no notice record is held too.
 - **Only the accept can make a website lead.** The website source
   (`provenance.WebsiteLeadSource`) is reserved: no create request or import may
   set it, and nothing changes it later. The notice and the erasure check the

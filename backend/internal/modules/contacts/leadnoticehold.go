@@ -54,7 +54,7 @@ func refuseWebsiteLeadNotYetTold(ctx context.Context, tx pgx.Tx, leadIDs ...ids.
 // or one a notice row names; no request can write either.
 //
 // It fails closed. A website lead counts as told only when the provider took its
-// queued notice, no bounce came, and it has been out for the whole bounce window.
+// queued notice and no bounce came. The whole bounce window must have passed too.
 // No row, a failed row, an unsent or a bounced mail all hold the lead.
 //
 // Nothing stores "delivered". It is read off the delivery each time, so a late
