@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: backend/pkg/extension/homecomponent.go backend/internal/compose/homecomponents.go backend/internal/compose/homecontent.go backend/internal/compose/homegrid.go backend/internal/compose/homelayout.go backend/internal/compose/homepanels.go backend/internal/compose/owedday.go backend/internal/compose/sellerday/comparison.go backend/internal/compose/sellerday/comparisonwidgets.go -->
+<!-- describes: backend/pkg/extension/homecomponent.go backend/internal/compose/homecomponents.go backend/internal/compose/homecontent.go backend/internal/compose/homegrid.go backend/internal/compose/homelayout.go backend/internal/compose/homepanels.go backend/internal/compose/owedday.go backend/internal/compose/sellerday/comparison.go backend/internal/compose/sellerday/comparisonprogress.go backend/internal/compose/sellerday/comparisonwidgets.go -->
 # How Home panels get their content
 
 A panel can point to a task in the reader's Worklist. Closing the task changes
@@ -85,5 +85,11 @@ The reviewer records the expected action for each fact before opening either
 answer.
 
 Each plan takes its full share of the spending limit once, so a second worker
-cannot spend it again. The plan file has no customer text. The pairs and scores
-live in memory until the process ends. The test database keeps the panel versions.
+cannot spend it again. The plan file has no customer text. A second file keeps
+the last saved totals and scores, so a crash does not lose them. It has no
+customer text and no notes from the reviewer. It cannot start the run again or
+prove that the new Home is ready. A failed save stops the run, because later
+costs would have no record.
+
+Only the running process holds the examples and the pairs. The test database
+keeps the panel versions.

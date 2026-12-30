@@ -9,6 +9,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -30,6 +31,9 @@ func runHomeTrial(t *testing.T, re *runnerEnv, now time.Time, answer string, bef
 	reviewer := re.colleague(t, "reviewer@example.test")
 	testworkspace.GrantSystemRole(re.wsCtx, t, re.pool, reviewer.UUID, "admin")
 	plan := sellerday.ComparisonPlan{Directory: t.TempDir(), Role: "manager", Reader: re.sessionUser(t).UUID, Reviewer: reviewer.UUID, ID: ids.NewV7(), Start: now, End: now.Add(time.Hour), BudgetMicros: 1000000, MaxCallMicros: 500000, Limit: 1, Minimum: 1}
+	if err := os.Chmod(plan.Directory, 0o700); err != nil {
+		t.Fatal(err)
+	}
 	client := ai.NewFakeClient()
 	client.Script(answer)
 	model, err := compose.NewHomeCandidateModel(ai.FakeRoutingConfig(), ai.TaskLadder(ai.TaskHomeReview)[0], ai.ModelRate{Provider: ai.ProviderFake}, ai.NoRestrictionData{}, client)

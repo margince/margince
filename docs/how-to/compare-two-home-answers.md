@@ -16,8 +16,9 @@ No command starts a run. You write a small Go program or test. Copy the setup of
 2. Give each reader the same access for both answers.
 3. Write down the readers, their roles, the facts and the reasons to stop.
 4. Choose a reviewer who can read the sources and is not the reader.
-5. Make one private directory for the run. A reader who can open the team board
-   counts as a team lead. Both groups need the agreed number of cases.
+5. Make one private directory for the run, with mode `0700`. `NewComparison`
+   refuses a directory that other users can open. A reader who can open the team
+   board counts as a team lead. Both groups need the agreed number of cases.
 6. Agree the values of each plan. All plans need the same `Start`, `End` and
    `Reviewer`, or `ReportComparison` refuses them. Do not turn
    on a paid model before that.
@@ -62,10 +63,33 @@ one reader, over all plans. Use a new database when a new plan would go over tha
    Give `Tick` the current time on each call. Each new case needs a new day or
    changed facts. Score each case before you change its facts.
 7. Call `Stop` if private data shows. Call it too for a second run of one action
-   or a serious error. The run stops on its own when a price is missing.
-8. Keep the directory if a worker stops. To start again, make a new plan.
+   or a serious error. The run stops on its own when a price is missing or a
+   save fails.
 
-The pairs and scores are not saved, so score them before the program ends.
+The run does not save the examples or the pairs, so score them before the program
+ends.
+
+## Read the saved totals
+
+The run saves its totals and scores before and after each call of the second
+model, and after each score. The file is `<plan ID>.progress.json` in the
+private directory. Each pair of scores lists the current Home first, so the
+reviewer must not open the file before the last score.
+
+The file has no customer text. Run and case IDs in it can link to call logs.
+
+If a save fails, the run stops and `Report` returns the error with the totals.
+`Judge` returns an error when it keeps a score but cannot save it. Do not send
+that score again. Call `Report` for each reader before the program ends, and keep the
+totals.
+
+## After a worker stops
+
+1. Keep the directory. The saved file cannot start the run again, and the same
+   plan cannot open a second time.
+2. Check the cost against the records from the provider. After a crash, the file
+   can miss the last calls.
+3. Agree a new budget, then make a new plan with a new ID.
 
 ## Score the answers
 
@@ -90,7 +114,8 @@ Use the methods of `sellerday.Comparison` as the reviewer.
 1. Give the number of cases left out and the number without a result before you
    give a score.
 2. Compare the time to read and save the first answer with the extra time the
-   second one takes. They cover different work, and neither says how
-   long the screen takes to open.
+   second one takes. The second time includes the first save of the
+   totals. They cover different work, and neither says how long the screen takes
+   to open.
 3. Count the calls and cost of both, with each retry.
 4. Keep the current Home until the owner accepts the results.
