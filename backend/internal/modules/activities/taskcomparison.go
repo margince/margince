@@ -30,19 +30,27 @@ type ComparisonRow struct {
 	Files         []string
 }
 
+// The first row is the mail. A re-key or a thread merge raises its version and
+// changes nothing the model judges, so its content is stamped instead.
 func tieStamp(rows []ComparisonRow) string {
 	var stamp strings.Builder
-	for _, row := range rows {
+	for i, row := range rows {
+		if i == 0 {
+			fmt.Fprintf(&stamp, "%s:%q:%q:%q;", row.ID, row.Subject, row.Body, row.Files)
+			continue
+		}
 		fmt.Fprintf(&stamp, "%s:%d:%q;", row.ID, row.Version, row.Files)
 	}
 	return fmt.Sprintf("%x", sha256.Sum256([]byte(stamp.String())))
 }
 
+// readTieTx runs under the caller's lock on the tied tasks. It must not lock the
+// mail: a settlement already holds the delivery, which comes after the mail.
 func readTieTx(ctx context.Context, tx pgx.Tx, mail ids.ActivityID, tied []ids.UUID) ([]ComparisonRow, error) {
 	rows, err := tx.Query(ctx, `SELECT a.id,a.version,coalesce(a.subject,''),coalesce(a.body,''),
  ARRAY(SELECT f.filename FROM attachment f WHERE f.entity_type='activity' AND f.entity_id=a.id AND NOT f.bytes_withheld AND f.archived_at IS NULL ORDER BY f.id)
  FROM activity a WHERE (a.id=@mail OR a.id=ANY(@tasks)) AND a.archived_at IS NULL AND a.restricted_at IS NULL
- ORDER BY a.id=@mail DESC,a.id FOR UPDATE OF a`, pgx.StrictNamedArgs{IdentityKindMail: mail, "tasks": tied})
+ ORDER BY a.id=@mail DESC,a.id`, pgx.StrictNamedArgs{IdentityKindMail: mail, "tasks": tied})
 	if err != nil {
 		return nil, err
 	}
@@ -87,13 +95,23 @@ func (s *Store) CompareAnswers(ctx context.Context, mail ids.ActivityID, stamp s
 	})
 }
 
+// currentTieTx locks the mail before its delivery, as the re-key and the thread merge do.
 func currentTieTx(ctx context.Context, tx pgx.Tx, mail ids.ActivityID, stamp string) ([]ComparisonRow, error) {
+	var held ids.UUID
+	err := tx.QueryRow(ctx, `SELECT id FROM activity WHERE id=@mail AND archived_at IS NULL AND restricted_at IS NULL FOR UPDATE`, pgx.StrictNamedArgs{IdentityKindMail: mail}).Scan(&held)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
 	bounced, chat, err := lockDeliveryTx(ctx, tx, mail)
 	if err != nil || bounced || chat {
 		return nil, err
 	}
+	// Not in the locking statement: a statement that waited still reads its older snapshot.
 	var human string
-	err = tx.QueryRow(ctx, `SELECT `+answeringSenderSQL("sent")+` FROM activity sent WHERE sent.id=@mail AND `+answeringMailSQL("sent")+` FOR UPDATE OF sent`, pgx.StrictNamedArgs{IdentityKindMail: mail}).Scan(&human)
+	err = tx.QueryRow(ctx, `SELECT `+answeringSenderSQL("sent")+` FROM activity sent WHERE sent.id=@mail AND `+answeringMailSQL("sent"), pgx.StrictNamedArgs{IdentityKindMail: mail}).Scan(&human)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}

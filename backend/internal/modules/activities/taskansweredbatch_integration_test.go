@@ -7,13 +7,17 @@ package activities
 
 import (
 	"context"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 
 	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	"github.com/margince/margince/backend/internal/platform/blobstore"
+	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -279,11 +283,14 @@ func TestMailWithAConflictingDealDoesNotResolveTheContactTask(t *testing.T) {
 
 func TestOneMailCanSettleSeveralTiedTasksOnlyOnce(t *testing.T) {
 	t.Parallel()
-	for _, scenario := range []string{"both", "one", "neither", "edited"} {
+	for _, scenario := range []string{"both", "one", "neither", "task edited", "mail subject edited", "mail body edited", "mail file added", "mail archived"} {
 		t.Run(scenario, func(t *testing.T) {
 			e := setupResolve(t)
+			if err := storekit.RecordInstallationTx(e.systemCtx(), e.owner, e.ws, clocktest.Now(t)); err != nil {
+				t.Fatal(err)
+			}
 			var stamp string
-			store := NewStore(database.BindTo(e.pool, ids.From[ids.WorkspaceKind](e.ws))).WithTieEnqueue(func(_ context.Context, _ pgx.Tx, _ ids.ActivityID, s string) error { stamp = s; return nil })
+			store := NewStore(database.BindTo(e.pool, ids.From[ids.WorkspaceKind](e.ws))).WithTieEnqueue(func(_ context.Context, _ pgx.Tx, _ ids.ActivityID, s string) error { stamp = s; return nil }).WithBlobstore(blobstore.NewMemory())
 			f := storedAnswerFixture{e: e, store: store}
 			f.rep = f.seat(e.rep)
 			buyer := e.seedContact(t)
@@ -303,18 +310,38 @@ func TestOneMailCanSettleSeveralTiedTasksOnlyOnce(t *testing.T) {
 			if n, err := store.completeContactTasksAnsweredBy(e.systemCtx(), mail); err != nil || n != 0 || stamp == "" {
 				t.Fatalf("completed=%d stamp=%q err=%v", n, stamp, err)
 			}
+			edit := func(row ids.ActivityID, in UpdateActivityInput) func() error {
+				return func() error {
+					_, err := store.UpdateActivity(f.rep, row, in)
+					return err
+				}
+			}
+			edits := map[string]func() error{
+				"task edited":         edit(ids.From[ids.ActivityKind](first), UpdateActivityInput{Subject: new("Changed")}),
+				"mail subject edited": edit(mail, UpdateActivityInput{Subject: new("Changed")}),
+				"mail body edited":    edit(mail, UpdateActivityInput{Body: new("Changed")}),
+				"mail file added": func() error {
+					_, err := store.UploadAttachment(f.rep, AttachmentInput{EntityType: "activity", EntityID: mail.UUID, Filename: "quote.txt", ContentType: "text/plain", Content: strings.NewReader("Blue: 40")})
+					return err
+				},
+				"mail archived": func() error {
+					e.exec(t, `UPDATE activity SET archived_at=now() WHERE id=@mail AND archived_at IS NULL`, pgx.StrictNamedArgs{"mail": mail})
+					return nil
+				},
+			}
 			calls := 0
 			judge := func(rows []ComparisonRow) (map[ids.UUID]bool, error) {
 				calls++
 				if len(rows) != 3 || rows[0].ID != mail.UUID {
 					t.Fatal("missing comparison evidence")
 				}
-				if scenario == "edited" {
-					if _, err := store.UpdateActivity(f.rep, ids.From[ids.ActivityKind](first), UpdateActivityInput{Subject: new("Changed")}); err != nil {
+				change, changed := edits[scenario]
+				if changed {
+					if err := change(); err != nil {
 						t.Fatal(err)
 					}
 				}
-				return map[ids.UUID]bool{first: scenario != "neither", second: scenario == "both"}, nil
+				return map[ids.UUID]bool{first: scenario != "neither", second: scenario == "both" || changed}, nil
 			}
 			for range 2 {
 				if err := store.CompareAnswers(e.systemCtx(), mail, stamp, judge); err != nil {
