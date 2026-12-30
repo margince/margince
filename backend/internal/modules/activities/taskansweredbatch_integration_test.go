@@ -7,13 +7,17 @@ package activities
 
 import (
 	"context"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 
 	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	"github.com/margince/margince/backend/internal/platform/blobstore"
+	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -54,7 +58,7 @@ func (f storedAnswerFixture) mail(as context.Context, t *testing.T, to string, a
 func (f storedAnswerFixture) addressed(as context.Context, t *testing.T, to, cc []string, at time.Time) ids.UUID {
 	t.Helper()
 	direction := "outbound"
-	mail, _, err := f.store.LogActivity(as, LogActivityInput{Kind: "email", Subject: new("The file"), Direction: &direction, OccurredAt: &at, EmailFrom: "rep@resolve.test", EmailTo: to, EmailCc: cc, CounterpartyOutboundAttested: true, Source: "manual"})
+	mail, _, err := f.store.LogActivity(as, LogActivityInput{Kind: "email", Subject: new("The file"), Direction: &direction, OccurredAt: &at, EmailFrom: "rep@resolve.test", EmailTo: to, EmailCc: cc, ThreadKey: "thread-" + ids.NewV7().String(), CounterpartyOutboundAttested: true, Source: "manual"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -279,11 +283,14 @@ func TestMailWithAConflictingDealDoesNotResolveTheContactTask(t *testing.T) {
 
 func TestOneMailCanSettleSeveralTiedTasksOnlyOnce(t *testing.T) {
 	t.Parallel()
-	for _, scenario := range []string{"both", "one", "neither", "edited"} {
+	for _, scenario := range []string{"both", "one", "neither", "task edited", "mail subject edited", "mail body edited", "mail file added", "mail archived", "mail hidden", "mail audience narrowed", "mail hidden before the job", "mail held by hand before the job"} {
 		t.Run(scenario, func(t *testing.T) {
 			e := setupResolve(t)
+			if err := storekit.RecordInstallationTx(e.systemCtx(), e.owner, e.ws, clocktest.Now(t)); err != nil {
+				t.Fatal(err)
+			}
 			var stamp string
-			store := NewStore(database.BindTo(e.pool, ids.From[ids.WorkspaceKind](e.ws))).WithTieEnqueue(func(_ context.Context, _ pgx.Tx, _ ids.ActivityID, s string) error { stamp = s; return nil })
+			store := NewStore(database.BindTo(e.pool, ids.From[ids.WorkspaceKind](e.ws))).WithTieEnqueue(func(_ context.Context, _ pgx.Tx, _ ids.ActivityID, s string) error { stamp = s; return nil }).WithBlobstore(blobstore.NewMemory())
 			f := storedAnswerFixture{e: e, store: store}
 			f.rep = f.seat(e.rep)
 			buyer := e.seedContact(t)
@@ -303,25 +310,70 @@ func TestOneMailCanSettleSeveralTiedTasksOnlyOnce(t *testing.T) {
 			if n, err := store.completeContactTasksAnsweredBy(e.systemCtx(), mail); err != nil || n != 0 || stamp == "" {
 				t.Fatalf("completed=%d stamp=%q err=%v", n, stamp, err)
 			}
+			edit := func(row ids.ActivityID, in UpdateActivityInput) func() error {
+				return func() error {
+					_, err := store.UpdateActivity(f.rep, row, in)
+					return err
+				}
+			}
+			admin := principal.WithActor(e.systemCtx(), principal.Principal{Type: principal.PrincipalHuman, ID: "human:" + e.rep.String(), UserID: e.rep, SeatType: principal.SeatFull, Permissions: principal.Permissions{RowScope: principal.RowScopeAll, Objects: map[string]principal.ObjectGrant{"activity": {Read: true, Update: true, Delete: true}, "data_task": {Update: true}}}})
+			hide := func() error {
+				var thread string
+				if err := e.owner.QueryRow(e.systemCtx(), `SELECT thread_key FROM activity WHERE id=@mail`, pgx.StrictNamedArgs{"mail": mail}).Scan(&thread); err != nil {
+					return err
+				}
+				_, err := store.HideMailThread(admin, thread, "Not about the deal")
+				return err
+			}
+			holdByHand := func() error {
+				_, err := store.SetAudience(f.rep, mail, SetAudienceInput{Audience: audienceParticipants})
+				return err
+			}
+			before := map[string]func() error{"mail hidden before the job": hide, "mail held by hand before the job": holdByHand}
+			edits := map[string]func() error{
+				"task edited":         edit(ids.From[ids.ActivityKind](first), UpdateActivityInput{Subject: new("Changed")}),
+				"mail subject edited": edit(mail, UpdateActivityInput{Subject: new("Changed")}),
+				"mail body edited":    edit(mail, UpdateActivityInput{Body: new("Changed")}),
+				"mail file added": func() error {
+					_, err := store.UploadAttachment(f.rep, AttachmentInput{EntityType: "activity", EntityID: mail.UUID, Filename: "quote.txt", ContentType: "text/plain", Content: strings.NewReader("Blue: 40")})
+					return err
+				},
+				"mail archived": func() error {
+					_, err := store.ArchiveActivity(admin, mail, nil)
+					return err
+				},
+				"mail hidden":            hide,
+				"mail audience narrowed": holdByHand,
+			}
+			prepare, unjudgeable := before[scenario]
+			if unjudgeable {
+				if err := prepare(); err != nil {
+					t.Fatal(err)
+				}
+			}
 			calls := 0
 			judge := func(rows []ComparisonRow) (map[ids.UUID]bool, error) {
 				calls++
 				if len(rows) != 3 || rows[0].ID != mail.UUID {
 					t.Fatal("missing comparison evidence")
 				}
-				if scenario == "edited" {
-					if _, err := store.UpdateActivity(f.rep, ids.From[ids.ActivityKind](first), UpdateActivityInput{Subject: new("Changed")}); err != nil {
+				change, changed := edits[scenario]
+				if changed {
+					if err := change(); err != nil {
 						t.Fatal(err)
 					}
 				}
-				return map[ids.UUID]bool{first: scenario != "neither", second: scenario == "both"}, nil
+				return map[ids.UUID]bool{first: scenario != "neither", second: scenario == "both" || changed || unjudgeable}, nil
 			}
 			for range 2 {
 				if err := store.CompareAnswers(e.systemCtx(), mail, stamp, judge); err != nil {
 					t.Fatal(err)
 				}
 			}
-			if calls == 0 || e.isDone(t, first) != (scenario == "one" || scenario == "both") || e.isDone(t, second) != (scenario == "both") {
+			if (calls == 0) != unjudgeable {
+				t.Fatalf("the model was asked %d times", calls)
+			}
+			if e.isDone(t, first) != (scenario == "one" || scenario == "both") || e.isDone(t, second) != (scenario == "both") {
 				t.Fatal("unexpected task completion")
 			}
 		})

@@ -11,7 +11,7 @@ import "time"
 // would believe. It says nothing about the file on disk — a pair
 // regenerated TOGETHER from a stale contract matches here, and the drift
 // gate is what catches that.
-const JobContractHash = "c63b04058068c1d7753a4659162988c21a866f4a114765ebcd479ef2ff99a1b3"
+const JobContractHash = "0115f30c2f35f1ffb18f664c0f725e5494c37203eae766b6d71f2dc26c54414f"
 
 // specs is every declared kind. A kind absent from this table is a kind
 // nobody declared, and MustBeTotal is what names them: the runner calls it
@@ -1179,7 +1179,7 @@ var specs = map[string]Spec{
 		Queue:     "default",
 		Timeout:   TimeoutPolicy{Fixed: 3 * time.Minute},
 		OptsOwner: OptsArgs,
-		Args:      []ArgField{{Name: "ActivityID"}, {Name: "Stamp", Scalar: true, Reason: "A digest of the tied row IDs and versions guards against edits. No message text is stored."}},
+		Args:      []ArgField{{Name: "ActivityID"}, {Name: "Stamp", Scalar: true, Reason: "A digest guards against edits. It covers the mail's subject, body and file names, and the tied tasks' IDs, versions and file names. No text is stored. Erasure does not reach river_job, so the row leaves with River's own job retention."}},
 	},
 	"technical_enrich_backfill": {
 		Kind:         "technical_enrich_backfill",
