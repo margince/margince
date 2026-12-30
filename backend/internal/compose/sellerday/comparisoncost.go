@@ -132,6 +132,13 @@ func (m *reviewMeter) cost(end time.Time) ReviewCost {
 	return ReviewCost{reserved: m.reserved, Usage: usage, SQL: m.db.Cost().Minus(m.before), Duration: end.Sub(m.start)}
 }
 
+// add leaves the reservation alone: only the window settles what was held.
+func (r *ReviewCost) add(v ReviewCost) {
+	r.Usage.add(v.Usage)
+	r.SQL = r.SQL.Plus(v.SQL)
+	r.Duration += v.Duration
+}
+
 func (u *TrialUsage) add(v TrialUsage) {
 	u.Known = u.Known && v.Known
 	u.Micros += v.Micros

@@ -80,6 +80,7 @@ type Comparison struct {
 	cases                     map[ids.UUID]*comparisonCaseRecord
 	seen                      map[comparisonKey]bool
 	excluded, mismatches      int
+	freshExcluded             int
 	firstLive, firstCandidate time.Duration
 }
 
@@ -102,6 +103,7 @@ type comparisonCaseRecord struct {
 	live, candidate []homereview.Decision
 	reversed        bool
 	failed          bool
+	fresh           bool
 	scores          [][2]Judgment
 }
 
@@ -135,6 +137,13 @@ func (c *Comparison) Stop() {
 // Wait drains candidate calls after the scheduler finishes submitting work.
 func (c *Comparison) Wait() { c.running.Wait() }
 
+// Observed counts the live reviews the plan has seen, kept or left out.
+func (c *Comparison) Observed() int {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return len(c.cases) + c.excluded
+}
+
 func (c *Comparison) available() int64 {
 	left := c.plan.BudgetMicros - c.spent - c.pending
 	if c.busy {
@@ -148,7 +157,8 @@ func (c *Comparison) active(now time.Time) bool {
 }
 
 // Count failed attempts too. Only published replies qualify for comparison.
-func (c *Comparison) observe(input homereview.Input, live homereview.Result, local time.Time, baseline ReviewCost, widgets *trialWidgets, check func(context.Context) error) (submitted ids.UUID) {
+// fresh says the live review ran without an earlier answer to build on.
+func (c *Comparison) observe(input homereview.Input, fresh bool, live homereview.Result, local time.Time, baseline ReviewCost, widgets *trialWidgets, check func(context.Context) error) (submitted ids.UUID) {
 	if c == nil || input.Reader != c.plan.Reader.String() {
 		return ids.Nil
 	}
@@ -164,7 +174,7 @@ func (c *Comparison) observe(input homereview.Input, live homereview.Result, loc
 			c.running.Go(c.saveProgress)
 		}
 	}()
-	if !c.chargeLive(baseline) || !active {
+	if !c.chargeLive(baseline, fresh) || !active {
 		return ids.Nil
 	}
 	key := comparisonKey{input.Day, input.Revision}
@@ -177,12 +187,12 @@ func (c *Comparison) observe(input homereview.Input, live homereview.Result, loc
 	}
 	if !c.hasCapacity() || check == nil ||
 		!samePortfolio(input, live) {
-		c.excluded++
+		c.exclude(fresh)
 		return ids.Nil
 	}
 	input.Prior = nil
 	input.Check = nil
-	item := &comparisonCaseRecord{widgets: widgets, id: ids.NewV7(), baseline: baseline, started: now, check: check, first: [2]string{live.First, ""}, live: slices.Clone(live.Decisions)}
+	item := &comparisonCaseRecord{widgets: widgets, id: ids.NewV7(), baseline: baseline, started: now, check: check, first: [2]string{live.First, ""}, live: slices.Clone(live.Decisions), fresh: fresh}
 	var order [1]byte
 	rand.Read(order[:])
 	item.reversed = order[0]&1 != 0
@@ -328,7 +338,7 @@ func blindDecisions(original []homereview.Decision, aliases map[string]string) [
 	return out
 }
 
-func (s Scheduler) comparePublished(ctx context.Context, stamp reviewStamp, input homereview.Input, result homereview.Result, local time.Time, meter *reviewMeter) {
+func (s Scheduler) comparePublished(ctx context.Context, stamp reviewStamp, input homereview.Input, fresh bool, result homereview.Result, local time.Time, meter *reviewMeter) {
 	actor, ok := principal.Actor(ctx)
 	if !ok || actor.UserID != stamp.reader || stamp.reader.IsZero() {
 		return
@@ -343,17 +353,15 @@ func (s Scheduler) comparePublished(ctx context.Context, stamp reviewStamp, inpu
 	if cost.Usage.Known && cost.Usage.Calls == 0 {
 		return
 	}
-	trial.observe(input, result, local, cost, &trialWidgets{actor: actor, db: db}, check)
+	trial.observe(input, fresh, result, local, cost, &trialWidgets{actor: actor, db: db}, check)
 }
 
-func (c *Comparison) chargeLive(cost ReviewCost) bool {
+func (c *Comparison) chargeLive(cost ReviewCost, fresh bool) bool {
 	c.pending -= cost.reserved
 	if c.baseline.Usage.Calls == 0 {
 		c.firstLive = cost.Duration
 	}
-	c.baseline.Usage.add(cost.Usage)
-	c.baseline.Duration += cost.Duration
-	c.baseline.SQL = c.baseline.SQL.Plus(cost.SQL)
+	c.baseline.add(cost)
 	if !cost.Usage.Known || cost.Usage.Micros < 0 {
 		c.unknown++
 		c.spent += cost.reserved
@@ -363,10 +371,17 @@ func (c *Comparison) chargeLive(cost ReviewCost) bool {
 			return true
 		}
 	}
-	c.excluded++
+	c.exclude(fresh)
 	c.stopped = true
 	c.cancel()
 	return false
+}
+
+func (c *Comparison) exclude(fresh bool) {
+	c.excluded++
+	if fresh {
+		c.freshExcluded++
+	}
 }
 
 func (c *Comparison) hasCapacity() bool {

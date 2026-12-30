@@ -49,10 +49,8 @@ func runPreBootSubcommand(ctx context.Context, args []string, stdout io.Writer) 
 	return checked || err != nil, err
 }
 
-// runDebugSubcommand dispatches the DB-less debug loops — `worker siteread …`
-// (siteread.go) and `worker aitask …` (aitask.go) — and reports whether it
-// handled the arguments. It runs before the worker flags, which would otherwise
-// demand a DSN neither subcommand ever uses.
+// runDebugSubcommand dispatches the debug loops and reports whether it handled the
+// arguments. It runs before the worker flags, which demand a DSN these take or skip.
 func runDebugSubcommand(ctx context.Context, args []string, stdout io.Writer) (bool, error) {
 	if len(args) == 0 {
 		return false, nil
@@ -62,6 +60,8 @@ func runDebugSubcommand(ctx context.Context, args []string, stdout io.Writer) (b
 		return true, runSiteReadDebug(ctx, args[1:], stdout)
 	case "aitask":
 		return true, runAITaskProbe(ctx, args[1:], stdout)
+	case "homecompare":
+		return true, runHomeCompare(ctx, args[1:], stdout)
 	}
 	return false, nil
 }

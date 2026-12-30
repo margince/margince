@@ -116,18 +116,28 @@ func newestAppBinding(ctx context.Context, tx pgx.Tx, c AppCaller) (appBinding, 
 	return b, true, nil
 }
 
-// mintAppPassport mints the passport for the member whose login is the vouched
-// address. A renewal keeps the member the expired passport was minted for, so
-// an address that moved to someone else is refused rather than rebound. It also
-// keeps the work areas the member limited it to, as an OAuth grant does.
-func mintAppPassport(ctx context.Context, tx pgx.Tx, c AppCaller, expired appBinding, renewing bool) (ids.PassportID, error) {
+// LiveMemberBySignIn finds the live human member who signs in with email, matched
+// as sign-in matches it, with their user ID and seat type. No such member is ErrNoSeat.
+func LiveMemberBySignIn(ctx context.Context, tx pgx.Tx, email string) (Identity, error) {
 	var member Identity
 	err := tx.QueryRow(ctx,
 		`SELECT u.id, u.seat_type FROM app_user u
 		 WHERE `+LiveMemberSQL("u")+` AND NOT u.is_agent AND `+storekit.SeatLoginIsSQL("u", "$1", "$2")+`
 		 `+storekit.SeatLoginPrefersTypedSQL("u", "$1"),
-		typedLoginAddress(c.Email), owndomain.OfAddress(c.Email)).Scan(&member.UserID, &member.SeatType)
+		typedLoginAddress(email), owndomain.OfAddress(email)).Scan(&member.UserID, &member.SeatType)
 	if errors.Is(err, pgx.ErrNoRows) {
+		return Identity{}, ErrNoSeat
+	}
+	return member, err
+}
+
+// mintAppPassport mints the passport for the member whose login is the vouched
+// address. A renewal keeps the member the expired passport was minted for, so
+// an address that moved to someone else is refused rather than rebound. It also
+// keeps the work areas the member limited it to, as an OAuth grant does.
+func mintAppPassport(ctx context.Context, tx pgx.Tx, c AppCaller, expired appBinding, renewing bool) (ids.PassportID, error) {
+	member, err := LiveMemberBySignIn(ctx, tx, c.Email)
+	if errors.Is(err, ErrNoSeat) {
 		return ids.PassportID{}, ErrNoSeat
 	}
 	if err != nil {

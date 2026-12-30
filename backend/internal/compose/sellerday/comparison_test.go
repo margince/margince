@@ -54,7 +54,7 @@ func TestComparisonKeepsLiveAnswersOutOfTheCandidate(t *testing.T) {
 		t.Fatal(err)
 	}
 	valid := func(context.Context) error { return nil }
-	key := trial.observe(input, live, now, ReviewCost{Usage: TrialUsage{Known: true}}, nil, valid)
+	key := trial.observe(input, false, live, now, ReviewCost{Usage: TrialUsage{Known: true}}, nil, valid)
 	trial.Wait()
 	select {
 	case prompt := <-called:
@@ -67,7 +67,7 @@ func TestComparisonKeepsLiveAnswersOutOfTheCandidate(t *testing.T) {
 	default:
 		t.Fatal("no independent call")
 	}
-	if key.IsZero() || !trial.observe(input, live, now, ReviewCost{Usage: TrialUsage{Known: true}}, nil, valid).IsZero() {
+	if key.IsZero() || !trial.observe(input, false, live, now, ReviewCost{Usage: TrialUsage{Known: true}}, nil, valid).IsZero() {
 		t.Fatal("repeated evidence ran twice")
 	}
 	if _, err := trial.answers(t.Context(), key); err == nil {
@@ -88,7 +88,7 @@ func TestComparisonKeepsLiveAnswersOutOfTheCandidate(t *testing.T) {
 	}
 	input.Revision = "next"
 	live.Revision = "next"
-	if !trial.observe(input, live, now, ReviewCost{Usage: TrialUsage{Known: true}}, nil, valid).IsZero() {
+	if !trial.observe(input, false, live, now, ReviewCost{Usage: TrialUsage{Known: true}}, nil, valid).IsZero() {
 		t.Fatal("accepted beyond maximum spend")
 	}
 	trial.Wait()
@@ -120,7 +120,7 @@ func TestComparisonFailuresNeverPublish(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			key := trial.observe(input, live, now, ReviewCost{Usage: TrialUsage{Known: true}}, nil, func(context.Context) error {
+			key := trial.observe(input, false, live, now, ReviewCost{Usage: TrialUsage{Known: true}}, nil, func(context.Context) error {
 				if revoked {
 					return errors.New("lost access")
 				}
@@ -145,7 +145,7 @@ func TestComparisonRequiresIndependentOwnerDecision(t *testing.T) {
 	owner := principal.WithActor(t.Context(), principal.Principal{Type: principal.PrincipalHuman, UserID: plan.Reviewer})
 	other := principal.WithActor(t.Context(), principal.Principal{Type: principal.PrincipalAgent, UserID: plan.Reviewer})
 	revoked := false
-	key := trial.observe(input, live, now, ReviewCost{Usage: TrialUsage{Known: true}}, nil, func(context.Context) error {
+	key := trial.observe(input, false, live, now, ReviewCost{Usage: TrialUsage{Known: true}}, nil, func(context.Context) error {
 		if revoked {
 			return errors.New("revoked")
 		}
@@ -208,7 +208,7 @@ func TestStoppedComparisonCancelsAnOutstandingCall(t *testing.T) {
 		t.Fatal(err)
 	}
 	valid := func(context.Context) error { return nil }
-	if key := trial.observe(input, live, plan.Start, ReviewCost{Usage: TrialUsage{Known: true}}, nil, valid); key.IsZero() {
+	if key := trial.observe(input, false, live, plan.Start, ReviewCost{Usage: TrialUsage{Known: true}}, nil, valid); key.IsZero() {
 		t.Fatal("window closed")
 	}
 	<-started
@@ -245,14 +245,14 @@ func TestComparisonPricesEveryAttemptOnceAndStopsOnMissingCosts(t *testing.T) {
 		t.Fatalf("meter %+v", cost)
 	}
 	valid := func(context.Context) error { return nil }
-	trial.observe(input, live, plan.Start, cost, nil, valid)
+	trial.observe(input, false, live, plan.Start, cost, nil, valid)
 	trial.Wait()
 	if report := trial.summary(); report.SpentMicros != 46 || report.Baseline.Usage.Micros != 16 || report.CandidateCost.Usage.Micros != 30 || report.LiveP95 != time.Second {
 		t.Fatalf("report %+v", report)
 	}
 	input.Revision = "new"
 	live.Revision = input.Revision
-	trial.observe(input, live, plan.Start, ReviewCost{}, nil, valid)
+	trial.observe(input, false, live, plan.Start, ReviewCost{}, nil, valid)
 	trial.Wait()
 	if saved := savedComparison(t, plan); saved.LastObserved.UnknownCosts != 1 || saved.LastObserved.SpentMicros != 46 {
 		t.Fatalf("missing unknown charge: %+v", saved)
@@ -329,7 +329,7 @@ func TestComparisonReservesLiveRetriesBeforeDispatch(t *testing.T) {
 	retry.Attempt++
 	meter.record([]ai.Call{call, retry}, recorder.Rate)
 	now = plan.End
-	if !trial.observe(input, live, plan.Start, meter.cost(now), nil, nil).IsZero() {
+	if !trial.observe(input, false, live, plan.Start, meter.cost(now), nil, nil).IsZero() {
 		t.Fatal("late reply triggered another call")
 	}
 	trial.Wait()
@@ -357,7 +357,7 @@ func TestComparisonCountsMalformedCandidateAsMissing(t *testing.T) {
 	}
 	defer trial.Stop()
 	owner := principal.WithActor(t.Context(), principal.Principal{Type: principal.PrincipalHuman, UserID: plan.Reviewer})
-	key := trial.observe(input, live, now, ReviewCost{Usage: TrialUsage{Known: true}}, nil, func(context.Context) error { return nil })
+	key := trial.observe(input, false, live, now, ReviewCost{Usage: TrialUsage{Known: true}}, nil, func(context.Context) error { return nil })
 	trial.Wait()
 	examples, err := trial.Examples(owner)
 	if err != nil || len(examples) != 1 || examples[0].ID != key {
@@ -405,13 +405,13 @@ func TestComparisonSeparatesChangedSourcesAndFirstCallCosts(t *testing.T) {
 	check := func(context.Context) error { return nil }
 	cost := ReviewCost{Duration: time.Second, Usage: TrialUsage{Known: true, Calls: 1, Micros: 4}}
 	live.Revision = "stale"
-	if !trial.observe(input, live, now, cost, nil, check).IsZero() {
+	if !trial.observe(input, false, live, now, cost, nil, check).IsZero() {
 		t.Fatal("matched different revisions")
 	}
 	trial.Wait()
 	input.Revision, live.Revision = "next", "next"
 	cost.Duration = 2 * time.Second
-	trial.observe(input, live, now, cost, nil, check)
+	trial.observe(input, false, live, now, cost, nil, check)
 	trial.Wait()
 	report := trial.summary()
 	if report.RevisionMismatches != 1 || report.Eligible != 2 || report.Excluded != 1 || report.Matched != 1 {
@@ -432,7 +432,7 @@ func TestReferenceIncludesWorkMissingFromHome(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	key := trial.observe(input, live, plan.Start, ReviewCost{Usage: TrialUsage{Known: true}}, nil, func(context.Context) error { return nil })
+	key := trial.observe(input, false, live, plan.Start, ReviewCost{Usage: TrialUsage{Known: true}}, nil, func(context.Context) error { return nil })
 	trial.Wait()
 	if err := trial.reference(t.Context(), key, expectedWait()); err != nil {
 		t.Fatal(err)
@@ -457,7 +457,7 @@ func qualifiedTrial(ctx context.Context, t *testing.T, role string, shared Compa
 		t.Fatal(err)
 	}
 	live.Decisions = nil
-	key := trial.observe(input, live, now, ReviewCost{Usage: TrialUsage{Known: true}}, nil, func(context.Context) error { return nil })
+	key := trial.observe(input, false, live, now, ReviewCost{Usage: TrialUsage{Known: true}}, nil, func(context.Context) error { return nil })
 	trial.Wait()
 	if _, err := trial.Compare(ctx, key, expectedWait()); err != nil {
 		t.Fatal(err)
@@ -613,7 +613,7 @@ func TestComparisonStopsOnStorageFailure(t *testing.T) {
 	if err := os.Mkdir(filepath.Join(plan.Directory, plan.ID.String()+".pending"), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	trial.observe(input, live, now(), ReviewCost{Usage: TrialUsage{Known: true}}, nil, func(context.Context) error { return nil })
+	trial.observe(input, false, live, now(), ReviewCost{Usage: TrialUsage{Known: true}}, nil, func(context.Context) error { return nil })
 	trial.Wait()
 	owner := principal.WithActor(t.Context(), principal.Principal{Type: principal.PrincipalHuman, UserID: plan.Reviewer})
 	if _, err := trial.Report(owner); !errors.Is(err, os.ErrExist) {
@@ -634,7 +634,7 @@ func TestComparisonKeepsEarlierProgressWhenScoreCannotBeSaved(t *testing.T) {
 		t.Fatal(err)
 	}
 	owner := principal.WithActor(t.Context(), principal.Principal{Type: principal.PrincipalHuman, UserID: plan.Reviewer})
-	key := trial.observe(input, live, plan.Start, ReviewCost{Usage: TrialUsage{Known: true}}, nil, func(context.Context) error { return nil })
+	key := trial.observe(input, false, live, plan.Start, ReviewCost{Usage: TrialUsage{Known: true}}, nil, func(context.Context) error { return nil })
 	trial.Wait()
 	if _, err := trial.Compare(owner, key, expectedWait()); err != nil {
 		t.Fatal(err)
