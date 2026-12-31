@@ -62,14 +62,14 @@ func contentAudienceArm(p principal.Principal, alias string, arg func(any) int, 
 }
 
 // TaskEvidenceSQL selects the id of every message whose words task alias can
-// carry. They are its source, where hop is true, and each message that renewed
-// its promise.
+// carry. They are its source and each message that renewed its promise. live is
+// true where archiving the message withholds the task's text, as for a request.
 func TaskEvidenceSQL(alias string) string {
-	return fmt.Sprintf(`SELECT %[2]s AS id, true AS hop
+	return fmt.Sprintf(`SELECT %[2]s AS id, coalesce(%[1]s.source_system, '') = '%[4]s' AS live
 	 UNION ALL SELECT renewal.renewed_by, false FROM activity_commitment_admission renewal
 	  WHERE coalesce(%[1]s.source_system, '') = '%[3]s' AND renewal.source_activity_id = %[1]s.source_activity_id
 	    AND renewal.locator = %[1]s.source_id AND renewal.renewed_by IS NOT NULL`,
-		alias, provenance.TaskSourceActivitySQL(alias), provenance.CommitmentTaskSource)
+		alias, provenance.TaskSourceActivitySQL(alias), provenance.CommitmentTaskSource, provenance.EmailRequestSource)
 }
 
 // taskEvidenceReadable is "the caller may read every message in
@@ -80,6 +80,6 @@ func TaskEvidenceSQL(alias string) string {
 func taskEvidenceReadable(p principal.Principal, alias string, arg func(any) int) string {
 	return fmt.Sprintf(`NOT EXISTS (SELECT 1 FROM (%[1]s) needed WHERE NOT EXISTS (SELECT 1 FROM activity %[2]s
 	   WHERE %[2]s.id = needed.id AND %[2]s.restricted_at IS NULL
-	     AND (NOT needed.hop OR coalesce(%[3]s.source_system, '') <> '%[4]s' OR %[2]s.archived_at IS NULL)
-	     AND %[5]s))`, TaskEvidenceSQL(alias), contentGateSource, alias, provenance.EmailRequestSource, messageContentGateFor(p, contentGateSource, arg))
+	     AND (NOT needed.live OR %[2]s.archived_at IS NULL)
+	     AND %[3]s))`, TaskEvidenceSQL(alias), contentGateSource, messageContentGateFor(p, contentGateSource, arg))
 }

@@ -676,7 +676,7 @@ describe("draft saves around a test run and a cancel", () => {
 
 describe("a draft another tab has tested or cancelled", () => {
   it("a save it refuses reads the run again and shows what it is", async () => {
-    const user = userEvent.setup();
+    const user = steppedClock();
     let refused = false;
     const sent = stubRoutes({
       [`PATCH ${RUN}`]: () => {
