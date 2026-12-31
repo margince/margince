@@ -39,11 +39,16 @@ func TestATaskIsNotEmbeddedWhenItsMailMayNotBe(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			gen := search.NewEmbedGen(e.Store, fakeEmbedder(t, ai.NewFakeClient()))
+			embedder := ai.NewFakeClient()
+			gen := search.NewEmbedGen(e.Store, fakeEmbedder(t, embedder))
 			if err := gen.HandleEvent(ctx, kevents.Envelope{
 				EventID: ids.NewV7(), Type: "activity.captured", Entity: kevents.EntityRef{Type: "activity", ID: task},
 			}); err != nil {
 				t.Fatal(err)
+			}
+			// A refused text can still leave no vector after it was sent.
+			if calls := len(embedder.Calls()); calls != tc.want {
+				t.Errorf("the embedder was asked %d times, want %d", calls, tc.want)
 			}
 			var vectors int
 			if err := e.Owner.QueryRow(ctx, `SELECT count(*) FROM embedding WHERE entity_type='activity' AND entity_id=$1`, task).Scan(&vectors); err != nil {
