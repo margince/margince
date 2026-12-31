@@ -10,7 +10,6 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { createQueryClient } from "../app/queryclient";
 import {
   type AskedRequest,
   bySeat,
@@ -25,6 +24,7 @@ import {
 } from "../features/analytics/analytics.overview.testkit";
 import { stable } from "../format/collate";
 import { en as englishCopy } from "../i18n/en";
+import { createQueryClient } from "../lib/queryclient";
 import { forgetSeat } from "../lib/storage";
 import { jsonResponse } from "./story-utils";
 

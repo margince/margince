@@ -11,7 +11,7 @@ import { ScheduledSendsScreen } from "../features/mail/scheduledsends";
 import { browserZone } from "../format/timezone";
 import { LocaleProvider } from "../i18n";
 import { en } from "../i18n/en";
-import { retryQuery } from "./queryclient";
+import { retryQuery } from "../lib/queryclient";
 
 // The queue read through the real client, query and screen when an
 // intermediary answers it with a challenge instead of the API.

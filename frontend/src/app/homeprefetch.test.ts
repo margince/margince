@@ -4,10 +4,10 @@
 import { QueryObserver } from "@tanstack/react-query";
 import { afterEach, expect, it, vi } from "vitest";
 import { homeDealsOptions } from "../lib/homedeals";
+import { createQueryClient, liveOnMount } from "../lib/queryclient";
 import { homeDeals } from "../testing/home.fixtures";
 import { meFixture, READS_RECORDS } from "../testing/mefixture";
 import { mayReadHomeDeals, prefetchHome } from "./homeprefetch";
-import { createQueryClient, liveOnMount } from "./queryclient";
 
 afterEach(() => vi.restoreAllMocks());
 

@@ -592,7 +592,7 @@ long run. See [composition-layer.md](composition-layer.md).
 | The account scan's job, and its wiring into both roles | `backend/internal/compose/jobs_accountscan.go` |
 | The visit baseline (`user_record_view`) | `backend/internal/compose/company360/viewbaseline.go` |
 | The account card, the row the page draws it as, and the moment vocabulary the contact page shares | `backend/internal/compose/company360/moment.go`, `frontend/src/features/companies/today.tsx`, `frontend/src/lib/moment.ts` |
-| The live record poll, and which reads it knows | `frontend/src/app/queryclient.ts`, `frontend/src/lib/activitykeys.ts` |
+| The live record poll, and which reads it knows | `frontend/src/lib/queryclient.ts`, `frontend/src/lib/activitykeys.ts` |
 | The connections graph | `backend/internal/compose/company360/{graph,graphreads,graphplace,graphourside}.go` |
 | HTTP transport | `backend/internal/compose/company360/handlers.go` |
 | The brief: cache, input, fingerprint | `backend/internal/compose/companybrief/{service,input}.go` |

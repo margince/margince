@@ -3697,11 +3697,13 @@ type FollowUpSettings struct {
 
 	// PrivateMailRequests Whether the AI reads private mail for requests (`activities.private_mail_requests`,
 	// on by default): a request its reader owes an answer to, and a request for a
-	// quotation. Only mail private by a mailbox setting is read; mail held as
-	// confidential, by a counterparty or members-only hold, or by hand never is. It
-	// says what a model reads, not what is shared. A GET always carries it; a PATCH
-	// that leaves it out leaves the setting unchanged. Only a human may change it,
-	// because it decides which mail reaches a model.
+	// quotation. It also covers sent mail, to tell which task that mail finishes.
+	// It reads mail private by a mailbox or workspace setting, or because it is
+	// filed under no record. Mail held as confidential, by a counterparty or
+	// members-only hold, or by hand is never read. It says what a model reads, not
+	// what is shared. A GET always carries it; a PATCH that leaves it out leaves the
+	// setting unchanged. Only a human may change it, because it decides which mail
+	// reaches a model.
 	PrivateMailRequests *bool `json:"private_mail_requests,omitempty"`
 
 	// SharePrivateQuoteRequests Whether a request for a quotation found in private mail is shared with the whole

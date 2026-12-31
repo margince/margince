@@ -4,8 +4,8 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../../api/schema";
-import { createQueryClient } from "../../../app/queryclient";
 import { translate } from "../../../i18n";
+import { createQueryClient } from "../../../lib/queryclient";
 import type { CompanyDraft } from "../onboarding";
 import { changeDraftField, EMPTY_DRAFT } from "../onboarding";
 import { draftWithLegalEntity } from "./company-proposal";
@@ -48,10 +48,8 @@ function jsonResponse(body: unknown, status = 200) {
   });
 }
 
-// The application's OWN client: a failure this hook does not describe to the
-// reader is reported by the client's mutation sink and by nothing else
-// (app/queryclient.ts, FE-PARAM-4), so the cases below can only count those
-// reports honestly against the same wiring the browser runs.
+// The application's own client. Its mutation sink (lib/queryclient.ts) is what
+// reports a failure this hook does not describe, and the cases count reports.
 function wrapper({ children }: Readonly<{ children: ReactNode }>) {
   return (
     <QueryClientProvider client={createQueryClient()}>

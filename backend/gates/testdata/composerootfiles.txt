@@ -1919,11 +1919,14 @@ homeapprovaldelivery_integration_test.go
 homecomponents.go
 homecomponents_test.go
 homecontent.go
+homecorrection.go
+homecorrection_integration_test.go
 homedealscolleagues.go
 homedealsrows.go
 homedealsrows_test.go
 homedealsseam.go
 homedealssignals.go
+homedealview.go
 homediagnostics.go
 homegrid.go
 homegrid_test.go
@@ -1936,6 +1939,7 @@ homeowners_integration_test.go
 homepanels.go
 homepanels_integration_test.go
 homepanels_test.go
+homepreferences.go
 homerepair_completeness_integration_test.go
 homerepair_consumer_integration_test.go
 homerepair_dealprivacy_integration_test.go
@@ -1985,6 +1989,7 @@ homereviewbudget_test.go
 homereviewcurrent.go
 homereviewer.go
 homereviewer_test.go
+homeschedule.go
 homesignals_test.go
 hometools.go
 hometools_integration_test.go

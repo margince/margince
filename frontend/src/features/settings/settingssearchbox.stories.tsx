@@ -12,7 +12,6 @@ import {
   StoryProviders,
 } from "../../testing/story-utils";
 import { SettingsSearchBox } from "./settingssearchbox";
-import "../../app/shell.css";
 
 // The installation's settings, which Configuration answers to by name.
 const SETTING_NAMES = [

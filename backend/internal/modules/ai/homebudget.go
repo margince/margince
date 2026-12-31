@@ -97,3 +97,27 @@ func reviewCost(rate ModelRate, input, output int) int64 {
 	rate.InputPerMTokMicroUSD = max(rate.InputPerMTokMicroUSD, rate.CacheReadPerMTokMicroUSD, rate.CacheWritePerMTokMicroUSD)
 	return PriceCall(Usage{TokensIn: input, TokensOut: output}, rate)
 }
+
+// HomeCandidate leaves the live router untouched. A pin alone can still be
+// demoted by a spending limit, so the isolated router binds no other tier.
+func (cfg RoutingConfig) HomeCandidate(tier Tier) (RoutingConfig, error) {
+	binding, ok := cfg.Tiers[tier]
+	if !ok || !cfg.ServesTier(TaskHomeReview, tier) {
+		return RoutingConfig{}, errors.New("the comparison needs a Home tier served without remapping")
+	}
+	if binding.Provider != ProviderFake {
+		grade := CertificationFor(TaskHomeReview, binding, cfg.Profile)
+		if binding.Provider != providerGemini || binding.Model != geminiHelium || binding.BaseURL != "" || cfg.Providers[binding.Provider].BaseURL != "" || grade.Grade != CertGradeReady || grade.RecheckPending {
+			return RoutingConfig{}, errors.New("the comparison needs a current Home qualification for Gemini Helium on its own endpoint")
+		}
+	}
+	cfg.Tiers = map[Tier]ProviderConfig{tier: binding}
+	cfg.TaskLadders = map[Task][]Tier{TaskHomeReview: {tier}}
+	cfg.Decisions, cfg.PremiumDecisions, cfg.TaskDecisions = nil, nil, nil
+	return cfg, nil
+}
+
+// HomeReservationFits applies the ordinary review ceiling even in an isolated trial.
+func HomeReservationFits(reservation, remaining int64) bool {
+	return reservation >= 0 && reservation <= min(remaining, reviewCeilingMicroUSD)
+}

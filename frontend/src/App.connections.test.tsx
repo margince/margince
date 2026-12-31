@@ -10,10 +10,10 @@ import {
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
-import { createQueryClient } from "./app/queryclient";
 import { LocaleProvider } from "./i18n";
 import { en as englishCopy } from "./i18n/en";
 import { connectivityNow } from "./lib/connectivity";
+import { createQueryClient } from "./lib/queryclient";
 import { memoryStorage } from "./testing/appharness";
 import { meFixture } from "./testing/mefixture";
 

@@ -16,6 +16,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/identity"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/homereview"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/optional"
@@ -251,7 +252,7 @@ func quietDeal(d deals.HomeDeal, reader ids.UUID, now time.Time, touches []commo
 	if d.ReaderRole(reader) != commonapi.HomeDealRowReaderRoleAccountOwner || d.OwnerID == nil || d.PauseEndsAt != nil || len(touches) == 0 {
 		return false
 	}
-	cutoff := time.Date(now.Year(), now.Month(), now.Day()-recapDays, 0, 0, 0, 0, now.Location())
+	cutoff := storekit.StartOfDay(time.Date(now.Year(), now.Month(), now.Day()-recapDays, 12, 0, 0, 0, now.Location()), now.Location())
 	for _, a := range touches {
 		if a.OccurredAt.IsZero() || !a.OccurredAt.Before(cutoff) || a.Kind == commonapi.ActivityKindTask ||
 			(filings[ids.UUID(a.Id)].count != 1 && (a.Kind != commonapi.ActivityKindEmail || a.EmailSummary == nil)) || a.ContentState != nil && *a.ContentState == commonapi.ActivityContentStateWithheld {

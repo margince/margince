@@ -10,6 +10,7 @@ import { WorklistScreen } from "../features/worklist/worklist";
 import { LocaleProvider } from "../i18n";
 import { en } from "../i18n/en";
 import { EmptySuccessError } from "../lib/problem";
+import { retryQuery } from "../lib/queryclient";
 import { worklistKey } from "../lib/workkeys";
 import {
   day,
@@ -17,7 +18,6 @@ import {
   row,
   type Worklist,
 } from "../testing/worklist.testkit";
-import { retryQuery } from "./queryclient";
 
 // The day read through the real client, query and screen when an intermediary
 // answers it with a challenge instead of the API.

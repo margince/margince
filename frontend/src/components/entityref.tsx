@@ -35,10 +35,7 @@ import { SeatAvatar } from "./seatavatar";
 // entry. A user is named by id (`/users/names`); a team is still named off
 // the roster walk (see `RosterRef`).
 
-export {
-  ENTITY_NAME_KEY,
-  useEntityName,
-} from "./entityref.queries";
+export { useEntityName } from "./entityref.queries";
 export type { RosterKind, RosterRead } from "./roster";
 export {
   RosterFailedLine,

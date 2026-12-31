@@ -211,7 +211,7 @@ So the app treats such an answer as a failed read, and leaves the challenge to t
 - A `GET` answered `202` or `205` fails as a read. No read in `backend/api/crm.yaml` answers with
   either status, so the client knows something in between answered (`frontend/src/api/client.ts`).
 - The read is not tried again on its own, because another try would meet the same challenge
-  (`retryQuery` in `frontend/src/app/queryclient.ts`).
+  (`retryQuery` in `frontend/src/lib/queryclient.ts`).
 - A screen that already shows data keeps it. A first read that fails shows an error with Retry,
   and Retry asks once more.
 - A write keeps its own `202`. Sign-in answers one when it asks for a second step, and so do the

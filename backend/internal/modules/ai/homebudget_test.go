@@ -39,3 +39,27 @@ func TestAReviewIsGivenTheMostOutputItsRateCanPay(t *testing.T) {
 		t.Errorf("an input that alone passes the ceiling leaves no room, got %d", none)
 	}
 }
+
+func TestHomeCandidateCanNeverFallBackToAnotherBinding(t *testing.T) {
+	cfg := FakeRoutingConfig()
+	cfg.Tiers[TierPremium] = ProviderConfig{Provider: providerGemini, Model: geminiHydrogen}
+	cfg.TaskLadders = map[Task][]Tier{TaskHomeReview: {TierFrontier, TierPremium}}
+	candidate, err := cfg.HomeCandidate(TierFrontier)
+	if err != nil || len(candidate.Tiers) != 1 || len(candidate.Ladder(TaskHomeReview)) != 1 || candidate.Tiers[TierFrontier].Provider != ProviderFake {
+		t.Fatalf("candidate lost its only approved route: %v", err)
+	}
+	if len(cfg.Ladder(TaskHomeReview)) != 2 || cfg.Tiers[TierPremium].Model != geminiHydrogen {
+		t.Fatal("changed the live fallback")
+	}
+	for _, binding := range []ProviderConfig{
+		{Provider: providerGemini, Model: geminiHydrogen},
+		{Provider: providerGemini, Model: geminiHelium, BaseURL: "https://example.invalid"},
+		{Provider: providerGemini, Model: geminiHelium, ThinkingLevel: "unmeasured"},
+		{Provider: providerGemini, Model: gemini38Flash},
+	} {
+		cfg.Tiers[TierFrontier] = binding
+		if _, err := cfg.HomeCandidate(TierFrontier); err == nil {
+			t.Fatalf("admitted %+v", binding)
+		}
+	}
+}

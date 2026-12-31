@@ -23,7 +23,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
 
-type homeCases struct{ comparison bool }
+type homeCases struct{}
 
 // homeExpectation is what a right review of one moment looks like. First is
 // the fact that must lead, or "" for a day with nothing urgent. Require names
@@ -56,8 +56,9 @@ func (homeCases) Site() aitasks.Site {
 // right" answers by deal fact: the one memory that outlives the day.
 //
 //nolint:ireturn // The certification harness runs each site through PreparedCase.
-func (cases homeCases) Prepare(fixture, expected json.RawMessage) (aitasks.PreparedCase, error) {
+func (homeCases) Prepare(fixture, expected json.RawMessage) (aitasks.PreparedCase, error) {
 	var f struct {
+		Widget    bool                  `json:"widget"`
 		Clock     time.Time             `json:"clock"`
 		Facts     []homereview.Fact     `json:"facts"`
 		Prior     []string              `json:"prior"`
@@ -88,7 +89,7 @@ func (cases homeCases) Prepare(fixture, expected json.RawMessage) (aitasks.Prepa
 		return nil, err
 	}
 	in := homereview.Input{Reader: "seller", Day: f.Clock.Format(time.DateOnly), Revision: "fixture", Facts: f.Facts, Check: func(ctx context.Context) error { return ctx.Err() }}
-	if !cases.comparison && len(f.Prior) > 0 {
+	if !f.Widget && len(f.Prior) > 0 {
 		in.Prior = &homereview.Result{Reader: in.Reader, Day: in.Day, Revision: "prior"}
 		for _, id := range f.Prior {
 			in.Prior.Decisions = append(in.Prior.Decisions, homereview.Decision{ID: id})
@@ -99,10 +100,7 @@ func (cases homeCases) Prepare(fixture, expected json.RawMessage) (aitasks.Prepa
 		return nil, err
 	}
 	prepared := &agentLoopCase{job: homeJob(review, "en"), tools: agentLoopToolSurface{answers: f.Tools}, home: want}
-	if cases.comparison {
-		return &comparisonCase{prepared: prepared}, nil
-	}
-	return &homeLoopCase{prepared}, nil
+	return &homeLoopCase{agentLoopCase: prepared, widget: f.Widget}, nil
 }
 
 // dismiss appends each answer as the scheduler's fact reader does.
@@ -244,18 +242,15 @@ func factOrNothing(value string) string {
 	return value
 }
 
-type comparisonCase struct{ prepared *agentLoopCase }
-
-func (c *comparisonCase) Run(ctx context.Context, client aitasks.Completer) (aitasks.Trace, error) {
-	review := c.prepared.job.Home
+func (c *homeLoopCase) Run(ctx context.Context, client aitasks.Completer) (aitasks.Trace, error) {
+	if !c.widget {
+		return c.agentLoopCase.Run(ctx, client)
+	}
+	review := c.job.Home
 	request := sellerday.CandidateRequest(sellerday.TrialPrompt{
 		Language: "en", Evidence: review.Evidence, HasLeads: review.HasLeads(),
 		Subjects: model.AboutNoContact("fictional Home case"),
 	})
 	reply, err := client.Complete(ctx, request)
 	return aitasks.Trace{Requests: []model.Request{request}, Output: reply.Text}, err
-}
-
-func (c *comparisonCase) Evaluate(trace aitasks.Trace) aitasks.Outcome {
-	return c.prepared.gradeHome(runner.Result{Final: sellerday.CandidateAnswer(trace.Output)})
 }

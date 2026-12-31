@@ -3,13 +3,13 @@ import { QueryClient } from "@tanstack/react-query";
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, type MockInstance, vi } from "vitest";
-import { DateFormatsProvider } from "../../app/dateformats";
 import { UnsavedGuard, useHasUnsavedChanges } from "../../components/unsaved";
 import { pickOption } from "../../design-system/select-testing";
 import { formatDate } from "../../format/format";
 import { useLocale } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
 import { LANGUAGE_DEPENDENT_QUERY_PREFIXES } from "../../lib/aicaches";
+import { DateFormatsProvider } from "../../lib/dateformats";
 import { InstallationSettingsCard } from "./installation-settings";
 import {
   backendFor,

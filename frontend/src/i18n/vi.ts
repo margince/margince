@@ -15643,7 +15643,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   // NOT the label of a served provider button. A real installation's button text
   // is `oidc_providers[].label` off the wire, server-owned, and the client never
   // composes it. This is what the ui-preview fixture uses to stand in for that
-  // server in the reader's own language — see app/ui-preview.ts.
+  // server in the reader's own language (features/sign-in/ui-preview.ts).
   "auth.continueWith": "Tiếp tục với {brand}",
   // Labels the password path, not the provider buttons above it: where the
   // installation runs SSO, the form beneath this divider is the fallback door.
@@ -25734,7 +25734,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "privateMailRequests.title": "Yêu cầu trong email riêng tư",
   "privateMailRequests.switch": "Kiểm tra yêu cầu trong email riêng tư",
   "privateMailRequests.hint":
-    "AI đọc email riêng tư để tìm yêu cầu khách hàng gửi tới bạn và yêu cầu báo giá. Cài đặt này chỉ quyết định AI đọc gì. Email được đánh dấu bảo mật hoặc được giữ lại có chủ ý thì không bao giờ được đọc.",
+    "AI đọc email riêng tư để tìm yêu cầu khách hàng gửi tới bạn và yêu cầu báo giá. AI cũng đọc email đã gửi để biết email đó hoàn thành việc cần làm nào. Cài đặt này chỉ quyết định AI đọc gì. Email được đánh dấu bảo mật hoặc được giữ lại có chủ ý thì không bao giờ được đọc.",
   "privateMailRequests.share": "Chia sẻ yêu cầu báo giá từ email riêng tư",
   "privateMailRequests.shareHint":
     "Yêu cầu báo giá trong email riêng tư sẽ mở một deal. Khi bật, cả công ty thấy khách hàng đã yêu cầu gì trên deal đó. Email được đánh dấu bảo mật hoặc được giữ lại có chủ ý thì không bao giờ được chia sẻ.",

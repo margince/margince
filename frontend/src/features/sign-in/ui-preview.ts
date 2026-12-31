@@ -1,4 +1,4 @@
-import type { components } from "../api/schema";
+import type { components } from "../../api/schema";
 
 /**
  * UI-preview scaffolding for design review. **Not a feature flag.**
@@ -183,14 +183,10 @@ const PREVIEW_UNAVAILABLE_PROVIDERS: ReadonlySet<string> = new Set([
  * it was before this existed. Nothing about the shipped surface changes, which is
  * why this needs no spec amendment.
  *
- * The spec position, plainly: §3.3 of the login spec ("honest functionality")
- * forbids a disabled provider control, naming Google, Microsoft and SSO
- * explicitly, and ADR-0076 keeps §3.3 load-bearing rather than relaxed — Decision
- * 1's own prose bans a control whose behaviour does not exist. A marked button is
- * exactly that control, so it is illegal on the PRODUCT surface and stays
- * illegal. What makes this legal is what it is: a design-review fixture in the
- * same class as a Storybook story, off unless a build-time var is set, never
- * reachable by a user of a shipped build.
+ * The product may not show a disabled provider control, because its behaviour
+ * does not exist. A marked button is such a control. It is allowed here as a
+ * fixture for design review. It is off unless a build-time variable is set, so
+ * no user of a shipped build reaches it.
  *
  * `served` is the same real capability answer `previewedOidcProviders` reads —
  * a non-empty list means this installation genuinely serves at least one

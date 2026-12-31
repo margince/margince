@@ -2,9 +2,9 @@
 import { type QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { createQueryClient } from "../../app/queryclient";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
+import { createQueryClient } from "../../lib/queryclient";
 import { company, company360 } from "../../testing/company.fixtures";
 import { recordNamesRoutes } from "../../testing/recordnames.testkit";
 import {
