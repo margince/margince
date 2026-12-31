@@ -364,15 +364,14 @@ func settleSignalTx(ctx context.Context, tx pgx.Tx, signalID ids.UUID, move stat
 		return false, nil
 	}
 	if move.to != statusOpen {
-		// The append-only outcome row, the same one the triage endpoint writes.
-		args = nil
-		statement := `INSERT INTO signal_resolution (id, signal_id, outcome, resolved_by, source, captured_by)
- VALUES (` + arg(ids.NewV7()) + `, ` + arg(signalID) + `, ` + arg(move.to) + `, ` + arg(storekit.UUIDOrNil(actor.UserID)) + `, ` + arg(move.source) + `, ` + arg(actor.ID) + `)`
-		if _, err := tx.Exec(ctx, statement, args...); err != nil {
-			return false, fmt.Errorf("append the signal outcome: %w", err)
+		if err := appendOutcome(ctx, tx, signalOutcome{
+			signal: signalID, outcome: move.to, resolvedBy: storekit.UUIDOrNil(actor.UserID),
+			source: move.source, capturedBy: actor.ID,
+		}); err != nil {
+			return false, err
 		}
 	}
-	// No event: signal.updated names an owner, and would tell subscribers of a private triage decision.
+	// No event for a technical reading: with no owner and a system actor, signal.updated would name nobody.
 	if _, err := storekit.Audit(ctx, tx, "update", "signal", signalID, before, after); err != nil {
 		return false, fmt.Errorf("audit the signal decision: %w", err)
 	}

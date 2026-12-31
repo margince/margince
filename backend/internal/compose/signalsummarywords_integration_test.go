@@ -13,10 +13,12 @@ import (
 	"context"
 	"maps"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/multitracer"
 
 	"github.com/margince/margince/backend/internal/compose/company360"
 	"github.com/margince/margince/backend/internal/compose/integration"
@@ -28,6 +30,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/techprofile"
+	"github.com/margince/margince/backend/internal/platform/testdb"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
@@ -346,22 +349,62 @@ func TestAChangeAColleagueDismissedStaysDismissedWhenReadAgain(t *testing.T) {
 	}
 }
 
-// A colleague's answer is dated when their transaction began, which can be
-// before the reading it waited for.
-func TestADismissalDatedBeforeTheNewerReadingStaysDismissed(t *testing.T) {
+func TestAnAnswerWrittenAfterANewerReadingIsTheOneThatStands(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
-	company := e.SeedCompany(t, "Waited Co", nil)
-	runsTechnologiesOn(t, e, 1, company, "nginx")
-	runsTechnologiesOn(t, e, 2, company)
-	dismissChange(t, e, company, "Now uses nginx")
-	e.WsExec(t, `
-		UPDATE signal_resolution SET created_at = created_at - interval '1 day'
-		 WHERE outcome = 'dismissed' AND signal_id IN (SELECT id FROM signal WHERE resolved_company_id = $1)`, company)
-	runsTechnologiesOn(t, e, 3, company, "nginx")
+	for _, answer := range []string{"dismissed", "resolved"} {
+		t.Run(answer, func(t *testing.T) {
+			t.Parallel()
+			e := integration.Setup(t)
+			company := e.SeedCompany(t, "Waited Co", nil)
+			runsTechnologiesOn(t, e, 1, company, "nginx")
+			id, colleague := signalToTriage(t, e, company, "Now uses nginx")
 
-	wantOpenChanges(t, e, company)
+			overtaken := &beforeSignalLock{run: func() { runsTechnologiesOn(t, e, 2, company) }}
+			config := e.Pool.Config()
+			config.ConnConfig.Tracer = multitracer.New(config.ConnConfig.Tracer, overtaken)
+			pool, err := testdb.OwnPoolFromConfig(t.Context(), config)
+			if err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(pool.Close)
+			slow := signals.NewStore(database.BindTo(pool, ids.From[ids.WorkspaceKind](e.WS)), nil)
+			if _, err := slow.UpdateSignal(colleague, id, signals.UpdateSignalInput{Status: &answer, Note: new("Known")}); err != nil {
+				t.Fatalf("answering the signal: %v", err)
+			}
+			if settled := e.WsScalar(t, `SELECT string_agg(source, ' ' ORDER BY id) FROM signal_resolution WHERE signal_id = $1`, id); settled != "newer_reading manual" {
+				t.Fatalf("the signal was settled by %q, want the reading and then the colleague", settled)
+			}
+
+			runsTechnologiesOn(t, e, 3, company, "nginx")
+			wantOpenChanges(t, e, company)
+			kept, err := signals.NewStore(e.DB(), nil).GetSignal(colleague, id, storekit.LiveOnly)
+			if err != nil {
+				t.Fatalf("reading the answered signal: %v", err)
+			}
+			given := kept.Resolution
+			if string(kept.Status) != answer || given == nil || string(given.Outcome) != answer ||
+				given.Note == nil || *given.Note != "Known" || given.ResolvedBy == nil || ids.UUID(*given.ResolvedBy) != e.AdminUser {
+				t.Errorf("the signal reads %s with %+v, want the colleague's %s answer, name and note", kept.Status, given, answer)
+			}
+		})
+	}
 }
+
+// beforeSignalLock runs once inside a triage, after its transaction began and
+// before it asks for the signal's row lock.
+type beforeSignalLock struct {
+	once sync.Once
+	run  func()
+}
+
+func (b *beforeSignalLock) TraceQueryStart(ctx context.Context, _ *pgx.Conn, q pgx.TraceQueryStartData) context.Context {
+	if strings.Contains(q.SQL, "FROM signal ") && strings.Contains(q.SQL, "FOR UPDATE") {
+		b.once.Do(b.run)
+	}
+	return ctx
+}
+
+func (*beforeSignalLock) TraceQueryEnd(context.Context, *pgx.Conn, pgx.TraceQueryEndData) {}
 
 func TestAMergedSignalReadAgainIsOpenedRatherThanFiledTwice(t *testing.T) {
 	t.Parallel()
@@ -406,26 +449,30 @@ func TestAnIdenticalReadingOfAnOpenChangeWritesNothing(t *testing.T) {
 // dismissChange answers as a colleague who may, and returns their reader.
 func dismissChange(t *testing.T, e *integration.Env, company ids.UUID, summary string) (ids.SignalID, *signals.Store, context.Context) {
 	t.Helper()
+	id, colleague := signalToTriage(t, e, company, summary)
+	store := signals.NewStore(e.DB(), nil)
+	if _, err := store.UpdateSignal(colleague, id, signals.UpdateSignalInput{Status: new("dismissed"), Note: new("Known")}); err != nil {
+		t.Fatalf("dismissing the signal: %v", err)
+	}
+	return id, store, colleague
+}
+
+func signalToTriage(t *testing.T, e *integration.Env, company ids.UUID, summary string) (ids.SignalID, context.Context) {
+	t.Helper()
 	perms := signalSeat()
 	perms.Objects["signal"] = principal.ObjectGrant{Read: true, Update: true}
 	colleague := readerIn(t, e, perms, textlang.English)
-	store := signals.NewStore(e.DB(), nil)
-	listed, _, err := store.ListSignals(colleague, signals.ListSignalsInput{CompanyID: &company})
+	listed, _, err := signals.NewStore(e.DB(), nil).ListSignals(colleague, signals.ListSignalsInput{CompanyID: &company})
 	if err != nil {
 		t.Fatalf("listing the company's signals: %v", err)
 	}
 	for _, signal := range listed {
-		if signal.Summary != summary {
-			continue
+		if signal.Summary == summary {
+			return ids.From[ids.SignalKind](ids.UUID(signal.Id)), colleague
 		}
-		id := ids.From[ids.SignalKind](ids.UUID(signal.Id))
-		if _, err := store.UpdateSignal(colleague, id, signals.UpdateSignalInput{Status: new("dismissed"), Note: new("Known")}); err != nil {
-			t.Fatalf("dismissing the signal: %v", err)
-		}
-		return id, store, colleague
 	}
 	t.Fatalf("no signal says %q: %+v", summary, listed)
-	return ids.SignalID{}, nil, nil
+	return ids.SignalID{}, nil
 }
 
 // wantOpenChanges compares the company's open technical changes, in the

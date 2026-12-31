@@ -131,7 +131,7 @@ func lockStatedSignals(ctx context.Context, tx pgx.Tx, finding StatedFinding) ([
 }
 
 // onlyNewerReadingSettled needs its own statement to see the answer of a colleague
-// the lock waited for. That answer can have the earlier created_at, so status counts too.
+// the lock waited for.
 func onlyNewerReadingSettled(ctx context.Context, tx pgx.Tx, stated []statedSignal) (bool, error) {
 	settled := make([]ids.UUID, 0, len(stated))
 	for _, signal := range stated {
@@ -142,8 +142,7 @@ func onlyNewerReadingSettled(ctx context.Context, tx pgx.Tx, stated []statedSign
 	}
 	rows, err := tx.Query(ctx, `
 		SELECT DISTINCT ON (signal_id) source FROM signal_resolution
-		 WHERE signal_id = ANY($1) AND outcome IS NOT NULL
-		 ORDER BY signal_id, created_at DESC, id DESC`, settled)
+		 WHERE signal_id = ANY($1) AND `+newestOutcomeFirst, settled)
 	if err != nil {
 		return false, fmt.Errorf("find who settled a finding: %w", err)
 	}

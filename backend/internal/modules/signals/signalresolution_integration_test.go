@@ -88,6 +88,11 @@ func TestASignalCarriesTheAnswerAHumanGaveIt(t *testing.T) {
 			t.Fatalf("seeding the %s answer: %v", answer.outcome, err)
 		}
 	}
+	if _, err := owner.Exec(ctx, `
+		INSERT INTO signal_resolution (id, signal_id, matched_on, source, captured_by)
+		VALUES ($1, $2, 'none', 'resolver', 'test')`, ids.NewV7(), id); err != nil {
+		t.Fatalf("seeding a later match row: %v", err)
+	}
 	setSignalStatus(t, owner, id, "dismissed")
 
 	tx, err := owner.Begin(ctx)
