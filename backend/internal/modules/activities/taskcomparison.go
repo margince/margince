@@ -143,7 +143,7 @@ func currentTieTx(ctx context.Context, tx pgx.Tx, mail ids.ActivityID, stamp str
 	if err != nil || tieStamp(rows) != stamp {
 		return nil, err
 	}
-	if comparable, err := sourcesComparableTx(ctx, tx, tied, private); err != nil || !comparable {
+	if readable, err := sourcesComparableTx(ctx, tx, tied, private); err != nil || !readable {
 		return nil, err
 	}
 	return rows, nil
@@ -153,17 +153,17 @@ func currentTieTx(ctx context.Context, tx pgx.Tx, mail ids.ActivityID, stamp str
 // tasks can carry. One refusal stops the whole comparison: without that task, the
 // model would choose from an incomplete set.
 func sourcesComparableTx(ctx context.Context, tx pgx.Tx, tasks []ids.UUID, private bool) (bool, error) {
-	var comparable, awaited bool
+	var readable, awaited bool
 	if err := tx.QueryRow(ctx, `SELECT coalesce(bool_and(`+comparableSQL("source", private)+`),true),coalesce(bool_or(`+comparisonWaitsSQL("source", private)+`),false)
  FROM activity source WHERE source.id IN (
    SELECT evidence.id FROM activity task CROSS JOIN LATERAL (`+auth.TaskEvidenceSQL("task")+`) evidence WHERE task.id=ANY(@tasks))`,
-		pgx.StrictNamedArgs{"tasks": tasks}).Scan(&comparable, &awaited); err != nil {
+		pgx.StrictNamedArgs{"tasks": tasks}).Scan(&readable, &awaited); err != nil {
 		return false, err
 	}
 	if awaited {
 		return false, ErrThreadVerdictPending
 	}
-	return comparable, nil
+	return readable, nil
 }
 
 // comparableSQL is whether a model may read mail alias, sent or a task's source, to compare tasks.
