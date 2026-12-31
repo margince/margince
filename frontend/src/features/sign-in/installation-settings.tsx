@@ -1,7 +1,3 @@
-import { useUpdateInstallationSettings } from "../../lib/installation-settings.update";
-
-export { useUpdateInstallationSettings } from "../../lib/installation-settings.update";
-
 import { useEffect, useId, useRef, useState } from "react";
 import type { components } from "../../api/schema";
 import { useUnsavedGuard } from "../../components/unsaved";
@@ -32,6 +28,7 @@ import {
   installationRefusal,
   refusalWordsLock,
 } from "../../lib/installation-settings.refusal";
+import { useUpdateInstallationSettings } from "../../lib/installation-settings.update";
 import { type FieldLabels, percentLimit } from "../../lib/problem";
 // Shared with every upload form, which reads the ceiling off this same record.
 // One query, one key: two hooks on one key would let whichever mounted first

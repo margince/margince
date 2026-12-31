@@ -4,8 +4,8 @@
 /** @vitest-environment happy-dom */
 import { renderHook } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { LocaleProvider, useT } from "../i18n";
-import { en } from "../i18n/en";
+import { LocaleProvider, useT } from "../../i18n";
+import { en } from "../../i18n/en";
 import { CORE_LABELS, coreStateText } from "./onboarding-core-label";
 
 function translator() {

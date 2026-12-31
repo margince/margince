@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import type { components } from "../../api/schema";
-import { Checkbox, Field, TextInput } from "../../design-system/atoms";
-import { Select } from "../../design-system/select";
-import { identifierNumber } from "../../format/format";
-import { useT } from "../../i18n";
+import type { components } from "../api/schema";
+import { Checkbox, Field, TextInput } from "../design-system/atoms";
+import { Select } from "../design-system/select";
+import { identifierNumber } from "../format/format";
+import { useT } from "../i18n";
 
 // Sending from an IMAP mailbox is opt-in: a tick on the connect form, and the
 // outgoing server under it. The server checks the SMTP login before it stores
