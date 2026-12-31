@@ -5590,8 +5590,9 @@ type Company360Suggestion struct {
 	// asks for it. On an `add_task` action it is the same body as `action.task`.
 	//
 	// Absent when this reader may not create a task, when the suggestion has no title,
-	// and when it rests on a message whose words this reader may not open. Absent on a
-	// server that predates this field.
+	// and when a `model` finding rests on a message whose words this reader may not open.
+	// A rule's task about such a message is served without `source_activity_id`. Absent
+	// on a server that predates this field.
 	Task *commonapi.CreateTaskRequest `json:"task,omitempty"`
 
 	// Title What to do, in the RULE's own words: "Follow up: no reply in 24 days" (PO-AC-N-13).

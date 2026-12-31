@@ -59,7 +59,7 @@ func ResolveSupersededTx(ctx context.Context, tx pgx.Tx, finding StatedFinding) 
 		return fmt.Errorf("read the signals a newer reading contradicts: %w", err)
 	}
 	for _, id := range superseded {
-		if _, err := settleSignalTx(ctx, tx, id, statusMove{from: statusOpen, to: "resolved", source: ResolutionSourceNewerReading}); err != nil {
+		if _, err := settleSignalTx(ctx, tx, id, statusMove{from: statusOpen, to: statusResolved, source: ResolutionSourceNewerReading}); err != nil {
 			return err
 		}
 	}
@@ -128,11 +128,14 @@ func lockStatedSignals(ctx context.Context, tx pgx.Tx, finding StatedFinding) ([
 	return stated, nil
 }
 
-// onlyNewerReadingSettled runs after the rows are locked, in a statement of its
-// own, so it sees the answer of a colleague the lock waited for.
+// onlyNewerReadingSettled needs its own statement to see the answer of a colleague
+// the lock waited for. That answer can have the earlier created_at, so status counts too.
 func onlyNewerReadingSettled(ctx context.Context, tx pgx.Tx, stated []statedSignal) (bool, error) {
 	settled := make([]ids.UUID, 0, len(stated))
 	for _, signal := range stated {
+		if signal.status != statusResolved {
+			return false, nil
+		}
 		settled = append(settled, signal.id)
 	}
 	rows, err := tx.Query(ctx, `

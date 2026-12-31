@@ -233,8 +233,7 @@ func TestANewerTechnicalReadingResolvesTheOppositeOne(t *testing.T) {
 	mailRunsOn(t, e, company, "google", "Google Workspace")
 	mailRunsOn(t, e, company, "microsoft365", "Microsoft 365")
 	mailRunsOn(t, e, company, "google", "Google Workspace")
-	wantOpenChanges(t, e, company, "Mail now runs on Google Workspace (was Microsoft 365)",
-		"Mail runs on Google Workspace", "Now uses nginx", "Now uses shopware")
+	wantOpenChanges(t, e, company, "Mail now runs on Google Workspace (was Microsoft 365)", "Now uses nginx", "Now uses shopware")
 
 	resolved := e.WsScalar(t, `
 		SELECT count(*)::text FROM signal s
@@ -242,9 +241,29 @@ func TestANewerTechnicalReadingResolvesTheOppositeOne(t *testing.T) {
 		       AND r.source = $2 AND r.captured_by = 'system:technical-lookup'
 		  JOIN audit_log a ON a.entity_id = s.id AND a.action = 'update' AND a.actor_type = 'system'
 		 WHERE s.resolved_company_id = $1 AND s.status = 'resolved'`, company, signals.ResolutionSourceNewerReading)
-	if resolved != "2" {
-		t.Errorf("%s resolved signals carry an outcome and an audit row by the system, want 2", resolved)
+	if resolved != "3" {
+		t.Errorf("%s resolved signals carry an outcome and an audit row by the system, want 3", resolved)
 	}
+}
+
+func TestOnlyTheStateACompanyIsInStaysOpen(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	company := e.SeedCompany(t, "Three Mails Co", nil)
+	other := e.SeedCompany(t, "Same Mail Co", nil)
+	mailRunsOn(t, e, other, "google", "Google Workspace")
+
+	mailRunsOn(t, e, company, "google", "Google Workspace")
+	mailRunsOn(t, e, company, "microsoft365", "Microsoft 365")
+	wantOpenChanges(t, e, company, "Mail now runs on Microsoft 365 (was Google Workspace)")
+	mailRunsOn(t, e, company, "zoho", "Zoho Mail")
+	wantOpenChanges(t, e, company, "Mail now runs on Zoho Mail (was Microsoft 365)")
+	recordTechnicalRead(t, e, 1, company, contacts.LaneDNS)
+	wantOpenChanges(t, e, company, "Mail no longer runs on Zoho Mail")
+	mailRunsOn(t, e, company, "zoho", "Zoho Mail")
+	wantOpenChanges(t, e, company, "Mail runs on Zoho Mail")
+
+	wantOpenChanges(t, e, other, "Mail runs on Google Workspace")
 }
 
 func TestANewerTechnicalReadingReachesASignalAMergeMovedHere(t *testing.T) {
@@ -272,7 +291,7 @@ func TestATechnicalSignalAColleagueSettledKeepsTheirAnswer(t *testing.T) {
 	e := integration.Setup(t)
 	company := e.SeedCompany(t, "Settled Co", nil)
 	runsTechnologies(t, e, company, "nginx")
-	id, store, colleague := dismissOpenChange(t, e, company, "Now uses nginx")
+	id, store, colleague := dismissChange(t, e, company, "Now uses nginx")
 	runsTechnologies(t, e, company)
 
 	kept, err := store.GetSignal(colleague, id, storekit.LiveOnly)
@@ -299,6 +318,7 @@ func TestAChangeReadAgainAfterItsOppositeIsOpenAsOfThatReading(t *testing.T) {
 		  JOIN audit_log a ON a.entity_id = s.id AND a.actor_type = 'system' AND a.action = 'update'
 		       AND a.before->>'status' = 'resolved' AND a.after->>'status' = 'open'
 		       AND (a.before->>'detected_at')::timestamptz < (a.after->>'detected_at')::timestamptz
+		       AND a.before - ARRAY['status', 'detected_at'] = '{}' AND a.after - ARRAY['status', 'detected_at'] = '{}'
 		 WHERE s.resolved_company_id = $1 AND s.status = 'open'
 		 GROUP BY s.detected_at`, company)
 	if opened != "2026-09-04 1" {
@@ -312,7 +332,7 @@ func TestAChangeAColleagueDismissedStaysDismissedWhenReadAgain(t *testing.T) {
 	company := e.SeedCompany(t, "Known Co", nil)
 	runsTechnologiesOn(t, e, 1, company, "nginx")
 	runsTechnologiesOn(t, e, 2, company)
-	id, store, colleague := dismissOpenChange(t, e, company, "No longer uses nginx")
+	id, store, colleague := dismissChange(t, e, company, "No longer uses nginx")
 	runsTechnologiesOn(t, e, 3, company, "nginx")
 	runsTechnologiesOn(t, e, 4, company)
 
@@ -324,6 +344,23 @@ func TestAChangeAColleagueDismissedStaysDismissedWhenReadAgain(t *testing.T) {
 	if kept.Status != signalsapi.SignalStatusDismissed || kept.DetectedAt.Day() != 2 {
 		t.Errorf("the signal is %s as of %v, want it dismissed as of the second reading", kept.Status, kept.DetectedAt)
 	}
+}
+
+// A colleague's answer is dated when their transaction began, which can be
+// before the reading it waited for.
+func TestADismissalDatedBeforeTheNewerReadingStaysDismissed(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	company := e.SeedCompany(t, "Waited Co", nil)
+	runsTechnologiesOn(t, e, 1, company, "nginx")
+	runsTechnologiesOn(t, e, 2, company)
+	dismissChange(t, e, company, "Now uses nginx")
+	e.WsExec(t, `
+		UPDATE signal_resolution SET created_at = created_at - interval '1 day'
+		 WHERE outcome = 'dismissed' AND signal_id IN (SELECT id FROM signal WHERE resolved_company_id = $1)`, company)
+	runsTechnologiesOn(t, e, 3, company, "nginx")
+
+	wantOpenChanges(t, e, company)
 }
 
 func TestAMergedSignalReadAgainIsOpenedRatherThanFiledTwice(t *testing.T) {
@@ -366,8 +403,8 @@ func TestAnIdenticalReadingOfAnOpenChangeWritesNothing(t *testing.T) {
 	}
 }
 
-// dismissOpenChange answers as a colleague who may, and returns their reader.
-func dismissOpenChange(t *testing.T, e *integration.Env, company ids.UUID, summary string) (ids.SignalID, *signals.Store, context.Context) {
+// dismissChange answers as a colleague who may, and returns their reader.
+func dismissChange(t *testing.T, e *integration.Env, company ids.UUID, summary string) (ids.SignalID, *signals.Store, context.Context) {
 	t.Helper()
 	perms := signalSeat()
 	perms.Objects["signal"] = principal.ObjectGrant{Read: true, Update: true}

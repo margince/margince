@@ -65,7 +65,11 @@ func technicalChangeRecorder() contacts.TechnicalChangeRecorder {
 		if change.Evidence != "" {
 			evidence = append(evidence, signals.DerivedEvidence{Snippet: change.Evidence})
 		}
-		finding, err := technicalFinding(change)
+		var previousKey *string
+		if change.Kind == contacts.TechnicalMoved {
+			previousKey = &change.PreviousKey
+		}
+		finding, err := technicalFinding(change, previousKey)
 		if err != nil {
 			return err
 		}
@@ -74,7 +78,7 @@ func technicalChangeRecorder() contacts.TechnicalChangeRecorder {
 			return fmt.Errorf("restating a technical change signal: %w", err)
 		}
 		if stated {
-			return resolveOppositeChange(ctx, tx, change)
+			return resolveContradicted(ctx, tx, change)
 		}
 		_, err = signals.RecordDerived(ctx, tx, signals.DerivedSignal{
 			Kind:          kindTechnicalChange,
@@ -98,7 +102,7 @@ func technicalChangeRecorder() contacts.TechnicalChangeRecorder {
 		if err != nil {
 			return fmt.Errorf("filing a technical change signal: %w", err)
 		}
-		return resolveOppositeChange(ctx, tx, change)
+		return resolveContradicted(ctx, tx, change)
 	}
 }
 
@@ -110,11 +114,20 @@ func technicalFingerprint(change contacts.TechnicalChange) string {
 		change.Field, change.ValueKey, string(change.Kind), change.Previous)
 }
 
-func technicalFinding(change contacts.TechnicalChange) (signals.StatedFinding, error) {
-	parts := technicalPartsOf(change)
-	// Matched on keys alone, because a label follows the base language.
-	parts.Value, parts.Previous = "", ""
-	params, err := json.Marshal(parts)
+// technicalKeys find a stored change by key alone, because a label follows the
+// base language. An empty key stays stated: left out, it would match every key.
+type technicalKeys struct {
+	Field       string                       `json:"field"`
+	Kind        contacts.TechnicalChangeKind `json:"kind"`
+	ValueKey    string                       `json:"value_key"`
+	PreviousKey *string                      `json:"previous_key,omitempty"`
+}
+
+// A nil previousKey matches a move whatever it moved from.
+func technicalFinding(change contacts.TechnicalChange, previousKey *string) (signals.StatedFinding, error) {
+	params, err := json.Marshal(technicalKeys{
+		Field: change.Field, Kind: change.Kind, ValueKey: change.ValueKey, PreviousKey: previousKey,
+	})
 	if err != nil {
 		return signals.StatedFinding{}, fmt.Errorf("encoding what a technical change states: %w", err)
 	}
@@ -124,43 +137,52 @@ func technicalFinding(change contacts.TechnicalChange) (signals.StatedFinding, e
 	}, nil
 }
 
-// resolveOppositeChange runs whether or not the change itself was filed: a
+// resolveContradicted runs whether or not the change itself was filed: a
 // change a colleague settled still contradicts what was read before it.
-func resolveOppositeChange(ctx context.Context, tx pgx.Tx, change contacts.TechnicalChange) error {
-	opposite, ok := oppositeChange(change)
-	if !ok {
-		return nil
-	}
-	finding, err := technicalFinding(opposite)
-	if err != nil {
-		return err
-	}
-	// The site read reaches this under whoever asked for it, and no colleague
-	// decided to resolve a signal.
-	if err := signals.ResolveSupersededTx(technicalActor(ctx), tx, finding); err != nil {
-		return fmt.Errorf("resolving the opposite technical change: %w", err)
+func resolveContradicted(ctx context.Context, tx pgx.Tx, change contacts.TechnicalChange) error {
+	for _, contradicted := range contradictedBy(change) {
+		finding, err := technicalFinding(contradicted, nil)
+		if err != nil {
+			return err
+		}
+		// The site read reaches this under whoever asked for it, and no colleague
+		// decided to resolve a signal.
+		if err := signals.ResolveSupersededTx(technicalActor(ctx), tx, finding); err != nil {
+			return fmt.Errorf("resolving a contradicted technical change: %w", err)
+		}
 	}
 	return nil
 }
 
-// oppositeChange is the change that would undo this one, as the contacts module
-// would report it.
-func oppositeChange(change contacts.TechnicalChange) (contacts.TechnicalChange, bool) {
-	opposite := change
+// contradictedBy is every change that stops being true: one that arrived at the
+// value the company left, and one that said the value it arrived at was gone.
+func contradictedBy(change contacts.TechnicalChange) []contacts.TechnicalChange {
+	named := func(kind contacts.TechnicalChangeKind, key, value, previous string) contacts.TechnicalChange {
+		return contacts.TechnicalChange{
+			CompanyID: change.CompanyID, Field: change.Field, Kind: kind,
+			ValueKey: key, Value: value, Previous: previous,
+		}
+	}
+	// Previous is part of a stored fingerprint: the value itself on a "gone",
+	// and what this change arrived at on the move it reverses.
+	arrived := named(contacts.TechnicalGone, change.ValueKey, change.Value, change.Value)
 	switch change.Kind {
 	case contacts.TechnicalAppeared:
-		opposite.Kind = contacts.TechnicalGone
-		opposite.Previous, opposite.PreviousKey = change.Value, change.ValueKey
-	case contacts.TechnicalGone:
-		opposite.Kind = contacts.TechnicalAppeared
-		opposite.Previous, opposite.PreviousKey = "", ""
+		return []contacts.TechnicalChange{arrived}
 	case contacts.TechnicalMoved:
-		opposite.Value, opposite.ValueKey = change.Previous, change.PreviousKey
-		opposite.Previous, opposite.PreviousKey = change.Value, change.ValueKey
+		return []contacts.TechnicalChange{
+			arrived,
+			named(contacts.TechnicalAppeared, change.PreviousKey, change.Previous, ""),
+			named(contacts.TechnicalMoved, change.PreviousKey, change.Previous, change.Value),
+		}
+	case contacts.TechnicalGone:
+		return []contacts.TechnicalChange{
+			named(contacts.TechnicalAppeared, change.ValueKey, change.Value, ""),
+			named(contacts.TechnicalMoved, change.ValueKey, change.Value, ""),
+		}
 	default:
-		return contacts.TechnicalChange{}, false
+		return nil
 	}
-	return opposite, true
 }
 
 // technicalSummaryCopy is one language's set of summary sentences. Every field

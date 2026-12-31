@@ -47471,8 +47471,7 @@ components:
         resolution:
           allOf: [{$ref: '#/components/schemas/SignalResolution'}]
           description: |-
-            How a human resolved this signal, and who. Null while `status` is
-            `open` or `acknowledged`: only a human outcome appends one.
+            How this signal was settled, and by whom. Null while `status` is `open`.
     SignalTechnicalChange:
       type: object
       description: One change in what a company runs, in parts.
@@ -47499,11 +47498,11 @@ components:
     SignalResolution:
       type: object
       description: |-
-        A human's answer on one signal. `outcome` is the status they set,
-        `note` is what they wrote, `resolved_by` is who they are.
+        The latest answer on one signal. `outcome` is the status it set, `note`
+        is what a colleague wrote, `resolved_by` is who they are.
       required: [outcome, resolved_at]
       properties:
-        outcome: {type: string, enum: [resolved, dismissed], description: 'The status the human set.'}
+        outcome: {type: string, enum: [resolved, dismissed], description: 'The status the answer set.'}
         note: {type: [string, 'null'], description: 'What they wrote about it, if anything.'}
         resolved_by: {type: [string, 'null'], format: uuid, description: 'The colleague who answered. Null once their account is deleted, and when the server resolved the signal.'}
         resolved_at: {type: string, format: date-time}

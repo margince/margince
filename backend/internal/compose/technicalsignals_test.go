@@ -116,26 +116,54 @@ func TestVendorNamesAreNeverTranslated(t *testing.T) {
 	}
 }
 
-// Undoing a change twice is the change itself, and the opposite of what the lane
-// builds is what the lane would build. A shape that differs matches no signal.
-func TestTheOppositeOfAChangeIsTheOneTheLaneWouldReport(t *testing.T) {
-	arrived := contacts.TechnicalChange{Field: contacts.FactTechnology, ValueKey: "nginx", Value: "nginx", Kind: contacts.TechnicalAppeared}
-	left := arrived
-	left.Kind, left.Previous, left.PreviousKey = contacts.TechnicalGone, "nginx", "nginx"
-	toMicrosoft := contacts.TechnicalChange{
-		Field: contacts.FactMailProvider, Kind: contacts.TechnicalMoved,
-		ValueKey: "microsoft365", Value: "Microsoft 365", PreviousKey: "google", Previous: "Google Workspace",
-	}
-	toGoogle := contacts.TechnicalChange{
-		Field: contacts.FactMailProvider, Kind: contacts.TechnicalMoved,
-		ValueKey: "google", Value: "Google Workspace", PreviousKey: "microsoft365", Previous: "Microsoft 365",
-	}
-	for _, pair := range [][2]contacts.TechnicalChange{{arrived, left}, {left, arrived}, {toMicrosoft, toGoogle}, {toGoogle, toMicrosoft}} {
-		if got, ok := oppositeChange(pair[0]); !ok || got != pair[1] {
-			t.Errorf("the opposite of %+v is %+v, want %+v", pair[0], got, pair[1])
+// What the lane builds is what a later reading contradicts: the state it left,
+// however it was reached, and a "gone" of the state it arrived at.
+func TestAChangeContradictsWhatSaidItsOldStateStands(t *testing.T) {
+	reading := func(kind contacts.TechnicalChangeKind, value, previous string) contacts.TechnicalChange {
+		return contacts.TechnicalChange{
+			Field: contacts.FactMailProvider, Kind: kind, ValueKey: strings.ToLower(value), Value: value,
+			PreviousKey: strings.ToLower(previous), Previous: previous,
 		}
 	}
-	if got, ok := oppositeChange(contacts.TechnicalChange{Kind: "renamed"}); ok {
-		t.Errorf("an unknown kind has the opposite %+v, want none", got)
+	appeared, moved, gone := contacts.TechnicalAppeared, contacts.TechnicalMoved, contacts.TechnicalGone
+	for name, tc := range map[string]struct {
+		read contacts.TechnicalChange
+		want []contacts.TechnicalChange
+	}{
+		"an arrival": {reading(appeared, "Google", ""), []contacts.TechnicalChange{reading(gone, "Google", "Google")}},
+		"a move": {reading(moved, "Microsoft", "Google"), []contacts.TechnicalChange{
+			reading(gone, "Microsoft", "Microsoft"), reading(appeared, "Google", ""), reading(moved, "Google", "Microsoft"),
+		}},
+		"a removal": {reading(gone, "Google", "Google"), []contacts.TechnicalChange{
+			reading(appeared, "Google", ""), reading(moved, "Google", ""),
+		}},
+		"an unknown kind": {reading("renamed", "Google", "Microsoft"), nil},
+	} {
+		got := contradictedBy(tc.read)
+		if len(got) != len(tc.want) {
+			t.Fatalf("%s contradicts %+v, want %+v", name, got, tc.want)
+		}
+		for i, contradicted := range got {
+			// The kind, field and key match a signal with parts, the fingerprint one without.
+			if contradicted.Kind != tc.want[i].Kind || contradicted.Field != tc.want[i].Field ||
+				contradicted.ValueKey != tc.want[i].ValueKey ||
+				technicalFingerprint(contradicted) != technicalFingerprint(tc.want[i]) {
+				t.Errorf("%s contradicts %+v, want %+v", name, contradicted, tc.want[i])
+			}
+			if contradicted.Kind == tc.read.Kind && contradicted.ValueKey == tc.read.ValueKey {
+				t.Errorf("%s contradicts itself: %+v", name, contradicted)
+			}
+		}
+	}
+}
+
+// A stored change leaves out an empty key, so a stated empty one matches none.
+func TestAnEmptyKeyIsStatedRatherThanLeftOut(t *testing.T) {
+	finding, err := technicalFinding(contacts.TechnicalChange{Field: contacts.FactMailProvider, Kind: contacts.TechnicalMoved}, new(""))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := string(finding.SummaryParams), `{"field":"mail_provider","kind":"moved","value_key":"","previous_key":""}`; got != want {
+		t.Errorf("the finding is matched on %s, want %s", got, want)
 	}
 }

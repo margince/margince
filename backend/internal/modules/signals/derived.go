@@ -273,12 +273,12 @@ func derivedEvidenceRows(in []DerivedEvidence) []map[string]any {
 	return out
 }
 
-// columnStatus and statusOpen are the one spelling of the triage column and
-// the state this transition leaves: the CAS predicate and the audit's
-// before-image must agree, and two literals would drift.
+// columnStatus and the states are the one spelling of the triage column: the CAS
+// predicate and the audit's before-image must agree, and two literals would drift.
 const (
-	columnStatus = "status"
-	statusOpen   = "open"
+	columnStatus   = "status"
+	statusOpen     = "open"
+	statusResolved = "resolved"
 )
 
 // The deciders AcknowledgeTx records on the outcome row.
@@ -352,8 +352,9 @@ func settleSignalTx(ctx context.Context, tx pgx.Tx, signalID ids.UUID, move stat
 	before, after := map[string]any{columnStatus: move.from}, map[string]any{columnStatus: move.to}
 	if read := move.restated; read != nil {
 		query += `, detected_at = ` + arg(read.after.detectedAt) + `, evidence = ` + arg(read.after.evidence)
+		// Evidence stays out: an erasure finds a signal by its current evidence, so
+		// it would miss a replaced quote kept here.
 		before["detected_at"], after["detected_at"] = read.before.detectedAt, read.after.detectedAt
-		before[signalEvidenceArg], after[signalEvidenceArg] = read.before.evidence, read.after.evidence
 	}
 	query += ` WHERE id = ` + arg(signalID) + ` AND status = ` + arg(move.from) + ` AND archived_at IS NULL`
 	tag, err := tx.Exec(ctx, query, args...)
@@ -373,6 +374,7 @@ func settleSignalTx(ctx context.Context, tx pgx.Tx, signalID ids.UUID, move stat
 			return false, fmt.Errorf("append the signal outcome: %w", err)
 		}
 	}
+	// No event: signal.updated names an owner, and would tell subscribers of a private triage decision.
 	if _, err := storekit.Audit(ctx, tx, "update", "signal", signalID, before, after); err != nil {
 		return false, fmt.Errorf("audit the signal decision: %w", err)
 	}

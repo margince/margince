@@ -4157,11 +4157,10 @@ type Signal struct {
 	// RawRef Pointer to the raw source payload the resolver works from: an email address/handle, a domain, a URL, or a company mention.
 	RawRef *string `json:"raw_ref,omitempty"`
 
-	// Resolution How a human resolved this signal, and who. Null while `status` is
-	// `open` or `acknowledged`: only a human outcome appends one.
+	// Resolution How this signal was settled, and by whom. Null while `status` is `open`.
 	//
-	// A `technical_change` signal is also resolved by the server, with no `resolved_by`,
-	// when a newer reading of the same company says the opposite. If the change is read
+	// The server resolves a `technical_change` signal itself, with no `resolved_by`,
+	// when a newer reading of the same company contradicts it. If the change is read
 	// again later, the server opens the signal again with a new `detected_at`.
 	//
 	// The latest, not the history: a signal reopened and resolved again
@@ -4270,17 +4269,16 @@ type SignalProvenance struct {
 	Unit string `json:"unit"`
 }
 
-// SignalResolution A human's answer on one signal. `outcome` is the status they set,
-// `note` is what they wrote, `resolved_by` is who they are.
+// SignalResolution The latest answer on one signal. `outcome` is the status it set, `note`
+// is what a colleague wrote, `resolved_by` is who they are.
 //
-// Written on every human resolution since the table existed and read
-// nowhere until this projection: the note explaining WHY a signal was
-// dismissed was recorded and then invisible to the next reader of it.
+// The server also answers, without `note` or `resolved_by`, when a newer
+// reading of the company contradicts a `technical_change` signal.
 type SignalResolution struct {
 	// Note What they wrote about it, if anything.
 	Note *string `json:"note,omitempty"`
 
-	// Outcome The status the human set.
+	// Outcome The status the answer set.
 	Outcome    SignalResolutionOutcome `json:"outcome"`
 	ResolvedAt time.Time               `json:"resolved_at"`
 
@@ -4288,7 +4286,7 @@ type SignalResolution struct {
 	ResolvedBy *string `json:"resolved_by,omitempty"`
 }
 
-// SignalResolutionOutcome The status the human set.
+// SignalResolutionOutcome The status the answer set.
 type SignalResolutionOutcome string
 
 // SignalTechnicalChange One change in what a company runs, in parts.

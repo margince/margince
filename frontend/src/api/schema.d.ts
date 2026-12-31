@@ -42271,8 +42271,9 @@ export interface components {
              *     asks for it. On an `add_task` action it is the same body as `action.task`.
              *
              *     Absent when this reader may not create a task, when the suggestion has no title,
-             *     and when it rests on a message whose words this reader may not open. Absent on a
-             *     server that predates this field.
+             *     and when a `model` finding rests on a message whose words this reader may not open.
+             *     A rule's task about such a message is served without `source_activity_id`. Absent
+             *     on a server that predates this field.
              */
             task?: components["schemas"]["CreateTaskRequest"];
             /**
@@ -53938,11 +53939,10 @@ export interface components {
             /** Format: date-time */
             archived_at?: string | null;
             /**
-             * @description How a human resolved this signal, and who. Null while `status` is
-             *     `open` or `acknowledged`: only a human outcome appends one.
+             * @description How this signal was settled, and by whom. Null while `status` is `open`.
              *
-             *     A `technical_change` signal is also resolved by the server, with no `resolved_by`,
-             *     when a newer reading of the same company says the opposite. If the change is read
+             *     The server resolves a `technical_change` signal itself, with no `resolved_by`,
+             *     when a newer reading of the same company contradicts it. If the change is read
              *     again later, the server opens the signal again with a new `detected_at`.
              *
              *     The latest, not the history: a signal reopened and resolved again
@@ -53973,16 +53973,15 @@ export interface components {
             previous_value?: string;
         };
         /**
-         * @description A human's answer on one signal. `outcome` is the status they set,
-         *     `note` is what they wrote, `resolved_by` is who they are.
+         * @description The latest answer on one signal. `outcome` is the status it set, `note`
+         *     is what a colleague wrote, `resolved_by` is who they are.
          *
-         *     Written on every human resolution since the table existed and read
-         *     nowhere until this projection: the note explaining WHY a signal was
-         *     dismissed was recorded and then invisible to the next reader of it.
+         *     The server also answers, without `note` or `resolved_by`, when a newer
+         *     reading of the company contradicts a `technical_change` signal.
          */
         SignalResolution: {
             /**
-             * @description The status the human set.
+             * @description The status the answer set.
              * @enum {string}
              */
             outcome: "resolved" | "dismissed";
