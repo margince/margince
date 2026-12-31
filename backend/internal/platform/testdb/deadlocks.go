@@ -7,15 +7,19 @@ package testdb
 
 import (
 	"context"
+	"errors"
 	"sync/atomic"
 	"testing"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/multitracer"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
-
-	"github.com/margince/margince/backend/internal/platform/database/storekit"
 )
+
+// deadlockDetected is spelled here because tests of packages storekit imports use testdb,
+// so storekit.IsDeadlock would close an import cycle.
+const deadlockDetected = "40P01"
 
 // DeadlockCount sees a deadlock that a retry goes on to hide.
 type DeadlockCount struct{ seen atomic.Int32 }
@@ -30,7 +34,8 @@ func (*DeadlockCount) TraceQueryStart(ctx context.Context, _ *pgx.Conn, _ pgx.Tr
 
 // TraceQueryEnd counts the statement when Postgres aborted it as a deadlock victim.
 func (d *DeadlockCount) TraceQueryEnd(_ context.Context, _ *pgx.Conn, end pgx.TraceQueryEndData) {
-	if storekit.IsDeadlock(end.Err) {
+	var refused *pgconn.PgError
+	if errors.As(end.Err, &refused) && refused.Code == deadlockDetected {
 		d.seen.Add(1)
 	}
 }
