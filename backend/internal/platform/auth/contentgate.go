@@ -61,19 +61,24 @@ func contentAudienceArm(p principal.Principal, alias string, arg func(any) int, 
 		agentRestrictionArm(p, alias)
 }
 
-// taskEvidenceReadable is "the caller may read every message a task stands
-// for": its source, and each message that renewed its promise. A captured
-// request is a personal reminder of its source, not a new grant to that
-// correspondence, so archiving the source withholds it too. The messages share
-// one message gate, as Postgres keeps a plan of every copy per connection.
-func taskEvidenceReadable(p principal.Principal, alias string, arg func(any) int) string {
-	needed := fmt.Sprintf(`SELECT %[2]s AS id, true AS hop
+// TaskEvidenceSQL selects the id of every message whose words task alias can
+// carry: its source, where hop is true, and each message that renewed its promise.
+func TaskEvidenceSQL(alias string) string {
+	return fmt.Sprintf(`SELECT %[2]s AS id, true AS hop
 	 UNION ALL SELECT renewal.renewed_by, false FROM activity_commitment_admission renewal
 	  WHERE coalesce(%[1]s.source_system, '') = '%[3]s' AND renewal.source_activity_id = %[1]s.source_activity_id
 	    AND renewal.locator = %[1]s.source_id AND renewal.renewed_by IS NOT NULL`,
 		alias, provenance.TaskSourceActivitySQL(alias), provenance.CommitmentTaskSource)
+}
+
+// taskEvidenceReadable is "the caller may read every message in
+// TaskEvidenceSQL". A captured request is a personal reminder of its source,
+// not a new grant to that correspondence, so archiving the source withholds it
+// too. The messages share one message gate, as Postgres keeps a plan of every
+// copy per connection.
+func taskEvidenceReadable(p principal.Principal, alias string, arg func(any) int) string {
 	return fmt.Sprintf(`NOT EXISTS (SELECT 1 FROM (%[1]s) needed WHERE NOT EXISTS (SELECT 1 FROM activity %[2]s
 	   WHERE %[2]s.id = needed.id AND %[2]s.restricted_at IS NULL
 	     AND (NOT needed.hop OR coalesce(%[3]s.source_system, '') <> '%[4]s' OR %[2]s.archived_at IS NULL)
-	     AND %[5]s))`, needed, contentGateSource, alias, provenance.EmailRequestSource, messageContentGateFor(p, contentGateSource, arg))
+	     AND %[5]s))`, TaskEvidenceSQL(alias), contentGateSource, alias, provenance.EmailRequestSource, messageContentGateFor(p, contentGateSource, arg))
 }

@@ -13,6 +13,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -30,7 +31,10 @@ type quotedTie struct {
 	tasks   []ids.UUID
 }
 
-const quotingBuyer = "buyer@quoted.test"
+const (
+	quotingBuyer  = "buyer@quoted.test"
+	quotedPromise = "the-quote"
+)
 
 func setupQuotedTie(t *testing.T) *quotedTie {
 	t.Helper()
@@ -54,6 +58,7 @@ func setupQuotedTie(t *testing.T) *quotedTie {
 		task := q.log(t, LogActivityInput{Kind: "task", Subject: &title, Body: &quote, AssigneeID: new(ids.From[ids.UserKind](e.rep)), SourceActivityID: &source.UUID, Links: links})
 		q.sources, q.tasks = append(q.sources, source), append(q.tasks, task.UUID)
 	}
+	e.exec(t, `UPDATE activity SET source_system=$2, source_id=$3 WHERE id=$1`, q.tasks[0], CommitmentTaskSource, quotedPromise)
 	return q
 }
 
@@ -111,6 +116,24 @@ func (q *quotedTie) holdFirstSource(t *testing.T) {
 	}
 }
 
+// holdRenewal rewords the first task's promise from a later mail, and holds that mail alone.
+func (q *quotedTie) holdRenewal(t *testing.T) {
+	t.Helper()
+	renewal := q.log(t, LogActivityInput{Kind: "email", Subject: new("Budget"), Body: new("Our budget is now 50000."), Direction: new("inbound"), EmailFrom: quotingBuyer, EmailTo: []string{"rep@resolve.test"}, ThreadKey: q.thread})
+	decision := commonapi.CommitmentAdmission{
+		Locator: quotedPromise, Summary: "Send a quote", SourceQuote: "Send a quote", Outcome: string(CommitmentCurrent), CurrentWork: true,
+		RuleVersion: "test", EvidenceIds: []commonapi.Id{}, EvaluatedAt: clocktest.Now(t), RenewedBy: new(commonapi.Id(renewal.UUID)), RenewedAt: new(clocktest.Now(t)),
+	}
+	if err := database.WithTx(q.rep, q.e.pool, func(tx pgx.Tx) error {
+		return RecordCommitmentAdmissionTx(q.rep, tx, q.sources[0], decision)
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := q.store.SetAudience(q.rep, renewal, SetAudienceInput{Audience: audienceParticipants}); err != nil {
+		t.Fatal(err)
+	}
+}
+
 // restrictFirstSource copies a contact under a restriction of processing on that mail, never on the reply.
 func (q *quotedTie) restrictFirstSource(t *testing.T) {
 	t.Helper()
@@ -128,11 +151,12 @@ func TestTasksAreComparedOnlyWhenAModelMayReadTheirSourceMail(t *testing.T) {
 		calls                                 int
 		completes                             bool
 	}{
-		"both sources are readable":              {nothing, nothing, nothing, 1, true},
-		"the thread was hidden before the reply": {(*quotedTie).hideThread, nothing, nothing, 0, false},
-		"one source is held by hand":             {nothing, (*quotedTie).holdFirstSource, nothing, 0, false},
-		"a restricted contact is on one source":  {nothing, (*quotedTie).restrictFirstSource, nothing, 0, false},
-		"one source is held during the call":     {nothing, nothing, (*quotedTie).holdFirstSource, 1, false},
+		"both sources are readable":               {nothing, nothing, nothing, 1, true},
+		"the thread was hidden before the reply":  {(*quotedTie).hideThread, nothing, nothing, 0, false},
+		"one source is held by hand":              {nothing, (*quotedTie).holdFirstSource, nothing, 0, false},
+		"a restricted contact is on one source":   {nothing, (*quotedTie).restrictFirstSource, nothing, 0, false},
+		"the mail that renewed a promise is held": {(*quotedTie).holdRenewal, nothing, nothing, 0, false},
+		"one source is held during the call":      {nothing, nothing, (*quotedTie).holdFirstSource, 1, false},
 	} {
 		t.Run(name, func(t *testing.T) {
 			q := setupQuotedTie(t)

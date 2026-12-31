@@ -149,13 +149,14 @@ func currentTieTx(ctx context.Context, tx pgx.Tx, mail ids.ActivityID, stamp str
 	return rows, nil
 }
 
-// sourcesComparableTx is whether a model may read every mail the tasks were made
-// from, since a task can quote its source. One refusal stops the whole comparison:
-// without that task, the model would choose from an incomplete set.
+// sourcesComparableTx is whether a model may read every message whose words the
+// tasks can carry. One refusal stops the whole comparison: without that task, the
+// model would choose from an incomplete set.
 func sourcesComparableTx(ctx context.Context, tx pgx.Tx, tasks []ids.UUID, private bool) (bool, error) {
 	var comparable, awaited bool
 	if err := tx.QueryRow(ctx, `SELECT coalesce(bool_and(`+comparableSQL("source", private)+`),true),coalesce(bool_or(`+comparisonWaitsSQL("source", private)+`),false)
- FROM activity source WHERE source.id IN (SELECT task.source_activity_id FROM activity task WHERE task.id=ANY(@tasks))`,
+ FROM activity source WHERE source.id IN (
+   SELECT evidence.id FROM activity task CROSS JOIN LATERAL (`+auth.TaskEvidenceSQL("task")+`) evidence WHERE task.id=ANY(@tasks))`,
 		pgx.StrictNamedArgs{"tasks": tasks}).Scan(&comparable, &awaited); err != nil {
 		return false, err
 	}
