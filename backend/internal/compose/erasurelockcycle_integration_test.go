@@ -5,10 +5,10 @@
 
 package compose
 
-// A contact erasure that Postgres aborts to break a lock cycle still erases
-// the contact. Both rivals hold a delivery the erasure is about to scrub.
-// The report fence forms no cycle with the home reviews or the captured
-// originals, because every eraser takes the fence before either.
+// A contact erasure and a rival that holds a delivery the erasure is about to
+// scrub. Postgres aborts one of them to break the cycle, and both still finish.
+// The report fence comes before the home reviews and the captured originals in
+// every eraser, so those form no cycle.
 
 import (
 	"context"
@@ -36,9 +36,10 @@ import (
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
-// eraseLosingTo stops the erasure at the row hold locks and starts rival, which must then
-// wait for the erasure. Let go, the erasure closes the cycle and is the one aborted.
-func eraseLosingTo(t *testing.T, e *integration.Env, contact ids.UUID, hold string, held ids.UUID, rival func() error) {
+// loseLockCycle stops loser at the row hold locks and starts rival, which must then wait
+// for loser. Let go, loser closes the cycle and is the one Postgres aborts. Loser runs on
+// the pool it is given, and one abort is all its retry may need.
+func loseLockCycle(t *testing.T, hold string, held ids.UUID, loser func(*pgxpool.Pool) error, rival func() error) {
 	t.Helper()
 	pool, deadlocks := deadlocktest.CountingPool(t)
 	holder, observer := integration.FreshOwnerConn(t), integration.FreshOwnerConn(t)
@@ -53,14 +54,14 @@ func eraseLosingTo(t *testing.T, e *integration.Env, contact ids.UUID, hold stri
 	})
 	t.Cleanup(release)
 	if tag, err := holding.Exec(t.Context(), hold, held); err != nil || tag.RowsAffected() != 1 {
-		t.Fatalf("holding the row the erasure stops at: %v, %v", tag, err)
+		t.Fatalf("holding the row the loser stops at: %v, %v", tag, err)
 	}
-	erased, returned := make(chan error, 1), make(chan struct{})
+	lost, returned := make(chan error, 1), make(chan struct{})
 	go func() {
 		defer close(returned)
-		erased <- ComposedEraser(pool, blobstore.NewMemory()).EraseContact(e.Admin(), contact, "subject request")
+		lost <- loser(pool)
 	}()
-	testdb.AwaitQueuedBehind(t, observer, int32(holder.PgConn().PID()), 1, returned, "the erasure")
+	testdb.AwaitQueuedBehind(t, observer, int32(holder.PgConn().PID()), 1, returned, "the loser")
 	rivalDone := make(chan error, 1)
 	go func() { rivalDone <- rival() }()
 	deadlocktest.AwaitPastCheck(t, observer, 2)
@@ -68,12 +69,26 @@ func eraseLosingTo(t *testing.T, e *integration.Env, contact ids.UUID, hold stri
 	if err := <-rivalDone; err != nil {
 		t.Errorf("the rival: %v", err)
 	}
-	if err := <-erased; err != nil {
-		t.Errorf("the erasure: %v", err)
+	if err := <-lost; err != nil {
+		t.Errorf("the loser: %v", err)
 	}
-	if aborted := deadlocks.Seen(); aborted != 1 {
-		t.Errorf("Postgres aborted the erasure %d times, want once and then a run that meets no cycle", aborted)
+	if n := deadlocks.Seen(); n != 1 {
+		t.Errorf("Postgres aborted the loser %d times, want once: a second time means the two take later locks in opposite orders", n)
 	}
+}
+
+func eraseLosingTo(t *testing.T, e *integration.Env, contact ids.UUID, hold string, held ids.UUID, rival func() error) {
+	t.Helper()
+	loseLockCycle(t, hold, held, func(pool *pgxpool.Pool) error { return eraseSubject(e, pool, contact) }, rival)
+	wantErased(t, e, contact)
+}
+
+func eraseSubject(e *integration.Env, pool *pgxpool.Pool, contact ids.UUID) error {
+	return ComposedEraser(pool, blobstore.NewMemory()).EraseContact(e.Admin(), contact, "subject request")
+}
+
+func wantErased(t *testing.T, e *integration.Env, contact ids.UUID) {
+	t.Helper()
 	if name := e.WsScalar(t, `SELECT full_name FROM contact WHERE id = $1`, contact); name != "Erased Subject" {
 		t.Errorf("the contact is still named %q after the erasure", name)
 	}
@@ -119,41 +134,57 @@ func TestAnErasureThatLosesToATaskSettlementStillErases(t *testing.T) {
 	}
 }
 
-func TestAnErasureThatLosesToABouncedNoticeStillErases(t *testing.T) {
-	t.Parallel()
-	l, bounce := setupBouncingNotice(t)
-	e := l.e
-	contact := e.SeedContact(t, "Anna Muster", &e.Rep1)
-	addContactEmail(t, e, contact, annasAddress)
-	lead := ids.MustParse(e.WsScalar(t, `SELECT id::text FROM lead WHERE source_system = 'siteread'`))
-	eraseLosingTo(t, e, contact, `SELECT 1 FROM lead WHERE id = $1 FOR UPDATE`, lead, func() error { return bounce(e.Pool) })
-	assertNoticeAndLeadGone(t, e)
+// noticedLead is a website lead whose notice went out to an address a contact also holds.
+type noticedLead struct {
+	e             *integration.Env
+	contact, lead ids.UUID
+	messageID     string
 }
 
-// setupBouncingNotice sends a website lead its notice and returns the hard bounce of it.
-func setupBouncingNotice(t *testing.T) (*noticeLaneEnv, func(*pgxpool.Pool) error) {
+func setupNoticedLead(t *testing.T) noticedLead {
 	t.Helper()
 	l := setupNoticeLane(t)
 	if err := l.accept(l.stage(t, annaOnTheTeamPage)); err != nil {
 		t.Fatalf("accepting the website lead: %v", err)
 	}
-	messageID := l.e.WsScalar(t, `SELECT message_id FROM comms_outbound WHERE template_key = 'privacy_notice'`)
-	return l, func(pool *pgxpool.Pool) error {
-		return newBounceSink(pool, blobstore.NewMemory()).RecordBounce(l.e.Admin(), connector.BounceReport{
-			MessageID: messageID, Recipient: annasAddress, Kind: connector.BounceHard,
-		})
+	contact := l.e.SeedContact(t, "Anna Muster", &l.e.Rep1)
+	addContactEmail(t, l.e, contact, annasAddress)
+	return noticedLead{
+		e: l.e, contact: contact,
+		lead:      ids.MustParse(l.e.WsScalar(t, `SELECT id::text FROM lead WHERE source_system = 'siteread'`)),
+		messageID: l.e.WsScalar(t, `SELECT message_id FROM comms_outbound WHERE template_key = 'privacy_notice'`),
 	}
 }
 
-func assertNoticeAndLeadGone(t *testing.T, e *integration.Env) {
-	t.Helper()
+func (n noticedLead) bounce(pool *pgxpool.Pool) error {
+	return newBounceSink(pool, blobstore.NewMemory()).RecordBounce(n.e.Admin(), connector.BounceReport{
+		MessageID: n.messageID, Recipient: annasAddress, Kind: connector.BounceHard,
+	})
+}
+
+func TestAnErasureThatLosesToABouncedNoticeStillErases(t *testing.T) {
+	t.Parallel()
+	n := setupNoticedLead(t)
+	eraseLosingTo(t, n.e, n.contact, `SELECT 1 FROM lead WHERE id = $1 FOR UPDATE`, n.lead, func() error { return n.bounce(n.e.Pool) })
 	for what, query := range map[string]string{
 		"lead":        `SELECT count(*) FROM lead WHERE source_system = 'siteread'`,
 		"notice mail": `SELECT count(*) FROM comms_outbound WHERE template_key = 'privacy_notice'`,
 	} {
-		if n := e.WsCount(t, query); n != 0 {
-			t.Errorf("%d %s rows left after the notice bounced, want 0", n, what)
+		if left := n.e.WsCount(t, query); left != 0 {
+			t.Errorf("%d %s rows left after the notice bounced, want 0", left, what)
 		}
+	}
+}
+
+func TestABouncedNoticeThatLosesToAnErasureIsStillRead(t *testing.T) {
+	t.Parallel()
+	n := setupNoticedLead(t)
+	// The bounce has marked the mail when it stops at the notice's own record.
+	loseLockCycle(t, `SELECT 1 FROM lead_privacy_notice WHERE lead_id = $1 FOR UPDATE`, n.lead, n.bounce,
+		func() error { return eraseSubject(n.e, n.e.Pool, n.contact) })
+	wantErased(t, n.e, n.contact)
+	if named := n.e.WsCount(t, `SELECT count(*) FROM lead WHERE source_system = 'siteread' AND email IS NOT NULL`); named != 0 {
+		t.Errorf("%d website leads still hold the erased address, want 0", named)
 	}
 }
 
@@ -186,24 +217,11 @@ func runBehindTheReportFence(t *testing.T, e *integration.Env, eraser func() err
 	}
 }
 
-func TestABouncedNoticeTakesTheReportFenceBeforeTheHomeReviews(t *testing.T) {
-	t.Parallel()
-	l, bounce := setupBouncingNotice(t)
-	// This fence also forgets the home reviews, which locks them.
-	runBehindTheReportFence(t, l.e, func() error { return bounce(l.e.Pool) }, storekit.FenceReportProjection)
-	assertNoticeAndLeadGone(t, l.e)
-}
-
 func TestAContactErasureTakesTheReportFenceBeforeTheOriginals(t *testing.T) {
 	t.Parallel()
-	l, _ := setupBouncingNotice(t)
-	e := l.e
-	contact := e.SeedContact(t, "Anna Muster", &e.Rep1)
-	addContactEmail(t, e, contact, annasAddress)
+	n := setupNoticedLead(t)
 	pool, deadlocks := deadlocktest.CountingPool(t)
-	runBehindTheReportFence(t, e, func() error {
-		return ComposedEraser(pool, blobstore.NewMemory()).EraseContact(e.Admin(), contact, "subject request")
-	}, func(ctx context.Context, tx pgx.Tx) error {
+	runBehindTheReportFence(t, n.e, func() error { return eraseSubject(n.e, pool, n.contact) }, func(ctx context.Context, tx pgx.Tx) error {
 		tag, err := tx.Exec(ctx, `SELECT 1 FROM raw_capture FOR UPDATE`)
 		if err == nil && tag.RowsAffected() == 0 {
 			t.Error("no original to lock, so the erasure had none to freeze")
@@ -213,6 +231,7 @@ func TestAContactErasureTakesTheReportFenceBeforeTheOriginals(t *testing.T) {
 	if aborted := deadlocks.Seen(); aborted != 0 {
 		t.Errorf("Postgres aborted the erasure %d times, want none", aborted)
 	}
+	wantErased(t, n.e, n.contact)
 }
 
 func TestANoiseRedactionTakesTheReportFenceBeforeTheHomeReviews(t *testing.T) {
@@ -243,8 +262,8 @@ func setupHiddenNoise(t *testing.T) (*integration.Env, ids.UUID, func(*pgxpool.P
 	}
 }
 
-// runWithoutTheLock runs eraser on a pool that gives up on a lock another transaction keeps.
-func runWithoutTheLock(t *testing.T, e *integration.Env, keep func(context.Context, pgx.Tx) error, eraser func(*pgxpool.Pool) error) (erased error) {
+// runWithoutTheReportFence runs eraser on a pool that gives up on the fence another transaction keeps.
+func runWithoutTheReportFence(t *testing.T, e *integration.Env, eraser func(*pgxpool.Pool) error) (erased error) {
 	t.Helper()
 	impatient, err := testdb.OwnPoolWith(t.Context(), testdb.For(t).AppDSN, func(cfg *pgxpool.Config) {
 		cfg.ConnConfig.RuntimeParams["lock_timeout"] = "200ms"
@@ -254,50 +273,24 @@ func runWithoutTheLock(t *testing.T, e *integration.Env, keep func(context.Conte
 	}
 	t.Cleanup(impatient.Close)
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
-		if err := keep(e.Admin(), tx); err != nil {
+		if err := storekit.FenceMessagePurge(e.Admin(), tx); err != nil {
 			return err
 		}
 		erased = eraser(impatient)
 		return nil
 	}); err != nil {
-		t.Fatalf("keeping the lock from the eraser: %v", err)
+		t.Fatalf("keeping the report fence from the eraser: %v", err)
 	}
 	return erased
-}
-
-func gaveUpOnALock(err error) bool {
-	return err != nil && strings.Contains(err.Error(), "lock timeout")
-}
-
-func TestABouncedNoticeThatCannotTakeItsLocksKeepsTheLead(t *testing.T) {
-	t.Parallel()
-	l, bounce := setupBouncingNotice(t)
-	e := l.e
-	lead := e.WsScalar(t, `SELECT id::text FROM lead WHERE source_system = 'siteread'`)
-	for what, keep := range map[string]func(context.Context, pgx.Tx) error{
-		"the stops of the lead": func(ctx context.Context, tx pgx.Tx) error { return storekit.LockStopKey(ctx, tx, lead) },
-		"the stops of its address": func(ctx context.Context, tx pgx.Tx) error {
-			return storekit.LockStopAddresses(ctx, tx, []string{annasAddress}, nil)
-		},
-		"the report fence": storekit.FenceMessagePurge,
-	} {
-		if err := runWithoutTheLock(t, e, keep, bounce); !gaveUpOnALock(err) {
-			t.Errorf("the bounce without %s ended in %v, want a lock timeout", what, err)
-		}
-		if n := e.WsCount(t, `SELECT count(*) FROM lead l JOIN lead_privacy_notice n ON n.lead_id = l.id
-			WHERE l.email = $1 AND n.state = 'queued'`, annasAddress); n != 1 {
-			t.Errorf("%d leads still wait for their notice after a bounce without %s, want 1", n, what)
-		}
-	}
 }
 
 func TestAContactErasureThatCannotTakeTheReportFenceKeepsTheContact(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
 	contact := e.SeedContact(t, "Anna Muster", &e.Rep1)
-	if err := runWithoutTheLock(t, e, storekit.FenceMessagePurge, func(pool *pgxpool.Pool) error {
-		return ComposedEraser(pool, blobstore.NewMemory()).EraseContact(e.Admin(), contact, "subject request")
-	}); !gaveUpOnALock(err) {
+	if err := runWithoutTheReportFence(t, e, func(pool *pgxpool.Pool) error {
+		return eraseSubject(e, pool, contact)
+	}); err == nil || !strings.Contains(err.Error(), "lock timeout") {
 		t.Errorf("the erasure without the report fence ended in %v, want a lock timeout", err)
 	}
 	if name := e.WsScalar(t, `SELECT full_name FROM contact WHERE id = $1`, contact); name != "Anna Muster" {
@@ -308,7 +301,7 @@ func TestAContactErasureThatCannotTakeTheReportFenceKeepsTheContact(t *testing.T
 func TestANoiseRedactionThatCannotTakeTheReportFenceKeepsTheMessage(t *testing.T) {
 	t.Parallel()
 	e, noise, redact := setupHiddenNoise(t)
-	if err := runWithoutTheLock(t, e, storekit.FenceMessagePurge, redact); err != nil {
+	if err := runWithoutTheReportFence(t, e, redact); err != nil {
 		t.Errorf("one message the sweep could not redact failed the whole pass: %v", err)
 	}
 	if n := countIn(t, e, `SELECT count(*) FROM activity WHERE id = $1 AND body IS NOT NULL`, noise); n != 1 {

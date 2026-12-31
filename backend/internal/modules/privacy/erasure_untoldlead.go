@@ -57,15 +57,7 @@ func EraseUntoldLeadTx(ctx context.Context, tx pgx.Tx, in UntoldLead) error {
 		return err
 	}
 	if !in.LeadID.IsZero() {
-		// The order a contact erasure locks in: the stops, then the report fence, then the
-		// home reviews, which the first tombstone below locks.
-		if err := storekit.LockStopKey(ctx, tx, in.LeadID.String()); err != nil {
-			return err
-		}
-		if err := storekit.LockSubjectsStopAddresses(ctx, tx, in.LeadID.UUID); err != nil {
-			return err
-		}
-		if err := redactQuestionSource(ctx, tx, "lead", []ids.UUID{in.LeadID.UUID}); err != nil {
+		if err := lockAndRedactReportsTx(ctx, tx, in.LeadID.UUID); err != nil {
 			return err
 		}
 	}
@@ -132,6 +124,19 @@ func EraseUntoldLeadTx(ctx context.Context, tx pgx.Tx, in UntoldLead) error {
 		return err
 	}
 	return tombstoneCollateralScrubs(ctx, tx, "activity", notices, untoldLeadReason, causeUntoldLead)
+}
+
+// lockAndRedactReportsTx takes the lead's stop locks, then clears the report answers the
+// lead was counted in, which takes the report fence. A contact erasure locks in this order,
+// and home_review after both. The first erase audit row locks home_review, so this runs first.
+func lockAndRedactReportsTx(ctx context.Context, tx pgx.Tx, lead ids.UUID) error {
+	if err := storekit.LockStopKey(ctx, tx, lead.String()); err != nil {
+		return err
+	}
+	if err := storekit.LockSubjectsStopAddresses(ctx, tx, lead); err != nil {
+		return err
+	}
+	return redactQuestionSource(ctx, tx, "lead", []ids.UUID{lead})
 }
 
 // colleagueRequestKinds are the requests a colleague puts to a record's owner.
