@@ -1,6 +1,5 @@
 import {
   type QueryClient,
-  queryOptions,
   useMutation,
   useQuery,
   useQueryClient,
@@ -25,8 +24,8 @@ import { blankRequired, unwrap } from "../../lib/problem";
 import { useViewerZone } from "../../lib/viewerzone";
 import {
   claimEvidenceKey,
-  companyFactsQuery,
   factsKey,
+  readCompanyFacts,
   settleFacts,
 } from "./companyfacts.query";
 import { useSettledWrite } from "./companyopenedits";
@@ -55,8 +54,9 @@ export type EvidenceClaim = {
   // sidecar this claim came from.
   confirmPath: () => Promise<void>;
   correctPath: (value: string) => Promise<void>;
-  // The claim as the server holds it now, or undefined once it is gone.
-  reread: (queryClient: QueryClient) => Promise<EvidenceClaim | undefined>;
+  // The claim as the server holds it now, or undefined once it is gone. Past
+  // the query cache, so the claim on screen stays until the act on it ends.
+  reread: () => Promise<EvidenceClaim | undefined>;
 };
 
 // The one read of a company's profile fields, and the one key everything that
@@ -68,21 +68,19 @@ export type EvidenceClaim = {
 // `select`, and the two surfaces would then disagree about a record they are
 // showing side by side.
 export function useCompanyProfileFields(companyId: string) {
-  return useQuery(profileFieldsQuery(companyId));
+  return useQuery({
+    queryKey: profileFieldsKey(companyId),
+    queryFn: () => readProfileFields(companyId),
+  });
 }
 
-function profileFieldsQuery(companyId: string) {
-  return queryOptions({
-    queryKey: profileFieldsKey(companyId),
-    queryFn: async () => {
-      const data = unwrap(
-        await api.GET("/companies/{id}/profile-fields", {
-          params: { path: { id: companyId } },
-        }),
-      );
-      return data.data ?? [];
-    },
-  });
+async function readProfileFields(companyId: string) {
+  const data = unwrap(
+    await api.GET("/companies/{id}/profile-fields", {
+      params: { path: { id: companyId } },
+    }),
+  );
+  return data.data ?? [];
 }
 
 // React Query matches key segments exactly, so a near-miss spelling invalidates
@@ -128,11 +126,8 @@ export function profileFieldClaim(
         }),
       );
     },
-    reread: async (queryClient) => {
-      const rows = await queryClient.fetchQuery({
-        ...profileFieldsQuery(companyId),
-        staleTime: 0,
-      });
+    reread: async () => {
+      const rows = await readProfileFields(companyId);
       const now = rows.find((row) => row.field === field.field);
       return now && profileFieldClaim(companyId, now);
     },
@@ -173,11 +168,8 @@ export function factClaim(companyId: string, fact: CompanyFact): EvidenceClaim {
         }),
       );
     },
-    reread: async (queryClient) => {
-      const rows = await queryClient.fetchQuery({
-        ...companyFactsQuery(companyId),
-        staleTime: 0,
-      });
+    reread: async () => {
+      const rows = await readCompanyFacts(companyId);
       const now = rows.find((row) => row.id === fact.id);
       return now && factClaim(companyId, now);
     },
@@ -207,16 +199,6 @@ function outdateClaims(queryClient: QueryClient, { id }: ClaimHolder) {
   ]) {
     void queryClient.invalidateQueries({ queryKey, refetchType: "none" });
   }
-}
-
-// With its receipt, which offers no verdict beside a row of another version.
-function rereadClaim(
-  queryClient: QueryClient,
-  { id }: ClaimHolder,
-  claim: EvidenceClaim,
-) {
-  void queryClient.invalidateQueries({ queryKey: claimEvidenceKey(id) });
-  return claim.reread(queryClient);
 }
 
 /**
@@ -407,10 +389,8 @@ function ClaimVerbs({
   const verbs = useRef<HTMLSpanElement>(null);
   useFocusHandoff(verbs, landing, { afterCommit: true });
   const confirm = useMutation({
-    mutationFn: async ({ company, ruled, refused }: Confirmation) => {
-      const now = refused
-        ? await rereadClaim(queryClient, company, ruled)
-        : ruled;
+    mutationFn: async ({ ruled, refused }: Confirmation) => {
+      const now = refused ? await ruled.reread() : ruled;
       // Nobody stands behind a value they have not read, or one already ruled on.
       if (now?.source !== "human" && now?.value === ruled.value) {
         await now.confirmPath();
@@ -421,9 +401,11 @@ function ClaimVerbs({
   });
   // After a refused confirm the claim on screen is known to be old.
   const correctCurrent = useMutation({
-    mutationFn: ({ company, ruled }: Omit<Confirmation, "refused">) =>
-      rereadClaim(queryClient, company, ruled),
-    onSuccess: (now) => now && onCorrect(now),
+    mutationFn: ({ ruled }: Omit<Confirmation, "refused">) => ruled.reread(),
+    onSuccess: (now, sent) => {
+      if (now) onCorrect(now);
+      void settleClaims(queryClient, sent.company);
+    },
   });
   return (
     <>

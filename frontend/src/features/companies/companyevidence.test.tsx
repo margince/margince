@@ -499,6 +499,50 @@ describe("ruling on the claim from the drawer", () => {
     expect(writes).toHaveLength(1);
   });
 
+  it("keeps its verbs through a second refusal, though the list answers before the receipt", async () => {
+    const user = userEvent.setup();
+    serve();
+    const serving = fetch;
+    const pinned: (string | null)[] = [];
+    let refuseSecond = () => {};
+    vi.stubGlobal("fetch", async (request: Request) => {
+      const { pathname } = new URL(request.url);
+      if (request.method === "POST") {
+        pinned.push(request.headers.get("If-Match"));
+        if (pinned.length === 2) {
+          await new Promise<void>((resolve) => {
+            refuseSecond = resolve;
+          });
+        }
+        return json({ code: "version_skew", status: 409 }, 409);
+      }
+      if (pinned.length > 0 && pathname.includes("/evidence/")) {
+        return new Promise(() => {});
+      }
+      return pathname.endsWith("/profile-fields")
+        ? json({
+            data: [row("p-1", "Load-shifting software", 2 + pinned.length)],
+          })
+        : serving(request);
+    });
+    open(true);
+    const confirm = await screen.findByRole("button", { name: "Confirm" });
+    await user.click(confirm);
+    await screen.findByRole("alert");
+
+    await user.click(confirm);
+    await waitFor(() => expect(pinned).toEqual(["2", "3"]));
+    expect(confirm.isConnected).toBe(true);
+    expect(confirm.getAttribute("aria-busy")).toBe("true");
+    expect(screen.queryByRole("alert")).toBeNull();
+
+    refuseSecond();
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      englishCopy["common.versionSkew"],
+    );
+    expect(confirm.isConnected).toBe(true);
+  });
+
   it("refetches the dossier after a correction", async () => {
     serve();
     const client = newClient();

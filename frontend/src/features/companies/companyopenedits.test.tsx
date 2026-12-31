@@ -506,6 +506,29 @@ describe("a confirm the server refuses", () => {
     await waitFor(() => expect(sent.at(-1)).toBe("PATCH profile-fields/icp 2"));
   });
 
+  it("no longer calls a colleague's word out of date once a correction is cancelled", async () => {
+    const { client, server, user, fit, sent } = await refusedConfirm({
+      ...COLLEAGUES,
+      value: AGED.value,
+    });
+    server.slowFit = false;
+    await pressIn(user, fit, en["evidence.correct"]);
+    const dialog = within(await screen.findByRole("dialog"));
+    const box = dialog.getByRole("textbox");
+    await user.type(box, " and ports");
+    await waitFor(() =>
+      expect(within(fit).queryByText(en["co.growthFit.staleList"])).toBeNull(),
+    );
+    await waitFor(() => expect(client.isFetching()).toBe(0));
+    expect(box).toBeInTheDocument();
+    expect(box).toHaveValue(`${AGED.value} and ports`);
+
+    await user.click(dialog.getByRole("button", { name: en["create.cancel"] }));
+    await waitFor(() => expect(fit).toHaveFocus());
+    expect(within(fit).queryByText(/^Confirmed by a person/)).toBeNull();
+    expect(sent).toHaveLength(1);
+  });
+
   it("shows a colleague's own word instead of sending another", async () => {
     const { fit, sent, confirm } = await refusedConfirm({
       ...COLLEAGUES,

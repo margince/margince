@@ -109,7 +109,7 @@ export const NoExchangeRate = story(() =>
 );
 
 export const Failed = story(() =>
-  jsonResponse({ title: "Unavailable", status: 503, code: "unavailable" }, 503),
+  jsonResponse({ status: 503, code: "request_timed_out" }, 503),
 );
 
 /** The control alone, at an earlier quarter: both steps are open. */

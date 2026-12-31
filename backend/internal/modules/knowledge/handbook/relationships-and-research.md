@@ -341,7 +341,9 @@ Also called: check company data, wrong facts, clean up research results.
 
 - **Summary**: what this company *is*, written only from facts already on file, with its sources under it. It is at the top of the **Profile** tab. Press **Write summary** or **Rewrite summary** for a new one. Without an AI model the tab shows no summary.
 - **Account scan**: a reading of one company *for you*, naming records and showing words. It is never shared, because it is made from what you can see.
-- **Growth fit**: what this company is worth to *you*, in bands. It is on the **Profile** tab while the company has no open deal and no live project. It is not there on an archived company, or if you may not see the company's deals or projects. It lists only the facts that are missing or out of date, and says how many it needs. One it could not load is listed apart, with **Retry**. If you may edit the company, add one there. Technology is the one you cannot add: only a read of the website finds it.
+- **Growth fit**: what this company is worth to *you*, in bands. It is on the **Profile** tab while the company has no open deal and no live project. It is not there on an archived company, or if you may not see the company's deals or projects. It lists only the facts that are missing or out of date, and says how many it needs. One it could not load is listed apart, with **Retry**.
+
+  If you may edit the company, add a missing one there. Technology is the one you cannot add: only a read of the website finds it.
 - **VAT check**: asks the EU list and keeps the answer. A company never checked shows as not checked, not as failed.
 - **Group totals**: the numbers of a parent company, under **Connections** on the **Profile** tab. The companies under it that you can read are added in, and a line counts those you cannot. Where no exchange rate is there, it shows no total and does not guess a rate. **Won this quarter** counts deals by the day they were won. Pick **Year**, **Quarter** or **Month**, or step back with the arrows, to see an earlier period.
 

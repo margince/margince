@@ -241,7 +241,7 @@ describe("GroupTotalsPanel for a company alone", () => {
 
   it("says a failed read inside its own card, with a retry", async () => {
     answering(() =>
-      jsonResponse({ title: "x", status: 503, code: "unavailable" }, 503),
+      jsonResponse({ status: 503, code: "request_timed_out" }, 503),
     );
     expect(
       await screen.findByRole("button", { name: englishCopy["common.retry"] }),
@@ -277,7 +277,7 @@ describe("GroupTotalsPanel hidden companies and failed periods", () => {
       vi.fn(async (request: Request) => {
         const { searchParams } = new URL(request.url);
         return searchParams.has("period_quarter")
-          ? jsonResponse({ title: "x", status: 503, code: "unavailable" }, 503)
+          ? jsonResponse({ status: 503, code: "request_timed_out" }, 503)
           : jsonResponse(answerFor(searchParams));
       }),
     );

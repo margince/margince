@@ -295,7 +295,7 @@ describe("a read that failed", () => {
 
   it("recovers on Retry", async () => {
     const user = userEvent.setup();
-    serving(() => json({ title: "x", status: 503, code: "unavailable" }, 503));
+    serving(() => json({ status: 503, code: "request_timed_out" }, 503));
     render(chapter(quietClient()));
     const retry = await screen.findByRole("button", {
       name: en["common.retry"],

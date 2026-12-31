@@ -12,7 +12,6 @@ import { Plus } from "../../design-system/icons";
 import { profileFieldLabel } from "../../format/companyprofilelabels";
 import { type Translator, useT } from "../../i18n";
 import { factFieldLabelKey } from "../../lib/factview";
-import { valueFor } from "../../lib/labelfor";
 import { useCompanyFacts } from "./companyfacts.query";
 import { AddFactForm } from "./companyfactspanel";
 import { useLandingAfter } from "./companyopenedits";
@@ -35,26 +34,46 @@ type GrowthFitInput = components["schemas"]["GrowthFitInput"];
 type ProfileField = components["schemas"]["CompanyProfileField"];
 type ProfileFieldKey = components["parameters"]["ProfileFieldKey"];
 type CompanyFact = components["schemas"]["CompanyFact"];
+type FactField = CompanyFact["field"];
 
-// Where each input is recorded. A full record, so an input the contract gains
-// without a home here fails the type check.
-const INPUT_HOMES: Record<
-  GrowthFitInput,
-  | Readonly<{ in: "profile"; field: ProfileFieldKey }>
-  | Readonly<{ in: "company"; field: "industry" }>
-  | Readonly<{ in: "facts"; field: "employee_range" | "technology" }>
-> = {
-  offer_summary: { in: "profile", field: "offer_summary" },
-  icp: { in: "profile", field: "icp" },
-  industry: { in: "company", field: "industry" },
-  buying_center: { in: "profile", field: "buying_center" },
-  buying_intents: { in: "profile", field: "buying_intents" },
-  employee_range: { in: "facts", field: "employee_range" },
-  technology: { in: "facts", field: "technology" },
-};
+// Where each input is recorded. An input the contract gains without a home here
+// is missing from the last list, which fails the type check.
+const PROFILE_INPUTS = [
+  "offer_summary",
+  "icp",
+  "buying_center",
+  "buying_intents",
+] as const satisfies readonly (GrowthFitInput & ProfileFieldKey)[];
+const FACT_INPUTS = [
+  "employee_range",
+  "technology",
+] as const satisfies readonly (GrowthFitInput & FactField)[];
+const COMPANY_INPUTS: Record<
+  Exclude<
+    GrowthFitInput,
+    (typeof PROFILE_INPUTS)[number] | (typeof FACT_INPUTS)[number]
+  >,
+  "industry"
+> = { industry: "industry" };
+
+type InputHome =
+  | Readonly<{ in: "profile"; field: (typeof PROFILE_INPUTS)[number] }>
+  | Readonly<{ in: "facts"; field: (typeof FACT_INPUTS)[number] }>
+  | Readonly<{ in: "company"; field: "industry" }>;
+
+/** The home of an input, or undefined for one a newer server sends. */
+function homeOf(input: GrowthFitInput): InputHome | undefined {
+  const profile = PROFILE_INPUTS.find((field) => field === input);
+  if (profile) return { in: "profile", field: profile };
+  const fact = FACT_INPUTS.find((field) => field === input);
+  if (fact) return { in: "facts", field: fact };
+  return Object.hasOwn(COMPANY_INPUTS, input)
+    ? { in: "company", field: "industry" }
+    : undefined;
+}
 
 function inputLabel(input: GrowthFitInput, t: Translator): string {
-  const home = valueFor(INPUT_HOMES, input, undefined);
+  const home = homeOf(input);
   return home?.in === "facts"
     ? t(factFieldLabelKey(home.field))
     : profileFieldLabel(home?.field ?? input, t);
@@ -136,7 +155,7 @@ function useInputEditors(
     correct: correction.correct,
     /** What adds this input, or undefined when this reader cannot. */
     addOf: (input: GrowthFitInput): (() => void) | undefined => {
-      const home = valueFor(INPUT_HOMES, input, undefined);
+      const home = homeOf(input);
       if (!home || !canEdit) return undefined;
       if (home.in === "company") return industry.edit?.onEdit;
       if (home.in === "facts") {
@@ -200,9 +219,7 @@ function InputLists({
     { home: "profile", query: profile },
     { home: "facts", query: facts },
   ].flatMap(({ home, query }) => {
-    const inputs = gaps.filter(
-      (input) => valueFor(INPUT_HOMES, input, undefined)?.in === home,
-    );
+    const inputs = gaps.filter((input) => homeOf(input)?.in === home);
     return query.data || inputs.length === 0 ? [] : [{ home, query, inputs }];
   });
   const known = gaps.filter(
@@ -343,7 +360,7 @@ function staleClaim(
   fields: readonly ProfileField[],
   facts: readonly CompanyFact[],
 ): EvidenceClaim | undefined {
-  const home = valueFor(INPUT_HOMES, input, undefined);
+  const home = homeOf(input);
   if (home?.in === "facts") {
     const fact = facts.find(
       (one) => one.field === home.field && one.value.trim(),
