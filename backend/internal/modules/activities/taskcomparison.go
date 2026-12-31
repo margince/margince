@@ -154,9 +154,9 @@ func currentTieTx(ctx context.Context, tx pgx.Tx, mail ids.ActivityID, stamp str
 // model would choose from an incomplete set.
 func sourcesComparableTx(ctx context.Context, tx pgx.Tx, tasks []ids.UUID, private bool) (bool, error) {
 	var readable, awaited bool
-	if err := tx.QueryRow(ctx, `SELECT coalesce(bool_and(`+comparableSQL("source", private)+`),true),coalesce(bool_or(`+comparisonWaitsSQL("source", private)+`),false)
- FROM activity source WHERE source.id IN (
-   SELECT evidence.id FROM activity task CROSS JOIN LATERAL (`+auth.TaskEvidenceSQL("task")+`) evidence WHERE task.id=ANY(@tasks))`,
+	if err := tx.QueryRow(ctx, `SELECT coalesce(bool_and(`+comparableSQL("source", private)+` AND NOT (evidence.live AND source.archived_at IS NOT NULL)),true),coalesce(bool_or(`+comparisonWaitsSQL("source", private)+`),false)
+ FROM activity task CROSS JOIN LATERAL (`+auth.TaskEvidenceSQL("task")+`) evidence JOIN activity source ON source.id=evidence.id
+ WHERE task.id=ANY(@tasks)`,
 		pgx.StrictNamedArgs{"tasks": tasks}).Scan(&readable, &awaited); err != nil {
 		return false, err
 	}

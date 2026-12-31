@@ -21,7 +21,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
-// quotedTie is two mails of a buyer's thread, a task of the rep's made from each, and the reply that fits both.
+// quotedTie is two mails of a buyer's thread, the promise and the request of the rep's made from them, and the reply that fits both.
 type quotedTie struct {
 	storedAnswerFixture
 	thread, stamp string
@@ -59,6 +59,7 @@ func setupQuotedTie(t *testing.T) *quotedTie {
 		q.sources, q.tasks = append(q.sources, source), append(q.tasks, task.UUID)
 	}
 	e.exec(t, `UPDATE activity SET source_system=$2, source_id=$3 WHERE id=$1`, q.tasks[0], CommitmentTaskSource, quotedPromise)
+	e.exec(t, `UPDATE activity SET source_system=$2, source_id=$3 WHERE id=$1`, q.tasks[1], EmailRequestTaskSource, q.sources[1].String())
 	return q
 }
 
@@ -99,12 +100,16 @@ func (q *quotedTie) seatID(t *testing.T) ids.UUID {
 	return id
 }
 
+func (q *quotedTie) admin(t *testing.T) context.Context {
+	t.Helper()
+	id := q.seatID(t)
+	return principal.WithActor(q.e.systemCtx(), principal.Principal{Type: principal.PrincipalHuman, ID: "human:" + id.String(), UserID: id, SeatType: principal.SeatFull, Permissions: principal.Permissions{RowScope: principal.RowScopeAll, Objects: map[string]principal.ObjectGrant{"activity": {Read: true, Update: true, Delete: true}, "data_task": {Update: true}}}})
+}
+
 // hideThread is an admin's hide, which a later reply of the rep's does not take over.
 func (q *quotedTie) hideThread(t *testing.T) {
 	t.Helper()
-	id := q.seatID(t)
-	admin := principal.WithActor(q.e.systemCtx(), principal.Principal{Type: principal.PrincipalHuman, ID: "human:" + id.String(), UserID: id, SeatType: principal.SeatFull, Permissions: principal.Permissions{RowScope: principal.RowScopeAll, Objects: map[string]principal.ObjectGrant{"activity": {Read: true, Update: true, Delete: true}, "data_task": {Update: true}}}})
-	if _, err := q.store.HideMailThread(admin, q.thread, "Not about the deal"); err != nil {
+	if _, err := q.store.HideMailThread(q.admin(t), q.thread, "Not about the deal"); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -134,6 +139,14 @@ func (q *quotedTie) holdRenewal(t *testing.T) {
 	}
 }
 
+// archiveRequest archives the mail behind the second task, a captured request that stays open.
+func (q *quotedTie) archiveRequest(t *testing.T) {
+	t.Helper()
+	if _, err := q.store.ArchiveActivity(q.admin(t), q.sources[1], nil); err != nil {
+		t.Fatal(err)
+	}
+}
+
 // restrictFirstSource copies a contact under a restriction of processing on that mail, never on the reply.
 func (q *quotedTie) restrictFirstSource(t *testing.T) {
 	t.Helper()
@@ -156,6 +169,7 @@ func TestTasksAreComparedOnlyWhenAModelMayReadTheirSourceMail(t *testing.T) {
 		"one source is held by hand":              {nothing, (*quotedTie).holdFirstSource, nothing, 0, false},
 		"a restricted contact is on one source":   {nothing, (*quotedTie).restrictFirstSource, nothing, 0, false},
 		"the mail that renewed a promise is held": {(*quotedTie).holdRenewal, nothing, nothing, 0, false},
+		"the mail behind a request is archived":   {nothing, (*quotedTie).archiveRequest, nothing, 0, false},
 		"one source is held during the call":      {nothing, nothing, (*quotedTie).holdFirstSource, 1, false},
 	} {
 		t.Run(name, func(t *testing.T) {
