@@ -56,6 +56,19 @@ func EraseUntoldLeadTx(ctx context.Context, tx pgx.Tx, in UntoldLead) error {
 	if err := refuseAnythingButAnUntoldLead(ctx, tx, in); err != nil {
 		return err
 	}
+	if !in.LeadID.IsZero() {
+		// The order a contact erasure locks in: the stops, then the report fence, then the
+		// home reviews, which the first tombstone below locks.
+		if err := storekit.LockStopKey(ctx, tx, in.LeadID.String()); err != nil {
+			return err
+		}
+		if err := storekit.LockSubjectsStopAddresses(ctx, tx, in.LeadID.UUID); err != nil {
+			return err
+		}
+		if err := redactQuestionSource(ctx, tx, "lead", []ids.UUID{in.LeadID.UUID}); err != nil {
+			return err
+		}
+	}
 	if !in.ApprovalID.IsZero() {
 		if err := eraseApprovalNoticesMatching(ctx, tx, untoldLeadReason, causeUntoldLead, "id = @id", pgx.StrictNamedArgs{"id": in.ApprovalID}); err != nil {
 			return err
@@ -93,9 +106,6 @@ func EraseUntoldLeadTx(ctx context.Context, tx pgx.Tx, in UntoldLead) error {
 	}
 	notices, err := deleteNoticeActivities(ctx, tx, in.DeliveryID, in.LeadID.UUID)
 	if err != nil {
-		return err
-	}
-	if err := redactQuestionSource(ctx, tx, "lead", []ids.UUID{in.LeadID.UUID}); err != nil {
 		return err
 	}
 	// Before the lead row goes. Extension rows link to it by id, and would keep
