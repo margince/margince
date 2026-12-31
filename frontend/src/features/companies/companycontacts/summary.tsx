@@ -20,8 +20,6 @@ import { labelFor } from "../../../lib/labelfor";
 import { CommitteeBoard } from "./summary.board";
 import { ROLE_LABELS } from "./summary.roles";
 
-export { mapLabels } from "./summary.board";
-
 export type Coverage = components["schemas"]["CompanyCoverage"];
 
 export type Seat = components["schemas"]["CompanyCoverageSeat"];

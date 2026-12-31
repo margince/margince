@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { afterEach, expect, it, vi } from "vitest";
-import { readDraft } from "./composesaveddraftcalls";
+import { readDraft } from "./maildraft";
 
 const ANCHOR = { type: "contact", id: "p-1" } as const;
 

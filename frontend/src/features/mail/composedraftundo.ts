@@ -4,12 +4,11 @@
 import type { QueryClient } from "@tanstack/react-query";
 import type { Toast } from "../../design-system/toast";
 import type { useT } from "../../i18n";
+import { draftKey, type SavedDraftAnchor } from "../../lib/maildraft";
 import { problemMessageOf } from "../../lib/problem";
 import { seatUndo } from "../../lib/seatundo";
 import {
   deleteDraft,
-  draftKey,
-  type SavedDraftAnchor,
   type SavedDraftFields,
   writeDraft,
 } from "./composesaveddraftcalls";

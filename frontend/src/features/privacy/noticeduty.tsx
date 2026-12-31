@@ -12,6 +12,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
 import { api } from "../../api/client";
+import {
+  ControllerMailDialog,
+  type ControllerMailIssued,
+  type ControllerMailKind,
+} from "../../components/controllermail";
 import { EntityRef } from "../../components/entityref";
 import { WorkDetailFacts, WorkDetailVerbs } from "../../components/workdetail";
 import { Button, EmptyState } from "../../design-system/atoms";
@@ -31,11 +36,6 @@ import {
 import { problemMessageOf, unwrap } from "../../lib/problem";
 import { useViewerZone } from "../../lib/viewerzone";
 import type { WorklistItem } from "../../lib/worklisttypes";
-import {
-  ControllerMailDialog,
-  type ControllerMailIssued,
-  type ControllerMailKind,
-} from "./controllermail";
 import {
   isNoticeResolved,
   NOTICE_STATE_LABEL,

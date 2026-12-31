@@ -3,21 +3,21 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, within } from "storybook/test";
-import type { components } from "../../api/schema";
-import {
-  installFetchStub,
-  jsonResponse,
-  StoryProviders,
-} from "../../testing/story-utils";
-import {
-  ControllerMailDialog,
-  type ControllerMailKind,
-} from "./controllermail";
+import type { components } from "../api/schema";
 import {
   mailPreview,
   NO_ADDRESS_PROBLEM,
   NO_MAIL_LANE_PROBLEM,
-} from "./controllermail.fixtures";
+} from "../testing/controllermail.fixtures";
+import {
+  installFetchStub,
+  jsonResponse,
+  StoryProviders,
+} from "../testing/story-utils";
+import {
+  ControllerMailDialog,
+  type ControllerMailKind,
+} from "./controllermail";
 
 // The mail the installation's relay would send a contact, before the rep sends
 // it. The stub answers one preview per story, so each language is its own story.

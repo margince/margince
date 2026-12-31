@@ -1,14 +1,14 @@
 import { useState } from "react";
+import {
+  ControllerMailDialog,
+  type ControllerMailIssued,
+} from "../../components/controllermail";
 import { Button } from "../../design-system/atoms";
 import { PanelBody } from "../../design-system/panel";
 import { formatDateTime } from "../../format/format";
 import { browserZone } from "../../format/timezone";
 import { useLocale, useT } from "../../i18n";
 import { useMe } from "../../lib/session";
-import {
-  ControllerMailDialog,
-  type ControllerMailIssued,
-} from "./controllermail";
 
 // Issuing the link queues a message; it does not prove delivery.
 function sentenceFor(

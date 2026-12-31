@@ -12,7 +12,7 @@ import {
   draftKey,
   readDraft,
   type SavedDraftAnchor,
-} from "./composesaveddraftcalls";
+} from "../../lib/maildraft";
 
 // A saved draft waiting on a record's page: one the reader's agent left for
 // review through draft_email, or one the reader saved and closed.

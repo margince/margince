@@ -4,7 +4,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { components } from "../../api/schema";
 import { MeetingBriefDrawer } from "../../components/meetingbrief";
-import { ProviderCard } from "../capture/integrations-provider";
 import { ContactResearchDrawer } from "./contactdrawers";
 import {
   completedProviderRun,
@@ -251,26 +250,6 @@ export const MeetingBrief: Story = {
     return (
       <StoryProviders>
         <MeetingBriefDrawer activityId="a-2" open onClose={() => {}} />
-      </StoryProviders>
-    );
-  },
-};
-
-// --- Provider section: the not-configured state -----------------------------
-// No provider key: the server answers 501 code:not_implemented.
-export const ProviderNotConfigured: Story = {
-  render: () => {
-    installFetchStub({
-      // ProviderCard reads the session to decide whether the surface is
-      // read-only. So the probe needs a route, even in a story about the
-      // server answering 501.
-      "GET /me": meRoute({ integrations: ["read"] }),
-      "GET /provider-connections": () =>
-        jsonResponse({ code: "not_implemented" }, 501),
-    });
-    return (
-      <StoryProviders>
-        <ProviderCard />
       </StoryProviders>
     );
   },

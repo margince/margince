@@ -5,13 +5,16 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { screen, userEvent, within } from "storybook/test";
 import { en as englishCopy } from "../../i18n/en";
 import {
+  mailPreview,
+  NO_ADDRESS_PROBLEM,
+} from "../../testing/controllermail.fixtures";
+import {
   installFetchStub,
   jsonResponse,
   type RouteMap,
   StoryProviders,
 } from "../../testing/story-utils";
 import { ConsentSection } from "./consent";
-import { mailPreview, NO_ADDRESS_PROBLEM } from "./controllermail.fixtures";
 
 // The Contact 360's Art. 7 proof log + DOI redeem field (G-4/G-5). Three
 // purposes cover the ternary state matrix in one render: transactional

@@ -70,7 +70,7 @@ func envelopeFiles(ctx context.Context, tx pgx.Tx, mail ids.UUID) ([]ids.UUID, e
 	var sender, subject string
 	err := tx.QueryRow(ctx, `SELECT coalesce(counterparty_email,''),coalesce(subject,'') FROM activity a
  WHERE id=@mail AND kind='email' AND direction='inbound' AND inbound_sender_authenticated
- AND restricted_at IS NULL AND archived_at IS NULL `+auth.AudienceWorkspaceOnly("a")+` FOR SHARE OF a`, pgx.StrictNamedArgs{IdentityKindMail: mail}).Scan(&sender, &subject)
+ AND restricted_at IS NULL AND archived_at IS NULL `+auth.WordsWorkspaceOnly("a")+` FOR SHARE OF a`, pgx.StrictNamedArgs{IdentityKindMail: mail}).Scan(&sender, &subject)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
@@ -100,7 +100,7 @@ func matchSignature(ctx context.Context, tx pgx.Tx, mail, source ids.UUID) (sign
 	}
 	plan.day = at.UTC().Format(time.DateOnly)
 	rows, err := tx.Query(ctx, `SELECT d.id,f.id,f.filename,d.name,EXISTS(SELECT 1 FROM activity_link envelope WHERE envelope.activity_id=@mail AND envelope.deal_id=d.id) FROM attachment f
- LEFT JOIN activity a ON f.entity_type='activity' AND a.id=f.entity_id AND a.kind='email' AND a.archived_at IS NULL AND a.restricted_at IS NULL `+auth.AudienceWorkspaceOnly("a")+`
+ LEFT JOIN activity a ON f.entity_type='activity' AND a.id=f.entity_id AND a.kind='email' AND a.archived_at IS NULL AND a.restricted_at IS NULL `+auth.WordsWorkspaceOnly("a")+`
  LEFT JOIN activity_link l ON l.activity_id=a.id AND l.deal_id IS NOT NULL
  JOIN deal d ON d.id=CASE WHEN f.entity_type='deal' THEN f.entity_id ELSE l.deal_id END
  WHERE d.status='open' AND d.archived_at IS NULL AND f.archived_at IS NULL AND f.id<>@source

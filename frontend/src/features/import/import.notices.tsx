@@ -11,6 +11,7 @@ import type { MessageKey } from "../../i18n/en";
 import type { Locale } from "../../i18n/locale";
 import { recordEnabled, useHiddenCoreFeatures } from "../../lib/corefeatures";
 import { isEntityKind } from "../../lib/entity";
+import { runHref } from "../../lib/importaddress";
 import { valueFor } from "../../lib/labelfor";
 import {
   type FieldProblem,
@@ -20,7 +21,6 @@ import {
   problemMessageOf,
 } from "../../lib/problem";
 import { isRecord } from "../../lib/problembody";
-import { runHref } from "./importaddress";
 import { fieldLabelOf } from "./importfieldlabel";
 import { reasonText } from "./importreason";
 import {

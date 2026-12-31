@@ -21,7 +21,7 @@ import { ErrorLine } from "../../../design-system/errorline";
 import { Panel, PanelBody } from "../../../design-system/panel";
 import { SurfaceState } from "../../../design-system/surfacestate";
 import { useLocale, useT } from "../../../i18n";
-import { mapLabels } from "../../companies/companycontacts/summary";
+import { mapLabels } from "../../../lib/relationshipmaplabels";
 import { useContactGraph } from "../contactgraph";
 import { availabilityLabel, RoutesPanel } from "../contactroutes";
 import { IntroAsksPanel, isOpenAsk } from "../introasks";

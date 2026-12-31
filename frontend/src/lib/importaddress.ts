@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { navigate, routeHash } from "../../lib/router";
-import { IMPORT_RUN_SUBPAGE, settingsHref } from "../../lib/settingsrouting";
+import { navigate, routeHash } from "./router";
+import { IMPORT_RUN_SUBPAGE, settingsHref } from "./settingsrouting";
 import {
   currentParams,
   hashWithParams,
   useAddressWriters,
   useUrlParams,
-} from "../../lib/urlstate";
+} from "./urlstate";
 
 const RUN_PARAM = "run";
 
