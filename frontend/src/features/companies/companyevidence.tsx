@@ -18,7 +18,7 @@ import { historyFieldLabel } from "../../lib/historyfieldlabels";
 import { labelFor } from "../../lib/labelfor";
 import { unwrap } from "../../lib/problem";
 import { useViewerZone } from "../../lib/viewerzone";
-import { useCompanyFacts } from "./companyfactspanel";
+import { useCompanyFacts } from "./companyfacts.query";
 import {
   claimEvidenceKey,
   type EvidenceClaim,

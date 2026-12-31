@@ -6,6 +6,7 @@ import { type Translator, useT } from "../i18n";
 import { Button } from "./atoms";
 import { OffsiteLink } from "./offsitelink";
 import { agentName } from "./provenance";
+import { tellingQuote } from "./sourcereceipt.quote";
 import { SparksGlyph } from "./sparksmark";
 import {
   type ConfidenceLevel,
@@ -18,6 +19,8 @@ export type EvidenceMarkSource = {
   provenance: Provenance;
   confidence?: ConfidenceLevel;
   snippet?: string | null;
+  // The value itself, so that a snippet that only repeats it is left out.
+  value?: string;
   // Where the claim was read when that is a record rather than a page, such as
   // "From a meeting on 12 Nov 2026".
   origin?: string | null;
@@ -50,6 +53,7 @@ export function SourceReceipt({
     onLeave?.();
     open();
   };
+  const quote = tellingQuote(source.snippet, source.value ?? "");
   const wasRead = Boolean(source.snippet || source.sourceUrl);
   return (
     <div className="source-receipt">
@@ -62,10 +66,8 @@ export function SourceReceipt({
           <span>{t(`evidence.confidence.${source.confidence}`)}</span>
         )}
       </p>
-      {source.snippet && (
-        <blockquote className="source-receipt-quote">
-          {source.snippet}
-        </blockquote>
+      {quote && (
+        <blockquote className="source-receipt-quote">{quote}</blockquote>
       )}
       {source.origin && (
         <p className="source-receipt-line">

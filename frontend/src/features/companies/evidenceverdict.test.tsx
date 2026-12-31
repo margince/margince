@@ -384,7 +384,7 @@ describe("a human's verdict on a machine's claim", () => {
     expect(refusal.className).toBe("field-error");
     expect(refusal.parentElement?.contains(input)).toBe(true);
     expect(input.getAttribute("aria-invalid")).toBe("true");
-    expect(input.getAttribute("aria-describedby")).toBe(refusal.id);
+    expect(input.getAttribute("aria-describedby")).toContain(refusal.id);
     expect(screen.getByDisplayValue("Automotive")).toBe(input);
   });
 
@@ -471,28 +471,105 @@ describe("a human's verdict on a machine's claim", () => {
 });
 
 describe("the correction opens in a dialog", () => {
-  it("titles the dialog by the field and closes it once the value is stored", async () => {
+  it("names the field, shows the words it was read from, and closes once stored", async () => {
     const user = userEvent.setup();
     recordCalls();
     wrap(
       <EvidenceVerdict
         companyId={COMPANY}
         anchor={false}
-        claim={profileFieldClaim(COMPANY, field)}
+        claim={profileFieldClaim(COMPANY, {
+          ...field,
+          evidence_snippet: "Wir bauen Fahrzeuge.",
+        })}
         canEdit
       />,
     );
 
     await user.click(screen.getByRole("button", { name: "Correct" }));
     const dialog = screen.getByRole("dialog", {
-      name: en["evidence.correctedValue"],
+      name: en["co.facts.correctTitle"].replace(
+        "{kind}",
+        en["co.profileField.industry"],
+      ),
     });
+    expect(within(dialog).getByText("Wir bauen Fahrzeuge.")).toBeTruthy();
     const input = within(dialog).getByRole("textbox");
     await user.clear(input);
     await user.type(input, "Automotive");
     await user.click(within(dialog).getByRole("button", { name: "Save" }));
 
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+});
+
+describe("a verdict while the claim behind it moves on", () => {
+  const verdictOn = (claim: typeof field) => (
+    <EvidenceVerdict
+      companyId={COMPANY}
+      anchor={false}
+      claim={profileFieldClaim(COMPANY, claim)}
+      canEdit
+    />
+  );
+
+  function mountMoving(claim: typeof field) {
+    const client = new QueryClient();
+    const tree = (shown: typeof field) => (
+      <QueryClientProvider client={client}>
+        <LocaleProvider initial="en">{verdictOn(shown)}</LocaleProvider>
+      </QueryClientProvider>
+    );
+    const view = render(tree(claim));
+    return (next: typeof field) => view.rerender(tree(next));
+  }
+
+  it("saves a correction against the version it was opened on", async () => {
+    const user = userEvent.setup();
+    const calls = recordCalls();
+    const move = mountMoving(field);
+    await user.click(
+      screen.getByRole("button", { name: en["evidence.correct"] }),
+    );
+    move({ ...field, value: "Automotive", version: 4 });
+    await user.type(screen.getByRole("textbox"), " und Teile");
+    await user.click(screen.getByRole("button", { name: en["record.save"] }));
+
+    await waitFor(() => expect(calls.length).toBe(1));
+    expect(calls[0].ifMatch).toBe("3");
+    expect(calls[0].body).toEqual({ value: "Fahrzeugbau und Teile" });
+  });
+
+  it("keeps focus on the verdict once a confirm has taken its verbs away", async () => {
+    const user = userEvent.setup();
+    recordCalls();
+    const move = mountMoving(field);
+    await user.click(
+      screen.getByRole("button", { name: en["evidence.confirm"] }),
+    );
+    move({ ...field, source: "human", verified_at: "2026-08-02T09:00:00Z" });
+    const standing = await screen.findByText(
+      new RegExp(en["evidence.confirmedAt"].replace("{when}", "")),
+    );
+    await waitFor(() =>
+      expect(document.activeElement).toBe(standing.parentElement),
+    );
+  });
+
+  it("puts a refusal on a line of its own, outside the verbs", async () => {
+    const user = userEvent.setup();
+    refuseWith(409, {
+      title: "Conflict",
+      status: 409,
+      code: "version_skew",
+    });
+    mountMoving(field);
+    const confirm = screen.getByRole("button", {
+      name: en["evidence.confirm"],
+    });
+    await user.click(confirm);
+    const alert = await screen.findByRole("alert");
+    expect(confirm.parentElement?.contains(alert)).toBe(false);
   });
 });
 

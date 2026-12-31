@@ -1,0 +1,107 @@
+/* SPDX-License-Identifier: BUSL-1.1 */
+/* SPDX-FileCopyrightText: 2026 Gradion */
+
+.co-fit-verdict {
+  display: grid;
+  gap: var(--space-2);
+}
+.co-fit-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+.co-fit-inputs {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  color: var(--textSecondary);
+}
+.co-fit-meter {
+  inline-size: 9rem;
+}
+.co-fit-cause {
+  margin: 0;
+  max-inline-size: 72ch;
+  text-wrap: pretty;
+}
+.co-fit .co-growth-fit-score-head > :first-child {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+@container (min-width: 641px) {
+  /* Wide enough for the longest German dimension beside its score. */
+  .co-fit .co-growth-fit-score,
+  .co-fit .co-worth-row {
+    grid-template-columns: 12.5rem minmax(0, 1fr);
+  }
+  /* The reason follows its bar when the dimension's name takes two lines. */
+  .co-fit .co-growth-fit-score-head {
+    grid-row: 1 / span 2;
+    align-self: start;
+  }
+}
+/* The receipts of a claim start a row of their own at the prose's left edge. */
+.co-fit .co-brief-cites {
+  display: flex;
+  margin-inline-start: 0;
+}
+
+.co-fit-gaps {
+  display: grid;
+  gap: var(--space-4);
+}
+.co-fit-missing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+.co-fit-missing > ul {
+  display: contents;
+  list-style: none;
+}
+/* The open form takes a line of its own under the verb that names it. */
+.co-fit-missing li:has(> .co-fit-stating) {
+  display: grid;
+  flex-basis: 100%;
+  justify-items: start;
+  gap: var(--space-2);
+}
+.co-fit-gaps-label {
+  margin: 0;
+  color: var(--textSecondary);
+}
+.co-fit-stale {
+  display: grid;
+  gap: var(--space-3);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.co-fit-stale > li {
+  display: grid;
+  grid-template-columns: 12.5rem minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-1) var(--space-5);
+}
+.co-fit-stale-name {
+  color: var(--textSecondary);
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+.co-fit-stale-value {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+@container (max-width: 640px) {
+  .co-fit-missing > .co-fit-gaps-label {
+    flex-basis: 100%;
+  }
+  .co-fit-stale > li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

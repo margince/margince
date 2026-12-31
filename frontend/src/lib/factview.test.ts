@@ -10,7 +10,6 @@ import {
   factKindLabelKey,
   factKinds,
   factMatches,
-  groupFacts,
 } from "./factview";
 
 type CompanyFact = components["schemas"]["CompanyFact"];
@@ -39,12 +38,6 @@ const tFor =
   (key, params) =>
     translate(locale, key, params);
 
-const values = (groups: ReturnType<typeof groupFacts>, category: string) =>
-  groups.find((g) => g.category === category)?.facts.map((f) => f.value) ?? [];
-
-const fields = (groups: ReturnType<typeof groupFacts>, category: string) =>
-  groups.find((g) => g.category === category)?.facts.map((f) => f.field) ?? [];
-
 describe("canonical", () => {
   it("collapses the spellings a scrape produces of one value", () => {
     expect(canonical("Shop-Devs")).toBe(canonical("Shop Devs"));
@@ -56,196 +49,7 @@ describe("canonical", () => {
   });
 });
 
-describe("groupFacts", () => {
-  it("shows one row for two spellings of the same fact", () => {
-    const groups = groupFacts(
-      [fact({ value: "Shop Devs" }), fact({ value: "Shop-Devs" })],
-      tFor("en"),
-      "en",
-    );
-    expect(values(groups, "market")).toHaveLength(1);
-  });
-
-  it("keeps the same value under two different fields apart", () => {
-    // A company can genuinely be both a partner and a named customer, and the
-    // field is what distinguishes the two statements.
-    const groups = groupFacts(
-      [
-        fact({ category: "signal", field: "partner", value: "bitExpert" }),
-        fact({
-          category: "signal",
-          field: "named_customer",
-          value: "bitExpert",
-        }),
-      ],
-      tFor("en"),
-      "en",
-    );
-    expect(values(groups, "signal")).toHaveLength(2);
-  });
-
-  it("collapses one offering listed as product, service and capability", () => {
-    const groups = groupFacts(
-      [
-        fact({ category: "offering", field: "capability", value: "PaaS" }),
-        fact({ category: "offering", field: "service", value: "PaaS" }),
-        fact({ category: "offering", field: "product", value: "PaaS" }),
-      ],
-      tFor("en"),
-      "en",
-    );
-    const offering = groups.find((g) => g.category === "offering");
-    expect(offering?.facts).toHaveLength(1);
-    // Product is the most concrete of the three, so it is the one kept.
-    expect(offering?.facts[0].field).toBe("product");
-  });
-
-  it("collapses on the server's key, which is what real values need", () => {
-    // Facts read off a site are "Name - what it does". The server already
-    // normalized the name into value_key; recomputing identity from the whole
-    // displayed string left these as two rows, so the collapse did nothing on
-    // exactly the shape production sends.
-    const groups = groupFacts(
-      [
-        fact({
-          category: "offering",
-          field: "product",
-          value: "Frontic - Commerce platform",
-          value_key: "frontic",
-        }),
-        fact({
-          category: "offering",
-          field: "service",
-          value: "Frontic - Storefront delivery",
-          value_key: "frontic",
-        }),
-      ],
-      tFor("en"),
-      "en",
-    );
-    expect(groups.find((g) => g.category === "offering")?.facts).toHaveLength(
-      1,
-    );
-  });
-
-  it("keeps a human value even when a machine one holds the better field", () => {
-    // Product outranks service, and a human outranks a machine. Applying the
-    // field rank first let a site read's product hide a human's service for
-    // the same offering, which is machine over human.
-    const groups = groupFacts(
-      [
-        fact({
-          category: "offering",
-          field: "product",
-          value: "PaaS",
-          source: "site_read",
-          confidence: 0.9,
-        }),
-        fact({
-          category: "offering",
-          field: "service",
-          value: "PaaS",
-          source: "human",
-        }),
-      ],
-      tFor("en"),
-      "en",
-    );
-    const offering = groups.find((g) => g.category === "offering");
-    expect(offering?.facts).toHaveLength(1);
-    expect(offering?.facts[0].source).toBe("human");
-  });
-
-  it("keeps a human-held value over a more confident machine one", () => {
-    const groups = groupFacts(
-      [
-        fact({ value: "E-Commerce", source: "site_read", confidence: 0.9 }),
-        fact({ value: "e commerce", source: "human", confidence: 0.1 }),
-      ],
-      tFor("en"),
-      "en",
-    );
-    expect(groups[0].facts[0].source).toBe("human");
-  });
-
-  it("orders the most confident fact first", () => {
-    const groups = groupFacts(
-      [
-        fact({ value: "Agenturen", confidence: 0.2 }),
-        fact({ value: "Shopbetreiber", confidence: 0.9 }),
-      ],
-      tFor("en"),
-      "en",
-    );
-    expect(values(groups, "market")[0]).toBe("Shopbetreiber");
-  });
-
-  it("orders categories the same way every time", () => {
-    const groups = groupFacts(
-      [
-        fact({ category: "signal", field: "technology", value: "Redis" }),
-        fact({ category: "company", field: "phone", value: "+49 30 1" }),
-        fact({ category: "offering", field: "product", value: "Frontic" }),
-      ],
-      tFor("en"),
-      "en",
-    );
-    expect(groups.map((g) => g.category)).toEqual([
-      "company",
-      "offering",
-      "signal",
-    ]);
-  });
-
-  it("omits a category with no facts rather than drawing an empty heading", () => {
-    const groups = groupFacts([fact({ category: "market" })], tFor("en"), "en");
-    expect(groups.map((g) => g.category)).toEqual(["market"]);
-  });
-
-  it("breaks a field tie on the label the reader SEES, not the wire name", () => {
-    // English labels sort like the identifiers: "Contact email" before "Founded".
-    // German labels sort the other way round: "Gegründet" before "Kontakt-E-Mail".
-    const tie = [
-      fact({
-        category: "company",
-        field: "contact_email",
-        value: "info@example.com",
-        value_key: "info@example.com",
-      }),
-      fact({
-        category: "company",
-        field: "founded_year",
-        value: "2014",
-        value_key: "2014",
-      }),
-    ];
-    expect(fields(groupFacts(tie, tFor("en"), "en"), "company")).toEqual([
-      "contact_email",
-      "founded_year",
-    ]);
-    expect(fields(groupFacts(tie, tFor("de"), "de"), "company")).toEqual([
-      "founded_year",
-      "contact_email",
-    ]);
-  });
-
-  it("breaks a value tie in the READER's alphabet, not in code units", () => {
-    // Both values are rendered, so the tiebreaker is a list a contact scans.
-    // Code-unit order puts every accented vowel after Z, which is why a German
-    // reader used to find "Ähnliche Marken" below "Zielgruppe" — the two
-    // orderings disagree here, and only one of them is what the reader expects.
-    const tie = [
-      fact({ value: "Zielgruppe", value_key: "zielgruppe" }),
-      fact({ value: "Ähnliche Marken", value_key: "ahnliche-marken" }),
-      fact({ value: "Absatzmarkt", value_key: "absatzmarkt" }),
-    ];
-    expect(values(groupFacts(tie, tFor("de"), "de"), "market")).toEqual([
-      "Absatzmarkt",
-      "Ähnliche Marken",
-      "Zielgruppe",
-    ]);
-  });
-
+describe("factFieldLabelKey", () => {
   it("names every field the schema allows", () => {
     // The exhaustiveness is enforced by the TYPE: FACT_FIELD_LABELS is a
     // Record<FactField, MessageKey>, so a fact field added to the contract
@@ -397,9 +201,67 @@ describe("factChecks", () => {
           suspect_reason: "not_a_size",
           confidence: 0.1,
         }),
-        read("read", { value: "rail", confidence: 1 }),
-      ]).map(([id]) => id),
-    ).toEqual(["read"]);
+        read("listed", { field: "partner", value: "Baltic Tooling" }),
+      ]),
+    ).toEqual([]);
+  });
+
+  describe("a verdict on one of a similar pair", () => {
+    const confirmed = {
+      source: "human",
+      verified_at: "2026-07-29T07:37:00Z",
+    } as const;
+    const pairs: [string, Partial<CompanyFact>, Partial<CompanyFact>][] = [
+      [
+        "one kind",
+        { field: "service", value: "Contract manufacturing" },
+        {
+          field: "service",
+          value: "Contract manufacturing (series)",
+          confidence: 0.8,
+        },
+      ],
+      [
+        "two kinds of offering",
+        { field: "product", value: "NordView platform" },
+        { field: "capability", value: "NordView platform" },
+      ],
+    ];
+
+    it.each(pairs)("settles %s when it confirms the flagged one", (_, a, b) => {
+      expect(flagged([read("a", a), read("b", b)]).map(([id]) => id)).toEqual([
+        "b",
+      ]);
+      expect(
+        flagged([read("a", a), read("b", { ...b, ...confirmed })]),
+      ).toEqual([]);
+    });
+
+    it.each(pairs)(
+      "leaves the flagged one of %s when it confirms the other",
+      (_, a, b) => {
+        expect(
+          flagged([read("a", { ...a, ...confirmed }), read("b", b)]).map(
+            ([id]) => id,
+          ),
+        ).toEqual(["b"]);
+      },
+    );
+
+    it("does not flag a good fact once its suspect twin is confirmed", () => {
+      const odd = {
+        value: "Rail (freight)",
+        suspect_reason: "not_a_size",
+        confidence: 1,
+      } as const;
+      const good = read("good", { value: "Rail", confidence: 0.6 });
+      expect(flagged([read("odd", odd), good]).map(([id]) => id)).toEqual([
+        "odd",
+      ]);
+      expect(flagged([read("odd", { ...odd, ...confirmed }), good])).toEqual(
+        [],
+      );
+    });
   });
 
   it("does not call an unrecorded confidence low", () => {

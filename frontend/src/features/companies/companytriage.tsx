@@ -5,14 +5,14 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { Badge, Disclosure } from "../../design-system/atoms";
-import { PanelBody } from "../../design-system/panel";
+import { History } from "../../design-system/icons";
 import { reasonText, STATUS_TONE } from "../../design-system/pipelineladder";
 import { SurfaceState } from "../../design-system/surfacestate";
 import { formatDateTimeAbbrev } from "../../format/format";
 import { type Locale, useLocale, useT } from "../../i18n";
 import { unwrap } from "../../lib/problem";
 import { useViewerZone } from "../../lib/viewerzone";
-import { SectionSummary } from "./companyrailshared";
+import { RecordRow } from "./companyrecordrow";
 import "./companytriage.css";
 
 // GET /companies/{id}/capture-triage — why this company record exists.
@@ -44,9 +44,7 @@ export function CompanyTriageSection({
           params: { path: { id: companyId } },
         }),
       );
-      // Rejected rather than defaulted. `?? []` would draw the empty state,
-      // which says no domain was ever checked into this company — a claim
-      // about how the record came to exist that this response never made.
+      // `?? []` would leave the row out, as if no domain was ever checked.
       if (!data || !Array.isArray(data.domains)) {
         throw new Error("malformed company-capture-triage response");
       }
@@ -54,40 +52,37 @@ export function CompanyTriageSection({
     },
   });
 
+  const state = triageState(query);
+  // Most companies were not created from mail, and a row saying so is noise.
+  if (state === "empty") {
+    return null;
+  }
+  const domains = query.data?.domains ?? [];
   return (
-    // CLOSED by default, unlike the sections above it. This answers "why does
-    // this record exist", which a reader asks once and the rest of the column
-    // answers every time they open the account — a section that took space on
-    // every visit for a question nobody was asking would push the day-to-day
-    // slices down the column.
-    <Disclosure summary={<SectionSummary title={t("companyTriage.title")} />}>
-      <PanelBody>
-        <SurfaceState
-          loadingLabel={t("companyTriage.title")}
-          state={triageState(query)}
-          emptyLabel={t("companyTriage.empty")}
-        >
-          <ol className="company-triage__list">
-            {(query.data?.domains ?? []).map((entry) => (
-              <TriagedDomainRow
-                key={entry.domain}
-                entry={entry}
-                locale={locale}
-                zone={zone}
-              />
-            ))}
-          </ol>
-        </SurfaceState>
-      </PanelBody>
-    </Disclosure>
+    <RecordRow icon={<History />} title={t("companyTriage.title")}>
+      <SurfaceState
+        loadingLabel={t("companyTriage.title")}
+        loadingLines={1}
+        state={state}
+        emptyLabel={t("companyTriage.title")}
+      >
+        <ol className="company-triage__list">
+          {domains.map((entry) => (
+            <TriagedDomainRow
+              key={entry.domain}
+              entry={entry}
+              locale={locale}
+              zone={zone}
+            />
+          ))}
+        </ol>
+      </SurfaceState>
+    </RecordRow>
   );
 }
 
-// EMPTY AND UNAVAILABLE ARE DIFFERENT ANSWERS, and the whole card turns on
-// keeping them apart: empty means nobody checked a domain into this company —
-// it was typed in or imported, which is ordinary — and unavailable means the
-// read failed and we know nothing. Collapsing them would tell a member how
-// their record came to exist on the strength of a request that did not answer.
+// Empty and unavailable are different answers: nobody checked a domain into
+// this company, or the read failed and nothing is known.
 function triageState(
   query: Readonly<{ isPending: boolean; isError: boolean; data?: Triage }>,
 ): "loading" | "unavailable" | "empty" | "ready" {
@@ -109,27 +104,30 @@ function TriagedDomainRow({
   const { rung } = entry;
   return (
     <li>
-      <p className="company-triage__head">
-        {/* Verbatim: the domain is what a member greps their own mail for, so
-            prettifying it costs them the string they actually need. */}
-        <span>{entry.domain}</span>
-        <Badge tone={STATUS_TONE[rung.status]}>
-          {t(`pipeline.status.${rung.status}`)}
-        </Badge>
-      </p>
-      <p className="t-caption">
-        {reasonText(rung, t)}
-        {/* Only when the report carried one. A line reading "checked" with
-            nothing after it states a date this answer never gave. */}
-        {rung.at !== null && rung.at !== undefined && (
-          <>
-            {" · "}
-            {t("companyTriage.checkedAt", {
-              when: formatDateTimeAbbrev(rung.at, locale, zone),
-            })}
-          </>
-        )}
-      </p>
+      <Disclosure
+        className="co-record-disclosure"
+        summary={
+          <span className="company-triage__head">
+            {/* Verbatim: a member searches their own mail for this string. */}
+            <span>{entry.domain}</span>
+            <Badge tone={STATUS_TONE[rung.status]}>
+              {t(`pipeline.status.${rung.status}`)}
+            </Badge>
+          </span>
+        }
+      >
+        <p className="t-caption">
+          {[
+            reasonText(rung, t),
+            rung.at &&
+              t("companyTriage.checkedAt", {
+                when: formatDateTimeAbbrev(rung.at, locale, zone),
+              }),
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </p>
+      </Disclosure>
     </li>
   );
 }

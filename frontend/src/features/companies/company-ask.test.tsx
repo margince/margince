@@ -17,8 +17,8 @@ import { CompanyScreen } from "./companies";
 
 // The ask panel can be built and round-trip fine while no route renders it. So
 // this file makes the claim that mounting the component in isolation cannot.
-// A reader who opens a company's Profile finds the questions on the page, and
-// pressing one answers there.
+// A reader who opens a company finds the questions on the page, and pressing
+// one answers there.
 
 afterEach(() => {
   cleanup();
@@ -27,8 +27,7 @@ afterEach(() => {
 });
 
 function render(ui: ReactNode) {
-  // The ask surface stands on the Profile tab, which the page reads off the URL.
-  window.location.hash = "#/companies/o-1/profile";
+  window.location.hash = "#/companies/o-1";
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -52,15 +51,14 @@ const answer = {
   ],
 };
 
-describe("the company profile carries the ask surface", () => {
+describe("the company record carries the ask surface", () => {
   it("offers the prepared questions on the page a reader opens the account to", async () => {
     stubFetch(companyBackstop);
 
     render(<CompanyScreen id="o-1" />);
 
-    // The panel's own title, so this passes only while something on the
-    // Profile tab draws AssistantPanel. A question button alone would still be
-    // found if the panel were mounted anywhere else on the record.
+    // The panel's own title, so this passes only while the record draws
+    // AssistantPanel and not the questions alone.
     expect(
       await screen.findByRole("heading", {
         name: englishCopy["co.assistant.title"],

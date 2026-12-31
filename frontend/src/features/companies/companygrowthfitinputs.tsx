@@ -1,229 +1,304 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { type ReactNode, useState } from "react";
+import { type ReactNode, type Ref, useId, useRef, useState } from "react";
 import type { components } from "../../api/schema";
-import { formatSizeBand } from "../../components/companylookups";
-import { Badge, Button } from "../../design-system/atoms";
-import { Eyebrow } from "../../design-system/eyebrow";
-import { FieldGrid, FieldRow } from "../../design-system/fieldgrid";
-import { PanelBody } from "../../design-system/panel";
-import { formatNumber } from "../../format/format";
-import { useLocale, useT } from "../../i18n";
-import type { MessageKey } from "../../i18n/en";
-import { useIndustryOptions } from "../../lib/industryoptions";
-import { labelFor } from "../../lib/labelfor";
-import { useLatestSiteRead } from "./companydeepread";
-import { AddFactForm, useCompanyFacts } from "./companyfactspanel";
-import { emptyReason } from "./companyprofiletab";
-import { useCompanyEditGate, useRowBuilders } from "./companyrail";
-import { SidecarFieldValue } from "./companyraildetails";
-import { useCompanyProfileFields } from "./evidenceverdict";
+import { useSectionEdit } from "../../components/sectionedit";
+import { Button } from "../../design-system/atoms";
+import { ClampedText } from "../../design-system/focuscard.evidence";
+import { Plus } from "../../design-system/icons";
+import { profileFieldLabel } from "../../format/companyprofilelabels";
+import { type Translator, useT } from "../../i18n";
+import { factFieldLabelKey } from "../../lib/factview";
+import { useCompanyFacts } from "./companyfacts.query";
+import { AddFactForm } from "./companyfactspanel";
+import { useCompanyEditGate } from "./companyrail";
+import { useSidecarFieldFlow } from "./companyraildetails";
+import { useCompanyEdit } from "./companyrailedit";
+import {
+  type EvidenceClaim,
+  EvidenceVerdict,
+  factClaim,
+  profileFieldClaim,
+  useCompanyProfileFields,
+} from "./evidenceverdict";
+import "./companygrowthfit.css";
 
 type Company = components["schemas"]["Company"];
 type DataCompleteness = components["schemas"]["DataCompleteness"];
 type GrowthFitInput = components["schemas"]["GrowthFitInput"];
+type ProfileField = components["schemas"]["CompanyProfileField"];
 type ProfileFieldKey = components["parameters"]["ProfileFieldKey"];
-type Edit = ReturnType<typeof useCompanyEditGate>;
+type CompanyFact = components["schemas"]["CompanyFact"];
 
-// Each row reads as the Profile tab and facts panel name the same field. A
-// full record, so an input added to the contract without a label fails tsc.
-const ROW_LABELS: Record<GrowthFitInput, MessageKey> = {
-  offer_summary: "co.profileField.offer_summary",
-  icp: "co.profileField.icp",
-  industry: "co.profileField.industry",
-  buying_center: "co.profileField.buying_center",
-  buying_intents: "co.profileField.buying_intents",
-  employee_range: "co.factField.employee_range",
-  technology: "co.factField.technology",
+// Where each input is recorded. A full record, so an input the contract gains
+// without a home here fails the type check.
+const INPUT_HOMES: Record<
+  GrowthFitInput,
+  | Readonly<{ in: "profile"; field: ProfileFieldKey }>
+  | Readonly<{ in: "company"; field: "industry" }>
+  | Readonly<{ in: "facts"; field: "employee_range" | "technology" }>
+> = {
+  offer_summary: { in: "profile", field: "offer_summary" },
+  icp: { in: "profile", field: "icp" },
+  industry: { in: "company", field: "industry" },
+  buying_center: { in: "profile", field: "buying_center" },
+  buying_intents: { in: "profile", field: "buying_intents" },
+  employee_range: { in: "facts", field: "employee_range" },
+  technology: { in: "facts", field: "technology" },
 };
 
-// The inputs held as profile fields, written through the Profile tab's writer.
-// Industry, size and technology live elsewhere and have rows of their own.
-const PROFILE_INPUTS: Partial<Record<GrowthFitInput, ProfileFieldKey>> = {
-  offer_summary: "offer_summary",
-  icp: "icp",
-  buying_center: "buying_center",
-  buying_intents: "buying_intents",
-};
+function inputLabel(input: GrowthFitInput, t: Translator): string {
+  const home = INPUT_HOMES[input];
+  return home?.in === "facts"
+    ? t(factFieldLabelKey(home.field))
+    : profileFieldLabel(home?.field ?? input, t);
+}
 
 /**
- * GrowthFitInputs is what the fit is judged on: each input with its value or
- * gap, and the rule for judging. A gap is filled in place with the Profile
- * tab's own editors, so a value added here is the same write as there. The tab
- * says once why a reader may not, so nothing here repeats it.
+ * The inputs that do not count toward the fit. A missing one opens its editor;
+ * one that is recorded and out of date asks for a verdict on its value.
  */
 export function GrowthFitInputs({
   company,
   completeness,
 }: Readonly<{ company: Company; completeness: DataCompleteness }>) {
   const t = useT();
-  const { locale } = useLocale();
-  const edit = useCompanyEditGate(company);
+  const missingId = useId();
+  const staleId = useId();
+  const { canEdit } = useCompanyEditGate(company);
+  const profile = useCompanyProfileFields(company.id);
+  const facts = useCompanyFacts(company.id);
+  const gaps = gapsOf(completeness);
+  // Until both reads settle, a stale input would show as a missing one.
+  if (gaps.length === 0 || profile.isPending || facts.isPending) {
+    return null;
+  }
+  const stale = gaps.flatMap((input) => {
+    const claim = staleClaim(company, input, profile.data, facts.data);
+    return claim ? [{ input, claim }] : [];
+  });
+  const missing = gaps.filter(
+    (input) => !stale.some((one) => one.input === input),
+  );
+  const anchor = company.is_anchor === true;
   return (
-    <PanelBody>
-      <Eyebrow as="h3">{t("co.growthFit.inputs")}</Eyebrow>
-      <p className="t-caption">
-        {t("co.growthFit.rule", {
-          needed: formatNumber(completeness.needed, locale),
-          expected: formatNumber(completeness.expected, locale),
-        })}
-      </p>
-      <FieldGrid>
-        {completeness.inputs.map((state) => (
-          <InputRow
-            key={`${company.id}:${state.input}`}
-            company={company}
-            input={state.input}
-            present={state.present}
-            edit={edit}
-          />
-        ))}
-      </FieldGrid>
-    </PanelBody>
+    <div className="co-fit-gaps">
+      {missing.length > 0 && (
+        <div className="co-fit-missing">
+          <p id={missingId} className="co-fit-gaps-label">
+            {t("co.growthFit.missingList")}
+          </p>
+          <ul aria-labelledby={missingId}>
+            {missing.map((input) => (
+              <li key={`${company.id}:${input}`}>
+                <MissingInput
+                  company={company}
+                  input={input}
+                  canEdit={canEdit}
+                  fields={profile.data}
+                />
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {stale.length > 0 && (
+        <div>
+          <p id={staleId} className="co-fit-gaps-label">
+            {t("co.growthFit.staleList")}
+          </p>
+          <ul className="co-fit-stale" aria-labelledby={staleId}>
+            {stale.map(({ input, claim }) => (
+              <li key={`${company.id}:${input}`}>
+                <span className="co-fit-stale-name">
+                  {inputLabel(input, t)}
+                </span>
+                <div>
+                  <ClampedText
+                    text={claim.value}
+                    className="co-fit-stale-value"
+                  />
+                </div>
+                <EvidenceVerdict
+                  companyId={company.id}
+                  anchor={anchor}
+                  claim={claim}
+                  canEdit={canEdit}
+                />
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
   );
 }
 
-type RowProps = Readonly<{
+// An older server sends no per-input states and still names what is missing.
+function gapsOf(completeness: DataCompleteness): readonly GrowthFitInput[] {
+  return Array.isArray(completeness.inputs)
+    ? completeness.inputs
+        .filter((state) => !state.present)
+        .map((state) => state.input)
+    : (completeness.missing ?? []);
+}
+
+// The recorded value behind an input that does not count: it has aged out.
+function staleClaim(
+  company: Company,
+  input: GrowthFitInput,
+  fields: readonly ProfileField[] | undefined,
+  facts: readonly CompanyFact[] | undefined,
+): EvidenceClaim | undefined {
+  const home = INPUT_HOMES[input];
+  if (home?.in === "facts") {
+    const fact = facts?.find(
+      (one) => one.field === home.field && one.value.trim(),
+    );
+    return fact && factClaim(company.id, fact);
+  }
+  const field = fields?.find(
+    (one) => one.field === home?.field && one.value.trim(),
+  );
+  return field && profileFieldClaim(company.id, field);
+}
+
+type MissingProps = Readonly<{
   company: Company;
   input: GrowthFitInput;
-  present: boolean;
-  edit: Edit;
+  canEdit: boolean;
+  // Undefined when the read failed, so no edit overwrites an unseen value.
+  fields: readonly ProfileField[] | undefined;
 }>;
 
-function InputRow(props: RowProps) {
-  const field = PROFILE_INPUTS[props.input];
-  if (field) {
-    return <ProfileInputRow {...props} field={field} />;
+function MissingInput(props: MissingProps) {
+  const t = useT();
+  const { input } = props;
+  const home = INPUT_HOMES[input];
+  const label = inputLabel(input, t);
+  if (home?.in === "profile") {
+    return <MissingProfileField {...props} field={home.field} label={label} />;
   }
-  if (props.input === "industry") {
-    return <IndustryRow {...props} />;
+  if (home?.in === "company") {
+    return <MissingIndustry {...props} label={label} />;
   }
-  return <FactInputRow {...props} />;
+  if (home?.field === "technology") {
+    return (
+      <>
+        {label}{" "}
+        <span className="t-caption">{t("co.growthFit.fromSiteRead")}</span>
+      </>
+    );
+  }
+  if (home?.field === "employee_range") {
+    return <MissingSize {...props} label={label} />;
+  }
+  return <>{label}</>;
 }
 
-function ProfileInputRow({
+function MissingProfileField({
   company,
-  input,
-  present,
-  edit,
+  canEdit,
+  fields,
   field,
-}: RowProps & { field: ProfileFieldKey }) {
-  const t = useT();
-  const profile = useCompanyProfileFields(company.id);
-  const fields = profile.data ?? [];
-  const latestRead = useLatestSiteRead(company.id);
-  const recorded = Boolean(
-    fields.find((one) => one.field === field)?.value.trim(),
-  );
+  label,
+}: MissingProps & Readonly<{ field: ProfileFieldKey; label: string }>) {
+  const flow = useSidecarFieldFlow({
+    companyId: company.id,
+    anchor: company.is_anchor === true,
+    fields: fields ?? [],
+    fieldsLoaded: fields !== undefined,
+    field,
+    label,
+    canEdit,
+    multiline: true,
+  });
   return (
-    <FieldRow label={t(labelFor(ROW_LABELS, input))}>
-      <InputState present={present} recorded={recorded} />
-      <SidecarFieldValue
-        companyId={company.id}
-        anchor={company.is_anchor === true}
-        fields={fields}
-        fieldsLoaded={profile.isSuccess}
-        field={field}
-        label={t(labelFor(ROW_LABELS, input))}
-        placeholderKey={emptyReason(latestRead.data?.status)}
-        emptyKey={emptyReason(latestRead.data?.status)}
-        canEdit={edit.canEdit}
-        readOnlyReason={edit.reason}
-        multiline
-      />
-    </FieldRow>
+    <AddInput label={label} onAdd={flow.open}>
+      {flow.element}
+    </AddInput>
   );
 }
 
-// The fit counts a site-read industry when the record's own is empty. So the
-// row shows that read value too.
-function IndustryRow({ company, input, present, edit }: RowProps) {
-  const t = useT();
-  const { choice } = useRowBuilders(company, edit);
-  const options = useIndustryOptions(company.industry);
-  const row = choice("industry", "create.industry", options);
-  const profile = useCompanyProfileFields(company.id);
-  const read = row.empty
-    ? (profile.data ?? []).find((one) => one.field === "industry")?.value.trim()
-    : undefined;
+function MissingIndustry({
+  company,
+  canEdit,
+  label,
+}: MissingProps & Readonly<{ label: string }>) {
+  const industry = useSectionEdit(useCompanyEdit(company, canEdit), {
+    label,
+    keys: ["industry"],
+  });
   return (
-    <FieldRow label={t(labelFor(ROW_LABELS, input))}>
-      <InputState present={present} recorded={!row.empty || Boolean(read)} />
-      {read && <span>{read} </span>}
-      {row.value}
-    </FieldRow>
+    <AddInput label={label} onAdd={industry.edit?.onEdit}>
+      {industry.element}
+    </AddInput>
   );
 }
 
-// Size and technology are facts. Size is one a contact may state; technology
-// comes only from reading the site, so its gap names that instead of a form.
-const STATEABLE_FACTS: Partial<Record<GrowthFitInput, string>> = {
-  employee_range: "company:employee_range",
-};
+function focusFirstInput(form: HTMLDivElement | null) {
+  form?.querySelector("input")?.focus();
+}
 
-function FactInputRow({ company, input, present, edit }: RowProps) {
-  const t = useT();
-  const { locale } = useLocale();
-  const [adding, setAdding] = useState(false);
-  const facts = useCompanyFacts(company.id).data ?? [];
-  const stated = facts
-    .filter((fact) => fact.field === input && fact.value.trim())
-    .map((fact) => fact.value);
-  // The fit counts the company's own size band ahead of any stated range. So
-  // the row shows the band whenever the record has one.
-  const band =
-    input === "employee_range" && company.size_band
-      ? formatSizeBand(t, company.size_band, locale)
-      : undefined;
-  const values = band ? [band] : stated;
-  const stateable = STATEABLE_FACTS[input];
-  let action: ReactNode = null;
-  if (stateable && adding) {
-    action = (
-      <AddFactForm
-        companyId={company.id}
-        anchor={company.is_anchor === true}
-        canEdit={edit.canEdit}
-        only={stateable}
-        onDone={() => setAdding(false)}
-      />
-    );
-  } else if (stateable && !present) {
-    action = edit.canEdit && (
-      <Button variant="link" onClick={() => setAdding(true)}>
-        {t("co.narrative.add")}
-      </Button>
-    );
-  } else if (!present) {
-    action = (
-      <span className="t-caption">{t("co.growthFit.fromSiteRead")}</span>
-    );
-  }
+function MissingSize({
+  company,
+  canEdit,
+  label,
+}: MissingProps & Readonly<{ label: string }>) {
+  const [stating, setStating] = useState(false);
+  const opener = useRef<HTMLButtonElement>(null);
   return (
-    <FieldRow label={t(labelFor(ROW_LABELS, input))}>
-      <InputState present={present} recorded={values.length > 0} />
-      {values.length > 0 && <span>{values.join(", ")} </span>}
-      {action}
-    </FieldRow>
+    <AddInput
+      label={label}
+      onAdd={canEdit ? () => setStating(true) : undefined}
+      opener={opener}
+    >
+      {stating && canEdit && (
+        <div ref={focusFirstInput} className="co-fit-stating">
+          <AddFactForm
+            companyId={company.id}
+            anchor={company.is_anchor === true}
+            canEdit
+            only="company:employee_range"
+            onDone={() => {
+              setStating(false);
+              opener.current?.focus();
+            }}
+          />
+        </div>
+      )}
+    </AddInput>
   );
 }
 
-// An input that does not count is absent, or recorded and stale. The two ask
-// different things of the reader: add it, or check it again.
-function InputState({
-  present,
-  recorded,
-}: Readonly<{ present: boolean; recorded: boolean }>) {
+function AddInput({
+  label,
+  onAdd,
+  opener,
+  children,
+}: Readonly<{
+  label: string;
+  onAdd?: () => void;
+  opener?: Ref<HTMLButtonElement>;
+  children?: ReactNode;
+}>) {
   const t = useT();
-  if (present) {
-    return null;
+  if (!onAdd) {
+    return <>{label}</>;
   }
   return (
     <>
-      <Badge tone="warning">
-        {t(recorded ? "co.growthFit.inputStale" : "co.growthFit.inputMissing")}
-      </Badge>{" "}
+      <Button
+        ref={opener}
+        variant="link"
+        onClick={onAdd}
+        aria-label={t("co.profile.addField", { field: label })}
+      >
+        <Plus aria-hidden />
+        {label}
+      </Button>
+      {children}
     </>
   );
 }

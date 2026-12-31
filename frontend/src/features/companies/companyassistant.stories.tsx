@@ -11,9 +11,8 @@ import {
 } from "../../testing/story-utils";
 import { AssistantPanel } from "./companyassistant";
 
-// "Ask about this company" as it stands in the company overview's column: the
-// same header band as the readings above and below it, with the disclosure
-// badge IN that band rather than as a line of prose inside the body.
+// "Ask about this company" at the top of the record's side column, with the
+// details panels' head and the AI mark in it.
 //
 // The answer arrives only from a press, so the story routes the question and
 // leaves the pressing to the reviewer — a story that rendered a sentence the
@@ -40,9 +39,6 @@ const answer = {
   ],
 };
 
-// The panel and every question in it are the agent's. So the head is indigo and
-// the chips are its quiet variant, not the neutral outline. Both themes: the tint
-// stays put on dark and its ink lifts.
 export const Default: Story = {
   render: () => {
     installFetchStub({
@@ -50,7 +46,7 @@ export const Default: Story = {
     });
     return (
       <StoryProviders>
-        <div style={{ maxWidth: 640 }}>
+        <div style={{ maxWidth: 340 }}>
           <AssistantPanel companyId="o-1" onOpenRecord={() => {}} />
         </div>
       </StoryProviders>
@@ -75,4 +71,10 @@ export const Answered: Story = {
     );
     await within(canvasElement).findByText(/Two open deals/);
   },
+};
+
+/** A phone keeps it shut, so the tab's content stays near the top. */
+export const ShutOnAPhone: Story = {
+  ...Default,
+  globals: { viewport: { value: "phone" } },
 };

@@ -19,6 +19,7 @@ import { en as englishCopy } from "../../i18n/en";
 import { type OpenSource, OpenSourceProvider } from "../../lib/opensource";
 import { meFixture } from "../../testing/mefixture";
 import { CompanyRail } from "./companyrail";
+import { useSidecarFieldFlow } from "./companyraildetails";
 
 // The company's register facts under More details. One is the VAT number,
 // which More details' Edit opens on its own write. The other is the postal
@@ -556,5 +557,66 @@ describe("a choice that may be cleared", () => {
       return call;
     });
     expect(JSON.parse(written?.body ?? "{}")).toMatchObject({ [key]: null });
+  });
+});
+
+describe("the flow a caller opens from its own control", () => {
+  function Flow({ multiline }: Readonly<{ multiline?: boolean }>) {
+    const flow = useSidecarFieldFlow({
+      companyId: "o-1",
+      anchor: false,
+      fields: [profileField("icp", "City fleets.\nHaulage companies.")],
+      fieldsLoaded: true,
+      field: "icp",
+      label: "Buyer",
+      canEdit: true,
+      multiline,
+    });
+    return (
+      <>
+        <button type="button" onClick={flow.open}>
+          Open it
+        </button>
+        {flow.element}
+      </>
+    );
+  }
+
+  async function openFlow(multiline?: boolean) {
+    const user = userEvent.setup();
+    const calls = stub();
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <LocaleProvider initial="en">
+          <Flow multiline={multiline} />
+        </LocaleProvider>
+      </QueryClientProvider>,
+    );
+    await user.click(screen.getByRole("button", { name: "Open it" }));
+    return { user, calls, box: await screen.findByRole("textbox") };
+  }
+
+  it("edits a paragraph when asked to, and pins the row it opened on", async () => {
+    const { user, calls, box } = await openFlow(true);
+    expect(box.tagName).toBe("TEXTAREA");
+    expect(box).toHaveValue("City fleets.\nHaulage companies.");
+    await user.type(box, "{Enter}Ports.");
+    await user.click(
+      screen.getByRole("button", { name: englishCopy["record.save"] }),
+    );
+    const written = await waitFor(() => {
+      const call = calls.find((one) => one.method === "PATCH");
+      expect(call).toBeDefined();
+      return call;
+    });
+    expect(JSON.parse(written?.body ?? "{}")).toEqual({
+      value: "City fleets.\nHaulage companies.\nPorts.",
+    });
+    expect(written?.ifMatch).toContain("4");
+  });
+
+  it("stays one line for a caller that asks for nothing", async () => {
+    const { box } = await openFlow();
+    expect(box.tagName).toBe("INPUT");
   });
 });

@@ -9,12 +9,10 @@ import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
 import { meFixture } from "../../testing/mefixture";
 import { company } from "./company360.testkit";
-import { GrowthFitPanel } from "./companygrowthfit";
+import { GrowthFitChapter } from "./companygrowthfit";
 
-// The panel's job is to stop one misreading: `unknown` means "we could not
-// judge", and a reader must never be able to mistake it for "a poor fit".
-// Those are opposite conclusions, so the tests below are mostly about what the
-// panel refuses to render on its own.
+// `unknown` means "we could not judge", and a reader must never take it for "a
+// poor fit". Each state also has one cause and at most one action.
 
 afterEach(() => {
   cleanup();
@@ -39,83 +37,116 @@ function states(missing: readonly GrowthFitInput[]) {
   return INPUTS.map((input) => ({ input, present: !missing.includes(input) }));
 }
 
-// A COMPLETE CompanyGrowthFit, not a cast one. A fixture asserted into
-// the contract type can drop a required field and still compile, so the test
-// would go on passing after the wire shape moved under it.
-const ABSTAINED: GrowthFit = {
+const recorded = (missing: readonly GrowthFitInput[]) => ({
+  present: 7 - missing.length,
+  expected: 7,
+  needed: 4,
+  inputs: states(missing),
+  missing: [...missing],
+});
+
+const TOO_FEW: GrowthFit = {
   company_id: "o-1",
   band: "unknown",
-  data_completeness: {
-    present: 2,
-    expected: 7,
-    needed: 4,
-    inputs: states(["industry", "employee_range"]),
-    missing: ["industry", "employee_range"],
-  },
+  data_completeness: recorded([
+    "icp",
+    "industry",
+    "buying_intents",
+    "employee_range",
+    "technology",
+  ]),
   next_step: "gather_inputs",
   generated_at: "2026-08-08T09:00:00Z",
   generated_by: "deterministic",
 };
 
-function serving(fit: GrowthFit) {
+const NOT_WRITTEN: GrowthFit = {
+  ...TOO_FEW,
+  data_completeness: recorded(["icp"]),
+  next_step: "retry_later",
+};
+
+const JUDGED: GrowthFit = {
+  ...TOO_FEW,
+  band: "strong",
+  data_completeness: recorded([]),
+  next_step: undefined,
+  generated_by: "model",
+};
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json" },
+  });
+
+type Answer = () => Response | Promise<Response>;
+
+// The routes the chapter reads. `fit` answers per company and method, so a
+// test can hold one answer back.
+function serving(
+  fit: GrowthFit | ((request: Request) => Response | Promise<Response>),
+  { aiConnected = true }: Readonly<{ aiConnected?: boolean }> = {},
+) {
+  const others: Record<string, Answer> = {
+    "/me": () => json(meFixture({ allow: { company: ["read", "update"] } })),
+    "/installation/setup": () =>
+      json({
+        steps: [
+          { step: "ai_models", configured: aiConnected, blocking: false },
+        ],
+      }),
+    "/profile-fields": () => json({ data: [] }),
+    "/facts": () => json({ data: [] }),
+  };
   vi.stubGlobal(
     "fetch",
-    vi.fn(
-      async () =>
-        new Response(JSON.stringify(fit), {
-          status: 200,
-          headers: { "content-type": "application/json" },
-        }),
-    ),
+    vi.fn(async (request: Request) => {
+      const { pathname } = new URL(request.url);
+      if (pathname.endsWith("/growth-fit")) {
+        return typeof fit === "function" ? fit(request) : json(fit);
+      }
+      const route = Object.keys(others).find((path) => pathname.endsWith(path));
+      return route ? others[route]() : json({ data: [] });
+    }),
   );
 }
 
-async function show(fit: GrowthFit, locale: "en" | "de" | "vi" = "en") {
-  serving(fit);
-  render(
-    <QueryClientProvider
-      client={
-        new QueryClient({ defaultOptions: { queries: { retry: false } } })
-      }
-    >
-      <LocaleProvider initial={locale}>
-        <GrowthFitPanel company={company} onOpenReceipt={() => {}} />
+function chapter(client: QueryClient, companyId = "o-1") {
+  return (
+    <QueryClientProvider client={client}>
+      <LocaleProvider initial="en">
+        <GrowthFitChapter
+          company={{ ...company, id: companyId, industry: null }}
+          onOpenReceipt={() => {}}
+        />
       </LocaleProvider>
-    </QueryClientProvider>,
+    </QueryClientProvider>
   );
-  // The stamp only renders once the query has resolved, so waiting for it is
-  // what makes the synchronous assertions below run against loaded content.
-  // The panel heading is static and would match while the skeleton is up.
-  await screen.findByText(
-    /as of |Stand |tính đến|written just now|gerade geschrieben|vừa được viết/i,
-  );
+}
+
+const quietClient = () =>
+  new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+async function show(
+  fit: GrowthFit,
+  options: Readonly<{ aiConnected?: boolean }> = {},
+) {
+  serving(fit, options);
+  const view = render(chapter(quietClient()));
+  await screen.findByText(/inputs recorded/);
+  return view;
 }
 
 function showPending() {
-  // A fetch that never settles is the pending state.
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(() => new Promise<Response>(() => {})),
-  );
-  return render(
-    <QueryClientProvider
-      client={
-        new QueryClient({ defaultOptions: { queries: { retry: false } } })
-      }
-    >
-      <LocaleProvider initial="en">
-        <GrowthFitPanel company={company} onOpenReceipt={() => {}} />
-      </LocaleProvider>
-    </QueryClientProvider>,
-  );
+  serving(() => new Promise<Response>(() => {}));
+  return render(chapter(quietClient()));
 }
 
-it("claims no model in its head before the writer is known", () => {
-  showPending();
-  expect(
-    screen.getByText(en["co.growthFit.title"]).closest(".panel-ai"),
-  ).toBeNull();
-});
+const assess = () =>
+  screen.queryByRole("button", { name: en["co.growthFit.assess"] });
+const assessAgain = () =>
+  screen.queryByRole("button", { name: en["co.growthFit.reassess"] });
 
 describe("the wait for the assessment", () => {
   afterEach(() => {
@@ -132,9 +163,6 @@ describe("the wait for the assessment", () => {
     expect(screen.queryByText(/Assessing this company/)).toBeNull();
   });
 
-  // A first assessment is written on the request, model call included, and
-  // runs into tens of seconds. Past the grace the wait says what it is
-  // waiting for, out loud and to a screen reader.
   it("says the assessment is being written once the wait outlasts a stored answer", () => {
     vi.useFakeTimers();
     const { container } = showPending();
@@ -143,104 +171,95 @@ describe("the wait for the assessment", () => {
     });
     const live = container.querySelector("[role='status'][aria-busy='true']");
     expect(live?.textContent).toContain("Assessing this company");
-    expect(screen.queryByText(en["co.growthFit.band.unknown"])).toBeNull();
+    expect(screen.queryByText(en["co.growthFit.notAssessed"])).toBeNull();
   });
 
   it("stamps a stored assessment with its age and a new one as just written", async () => {
-    await show({ ...ABSTAINED, served_from: "cache" });
+    await show({ ...JUDGED, served_from: "cache" });
+    expect(screen.getByText(/^as of /)).toBeTruthy();
     expect(screen.queryByText(en["co.assembly.writtenNow"])).toBeNull();
     cleanup();
-    await show({ ...ABSTAINED, served_from: "generated" });
+    await show({ ...JUDGED, served_from: "generated" });
     expect(screen.getByText(en["co.assembly.writtenNow"])).toBeTruthy();
-    expect(screen.queryByText(/as of /)).toBeNull();
+    expect(screen.queryByText(/^as of /)).toBeNull();
   });
 });
 
-describe("how well this company fits what we sell", () => {
-  it("says it could not judge, rather than showing a low score", async () => {
-    await show(ABSTAINED);
-
-    expect(screen.getByText(en["co.growthFit.band.unknown"])).toBeTruthy();
-    // The three real bands are verdicts. None of them may appear beside an
-    // abstention, because a reader scanning for a verdict would take it.
-    expect(screen.queryByText("Weak fit")).toBeNull();
-    expect(screen.queryByText(en["co.growthFit.band.moderate"])).toBeNull();
-    expect(screen.queryByText("Strong fit")).toBeNull();
-  });
-
-  it("reports both completeness counts, never a bare proportion", async () => {
-    await show(ABSTAINED);
-
-    // "2 of 7" and "2 of 40" describe different levels of knowledge, and a
-    // denominator-less figure renders them identically.
-    expect(screen.getByText(/2 of 7 inputs recorded/)).toBeTruthy();
-  });
-
-  it("names what is missing and what to do about it", async () => {
-    await show(ABSTAINED);
-
-    // The checklist marks each gap where it sits.
-    expect(screen.getAllByText(/^(Missing|Out of date)$/)).toHaveLength(2);
+describe("a fit that is not judged", () => {
+  it("says it is not assessed, with no band, AI mark or date", async () => {
+    await show(TOO_FEW);
     expect(
-      screen.getByText(
-        /Next: find out their industry and how big they are before this fit can be judged/,
-      ),
+      screen.getByRole("heading", { name: en["co.growthFit.notAssessed"] }),
     ).toBeTruthy();
+    for (const band of ["strong", "moderate", "weak"] as const) {
+      expect(screen.queryByText(en[`co.growthFit.band.${band}`])).toBeNull();
+    }
+    expect(screen.queryByText(/^as of /)).toBeNull();
+    expect(screen.queryByText(en["aiBadge.ai"])).toBeNull();
   });
 
-  it("words the missing inputs and the next step in the reader's language", async () => {
-    await show(ABSTAINED, "vi");
-
+  it("asks for inputs below the floor, and offers no assessment that cannot work", async () => {
+    await show(TOO_FEW);
+    expect(screen.getByText("2 of 7 inputs recorded")).toBeTruthy();
     expect(
-      screen.getByText(
-        "Tiếp theo: tìm hiểu ngành nghề và quy mô công ty, rồi mới đánh giá được mức độ phù hợp.",
-      ),
+      screen.getByText("At least 4 of 7 inputs are needed to judge the fit."),
     ).toBeTruthy();
-    expect(screen.queryByText(/their industry/)).toBeNull();
-    expect(screen.queryByText(/gather_inputs/)).toBeNull();
+    expect(assess()).toBeNull();
+    expect(assessAgain()).toBeNull();
   });
 
-  it("words the missing inputs in German", async () => {
-    await show(ABSTAINED, "de");
-
-    expect(screen.getByText(/ihre Branche und wie groß sie sind/)).toBeTruthy();
-    expect(screen.queryByText(/employee_range/)).toBeNull();
+  it("points at the AI settings when no AI is connected", async () => {
+    await show(NOT_WRITTEN, { aiConnected: false });
+    expect(
+      await screen.findByRole("link", { name: en["connectAi.link"] }),
+    ).toBeTruthy();
+    expect(assess()).toBeNull();
   });
 
-  it("says why a band was held back, when one was", async () => {
+  it("offers Assess fit when an AI is connected and nothing was written", async () => {
+    await show(NOT_WRITTEN);
+    expect(assess()).toBeTruthy();
+    expect(screen.getByText(en["co.growthFit.notWritten"])).toBeTruthy();
+    expect(
+      screen.queryByRole("link", { name: en["connectAi.link"] }),
+    ).toBeNull();
+  });
+});
+
+describe("a judged fit", () => {
+  it("shows its band and AI mark, and offers to assess again", async () => {
+    await show(JUDGED);
+    expect(
+      screen.getByRole("heading", { name: en["co.growthFit.band.strong"] }),
+    ).toBeTruthy();
+    expect(screen.getByText(en["aiBadge.ai"])).toBeTruthy();
+    expect(assessAgain()).toBeTruthy();
+  });
+
+  it("offers no reassessment without an AI to run it", async () => {
+    await show(JUDGED, { aiConnected: false });
+    await waitFor(() => expect(assessAgain()).toBeNull());
+  });
+
+  it("says why a band was held back and links to the profile that lifts it", async () => {
     await show({
-      ...ABSTAINED,
+      ...JUDGED,
       band: "moderate",
-      band_capped_reason: "what this workspace sells is not confirmed yet",
+      band_capped_reason: "what your company sells is not confirmed yet",
       next_step: "confirm_offering",
-      data_completeness: {
-        present: 7,
-        expected: 7,
-        needed: 4,
-        inputs: states([]),
-      },
     });
-
-    expect(screen.getByText(en["co.growthFit.band.moderate"])).toBeTruthy();
-    // A band lowered without a reason is a number the reader cannot argue
-    // with, which is the one thing a capped band must never be.
     expect(
-      screen.getByText(/what this workspace sells is not confirmed yet/),
+      screen.getByText(/^Held back: what your company sells is not confirmed/),
     ).toBeTruthy();
+    expect(
+      screen.getByRole("link", { name: en["health.openCompanyProfile"] }),
+    ).toBeTruthy();
+    expect(assessAgain()).toBeNull();
   });
 
-  it("names no kind before a sentence under the panel's one mark, and cites each", async () => {
+  it("names no kind before a sentence under the one AI mark, and cites each", async () => {
     await show({
-      ...ABSTAINED,
-      band: "strong",
-      data_completeness: {
-        present: 7,
-        expected: 7,
-        needed: 4,
-        inputs: states([]),
-      },
-      next_step: undefined,
-      generated_by: "model",
+      ...JUDGED,
       positive_factors: [
         {
           text: "They run SAP.",
@@ -254,8 +273,8 @@ describe("how well this company fits what we sell", () => {
         },
       ],
     });
-
     expect(screen.getByText(en["co.growthFit.positive"])).toBeTruthy();
+    expect(screen.queryByText(en["co.growthFit.negative"])).toBeNull();
     const said = [...document.querySelectorAll("[data-voice]")];
     expect(said).toHaveLength(2);
     for (const bubble of said) {
@@ -264,36 +283,30 @@ describe("how well this company fits what we sell", () => {
       expect(bubble.querySelector(".co-brief-cites")).not.toBeNull();
     }
   });
+});
 
-  it("distinguishes a payload it cannot read from a company it knows nothing about", async () => {
-    // A schema skew, not an empty account. Rendering it as "0 of 7 inputs"
-    // would send the reader off to gather data that is already there.
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(
-        async () =>
-          new Response(JSON.stringify({ company_id: "o-1" }), {
-            status: 200,
-            headers: { "content-type": "application/json" },
-          }),
-      ),
-    );
-    render(
-      <QueryClientProvider
-        client={
-          new QueryClient({ defaultOptions: { queries: { retry: false } } })
-        }
-      >
-        <LocaleProvider initial="en">
-          <GrowthFitPanel company={company} onOpenReceipt={() => {}} />
-        </LocaleProvider>
-      </QueryClientProvider>,
-    );
-
+describe("a read that failed", () => {
+  it("tells a payload it cannot read from a company it knows nothing about", async () => {
+    serving(() => json({ company_id: "o-1" }));
+    render(chapter(quietClient()));
     expect(
-      await screen.findByText(/Assessment could not be loaded/),
+      await screen.findByText(en["co.growthFit.unavailable"]),
     ).toBeTruthy();
     expect(screen.queryByText(/inputs recorded/)).toBeNull();
+  });
+
+  it("recovers on Retry", async () => {
+    const user = userEvent.setup();
+    serving(() => json({ title: "x", status: 503, code: "unavailable" }, 503));
+    render(chapter(quietClient()));
+    const retry = await screen.findByRole("button", {
+      name: en["common.retry"],
+    });
+    serving(JUDGED);
+    await user.click(retry);
+    expect(
+      await screen.findByText(en["co.growthFit.band.strong"]),
+    ).toBeTruthy();
   });
 });
 
@@ -305,277 +318,76 @@ async function announced(): Promise<string> {
 }
 
 describe("Assess again", () => {
-  it("holds its status region open before the press, empty", async () => {
-    await show(ABSTAINED);
+  async function press(next: GrowthFit) {
+    const user = userEvent.setup();
+    await show(JUDGED);
     expect(screen.getByRole("status").textContent).toBe("");
-  });
-
-  it("drops the outcome when the panel moves to another company", async () => {
-    serving(ABSTAINED);
-    const client = new QueryClient({
-      defaultOptions: { queries: { retry: false } },
-    });
-    const panel = (companyId: string) => (
-      <QueryClientProvider client={client}>
-        <LocaleProvider initial="en">
-          <GrowthFitPanel
-            company={{ ...company, id: companyId }}
-            onOpenReceipt={() => {}}
-          />
-        </LocaleProvider>
-      </QueryClientProvider>
+    serving(next);
+    await user.click(
+      screen.getByRole("button", { name: en["co.growthFit.reassess"] }),
     );
-    const { rerender } = render(panel("o-1"));
-    await screen.findByText(/as of /i);
-    screen.getByRole("button", { name: en["co.growthFit.reassess"] }).click();
-    expect(await announced()).toMatch(/Result unchanged/);
-    serving({ ...ABSTAINED, company_id: "o-2" });
-    rerender(panel("o-2"));
-    await waitFor(() => expect(screen.getAllByRole("status")).toHaveLength(1));
-    expect(screen.getByRole("status").textContent).toBe("");
-  });
-
-  it("says the result did not change when the same reading comes back", async () => {
-    await show(ABSTAINED);
-    screen.getByRole("button", { name: en["co.growthFit.reassess"] }).click();
-    expect(await announced()).toBe(
-      "Assessed again. Result unchanged: Not enough data, 2 of 7 inputs recorded.",
-    );
-  });
+    return announced();
+  }
 
   it("calls a reading unchanged when only the run's time moved", async () => {
-    await show(ABSTAINED);
-    serving({ ...ABSTAINED, generated_at: "2026-08-09T10:00:00Z" });
-    screen.getByRole("button", { name: en["co.growthFit.reassess"] }).click();
-    expect(await announced()).toMatch(/Result unchanged/);
-  });
-
-  it("calls a reading new when the counts hold but the missing inputs moved", async () => {
-    await show(ABSTAINED);
-    serving({
-      ...ABSTAINED,
-      data_completeness: {
-        present: 2,
-        expected: 7,
-        needed: 4,
-        inputs: states(["industry", "technology"]),
-        missing: ["industry", "technology"],
-      },
-    });
-    screen.getByRole("button", { name: en["co.growthFit.reassess"] }).click();
-    expect(await announced()).toMatch(/^Assessed again\. New result: /);
-  });
-
-  it("names the new result when the reading moved", async () => {
-    await show(ABSTAINED);
-    serving({
-      ...ABSTAINED,
-      band: "weak",
-      data_completeness: {
-        present: 5,
-        expected: 7,
-        needed: 4,
-        inputs: states([]),
-        missing: [],
-      },
-      next_step: undefined,
-    });
-    screen.getByRole("button", { name: en["co.growthFit.reassess"] }).click();
-    expect(await announced()).toMatch(
-      /^Assessed again\. New result: .+, 5 of 7 inputs recorded\.$/,
+    expect(
+      await press({ ...JUDGED, generated_at: "2026-08-09T10:00:00Z" }),
+    ).toBe(
+      "Assessed again. Result unchanged: Strong fit, 7 of 7 inputs recorded.",
     );
   });
-});
 
-describe("what the fit is judged on", () => {
-  // Three of seven inputs: offer, buyers and size are recorded, four are not.
-  const THREE_OF_SEVEN: GrowthFit = {
-    ...ABSTAINED,
-    data_completeness: {
-      present: 3,
-      expected: 7,
-      needed: 4,
-      inputs: states(["icp", "industry", "buying_intents", "technology"]),
-      missing: ["icp", "industry", "buying_intents", "technology"],
-    },
-  };
-
-  type ProfileField = components["schemas"]["CompanyProfileField"];
-
-  type Fact = components["schemas"]["CompanyFact"];
-  const STATED_SIZE: Fact = {
-    id: "f-1",
-    category: "company",
-    field: "employee_range",
-    value: "51-200",
-    value_key: "",
-    source: "human",
-    captured_by: "human:u-1",
-    version: 1,
-    updated_at: "2026-08-01T09:00:00Z",
-  };
-
-  function route(
-    fit: GrowthFit,
-    read: readonly ProfileField[],
-    facts: readonly Fact[],
-  ) {
-    const answer = (body: unknown) =>
-      new Response(JSON.stringify(body), {
-        status: 200,
-        headers: { "content-type": "application/json" },
-      });
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async (request: Request) => {
-        const path = new URL(request.url).pathname;
-        if (path.endsWith("/me")) {
-          return answer(meFixture({ allow: { company: ["read", "update"] } }));
-        }
-        if (path.endsWith("/profile-fields")) {
-          return answer({
-            data: [
-              {
-                field: "offer_summary",
-                value: "Electric delivery vans",
-                source: "human",
-                version: 1,
-                updated_at: "2026-08-01T09:00:00Z",
-              },
-              {
-                field: "buying_center",
-                value: "Head of Fleet",
-                source: "human",
-                version: 1,
-                updated_at: "2026-08-01T09:00:00Z",
-              },
-              ...read,
-            ],
-          });
-        }
-        if (path.endsWith("/facts")) {
-          return answer({ data: facts });
-        }
-        return answer(fit);
+  it("calls a reading new when the count holds and the reasons moved", async () => {
+    expect(
+      await press({
+        ...JUDGED,
+        sub_scores: [
+          { dimension: "access", score: 20, reason: "No route in yet." },
+        ],
       }),
-    );
-  }
+    ).toMatch(/^Assessed again\. New result: Strong fit/);
+  });
 
-  async function showFor(
-    record: typeof company,
-    read: readonly ProfileField[] = [],
-    facts: readonly Fact[] = [STATED_SIZE],
-  ) {
-    route(THREE_OF_SEVEN, read, facts);
-    render(
-      <QueryClientProvider
-        client={
-          new QueryClient({ defaultOptions: { queries: { retry: false } } })
-        }
-      >
-        <LocaleProvider initial="en">
-          <GrowthFitPanel company={record} onOpenReceipt={() => {}} />
-        </LocaleProvider>
-      </QueryClientProvider>,
-    );
-    await screen.findByText("Head of Fleet");
-  }
+  it("names the new band when the reading moved", async () => {
+    expect(
+      await press({
+        ...JUDGED,
+        band: "weak",
+        data_completeness: recorded(["icp", "technology"]),
+      }),
+    ).toBe("Assessed again. New result: Weak fit, 5 of 7 inputs recorded.");
+  });
 
-  it("lists all seven inputs, the three recorded with their values", async () => {
+  it("keeps a late answer with the company it was asked for", async () => {
     const user = userEvent.setup();
-    await showFor({ ...company, industry: null });
-
-    for (const label of [
-      "Offering",
-      "Ideal customer profile",
-      "Industry",
-      "Buying center",
-      "Purchase triggers",
-      "Employees",
-      "Technology",
-    ]) {
-      expect(screen.getByText(label)).toBeTruthy();
-    }
-    expect(screen.getByText("Electric delivery vans")).toBeTruthy();
-    expect(await screen.findByText(/51-200/)).toBeTruthy();
-    expect(screen.getAllByText("Missing")).toHaveLength(4);
-    expect(
-      screen.getByText("At least 4 of 7 inputs are needed to judge the fit."),
-    ).toBeTruthy();
-    // Technology has no form: it comes from reading the site.
-    expect(screen.getByText(en["co.growthFit.fromSiteRead"])).toBeTruthy();
-    // A gap opens the Profile tab's own editor for that field.
+    let release: (answer: Response) => void = () => {};
+    serving((request) =>
+      request.method === "POST"
+        ? new Promise<Response>((resolve) => {
+            release = resolve;
+          })
+        : json({
+            ...JUDGED,
+            company_id: request.url.includes("o-2") ? "o-2" : "o-1",
+          }),
+    );
+    const client = quietClient();
+    const { rerender } = render(chapter(client));
     await user.click(
-      await screen.findByRole("button", { name: /Ideal customer profile/ }),
+      await screen.findByRole("button", { name: en["co.growthFit.reassess"] }),
     );
-    expect(
-      await screen.findByRole("textbox", { name: /Ideal customer profile/ }),
-    ).toBeTruthy();
-  });
+    rerender(chapter(client, "o-2"));
+    await screen.findByText(/inputs recorded/);
+    release(json({ ...JUDGED, band: "weak" }));
 
-  it("shows a site-read industry the record field lacks, as out of date", async () => {
-    await showFor({ ...company, industry: null }, [
-      {
-        field: "industry",
-        value: "Logistics",
-        source: "site_read",
-        captured_by: "agent-1",
-        retrieved_at: "2025-01-01T09:00:00Z",
-        version: 1,
-        updated_at: "2025-01-01T09:00:00Z",
-      },
-    ]);
-
-    expect(screen.getByText(/Logistics/)).toBeTruthy();
-    expect(screen.getAllByText("Out of date")).toHaveLength(1);
-    expect(screen.getAllByText("Missing")).toHaveLength(3);
-  });
-
-  // The size band under About is the record's own answer to its size. The row
-  // shows it as the recorded value and offers no form to add one.
-  it("shows the company's size band as its employees when no fact says it", async () => {
-    await showFor({ ...company, industry: null, size_band: "51-200" }, [], []);
-
-    expect(screen.getByText(/51-200 employees/)).toBeTruthy();
-    expect(screen.getAllByText("Missing")).toHaveLength(4);
-    expect(screen.queryByRole("button", { name: "Add" })).toBeNull();
-  });
-
-  // A site read's range ages out while the band does not, so an old read
-  // never stands in for the band the fit counts.
-  it("shows the size band over an old site-read employee range", async () => {
-    await showFor(
-      { ...company, industry: null, size_band: "11-50" },
-      [],
-      [
-        {
-          ...STATED_SIZE,
-          value: "201-500",
-          source: "site_read",
-          captured_by: "agent:site-read",
-          updated_at: "2025-01-01T09:00:00Z",
-        },
-      ],
-    );
-
-    expect(screen.getByText(/11-50 employees/)).toBeTruthy();
-    expect(screen.queryByText(/201-500/)).toBeNull();
-  });
-
-  it("shows a reader who cannot edit the account the gaps and no editor", async () => {
-    await showFor({
-      ...company,
-      industry: null,
-      writable: false,
-      owner_id: "u-2",
-    });
-
-    // The gaps still show, with no editor that could only fail at the save.
-    expect(screen.getAllByText("Missing")).toHaveLength(4);
-    expect(
-      screen.queryByRole("button", {
-        name: new RegExp(en["co.profileField.icp"]),
+    await waitFor(() =>
+      expect(client.getQueryData(["company-growth-fit", "o-1"])).toMatchObject({
+        band: "weak",
       }),
-    ).toBeNull();
+    );
+    expect(client.getQueryData(["company-growth-fit", "o-2"])).toMatchObject({
+      band: "strong",
+    });
+    expect(screen.getByRole("status").textContent).toBe("");
   });
 });

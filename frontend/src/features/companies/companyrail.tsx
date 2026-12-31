@@ -3,6 +3,8 @@
 
 import type { ReactNode } from "react";
 import type { components } from "../../api/schema";
+import type { OpenReceipt } from "../../components/citations";
+import { openCitation } from "../../components/citationroute";
 import { mapCompanyUpdate } from "../../components/companyform";
 import {
   formatSizeBand,
@@ -33,14 +35,15 @@ import {
   partnerKindsLabel,
   partnerStageLabel,
 } from "../../lib/partnerstages.queries";
+import { AssistantPanel } from "./companyassistant";
 import { useCompanyVerbRefusal } from "./companyheader";
 import { CompanyLeads } from "./companyleads";
 import { useCompanyEdit, useCompanyFieldSave } from "./companyrailedit";
 import { useMoreSection, useTeamSection } from "./companyrailgroups";
 import { useReachSection } from "./companyrailreach";
 
-// The company's details under its head: its lifecycle, industry and size (and
-// a partner's programme) as key facts, then reach, the team and More details.
+// Ask, then the company's details under its head: lifecycle, industry and size
+// (and a partner's programme), then reach, the team and More details.
 
 type Company = components["schemas"]["Company"];
 type Company360 = components["schemas"]["Company360"];
@@ -53,6 +56,9 @@ type RailProps = Readonly<{
   // Why an archived account takes no change, for the head's verbs that point
   // at it by `id`. The head's Archived mark says it on screen.
   refusal?: Readonly<{ id: string; text: string }>;
+  // The drawers an answer's citations open are the page's.
+  onOpenReceipt?: OpenReceipt;
+  onOpenEmail?: (activityId: string) => void;
 }>;
 
 export function CompanyRail(props: RailProps) {
@@ -61,6 +67,17 @@ export function CompanyRail(props: RailProps) {
   const lists = useListsAvailable();
   return (
     <>
+      {/* Keyed, so one account's answer never stays on another. */}
+      {!props.company.archived_at && (
+        <AssistantPanel
+          key={props.company.id}
+          companyId={props.company.id}
+          projects={props.view?.projects}
+          onOpenRecord={openCitation}
+          onOpenReceipt={props.onOpenReceipt}
+          onOpenEmail={props.onOpenEmail}
+        />
+      )}
       {lists && !props.company.archived_at ? (
         <ListedRail {...props} />
       ) : (

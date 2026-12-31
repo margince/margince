@@ -3,9 +3,11 @@ import { useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { CoverageNote, PartialMark } from "../../components/partialmark";
-import { EmptyState, Skeleton } from "../../design-system/atoms";
+import { EmptyState } from "../../design-system/atoms";
 import { Panel, PanelBody } from "../../design-system/panel";
-import { Stack } from "../../design-system/stack";
+import { QueryStates } from "../../design-system/querystates";
+import { StatCard } from "../../design-system/statcard";
+import { StatStrip } from "../../design-system/statstrip";
 import {
   formatDateTimeAbbrev,
   formatMoneyWhole,
@@ -14,21 +16,29 @@ import {
 import { useLocale, usePlural, useT } from "../../i18n";
 import { useCompanyZone } from "../../lib/companyzone";
 import { coverageOfWire, hasGap } from "../../lib/moneycoverage";
-import { problemMessageOf, throwProblem } from "../../lib/problem";
+import { throwProblem } from "../../lib/problem";
 import {
   periodWords,
   type RollupPeriod,
   RollupPeriodControl,
   rollupQuery,
 } from "./companies.hierarchy.period";
-import "../../components/company360.css";
+import "./companies.hierarchy.css";
 
 type CompanyHierarchyRollup = components["schemas"]["CompanyHierarchyRollup"];
 
-// A missing stored FX rate fails the whole rollup read with 422
-// fx_rate_unavailable (never a rate of 1, never zeros). This marker lets the
-// render branch on that one cause without parsing the problem body again.
+// One missing exchange rate refuses the whole read. It has a sentence of its
+// own, because a retry cannot help.
 class FxUnavailableError extends Error {}
+
+function useRollup(companyId: string, period: RollupPeriod | null) {
+  return useQuery({
+    queryKey: ["rollup", companyId, period],
+    queryFn: () => fetchHierarchyRollup(companyId, period),
+    // The figures on screen hold until the picked period answers.
+    placeholderData: period ? keepPreviousData : undefined,
+  });
+}
 
 async function fetchHierarchyRollup(
   companyId: string,
@@ -46,107 +56,131 @@ async function fetchHierarchyRollup(
   return data;
 }
 
-// The company hierarchy roll-up, read-only. Money renders only when both
-// amount_minor and currency are present (Money's fields are individually
-// optional on the wire), never a hand-formatted or zero-filled figure. The
-// period moves the won sales alone; the pipeline is today's.
-export function HierarchyRollupPanel({
+/**
+ * What a company and the companies under it are worth together. It draws
+ * nothing for a company alone, and nothing until the read says which it is.
+ */
+export function GroupTotalsPanel({
   companyId,
 }: Readonly<{ companyId: string }>) {
   const t = useT();
+  const [period, setPeriod] = useState<RollupPeriod | null>(null);
+  const underWay = useRollup(companyId, null);
+  const chosen = useRollup(companyId, period);
+  const title = t("co.groupTotals.title");
+  // The answer for the default period says whether this is a group at all.
+  // It also keeps the period control on screen when a picked period fails.
+  const known = chosen.data ?? underWay.data;
+  if (!known) {
+    return underWay.isError ? (
+      <Panel title={title}>
+        <PanelBody>
+          <RollupFailure query={underWay} />
+        </PanelBody>
+      </Panel>
+    ) : null;
+  }
+  if (known.aggregated_account_count < 2) {
+    return null;
+  }
+  return (
+    <Panel
+      title={title}
+      titleAction={
+        <div className="co-group-period">
+          <RollupPeriodControl
+            rollup={known}
+            period={period}
+            loading={chosen.isPlaceholderData}
+            onChange={setPeriod}
+          />
+        </div>
+      }
+    >
+      {chosen.isError && !chosen.data ? (
+        <PanelBody>
+          <RollupFailure query={chosen} />
+        </PanelBody>
+      ) : (
+        <GroupFigures rollup={known} />
+      )}
+    </Panel>
+  );
+}
+
+function RollupFailure({
+  query,
+}: Readonly<{ query: ReturnType<typeof useRollup> }>) {
+  const t = useT();
+  if (query.error instanceof FxUnavailableError) {
+    return <EmptyState>{t("rollup.fxUnavailable")}</EmptyState>;
+  }
+  return (
+    <QueryStates query={query} pendingLabel={t("co.groupTotals.title")}>
+      {null}
+    </QueryStates>
+  );
+}
+
+function GroupFigures({
+  rollup,
+}: Readonly<{ rollup: CompanyHierarchyRollup }>) {
+  const t = useT();
   const plural = usePlural();
   const { locale } = useLocale();
-  const recordZone = useCompanyZone();
-  const [period, setPeriod] = useState<RollupPeriod | null>(null);
-  const rollupQuery = useQuery({
-    queryKey: ["rollup", companyId, period],
-    queryFn: () => fetchHierarchyRollup(companyId, period),
-    placeholderData: keepPreviousData,
-  });
-
-  if (rollupQuery.isPending) {
-    return (
-      <Stack gap="3">
-        <Skeleton width="60%" />
-        <Skeleton width="90%" />
-        <Skeleton width="75%" />
-      </Stack>
-    );
-  }
-  if (rollupQuery.isError) {
-    if (rollupQuery.error instanceof FxUnavailableError) {
-      return <EmptyState>{t("rollup.fxUnavailable")}</EmptyState>;
-    }
-    return <EmptyState>{problemMessageOf(rollupQuery.error, t)}</EmptyState>;
-  }
-
-  const rollup = rollupQuery.data;
+  const zone = useCompanyZone();
   const won = rollup.closed_won_period;
-  const closedWonCoverage = coverageOfWire(rollup.closed_won_coverage);
+  const coverage = coverageOfWire(rollup.closed_won_coverage);
+  const hidden = rollup.restricted_excluded.length;
+  // Money's fields are each optional on the wire, and a missing one is no zero.
   const money = (value: CompanyHierarchyRollup["weighted_pipeline"]) =>
     value.amount_minor != null && value.currency
       ? formatMoneyWhole(value.amount_minor, value.currency, locale)
       : "—";
-
   return (
-    <Panel
-      title={t("tab.rollup")}
-      actions={
-        <RollupPeriodControl
-          rollup={rollup}
-          period={period}
-          loading={rollupQuery.isPlaceholderData}
-          onChange={setPeriod}
+    <>
+      <StatStrip density="plate" className="co-group-figures">
+        <StatCard
+          label={t("rollup.weightedPipeline")}
+          value={money(rollup.weighted_pipeline)}
         />
-      }
-    >
+        <StatCard
+          label={
+            won.chosen
+              ? t("rollup.wonIn", { period: periodWords(won.label, t) })
+              : t("rollup.closedWon")
+          }
+          value={money(rollup.closed_won)}
+          detail={
+            hasGap(coverage) && (
+              <>
+                <PartialMark coverage={coverage} />{" "}
+                <CoverageNote coverage={coverage} />
+              </>
+            )
+          }
+        />
+        <StatCard
+          label={t("rollup.activity30d")}
+          value={formatNumber(rollup.activity_count_30d, locale)}
+        />
+        <StatCard
+          label={t("rollup.accounts")}
+          value={formatNumber(rollup.aggregated_account_count, locale)}
+        />
+      </StatStrip>
       <PanelBody>
-        <dl className="firmo">
-          <div>
-            <dt className="t-eyebrow">{t("rollup.weightedPipeline")}</dt>
-            <dd className="t-num">{money(rollup.weighted_pipeline)}</dd>
-          </div>
-          <div>
-            <dt className="t-eyebrow">
-              {won.chosen
-                ? t("rollup.wonIn", { period: periodWords(won.label, t) })
-                : t("rollup.closedWon")}
-            </dt>
-            <dd className="t-num">
-              {money(rollup.closed_won)}
-              <PartialMark coverage={closedWonCoverage} />
-              {hasGap(closedWonCoverage) && (
-                <span className="t-caption">
-                  <CoverageNote coverage={closedWonCoverage} />
-                </span>
-              )}
-            </dd>
-          </div>
-          <div>
-            <dt className="t-eyebrow">{t("rollup.activity30d")}</dt>
-            <dd>{formatNumber(rollup.activity_count_30d, locale)}</dd>
-          </div>
-          <div>
-            <dt className="t-eyebrow">{t("rollup.accounts")}</dt>
-            <dd>{formatNumber(rollup.aggregated_account_count, locale)}</dd>
-          </div>
-        </dl>
-        {rollup.restricted_excluded.length > 0 && (
-          <p className="t-caption co-rollup-note">
-            {plural("rollup.excluded", rollup.restricted_excluded.length, {
-              count: formatNumber(rollup.restricted_excluded.length, locale),
-            })}
-          </p>
-        )}
-        <p className="t-caption co-rollup-note">
-          {t("rollup.periodNote", { period: periodWords(won.label, t) })}
-        </p>
-        <p className="t-caption co-rollup-note">
-          {t("rollup.computedAt", {
-            when: formatDateTimeAbbrev(rollup.computed_at, locale, recordZone),
+        <p className="t-caption co-group-note">
+          {hidden > 0 &&
+            `${plural("co.groupTotals.hidden", hidden, {
+              count: formatNumber(hidden, locale),
+            })} `}
+          {t("co.groupTotals.note", {
+            period: periodWords(won.label, t),
+            when: formatDateTimeAbbrev(rollup.computed_at, locale, zone),
           })}
         </p>
       </PanelBody>
-    </Panel>
+    </>
   );
 }

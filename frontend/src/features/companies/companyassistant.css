@@ -1,0 +1,53 @@
+/* The prepared questions, one full-width row each, in the record's side column. */
+.co-railask-questions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.co-railask-answer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.co-railask-asked {
+  margin: 0;
+  color: var(--aiText);
+}
+
+.co-railask-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--textSecondary);
+}
+
+.co-railask-summary {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* A source name that wraps in the narrow column stays on the start edge. */
+.co-railask-answer .co-brief-cite {
+  text-align: start;
+}
+
+/* Stacked above the tabs, Ask takes a whole line, and a wide one puts the
+   questions in a row to add little height. */
+@container (max-width: 900px) {
+  .record-split-details .co-railask-panel {
+    grid-column: 1 / -1;
+  }
+}
+@container (min-width: 600px) and (max-width: 900px) {
+  .record-split-details .co-railask-questions {
+    flex-flow: row wrap;
+  }
+}

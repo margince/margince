@@ -3,6 +3,7 @@
 
 /** @vitest-environment happy-dom */
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { translate } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
@@ -78,27 +79,61 @@ describe("the technical profile card", () => {
     });
   });
 
-  it("shows what the company runs, grouped by what a reader asks about", async () => {
+  it("shows what the company runs, one kind to a line", async () => {
     renderCard();
     expect(
       await screen.findByText(englishCopy["connectors.vendorMicrosoft"]),
     ).toBeTruthy();
     expect(screen.getByText("Webshop")).toBeTruthy();
-    expect(screen.getByText("E-Mail")).toBeTruthy();
-    expect(screen.getByText("Dienste")).toBeTruthy();
+    expect(screen.getAllByRole("term").map((term) => term.textContent)).toEqual(
+      [
+        translate("de", "co.factField.mail_provider"),
+        translate("de", "co.tech.services"),
+      ],
+    );
   });
 
-  // A bare card would claim this company runs nothing, which is false. A
-  // settled empty read leaves no card at all.
-  it("leaves no card when nothing has been read and no source is unset", async () => {
+  it("says nothing was found yet when no source has answered", async () => {
     installFetchStub({
       "GET /me": A_READER,
       [`GET /companies/${COMPANY}/facts`]: () => jsonResponse({ data: [] }),
       [`GET /companies/${COMPANY}/technical-enrich/latest`]: () =>
         new Response(null, { status: 204 }),
     });
-    const { container } = renderCard();
-    await waitFor(() => expect(container.textContent).toBe(""));
+    renderCard();
+    expect(
+      await screen.findByText(translate("de", "co.record.noTechnology")),
+    ).toBeTruthy();
+  });
+
+  it("holds a long kind to its first values until the reader asks", async () => {
+    const values = ["Ada", "Bora", "Caro", "Dino", "Enzo", "Fila", "Gero"];
+    installFetchStub({
+      "GET /me": A_READER,
+      [`GET /companies/${COMPANY}/facts`]: () =>
+        jsonResponse({
+          data: values.map((value) => fact("technology", value, value)),
+        }),
+      [`GET /companies/${COMPANY}/technical-enrich/latest`]: () =>
+        jsonResponse(laneState()),
+    });
+    renderCard();
+    const user = userEvent.setup();
+    const kind = translate("de", "co.tech.web");
+    await screen.findByText("Ada");
+    expect(screen.queryByText("Gero")).toBeNull();
+    await user.click(
+      screen.getByRole("button", {
+        name: translate("de", "co.facts.moreOf_one", { count: "1", kind }),
+      }),
+    );
+    expect(screen.getByText("Gero")).toBeTruthy();
+    await user.click(
+      screen.getByRole("button", {
+        name: translate("de", "co.facts.fewerOf", { kind }),
+      }),
+    );
+    expect(screen.queryByText("Gero")).toBeNull();
   });
 
   it.each([

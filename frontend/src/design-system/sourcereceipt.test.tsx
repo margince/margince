@@ -44,6 +44,17 @@ it("names the reader, the confidence, the page and the day it was read", () => {
   expect(screen.getByText("Read on 22 Dec 2026")).toBeTruthy();
 });
 
+it("leaves out a quote that only repeats the value, and still says it was read", () => {
+  const receipt = show({
+    provenance: READER,
+    value: "HydraCore 400",
+    snippet: "… HydraCore 400 …",
+    at: "22 Dec 2026",
+  });
+  expect(receipt.querySelector("blockquote")).toBeNull();
+  expect(screen.getByText("Read on 22 Dec 2026")).toBeTruthy();
+});
+
 it("shows a bare day for a value nobody read from a text", () => {
   show({
     provenance: { kind: "connector", connector: "gmail" },

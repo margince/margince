@@ -1,22 +1,29 @@
-/* The website read's report — spacing only; its step list is `deepread-*` in company360.css. */
+/* The website read inside the Facts chapter; its two steps are `deepread-*` in company360.css. */
 
-.companydeepread-report {
-  margin-top: var(--space-3);
+/* The verb, with whatever refused it on a line of its own under it. */
+.companydeepread-verb {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-1);
 }
 
-/* A status badge or a proposal dot beside the captions that count it. */
+.companydeepread-notice {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--padPanel);
+}
 .companydeepread-line {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-1) var(--space-2);
   flex-wrap: wrap;
   margin: 0;
 }
-.companydeepread-proposals {
-  margin-top: var(--space-3);
+.companydeepread-line > .deepread-steps {
+  flex-flow: row wrap;
+  gap: var(--space-1) var(--space-4);
+  margin: 0;
 }
-
-/* A note under the tally: why the read paused, or why it stopped early. */
 .companydeepread-note {
-  margin: var(--space-2) 0 0;
+  margin: 0;
 }

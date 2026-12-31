@@ -1,39 +1,26 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { ifMatch, requireVersion } from "../../api/version";
 import { Button, TextInput } from "../../design-system/atoms";
+import { liveDialogs } from "../../design-system/dialogfocus";
 import { ErrorLine } from "../../design-system/errorline";
 import { FieldEditDialog } from "../../design-system/fieldeditdialog";
+import { useFocusHandoff } from "../../design-system/focushandoff";
+import { tellingQuote } from "../../design-system/sourcereceipt.quote";
+import { profileFieldLabel } from "../../format/companyprofilelabels";
 import { formatDateTimeAbbrev } from "../../format/format";
-import { useLocale, useT } from "../../i18n";
+import { type Translator, useLocale, useT } from "../../i18n";
 import { useHoldsAdminRole } from "../../lib/capability";
-import { blankRequired, problemMessageOf, unwrap } from "../../lib/problem";
-import { invalidateCompany } from "../../lib/recordwritekeys";
+import { factFieldLabelKey } from "../../lib/factview";
+import { blankRequired, unwrap } from "../../lib/problem";
 import { useViewerZone } from "../../lib/viewerzone";
-import { factsKey } from "./companyfactspanel";
+import { settleFacts } from "./companyfacts.query";
 import "./evidenceverdict.css";
 
-// A human's verdict on a machine's claim: agree with it, or correct it.
-//
-// The backend for this landed with ADR-0085 — confirm and update on both
-// evidence sidecars, where a correction moves the CANONICAL column and not just
-// the receipt. Until now nothing in the product could call either, so a rep who
-// could see that the extracted industry was wrong had no way to say so, and the
-// next enrichment run wrote the same wrong value again.
-//
-// THE TWO VERBS ARE NOT THE SAME ACT and the surface keeps them apart:
-//
-//   - CONFIRM says "I read this and it is right". No value moves. The claim
-//     stops being the machine's and becomes a human's, which is what stops the
-//     next scrape overwriting it.
-//   - CORRECT says "this is wrong, here is the right value". The company record
-//     changes, not only its receipt.
-//
-// What neither does is erase the machine's proposal. The snippet, the source URL
-// and the confidence stay on the row and the audit before-image keeps the whole
-// original claim, so "what did it say before I fixed it" is always answerable.
+// A human's verdict on a machine's claim. Confirm moves no value; Correct
+// replaces it and keeps the quote and source. Later reads leave both alone.
 
 type ProfileField = components["schemas"]["CompanyProfileField"];
 type CompanyFact = components["schemas"]["CompanyFact"];
@@ -44,6 +31,9 @@ type CompanyFact = components["schemas"]["CompanyFact"];
 export type EvidenceClaim = {
   // The claimed field's name, which decides who may correct it.
   field: string;
+  labelOf: (t: Translator) => string;
+  // The words the value was read from.
+  quote?: string | null;
   value: string;
   source: string;
   verifiedAt?: string | null;
@@ -94,6 +84,8 @@ export function profileFieldClaim(
 ): EvidenceClaim {
   return {
     field: field.field,
+    labelOf: (t) => profileFieldLabel(field.field, t),
+    quote: field.evidence_snippet,
     value: field.value,
     source: field.source,
     verifiedAt: field.verified_at,
@@ -133,6 +125,8 @@ export function factClaim(companyId: string, fact: CompanyFact): EvidenceClaim {
   const factKey = `${fact.field}:${fact.value_key}`;
   return {
     field: fact.field,
+    labelOf: (t) => t(factFieldLabelKey(fact.field)),
+    quote: fact.evidence_snippet,
     value: fact.value,
     source: fact.source,
     verifiedAt: fact.verified_at,
@@ -161,6 +155,87 @@ export function factClaim(companyId: string, fact: CompanyFact): EvidenceClaim {
   };
 }
 
+type ClaimHolder = Readonly<{ id: string; is_anchor: boolean }>;
+
+// A verdict changes the sidecar and, for a canonical field, the company row, so
+// every read that shows either goes stale together.
+async function settleClaims(
+  queryClient: ReturnType<typeof useQueryClient>,
+  company: ClaimHolder,
+) {
+  await Promise.all([
+    settleFacts(queryClient, company),
+    queryClient.invalidateQueries({ queryKey: profileFieldsKey(company.id) }),
+  ]);
+}
+
+type Correction = Readonly<{
+  company: ClaimHolder;
+  ruled: EvidenceClaim;
+  value: string;
+}>;
+
+/**
+ * The correction of one claim. `ruled` is the claim as it stood at the press,
+ * so a refetch cannot move the version the save is pinned to.
+ */
+export function CorrectClaimDialog({
+  open,
+  company,
+  ruled,
+  onClose,
+  onCorrected,
+}: Readonly<{
+  open: boolean;
+  company: ClaimHolder;
+  ruled: EvidenceClaim;
+  onClose: () => void;
+  onCorrected?: () => void;
+}>) {
+  const t = useT();
+  const { locale } = useLocale();
+  const queryClient = useQueryClient();
+  const correct = useMutation({
+    mutationFn: ({ ruled: claim, value }: Correction) =>
+      claim.correctPath(value),
+    onSuccess: (_, sent) => settleClaims(queryClient, sent.company),
+  });
+  const valueLabel = t("evidence.correctedValue");
+  const quote = tellingQuote(ruled.quote, ruled.value);
+  return (
+    <FieldEditDialog
+      open={open}
+      label={t("co.facts.correctTitle", { kind: ruled.labelOf(t) })}
+      value={ruled.value}
+      hint={t("co.facts.keepNote")}
+      settle={(draft) => draft.trim()}
+      check={(next) =>
+        blankRequired(locale, { value: [valueLabel, next] }).get("value")
+      }
+      onClose={onClose}
+      onSave={async (value) => {
+        await correct.mutateAsync({ company, ruled, value });
+        onCorrected?.();
+      }}
+    >
+      {({ control, draft, setDraft, saving }) => (
+        <>
+          {quote && (
+            <blockquote className="evidence-verdict-quote">{quote}</blockquote>
+          )}
+          <TextInput
+            {...control}
+            aria-label={valueLabel}
+            value={draft}
+            readOnly={saving}
+            onChange={(event) => setDraft(event.target.value)}
+          />
+        </>
+      )}
+    </FieldEditDialog>
+  );
+}
+
 export function EvidenceVerdict({
   companyId,
   anchor,
@@ -173,110 +248,99 @@ export function EvidenceVerdict({
   claim: EvidenceClaim;
   canEdit: boolean;
 }>) {
+  const box = useRef<HTMLSpanElement>(null);
+  const standing = useStandingLine(claim);
+  if (standing === undefined && !canEdit) {
+    return null;
+  }
+  return (
+    <span className="evidence-verdict arrival-focus" ref={box} tabIndex={-1}>
+      {standing === undefined ? (
+        <ClaimVerbs
+          company={{ id: companyId, is_anchor: anchor }}
+          claim={claim}
+          // The receipt may leave with the verbs it held.
+          landing={() => box.current ?? liveDialogs().at(-1) ?? null}
+        />
+      ) : (
+        <span className="t-caption">{standing}</span>
+      )}
+    </span>
+  );
+}
+
+/** Who already stands behind a claim, or undefined while a verdict is open. */
+function useStandingLine(claim: EvidenceClaim): string | undefined {
   const t = useT();
   const { locale } = useLocale();
   const readerZone = useViewerZone();
+  // Said as an agent's: the automatic refresh leaves the value alone, and no
+  // time shows because nothing was verified.
+  if (claim.source === "agent") {
+    return t("evidence.agentSet");
+  }
+  if (claim.source !== "human") {
+    return undefined;
+  }
+  return claim.verifiedAt
+    ? t("evidence.confirmedAt", {
+        when: formatDateTimeAbbrev(claim.verifiedAt, locale, readerZone),
+      })
+    : t("evidence.humanSet");
+}
+
+function ClaimVerbs({
+  company,
+  claim,
+  landing,
+}: Readonly<{
+  company: ClaimHolder;
+  claim: EvidenceClaim;
+  landing: () => HTMLElement | null;
+}>) {
+  const t = useT();
   const queryClient = useQueryClient();
   const admin = useHoldsAdminRole();
   // The installation's own name is an administrator's to change, so a rep who
   // may confirm it is not offered a correction the server would refuse.
-  const mayCorrect = anchor && claim.field === "display_name" ? admin : true;
+  const mayCorrect =
+    company.is_anchor && claim.field === "display_name" ? admin : true;
   const [correcting, setCorrecting] = useState(false);
-
-  // Both verbs change the sidecar AND, for a canonical field, the company
-  // row — so the record read, the list it appears in and the 360 that summarizes
-  // it all go stale together and are refetched together.
-  const settle = async () => {
-    await Promise.all([
-      queryClient.invalidateQueries({ queryKey: ["companies"] }),
-      invalidateCompany(queryClient, { id: companyId, is_anchor: anchor }),
-      // The keys below are the ones the CONSUMERS register. React Query matches
-      // key segments exactly, so a near-miss spelling invalidates nothing and
-      // the page keeps offering a verdict on a claim the human already settled.
-      queryClient.invalidateQueries({ queryKey: profileFieldsKey(companyId) }),
-      queryClient.invalidateQueries({ queryKey: factsKey(companyId) }),
-      queryClient.invalidateQueries({ queryKey: claimEvidenceKey(companyId) }),
-    ]);
-  };
-  // The claim travels as a variable rather than through these closures: it
-  // carries the version both verbs pin, so a click running against the
-  // previous render's options would answer for a row the reader never saw.
+  const [ruled, setRuled] = useState(claim);
+  const verbs = useRef<HTMLSpanElement>(null);
+  useFocusHandoff(verbs, landing, { afterCommit: true });
   const confirm = useMutation({
-    mutationFn: (ruled: EvidenceClaim) => ruled.confirmPath(),
-    onSuccess: settle,
+    mutationFn: (sent: Omit<Correction, "value">) => sent.ruled.confirmPath(),
+    onSuccess: (_, sent) => settleClaims(queryClient, sent.company),
   });
-  const correct = useMutation({
-    mutationFn: (edit: Readonly<{ ruled: EvidenceClaim; value: string }>) =>
-      edit.ruled.correctPath(edit.value),
-    onSuccess: settle,
-  });
-  const confirmed =
-    confirm.error === null ? undefined : problemMessageOf(confirm.error, t);
-  const valueLabel = t("evidence.correctedValue");
-
-  // Already a human's word. Saying who and when is the whole point — a
-  // confirmed value that does not say who confirmed it is no better evidenced
-  // than an unconfirmed one.
-  if (claim.source === "human") {
-    return (
-      <span className="evidence-verdict t-caption">
-        {claim.verifiedAt
-          ? t("evidence.confirmedAt", {
-              when: formatDateTimeAbbrev(claim.verifiedAt, locale, readerZone),
-            })
-          : t("evidence.humanSet")}
-      </span>
-    );
-  }
-  // An agent's correction, said as an agent's. The automatic refresh leaves it
-  // alone, so the reader is told why the value stopped moving. It carries no
-  // time because nothing was verified.
-  if (claim.source === "agent") {
-    return (
-      <span className="evidence-verdict t-caption">
-        {t("evidence.agentSet")}
-      </span>
-    );
-  }
-  if (!canEdit) {
-    return null;
-  }
-
   return (
-    <span className="evidence-verdict">
-      <Button
-        pending={confirm.isPending}
-        busyLabel={t("evidence.saving")}
-        onClick={() => confirm.mutate(claim)}
-      >
-        {t("evidence.confirm")}
-      </Button>
-      {mayCorrect && (
-        <Button onClick={() => setCorrecting(true)}>
-          {t("evidence.correct")}
+    <>
+      <span className="evidence-verdict-verbs" ref={verbs}>
+        <Button
+          pending={confirm.isPending}
+          busyLabel={t("evidence.saving")}
+          onClick={() => confirm.mutate({ company, ruled: claim })}
+        >
+          {t("evidence.confirm")}
         </Button>
-      )}
-      {confirmed && <ErrorLine inline>{confirmed}</ErrorLine>}
-      <FieldEditDialog
-        open={correcting}
-        label={valueLabel}
-        value={claim.value}
-        settle={(draft) => draft.trim()}
-        check={(next) =>
-          blankRequired(locale, { value: [valueLabel, next] }).get("value")
-        }
-        onClose={() => setCorrecting(false)}
-        onSave={(next) => correct.mutateAsync({ ruled: claim, value: next })}
-      >
-        {({ control, draft, setDraft, saving }) => (
-          <TextInput
-            {...control}
-            value={draft}
-            readOnly={saving}
-            onChange={(event) => setDraft(event.target.value)}
-          />
+        {mayCorrect && (
+          <Button
+            onClick={() => {
+              setRuled(claim);
+              setCorrecting(true);
+            }}
+          >
+            {t("evidence.correct")}
+          </Button>
         )}
-      </FieldEditDialog>
-    </span>
+      </span>
+      <ErrorLine inline error={confirm.error} />
+      <CorrectClaimDialog
+        open={correcting}
+        company={company}
+        ruled={ruled}
+        onClose={() => setCorrecting(false)}
+      />
+    </>
   );
 }

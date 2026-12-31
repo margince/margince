@@ -58,33 +58,77 @@ describe("CompanyProfileDetails", () => {
     );
   });
 
-  it("draws the five fields the details column leaves out, set or not", async () => {
+  it("draws a named row for each registration field, set or not", async () => {
     stub();
     render(
       <CompanyProfileDetails
-        company={{
-          ...company,
-          linkedin_url: null,
-          legal_name: null,
-        }}
+        company={{ ...company, linkedin_url: null, legal_name: null }}
         edit={EDITABLE}
         {...NO_FIELDS}
       />,
     );
 
-    const panel = screen
-      .getByRole("heading", { name: en["co.details.title"] })
-      .closest("section");
-    expect(panel).not.toBeNull();
-    for (const label of [
+    expect(
+      screen
+        .getAllByRole("heading", { level: 3 })
+        .map((heading) => heading.textContent),
+    ).toEqual([
       en["create.legalName"],
-      en["company.relationshipTypes"],
-      en["history.field.parent_company_id"],
-      en["create.linkedinUrl"],
       en["co.profileField.registered_address"],
+      en["company.relationshipTypes"],
+      en["create.linkedin"],
+    ]);
+  });
+
+  it.each([
+    ["an editor", true],
+    ["a reader who cannot edit", false],
+  ])("says Not set on every empty row for %s", async (_name, canEdit) => {
+    stub({ "/me": writableSeat });
+    render(
+      <CompanyProfileDetails
+        company={{
+          ...company,
+          legal_name: null,
+          linkedin_url: null,
+          relationship_types: [],
+        }}
+        edit={{ canEdit }}
+        {...NO_FIELDS}
+      />,
+    );
+
+    for (const name of [
+      en["create.legalName"],
+      en["co.profileField.registered_address"],
+      en["company.relationshipTypes"],
+      en["create.linkedin"],
     ]) {
-      expect(panel && within(panel).getByText(label)).toBeVisible();
+      const row = screen.getByRole("region", { name });
+      expect(within(row).getByText(en["field.unset"])).toBeVisible();
+      expect(within(row).queryAllByRole("button")).toHaveLength(
+        canEdit ? 1 : 0,
+      );
     }
+  });
+
+  it("says the address could not be loaded rather than that none is set", async () => {
+    stub();
+    render(
+      <CompanyProfileDetails
+        company={company}
+        edit={EDITABLE}
+        fields={[]}
+        fieldsLoaded={false}
+        fieldsFailed
+      />,
+    );
+
+    const row = screen.getByRole("region", {
+      name: en["co.profileField.registered_address"],
+    });
+    expect(within(row).getByText(en["state.unavailable"])).toBeVisible();
+    expect(within(row).queryByRole("button")).toBeNull();
   });
 
   it("keeps the LinkedIn URL a link, and edits it from the bubble beside it", async () => {
@@ -128,40 +172,6 @@ describe("CompanyProfileDetails", () => {
         linkedin_url: "https://linkedin.com/company/brandt-gmbh",
       }),
     );
-  });
-
-  it("keeps the parent company a link to its record, and edits it from the bubble", async () => {
-    const user = userEvent.setup();
-    stub({
-      "/records/references": (request) =>
-        companyNamesAnswer(request.url, { "o-9": "Brandt Holding" }) ??
-        jsonResponse({ data: [] }),
-      "/me": writableSeat,
-      "/companies": () =>
-        jsonResponse({
-          data: [{ ...company, id: "o-9", display_name: "Brandt Holding" }],
-          page: emptyPage,
-        }),
-    });
-    render(
-      <CompanyProfileDetails
-        company={{ ...company, parent_company_id: "o-9" }}
-        edit={EDITABLE}
-        {...NO_FIELDS}
-      />,
-    );
-
-    const parent = await screen.findByRole("link", { name: "Brandt Holding" });
-    const bubble = screen.getByRole("button", {
-      name: `Change ${en["history.field.parent_company_id"]}`,
-    });
-    expect(bubble.closest(".editable-value")).toContainElement(parent);
-    await user.click(bubble);
-    expect(
-      await screen.findByRole("dialog", {
-        name: en["history.field.parent_company_id"],
-      }),
-    ).toBeVisible();
   });
 
   // No register answers for a postal address, so the VAT verdict mark belongs

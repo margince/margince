@@ -5355,7 +5355,7 @@ export const en = {
   "co.dossier.title": "Company overview",
   "co.dossier.unavailable":
     "Overview could not be loaded. The company record is unchanged.",
-  "co.dossier.stale": "Last read over a month ago",
+  "co.dossier.stale": "Sources last read over a month ago",
   "co.dossier.rewrite": "Regenerate",
   "co.dossier.rewriting": "Regenerating…",
   "co.dossier.writing":
@@ -6369,6 +6369,7 @@ export const en = {
   "co.profile.writeSummary": "Write summary",
   "co.profile.rewriteSummary": "Rewrite summary",
   "co.profile.writingSummary": "Writing summary…",
+  "co.profile.noSummaryWritten": "No summary was written. Try again later.",
   "co.facts.readFrom": "Read from {domain} on {date}.",
   "co.facts.readStopped": "Read from {domain} on {date}, stopped early.",
   "co.facts.readFailed": "{domain} could not be read on {date}.",
@@ -6437,6 +6438,7 @@ export const en = {
   "co.facts.removedLeft_other": "Removed. {count} left to check.",
   "co.growthFit.answer": "How well this company matches what your team sells.",
   "co.growthFit.notAssessed": "Not assessed yet",
+  "co.growthFit.notWritten": "The assessment could not be written this time.",
   "co.growthFit.assess": "Assess fit",
   "co.growthFit.meterLabel": "Inputs recorded",
   "co.growthFit.missingList": "Missing:",

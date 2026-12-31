@@ -8,14 +8,14 @@ import {
   jsonResponse,
   StoryProviders,
 } from "../../testing/story-utils";
-import { HierarchyRollupPanel } from "./companies.hierarchy";
+import { GroupTotalsPanel } from "./companies.hierarchy";
 import { RollupPeriodControl } from "./companies.hierarchy.period";
 
 type Rollup = components["schemas"]["CompanyHierarchyRollup"];
 
-// The rollup panel in its two period states. In the quarter under way the step
-// forward is refused. The other is an earlier quarter the reader stepped back to.
-// The weighted deal value is the same in both, because it is always today's.
+// Group totals in the quarter under way, where the step forward is refused, and
+// in an earlier one. The weighted deal value is always today's, so it is the
+// same in both.
 
 const underWay: Rollup = {
   root_id: "o-1",
@@ -62,26 +62,55 @@ const earlier: Rollup = {
   },
 };
 
-function story(rollup: Rollup): StoryObj {
+function story(
+  answer: () => Response = () => jsonResponse(underWay),
+): StoryObj {
   return {
     render: () => {
-      installFetchStub({
-        "GET /companies/o-1/hierarchy-rollup": () => jsonResponse(rollup),
-      });
+      installFetchStub({ "GET /companies/o-1/hierarchy-rollup": answer });
       return (
         <StoryProviders>
-          <HierarchyRollupPanel companyId="o-1" />
+          <GroupTotalsPanel companyId="o-1" />
         </StoryProviders>
       );
     },
   };
 }
 
-const meta: Meta = { title: "Records/Company 360/Hierarchy rollup" };
+const meta: Meta = { title: "Records/Company 360/Group totals" };
 export default meta;
 
-export const QuarterUnderWay = story(underWay);
-export const EarlierQuarter = story(earlier);
+export const QuarterUnderWay = story();
+export const QuarterUnderWayPhone: StoryObj = {
+  ...QuarterUnderWay,
+  tags: ["uat-phone"],
+};
+export const EarlierQuarter = story(() => jsonResponse(earlier));
+
+/** The won figure leaves deals out, and says which. */
+export const PartialWon = story(() =>
+  jsonResponse({
+    ...underWay,
+    closed_won_coverage: {
+      aggregates: ["closed_won"],
+      partial: true,
+      no_value_deals: 1,
+      no_rate_deals: 2,
+      missing_currencies: ["JPY"],
+    },
+  }),
+);
+
+export const NoExchangeRate = story(() =>
+  jsonResponse(
+    { title: "No exchange rate", status: 422, code: "fx_rate_unavailable" },
+    422,
+  ),
+);
+
+export const Failed = story(() =>
+  jsonResponse({ title: "Unavailable", status: 503, code: "unavailable" }, 503),
+);
 
 /** The control alone, at an earlier quarter: both steps are open. */
 export const PeriodSteps: StoryObj = {

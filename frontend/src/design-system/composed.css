@@ -983,8 +983,8 @@
 }
 
 /* `.meta-row`: one row of a condensed list, read as a face and a body. The
- * contact page's conversation memory (features/contacts/contactmemory.tsx) and the
- * company page's stated facts (features/companies/companyfactrow.tsx) both draw it. A
+ * legal review pack (features/privacy/legalreviewpack.tsx) and an analytics
+ * share list (features/analytics/analytics.sharelist.tsx) both draw it. A
  * face down a quiet left column, a meta line over the content, and the time
  * and the trailing action closing each line at the far edge. Two rows, three
  * columns when there is a face: the content takes the body column under the
@@ -992,8 +992,8 @@
  *
  * A `PanelRow`, so the hairline and the gutters come from there; this only
  * lays the row's own content out. Children arrive named by class rather than
- * by position, so a caller can leave one out (the facts card has no face, no
- * time) without the grid losing track of which cell is which. */
+ * by position, so a caller can leave one out without the grid losing track of
+ * which cell is which. */
 .meta-row {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;

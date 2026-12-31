@@ -1,12 +1,13 @@
 /** @vitest-environment happy-dom */
-import { cleanup, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
 import { en as englishCopy } from "../../i18n/en";
 import { emptyRollup, jsonResponse } from "../../testing/company.fixtures";
 import { renderWithQueryClient } from "../../testing/queryrender";
-import { HierarchyRollupPanel } from "./companies.hierarchy";
+import { StoryProviders, storyQueryClient } from "../../testing/story-utils";
+import { GroupTotalsPanel } from "./companies.hierarchy";
 
 type Rollup = components["schemas"]["CompanyHierarchyRollup"];
 
@@ -18,7 +19,7 @@ afterEach(() => {
 // The server answers each period with its own won total and window. The
 // pipeline is the same figure under every period, as the server sends it.
 function answerFor(params: URLSearchParams): Rollup {
-  const base = emptyRollup as Rollup;
+  const base = { ...emptyRollup, aggregated_account_count: 3 } as Rollup;
   const pipeline = { amount_minor: 480_000, currency: "EUR" };
   if (params.has("period_year")) {
     return {
@@ -71,10 +72,10 @@ function stubRollup(): URLSearchParams[] {
   return asked;
 }
 
-describe("HierarchyRollupPanel periods", () => {
+describe("GroupTotalsPanel periods", () => {
   it("reads the quarter under way by default and says the pipeline is today's", async () => {
     const asked = stubRollup();
-    renderWithQueryClient(<HierarchyRollupPanel companyId="o-1" />);
+    renderWithQueryClient(<GroupTotalsPanel companyId="o-1" />);
 
     await waitFor(() => expect(screen.getByText("€1,200")).toBeTruthy());
     expect(screen.getByText(englishCopy["rollup.closedWon"])).toBeTruthy();
@@ -83,7 +84,7 @@ describe("HierarchyRollupPanel periods", () => {
     ).toBeTruthy();
     expect(
       screen.getByText(
-        "Won deals count in Q2 2026 by the day they were won. The weighted deal value is the open deals today.",
+        /^Won in Q2 2026 by the day of the win\. Weighted deal value covers the open deals today\./,
       ),
     ).toBeTruthy();
     expect([...asked[0].keys()]).toEqual(["scope"]);
@@ -92,7 +93,7 @@ describe("HierarchyRollupPanel periods", () => {
   it("asks for the year under way by the server's own label and moves only the won figure", async () => {
     const asked = stubRollup();
     const user = userEvent.setup();
-    renderWithQueryClient(<HierarchyRollupPanel companyId="o-1" />);
+    renderWithQueryClient(<GroupTotalsPanel companyId="o-1" />);
     await waitFor(() => expect(screen.getByText("€1,200")).toBeTruthy());
 
     await user.click(
@@ -111,7 +112,7 @@ describe("HierarchyRollupPanel periods", () => {
   it("steps back to the period before and refuses a step past the one under way", async () => {
     const asked = stubRollup();
     const user = userEvent.setup();
-    renderWithQueryClient(<HierarchyRollupPanel companyId="o-1" />);
+    renderWithQueryClient(<GroupTotalsPanel companyId="o-1" />);
     await waitFor(() => expect(screen.getByText("€1,200")).toBeTruthy());
     const forward = screen.getByRole("button", {
       name: englishCopy["rollup.period.next"],
@@ -128,7 +129,7 @@ describe("HierarchyRollupPanel periods", () => {
   });
 });
 
-describe("HierarchyRollupPanel partial won figure", () => {
+describe("GroupTotalsPanel partial won figure", () => {
   it("marks the won figure partial and names the deals it leaves out", async () => {
     vi.stubGlobal(
       "fetch",
@@ -149,7 +150,7 @@ describe("HierarchyRollupPanel partial won figure", () => {
         ),
       ),
     );
-    renderWithQueryClient(<HierarchyRollupPanel companyId="o-1" />);
+    renderWithQueryClient(<GroupTotalsPanel companyId="o-1" />);
 
     await waitFor(() => expect(screen.getByText("Partial")).toBeTruthy());
     expect(
@@ -158,7 +159,7 @@ describe("HierarchyRollupPanel partial won figure", () => {
   });
 });
 
-describe("HierarchyRollupPanel while a new grain loads", () => {
+describe("GroupTotalsPanel while a new grain loads", () => {
   it("holds the arrows until the answer for the picked grain arrives", async () => {
     let release: () => void = () => {};
     const held = new Promise<void>((resolve) => {
@@ -180,7 +181,7 @@ describe("HierarchyRollupPanel while a new grain loads", () => {
       }),
     );
     const user = userEvent.setup();
-    renderWithQueryClient(<HierarchyRollupPanel companyId="o-1" />);
+    renderWithQueryClient(<GroupTotalsPanel companyId="o-1" />);
     await waitFor(() => expect(screen.getByText("€1,200")).toBeTruthy());
 
     await user.click(
@@ -198,5 +199,101 @@ describe("HierarchyRollupPanel while a new grain loads", () => {
     await waitFor(() =>
       expect(screen.getByRole("button", { name: "Show 2025" })).toBeTruthy(),
     );
+  });
+});
+
+describe("GroupTotalsPanel for a company alone", () => {
+  function answering(answer: () => Response | Promise<Response>) {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => answer()),
+    );
+    return renderWithQueryClient(<GroupTotalsPanel companyId="o-1" />);
+  }
+
+  it("draws nothing when no other company is under it", async () => {
+    const client = storyQueryClient();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => jsonResponse(emptyRollup)),
+    );
+    const { container } = render(
+      <StoryProviders client={client}>
+        <div data-testid="around">
+          <GroupTotalsPanel companyId="o-1" />
+        </div>
+      </StoryProviders>,
+    );
+    await waitFor(() =>
+      expect(client.getQueryState(["rollup", "o-1", null])?.status).toBe(
+        "success",
+      ),
+    );
+    expect(container.querySelector("[data-testid='around']")?.textContent).toBe(
+      "",
+    );
+  });
+
+  it("draws nothing while the read is under way", () => {
+    const { container } = answering(() => new Promise<Response>(() => {}));
+    expect(container.textContent).toBe("");
+  });
+
+  it("says a failed read inside its own card, with a retry", async () => {
+    answering(() =>
+      jsonResponse({ title: "x", status: 503, code: "unavailable" }, 503),
+    );
+    expect(
+      await screen.findByRole("button", { name: englishCopy["common.retry"] }),
+    ).toBeTruthy();
+    expect(screen.getByText(englishCopy["co.groupTotals.title"])).toBeTruthy();
+  });
+});
+
+describe("GroupTotalsPanel hidden companies and failed periods", () => {
+  it("counts the companies it had to leave out", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (request: Request) =>
+        jsonResponse({
+          ...answerFor(new URL(request.url).searchParams),
+          restricted_excluded: [
+            { id: "o-8", display_name: "Hidden one" },
+            { id: "o-9", display_name: "Hidden two" },
+          ],
+        }),
+      ),
+    );
+    renderWithQueryClient(<GroupTotalsPanel companyId="o-1" />);
+    expect(
+      await screen.findByText(/^2 hidden companies are not included\./),
+    ).toBeTruthy();
+    expect(screen.queryByText(/Hidden one/)).toBeNull();
+  });
+
+  it("keeps the period control when a picked period fails", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (request: Request) => {
+        const { searchParams } = new URL(request.url);
+        return searchParams.has("period_quarter")
+          ? jsonResponse({ title: "x", status: 503, code: "unavailable" }, 503)
+          : jsonResponse(answerFor(searchParams));
+      }),
+    );
+    const user = userEvent.setup();
+    renderWithQueryClient(<GroupTotalsPanel companyId="o-1" />);
+    await user.click(
+      await screen.findByRole("button", { name: "Show Q1 2026" }),
+    );
+    expect(
+      await screen.findByRole("button", { name: englishCopy["common.retry"] }),
+    ).toBeTruthy();
+    expect(screen.queryByText("€1,200")).toBeNull();
+    expect(
+      screen.getByRole("combobox", {
+        name: englishCopy["rollup.period.label"],
+      }),
+    ).toBeTruthy();
   });
 });

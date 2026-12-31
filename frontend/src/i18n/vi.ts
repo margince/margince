@@ -5291,7 +5291,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "co.dossier.title": "Tổng quan công ty",
   "co.dossier.unavailable":
     "Không thể tải tổng quan. Hồ sơ công ty không thay đổi.",
-  "co.dossier.stale": "Đọc lần cuối cách đây hơn một tháng",
+  "co.dossier.stale": "Nguồn đã đọc cách đây hơn một tháng",
   "co.dossier.rewrite": "Tạo lại",
   "co.dossier.rewriting": "Đang tạo lại…",
   "co.dossier.writing":
@@ -6291,6 +6291,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "co.profile.writeSummary": "Viết tóm tắt",
   "co.profile.rewriteSummary": "Viết lại tóm tắt",
   "co.profile.writingSummary": "Đang viết tóm tắt…",
+  "co.profile.noSummaryWritten": "Chưa viết được tóm tắt. Hãy thử lại sau.",
   "co.facts.readFrom": "Đọc từ {domain} ngày {date}.",
   "co.facts.readStopped": "Đọc từ {domain} ngày {date}, đã dừng sớm.",
   "co.facts.readFailed": "Không thể đọc {domain} ngày {date}.",
@@ -6362,6 +6363,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "co.growthFit.answer":
     "Công ty này phù hợp đến đâu với những gì nhóm của bạn bán.",
   "co.growthFit.notAssessed": "Chưa đánh giá",
+  "co.growthFit.notWritten": "Không thể viết đánh giá lần này.",
   "co.growthFit.assess": "Đánh giá",
   "co.growthFit.meterLabel": "Dữ liệu đầu vào đã ghi nhận",
   "co.growthFit.missingList": "Còn thiếu:",

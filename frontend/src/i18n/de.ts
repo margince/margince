@@ -5449,7 +5449,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "co.dossier.title": "Unternehmensüberblick",
   "co.dossier.unavailable":
     "Der Überblick konnte nicht geladen werden. Der Unternehmensdatensatz ist unverändert.",
-  "co.dossier.stale": "Zuletzt vor über einem Monat gelesen",
+  "co.dossier.stale": "Quellen vor über einem Monat gelesen",
   "co.dossier.rewrite": "Neu erzeugen",
   "co.dossier.rewriting": "Wird neu erzeugt…",
   "co.dossier.writing":
@@ -6481,6 +6481,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "co.profile.writeSummary": "Zusammenfassung schreiben",
   "co.profile.rewriteSummary": "Zusammenfassung neu schreiben",
   "co.profile.writingSummary": "Zusammenfassung wird geschrieben…",
+  "co.profile.noSummaryWritten":
+    "Es wurde keine Zusammenfassung geschrieben. Versuche es später erneut.",
   "co.facts.readFrom": "Aus der Analyse von {domain} am {date}.",
   "co.facts.readStopped":
     "Aus der Analyse von {domain} am {date}, vorzeitig beendet.",
@@ -6553,6 +6555,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "co.growthFit.answer":
     "Wie gut dieses Unternehmen zu dem passt, was dein Team verkauft.",
   "co.growthFit.notAssessed": "Noch nicht bewertet",
+  "co.growthFit.notWritten":
+    "Die Bewertung konnte diesmal nicht geschrieben werden.",
   "co.growthFit.assess": "Passung bewerten",
   "co.growthFit.meterLabel": "Erfasste Angaben",
   "co.growthFit.missingList": "Fehlt:",

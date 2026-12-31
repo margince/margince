@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Button } from "../design-system/atoms";
+import { IconAction } from "../design-system/iconaction";
 import { useT } from "../i18n";
 import { StoryProviders, stubWithSession } from "../testing/story-utils";
 import type { Relationship } from "./relationships";
@@ -11,8 +11,7 @@ import {
   useRelationshipRemoval,
 } from "./relationshipverbs";
 
-// One stakeholder edge's two verbs, as the deal's committee and the
-// relationship rows both draw them.
+// One stakeholder edge's two verbs, as the relationship rows draw them.
 
 const SCOPE = { deal_id: "01a03000-0000-7000-8000-00000000d001" };
 
@@ -38,9 +37,12 @@ function Verbs() {
   return (
     <div style={{ display: "flex", gap: "var(--space-2)" }}>
       <EditRelationshipAction rel={EDGE} scope={SCOPE} />
-      <Button variant="danger" onClick={() => removal.ask(EDGE)}>
-        {t("rel.remove")}
-      </Button>
+      <IconAction
+        action="remove"
+        label={t("table.rowVerb", { verb: t("rel.remove"), name: "Mai Trần" })}
+        opensDialog
+        onClick={() => removal.ask(EDGE)}
+      />
       {removal.dialog}
     </div>
   );

@@ -3,7 +3,14 @@
 
 /** @vitest-environment happy-dom */
 import "@testing-library/jest-dom/vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it } from "vitest";
 import type { components } from "../../api/schema";
 import { en } from "../../i18n/en";
@@ -17,7 +24,9 @@ import {
 import { GrowthFitInputs } from "./companygrowthfitinputs";
 
 type Company = components["schemas"]["Company"];
-type DataCompleteness = components["schemas"]["DataCompleteness"];
+type GrowthFitInput = components["schemas"]["GrowthFitInput"];
+type ProfileField = components["schemas"]["CompanyProfileField"];
+type Fact = components["schemas"]["CompanyFact"];
 
 afterEach(cleanup);
 
@@ -32,79 +41,159 @@ const company: Company = {
   updated_at: "2026-06-01T08:00:00Z",
 };
 
-const completeness: DataCompleteness = {
-  present: 5,
-  expected: 7,
-  needed: 4,
-  inputs: [
-    { input: "offer_summary", present: true },
-    { input: "icp", present: true },
-    { input: "industry", present: true },
-    { input: "buying_center", present: false },
-    { input: "buying_intents", present: true },
-    { input: "employee_range", present: false },
-    { input: "technology", present: true },
-  ],
-  missing: ["buying_center", "employee_range"],
+const GAPS: GrowthFitInput[] = [
+  "icp",
+  "industry",
+  "employee_range",
+  "technology",
+];
+
+const agedField: ProfileField = {
+  field: "icp",
+  value: "Regional logistics firms",
+  source: "site_read",
+  captured_by: "agent-1",
+  retrieved_at: "2025-01-01T09:00:00Z",
+  version: 1,
+  updated_at: "2025-01-01T09:00:00Z",
 };
 
-function show(industry?: Company["industry"], writable = true) {
+const agedSize: Fact = {
+  id: "f-1",
+  category: "company",
+  field: "employee_range",
+  value: "201-500",
+  value_key: "",
+  source: "site_read",
+  captured_by: "agent:site-read",
+  version: 1,
+  updated_at: "2025-01-01T09:00:00Z",
+};
+
+function show({
+  gaps = GAPS,
+  fields = [],
+  facts = [],
+  writable = true,
+}: Readonly<{
+  gaps?: readonly GrowthFitInput[];
+  fields?: readonly ProfileField[];
+  facts?: readonly Fact[];
+  writable?: boolean;
+}> = {}) {
   installFetchStub({
     "GET /me": meRoute({ company: ["read", "update"] }),
-    "GET /companies/o-1/profile-fields": () =>
-      jsonResponse({
-        data: [
-          {
-            field: "industry",
-            value: "Fleet logistics",
-            source: "site_read",
-            version: 1,
-            updated_at: "2026-07-01T09:00:00Z",
-          },
-        ],
-      }),
+    "GET /companies/o-1/profile-fields": () => jsonResponse({ data: fields }),
+    "GET /companies/o-1/facts": () => jsonResponse({ data: facts }),
   });
   const client = storyQueryClient();
   render(
     <StoryProviders client={client}>
       <GrowthFitInputs
-        company={{ ...company, industry, writable }}
-        completeness={completeness}
+        company={{ ...company, writable }}
+        completeness={{
+          present: 7 - gaps.length,
+          expected: 7,
+          needed: 4,
+          missing: [...gaps],
+          inputs: (
+            [
+              "offer_summary",
+              "icp",
+              "industry",
+              "buying_center",
+              "buying_intents",
+              "employee_range",
+              "technology",
+            ] as const
+          ).map((input) => ({ input, present: !gaps.includes(input) })),
+        }}
       />
     </StoryProviders>,
   );
   return client;
 }
 
-it("shows the industry the site read when the record has none, and names the two gaps", async () => {
+const adding = (field: string) => ({ name: `Add ${field}` });
+const icp = en["co.profileField.icp"];
+
+const missingList = () =>
+  screen.findByRole("list", { name: en["co.growthFit.missingList"] });
+
+it("names the inputs that do not count, and no others", async () => {
   show();
-
-  expect(await screen.findByText(/Fleet logistics/)).toBeVisible();
-  expect(screen.getAllByText("Missing")).toHaveLength(2);
+  const items = within(await missingList()).getAllByRole("listitem");
+  expect(items).toHaveLength(4);
+  expect(items[3]).toHaveTextContent(en["co.growthFit.fromSiteRead"]);
+  expect(screen.queryByText(en["co.profileField.offer_summary"])).toBeNull();
 });
 
-it("names the record's own industry from the list", async () => {
-  show("automotive");
-
-  // The profile fields replace the node after the first paint: ask again.
-  await waitFor(() => expect(screen.getByText("Automotive")).toBeVisible());
-});
-
-// The buying center is a profile field with an editor of its own, so the bare
-// Add belongs to the missing size.
-const addSize = en["co.narrative.add"];
-
-it("offers Add on the missing size to a reader who may edit the company", async () => {
-  show("automotive");
-  expect(await screen.findByRole("button", { name: addSize })).toBeEnabled();
-});
-
-it("shows the gap and no Add to a reader who may not", async () => {
-  const client = show("automotive", false);
+it("draws nothing when every input counts", async () => {
+  const client = show({ gaps: [] });
   await waitFor(() =>
     expect(client.getQueryState(["me"])?.status).toBe("success"),
   );
-  await waitFor(() => expect(screen.getByText("Automotive")).toBeVisible());
-  expect(screen.getAllByText("Missing")).toHaveLength(2);
-  expect(screen.queryByRole("button", { name: addSize })).toBeNull();
+  expect(screen.queryByRole("list")).toBeNull();
+});
+
+it("opens the editor of a missing profile field", async () => {
+  const user = userEvent.setup();
+  show();
+  await user.click(await screen.findByRole("button", adding(icp)));
+  expect(await screen.findByRole("textbox", { name: icp })).toBeVisible();
+});
+
+it("opens the company's own form for a missing industry", async () => {
+  const user = userEvent.setup();
+  show();
+  await user.click(await screen.findByRole("button", adding("Industry")));
+  expect(await screen.findByRole("dialog")).toBeVisible();
+});
+
+it("states a missing size in place, and gives focus back on cancel", async () => {
+  const user = userEvent.setup();
+  show();
+  const opener = await screen.findByRole("button", adding("Employees"));
+  await user.click(opener);
+  expect(screen.getByRole("textbox")).toHaveFocus();
+  await user.click(
+    screen.getByRole("button", { name: en["co.facts.addCancel"] }),
+  );
+  expect(screen.queryByRole("textbox")).toBeNull();
+  expect(opener).toHaveFocus();
+});
+
+it("asks for a verdict on a recorded value that is out of date", async () => {
+  show({
+    gaps: ["icp", "employee_range"],
+    fields: [agedField],
+    facts: [agedSize],
+  });
+  const stale = await screen.findByRole("list", {
+    name: en["co.growthFit.staleList"],
+  });
+  const [size, field] = [/201-500/, /Regional logistics/].map((value) =>
+    within(stale)
+      .getAllByRole("listitem")
+      .find((row) => value.test(row.textContent ?? "")),
+  );
+  for (const row of [size, field]) {
+    expect(row).toBeDefined();
+    expect(within(row ?? stale).getAllByRole("button").length).toBeGreaterThan(
+      1,
+    );
+  }
+  expect(
+    screen.queryByRole("list", { name: en["co.growthFit.missingList"] }),
+  ).toBeNull();
+});
+
+it("gives a reader who may not edit the names and no verb", async () => {
+  const client = show({ writable: false, fields: [agedField] });
+  await missingList();
+  await waitFor(() =>
+    expect(client.getQueryState(["me"])?.status).toBe("success"),
+  );
+  expect(screen.getByText("Regional logistics firms")).toBeVisible();
+  expect(screen.queryByRole("button")).toBeNull();
 });

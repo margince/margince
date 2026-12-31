@@ -11,7 +11,7 @@ describe("the companyfactspanel rule", () => {
     const text = `useQuery({ queryKey: [${KEY_LITERAL}, id] });\n`;
     const dir = join(srcDir, "features", "companies");
     const findings = plantedFindings(rule, [
-      { path: join(dir, "companyfactspanel.tsx"), area: "src", text },
+      { path: join(dir, "companyfacts.query.ts"), area: "src", text },
       { path: join(dir, "crawl.ts"), area: "src", text },
       { path: join(dir, "crawl.test.ts"), area: "src", text: "factsKey(id);" },
     ]);

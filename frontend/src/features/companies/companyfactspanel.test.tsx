@@ -13,270 +13,564 @@ import {
   within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { components } from "../../api/schema";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
-import { CompanyFactsPanel } from "./companyfactspanel";
+import { company, jsonResponse } from "../../testing/company.fixtures";
+import { stubFetch } from "../../testing/company.testkit";
+import {
+  type FactWriteCall,
+  factServer,
+  readFact,
+  siteRead,
+} from "./companyfacts.fixtures";
+import { factFieldLabelKey, factKindLabelKey } from "../../lib/factview";
+import { FactsChapter } from "./companyfactspanel";
 
-// Stating a fact and taking one away, from the reader's side of the screen.
-// Every stored row is drawn, so a removal cannot uncover a row nobody saw. A
-// reader who may not write is shown no verb their save would reject.
+type CompanyFact = components["schemas"]["CompanyFact"];
 
-type FactSeed = Readonly<{
-  field: string;
-  category: string;
-  value: string;
-  valueKey?: string;
-  version?: number;
-}>;
+const MISFILED = readFact({
+  category: "company",
+  field: "location",
+  value: "+49 40 5550 1288",
+  suspect_reason: "phone_shaped_location",
+  version: 4,
+});
+const UNSURE = readFact({
+  field: "service",
+  value: "Machine retrofit",
+  confidence: 0.2,
+  version: 5,
+});
+const VAGUE = readFact({
+  field: "service",
+  value: "Tool hire",
+  confidence: 0.1,
+  version: 6,
+});
+const SURE = readFact({ field: "product", value: "Clamping systems" });
+const CONFIRMED = readFact({
+  field: "product",
+  value: "Rotary tables",
+  verified_at: "2026-07-18T08:00:00Z",
+});
+const MIXED = [MISFILED, UNSURE, VAGUE, SURE, CONFIRMED];
 
-function fact(seed: FactSeed) {
-  return {
-    id: `f-${seed.field}-${seed.valueKey ?? ""}`,
-    category: seed.category,
-    field: seed.field,
-    value: seed.value,
-    value_key: seed.valueKey ?? "",
-    source: "site_read",
-    captured_by: "agent:deepread",
-    updated_at: "2026-07-01T00:00:00Z",
-    version: seed.version ?? 3,
-  };
-}
-
-function stub(facts: readonly unknown[]) {
-  const calls: {
-    method: string;
-    url: string;
-    body: unknown;
-    ifMatch: string | null;
-  }[] = [];
-  const fetchMock = vi.fn(async (request: Request) => {
-    // A DELETE carries no body, and asking one for JSON throws before the
-    // stub can answer — which reads exactly like the code failing to send the
-    // request at all.
-    const body =
-      request.method === "POST" ? await request.clone().json() : undefined;
-    calls.push({
-      method: request.method,
-      url: request.url,
-      body,
-      ifMatch: request.headers.get("If-Match"),
-    });
-    if (request.method === "GET") {
-      return new Response(JSON.stringify({ data: facts }), {
-        status: 200,
-        headers: { "content-type": "application/json" },
-      });
+function mount(
+  facts: readonly CompanyFact[],
+  {
+    canEdit = true,
+    anchor = false,
+    refuse,
+  }: {
+    canEdit?: boolean;
+    anchor?: boolean;
+    refuse?: (call: FactWriteCall) => Response | undefined;
+  } = {},
+) {
+  const server = factServer(facts, refuse);
+  stubFetch(async (url, _method, request) => {
+    if (url.endsWith("/site-reads/latest")) {
+      return jsonResponse(siteRead());
     }
-    if (request.method === "POST") {
-      return new Response(JSON.stringify({}), {
-        status: 201,
-        headers: { "content-type": "application/json" },
-      });
-    }
-    // 204 exactly as the server sends it: no body, and no content-type
-    // claiming there is one. With a JSON header the client parses an empty
-    // string and the removal fails inside the test rather than in the code.
-    return new Response(null, { status: 204 });
+    return (await server.answer(request)) ?? jsonResponse({ data: [] });
   });
-  vi.stubGlobal("fetch", fetchMock);
-  return calls;
-}
-
-function mount(node: ReactNode) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
   render(
     <QueryClientProvider client={client}>
-      <LocaleProvider initial="en">{node}</LocaleProvider>
+      <LocaleProvider initial="en">
+        <FactsChapter
+          company={{ ...company, is_anchor: anchor }}
+          canEdit={canEdit}
+        />
+      </LocaleProvider>
     </QueryClientProvider>,
   );
-  return client;
+  return { client, writes: server.writes };
 }
+
+const named = (key: "confirm" | "correct" | "remove", fact: CompanyFact) =>
+  en[
+    key === "remove" ? "co.facts.remove" : (`co.facts.${key}Named` as const)
+  ].replace("{value}", fact.value);
+
+const quoteOf = (fact: CompanyFact) => fact.evidence_snippet ?? "";
+
+const pill = (label: string) =>
+  screen.findByRole("button", { name: new RegExp(`^${label}`) });
+
+async function openChecks(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(await pill(en["contact.chapter.toCheck"]));
+  return screen.getByRole("list", { name: en["co.facts.checkList"] });
+}
+
+const rowOf = (fact: CompanyFact) => {
+  const row = document.querySelector<HTMLElement>(`[data-fact="${fact.id}"]`);
+  if (!row) throw new Error(`${fact.value} is not drawn`);
+  return row;
+};
+
+const FOUR_MORE = en["co.facts.moreOf_other"]
+  .replace("{count}", "4")
+  .replace("{kind}", en[factKindLabelKey("service")]);
+
+const conflict = () =>
+  jsonResponse({ code: "version_skew", title: "Conflict", status: 409 }, 409);
 
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
 });
 
-describe("the facts a contact can state and take away", () => {
-  it("draws every stored row a reader may remove, past the preview cap", async () => {
-    // Two rules could each uncover a row after a delete, and both have to be
-    // off where the verb is offered: the COLLAPSE (these two spellings of one
-    // offering are one row to groupFacts) and the PREVIEW CAP (five rows a
-    // category). Seven rows in one category, two of them colliding, exercises
-    // both — with five or fewer the cap could stay on unnoticed.
-    stub([
-      fact({
-        category: "offering",
-        field: "product",
-        value: "Fleet Manager — telematics",
-        valueKey: "fleet manager",
+describe("the facts as chips", () => {
+  const services = Array.from({ length: 12 }, (_, at) =>
+    readFact({ field: "service", value: `Service ${10 + at}` }),
+  );
+
+  it("shows the first eight of a kind and unfolds the rest in place", async () => {
+    const user = userEvent.setup();
+    mount(services);
+    const row = await screen.findByRole("list", {
+      name: (name) => name.startsWith(en[factKindLabelKey("service")]),
+    });
+    expect(within(row).getAllByText(/^Service \d+$/)).toHaveLength(8);
+
+    await user.click(within(row).getByRole("button", { name: FOUR_MORE }));
+
+    expect(within(row).getAllByText(/^Service \d+$/)).toHaveLength(12);
+    expect(document.activeElement).toHaveTextContent("Service 18");
+    await user.click(
+      within(row).getByRole("button", {
+        name: en["co.facts.fewerOf"].replace(
+          "{kind}",
+          en[factKindLabelKey("service")],
+        ),
       }),
-      fact({
-        category: "offering",
-        field: "service",
-        value: "Fleet Manager rollout",
-        valueKey: "fleet manager",
+    );
+    expect(within(row).getAllByText(/^Service \d+$/)).toHaveLength(8);
+    expect(document.activeElement).toBe(
+      within(row).getByRole("button", { name: FOUR_MORE }),
+    );
+  });
+
+  it("says in the name which facts are confirmed and which need a check", async () => {
+    mount(MIXED);
+    expect(
+      await screen.findByRole("button", {
+        name: `${CONFIRMED.value} ${en["co.facts.stateConfirmed"]}`,
       }),
-      ...["Depot", "Routing", "Telematics", "Fuel", "Driver"].map((one) =>
-        fact({
-          category: "offering",
-          field: "capability",
-          value: one,
-          valueKey: one.toLowerCase(),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", {
+        name: `${MISFILED.value} ${en["co.facts.stateToCheck"]}`,
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: SURE.value }),
+    ).toBeInTheDocument();
+  });
+
+  it("leaves technical facts to the record-keeping chapter", async () => {
+    mount([
+      SURE,
+      readFact({
+        category: "signal",
+        field: "mail_provider",
+        value: "Mail Example",
+      }),
+    ]);
+    expect(await screen.findByText(SURE.value)).toBeInTheDocument();
+    expect(screen.queryByText("Mail Example")).toBeNull();
+  });
+
+  it("confirms from the opened fact and returns to its chip", async () => {
+    const user = userEvent.setup();
+    const { writes } = mount(MIXED);
+    await user.click(await screen.findByRole("button", { name: SURE.value }));
+    await user.click(
+      screen.getByRole("button", { name: named("confirm", SURE) }),
+    );
+
+    const chip = await screen.findByRole("button", {
+      name: `${SURE.value} ${en["co.facts.stateConfirmed"]}`,
+    });
+    await waitFor(() => expect(document.activeElement).toBe(chip));
+    expect(writes).toEqual([
+      expect.objectContaining({
+        method: "POST",
+        path: "/v1/companies/o-1/facts/product:clamping systems/confirm",
+        ifMatch: "3",
+      }),
+    ]);
+  });
+
+  it("removes a fact once asked, and moves on to the next chip", async () => {
+    const user = userEvent.setup();
+    const { writes } = mount(MIXED);
+    await user.click(await screen.findByRole("button", { name: SURE.value }));
+    await user.click(
+      screen.getByRole("button", { name: named("remove", SURE) }),
+    );
+    expect(writes).toHaveLength(0);
+    const dialog = await screen.findByRole("dialog", {
+      name: en["co.facts.removeTitle"],
+    });
+    await user.click(
+      within(dialog).getByRole("button", {
+        name: en["co.facts.removeConfirm"],
+      }),
+    );
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(writes).toEqual([
+      expect.objectContaining({ method: "DELETE", ifMatch: "3" }),
+    ]);
+    expect(rowOf(CONFIRMED)).toContainElement(
+      document.activeElement as HTMLElement,
+    );
+  });
+
+  it("keeps a refused removal open, with its reason", async () => {
+    const user = userEvent.setup();
+    mount(MIXED, { refuse: conflict });
+    await user.click(await screen.findByRole("button", { name: SURE.value }));
+    await user.click(
+      screen.getByRole("button", { name: named("remove", SURE) }),
+    );
+    const dialog = await screen.findByRole("dialog", {
+      name: en["co.facts.removeTitle"],
+    });
+    await user.click(
+      within(dialog).getByRole("button", {
+        name: en["co.facts.removeConfirm"],
+      }),
+    );
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+      en["common.versionSkew"],
+    );
+    expect(
+      screen.getByText(SURE.value, { selector: ".chip-label" }),
+    ).toBeInTheDocument();
+  });
+
+  it("opens the correction on the quote, under the kind's name", async () => {
+    const user = userEvent.setup();
+    const { writes } = mount(MIXED);
+    await user.click(await screen.findByRole("button", { name: SURE.value }));
+    await user.click(
+      screen.getByRole("button", { name: named("correct", SURE) }),
+    );
+    const dialog = await screen.findByRole("dialog", {
+      name: en["co.facts.correctTitle"].replace(
+        "{kind}",
+        en[factFieldLabelKey("product")],
+      ),
+    });
+    expect(within(dialog).getByText(quoteOf(SURE))).toBeInTheDocument();
+    const input = within(dialog).getByRole("textbox", {
+      name: en["evidence.correctedValue"],
+    });
+    await user.clear(input);
+    await user.type(input, "Clamps{Enter}");
+
+    await screen.findByText("Clamps");
+    expect(writes).toEqual([
+      expect.objectContaining({
+        method: "PATCH",
+        ifMatch: "3",
+        body: { value: "Clamps" },
+      }),
+    ]);
+  });
+});
+
+describe("the facts to check", () => {
+  it("lists the contradictions first and offers no Confirm on them", async () => {
+    const user = userEvent.setup();
+    mount(MIXED);
+    const list = await openChecks(user);
+    expect(
+      [...list.children].map((row) => row.getAttribute("data-fact")),
+    ).toEqual([MISFILED.id, UNSURE.id, VAGUE.id]);
+    const [misfiled, unsure] = [MISFILED, UNSURE].map((one) =>
+      within(rowOf(one)),
+    );
+    expect(
+      misfiled?.getByText(en["co.factSuspect.phoneShapedLocation"]),
+    ).toBeInTheDocument();
+    expect(
+      misfiled?.queryByRole("button", { name: named("confirm", MISFILED) }),
+    ).toBeNull();
+    expect(
+      unsure?.getByRole("button", { name: named("confirm", UNSURE) }),
+    ).toBeInTheDocument();
+  });
+
+  it("moves focus to the next row after a confirm, and to the chapter after the last", async () => {
+    const user = userEvent.setup();
+    mount([UNSURE, VAGUE]);
+    await openChecks(user);
+    await user.click(
+      screen.getByRole("button", { name: named("confirm", UNSURE) }),
+    );
+    await waitFor(() => expect(document.activeElement).toBe(rowOf(VAGUE)));
+    expect(
+      screen.getByText(
+        en["co.facts.confirmedLeft_one"].replace("{count}", "1"),
+      ),
+    ).toHaveAttribute("role", "status");
+
+    await user.click(
+      screen.getByRole("button", { name: named("confirm", VAGUE) }),
+    );
+    expect(await screen.findByText(en["co.facts.checkEmpty"])).toBeVisible();
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByRole("region", { name: en["co.chapter.facts"] }),
+      ),
+    );
+  });
+
+  it("says a refused confirm on the row, apart from its verbs, and keeps focus", async () => {
+    const user = userEvent.setup();
+    mount([UNSURE, VAGUE], { refuse: conflict });
+    await openChecks(user);
+    const confirm = screen.getByRole("button", {
+      name: named("confirm", UNSURE),
+    });
+    await user.click(confirm);
+
+    const alert = await within(rowOf(UNSURE)).findByRole("alert");
+    expect(alert).toHaveTextContent(en["common.versionSkew"]);
+    expect(confirm.parentElement).not.toContainElement(alert);
+    expect(document.activeElement).toBe(confirm);
+  });
+
+  it("confirms the ticked rows one by one and leaves a refused one ticked", async () => {
+    const user = userEvent.setup();
+    const { writes } = mount(MIXED, {
+      refuse: (call) =>
+        call.path.includes("tool hire") ? conflict() : undefined,
+    });
+    await openChecks(user);
+    await user.click(
+      screen.getByRole("checkbox", { name: en["bulk.selectAll"] }),
+    );
+    // The contradiction is ticked too, and is left out of the count.
+    await user.click(
+      screen.getByRole("button", {
+        name: en["co.facts.confirmCount_other"].replace("{count}", "2"),
+      }),
+    );
+
+    expect(
+      await screen.findByText(
+        en["co.facts.notConfirmed_one"].replace("{count}", "1"),
+      ),
+    ).toBeInTheDocument();
+    expect(writes.map((call) => call.ifMatch)).toEqual(["5", "6"]);
+    expect(document.querySelector(`[data-fact="${UNSURE.id}"]`)).toBeNull();
+    const refused = within(rowOf(VAGUE));
+    expect(refused.getByRole("checkbox")).toBeChecked();
+    expect(refused.getByRole("alert")).toHaveTextContent(
+      en["common.versionSkew"],
+    );
+  });
+
+  it("asks once before it removes the ticked rows", async () => {
+    const user = userEvent.setup();
+    const { writes } = mount(MIXED);
+    await openChecks(user);
+    for (const one of [MISFILED, UNSURE]) {
+      await user.click(within(rowOf(one)).getByRole("checkbox"));
+    }
+    await user.click(
+      screen.getByRole("button", {
+        name: en["co.facts.removeCount_other"].replace("{count}", "2"),
+      }),
+    );
+    expect(writes).toHaveLength(0);
+    await user.click(
+      await screen.findByRole("button", {
+        name: en["co.facts.removeManyConfirm_other"].replace("{count}", "2"),
+      }),
+    );
+
+    await waitFor(() => expect(document.activeElement).toBe(rowOf(VAGUE)));
+    expect(writes.map((call) => [call.method, call.ifMatch])).toEqual([
+      ["DELETE", "4"],
+      ["DELETE", "5"],
+    ]);
+  });
+});
+
+describe("the words a fact was read from", () => {
+  const bare = readFact({
+    field: "service",
+    value: "Machine retrofit",
+    evidence_snippet: "… Machine retrofit …",
+    confidence: 0.2,
+  });
+
+  it.each([
+    { name: "with context", fact: UNSURE, quotes: 1 },
+    { name: "that only repeat the value", fact: bare, quotes: 0 },
+  ])(
+    "$name: $quotes in the receipt, the row and the correction",
+    async ({ fact, quotes }) => {
+      const user = userEvent.setup();
+      mount([fact]);
+      const drawn = () => screen.queryAllByText(quoteOf(fact));
+      await user.click(
+        await screen.findByRole("button", {
+          name: `${fact.value} ${en["co.facts.stateToCheck"]}`,
         }),
+      );
+      expect(drawn()).toHaveLength(quotes);
+      await user.keyboard("{Escape}");
+
+      await openChecks(user);
+      expect(drawn()).toHaveLength(quotes);
+
+      await user.click(
+        screen.getByRole("button", { name: named("correct", fact) }),
+      );
+      const dialog = await screen.findByRole("dialog");
+      expect(within(dialog).queryAllByText(quoteOf(fact))).toHaveLength(quotes);
+    },
+  );
+});
+
+describe("finding a fact", () => {
+  it("matches a kind's name as well as a value, past the cap", async () => {
+    const user = userEvent.setup();
+    mount([
+      SURE,
+      ...Array.from({ length: 10 }, (_, at) =>
+        readFact({ field: "certification", value: `ISO ${9000 + at}` }),
       ),
     ]);
-    mount(<CompanyFactsPanel companyId="o-1" anchor={false} canEdit />);
-
-    expect(await screen.findByText("Fleet Manager — telematics")).toBeTruthy();
-    // Counted rather than sampled: an assertion on one row passes whenever the
-    // cap happens to keep that row, which is the accident this rules out.
-    const drawn = [
-      "Fleet Manager — telematics",
-      "Fleet Manager rollout",
-      "Depot",
-      "Routing",
-      "Telematics",
-      "Fuel",
-      "Driver",
-    ].filter((one) => screen.queryByText(one) !== null);
-    expect(drawn).toHaveLength(7);
-    expect(screen.queryByRole("button", { name: /Show all/ })).toBeNull();
+    await user.type(
+      await screen.findByRole("searchbox", { name: en["co.facts.search"] }),
+      "certif",
+    );
+    expect(screen.getAllByText(/^ISO \d+$/)).toHaveLength(10);
+    expect(screen.queryByText(SURE.value)).toBeNull();
   });
 
-  it("removes a fact through the endpoint, with the version it was shown", async () => {
+  it("names the words that matched nothing and clears them on request", async () => {
     const user = userEvent.setup();
-    const calls = stub([
-      fact({
-        category: "signal",
-        field: "certification",
-        value: "ISO 9001",
-        valueKey: "iso 9001",
-        version: 7,
+    mount([SURE]);
+    const search = await screen.findByRole("searchbox", {
+      name: en["co.facts.search"],
+    });
+    await user.type(search, "zzz");
+    expect(
+      screen.getByText(en["search.empty"].replace("{q}", "zzz")),
+    ).toBeInTheDocument();
+    await user.click(
+      screen.getByRole("button", { name: en["table.clearSearch"] }),
+    );
+    expect(screen.getByText(SURE.value)).toBeInTheDocument();
+    expect(document.activeElement).toBe(search);
+  });
+});
+
+describe("stating a fact", () => {
+  async function state(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(
+      await screen.findByRole("button", { name: en["co.facts.add"] }),
+    );
+    const dialog = await screen.findByRole("dialog", {
+      name: en["co.facts.add"],
+    });
+    await user.click(within(dialog).getByRole("combobox"));
+    await user.click(
+      await screen.findByRole("option", {
+        name: en[factFieldLabelKey("named_customer")],
       }),
-    ]);
-    mount(<CompanyFactsPanel companyId="o-1" anchor={false} canEdit />);
-
-    await user.click(await screen.findByRole("button", { name: /Remove ISO/ }));
-    const dialog = await screen.findByRole("dialog");
-
-    await user.click(within(dialog).getByRole("button", { name: "Remove" }));
-
-    await waitFor(() =>
-      expect(calls.some((one) => one.method === "DELETE")).toBe(true),
     );
-    const removal = calls.find((one) => one.method === "DELETE");
-    // The precondition, not just the address: without If-Match the removal is
-    // last-write-wins and would delete a row somebody has since corrected.
-    expect(removal?.ifMatch).toBe("7");
-    // The fact key addresses the row; the version is what stops this removal
-    // landing on a row somebody else has since corrected.
-    // The whole key, not just the field: a multi-value fact has several rows
-    // under one field, and a URL carrying only "certification" would name none
-    // of them in particular.
-    expect(decodeURIComponent(removal?.url ?? "")).toContain(
-      "certification:iso 9001",
+    await user.type(within(dialog).getByRole("textbox"), "Kaufhaus Norde");
+    await user.click(
+      within(dialog).getByRole("button", { name: en["co.facts.addSave"] }),
     );
-  });
+  }
 
-  it("states a new fact with the category its field belongs to", async () => {
+  it("files it under the kind's own category and lands on its chip", async () => {
     const user = userEvent.setup();
-    const calls = stub([]);
-    mount(<CompanyFactsPanel companyId="o-1" anchor={false} canEdit />);
-
-    await user.click(await screen.findByRole("button", { name: "Add fact" }));
-    await user.click(screen.getByRole("combobox"));
-    await user.click(await screen.findByRole("option", { name: "Customer" }));
-    await user.type(screen.getByLabelText("Value"), "Kaufhaus Norde");
-    await user.click(screen.getByRole("button", { name: "Save fact" }));
-
-    await waitFor(() =>
-      expect(calls.some((one) => one.method === "POST")).toBe(true),
-    );
-    // The category rides with the field rather than being asked for
-    // separately: a reader knows they are naming a customer, not that a
-    // customer is a "signal".
-    expect(calls.find((one) => one.method === "POST")?.body).toEqual({
+    const { writes } = mount([SURE]);
+    await state(user);
+    const chip = await screen.findByRole("button", { name: /^Kaufhaus Norde/ });
+    await waitFor(() => expect(document.activeElement).toBe(chip));
+    expect(writes[0]?.body).toEqual({
       category: "signal",
       field: "named_customer",
       value: "Kaufhaus Norde",
     });
   });
 
-  it.each([
-    { anchor: true, stale: true },
-    { anchor: false, stale: false },
-  ])(
-    "stales the settings company profile after a stated fact only when anchor is $anchor",
-    async ({ anchor, stale }) => {
+  it("names both fields when neither is filled, and sends nothing", async () => {
+    const user = userEvent.setup();
+    const { writes } = mount([SURE]);
+    await user.click(
+      await screen.findByRole("button", { name: en["co.facts.add"] }),
+    );
+    await user.click(
+      screen.getByRole("button", { name: en["co.facts.addSave"] }),
+    );
+    for (const field of ["co.facts.addField", "co.facts.addValue"] as const) {
+      expect(
+        screen.getByText(
+          en["common.fieldRequiredNamed"].replace("{field}", en[field]),
+        ),
+      ).toBeInTheDocument();
+    }
+    expect(writes).toHaveLength(0);
+  });
+
+  it.each([{ anchor: true }, { anchor: false }])(
+    "refreshes the settings company profile only for the workspace's own company ($anchor)",
+    async ({ anchor }) => {
       const user = userEvent.setup();
-      const calls = stub([]);
-      const client = mount(
-        <CompanyFactsPanel companyId="o-1" anchor={anchor} canEdit />,
-      );
+      const { client } = mount([], { anchor });
       client.setQueryData(["company"], {});
-
-      await user.click(await screen.findByRole("button", { name: "Add fact" }));
-      await user.click(screen.getByRole("combobox"));
-      await user.click(await screen.findByRole("option", { name: "Customer" }));
-      await user.type(screen.getByLabelText("Value"), "Kaufhaus Norde");
-      await user.click(screen.getByRole("button", { name: "Save fact" }));
-      await waitFor(() => expect(screen.queryByLabelText("Value")).toBeNull());
-
-      expect(calls.some((one) => one.method === "POST")).toBe(true);
-      expect(client.getQueryState(["company"])?.isInvalidated).toBe(stale);
+      await state(user);
+      await screen.findByRole("button", { name: /^Kaufhaus Norde/ });
+      expect(client.getQueryState(["company"])?.isInvalidated).toBe(anchor);
     },
   );
+});
 
-  it("draws no Add and no Remove for a reader who may not write", async () => {
-    stub([fact({ category: "company", field: "founded_year", value: "1998" })]);
-    mount(<CompanyFactsPanel companyId="o-1" anchor={false} canEdit={false} />);
-
-    expect(await screen.findByText("1998")).toBeTruthy();
-    expect(
-      screen.queryByRole("button", { name: /Add fact|Remove/ }),
-    ).toBeNull();
-  });
-
-  it("says there is none where the panel would hold its title alone", async () => {
-    stub([]);
-    mount(<CompanyFactsPanel companyId="o-1" anchor={false} canEdit={false} />);
-    expect(await screen.findByText(en["co.facts.empty"])).toBeTruthy();
-  });
-
-  it("keeps Add on an archived company, refused by the page's sentence, and issues no request", async () => {
+describe("who sees what", () => {
+  it("lets a reader without the edit right read everything and change nothing", async () => {
     const user = userEvent.setup();
-    const calls = stub([
-      fact({
-        category: "company",
-        field: "founded_year",
-        value: "1998",
-      }),
-    ]);
-    mount(
-      <CompanyFactsPanel
-        companyId="o-1"
-        anchor={false}
-        canEdit={false}
-        archivedReasonId="why"
-      />,
+    mount(MIXED, { canEdit: false });
+    await user.click(await screen.findByRole("button", { name: SURE.value }));
+    expect(screen.getByText(quoteOf(SURE))).toBeInTheDocument();
+    const verbs = new RegExp(
+      [
+        en["co.facts.confirmNamed"],
+        en["co.facts.correctNamed"],
+        en["co.facts.remove"],
+        en["co.facts.add"],
+        en["ob.gate.submit"],
+      ]
+        .map((words) => `^${words.replace("{value}", "")}`)
+        .join("|"),
     );
+    expect(screen.queryByRole("button", { name: verbs })).toBeNull();
+    await user.keyboard("{Escape}");
+    await openChecks(user);
+    expect(screen.queryByRole("button", { name: verbs })).toBeNull();
+    expect(screen.queryByRole("checkbox")).toBeNull();
+  });
 
-    expect(await screen.findByText("1998")).toBeTruthy();
-    // No remove control at all: a viewer who may not change a set is not a
-    // viewer whose controls are temporarily unavailable.
-    expect(screen.queryByRole("button", { name: /Remove/ })).toBeNull();
-
-    const add = screen.getByRole("button", { name: "Add fact" });
-    expect(add.getAttribute("aria-disabled")).toBe("true");
-    expect(add.getAttribute("aria-describedby")).toBe("why");
-    await user.click(add);
-    expect(screen.queryByLabelText("Value")).toBeNull();
-    expect(calls.every((one) => one.method === "GET")).toBe(true);
+  it("says there are none yet", async () => {
+    mount([]);
+    expect(await screen.findByText(en["co.facts.empty"])).toBeInTheDocument();
+    expect(screen.queryByRole("searchbox")).toBeNull();
   });
 });

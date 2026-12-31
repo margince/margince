@@ -38,6 +38,20 @@ export const ReadFromAPage: Story = {
   },
 };
 
+// The text it was read from holds only the value, so no quote is drawn.
+export const QuoteRepeatsTheValue: Story = {
+  args: {
+    source: {
+      provenance: { kind: "agent", job: "site_read" },
+      confidence: "high",
+      value: "HydraCore 400 valve block",
+      snippet: "… HydraCore 400 valve block …",
+      sourceUrl: "https://www.nordwerk.example/products",
+      at: "22 Dec 2026",
+    },
+  },
+};
+
 // The address is cut at the panel's edge; the link and its tooltip keep it whole.
 export const LongAddress: Story = {
   args: {

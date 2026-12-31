@@ -10,16 +10,18 @@
 
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { Badge, Button, EmptyState } from "../design-system/atoms";
+import { Badge, EmptyState } from "../design-system/atoms";
 import { DataTable, type DataTableColumn } from "../design-system/datatable";
 import { type Fact, FactList } from "../design-system/factlist";
+import { IconAction } from "../design-system/iconaction";
+import type { LineIcon } from "../design-system/icons";
 import { Panel, PanelBody, PanelRow } from "../design-system/panel";
 import { QueryGate } from "../design-system/querystates";
 import { useLocale, useT } from "../i18n";
 import { useEmploymentZone } from "../lib/employmentcurrency";
 import { useViewerZone } from "../lib/viewerzone";
 import "../design-system/querystates.css";
-import { EntityRef } from "./entityref";
+import { EntityRef, useEntityName } from "./entityref";
 import "./relationshiprows.css";
 import {
   AddRelationshipAction,
@@ -72,6 +74,8 @@ export function RelationshipsTab({
   scope,
   scopeWritable = true,
   refusedReasonId,
+  emptyGlyph,
+  title,
 }: Readonly<{
   scope: RelationshipScope;
   // Whether this reader may change the page's own record. It decides only
@@ -80,6 +84,10 @@ export function RelationshipsTab({
   // The id of an archived record's sentence. Every verb here stays, disabled,
   // and points at it. Leave it out on a live record.
   refusedReasonId?: string;
+  // Folds a panel with no relationships to its title and one quiet line.
+  emptyGlyph?: LineIcon;
+  // The scope's own word for its edges when absent.
+  title?: string;
 }>) {
   const t = useT();
   const copy = scopeCopy(scope);
@@ -89,7 +97,7 @@ export function RelationshipsTab({
   );
   return (
     <Panel
-      title={t(copy.title)}
+      title={title ?? t(copy.title)}
       titleAction={
         addable.length > 0 ? (
           <AddRelationshipAction
@@ -101,7 +109,11 @@ export function RelationshipsTab({
       }
     >
       <PanelBody>
-        <RelationshipRows scope={scope} refusedReasonId={refusedReasonId} />
+        <RelationshipRows
+          scope={scope}
+          refusedReasonId={refusedReasonId}
+          emptyGlyph={emptyGlyph}
+        />
       </PanelBody>
     </Panel>
   );
@@ -129,6 +141,7 @@ export function RelationshipRows({
   refusedReasonId,
   extra,
   stacked,
+  emptyGlyph,
 }: Readonly<{
   scope: RelationshipScope;
   // As on RelationshipsTab.
@@ -138,6 +151,8 @@ export function RelationshipRows({
     render: (rel: Relationship) => ReactNode;
   };
   stacked?: boolean;
+  // As on RelationshipsTab.
+  emptyGlyph?: LineIcon;
 }>) {
   const t = useT();
   const copy = scopeCopy(scope);
@@ -210,14 +225,11 @@ export function RelationshipRows({
         />
       )}
       {mayRemove(rel) && (
-        <Button
-          variant="danger"
-          reasonId={refusedReasonId}
-          onClick={() => removal.ask(rel)}
-          data-testid="remove-relationship"
-        >
-          {t("rel.remove")}
-        </Button>
+        <RemoveEdge
+          counterparty={counterpartyRef(rel, scope)}
+          refusedReasonId={refusedReasonId}
+          onRemove={() => removal.ask(rel)}
+        />
       )}
     </div>
   );
@@ -291,7 +303,7 @@ export function RelationshipRows({
                 <EmptyState>{t(copy.empty)}</EmptyState>
               </PanelBody>
             ) : (
-              <EmptyState>{t(copy.empty)}</EmptyState>
+              <EmptyState glyph={emptyGlyph}>{t(copy.empty)}</EmptyState>
             );
           }
           if (stacked) {
@@ -315,5 +327,33 @@ export function RelationshipRows({
       </QueryGate>
       {removal.dialog}
     </>
+  );
+}
+
+// A row's glyph says nothing about which row, so its name carries the record.
+function RemoveEdge({
+  counterparty,
+  refusedReasonId,
+  onRemove,
+}: Readonly<{
+  counterparty: ReturnType<typeof counterpartyRef>;
+  refusedReasonId?: string;
+  onRemove: () => void;
+}>) {
+  const t = useT();
+  const { name } = useEntityName(
+    counterparty?.kind ?? "company",
+    counterparty?.id,
+  );
+  const verb = t("rel.remove");
+  return (
+    <IconAction
+      action="remove"
+      label={name ? t("table.rowVerb", { verb, name }) : verb}
+      reasonId={refusedReasonId}
+      opensDialog
+      onClick={onRemove}
+      testId="remove-relationship"
+    />
   );
 }
