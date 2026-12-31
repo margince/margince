@@ -40,7 +40,7 @@ import {
 } from "../../lib/lists.queries";
 import { throwProblem, unwrap } from "../../lib/problem";
 import "./lists.css";
-import "./listsection.css";
+import "../../components/listsection.css";
 
 /** Where each record type's rows are read. `ENTITY` names the page a row opens. */
 export const MEMBER_SOURCES = {

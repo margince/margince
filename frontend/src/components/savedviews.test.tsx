@@ -13,14 +13,14 @@ import {
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { ListQuery } from "../../components/listquery";
-import { LocaleProvider } from "../../i18n";
+import { LocaleProvider } from "../i18n";
 import {
   emptyPage,
   ListTableHarness,
   render as renderList,
-} from "../../testing/listquery.testkit";
-import { meFixture } from "../../testing/mefixture";
+} from "../testing/listquery.testkit";
+import { meFixture } from "../testing/mefixture";
+import type { ListQuery } from "./listquery";
 import {
   SavedViewsFailure,
   SaveViewAction,

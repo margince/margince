@@ -3,16 +3,16 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, within } from "storybook/test";
-import type { ListQuery } from "../../components/listquery";
-import { OpenedViewContext } from "../../components/listqueryviews";
-import { ListSurface } from "../../design-system/listsurface";
-import { en as englishCopy } from "../../i18n/en";
-import { type GrantSpec, meFixture } from "../../testing/mefixture";
+import { ListSurface } from "../design-system/listsurface";
+import { en as englishCopy } from "../i18n/en";
+import { type GrantSpec, meFixture } from "../testing/mefixture";
 import {
   installFetchStub,
   jsonResponse,
   StoryProviders,
-} from "../../testing/story-utils";
+} from "../testing/story-utils";
+import type { ListQuery } from "./listquery";
+import { OpenedViewContext } from "./listqueryviews";
 import {
   SavedViewsFailure,
   SaveViewAction,

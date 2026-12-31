@@ -19,6 +19,11 @@ import {
   useOwnerTagChips,
 } from "../../components/recordlist";
 import { RefusedFiltersNote } from "../../components/refusedfiltersnote";
+import {
+  SavedViewsFailure,
+  SaveViewAction,
+  useSavedViewTabs,
+} from "../../components/savedviews";
 import { SegmentedControl } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
 import { Columns3, Table2 } from "../../design-system/icons";
@@ -41,11 +46,6 @@ import { useListPageName } from "../../lib/listpagename";
 import { useMe } from "../../lib/session";
 import { readStored, STORAGE_KEYS, writeStored } from "../../lib/storage";
 import { replaceDial, useUrlParams } from "../../lib/urlstate";
-import {
-  SavedViewsFailure,
-  SaveViewAction,
-  useSavedViewTabs,
-} from "../lists/savedviews";
 import { LeadBulkBar, useBulkDoneMessage } from "./leadbulk";
 import { useLeadSettings } from "./leadhandling";
 import { LEAD_STATUS_FILTER_OPTIONS, LeadBoard } from "./leadpresentation";

@@ -12,6 +12,7 @@ import type { MessageKey } from "../../i18n/en";
 import { type FilterResource, useFilterVocabulary } from "../../lib/filterdata";
 import { type CoreLibraryType, LIBRARY_TYPES } from "../../lib/filtersaddress";
 import { useLists } from "../../lib/lists.queries";
+import { useAllSavedViews } from "../../lib/savedviews.queries";
 import type { UrlParams } from "../../lib/urlstate";
 import { filterSentence, useSentenceWords } from "./filtersentence";
 import { mergeReferencedIds, referencedIdsOf } from "./filtersentence.names";
@@ -31,7 +32,6 @@ import {
   visibleGroups,
   withFound,
 } from "./library";
-import { useAllSavedViews } from "./savedviews.queries";
 
 export const SEARCH_PARAM = "q";
 export const TYPE_PARAM = "type";

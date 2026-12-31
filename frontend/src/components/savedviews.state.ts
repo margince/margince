@@ -4,15 +4,15 @@
 // What a saved view stores for a list, and where a view opens. Pure, so the
 // library and a list's tab rail read one answer.
 
-import type { ListQuery } from "../../components/listquery";
 import {
   type CoreLibraryType,
   LIBRARY_TYPES,
   type ObjectTab,
   tabOfViewResource,
-} from "../../lib/filtersaddress";
-import { type Node, rootGroup } from "../../lib/segmentpredicate";
-import { openableTree, type SavedView } from "./savedviews.queries";
+} from "../lib/filtersaddress";
+import { openableTree, type SavedView } from "../lib/savedviews.queries";
+import { type Node, rootGroup } from "../lib/segmentpredicate";
+import type { ListQuery } from "./listquery";
 
 /**
  * The key a view keeps its list state under. Not `filter`: the server reads

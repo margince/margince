@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { viewNameConflict } from "./viewnamerefusal";
+import { viewNameConflict } from "../../lib/viewnamerefusal";
 // "Save this filter": one question with two answers. A saved view is the
 // reader's own way of looking, counted again on each opening; a Live List is
 // a shared set whose members join and leave as their records change, checked
@@ -23,13 +23,13 @@ import {
 import { useCreateList, useListsAvailable } from "../../lib/lists.queries";
 import { blankRequired, refusalSentences } from "../../lib/problem";
 import type { Route } from "../../lib/router";
+import { filterStateFrom, useSaveView } from "../../lib/savedviews.queries";
 import { encode, type Node } from "../../lib/segmentpredicate";
 import {
   type ListAudience,
   ListAudienceFields,
   useDefaultAudience,
 } from "./listsharing";
-import { filterStateFrom, useSaveView } from "./savedviews.queries";
 
 export type SavedKind = "view" | "list";
 
