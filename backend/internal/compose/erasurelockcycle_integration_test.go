@@ -161,10 +161,12 @@ func runBehindTheReportFence(t *testing.T, e *integration.Env, eraser func() err
 	t.Helper()
 	observer := integration.FreshOwnerConn(t)
 	done, returned := make(chan error, 1), make(chan struct{})
+	started := false
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		if err := storekit.FenceMessagePurge(e.Admin(), tx); err != nil {
 			return err
 		}
+		started = true
 		go func() {
 			defer close(returned)
 			done <- eraser()
@@ -173,6 +175,9 @@ func runBehindTheReportFence(t *testing.T, e *integration.Env, eraser func() err
 		return lockNext(e.Admin(), tx)
 	}); err != nil {
 		t.Errorf("the transaction that held the report fence: %v", err)
+	}
+	if !started {
+		return
 	}
 	if err := <-done; err != nil {
 		t.Errorf("the eraser that waited for the report fence: %v", err)
