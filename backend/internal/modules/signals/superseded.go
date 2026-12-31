@@ -47,10 +47,11 @@ func ResolveSupersededTx(ctx context.Context, tx pgx.Tx, finding StatedFinding) 
 	}
 	var args []any
 	arg := func(v any) string { args = append(args, v); return fmt.Sprintf("$%d", len(args)) }
-	rows, err := tx.Query(ctx, `
+	query := `
 		SELECT id FROM signal
-		 WHERE status = 'open' AND `+finding.liveSignalWhere(arg)+`
-		 ORDER BY id`, args...)
+		 WHERE status = 'open' AND ` + finding.liveSignalWhere(arg) + `
+		 ORDER BY id`
+	rows, err := tx.Query(ctx, query, args...)
 	if err != nil {
 		return fmt.Errorf("find the signals a newer reading contradicts: %w", err)
 	}
@@ -110,10 +111,11 @@ func RestateTx(ctx context.Context, tx pgx.Tx, finding StatedFinding, evidence [
 func lockStatedSignals(ctx context.Context, tx pgx.Tx, finding StatedFinding) ([]statedSignal, error) {
 	var args []any
 	arg := func(v any) string { args = append(args, v); return fmt.Sprintf("$%d", len(args)) }
-	rows, err := tx.Query(ctx, `
+	query := `
 		SELECT id, status, detected_at, evidence FROM signal
-		 WHERE `+finding.liveSignalWhere(arg)+`
-		 ORDER BY id FOR UPDATE`, args...)
+		 WHERE ` + finding.liveSignalWhere(arg) + `
+		 ORDER BY id FOR UPDATE`
+	rows, err := tx.Query(ctx, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("find the signals that state a finding: %w", err)
 	}

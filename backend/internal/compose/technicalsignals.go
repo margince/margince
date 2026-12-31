@@ -153,7 +153,7 @@ func resolveContradicted(ctx context.Context, tx pgx.Tx, change contacts.Technic
 	return nil
 }
 
-// contradictedBy is every change that stops being true. One kind arrived at the
+// contradictedBy lists changes that stop being true. One kind arrived at the
 // value the company left, the other said the value it arrived at was gone.
 func contradictedBy(change contacts.TechnicalChange) []contacts.TechnicalChange {
 	named := func(kind contacts.TechnicalChangeKind, key, value, previous string) contacts.TechnicalChange {
