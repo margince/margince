@@ -80,7 +80,7 @@ jobs:
           path: ${{ runner.temp }}
       - name: Unpack the test binaries and build the migrated template
         run: |
-          scripts/unpack-lane-binaries.sh "$RUNNER_TEMP/integration-bin"
+          "$GITHUB_WORKSPACE/scripts/unpack-lane-binaries.sh" "$RUNNER_TEMP/integration-bin"
           echo "MARGINCE_MIGRATE_BIN=$RUNNER_TEMP/integration-bin/migrate" >> "$GITHUB_ENV"
       - name: Run each test file alone, with coverage
         working-directory: .
