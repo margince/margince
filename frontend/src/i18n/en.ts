@@ -8726,7 +8726,6 @@ export const en = {
   "co.spine.today": "Today",
   "co.spine.lastSpoke": "Last contact",
   "co.spine.expectedClose": "Expected close",
-  "today.quiet": "Nothing needs attention right now.",
   "task.untitled": "Untitled task",
   "task.assigneeYou": "You",
   "task.next.openContact": "Open contact",

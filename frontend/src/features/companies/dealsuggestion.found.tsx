@@ -1,18 +1,21 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Handshake } from "../design-system/icons";
-import { QuietVerbs } from "../design-system/verbvolume";
-import { WorkGroup, WorkRow } from "../design-system/workrow";
-import { formatMoney, formatNumber } from "../format/format";
-import { useLocale, useT } from "../i18n";
-import { SuggestionAnswers, SuggestionBasis } from "./dealsuggestion";
+import {
+  SuggestionAnswers,
+  SuggestionBasis,
+} from "../../components/dealsuggestion";
 import {
   type DealSuggestion,
   suggestedName,
   useDealSuggestions,
-} from "./dealsuggestions.queries";
-import "./dealsuggestion.css";
+} from "../../components/dealsuggestions.queries";
+import { Handshake } from "../../design-system/icons";
+import { QuietVerbs } from "../../design-system/verbvolume";
+import { WorkGroup, WorkRow } from "../../design-system/workrow";
+import { formatMoneyWhole, formatNumber } from "../../format/format";
+import { useLocale, useT } from "../../i18n";
+import "../../components/dealsuggestion.css";
 
 /** The deals Margince found on this account, as rows of its suggested next steps. */
 export function CompanySuggestions({
@@ -50,7 +53,7 @@ function FoundDeal({ suggestion }: Readonly<{ suggestion: DealSuggestion }>) {
       <p className="dealsuggestion-name">{suggestedName(suggestion, t)}</p>
       <p className="dealsuggestion-figures t-caption">
         {amount != null && currency && (
-          <span>{formatMoney(amount, currency, locale)}</span>
+          <span>{formatMoneyWhole(amount, currency, locale)}</span>
         )}
         <span>
           {t("provider.profile.confidence", {

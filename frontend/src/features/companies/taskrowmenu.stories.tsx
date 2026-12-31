@@ -3,12 +3,12 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, within } from "storybook/test";
-import { en } from "../i18n/en";
+import { en } from "../../i18n/en";
 import {
   installFetchStub,
   meRoute,
   StoryProviders,
-} from "../testing/story-utils";
+} from "../../testing/story-utils";
 import { TaskRowMenu } from "./taskrowmenu";
 
 const meta: Meta<typeof TaskRowMenu> = {

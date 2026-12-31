@@ -14,7 +14,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useTaskUpdate } from "../../components/taskwrite";
 import { ToastProvider, ToastRegion } from "../../design-system/toast";
 import { en } from "../../i18n/en";
-import { pretendReaderZone } from "../../testing/readerzone.testkit";
 import {
   installFetchStub,
   jsonResponse,
@@ -34,7 +33,6 @@ import {
 import { CompanyTaskRow } from "./companytaskrows";
 
 beforeEach(() => {
-  pretendReaderZone("Europe/Berlin");
   // Only the clock: the queries and the menus keep their real timers.
   vi.useFakeTimers({ toFake: ["Date"], now: new Date(AS_OF) });
 });
@@ -68,7 +66,13 @@ function Row({
   );
 }
 
-function show(step: OpenStep, { readOnly = false } = {}) {
+function show(
+  step: OpenStep,
+  {
+    readOnly = false,
+    stored = 3,
+  }: { readOnly?: boolean; stored?: number } = {},
+) {
   const writes: Write[] = [];
   const onOpenTask = vi.fn();
   installFetchStub({
@@ -98,21 +102,29 @@ function show(step: OpenStep, { readOnly = false } = {}) {
     if (!(input instanceof Request) || input.method !== "PATCH") {
       return answer(input);
     }
-    writes.push({
-      ifMatch: input.headers.get("If-Match"),
-      body: await input.json(),
-    });
-    return jsonResponse({ id: step.activity_id, version: 4, links: [] });
+    const ifMatch = input.headers.get("If-Match");
+    writes.push({ ifMatch, body: await input.json() });
+    return ifMatch?.includes(String(stored))
+      ? jsonResponse({ id: step.activity_id, version: stored + 1, links: [] })
+      : jsonResponse(
+          { title: "Conflict", status: 409, code: "version_skew" },
+          409,
+        );
   });
-  render(
+  const page = (now: OpenStep) => (
     <StoryProviders>
       <ToastProvider>
-        <Row step={step} readOnly={readOnly} onOpenTask={onOpenTask} />
+        <Row step={now} readOnly={readOnly} onOpenTask={onOpenTask} />
         <ToastRegion />
       </ToastProvider>
-    </StoryProviders>,
+    </StoryProviders>
   );
-  return { writes, onOpenTask };
+  const { rerender } = render(page(step));
+  return {
+    writes,
+    onOpenTask,
+    readAgain: (now: OpenStep) => rerender(page(now)),
+  };
 }
 
 describe("a row of the company's tasks", () => {
@@ -284,27 +296,31 @@ describe("the row's menu", () => {
       screen.getByRole("button", { name: `More actions for ${step.subject}` }),
     );
 
-  it("hands the task to a colleague at the version the row showed", async () => {
-    const user = userEvent.setup();
-    const { writes } = show(LATE);
+  const openHandOver = async (user: ReturnType<typeof userEvent.setup>) => {
     await openMenu(user, LATE);
     await user.click(
       screen.getByRole("button", { name: en["tasks.handOver"] }),
     );
+    const cancel = await screen.findByRole("button", {
+      name: en["worklist.manager.cancel"],
+    });
+    const form = within(cancel.parentElement as HTMLElement);
+    return {
+      colleague: form.getByRole("combobox", {
+        name: en["worklist.manager.reassignTo"],
+      }),
+      submit: form.getByRole("button", { name: en["tasks.handOver"] }),
+    };
+  };
 
-    const form = within(
-      (
-        await screen.findByRole("button", {
-          name: en["worklist.manager.cancel"],
-        })
-      ).parentElement as HTMLElement,
-    );
-    await user.click(
-      form.getByRole("combobox", { name: en["worklist.manager.reassignTo"] }),
-    );
+  it("hands the task to a colleague at the version the row showed", async () => {
+    const user = userEvent.setup();
+    const { writes } = show(LATE);
+    const { colleague, submit } = await openHandOver(user);
+    await user.click(colleague);
     await user.click(await screen.findByRole("option", { name: /Rep One/ }));
     expect(screen.queryByRole("option", { name: /Demo Admin/ })).toBeNull();
-    await user.click(form.getByRole("button", { name: en["tasks.handOver"] }));
+    await user.click(submit);
 
     await waitFor(() =>
       expect(writes).toEqual([
@@ -314,6 +330,46 @@ describe("the row's menu", () => {
         },
       ]),
     );
+  });
+
+  it("says that a colleague is missing when none is picked", async () => {
+    const user = userEvent.setup();
+    const { writes } = show(LATE);
+    const { colleague, submit } = await openHandOver(user);
+    await user.click(submit);
+
+    expect(await screen.findByText(en["record.fieldRequired"])).toBeTruthy();
+    await waitFor(() => expect(document.activeElement).toBe(colleague));
+    expect(writes).toEqual([]);
+
+    await user.click(colleague);
+    await user.click(await screen.findByRole("option", { name: /Rep One/ }));
+    expect(screen.queryByText(en["record.fieldRequired"])).toBeNull();
+  });
+
+  it("hands over the task as it is now after a colleague changed it first", async () => {
+    const user = userEvent.setup();
+    const { writes, readAgain } = show(LATE, { stored: 4 });
+    const pickAndSend = async () => {
+      const { colleague, submit } = await openHandOver(user);
+      await user.click(colleague);
+      await user.click(await screen.findByRole("option", { name: /Rep One/ }));
+      await user.click(submit);
+    };
+
+    await pickAndSend();
+    await screen.findByText(en["worklist.manager.reassignFailed"]);
+    readAgain({ ...LATE, version: 4 });
+    expect(
+      screen.queryByRole("button", { name: en["worklist.manager.cancel"] }),
+    ).toBeNull();
+
+    await pickAndSend();
+    await screen.findByText(en["worklist.manager.reassigned"]);
+    expect(writes.map(({ ifMatch }) => ifMatch)).toEqual([
+      expect.stringContaining("3"),
+      expect.stringContaining("4"),
+    ]);
   });
 
   it("offers a reminder on the reader's own task alone", async () => {

@@ -4,10 +4,18 @@
 /** @vitest-environment happy-dom */
 
 import "@testing-library/jest-dom/vitest";
-import { cleanup, screen, waitFor, within } from "@testing-library/react";
+import {
+  type ByRoleOptions,
+  cleanup,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ToastProvider, ToastRegion } from "../../design-system/toast";
+import { translate } from "../../i18n";
+import { en } from "../../i18n/en";
 import { jsonResponse, render } from "../../testing/brief.testkit";
 import { type GrantSpec, meFixture } from "../../testing/mefixture";
 import { accountScanKey } from "./accountscan";
@@ -124,12 +132,17 @@ function section({
   };
 }
 
-const button = (name: string | RegExp) => screen.findByRole("button", { name });
+const button = (name: ByRoleOptions["name"]) =>
+  screen.findByRole("button", { name });
 const rowSaying = async (text: string) => {
   const row = (await screen.findByText(text)).closest("li");
   if (!row) throw new Error(`"${text}" stands in no row`);
   return row;
 };
+const startingWith = (text: string) => (said: string) => said.startsWith(text);
+const DISMISS_FAILED = startingWith(en["co.changes.dismissFailed"]);
+const technology = (parts: string) =>
+  translate("en", "co.changes.tech.title", { parts });
 const HAMBURG = "Opens a second office in Hamburg";
 
 describe("a change on the list", () => {
@@ -145,11 +158,11 @@ describe("a change on the list", () => {
     });
 
     const row = await rowSaying("Contract ends on 31 March");
-    expect(row).toHaveTextContent("Contract ending");
+    expect(row).toHaveTextContent(en["signal.kind.contract_ended"]);
     expect(within(row).getByText("Important")).toHaveClass("sr-only");
     expect(row).toHaveTextContent("10 Aug");
     expect(
-      screen.getByRole("heading", { name: "Company changes" }),
+      screen.getByRole("heading", { name: en["co.changes.title"] }),
     ).toBeInTheDocument();
   });
 
@@ -203,7 +216,7 @@ describe("a change on the list", () => {
     });
 
     expect(
-      await screen.findByRole("link", { name: "Open project" }),
+      await screen.findByRole("link", { name: en["co.signals.openProject"] }),
     ).toHaveAttribute("href", expect.stringContaining("projects/pr-1"));
   });
 
@@ -231,12 +244,12 @@ describe("the technology row", () => {
   it("counts and names the newest readings, and opens to each with its day", async () => {
     const { user } = section({ signals: website });
 
-    const row = await rowSaying("Website technology: 2 gone, 1 new");
+    const row = await rowSaying(technology("2 gone, 1 new"));
     expect(row).toHaveTextContent(
       "Gone: WordPress, SAP · New: Plausible Analytics",
     );
 
-    await user.click(await button("Show technology changes"));
+    await user.click(await button(en["co.changes.tech.show"]));
 
     const opened = within(row).getAllByRole("listitem");
     expect(opened.map((change) => change.textContent)).toEqual([
@@ -244,7 +257,7 @@ describe("the technology row", () => {
       expect.stringMatching(/^No longer uses SAP.*4 Aug/),
       expect.stringMatching(/^Now uses Plausible Analytics.*3 Aug/),
     ]);
-    expect(await button("Hide technology changes")).toHaveAttribute(
+    expect(await button(en["co.changes.tech.hide"])).toHaveAttribute(
       "aria-expanded",
       "true",
     );
@@ -254,32 +267,32 @@ describe("the technology row", () => {
     const { user, statusOf } = section({ signals: website });
     const statuses = () => website.map(({ id }) => statusOf(id));
 
-    await user.click(await button(/^Dismiss: Website technology/));
-    await screen.findByText("No changes at this company.");
+    await user.click(await button(startingWith(`Dismiss: ${technology("")}`)));
+    await screen.findByText(en["co.changes.empty"]);
     expect(statuses()).toEqual(website.map(() => "dismissed"));
 
     await user.click(await button("Undo"));
-    await screen.findByText(/^Website technology/);
+    await screen.findByText(startingWith(technology("")));
     expect(statuses()).toEqual(website.map(() => "open"));
-    expect(screen.getByText("Change restored")).toBeInTheDocument();
+    expect(screen.getByText(en["co.changes.restored"])).toBeInTheDocument();
   });
 
   it("says once how many changes stayed, shows those, and brings the rest back", async () => {
     const { user, statusOf } = section({ signals: website, moved: ["sap"] });
 
-    await user.click(await button(/^Dismiss: Website technology/));
+    await user.click(await button(startingWith(`Dismiss: ${technology("")}`)));
 
     expect(
       await screen.findByText("1 of 4 changes was not dismissed."),
     ).toBeInTheDocument();
     expect(await screen.findByText("No longer uses SAP")).toBeInTheDocument();
-    expect(screen.queryByText("Change dismissed")).toBeNull();
-    expect(screen.queryByText(/^Could not dismiss/)).toBeNull();
+    expect(screen.queryByText(en["co.changes.dismissed"])).toBeNull();
+    expect(screen.queryByText(DISMISS_FAILED)).toBeNull();
     expect(statusOf("pa")).toBe("dismissed");
     expect(statusOf("sap")).toBe("open");
 
     await user.click(await button("Undo"));
-    await screen.findByText(/^Website technology/);
+    await screen.findByText(startingWith(technology("")));
     expect(statusOf("pa")).toBe("open");
   });
 });
@@ -291,7 +304,7 @@ describe("dismissing a change", () => {
     });
 
     await user.click(await button(`Dismiss: ${HAMBURG}`));
-    await screen.findByText("Change dismissed");
+    await screen.findByText(en["co.changes.dismissed"]);
     await user.click(await button("Undo"));
     await screen.findByText(HAMBURG);
 
@@ -324,9 +337,7 @@ describe("dismissing a change", () => {
 
     await user.click(await button(`Dismiss: ${HAMBURG}`));
 
-    expect(
-      await screen.findByText(/^Could not dismiss the change\./),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(DISMISS_FAILED)).toBeInTheDocument();
     expect(screen.getByText(HAMBURG)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
   });
@@ -359,17 +370,17 @@ describe("where focus goes when a row leaves", () => {
   it("goes to the technology row when one of its changes leaves", async () => {
     const { user } = section({ signals: website });
 
-    await user.click(await button("Show technology changes"));
+    await user.click(await button(en["co.changes.tech.show"]));
     await user.click(await button("Dismiss: No longer uses SAP"));
 
-    await screen.findByText("Website technology: 2 gone");
-    expect(await button("Hide technology changes")).toHaveFocus();
+    await screen.findByText(technology("2 gone"));
+    expect(await button(en["co.changes.tech.hide"])).toHaveFocus();
   });
 
   it("goes to the change that stays when it was the technology row's last but one", async () => {
     const { user } = section({ signals: [first, ...website.slice(0, 2)] });
 
-    await user.click(await button("Show technology changes"));
+    await user.click(await button(en["co.changes.tech.show"]));
     await user.click(await button("Dismiss: No longer uses SAP"));
 
     await waitFor(async () =>
@@ -394,7 +405,7 @@ describe("adding a change as a task", () => {
 
     await user.click(await button(`Add as task: ${stalled.summary}`));
     await screen.findByText("Task added");
-    await screen.findByText("No changes at this company.");
+    await screen.findByText(en["co.changes.empty"]);
     expect(sent[0]).toMatchObject({
       route: "POST /tasks",
       body: {
@@ -423,11 +434,9 @@ describe("adding a change as a task", () => {
     await user.click(await button(`Add as task: ${stalled.summary}`));
 
     expect(
-      await screen.findByText(
-        /^The task was added, but the change is still listed\./,
-      ),
+      await screen.findByText(startingWith(en["co.changes.addedStillListed"])),
     ).toBeInTheDocument();
-    expect(screen.queryByText(/^Could not dismiss/)).toBeNull();
+    expect(screen.queryByText(DISMISS_FAILED)).toBeNull();
   });
 
   it("is not offered on a company the reader may not change", async () => {
@@ -464,9 +473,7 @@ describe("what the section says without rows, or without verbs", () => {
 
   it("says that nothing changed", async () => {
     section({});
-    expect(
-      await screen.findByText("No changes at this company."),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(en["co.changes.empty"])).toBeInTheDocument();
   });
 
   it("says that the role hides it", async () => {
@@ -477,7 +484,7 @@ describe("what the section says without rows, or without verbs", () => {
           403,
         ),
     });
-    expect(await screen.findByText("Hidden for your role")).toBeInTheDocument();
+    expect(await screen.findByText(en["state.withheld"])).toBeInTheDocument();
   });
 
   it("reads again after a failure", async () => {

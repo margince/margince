@@ -57,7 +57,6 @@ describe("a contact with little context", () => {
     expect(
       screen.getAllByText(en["contact.moment.rule.thin_relationship"]).length,
     ).toBeGreaterThan(0);
-    expect(screen.queryByText(en["today.quiet"])).toBeNull();
     await userEvent
       .setup()
       .click(screen.getByRole("button", { name: en["focus.measures"] }));

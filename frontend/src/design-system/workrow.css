@@ -235,7 +235,8 @@
 }
 
 /* A glyph is quieter than the row's words until it is reached for. */
-.work-row-actions .btn-bare {
+:where(.work-row-actions) .iconbtn,
+:where(.work-row-actions) .btn.btn-bare {
   color: var(--textSecondary);
 }
 
@@ -352,7 +353,9 @@ button.work-row-way {
 
   /* The last glyph, not the air of its box, ends where the time does. */
   .work-row-plain[data-glyph-actions]
-    > .work-row-actions:has(> :last-child .btn-bare:last-child) {
+    > .work-row-actions:has(> :last-child .iconbtn:last-child),
+  .work-row-plain[data-glyph-actions]
+    > .work-row-actions:has(> :last-child .btn.btn-bare:last-child) {
     margin-inline-end: calc(-1 * var(--space-2));
   }
 

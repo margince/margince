@@ -3,6 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, within } from "storybook/test";
+import { en } from "../../i18n/en";
 import type { SignalKind } from "../../lib/recordlabels";
 import type { GrantSpec } from "../../testing/mefixture";
 import {
@@ -141,13 +142,13 @@ export const TechnologyOpened: Story = {
     // browser: keys, Enter opens the row and focus stays on its control
     const canvas = within(canvasElement);
     const toggle = await canvas.findByRole("button", {
-      name: "Show technology changes",
+      name: en["co.changes.tech.show"],
     });
     toggle.focus();
     await userEvent.keyboard("{Enter}");
     await expect(canvas.getByText("No longer uses SAP")).toBeVisible();
     await expect(
-      canvas.getByRole("button", { name: "Hide technology changes" }),
+      canvas.getByRole("button", { name: en["co.changes.tech.hide"] }),
     ).toHaveFocus();
   },
 };

@@ -1,20 +1,23 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { ActionGlyph } from "../design-system/actionicons";
-import { Button, OverflowMenu } from "../design-system/atoms";
-import { middayInstant } from "../format/calendarday";
-import { formatDayMonthNearYear } from "../format/format";
-import { useNow } from "../format/now";
-import { type Locale, useLocale, useT } from "../i18n";
-import { useTaskDueClocks } from "../lib/companyzone";
-import { currentDueFields, useMoveTask } from "./taskduedatepick";
+import {
+  currentDueFields,
+  useMoveTask,
+} from "../../components/taskduedatepick";
 import {
   type SnoozeChoice,
   snoozeChoices,
   type TaskDeadline,
-} from "./tasksnooze";
-import type { useTaskUpdate } from "./taskwrite";
+} from "../../components/tasksnooze";
+import type { useTaskUpdate } from "../../components/taskwrite";
+import { ActionGlyph } from "../../design-system/actionicons";
+import { Button, OverflowMenu } from "../../design-system/atoms";
+import { middayInstant } from "../../format/calendarday";
+import { formatDayMonthNearYear } from "../../format/format";
+import { useNow } from "../../format/now";
+import { type Locale, useLocale, useT } from "../../i18n";
+import { useTaskDueClocks } from "../../lib/companyzone";
 
 const MINUTE_MS = 60_000;
 

@@ -88,7 +88,7 @@ export const PromiseKeptByMail: Story = {
 export const PickADate: Story = {
   render: () => <Rows steps={[UNDATED, LATER]} />,
   play: async ({ canvasElement }) => {
-    // browser: focus, the date form opens under its row and takes the keyboard
+    // browser: portal-focus, the date form opens under its row and takes the keyboard
     const user = userEvent.setup();
     const canvas = within(canvasElement);
     const page = within(canvasElement.ownerDocument.body);

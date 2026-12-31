@@ -8,17 +8,17 @@ import {
   useMutationState,
   useQueryClient,
 } from "@tanstack/react-query";
-import { api } from "../api/client";
-import type { components } from "../api/schema";
-import { ifMatch, requireVersion } from "../api/version";
-import { useToast } from "../design-system/toast";
-import { useT } from "../i18n";
-import { taskWriteKeys } from "../lib/activitykeys";
-import { problemMessageOf, unwrap } from "../lib/problem";
-import { useSeatUndo } from "../lib/seatundo";
-import { refetchAfterWrite } from "../lib/taskwritefollowup";
-import { worklistKey } from "../lib/workkeys";
-import { useActivityGate, writableTarget } from "./activitygate";
+import { api } from "../../api/client";
+import type { components } from "../../api/schema";
+import { ifMatch, requireVersion } from "../../api/version";
+import { useActivityGate, writableTarget } from "../../components/activitygate";
+import { useToast } from "../../design-system/toast";
+import { useT } from "../../i18n";
+import { taskWriteKeys } from "../../lib/activitykeys";
+import { problemMessageOf, unwrap } from "../../lib/problem";
+import { useSeatUndo } from "../../lib/seatundo";
+import { refetchAfterWrite } from "../../lib/taskwritefollowup";
+import { worklistKey } from "../../lib/workkeys";
 
 type Activity = components["schemas"]["Activity"];
 type CreateTaskRequest = components["schemas"]["CreateTaskRequest"];

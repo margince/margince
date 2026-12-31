@@ -26,7 +26,7 @@ import { PeekCard, type PeekContent, usePeek } from "../../design-system/peek";
 import { Popover } from "../../design-system/popover";
 import { SourceLink } from "../../design-system/sourcelink";
 import { activityDayNearYear } from "../../format/activitywhen";
-import { foldForMatch } from "../../format/collate";
+import { foldForSearch } from "../../format/collate";
 import { type Locale, type Translator, useLocale, useT } from "../../i18n";
 import { useViewerZone } from "../../lib/viewerzone";
 import "./evidencesources.css";
@@ -199,7 +199,7 @@ function printed(
   day: string | undefined,
   { said }: Reading,
 ): Pick<Source, "label" | "unprinted"> {
-  const repeats = name && foldForMatch(said).includes(foldForMatch(name));
+  const repeats = name && foldForSearch(said).includes(foldForSearch(name));
   return {
     label: [repeats || !name ? instead : name, day].filter(Boolean).join(", "),
     unprinted: repeats ? name : undefined,

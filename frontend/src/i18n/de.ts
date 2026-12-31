@@ -8778,7 +8778,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "co.spine.today": "Heute",
   "co.spine.lastSpoke": "Letzter Kontakt",
   "co.spine.expectedClose": "Erwarteter Abschluss",
-  "today.quiet": "Gerade besteht kein Handlungsbedarf.",
   "task.untitled": "Aufgabe ohne Titel",
   "task.assigneeYou": "Du",
   "task.next.openContact": "Kontakt öffnen",

@@ -75,7 +75,9 @@
 }
 
 @container work-group (max-width: 36rem) {
-  .co-suggest .work-row > .work-row-title:has(> .voice) {
+  .co-suggest
+    .work-row:has(> .work-row-mark > [data-tone="ai"])
+    > .work-row-title {
     margin-block: 0 var(--space-1); /* ds:ignore a bubble starts level with its tile */
   }
 }

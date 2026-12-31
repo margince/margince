@@ -15,7 +15,6 @@ import {
   acceptBody,
   DealSuggestionCard,
 } from "../../components/dealsuggestion";
-import { CompanySuggestions } from "../../components/dealsuggestion.found";
 import type { DealSuggestion } from "../../components/dealsuggestions.queries";
 import { pickOption } from "../../design-system/select-testing";
 import { ToastProvider, ToastRegion } from "../../design-system/toast";
@@ -24,7 +23,7 @@ import { en as englishCopy } from "../../i18n/en";
 import { meFixture } from "../../testing/mefixture";
 import { DealsScreen } from "./deals";
 
-// A Deal Scout suggestion on the three surfaces that draw one, and the two
+// A Deal Scout suggestion as a card and on the pipeline board, and the two
 // answers a rep gives it. The board case is the one the feature must never
 // break: a suggestion sits beside a column's deals and changes none of its
 // figures.
@@ -621,42 +620,5 @@ describe("the accept dialog's pickers and the refusals", () => {
     expect(
       await screen.findByText(englishCopy["dealSuggestion.failed"]),
     ).toBeTruthy();
-  });
-});
-
-describe("a suggestion on its company's page", () => {
-  it("draws the account's suggestion with its evidence, worded by kind", async () => {
-    const signalled: DealSuggestion = {
-      ...suggestion,
-      name_hint: "opportunity_signalled",
-      confidence: 0.5,
-      amount_minor: null,
-      currency: null,
-      evidence: [
-        {
-          kind: "signal",
-          signal_id: "sg-e",
-          occurred_at: "2026-09-25T10:00:00Z",
-          title: "They asked for a second phase",
-        },
-      ],
-    };
-    vi.stubGlobal("fetch", stubBackend({ suggestions: [signalled] }));
-    draw(<CompanySuggestions companyId="co-1" />);
-
-    expect(await screen.findByText("Acme GmbH: buying signals")).toBeTruthy();
-    expect(
-      screen.getByText("Signal: They asked for a second phase"),
-    ).toBeTruthy();
-    expect(screen.getByText("50% confidence")).toBeTruthy();
-    expect(screen.queryByText("low")).toBeNull();
-  });
-
-  it("draws nothing for an account with no suggestion", async () => {
-    const fetched = stubBackend({ suggestions: [] });
-    vi.stubGlobal("fetch", fetched);
-    const { container } = draw(<CompanySuggestions companyId="co-1" />);
-    await waitFor(() => expect(fetched).toHaveBeenCalled());
-    expect(container.querySelector("[data-testid=deal-suggestion]")).toBeNull();
   });
 });

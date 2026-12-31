@@ -8,10 +8,10 @@ import type { QueryKey } from "@tanstack/react-query";
 import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ToastProvider, ToastRegion } from "../design-system/toast";
-import { en } from "../i18n/en";
-import { jsonResponse, render } from "../testing/brief.testkit";
-import { meFixture } from "../testing/mefixture";
+import { ToastProvider, ToastRegion } from "../../design-system/toast";
+import { en } from "../../i18n/en";
+import { jsonResponse, render } from "../../testing/brief.testkit";
+import { meFixture } from "../../testing/mefixture";
 import { useAddAsTask } from "./addastask";
 
 afterEach(() => {

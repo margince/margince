@@ -8543,7 +8543,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "co.spine.today": "Hôm nay",
   "co.spine.lastSpoke": "Liên lạc gần nhất",
   "co.spine.expectedClose": "Ngày chốt dự kiến",
-  "today.quiet": "Hiện chưa có gì cần chú ý.",
   "task.untitled": "Việc cần làm chưa có tiêu đề",
   "task.assigneeYou": "Bạn",
   "task.next.openContact": "Mở liên hệ",

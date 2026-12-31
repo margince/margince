@@ -2,9 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useId } from "react";
-import { useAddAsTask, useMayAddTaskTo } from "../../components/addastask";
 import type { OpenReceipt } from "../../components/citations";
-import { CompanySuggestions } from "../../components/dealsuggestion.found";
 import { useDealSuggestions } from "../../components/dealsuggestions.queries";
 import { EntityRef } from "../../components/entityref";
 import { MeetingOthers } from "../../components/meetingothers";
@@ -27,6 +25,7 @@ import {
   scanIsLive,
   useAccountScan,
 } from "./accountscan";
+import { useAddAsTask, useMayAddTaskTo } from "./addastask";
 import type { Company360 } from "./company360";
 import {
   recordNamesIn,
@@ -39,6 +38,7 @@ import {
   useAddedSetAside,
   useCompanySetAside,
 } from "./companysetaside";
+import { CompanySuggestions } from "./dealsuggestion.found";
 import "./companysuggestedsteps.css";
 
 /**

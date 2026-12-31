@@ -56,7 +56,10 @@
 }
 
 @media (hover: hover) {
-  .co-changes .work-row:hover:has(> .work-row-open) {
+  .co-changes
+    .work-row:hover:not(:disabled, [aria-disabled="true"]):has(
+      > .work-row-open
+    ) {
     background: none;
   }
 }

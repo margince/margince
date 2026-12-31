@@ -10,7 +10,6 @@ import {
 import { api, FIRST_PAGE } from "../../api/client";
 import type { components } from "../../api/schema";
 import { ifMatch, requireVersion } from "../../api/version";
-import { useAddAsTask, useMayAddTaskTo } from "../../components/addastask";
 import { useToast } from "../../design-system/toast";
 import { formatNumber } from "../../format/format";
 import { type Translator, useLocale, usePlural, useT } from "../../i18n";
@@ -18,6 +17,7 @@ import { useCanWrite } from "../../lib/capability";
 import { problemMessageOf, unwrap } from "../../lib/problem";
 import { useUndoableRemoval } from "../../lib/undoableremoval";
 import { accountScanKey } from "./accountscan";
+import { useAddAsTask, useMayAddTaskTo } from "./addastask";
 import type { Company } from "./companies";
 import type { Change, Signal } from "./companychanges.fold";
 

@@ -3,12 +3,15 @@
 
 import type { QueryKey } from "@tanstack/react-query";
 import { useState } from "react";
-import { Button, OverflowMenu, PendingBody } from "../design-system/atoms";
-import { ErrorLine } from "../design-system/errorline";
-import { useT } from "../i18n";
-import { useActivity } from "../lib/activityread";
-import { TaskReminderLines, useRemindsReader } from "./taskreminder";
-import { useTaskUpdate } from "./taskwrite";
+import {
+  TaskReminderLines,
+  useRemindsReader,
+} from "../../components/taskreminder";
+import { useTaskUpdate } from "../../components/taskwrite";
+import { Button, OverflowMenu, PendingBody } from "../../design-system/atoms";
+import { ErrorLine } from "../../design-system/errorline";
+import { useT } from "../../i18n";
+import { useActivity } from "../../lib/activityread";
 
 /** What a reader who may change a task does with it from its row. */
 export function TaskRowMenu({

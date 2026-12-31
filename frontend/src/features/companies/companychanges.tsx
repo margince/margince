@@ -167,6 +167,7 @@ function ChangeActions({
   const busy = verbs.isAdding(change) || verbs.isMarking(signals);
   if (!addAsTask && !dismiss) return null;
   return (
+    // ds:ignore display: contents, the row spaces the verbs
     <span className="co-changes-verbs" ref={actions}>
       {addAsTask && (
         <IconAction
@@ -221,6 +222,7 @@ function TechnologyRow({
       time={useDayOf(changes[0].signal)}
       glyphActions
       actions={
+        // ds:ignore display: contents, the row spaces the verbs
         <span className="co-changes-verbs" ref={actions}>
           <IconAction
             variant="bare"

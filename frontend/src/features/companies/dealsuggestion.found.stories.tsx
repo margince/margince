@@ -3,14 +3,14 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, within } from "storybook/test";
-import { suggestion } from "../testing/dealsuggestion.fixture";
-import type { GrantSpec } from "../testing/mefixture";
+import { suggestion } from "../../testing/dealsuggestion.fixture";
+import type { GrantSpec } from "../../testing/mefixture";
 import {
   installFetchStub,
   jsonResponse,
   meRoute,
   StoryProviders,
-} from "../testing/story-utils";
+} from "../../testing/story-utils";
 import { CompanySuggestions } from "./dealsuggestion.found";
 
 const meta: Meta<typeof CompanySuggestions> = {

@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: frontend/src/features/companies/companytasklist.tsx frontend/src/features/companies/companytask.groups.ts frontend/src/features/companies/companytaskrows.tsx frontend/src/features/companies/companysuggestedsteps.tsx frontend/src/features/companies/companychanges.tsx frontend/src/features/companies/companychanges.fold.ts frontend/src/features/companies/companychanges.queries.ts frontend/src/components/addastask.ts frontend/src/components/taskrowmenu.tsx frontend/src/components/tasksnoozemenu.tsx backend/internal/compose/company360/sections.go backend/internal/compose/company360/suggestiontask.go backend/internal/compose/technicalsignals.go backend/internal/modules/signals/superseded.go -->
+<!-- describes: frontend/src/features/companies/companytasklist.tsx frontend/src/features/companies/companytask.groups.ts frontend/src/features/companies/companytaskrows.tsx frontend/src/features/companies/companysuggestedsteps.tsx frontend/src/features/companies/companychanges.tsx frontend/src/features/companies/companychanges.fold.ts frontend/src/features/companies/companychanges.queries.ts frontend/src/features/companies/addastask.ts frontend/src/features/companies/taskrowmenu.tsx frontend/src/features/companies/tasksnoozemenu.tsx backend/internal/compose/company360/sections.go backend/internal/compose/company360/suggestiontask.go backend/internal/compose/technicalsignals.go backend/internal/modules/signals/superseded.go -->
 # The Tasks tab of a company
 
 A company's **Tasks** tab shows what to do about one company now, and what changed there. For all your
@@ -41,5 +41,5 @@ listed and there is no **Dismiss**.
 
 Two or more changes to a company's technology, mail, hosting or web services share one row, titled
 **Website technology**. Open it to see each. A newer reading that says something different closes the older change.
-A change that a newer reading closed comes back if it is seen again. One that a person dismissed or made into a
-task stays off. Also called: signals, company news, buying signals.
+A change that a newer reading closed comes back if it is seen again. One that you or a colleague dismissed or
+made into a task stays off. Also called: signals, company news, buying signals.

@@ -162,6 +162,7 @@ export function SuggestedStep({
       actions={
         (mayWrite || opening) && (
           <QuietVerbs>
+            {/* ds:ignore display: contents, the row spaces the verbs */}
             <span className="co-suggest-verbs" ref={verbs}>
               {opening && (
                 <Button

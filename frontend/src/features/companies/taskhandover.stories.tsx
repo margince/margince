@@ -3,13 +3,13 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, within } from "storybook/test";
-import { en } from "../i18n/en";
+import { en } from "../../i18n/en";
 import {
   installFetchStub,
   jsonResponse,
   meRoute,
   StoryProviders,
-} from "../testing/story-utils";
+} from "../../testing/story-utils";
 import { TaskHandOver } from "./taskhandover";
 
 const meta: Meta<typeof TaskHandOver> = {

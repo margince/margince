@@ -331,7 +331,6 @@ describe("company view — a section still loading is not one that failed", () =
     // The settled read on a quiet account: the card states how it stands,
     // and the needs list stays away rather than saying nothing is owed.
     expect((await focusCard()).textContent).not.toMatch(/did not load/);
-    expect(screen.queryByText(englishCopy["today.quiet"])).toBeNull();
   });
 });
 
