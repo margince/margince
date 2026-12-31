@@ -246,36 +246,40 @@ test.describe("a tab switch on a phone", () => {
     ).toBeLessThan(offset - foldedAway - 250);
   });
 
-  test("shows an open Details panel at its height from the first frame the head is back", async ({
-    page,
-  }) => {
-    const details = page.locator(".recorddetails-disclosure");
-    const chevron = page.getByRole("button", {
-      name: de["record.head.details"],
-    });
-    const shut = await details.evaluate((element) => element.clientHeight);
-    await details.locator("summary").click();
-    await expect(details).not.toHaveAttribute("data-folding");
-    expect(
-      await details.evaluate((element) => element.clientHeight),
-    ).toBeGreaterThan(shut + 20);
-    await page.locator('.recordtabs-tab[data-tab="contacts"]').click();
-    await expect(details).toBeHidden();
+  for (const panel of ["co.details.title", "co.assistant.title"] as const) {
+    test(`shows an open ${panel} panel at its height from the first frame the head is back`, async ({
+      page,
+    }) => {
+      const details = page.locator(".recorddetails-disclosure").filter({
+        has: page.locator("summary", { hasText: de[panel] }),
+      });
+      const chevron = page.getByRole("button", {
+        name: de["record.head.details"],
+      });
+      const shut = await details.evaluate((element) => element.clientHeight);
+      await details.locator("summary").click();
+      await expect(details).not.toHaveAttribute("data-folding");
+      expect(
+        await details.evaluate((element) => element.clientHeight),
+      ).toBeGreaterThan(shut + 20);
+      await page.locator('.recordtabs-tab[data-tab="contacts"]').click();
+      await expect(details).toBeHidden();
 
-    const unfolded = await heightsOnceShown(details, () => chevron.click());
-    expect(unfolded).toEqual([unfolded.at(-1)]);
+      const unfolded = await heightsOnceShown(details, () => chevron.click());
+      expect(unfolded).toEqual([unfolded.at(-1)]);
 
-    // A late read can change the panel while it is hidden.
-    await chevron.click();
-    await expect(details).toBeHidden();
-    await details.locator(".disclosure-body").evaluate((body) => {
-      const late = document.createElement("div");
-      late.style.blockSize = "90px";
-      late.style.flex = "none";
-      body.append(late);
+      // A late read can change the panel while it is hidden.
+      await chevron.click();
+      await expect(details).toBeHidden();
+      await details.locator(".disclosure-body").evaluate((body) => {
+        const late = document.createElement("div");
+        late.style.blockSize = "90px";
+        late.style.flex = "none";
+        body.append(late);
+      });
+      const grown = await heightsOnceShown(details, () => chevron.click());
+      expect(grown).toEqual([grown.at(-1)]);
+      expect(grown[0]).toBeGreaterThan((unfolded[0] ?? 0) + 80);
     });
-    const grown = await heightsOnceShown(details, () => chevron.click());
-    expect(grown).toEqual([grown.at(-1)]);
-    expect(grown[0]).toBeGreaterThan((unfolded[0] ?? 0) + 80);
-  });
+  }
 });
