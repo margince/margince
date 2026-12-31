@@ -25990,7 +25990,7 @@ export const en = {
   "privateMailRequests.title": "Requests in private mail",
   "privateMailRequests.switch": "Check private mail for requests",
   "privateMailRequests.hint":
-    "The AI reads private mail to find what a customer asks of its reader, and requests for a quotation. It also reads sent mail, to tell which task that mail finishes. This decides only what the AI reads. Mail marked confidential or held on purpose is never read.",
+    "The AI reads private mail to find what a customer asks of its reader, and requests for a quotation. It also reads sent mail, to tell which task that mail finishes. It uses private mail for the status line on a record and to check a stage’s exit criteria too. This decides only what the AI reads. Mail marked confidential or held on purpose is never read.",
   "privateMailRequests.share": "Share quotation requests from private mail",
   "privateMailRequests.shareHint":
     "A request for a quotation in private mail opens a deal. With this on, everyone in your company sees on that deal what the customer asked for. Mail marked confidential or held on purpose is never shared.",

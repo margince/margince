@@ -13,6 +13,7 @@ import {
   type VendorModel,
   vendorModel,
 } from "../../lib/ai-models";
+import "./onboarding-ai-rates.css";
 
 /**
  * What the models this installation is about to bind will cost, said out loud.

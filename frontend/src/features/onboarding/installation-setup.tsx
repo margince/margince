@@ -8,22 +8,22 @@ import {
 import { useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import {
+  modelBound,
+  useInstallationSetup,
+} from "../../lib/installation-setup-query";
+import {
   DECLINABLE_STEPS,
   type DeclinableStep,
   useSetupDecline,
   useSetupDeclines,
-} from "../../lib/installation-setup.decline";
-import {
-  modelBound,
-  useInstallationSetup,
-} from "../../lib/installation-setup-query";
-import { coreStateText } from "../../lib/onboarding-core-label";
-import { Ignition, useIgnitionCore } from "../onboarding/onboarding-ignition";
+} from "./installation-setup.decline";
+import { coreStateText } from "./onboarding-core-label";
+import { Ignition, useIgnitionCore } from "./onboarding-ignition";
 // The stylesheet carries the `onboarding-` prefix rather than this file's name
 // on purpose: both onboarding CSS gates derive their corpus from that prefix,
 // so a first-run sheet named after its component would style the coldest screen
 // in the product from outside the censuses that keep the rest of it honest.
-import "../onboarding/onboarding-first-run.css";
+import "./onboarding-first-run.css";
 /**
  * What a fresh installation must be told before it can be used: the model
  * binding, which is the one step the server calls blocking. Everything else the

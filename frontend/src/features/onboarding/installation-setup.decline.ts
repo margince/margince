@@ -2,9 +2,14 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useSyncExternalStore } from "react";
-import type { components } from "../api/schema";
-import { useMe } from "./session";
-import { readStored, removeStored, STORAGE_KEYS, writeStored } from "./storage";
+import type { components } from "../../api/schema";
+import { useMe } from "../../lib/session";
+import {
+  readStored,
+  removeStored,
+  STORAGE_KEYS,
+  writeStored,
+} from "../../lib/storage";
 
 /**
  * Where "Not now" on a first-run question is remembered. The server only knows

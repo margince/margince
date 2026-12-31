@@ -15,11 +15,11 @@ import { pickOption, pickSuggestion } from "../../design-system/select-testing";
 import { stable } from "../../format/collate";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
-import { forgetSetupDeclines } from "../../lib/installation-setup.decline";
 import { MODEL_SETUPS } from "../../lib/modelsetups.gen";
 import { jsonResponse } from "../../testing/company.fixtures";
 import { meFixture } from "../../testing/mefixture";
 import { InstallationSetup, outstandingStep } from "./installation-setup";
+import { forgetSetupDeclines } from "./installation-setup.decline";
 
 // The model field is the advanced choice behind one tick; the graded preset is
 // what the step binds otherwise.

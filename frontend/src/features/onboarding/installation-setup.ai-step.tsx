@@ -23,6 +23,10 @@ import {
   type VendorCatalogue,
   vendorSuggestions,
 } from "../../lib/ai-models";
+import {
+  useRemoveProviderKey,
+  useSetProviderKey,
+} from "../../lib/ai-provider-key-hooks";
 import { tierLabel, tierRank } from "../../lib/ai-tier-label";
 import { MODEL_SETUPS } from "../../lib/modelsetups.gen";
 import {
@@ -31,10 +35,6 @@ import {
   type SetupProvider,
   type SetupProviderId,
 } from "../../lib/setup-providers";
-import {
-  useRemoveProviderKey,
-  useSetProviderKey,
-} from "../ai/ai-provider-key-hooks";
 import { ModelRatePlate } from "./ai-rates";
 import {
   AiKeyFields,
@@ -57,10 +57,13 @@ import { MODEL_SETUP_TITLES } from "./modelsetup-titles";
 function StepForm({
   busy,
   onBusy,
+  framed,
   children,
 }: Readonly<{
   busy: boolean;
   onBusy: (busy: boolean) => void;
+  /** Settings draws the panel with its frame; the stage draws it without. */
+  framed: boolean;
   children: ReactNode;
 }>) {
   useEffect(() => {
@@ -69,7 +72,7 @@ function StepForm({
     // doing, and the next step would open with a spinning orb.
     return () => onBusy(false);
   }, [busy, onBusy]);
-  return <div className="ob-fr-form">{children}</div>;
+  return <div className={framed ? undefined : "ob-fr-form"}>{children}</div>;
 }
 
 /**
@@ -317,7 +320,7 @@ export function AiStep({
   );
 
   return (
-    <StepForm busy={busy} onBusy={onBusy}>
+    <StepForm busy={busy} onBusy={onBusy} framed={panel !== undefined}>
       <Panel title={panel?.title} actions={panel && actions}>
         <PanelBody className="form-stack">
           {panel && <PanelIntro>{panel.intro}</PanelIntro>}

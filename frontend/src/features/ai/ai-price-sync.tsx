@@ -14,11 +14,11 @@ import { Switch } from "../../design-system/switch";
 import { formatElapsed, useNow } from "../../format/now";
 import { lockReasonOr } from "../../format/settinglocks";
 import { useLocale, useT } from "../../i18n";
+import { useProviderKeys } from "../../lib/ai-provider-key-hooks";
 import { providerName } from "../../lib/ai-provider-names";
 import { useCan, useCanUpsert, useCanWrite } from "../../lib/capability";
 import { throwProblem, unwrap } from "../../lib/problem";
 import { ModelPriceSheet } from "./ai-price-sheet";
-import { useProviderKeys } from "./ai-provider-key-hooks";
 import {
   ProviderRefreshLine,
   RefreshModelPricesButton,

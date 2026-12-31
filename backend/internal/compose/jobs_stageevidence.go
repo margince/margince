@@ -8,6 +8,7 @@ package compose
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"time"
 
@@ -16,6 +17,7 @@ import (
 	"github.com/riverqueue/river"
 
 	"github.com/margince/margince/backend/internal/compose/evidencereread"
+	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/jobs"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -29,10 +31,13 @@ type StageEvidenceReadArgs struct {
 	// whole history: it is what just landed, so it is the only text that can
 	// have changed the answer.
 	ActivityID ids.UUID `json:"activity_id"`
-	// RereadFor is the own-domain removal a second reading answers, and nil
-	// on a first one. It keeps the insert from coalescing with the first.
+	// RereadFor is what a second reading answers: an own-domain removal, or the
+	// event that opened the text. Nil on a first one, which it must not coalesce with.
 	RereadFor *ids.UUID `json:"reread_for,omitempty"`
 }
+
+// stageEvidenceActivityField is ActivityID's name in the stored args.
+const stageEvidenceActivityField = "activity_id"
 
 // Kind is the string River persists for this job.
 func (StageEvidenceReadArgs) Kind() string { return "stage_evidence_read" }
@@ -67,6 +72,12 @@ func (w *stageEvidenceReadWorker) Work(ctx context.Context, job *river.Job[Stage
 	wsCtx := ctx
 	written, err := w.reader.Read(wsCtx,
 		ids.From[ids.DealKind](args.DealID), args.ActivityID)
+	if awaitsVerdict(err, job.CreatedAt, w.reader.now()) {
+		return river.JobSnooze(threadVerdictWait)
+	}
+	if errors.Is(err, activities.ErrThreadVerdictPending) {
+		return nil
+	}
 	if err != nil {
 		return jobs.FaultContext(ctx, snoozeWhileRestricted(err))
 	}

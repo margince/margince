@@ -62,8 +62,9 @@ func (t *Trigger) HandleEvent(ctx context.Context, env events.Envelope) error {
 }
 
 // moves says whether the event can change where a record stands. That is a
-// new activity other than a task, or one filed or marked held later. Margince
-// files many tasks of its own, and what is owed is on the page.
+// new activity other than a task, or one filed, marked held, or opened or
+// closed to a model later. Margince files many tasks of its own, and what is
+// owed is on the page.
 func (t *Trigger) moves(ctx context.Context, env events.Envelope) bool {
 	if env.Type == activityUpdated {
 		var updated eventsapi.PublicEventActivityUpdated
@@ -71,7 +72,8 @@ func (t *Trigger) moves(ctx context.Context, env events.Envelope) bool {
 			t.log.WarnContext(ctx, "standing line trigger: unreadable payload", "event", env.EventID.String(), "err", err)
 			return false
 		}
-		return updated.ChangedFields.Relinked != nil || updated.ChangedFields.MeetingStatus != nil
+		changed := updated.ChangedFields
+		return changed.Relinked != nil || changed.MeetingStatus != nil || changed.Audience != nil
 	}
 	var captured eventsapi.PublicEventActivityCaptured
 	if err := json.Unmarshal(env.Payload, &captured); err != nil {

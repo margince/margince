@@ -1,0 +1,10 @@
+/* The price plate under the two model fields. First run and Settings both draw
+   it, so its rules sit apart from the first-run sheet. */
+.ai-rate-plate {
+  margin-top: var(--space-2);
+}
+
+/* A price nobody has confirmed yet takes the AI colour. */
+.ai-rate-proposed {
+  color: var(--aiText);
+}

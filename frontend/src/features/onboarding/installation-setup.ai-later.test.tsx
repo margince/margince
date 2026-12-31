@@ -64,6 +64,13 @@ describe("AiSetupPanel", () => {
     expect(screen.queryByRole("button", { name: "Not now" })).toBeNull();
   });
 
+  it("keeps the frame of its panel, which first run draws without one", async () => {
+    const { container } = mount(BINDER, false);
+    await screen.findByRole("heading", { name: englishCopy["aiSetup.title"] });
+    expect(container.querySelector(".panel")).not.toBeNull();
+    expect(container.querySelector(".ob-fr-form")).toBeNull();
+  });
+
   it("steps aside once a model is bound", async () => {
     const { container, client } = mount(BINDER, true);
     await waitFor(() =>

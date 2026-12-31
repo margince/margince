@@ -10,8 +10,8 @@ import { formatAiRunCost } from "../../format/aicost";
 import { formatNumber } from "../../format/format";
 import { type Locale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
-import { coreStateText } from "../../lib/onboarding-core-label";
 import { OnboardingAccount } from "./onboarding-account";
+import { coreStateText } from "./onboarding-core-label";
 import type {
   AiRunSummary,
   CompanySiteRead,

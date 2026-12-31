@@ -1,5 +1,5 @@
+import { ImapMailboxForm } from "../../components/imap-connect-form";
 import { useT } from "../../i18n";
-import { ImapMailboxForm } from "../capture/imap-connect-form";
 
 // IMAP: the mailbox form Settings shows (imap-connect-form.tsx), with the
 // step's own dismissal and action row, so the two cannot drift apart.

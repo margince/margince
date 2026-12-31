@@ -9,6 +9,7 @@ package compose
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"time"
 
@@ -52,6 +53,7 @@ type StandingLineLane struct {
 type standingLineCheckWorker struct {
 	pool      *pgxpool.Pool
 	refresher *standingline.Refresher
+	now       func() time.Time
 }
 
 func newStandingLineCheckWorker(pool *pgxpool.Pool, cfg JobRunnerConfig) *standingLineCheckWorker {
@@ -59,7 +61,7 @@ func newStandingLineCheckWorker(pool *pgxpool.Pool, cfg JobRunnerConfig) *standi
 	if routing == nil {
 		routing = func() string { return "" }
 	}
-	return &standingLineCheckWorker{pool: pool, refresher: standingline.NewRefresher(
+	return &standingLineCheckWorker{pool: pool, now: time.Now, refresher: standingline.NewRefresher(
 		pool, activities.NewStore(InstallationDB(pool)), cfg.StandingLineBrain, routing, time.Now)}
 }
 
@@ -70,6 +72,12 @@ func (w *standingLineCheckWorker) Work(ctx context.Context, job *river.Job[Stand
 	}
 	err := w.refresher.Refresh(ctx,
 		ids.From[ids.ActivityKind](job.Args.ActivityID))
+	if awaitsVerdict(err, job.CreatedAt, w.now()) {
+		return river.JobSnooze(threadVerdictWait)
+	}
+	if errors.Is(err, activities.ErrThreadVerdictPending) {
+		return nil
+	}
 	return jobs.FaultContext(ctx, snoozeWhileRestricted(err))
 }
 

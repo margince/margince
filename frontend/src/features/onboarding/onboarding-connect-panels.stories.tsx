@@ -11,10 +11,8 @@ import {
   meRoute,
   StoryProviders,
 } from "../../testing/story-utils";
-import {
-  ImapConnectPanel,
-  OAuthReturnPanel,
-} from "./onboarding-connect-panels";
+import { OAuthReturnPanel } from "./onboarding-connect-panels";
+import { ImapConnectPanel } from "./onboarding-connect-panels.imap";
 import { ConnectScene } from "./onboarding-conversation/connect-scene";
 import type { MailProvider } from "./onboarding-conversation/connect-vendor";
 
