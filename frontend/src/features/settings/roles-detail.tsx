@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useState } from "react";
+import { AccessPreviewPanel } from "../../components/accesspreview";
 import { Disclosure, Radio } from "../../design-system/atoms";
 import { nameRefusal } from "../../design-system/namedialog";
 import { NamePrompt } from "../../design-system/nameprompt";
@@ -35,7 +36,6 @@ import {
   grantOf,
   nextGrant,
 } from "./grantmatrix";
-import { AccessPreviewPanel } from "./users-access";
 
 // Every control writes as it is used, with the version the reader saw.
 

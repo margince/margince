@@ -11,7 +11,7 @@ import { api } from "../api/client";
 import type { components } from "../api/schema";
 import { ifMatch } from "../api/version";
 import type { Translator } from "../i18n";
-import { useCan } from "./capability";
+import { useCan, useCanWrite } from "./capability";
 import { postMultipart } from "./multipart";
 import { unwrap } from "./problem";
 
@@ -196,6 +196,13 @@ export function useAssignLegalEntity() {
     // both, so every entity read is stale.
     onSuccess: () => qc.invalidateQueries({ queryKey: LEGAL_ENTITIES_KEY }),
   });
+}
+
+/** Whether the reader may place a member in an entity: both assignment grants. */
+export function useMayAssignEntity(): boolean {
+  const mayAssignEntity = useCanWrite("legal_entity", "update");
+  const mayChangeMembers = useCanWrite("user_admin", "update");
+  return mayAssignEntity && mayChangeMembers;
 }
 
 /**

@@ -2,12 +2,18 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { cleanup, screen, waitFor, within } from "@testing-library/react";
+import {
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, expect, it, vi } from "vitest";
-import { en as englishCopy } from "../../i18n/en";
-import { jsonResponse, render } from "./users-admin.testkit";
+import { en as englishCopy } from "../i18n/en";
+import { jsonResponse, StoryProviders } from "../testing/story-utils";
 import { MemberTeamsField } from "./users-teams";
 
 afterEach(() => {
@@ -48,7 +54,11 @@ function Field() {
 it("starts an empty workspace's first team from the field, and puts the member on it", async () => {
   const user = userEvent.setup();
   const created = teamsServer();
-  render(<Field />);
+  render(
+    <StoryProviders>
+      <Field />
+    </StoryProviders>,
+  );
   expect(await screen.findByText(englishCopy["users.noTeamsYet"])).toBeTruthy();
   await user.click(screen.getByRole("button", { name: /New team/ }));
   await user.type(screen.getByRole("searchbox"), "DACH Sales");

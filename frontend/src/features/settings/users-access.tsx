@@ -1,7 +1,5 @@
-import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { api } from "../../api/client";
-import type { components, operations } from "../../api/schema";
+import type { components } from "../../api/schema";
 import {
   RosterPartialNote,
   useRoster,
@@ -20,18 +18,13 @@ import { Callout } from "../../design-system/callout";
 import { CellStack } from "../../design-system/cellstack";
 import { DataTable, type DataTableColumn } from "../../design-system/datatable";
 import { Panel, PanelBody, PanelIntro } from "../../design-system/panel";
-import { QueryGate, QueryStates } from "../../design-system/querystates";
+import { QueryStates } from "../../design-system/querystates";
 import { Switch } from "../../design-system/switch";
-import { stable } from "../../format/collate";
 import { formatNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
-import type { MessageKey } from "../../i18n/en";
 import { useCan, useCanWrite, useHoldsAdminRole } from "../../lib/capability";
-import { ENTITY_KINDS } from "../../lib/entity";
-import { problemMessageOf, unwrap } from "../../lib/problem";
+import { problemMessageOf } from "../../lib/problem";
 import { useMe } from "../../lib/session";
-import { changeReach, readableKinds } from "./accessreach";
-import { useKindList } from "./accesswords";
 import { ArchiveTeamConfirm, useArchiveFlow } from "./team-archive";
 import {
   isTeamSeat,
@@ -43,103 +36,7 @@ import {
 } from "./team-dialogs";
 import "./users-access.css";
 
-// What a seat will see, said by the server. The invite form asks before the
-// invite goes out; the answer is the evaluated policy — the same grants,
-// masks and read classes the gates read — so the screen never interprets a
-// role a second way.
-
-type AccessPreview = components["schemas"]["AccessPreview"];
 type Team = components["schemas"]["Team"];
-// The preview's role comes off the OPERATION rather than a request schema: the
-// endpoint is a GET, so its parameters are the query and there is no body shape
-// to name.
-type Role = operations["previewAccess"]["parameters"]["query"]["role"];
-
-function useAccessPreview(role: Role, teamIds: string[]) {
-  return useQuery({
-    // `stable`, not the reader's collation: this is a cache key, so the same
-    // set of teams has to spell the same key wherever it is read.
-    queryKey: ["access-preview", role, [...teamIds].sort(stable).join(",")],
-    queryFn: async (): Promise<AccessPreview> => {
-      return unwrap(
-        await api.GET("/users/access-preview", {
-          params: { query: { role, team_ids: teamIds } },
-        }),
-      );
-    },
-  });
-}
-
-export function AccessPreviewPanel({
-  role,
-  teamIds,
-}: Readonly<{ role: Role; teamIds: string[] }>) {
-  const t = useT();
-  const preview = useAccessPreview(role, teamIds);
-  return (
-    <div className="users-access-preview" aria-live="polite">
-      <p>{t("users.access.title")}</p>
-      <QueryGate query={preview} pendingLabel={t("users.access.title")}>
-        {(access) => <AccessSummary access={access} />}
-      </QueryGate>
-    </div>
-  );
-}
-
-function AccessSummary({ access }: Readonly<{ access: AccessPreview }>) {
-  const t = useT();
-  const verbs = (object: string): string => {
-    const grant = access.objects?.[object];
-    if (!grant?.read) {
-      return t("users.access.none");
-    }
-    const parts = [t("users.access.read")];
-    if (grant.create || grant.update) parts.push(t("users.access.write"));
-    if (grant.delete) parts.push(t("users.access.delete"));
-    return parts.join(" · ");
-  };
-  const kindList = useKindList();
-  const readable = readableKinds(access.objects);
-  const teams = (access.teams ?? []).map((team) => team.name).join(", ");
-  const reach = changeReach(access.objects, access.row_scope);
-  return (
-    <ul className="users-access-list">
-      <li>
-        {readable.length === 0
-          ? t("users.access.readsNone")
-          : t("users.access.reads", { kinds: kindList(readable) })}
-      </li>
-      <li>
-        {reach === "none"
-          ? t("users.access.writesNone")
-          : reach === "all"
-            ? t("users.access.writesAll")
-            : reach === "team"
-              ? teams
-                ? t("users.access.writesTeam", { teams })
-                : t("users.access.writesTeamNone")
-              : t("users.access.writesOwn")}
-      </li>
-      {ENTITY_KINDS.map((object) => (
-        <li key={object}>
-          {t(`users.access.object.${object}` satisfies MessageKey)}:{" "}
-          {verbs(object)}
-        </li>
-      ))}
-      {(access.field_masks ?? []).map((mask) => (
-        <li key={`${mask.object}.${mask.field}`}>
-          {t("users.access.mask", {
-            field: `${mask.object}.${mask.field}`,
-            when:
-              mask.condition === "always"
-                ? t("users.access.maskAlways")
-                : t("users.access.maskOutside"),
-          })}
-        </li>
-      ))}
-    </ul>
-  );
-}
 
 // The teams card: the workspace's teams, who is on each, and the verbs that
 // change them. Membership decides who may edit whose records.

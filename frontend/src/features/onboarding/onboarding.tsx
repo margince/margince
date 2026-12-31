@@ -2,7 +2,7 @@ import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { useCompanyContextCapabilities } from "../../lib/companycontextreach";
 import { unwrap } from "../../lib/problem";
-import { ManualCompanySetup } from "../companies/company-context";
+import { ManualCompanySetup } from "./manual-company-setup";
 import { OnboardingConversationScreen } from "./onboarding-conversation/index";
 import "./onboarding.css";
 import type { MessageKey } from "../../i18n/en";

@@ -3,23 +3,25 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useId, useState } from "react";
-import { api } from "../../api/client";
-import type { components } from "../../api/schema";
-import { Button, Field, TextInput } from "../../design-system/atoms";
-import { ErrorLine } from "../../design-system/errorline";
-import { Heading } from "../../design-system/heading";
-import { UserPlus } from "../../design-system/icons";
-import { useFieldFaults } from "../../design-system/savepage";
-import { Select } from "../../design-system/select";
-import { type Locale, type Translator, useLocale, useT } from "../../i18n";
-import type { MessageKey } from "../../i18n/en";
-import { useHoldsAdminRole } from "../../lib/capability";
-import { emailFault } from "../../lib/emailshape";
+import { api } from "../api/client";
+import type { components } from "../api/schema";
+import { Button, Field, TextInput } from "../design-system/atoms";
+import { ErrorLine } from "../design-system/errorline";
+import { Heading } from "../design-system/heading";
+import { UserPlus } from "../design-system/icons";
+import { useFieldFaults } from "../design-system/savepage";
+import { Select } from "../design-system/select";
+import { type Locale, type Translator, useLocale, useT } from "../i18n";
+import type { MessageKey } from "../i18n/en";
+import { useHoldsAdminRole } from "../lib/capability";
+import { emailFault } from "../lib/emailshape";
 import {
   entityOptions,
   useEntityChoice,
-} from "../../lib/legalentities.queries";
-import { nameFromEmail } from "../../lib/namefromemail";
+  useMayAssignEntity,
+} from "../lib/legalentities.queries";
+import { useMemberRefresh } from "../lib/memberrefresh";
+import { nameFromEmail } from "../lib/namefromemail";
 import {
   type FieldLabels,
   fieldCheckSentence,
@@ -29,21 +31,16 @@ import {
   refusalSentences,
   unwrap,
   writeMayHaveLanded,
-} from "../../lib/problem";
-import { roleOptions, useAssignableRoles } from "../../lib/roles.queries";
-import { TEXT_LIMITS } from "../../lib/textlimits_gen";
-import { AccessPreviewPanel } from "./users-access";
-import { useMayAssignEntity } from "./users-entitycell";
-import { useMemberRefresh } from "./users-members";
+} from "../lib/problem";
+import { roleOptions, useAssignableRoles } from "../lib/roles.queries";
+import { TEXT_LIMITS } from "../lib/textlimits_gen";
+import { AccessPreviewPanel } from "./accesspreview";
 import { MemberTeamsField } from "./users-teams";
-import "./users-admin.css";
 
 // The invite form: an address, a name, a role, the teams the member lands in
 // and the legal entity they work for, committed together. Two surfaces ask it:
-// the roster's dialog in Settings → Contacts and the setup journey's team step.
-// It is one form so the two cannot come to invite differently. What happens after the write
-// (closing a dialog, minting a set-password link, moving the journey on) is
-// the caller's, through `onInvited`.
+// the roster's dialog in Settings and the setup journey's team step. What
+// happens after the write is the caller's, through `onInvited`.
 
 export type Role = components["schemas"]["ChangeUserRoleRequest"]["role"];
 

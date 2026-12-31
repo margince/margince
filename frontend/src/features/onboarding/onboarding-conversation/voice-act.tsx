@@ -11,7 +11,7 @@ import type { MessageKey } from "../../../i18n/en";
 import { problemMessageOf } from "../../../lib/problem";
 import { useFileDrop } from "../../../lib/use-file-drop";
 import { VOICE_MIN_WORDS } from "../../../lib/voice-intake-core";
-import { parseVoiceInsights } from "../../voice-knowledge/voice-insights";
+import { parseVoiceInsights } from "../../../lib/voiceinsights";
 import type {
   BuildTerminalStatus,
   ConversationEvent,
