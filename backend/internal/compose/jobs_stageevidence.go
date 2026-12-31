@@ -31,10 +31,13 @@ type StageEvidenceReadArgs struct {
 	// whole history: it is what just landed, so it is the only text that can
 	// have changed the answer.
 	ActivityID ids.UUID `json:"activity_id"`
-	// RereadFor is the own-domain removal a second reading answers, and nil
-	// on a first one. It keeps the insert from coalescing with the first.
+	// RereadFor is what a second reading answers: an own-domain removal, or the
+	// event that opened the text. Nil on a first one, which it must not coalesce with.
 	RereadFor *ids.UUID `json:"reread_for,omitempty"`
 }
+
+// stageEvidenceActivityField is ActivityID's name in the stored args.
+const stageEvidenceActivityField = "activity_id"
 
 // Kind is the string River persists for this job.
 func (StageEvidenceReadArgs) Kind() string { return "stage_evidence_read" }

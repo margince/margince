@@ -23,6 +23,7 @@ import (
 	"github.com/riverqueue/river/rivertype"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
@@ -73,7 +74,8 @@ func (f *rereadFixture) read(args StageEvidenceReadArgs) {
 	f.t.Helper()
 	f.lane.about = args.ActivityID
 	worker := newStageEvidenceReadWorker(f.Pool, f.lane, slog.New(slog.DiscardHandler))
-	if err := worker.Work(boundBackground(f.t), &river.Job[StageEvidenceReadArgs]{Args: args}); err != nil {
+	job := &river.Job[StageEvidenceReadArgs]{JobRow: &rivertype.JobRow{CreatedAt: worker.reader.now()}, Args: args}
+	if err := worker.Work(boundBackground(f.t), job); err != nil {
 		f.t.Fatalf("reading activity %s: %v", args.ActivityID, err)
 	}
 }
@@ -371,5 +373,56 @@ func TestStageEvidenceWaitsForAPrivacyCheck(t *testing.T) {
 	f.WsExec(t, `UPDATE capture_thread_verdict SET status='cleared' WHERE thread_key='waiting'`)
 	if err := f.readAged(mail, 0); err != nil || f.lane.calls != 1 {
 		t.Errorf("after the check cleared the mail: %d calls (%v), want 1", f.lane.calls, err)
+	}
+}
+
+// Mail opened to the workspace is read once more when its first reading is over.
+// A first reading that still waits runs at once instead.
+func TestOpenedMailIsReadAgainOnlyAfterItsFirstReading(t *testing.T) {
+	t.Parallel()
+	for state, tc := range map[string]struct {
+		first string
+		want  int
+	}{
+		"over":    {first: `UPDATE river_job SET state='completed', finalized_at=now() WHERE kind=$1`, want: 2},
+		"waiting": {first: `UPDATE river_job SET state='scheduled', scheduled_at=now() + interval '15 minutes' WHERE kind=$1`, want: 1},
+	} {
+		t.Run(state, func(t *testing.T) {
+			t.Parallel()
+			f := newRereadFixture(t)
+			f.t = t
+			mail := f.mail("cfo@buyer-corp.test")
+			f.WsExec(t, `UPDATE activity SET audience='participants', audience_reason='manual' WHERE id=$1`, mail)
+			f.firstReading(mail)
+			f.WsExec(t, tc.first, StageEvidenceReadArgs{}.Kind())
+			f.WsExec(t, `UPDATE activity SET audience='workspace', audience_reason=NULL WHERE id=$1`, mail)
+
+			queue, err := callerTxJobs()
+			if err != nil {
+				t.Fatal(err)
+			}
+			trigger := NewStageEvidenceTrigger(f.Pool, f.Deals, staticDomains(nil), queue, slog.New(slog.DiscardHandler))
+			opened := eventsapi.Workspace
+			event := evidenceEnvelope("activity.updated", "activity", mail, eventsapi.PublicEventActivityUpdated{
+				ChangedFields: eventsapi.PublicEventActivityChangedFields{Audience: &opened},
+			})
+			// The bus may deliver one event twice.
+			for range 2 {
+				if err := trigger.HandleEvent(context.Background(), event); err != nil {
+					t.Fatal(err)
+				}
+			}
+			readings := queuedJobs[StageEvidenceReadArgs](f)
+			if len(readings) != tc.want {
+				t.Fatalf("%d readings are queued, want %d", len(readings), tc.want)
+			}
+			if due := f.WsCount(t, `SELECT count(*) FROM river_job WHERE kind=$1 AND state='available'`, readings[0].Kind()); due != 1 {
+				t.Errorf("%d readings are due now, want 1", due)
+			}
+			f.read(readings[len(readings)-1])
+			if got := f.evidenceOn(mail); got != 1 {
+				t.Errorf("the opened mail left %d evidence rows, want 1", got)
+			}
+		})
 	}
 }

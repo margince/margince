@@ -25734,7 +25734,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "privateMailRequests.title": "Yêu cầu trong email riêng tư",
   "privateMailRequests.switch": "Kiểm tra yêu cầu trong email riêng tư",
   "privateMailRequests.hint":
-    "AI đọc email riêng tư để tìm yêu cầu khách hàng gửi tới bạn và yêu cầu báo giá. AI cũng đọc email đã gửi để biết email đó hoàn thành việc cần làm nào. AI cũng dùng email riêng tư để viết dòng trạng thái của bản ghi và kiểm tra điều kiện chuyển giai đoạn. Cài đặt này chỉ quyết định AI đọc gì. Email được đánh dấu bảo mật hoặc được giữ lại có chủ ý thì không bao giờ được đọc.",
+    "AI đọc email riêng tư để tìm điều khách hàng yêu cầu trong email và yêu cầu báo giá. AI cũng đọc email đã gửi để biết email đó hoàn thành việc cần làm nào. AI cũng dùng email riêng tư để viết dòng trạng thái của bản ghi và kiểm tra điều kiện chuyển giai đoạn. Cài đặt này chỉ quyết định AI đọc gì. Email được đánh dấu bảo mật hoặc được giữ lại có chủ ý thì không bao giờ được đọc.",
   "privateMailRequests.share": "Chia sẻ yêu cầu báo giá từ email riêng tư",
   "privateMailRequests.shareHint":
     "Yêu cầu báo giá trong email riêng tư sẽ mở một deal. Khi bật, cả công ty thấy khách hàng đã yêu cầu gì trên deal đó. Email được đánh dấu bảo mật hoặc được giữ lại có chủ ý thì không bao giờ được chia sẻ.",

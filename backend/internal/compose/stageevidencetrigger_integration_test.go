@@ -733,6 +733,10 @@ func (r *recordingEnqueuer) EnqueueTx(
 	return nil
 }
 
+func (r *recordingEnqueuer) RunQueuedNowTx(context.Context, pgx.Tx, string, string, ids.UUID) (bool, error) {
+	return false, nil
+}
+
 // The model's half is asked about EVERY activity that reaches a deal, not only
 // the meetings the deterministic arm settles. A criterion like "the buyer
 // stated the problem in their own words" is settled in an ordinary email, and
