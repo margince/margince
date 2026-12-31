@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { listFormat } from "../../format/formatters";
-import { useLocale, useT } from "../../i18n";
-import type { MessageKey } from "../../i18n/en";
-import type { EntityKind } from "../../lib/entity";
+import { listFormat } from "../format/formatters";
+import { useLocale, useT } from "../i18n";
+import type { MessageKey } from "../i18n/en";
+import type { EntityKind } from "./entity";
 
 // The plural noun each record kind takes in running text: "contacts, deals".
 const KIND_NOUN = {

@@ -38,11 +38,6 @@ reach features/mail/composefiling.ts features/contacts/contact360.ts
 reach features/mail/composefiling.ts features/projects/projectrecord.ts
 reach features/mail/openemaildrawer.tsx features/capture/emailaccesseditor.tsx
 reach features/mail/signaturetemplate.test.tsx features/settings/settingssignaturerow.tsx
-reach features/onboarding/onboarding-conversation/team-act.tsx features/settings/users-invite-form.tsx
-reach features/onboarding/onboarding-conversation/team-act.tsx features/settings/users-password-link.tsx
-reach features/onboarding/onboarding-conversation/voice-act.tsx features/voice-knowledge/voice-insights.tsx
-reach features/onboarding/onboarding-conversation/voice-scenes.result.tsx features/voice-knowledge/voice-insights.tsx
-reach features/onboarding/onboarding.tsx features/companies/company-context.tsx
 reach features/privacy/legalreviews.stories.tsx features/settings/legalreviewsettings.tsx
 reach features/privacy/legalreviews.test.tsx features/settings/legalreviewsettings.tsx
 reach features/records/customfields.table.tsx features/settings/audit.tsx

@@ -10,8 +10,10 @@ package integration_test
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"maps"
+	"strings"
 	"testing"
 	"time"
 
@@ -510,5 +512,45 @@ func TestHomeLeadsFutureTaskRespectsSubjectMask(t *testing.T) {
 	masked := attempt(w.home(w.maskedSeller(w.e.Rep1, "next_task_subject")))
 	if masked != nil && (masked.Subject != nil || masked.Instructions != nil) {
 		t.Fatal("masked task text reached a future lead")
+	}
+}
+
+func TestHomeLeadsNameNoTaskWhoseMailIsHidden(t *testing.T) {
+	t.Parallel()
+	w := newLeadWorld(t)
+	id := w.leadRecord("Quoted", &w.e.Rep1, 600, 50)
+	links := []activities.ActivityLinkInput{{EntityType: "lead", EntityID: id}}
+	mail, _, err := w.e.Activities.LogActivity(w.e.Admin(), activities.LogActivityInput{
+		Kind: "email", Subject: new("Budget"), Direction: new("outbound"), CounterpartyEmail: w.emailOf(id), ThreadKey: "quoted", Links: links,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	source := ids.UUID(mail.Id)
+	if _, _, err := w.e.Activities.LogActivity(w.e.Admin(), activities.LogActivityInput{
+		Kind: "task", Subject: new("Offer for 40000"), DueAt: new(w.now.Add(-time.Hour)), AssigneeID: new(ids.From[ids.UserKind](w.e.Rep1)),
+		SourceActivityID: &source, Links: links,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	named := func() bool {
+		t.Helper()
+		text, err := json.Marshal(w.home(w.seller(w.e.Rep1)).Leads)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(string(text), id.String()) {
+			t.Fatalf("the lead left Home: %s", text)
+		}
+		return strings.Contains(string(text), "Offer for 40000")
+	}
+	if !named() {
+		t.Fatal("Home names no task made from a readable mail")
+	}
+	if _, err := w.owner.Exec(context.Background(), `UPDATE activity SET hidden_at = now() WHERE id = $1`, source); err != nil {
+		t.Fatal(err)
+	}
+	if named() {
+		t.Fatal("Home names a task made from a hidden mail")
 	}
 }

@@ -55,3 +55,41 @@ func TestTheProgressWorkListNamesATaskMarginceWroteInTheReadersLanguage(t *testi
 		t.Errorf("the deal's next task = %+v, want %q", open, germanNewLeadTask)
 	}
 }
+
+// The work list is one every reader of the deal gets, so it names no task that
+// quotes a hidden mail.
+func TestTheProgressWorkListNamesNoTaskThatQuotesAHiddenMail(t *testing.T) {
+	t.Parallel()
+	e := apptest.SetupApp(t)
+	e.BootstrapWorkspace(t)
+	stages := apptest.DiscoverSeededPipeline(t, e)
+	deal := createdID(t, e, "/v1/deals", AnyMap{
+		"name": "Open with a quoted mail", "pipeline_id": stages.PipelineID, "stage_id": stages.Open,
+		"source": "manual", "amount_minor": 50_000, "currency": "EUR",
+	})
+	links := []AnyMap{{"entity_type": "deal", "entity_id": deal}}
+	mail := createdID(t, e, "/v1/activities", AnyMap{"kind": "email", "subject": "Budget", "direction": "outbound", "source": "manual", "links": links})
+	createdID(t, e, "/v1/activities", AnyMap{"kind": "task", "subject": "Offer for 40000", "source": "manual", "source_activity_id": mail, "links": links})
+
+	next := func() *reportsapi.SalesProgressNextTask {
+		t.Helper()
+		var work reportsapi.SalesProgressDealPage
+		if status := e.Call(t, "GET", "/v1/analytics/progress/deals?limit=10", nil, nil, &work); status != http.StatusOK {
+			t.Fatalf("reading the work list → %d", status)
+		}
+		open := dealWorkOf(work, deal)
+		if open == nil {
+			t.Fatal("the deal left the work list")
+		}
+		return open.NextTask
+	}
+	if task := next(); task == nil || task.Subject != "Offer for 40000" {
+		t.Fatalf("next task = %+v, want the one made from the mail", task)
+	}
+	if _, err := e.Owner.Exec(t.Context(), `UPDATE activity SET hidden_at = now() WHERE id = $1`, mail); err != nil {
+		t.Fatal(err)
+	}
+	if task := next(); task != nil {
+		t.Errorf("next task = %+v, want none while its mail is hidden", task)
+	}
+}

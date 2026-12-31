@@ -7,10 +7,10 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { LocaleProvider } from "../../i18n";
-import { en } from "../../i18n/en";
-import { meFixture } from "../../testing/mefixture";
-import { installFetchStub, jsonResponse } from "../../testing/story-utils";
+import { LocaleProvider } from "../i18n";
+import { en } from "../i18n/en";
+import { meFixture } from "../testing/mefixture";
+import { installFetchStub, jsonResponse } from "../testing/story-utils";
 import { InviteUserForm } from "./users-invite-form";
 
 function renderForm(sent: unknown[], answer: () => Response) {

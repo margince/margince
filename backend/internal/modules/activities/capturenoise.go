@@ -159,6 +159,10 @@ func (s *Store) RedactCapturedNoiseTx(
 	if len(destroyed) == 0 {
 		return done, nil
 	}
+	// An erase audit locks the home reviews, and whoever needs both takes the report fence first.
+	if err := storekit.FenceMessagePurge(ctx, tx); err != nil {
+		return nil, fmt.Errorf("activities: fencing reports before the noise redaction: %w", err)
+	}
 	for _, id := range destroyed {
 		// 'erase' is the closed vocabulary's verb for content destruction, which
 		// is precisely what this is — narrower in scope than an Art. 17 erasure,

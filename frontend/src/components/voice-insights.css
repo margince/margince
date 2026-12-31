@@ -1,0 +1,202 @@
+/* What a finished voice build says. Onboarding and the Writing style page draw it. */
+.vdna-label {
+  margin-bottom: var(--space-2);
+}
+
+.vdna-portrait {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.vdna-provenance {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.vdna-identity {
+  margin: 0;
+  max-width: 44rem;
+  font: var(--fontHeadingXLarge);
+  text-wrap: balance;
+}
+
+/* On a phone the display line would take five lines for one sentence. */
+@media (max-width: 40rem) {
+  .vdna-identity {
+    font: var(--fontHeadingMedium);
+  }
+}
+
+.vdna-thinking,
+.vdna-next {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  max-width: 40rem;
+  color: var(--textSecondary);
+}
+
+.vdna-thinking b,
+.vdna-next b {
+  color: var(--textPrimary);
+  font-weight: var(--fontWeightMedium);
+}
+
+.vdna-thinking svg,
+.vdna-next svg {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  margin-top: 0.15em;
+  color: var(--aiText);
+}
+
+/* The impress surface in one column: the candidate review draws it whole. */
+.vdna-insights {
+  margin-top: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.vdna-traits {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.vdna-chips {
+  display: flex;
+  gap: var(--space-1);
+  flex-wrap: wrap;
+}
+
+/* Up to three phrases side by side, each a quote with the move it shows under
+   it; they fold to one column where three would leave a few words a line. */
+.vdna-moves {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: var(--space-3);
+}
+
+.vdna-move {
+  height: 100%;
+  margin: 0;
+  padding: var(--space-5) var(--padPanel);
+  border: 1px solid var(--aiMed);
+  border-radius: var(--r-md);
+  background: var(--aiLight);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.vdna-quote {
+  margin: 0;
+  font: var(--fontHeadingMedium);
+}
+
+.vdna-quote::before {
+  content: "\201C";
+  display: block;
+  height: 0.6em;
+  color: var(--ai);
+  font: var(--fontHeadingXLarge);
+}
+
+.vdna-move figcaption {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--aiText);
+  font: var(--fontBodySmall);
+  font-weight: var(--fontWeightMedium);
+}
+
+.vdna-move figcaption svg {
+  flex: none;
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+.vdna-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: var(--space-5);
+}
+
+/* A draft as the email it would be, its voice match as a ring beside it. */
+.vdna-drafts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.vdna-draft {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: var(--space-4);
+}
+
+.vdna-letter {
+  flex: 999 1 24rem;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.vdna-letter-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.vdna-letter-head svg {
+  width: 1rem;
+  height: 1rem;
+  color: var(--textSecondary);
+}
+
+.vdna-letter-head b {
+  overflow-wrap: anywhere;
+}
+
+.vdna-letter-body {
+  margin: 0;
+  max-width: 44rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.vdna-match {
+  flex: 1 1 10rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px solid var(--aiMed);
+  border-radius: var(--r-md);
+  background: var(--aiLight);
+}
+
+.vdna-match-pct {
+  font: var(--fontHeadingLarge);
+}
+
+.vdna-disclosure {
+  font-style: italic;
+}

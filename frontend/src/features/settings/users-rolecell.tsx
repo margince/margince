@@ -1,6 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "../../api/client";
+import type { Role } from "../../components/users-invite-form";
 import { CellStack } from "../../design-system/cellstack";
 import { InlineChoice } from "../../design-system/inlinechoice";
 import type { QueryLike } from "../../design-system/querystates";
@@ -8,6 +9,7 @@ import { useToast } from "../../design-system/toast";
 import { formatNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
 import { holdsAdminRole } from "../../lib/capability";
+import { useMemberRefresh } from "../../lib/memberrefresh";
 import { unwrap } from "../../lib/problem";
 import {
   type AssignableRole,
@@ -15,13 +17,11 @@ import {
   roleOptions,
   type useAssignableRoles,
 } from "../../lib/roles.queries";
-import type { Role } from "./users-invite-form";
 import {
   memberMutationKey,
   offers,
   type User,
   useMemberBusy,
-  useMemberRefresh,
 } from "./users-members";
 
 // The roster together with the roles its pickers offer, read as one. A row

@@ -31,6 +31,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/compose/proposalstage"
+	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/identity"
@@ -407,9 +408,8 @@ func readActivityText(ctx context.Context, tx pgx.Tx, activityID ids.UUID) ([]st
 	// This one really does project the text — it is the text the model reads —
 	// so the timeline's own rule applies in full: who may read an activity is
 	// decided by the records it links to and by its audience. The pass runs as
-	// the system principal, where the clause is the discovery arm alone, and
-	// composing it rather than waiving it is what keeps the reader correct if a
-	// seat-bound caller is ever given this seam.
+	// the system principal, where the clause is the discovery arm alone, so
+	// ModelReadableTx decides what a model may read.
 	scope, err := auth.ActivityContentClause(ctx, "a", arg)
 	if err != nil {
 		return nil, err
@@ -417,12 +417,16 @@ func readActivityText(ctx context.Context, tx pgx.Tx, activityID ids.UUID) ([]st
 	if scope != "" {
 		scope = " AND " + scope
 	}
+	readable, err := activities.ModelReadableTx(ctx, tx, "a")
+	if err != nil {
+		return nil, err
+	}
 	var body *string
 	if err := tx.QueryRow(ctx, fmt.Sprintf(
-		`SELECT a.body FROM activity a WHERE a.id = $%d AND a.archived_at IS NULL%s`,
-		idPos, scope), args...).Scan(&body); err != nil {
+		`SELECT a.body FROM activity a WHERE a.id = $%d AND a.archived_at IS NULL%s AND %s`,
+		idPos, scope, readable), args...).Scan(&body); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, errNothingToRead
+			return nil, unreadableText(ctx, tx, activityID)
 		}
 		return nil, fmt.Errorf("read the activity's text: %w", err)
 	}
@@ -435,4 +439,17 @@ func readActivityText(ctx context.Context, tx pgx.Tx, activityID ids.UUID) ([]st
 		return nil, nil
 	}
 	return strings.Split(trimmed, "\n"), nil
+}
+
+// unreadableText says whether an activity a model may not read is worth another
+// try: its thread's privacy check has still to land.
+func unreadableText(ctx context.Context, tx pgx.Tx, activityID ids.UUID) error {
+	awaits, err := activities.AwaitsThreadVerdictTx(ctx, tx, ids.From[ids.ActivityKind](activityID))
+	if err != nil {
+		return err
+	}
+	if awaits {
+		return activities.ErrThreadVerdictPending
+	}
+	return errNothingToRead
 }

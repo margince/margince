@@ -7,6 +7,12 @@ import {
   useRef,
 } from "react";
 import type { components } from "../../api/schema";
+import {
+  DraftShowcase,
+  useNextBestLine,
+  VoiceFigures,
+  VoiceTraits,
+} from "../../components/voice-insights";
 import { VoiceKinds } from "../../components/voicekinds";
 import { Lock } from "../../design-system/icons";
 import { Panel, PanelBody, PanelIntro } from "../../design-system/panel";
@@ -15,18 +21,14 @@ import { SettingList } from "../../design-system/settingrow";
 import { useT } from "../../i18n";
 import { useCan, useCanWrite } from "../../lib/capability";
 import { useVoiceProfile } from "../../lib/voice-profile";
+import {
+  parseVoiceInsights,
+  type VoiceInsightsData,
+} from "../../lib/voiceinsights";
 import { useVoiceIntake, type VoiceIntake } from "./use-voice-intake";
 import { VoiceCorpusIntake, VoicePendingAsk } from "./voice-corpus-settings";
 import { VoiceStanding } from "./voice-dna.standing";
 import { SharpenStrip, VoiceHero } from "./voice-hero";
-import {
-  DraftShowcase,
-  parseVoiceInsights,
-  useNextBestLine,
-  VoiceFigures,
-  type VoiceInsightsData,
-  VoiceTraits,
-} from "./voice-insights";
 import { useVoiceSources, VoiceSamples } from "./voice-samples";
 import {
   LearnFromSentMail,

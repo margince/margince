@@ -1,9 +1,11 @@
 /** @vitest-environment happy-dom */
+
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import type { components } from "../../api/schema";
-import { LocaleProvider } from "../../i18n";
-import { parseVoiceInsights, VoiceInsights } from "./voice-insights";
+import type { components } from "../api/schema";
+import { LocaleProvider } from "../i18n";
+import { parseVoiceInsights } from "../lib/voiceinsights";
+import { VoiceInsights } from "./voice-insights";
 
 type VoiceProfileVersion = components["schemas"]["VoiceProfileVersion"];
 

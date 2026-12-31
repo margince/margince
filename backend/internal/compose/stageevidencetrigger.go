@@ -96,6 +96,7 @@ const activityKindMeeting = "meeting"
 // and a nil one is the legal composition that says it does not.
 type StageEvidenceReadEnqueuer interface {
 	EnqueueTx(ctx context.Context, tx pgx.Tx, args river.JobArgs, opts *river.InsertOpts) error
+	RunQueuedNowTx(ctx context.Context, tx pgx.Tx, kind, field string, carrier ids.UUID) (bool, error)
 }
 
 // StageEvidenceTrigger writes record-derived evidence as the records land.
@@ -219,7 +220,7 @@ func (t *StageEvidenceTrigger) HandleEvent(ctx context.Context, env events.Envel
 // reading silently would leave a criterion permanently unread for a reason
 // nobody could see.
 func (t *StageEvidenceTrigger) queueReading(
-	ctx context.Context, dealID ids.DealID, activityID ids.UUID,
+	ctx context.Context, dealID ids.DealID, activityID ids.UUID, opening *ids.UUID,
 ) error {
 	if t.read == nil {
 		return nil
@@ -230,11 +231,16 @@ func (t *StageEvidenceTrigger) queueReading(
 	// worker would refuse every job this queued. The installation's own
 	// workspace is what every other trigger path binds (InstallationDB), and
 	// it is what the reading must run in.
+	args := StageEvidenceReadArgs{DealID: dealID.UUID, ActivityID: activityID, RereadFor: opening}
 	return pgx.BeginFunc(ctx, t.pool, func(tx pgx.Tx) error {
-		return t.read.EnqueueTx(ctx, tx, StageEvidenceReadArgs{
-			DealID:     dealID.UUID,
-			ActivityID: activityID,
-		}, stageEvidenceReadInsertOpts())
+		if opening != nil {
+			// A reading that still waits sees the opened text, so a second one would pay twice.
+			waiting, err := t.read.RunQueuedNowTx(ctx, tx, args.Kind(), stageEvidenceActivityField, activityID)
+			if err != nil || waiting {
+				return err
+			}
+		}
+		return t.read.EnqueueTx(ctx, tx, args, stageEvidenceReadInsertOpts())
 	})
 }
 
@@ -287,10 +293,10 @@ func (t *StageEvidenceTrigger) onActivityCaptured(ctx context.Context, env event
 	if !t.readPayload(ctx, env, &payload) {
 		return nil
 	}
-	return t.judgeActivity(ctx, env.Entity.ID)
+	return t.judgeActivity(ctx, env.Entity.ID, nil)
 }
 
-// onActivityUpdated looks again when an edit changed one of the two things
+// onActivityUpdated looks again when an edit changed one of the three things
 // that decide what this activity settles.
 //
 // A MEETING STATUS change is the first, and without it the feature is nearly
@@ -305,6 +311,9 @@ func (t *StageEvidenceTrigger) onActivityCaptured(ctx context.Context, env event
 // Without this arm that text is never read at all: capture is over, and no
 // other event will fire for it.
 //
+// An audience OPENED to the workspace is the third: until then a model may not
+// have been allowed to read the text at all.
+//
 // Every other edit is ignored. Re-subject a meeting, move its time, assign it,
 // correct a typo in the body — none of those changes whether it happened or
 // which deal's criteria it speaks to, and re-judging on each would rewrite the
@@ -314,10 +323,15 @@ func (t *StageEvidenceTrigger) onActivityUpdated(ctx context.Context, env events
 	if !t.readPayload(ctx, env, &payload) {
 		return nil
 	}
-	if payload.ChangedFields.MeetingStatus == nil && payload.ChangedFields.MeetingStatusCleared == nil && payload.ChangedFields.Relinked == nil {
+	changed := payload.ChangedFields
+	var opening *ids.UUID
+	if changed.Audience != nil && *changed.Audience == eventsapi.Workspace {
+		opening = &env.EventID
+	}
+	if changed.MeetingStatus == nil && changed.MeetingStatusCleared == nil && changed.Relinked == nil && opening == nil {
 		return nil
 	}
-	return t.judgeActivity(ctx, env.Entity.ID)
+	return t.judgeActivity(ctx, env.Entity.ID, opening)
 }
 
 // judgeActivity queues the model's reading of an activity, and writes
@@ -331,7 +345,9 @@ func (t *StageEvidenceTrigger) onActivityUpdated(ctx context.Context, env events
 // The author side recorded is the one AuthorSideOf computes. A meeting
 // reaching this point has already proven itself by a rule that does not
 // consult it; it rides along as the trail's account of who called the meeting.
-func (t *StageEvidenceTrigger) judgeActivity(ctx context.Context, activityID ids.UUID) error {
+//
+// opening is the event that opened the activity's text to the workspace, or nil.
+func (t *StageEvidenceTrigger) judgeActivity(ctx context.Context, activityID ids.UUID, opening *ids.UUID) error {
 	facts, zone, err := t.activityFacts(ctx, activityID)
 	if err != nil {
 		// An activity reaching no deal settles nothing.
@@ -349,7 +365,7 @@ func (t *StageEvidenceTrigger) judgeActivity(ctx context.Context, activityID ids
 	// The MODEL's half is asked about every activity that reaches a deal,
 	// meeting or not: a criterion settled in prose is settled in an ordinary
 	// email, and the deterministic arm below has nothing to say about one.
-	if err := t.queueReading(ctx, facts.DealID, activityID); err != nil {
+	if err := t.queueReading(ctx, facts.DealID, activityID, opening); err != nil {
 		return err
 	}
 	// A proposal attached under a file name that says so needs no reading.

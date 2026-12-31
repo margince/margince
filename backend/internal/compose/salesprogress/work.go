@@ -173,7 +173,7 @@ func saleType(amount *int64, lines lineKinds) reportsapi.SalesProgressDealSaleTy
 	return reportsapi.SalesProgressDealSaleTypeService
 }
 
-// nextDealTasks reads each deal's earliest-due current task that every
+// nextDealTasks reads each deal's earliest-due current task whose title every
 // workspace reader may see. A caller who may not read activities gets none.
 func nextDealTasks(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID, now time.Time) (map[ids.UUID]*reportsapi.SalesProgressNextTask, error) {
 	out := map[ids.UUID]*reportsapi.SalesProgressNextTask{}
@@ -198,7 +198,7 @@ func nextDealTasks(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID, now time.
 		a.due_has_time, `+storekit.IntentWireSQL("a", "due")+`
 		FROM activity_link l JOIN activity a ON a.id = l.activity_id
 		WHERE l.deal_id = ANY($1) AND a.archived_at IS NULL AND a.restricted_at IS NULL AND a.kind = 'task' AND NOT a.is_done`+
-		auth.AudienceWorkspaceOnly("a")+` AND `+current+`
+		auth.TaskWordsWorkspaceOnly("a")+` AND `+current+`
 		ORDER BY l.deal_id, `+storekit.TaskDueOrderSQL("a")+` NULLS LAST, a.created_at, a.id`, args...)
 	if err != nil {
 		return nil, err

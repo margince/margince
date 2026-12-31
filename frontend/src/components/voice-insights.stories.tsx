@@ -2,8 +2,9 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { LocaleProvider } from "../../i18n";
-import { VoiceInsights, type VoiceInsightsData } from "./voice-insights";
+import { LocaleProvider } from "../i18n";
+import type { VoiceInsightsData } from "../lib/voiceinsights";
+import { VoiceInsights } from "./voice-insights";
 
 // What a finished build actually says about how somebody writes. Prop-driven —
 // the parsing of a raw build into this shape is `parseVoiceInsights`, and the
