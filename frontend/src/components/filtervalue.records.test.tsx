@@ -8,16 +8,16 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import type userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { en } from "../../i18n/en";
-import type { LeafValue } from "../../lib/segmentpredicate";
-import { recordNamesRoutes } from "../../testing/recordnames.testkit";
-import { steppedClock } from "../../testing/steppedclock";
+import { en } from "../i18n/en";
+import type { LeafValue } from "../lib/segmentpredicate";
+import { recordNamesRoutes } from "../testing/recordnames.testkit";
+import { steppedClock } from "../testing/steppedclock";
 import {
   installFetchStub,
   jsonResponse,
   meRoute,
   StoryProviders,
-} from "../../testing/story-utils";
+} from "../testing/story-utils";
 import { SearchedRecordValue } from "./filtervalue.records";
 
 afterEach(cleanup);

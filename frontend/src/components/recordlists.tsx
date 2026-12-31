@@ -7,16 +7,12 @@
 // why this record is NOT on a Live List, clause by clause.
 
 import { useCallback, useRef, useState } from "react";
-import {
-  RecordListsActions,
-  useMayAddToShortlist,
-} from "../../components/addtoshortlist";
-import { Button, Field } from "../../design-system/atoms";
-import { useFocusHandoff } from "../../design-system/focushandoff";
-import { Panel, PanelBody } from "../../design-system/panel";
-import { Select } from "../../design-system/select";
-import { SurfaceState } from "../../design-system/surfacestate";
-import { useT } from "../../i18n";
+import { Button, Field } from "../design-system/atoms";
+import { useFocusHandoff } from "../design-system/focushandoff";
+import { Panel, PanelBody } from "../design-system/panel";
+import { Select } from "../design-system/select";
+import { SurfaceState } from "../design-system/surfacestate";
+import { useT } from "../i18n";
 import {
   type List,
   type ListedRecordType,
@@ -27,12 +23,13 @@ import {
   useRecordLists,
   useRemoveMember,
   useRestoreMember,
-} from "../../lib/lists.queries";
-import { navigate } from "../../lib/router";
-import { LiveExplanation } from "../lists/listexplain";
-import { ListKindBadge } from "../lists/listlibrary";
-import "../lists/lists.css";
-import { useUndoableRemoval } from "../../lib/undoableremoval";
+} from "../lib/lists.queries";
+import { navigate } from "../lib/router";
+import { RecordListsActions, useMayAddToShortlist } from "./addtoshortlist";
+import { LiveExplanation } from "./listexplain";
+import { ListKindBadge } from "./listkindbadge";
+import "./recordlists.css";
+import { useUndoableRemoval } from "../lib/undoableremoval";
 
 type RecordRef = Readonly<{ entityType: ListedRecordType; entityId: string }>;
 

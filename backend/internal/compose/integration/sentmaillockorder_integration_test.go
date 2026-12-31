@@ -22,30 +22,13 @@ import (
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/capture/mailmap"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
-	"github.com/margince/margince/backend/internal/platform/database/storekit"
+	"github.com/margince/margince/backend/internal/platform/database/storekit/deadlocktest"
 	"github.com/margince/margince/backend/internal/platform/testdb"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 const earlierConversation = "earlier-conversation@preflight.test"
-
-// deadlockCount sees a deadlock that a retry goes on to hide.
-type deadlockCount struct {
-	inner pgx.QueryTracer
-	seen  atomic.Int32
-}
-
-func (d *deadlockCount) TraceQueryStart(ctx context.Context, conn *pgx.Conn, data pgx.TraceQueryStartData) context.Context {
-	return d.inner.TraceQueryStart(ctx, conn, data)
-}
-
-func (d *deadlockCount) TraceQueryEnd(ctx context.Context, conn *pgx.Conn, data pgx.TraceQueryEndData) {
-	if storekit.IsDeadlock(data.Err) {
-		d.seen.Add(1)
-	}
-	d.inner.TraceQueryEnd(ctx, conn, data)
-}
 
 // tiedSend is a sent mail that answers two open tasks equally well.
 type tiedSend struct {
@@ -54,7 +37,7 @@ type tiedSend struct {
 	echo           []byte
 	sink           *capture.Sink
 	pool           *pgxpool.Pool
-	deadlocks      *deadlockCount
+	deadlocks      *deadlocktest.Count
 	modelCalls     *atomic.Int32
 }
 
@@ -68,18 +51,11 @@ func setupTiedSend(t *testing.T) tiedSend {
 		}))
 	}
 	answered, open := task("Send a quote"), task("Send the terms")
-	s := tiedSend{recoveryEnv: p.stageSend(t), answered: answered, open: open, deadlocks: &deadlockCount{}, modelCalls: &atomic.Int32{}}
+	s := tiedSend{recoveryEnv: p.stageSend(t), answered: answered, open: open, modelCalls: &atomic.Int32{}}
 	s.echo = s.sendRefusingReadBack(t, http.StatusTooManyRequests, "rateLimitExceeded").transmitted(t)
 
-	pool, err := testdb.OwnPoolWith(t.Context(), testdb.For(t).AppDSN, func(cfg *pgxpool.Config) {
-		s.deadlocks.inner = cfg.ConnConfig.Tracer
-		cfg.ConnConfig.Tracer = s.deadlocks
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(pool.Close)
-	s.pool, s.sink = pool, compose.NewCaptureSink(pool, compose.CaptureConfig{})
+	s.pool, s.deadlocks = deadlocktest.CountingPool(t)
+	s.sink = compose.NewCaptureSink(s.pool, compose.CaptureConfig{})
 	return s
 }
 
@@ -209,7 +185,7 @@ func (s tiedSend) run(t *testing.T, meeting overlap) {
 
 func (s tiedSend) assertNoDeadlock(t *testing.T) {
 	t.Helper()
-	if seen := s.deadlocks.seen.Load(); seen != 0 {
+	if seen := s.deadlocks.Seen(); seen != 0 {
 		t.Errorf("Postgres broke %d lock cycles, want none", seen)
 	}
 }

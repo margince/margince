@@ -4,31 +4,31 @@
 // A filter operand's control, shared by the Filters and Analytics builders.
 
 import { useId, useState } from "react";
-import { SegmentedControl, TextInput } from "../../design-system/atoms";
-import { DateInput, isoOrBlank } from "../../design-system/dateinput";
-import { ErrorLine } from "../../design-system/errorline";
-import { Select } from "../../design-system/select";
-import { formatNumber } from "../../format/format";
-import { INDUSTRY_FIELD, industryWords } from "../../format/industry";
-import { useLocale, useT } from "../../i18n";
-import type { MessageKey } from "../../i18n/en";
-import "./filterbuilder.css";
-import { youThenByName } from "../../components/assigneepicker";
-import { RosterPartialNote } from "../../components/entityref";
-import {
-  boundedReference,
-  type Reference,
-  useReferenceOptions,
-} from "../../components/filterreference";
-import { optionWords, type VocabularyField } from "../../lib/filterdata";
-import { valueFor } from "../../lib/labelfor";
+import { SegmentedControl, TextInput } from "../design-system/atoms";
+import { DateInput, isoOrBlank } from "../design-system/dateinput";
+import { ErrorLine } from "../design-system/errorline";
+import { Select } from "../design-system/select";
+import { formatNumber } from "../format/format";
+import { INDUSTRY_FIELD, industryWords } from "../format/industry";
+import { useLocale, useT } from "../i18n";
+import type { MessageKey } from "../i18n/en";
+import "./filtervalue.css";
+import { optionWords, type VocabularyField } from "../lib/filterdata";
+import { valueFor } from "../lib/labelfor";
 import {
   type FilterOp,
   isRelativeDate,
   type LeafValue,
   MAX_DAYS_AGO,
-} from "../../lib/segmentpredicate";
-import { useMe } from "../../lib/session";
+} from "../lib/segmentpredicate";
+import { useMe } from "../lib/session";
+import { youThenByName } from "./assigneepicker";
+import { RosterPartialNote } from "./entityref";
+import {
+  boundedReference,
+  type Reference,
+  useReferenceOptions,
+} from "./filterreference";
 import { existsKeys } from "./filtersentence";
 import { MoneyControl } from "./filtervalue.money";
 import { ListValue, NumberValue } from "./filtervalue.number";

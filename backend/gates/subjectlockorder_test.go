@@ -17,9 +17,8 @@ package gates
 // It is not a hypothetical: the change that introduced auth.LockSubjectLive
 // wrote exactly that inversion twice, in the DOI issuer and the LinkedIn
 // confirm, and both were caught by human review rather than by anything here.
-// Postgres kills one of the pair after deadlock_timeout, nothing in this tree
-// retries a 40P01, and when the loser is the eraser an Art. 17 fulfilment fails
-// on a path an ordinary seat can drive.
+// Postgres kills one of the pair after deadlock_timeout. The eraser runs again
+// when it loses, a bounded number of times, but many writers do not.
 //
 // So the ordering rule stops being a sentence in a doc comment. What the rule
 // forbids is any row lock BEFORE the subject hold, and a write is a row lock:

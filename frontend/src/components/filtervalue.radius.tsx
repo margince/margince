@@ -6,13 +6,14 @@
 // refuses a missing part, a distance of zero or less, and a point off the globe.
 
 import { useState } from "react";
-import { typedNumberOrNaN, writtenDecimal } from "../../format/decimalinput";
-import { type Locale, useLocale, useT } from "../../i18n";
+import { typedNumberOrNaN, writtenDecimal } from "../format/decimalinput";
+import { type Locale, useLocale, useT } from "../i18n";
 import {
   isRadiusOperand,
   type LeafValue,
   type RadiusOperand,
-} from "../../lib/segmentpredicate";
+} from "../lib/segmentpredicate";
+import "./filtervalue.css";
 
 type Draft = Readonly<{ label: string; lat: string; lon: string; km: string }>;
 

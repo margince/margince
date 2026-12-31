@@ -7,8 +7,8 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, describe, expect, it } from "vitest";
-import type { LeafValue } from "../../lib/segmentpredicate";
-import { StoryProviders } from "../../testing/story-utils";
+import type { LeafValue } from "../lib/segmentpredicate";
+import { StoryProviders } from "../testing/story-utils";
 import { ValueControl } from "./filtervalue";
 
 afterEach(cleanup);

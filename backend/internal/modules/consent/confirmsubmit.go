@@ -86,13 +86,9 @@ func (s *Store) SubmitConfirmation(ctx context.Context, token string, in Confirm
 	// quote and nobody can find.
 	var receipts []RightsCaseReceipt
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
-		// The SUBJECT first, before the token row, and the order is the whole
-		// point. Art. 17 erasure takes the contact and then deletes this
-		// subject's confirm_token rows; a transaction taking the token first
-		// and the contact second closes a cycle, and nothing in this tree
-		// retries a deadlock — when the eraser is the one that loses, an
-		// erasure fulfilment fails. IssueConfirmToken takes the same ordering
-		// beside this, for the same reason.
+		// The SUBJECT first, before the token row, as Art. 17 erasure takes them.
+		// The other order closes a lock cycle with it, and this transaction does
+		// not run again when it loses. IssueConfirmToken takes the same order.
 		//
 		// Naming the subject costs one extra read and buys the ordering: it
 		// takes no row lock, so it can say who this link belongs to without
