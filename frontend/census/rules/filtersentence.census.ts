@@ -14,7 +14,7 @@ import ts from "typescript";
 import { mayHoldLiteral } from "../../scripts/lib/literal-text";
 import { type CensusFile, type CensusRule, repoRoot } from "../tree";
 
-export const OWNER = "frontend/src/features/lists/filtersentence.ts";
+export const OWNER = "frontend/src/components/filtersentence.ts";
 const OPERATOR_FAMILY = "filters.op";
 
 // The analytics question engine has operators of its own (`ne`, `is_null`,
@@ -106,7 +106,7 @@ export const rule: CensusRule = {
     ];
   },
   advice:
-    "Say the clause through frontend/src/features/lists/filtersentence.ts " +
+    "Say the clause through frontend/src/components/filtersentence.ts " +
     "(operatorKey, clauseWords, filterSentence) instead of spelling a " +
     "filters.op. message.",
 };

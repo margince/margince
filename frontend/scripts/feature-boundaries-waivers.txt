@@ -10,7 +10,6 @@
 #         owned <path> <feature>   a file in components/, lib/ or format/ that one feature uses
 reach features/ai/aiscope.test.tsx features/companies/companies.tsx
 reach features/ai/aiscope.test.tsx features/companies/company360.tsx
-reach features/analytics/analytics.questions.builder.tsx features/lists/filtervalue.tsx
 reach features/automations/agent-token-settings.tsx features/sign-in/installation-settings.tsx
 reach features/automations/agentallowances.tsx features/sign-in/installation-settings.tsx
 reach features/automations/agentusage.tsx features/settings/settings-agents.css
@@ -25,8 +24,6 @@ reach features/contacts/contactimportaction.tsx features/import/importaddress.ts
 reach features/contacts/contactnetwork/index.tsx features/companies/companycontacts/summary.tsx
 reach features/contacts/contactpage.drawers.stories.tsx features/capture/integrations-provider.tsx
 reach features/contacts/contactpage.tsx features/mail/composewaitingdraft.tsx
-reach features/contacts/contactresearch.tsx features/records/recordlists.tsx
-reach features/deals/deals.details.tsx features/records/recordlists.tsx
 reach features/deals/deals.list.tsx features/privacy/legalreviews.tsx
 reach features/import/import.preset.test.tsx features/contacts/contactactions.tsx
 reach features/import/linkedin-reach.stories.tsx features/capture/connection-outcomes.tsx
@@ -55,9 +52,6 @@ reach features/onboarding/onboarding.tsx features/companies/company-context.tsx
 reach features/privacy/legalreviews.stories.tsx features/settings/legalreviewsettings.tsx
 reach features/privacy/legalreviews.test.tsx features/settings/legalreviewsettings.tsx
 reach features/records/customfields.table.tsx features/settings/audit.tsx
-reach features/records/recordlists.tsx features/lists/listexplain.tsx
-reach features/records/recordlists.tsx features/lists/listlibrary.tsx
-reach features/records/recordlists.tsx features/lists/lists.css
 reach features/records/recordroles.tsx features/leads/leadvocab.rows.tsx
 reach features/settings/account-settings.tsx features/sign-in/mfacard.tsx
 reach features/settings/account-settings.tsx features/sign-in/passwordcard.tsx

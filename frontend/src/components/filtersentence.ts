@@ -7,8 +7,8 @@
 // reader meets one wording for one filter wherever it appears.
 // census/rules/filtersentence.census.ts fails any other module spelling an operator.
 
-import { formatDateAbbrev, formatNumber } from "../../format/format";
-import { INDUSTRY_FIELD, industryWords } from "../../format/industry";
+import { formatDateAbbrev, formatNumber } from "../format/format";
+import { INDUSTRY_FIELD, industryWords } from "../format/industry";
 import {
   type Locale,
   type PluralBase,
@@ -17,15 +17,15 @@ import {
   useLocale,
   usePlural,
   useT,
-} from "../../i18n";
-import type { MessageKey } from "../../i18n/en";
-import { useCan } from "../../lib/capability";
+} from "../i18n";
+import type { MessageKey } from "../i18n/en";
+import { useCan } from "../lib/capability";
 import {
   fieldLabel,
   optionWords,
   type VocabularyField,
-} from "../../lib/filterdata";
-import { valueFor } from "../../lib/labelfor";
+} from "../lib/filterdata";
+import { valueFor } from "../lib/labelfor";
 import {
   type FilterOp,
   isGroup,
@@ -33,8 +33,9 @@ import {
   isRelativeDate,
   type Leaf,
   type Node,
-} from "../../lib/segmentpredicate";
-import { useViewerZone } from "../../lib/viewerzone";
+} from "../lib/segmentpredicate";
+import { useTagCatalog } from "../lib/tagadmin.queries";
+import { useViewerZone } from "../lib/viewerzone";
 import {
   NO_REFERENCES,
   type ReferencedIds,
@@ -43,7 +44,6 @@ import {
   useRecordNames,
 } from "./filtersentence.names";
 import { moneyText, radiusText } from "./filtersentence.values";
-import { useTagCatalog } from "./tagadmin.queries";
 
 /**
  * Which message names each operator, for a field whose comparisons read as dates.

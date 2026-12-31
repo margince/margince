@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import type { Tag } from "./tagadmin.queries";
+import type { Tag } from "../../lib/tagadmin.queries";
 
 /**
  * The words a proposed name is close enough to be a duplicate of.

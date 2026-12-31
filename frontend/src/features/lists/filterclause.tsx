@@ -6,6 +6,8 @@
 // and how an edit to it is written back.
 
 import { useLayoutEffect, useRef } from "react";
+import { operatorKey } from "../../components/filtersentence";
+import { ValueControl } from "../../components/filtervalue";
 import { Badge, Button } from "../../design-system/atoms";
 import { X } from "../../design-system/icons";
 import { Select, type SelectOption } from "../../design-system/select";
@@ -30,8 +32,6 @@ import {
 } from "../../lib/segmentpredicate";
 import { carriedValue, emptyValueFor } from "./filtercarry";
 import { ownLeaf } from "./filterproposal";
-import { operatorKey } from "./filtersentence";
-import { ValueControl } from "./filtervalue";
 
 /**
  * One picker group as options, in the order a reader scans them: by the word

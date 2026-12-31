@@ -8,6 +8,8 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, describe, expect, it } from "vitest";
+import { moneyText } from "../../components/filtersentence.values";
+import { ValueControl } from "../../components/filtervalue";
 import { en } from "../../i18n/en";
 import {
   encode,
@@ -19,8 +21,6 @@ import {
 } from "../../lib/segmentpredicate";
 import { StoryProviders } from "../../testing/story-utils";
 import { FilterBuilder } from "./filterbuilder";
-import { moneyText } from "./filtersentence.values";
-import { ValueControl } from "./filtervalue";
 
 afterEach(cleanup);
 

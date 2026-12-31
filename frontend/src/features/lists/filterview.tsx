@@ -6,6 +6,11 @@
 // the view held to the version it was read at.
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  filterSentence,
+  useSentenceWords,
+} from "../../components/filtersentence";
+import { referencedIdsOf } from "../../components/filtersentence.names";
 import { useGuardedLeave } from "../../components/unsaved";
 import { Button, OverflowMenu } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
@@ -50,8 +55,6 @@ import {
 import { FilterOutcome } from "./filtermatches";
 import { usePlainWords } from "./filterpropose";
 import { type SavedKind, SaveFilterModal, useLandOnSaved } from "./filtersave";
-import { filterSentence, useSentenceWords } from "./filtersentence";
-import { referencedIdsOf } from "./filtersentence.names";
 import { type Reread, useReload } from "./filterview.reload";
 import { DeleteViewAction, RenameViewAction } from "./viewactions";
 import "./filters.css";

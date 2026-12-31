@@ -5,17 +5,17 @@
 // the list `in` takes, whose numbers are read the same way.
 
 import { useState } from "react";
-import { ErrorLine } from "../../design-system/errorline";
-import { TokenInput, type TokenParse } from "../../design-system/tokeninput";
+import { ErrorLine } from "../design-system/errorline";
+import { TokenInput, type TokenParse } from "../design-system/tokeninput";
 import {
   parseTypedDecimal,
   typedNumberFault,
   typedNumberOrNaN,
   writtenDecimal,
-} from "../../format/decimalinput";
-import { type Locale, useLocale, useT } from "../../i18n";
-import type { VocabularyField } from "../../lib/filterdata";
-import type { LeafValue } from "../../lib/segmentpredicate";
+} from "../format/decimalinput";
+import { type Locale, useLocale, useT } from "../i18n";
+import type { VocabularyField } from "../lib/filterdata";
+import type { LeafValue } from "../lib/segmentpredicate";
 
 /**
  * The text is held here as typed. A half-typed "-" or "1," is not yet a number,
