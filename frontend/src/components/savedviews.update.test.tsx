@@ -13,24 +13,21 @@ import {
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { ToastProvider, ToastRegion } from "../design-system/toast";
+import { LocaleProvider } from "../i18n";
+import { en } from "../i18n/en";
+import { SAVED_VIEWS_KEY } from "../lib/savedviews.queries";
+import { openView, toggleArchived } from "../testing/listview.testkit";
+import { meFixture } from "../testing/mefixture";
 import {
   type ListPage,
   type ListQuery,
   ListTable,
   useListQuery,
-} from "../../components/listquery";
-import {
-  type OpenedView,
-  OpenedViewContext,
-} from "../../components/listqueryviews";
-import { ToastProvider, ToastRegion } from "../../design-system/toast";
-import { LocaleProvider } from "../../i18n";
-import { en } from "../../i18n/en";
-import { openView, toggleArchived } from "../../testing/listview.testkit";
-import { meFixture } from "../../testing/mefixture";
+} from "./listquery";
+import { type OpenedView, OpenedViewContext } from "./listqueryviews";
 import { SaveViewAction, useSavedViewTabs } from "./savedviews";
 import { ManageViewsButton } from "./savedviews.manage";
-import { SAVED_VIEWS_KEY } from "./savedviews.queries";
 
 // What the View panel offers once the reader has views of this list. Nothing
 // while a view already holds the list on screen. An update of the view they

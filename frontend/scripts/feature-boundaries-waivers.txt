@@ -18,7 +18,6 @@ reach features/automations/connected-agents.tsx features/settings/settings-agent
 reach features/automations/extension-access.tsx features/settings/grantmatrix.tsx
 reach features/booking/booking-review.tsx features/contacts/contactmeetings.waiting.tsx
 reach features/capture/connection-outcomes.tsx features/import/linkedin-reach.tsx
-reach features/companies/companies.list.tsx features/lists/savedviews.tsx
 reach features/companies/companydocuments.tsx features/voice-knowledge/documentextraction.tsx
 reach features/contacts/contactconsentpanel.tsx features/privacy/consent.tsx
 reach features/contacts/contactdealrooms.tsx features/deals/dealroomaccess.tsx
@@ -27,19 +26,14 @@ reach features/contacts/contactnetwork/index.tsx features/companies/companyconta
 reach features/contacts/contactpage.drawers.stories.tsx features/capture/integrations-provider.tsx
 reach features/contacts/contactpage.tsx features/mail/composewaitingdraft.tsx
 reach features/contacts/contactresearch.tsx features/records/recordlists.tsx
-reach features/contacts/contacts.tsx features/lists/savedviews.tsx
 reach features/deals/deals.details.tsx features/records/recordlists.tsx
-reach features/deals/deals.list.tsx features/lists/savedviews.tsx
 reach features/deals/deals.list.tsx features/privacy/legalreviews.tsx
-reach features/deals/offertemplates.tsx features/lists/listsection.css
-reach features/deals/products.tsx features/lists/listsection.css
 reach features/import/import.preset.test.tsx features/contacts/contactactions.tsx
 reach features/import/linkedin-reach.stories.tsx features/capture/connection-outcomes.tsx
 reach features/import/linkedin-reach.test.tsx features/capture/connection-outcomes.tsx
 reach features/import/merge.test.tsx features/contacts/contactrecordactions.tsx
 reach features/leads/leadraillinks.tsx features/companies/companyrailprojects.css
 reach features/leads/leadraillinks.tsx features/projects/projectrecord.ts
-reach features/leads/leads.list.tsx features/lists/savedviews.tsx
 reach features/leads/leadvocab.rows.tsx features/settings/settingsnav.tsx
 reach features/mail/compose.head.tsx features/projects/projectrecord.ts
 reach features/mail/composeanchor.ts features/companies/company360.tsx
@@ -60,7 +54,6 @@ reach features/onboarding/onboarding-conversation/voice-scenes.result.tsx featur
 reach features/onboarding/onboarding.tsx features/companies/company-context.tsx
 reach features/privacy/legalreviews.stories.tsx features/settings/legalreviewsettings.tsx
 reach features/privacy/legalreviews.test.tsx features/settings/legalreviewsettings.tsx
-reach features/projects/projects.tsx features/lists/savedviews.tsx
 reach features/records/customfields.table.tsx features/settings/audit.tsx
 reach features/records/recordlists.tsx features/lists/listexplain.tsx
 reach features/records/recordlists.tsx features/lists/listlibrary.tsx

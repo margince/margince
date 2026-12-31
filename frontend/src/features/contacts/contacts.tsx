@@ -17,6 +17,11 @@ import {
   tagsColumn,
   useOwnerTagChips,
 } from "../../components/recordlist";
+import {
+  SavedViewsFailure,
+  SaveViewAction,
+  useSavedViewTabs,
+} from "../../components/savedviews";
 import { VCardImportDrawer } from "../../components/vcardimport";
 import {
   useVCardImportRefusal,
@@ -44,11 +49,6 @@ import { useViewerId } from "../../lib/session";
 import { useAddressWriters, useUrlParams } from "../../lib/urlstate";
 import { useViewerZone } from "../../lib/viewerzone";
 import { useActionRefusal } from "../../lib/writerefusal";
-import {
-  SavedViewsFailure,
-  SaveViewAction,
-  useSavedViewTabs,
-} from "../lists/savedviews";
 import { CONTACTS_LIST_KEY, fetchContactsPage } from "./contacts.queries";
 import { contactSignal } from "./contactsignal";
 

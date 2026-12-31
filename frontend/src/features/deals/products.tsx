@@ -40,7 +40,7 @@ import {
   TAX_CATEGORY_LABEL,
   taxCategoryOf,
 } from "./taxcategory";
-import "../lists/listsection.css";
+import "../../components/listsection.css";
 import { useLeadingCurrencies } from "../../lib/leadingcurrencies";
 import { storedUnitOf, unitChoiceOf, unitLabel } from "./productunit";
 

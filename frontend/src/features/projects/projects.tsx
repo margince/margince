@@ -29,6 +29,11 @@ import {
   ownerColumn,
   recordListOrder,
 } from "../../components/recordlist";
+import {
+  SavedViewsFailure,
+  SaveViewAction,
+  useSavedViewTabs,
+} from "../../components/savedviews";
 import { ListName, WithheldCell } from "../../design-system/listtable";
 import { useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
@@ -37,11 +42,6 @@ import { PROJECTS_INITIAL_SORT } from "../../lib/listopenings";
 import { useListPageName } from "../../lib/listpagename";
 import { unwrap } from "../../lib/problem";
 import { useViewerZone } from "../../lib/viewerzone";
-import {
-  SavedViewsFailure,
-  SaveViewAction,
-  useSavedViewTabs,
-} from "../lists/savedviews";
 import "./projects.css";
 
 // The projects list: every body of work the reader may see, newest activity
