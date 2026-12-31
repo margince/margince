@@ -9,8 +9,8 @@ import { ListTodo } from "../../design-system/icons";
 import { OverviewCard, OverviewList } from "../../design-system/overviewcard";
 import { useT } from "../../i18n";
 import { useCompanyZone } from "../../lib/companyzone";
+import { omitted } from "../../lib/contact360";
 import { worklistKey } from "../../lib/workkeys";
-import { omitted } from "./contact360";
 import { owedTasks } from "./contactpromises";
 import { nextBarChoice } from "./contacttoday";
 

@@ -15,6 +15,7 @@ import type { ComponentProps } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ToastProvider, ToastRegion } from "../../design-system/toast";
 import { en } from "../../i18n/en";
+import type { Company360 } from "../../lib/company360";
 import { company360, emptySection } from "../../testing/company.fixtures";
 import { pretendReaderZone } from "../../testing/readerzone.testkit";
 import {
@@ -24,7 +25,6 @@ import {
   StoryProviders,
 } from "../../testing/story-utils";
 import type { AccountScan } from "./accountscan";
-import type { Company360 } from "./company360";
 import type { Suggestion } from "./company360.suggestions";
 import { CompanySuggestedSteps } from "./companysuggestedsteps";
 

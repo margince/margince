@@ -145,7 +145,7 @@ const WAIVED: ReadonlyMap<string, string> = new Map([
     "Save waits for a change; it counts changed settings, not an empty field.",
   ],
   [
-    "src/features/capture/emailaccesseditor.tsx",
+    "src/features/mail/emailaccesseditor.tsx",
     "An unchanged audience or no picked members; a selection, not a field.",
   ],
   [

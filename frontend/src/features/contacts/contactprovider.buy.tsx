@@ -5,14 +5,15 @@ import type { components } from "../../api/schema";
 import { Button } from "../../design-system/atoms";
 import { formatNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
+import { useContact360 } from "../../lib/contact360";
 import { categoryNamesTogether } from "../../lib/provider-categories";
 import {
   canEnrichNow,
   useProviderConnections,
 } from "../../lib/provider-status";
-import { useContact360 } from "./contact360";
 import type { Contact, Profile } from "./contactprovider";
 import type { useEnrichRun } from "./contactprovider.run";
+import "./contact360.css";
 
 /** The priced details, each behind its own button with its own price.
  *

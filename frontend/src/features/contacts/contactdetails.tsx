@@ -42,6 +42,7 @@ import { useContactReachRows } from "./contacthandles";
 import { useEmployerChange } from "./employerchange";
 import { type ProfileField, proposedEmployer } from "./employerproposal";
 import { ProposedEmployerRow } from "./employerproposalrow";
+import "./contact360.css";
 
 type Contact = components["schemas"]["Contact"];
 

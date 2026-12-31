@@ -5,8 +5,8 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { ComponentProps } from "react";
 import { expect, waitFor, within } from "storybook/test";
 import { en } from "../../i18n/en";
+import type { Company360 } from "../../lib/company360";
 import { installFetchStub, StoryProviders } from "../../testing/story-utils";
-import type { Company360 } from "./company360";
 import {
   EVERY_GROUP,
   LATER,

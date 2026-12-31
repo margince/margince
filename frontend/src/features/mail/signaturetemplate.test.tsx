@@ -1,28 +1,25 @@
 /** @vitest-environment happy-dom */
-import { cleanup, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SignatureHtml } from "../../components/signaturehtml";
 import { PageSaveBar, SavePageProvider } from "../../design-system/savepage";
-import { useToast } from "../../design-system/toast";
 import { translate } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
-import { NO_SIGNATURE } from "../../testing/emailsignature.fixtures";
 import { meFixture } from "../../testing/mefixture";
 import { jsonResponse, render } from "../../testing/settings.testkit";
 import { steppedClock } from "../../testing/steppedclock";
-import { SignatureSettingRow } from "../settings/settingssignaturerow";
 import { SignatureTemplateCard } from "./signaturetemplatecard";
 
-// A workspace signature template: an admin writes the layout once, and each
-// member fills in their own title and phone.
+// A workspace signature template: an admin writes the layout once, and it draws
+// every member's signature.
 
 type Call = { url: string; method: string; body: unknown };
 
 const RENDERED = "<p><b>Ada Lovelace</b><br>Head of Sales</p>";
 const LOGO_URL = "/v1/companies/c1/logo";
 
-function backend(calls: Call[], templateActive: boolean) {
+function backend(calls: Call[]) {
   return vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const request = input instanceof Request ? input : null;
     const url = String(request ? request.url : input);
@@ -38,13 +35,6 @@ function backend(calls: Call[], templateActive: boolean) {
     if (url.endsWith(LOGO_URL)) {
       return new Response(new Blob(["logo"], { type: "image/png" }));
     }
-    if (url.includes("/me/email-signature")) {
-      return jsonResponse({
-        ...NO_SIGNATURE,
-        title: "Head of Sales",
-        template_active: templateActive,
-      });
-    }
     if (url.includes("/emails:sign-off")) {
       return jsonResponse({
         text: "Ada Lovelace",
@@ -59,72 +49,9 @@ function backend(calls: Call[], templateActive: boolean) {
   });
 }
 
-function Row() {
-  return <SignatureSettingRow toast={useToast()} />;
-}
-
-async function loadedEdit() {
-  const edit = await screen.findByRole<HTMLButtonElement>("button", {
-    name: translate("en", "settings.signatureEdit"),
-  });
-  await waitFor(() => expect(edit.disabled).toBe(false));
-  return edit;
-}
-
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
-});
-
-describe("a member under a workspace template", () => {
-  it("fills in title and phone instead of writing a signature, and sees it rendered", async () => {
-    const user = steppedClock();
-    const calls: Call[] = [];
-    vi.stubGlobal("fetch", backend(calls, true));
-    render(<Row />);
-
-    await user.click(await loadedEdit());
-    const dialog = await screen.findByRole("dialog");
-    const boxes = within(dialog).getAllByRole<HTMLInputElement>("textbox");
-    expect(boxes.map((box) => box.labels?.[0]?.textContent)).toEqual([
-      translate("en", "settings.signatureTitle"),
-      translate("en", "settings.signaturePhone"),
-    ]);
-    expect(
-      await within(dialog).findByTitle(
-        translate("en", "settings.signaturePreview"),
-      ),
-    ).toBeTruthy();
-    await user.type(
-      within(dialog).getByRole("textbox", { name: "Phone" }),
-      "+49 30 1234",
-    );
-    await user.click(within(dialog).getByRole("button", { name: "Save" }));
-
-    await waitFor(() =>
-      expect(
-        calls.some(
-          (c) =>
-            c.method === "PUT" &&
-            c.url.endsWith("/me/email-signature") &&
-            JSON.stringify(c.body) ===
-              JSON.stringify({ body: "", phone: "+49 30 1234" }),
-        ),
-      ).toBe(true),
-    );
-  });
-
-  it("keeps the plain signature box when the workspace has no template", async () => {
-    const user = userEvent.setup();
-    vi.stubGlobal("fetch", backend([], false));
-    render(<Row />);
-    await user.click(await loadedEdit());
-    expect(
-      await screen.findByRole("textbox", {
-        name: translate("en", "settings.signatureLabel"),
-      }),
-    ).toBeTruthy();
-  });
 });
 
 function TemplatePage() {
@@ -140,7 +67,7 @@ describe("the template card", () => {
   it("saves the admin's layout through the page's save bar, in one PUT", async () => {
     const user = steppedClock();
     const calls: Call[] = [];
-    vi.stubGlobal("fetch", backend(calls, true));
+    vi.stubGlobal("fetch", backend(calls));
     render(<TemplatePage />);
 
     const box = await screen.findByRole("textbox", {
@@ -175,7 +102,7 @@ describe("the template card", () => {
   it("holds a typed layout as an unsaved change, and Discard puts the saved one back", async () => {
     const user = userEvent.setup();
     const calls: Call[] = [];
-    vi.stubGlobal("fetch", backend(calls, true));
+    vi.stubGlobal("fetch", backend(calls));
     render(<TemplatePage />);
 
     const box = await screen.findByRole("textbox", {
@@ -198,7 +125,7 @@ describe("the template card", () => {
 
 describe("a rendered signature", () => {
   it("shows the embedded logo from the workspace logo's bytes", async () => {
-    vi.stubGlobal("fetch", backend([], true));
+    vi.stubGlobal("fetch", backend([]));
     render(
       <SignatureHtml
         html='<p><img src="cid:signature-logo@margince" alt="" width="150">Ada</p>'

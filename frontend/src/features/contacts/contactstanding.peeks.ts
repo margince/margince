@@ -8,9 +8,9 @@ import {
 import { formatNumber } from "../../format/format";
 import { formatDayMonth } from "../../format/format.dates";
 import { daysPast } from "../../format/lateness";
+import { omitted } from "../../lib/contact360";
 import { messageDetail, readerOpens } from "../../lib/standingmarks";
 import { type PeekWords, partialFoot } from "../../lib/standingpeeks";
-import { omitted } from "./contact360";
 import { owedPromises, showCommitment } from "./contactpromises";
 import { colleaguesInTouch } from "./contactstanding";
 

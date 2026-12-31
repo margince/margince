@@ -5,9 +5,9 @@ import type { FocusSignal } from "../../design-system/focuscard";
 import { formatMoneyCompact } from "../../format/format";
 import type { Locale, Translator } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
+import type { Company360 } from "../../lib/company360";
 import { labelFor } from "../../lib/labelfor";
 import { problemCodeOf } from "../../lib/problem";
-import type { Company360 } from "./company360";
 
 type FinanceSummary = components["schemas"]["CompanyFinanceSummary"];
 

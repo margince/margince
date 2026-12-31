@@ -14,13 +14,13 @@ import type { ComponentProps } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { translate } from "../../i18n";
 import { en } from "../../i18n/en";
+import type { Company360 } from "../../lib/company360";
 import { pretendReaderZone } from "../../testing/readerzone.testkit";
 import {
   installFetchStub,
   StoryProviders,
   storyQueryClient,
 } from "../../testing/story-utils";
-import type { Company360 } from "./company360";
 import {
   EVERY_GROUP,
   LATE,
