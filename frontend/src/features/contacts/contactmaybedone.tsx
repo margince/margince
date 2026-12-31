@@ -35,11 +35,10 @@ export function MayBeDoneVerbs({
   const task = useTaskUpdate(refresh);
   const completeTask = useCompleteTask(task);
   const claim = useClaimSettle(refresh);
-  const notYet = useMomentSetAside(contactId);
+  const notYet = useMomentSetAside(contactId).deferOf(moment);
   const done = moment.recommended_action;
   const blocked = done.state === "blocked";
-  const pending =
-    task.isPending || claim.isPending || notYet.deferOf(moment).pending;
+  const pending = task.isPending || claim.isPending || notYet.pending;
   const failure = task.error ?? claim.error ?? notYet.failure;
   const complete = () => {
     if (question.promise_type === "claim") {
@@ -71,11 +70,7 @@ export function MayBeDoneVerbs({
         </Button>
       </span>
       <span className="today-verb">
-        <Button
-          variant="ghost"
-          disabled={pending}
-          onClick={notYet.deferOf(moment).onDefer}
-        >
+        <Button variant="ghost" disabled={pending} onClick={notYet.onDefer}>
           {t("contact.mayBeDone.notYet")}
         </Button>
       </span>
@@ -163,8 +158,7 @@ export function MomentDoneVerb({
   contactId,
 }: Readonly<{ done: MomentDone; contactId: string }>) {
   const t = useT();
-  const write = useMomentDone(contactId);
-  const press = write.deferOf(done);
+  const press = useMomentDone(contactId).deferOf(done);
   return (
     <>
       <span className="today-verb">
@@ -173,7 +167,7 @@ export function MomentDoneVerb({
           {t("worklist.disposition.verb.handled")}
         </Button>
       </span>
-      {write.failure && <ErrorLine error={write.failure} inline />}
+      {press.failure && <ErrorLine error={press.failure} inline />}
     </>
   );
 }

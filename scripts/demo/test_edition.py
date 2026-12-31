@@ -34,7 +34,7 @@ class Editions(unittest.TestCase):
                         self.assertEqual(request["links"], events[f"task{task}"]["links"])
 
     def test_rehearsals(self):
-        groups = dict(H=15, L=17, R=16, E=32, M=8, D=23, P=14, O=9, F=10, Q=11, X=10, A=22, T=13)
+        groups = dict(H=15, L=17, R=17, E=32, M=8, D=23, P=14, O=9, F=10, Q=11, X=10, A=22, T=13)
         ids = [f"{group}{n:02}" for group, size in groups.items() for n in range(1, size + 1)]
         for locale in LOCALES:
             with self.subTest(locale=locale), tempfile.TemporaryDirectory() as temp:

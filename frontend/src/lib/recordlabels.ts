@@ -17,10 +17,10 @@
 import type { components } from "../api/schema";
 import { foldForMatch } from "../format/collate";
 import type { MessageKey } from "../i18n/en";
+import { valueFor } from "./labelfor";
 
-// What each signal kind is, in words. Keyed by plain string, matching how the
-// value arrives: the strip's signal kind is an open wire string.
-const SIGNAL_KIND_LABELS: Record<string, MessageKey> = {
+// What each signal kind is, in words.
+const SIGNAL_KIND_LABELS = {
   stalled_deal: "signal.kind.stalled_deal",
   champion_left: "signal.kind.champion_left",
   reengagement: "signal.kind.reengagement",
@@ -37,16 +37,18 @@ const SIGNAL_KIND_LABELS: Record<string, MessageKey> = {
   expansion: "signal.kind.expansion",
   product_launch: "signal.kind.product_launch",
   technical_change: "signal.kind.technical_change",
-};
+} satisfies Record<string, MessageKey>;
+
+/** A kind the core names. The wire value is open: an extension brings its own. */
+export type SignalKind = keyof typeof SIGNAL_KIND_LABELS;
 
 /** signalKindLabel names a signal, degrading to its own words when unmapped. */
 export function signalKindLabel(
   kind: string,
   t: (key: MessageKey) => string,
 ): string {
-  const key = Object.hasOwn(SIGNAL_KIND_LABELS, kind)
-    ? SIGNAL_KIND_LABELS[kind]
-    : undefined;
+  const labels: Readonly<Record<string, MessageKey>> = SIGNAL_KIND_LABELS;
+  const key = valueFor(labels, kind, undefined);
   if (key) return t(key);
   // An extension's kind reads `ext:<unit>:<kind>`; the unit prefix is plumbing.
   const name = kind.startsWith("ext:")
@@ -70,6 +72,20 @@ export function signalTone(severity: string): "warning" | "danger" | undefined {
   return Object.hasOwn(SIGNAL_TONE, severity)
     ? SIGNAL_TONE[severity]
     : undefined;
+}
+
+const SIGNAL_SEVERITY_LABELS: Readonly<Record<string, MessageKey>> = {
+  warn: "signal.severity.warn",
+  urgent: "signal.severity.urgent",
+};
+
+/** signalSeverityLabel says a severity in words; an ordinary or unknown one has none. */
+export function signalSeverityLabel(
+  severity: string,
+  t: (key: MessageKey) => string,
+): string | undefined {
+  const key = valueFor(SIGNAL_SEVERITY_LABELS, severity, undefined);
+  return key && t(key);
 }
 
 type ProjectStakeholderRole =

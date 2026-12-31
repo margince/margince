@@ -77,6 +77,45 @@ describe("CompanyScreen: what the tab strip counts", () => {
     ).toBeTruthy();
   });
 
+  const task = { activity_id: "a-1", subject: "Call Dana", overdue: false };
+
+  it("counts the open tasks from the server's total, past the rows it sent", async () => {
+    renderWith({
+      ...company360,
+      next_steps: {
+        data: [task],
+        page: { has_more: true, next_cursor: null, total: 28 },
+      },
+    });
+
+    expect(
+      await screen.findByRole("button", { name: /^Tasks\W+28$/ }),
+    ).toBeTruthy();
+  });
+
+  it("counts the task rows of a server that sends no total, while they are all of them", async () => {
+    renderWith({
+      ...company360,
+      next_steps: { data: [task], page: emptySection.page },
+    });
+
+    expect(
+      await screen.findByRole("button", { name: /^Tasks\W+1$/ }),
+    ).toBeTruthy();
+  });
+
+  it("draws no task figure for a cut list with no total", async () => {
+    renderWith({
+      ...company360,
+      next_steps: {
+        data: [task],
+        page: { has_more: true, next_cursor: null },
+      },
+    });
+
+    expect(await screen.findByRole("button", { name: "Tasks" })).toBeTruthy();
+  });
+
   it("counts deals and projects together while both lists are whole", async () => {
     renderWith({
       ...company360,

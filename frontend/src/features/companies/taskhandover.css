@@ -1,0 +1,24 @@
+/* SPDX-License-Identifier: BUSL-1.1
+ * SPDX-FileCopyrightText: 2026 Gradion */
+
+.task-hand-over {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gapActions);
+}
+
+.task-hand-over-to {
+  flex: 0 1 18rem;
+  min-inline-size: 14rem;
+}
+
+.task-hand-over-fault {
+  flex-basis: 100%;
+}
+
+@container (max-width: 36rem) {
+  .task-hand-over-to {
+    flex: 1 1 100%;
+  }
+}

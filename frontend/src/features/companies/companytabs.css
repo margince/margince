@@ -7,69 +7,126 @@
   min-width: 0;
 }
 
-/* An open task as a row of the Tasks list, shaped like a Worklist row: the
-   tick, then the task and its chips, then its verbs opposite. */
-.co-taskrow {
-  display: grid;
-  grid-template-columns: var(--space-6) minmax(0, 1fr) auto;
-  column-gap: var(--space-3);
-  align-items: start;
+/* The rows keep their own inset, so words and heads stand on the panel's. */
+.co-tasks {
+  padding-inline: calc(var(--padPanel) - var(--space-3));
+  padding-block-end: var(--space-2);
+  outline: none;
 }
-.co-taskrow-tick {
-  display: flex;
-  justify-content: center;
-  padding-block-start: var(--space-1);
-}
-.co-taskrow-text {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-1);
-  min-width: 0;
-}
-.co-taskrow-title {
-  all: unset;
-  font: var(--fontHeadingXSmall);
-  color: var(--textPrimary);
-  text-wrap: pretty;
-  overflow-wrap: anywhere;
-}
-button.co-taskrow-title {
-  cursor: pointer;
-}
-button.co-taskrow-title:hover:where(:not(:disabled, [aria-disabled="true"])) {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-button.co-taskrow-title:focus-visible {
-  outline: var(--focus-ring);
-  outline-offset: 2px;
-}
-/* The task's own words, two lines at most: the details hold the rest. */
-.co-taskrow-why {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
-  max-width: 68ch;
+.co-tasks-line,
+.co-tasks-filter {
   margin: 0;
+  padding: var(--space-2) var(--space-3);
 }
-.co-taskrow-acts {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
+.co-tasks > .empty-line {
+  padding: var(--space-2) var(--space-3);
 }
-/* A group with nothing in it says so in one quiet line, never an empty box. */
-.co-tasklist-none {
-  margin: 0;
+.co-tasks-line {
+  font: var(--fontBody);
   color: var(--textSecondary);
 }
-@media (max-width: 720px) {
-  .co-taskrow {
-    grid-template-columns: var(--space-6) minmax(0, 1fr);
+.co-task-group[data-group="late"] .work-group-head > .heading {
+  color: var(--dangerText);
+}
+.co-tasks > .co-suggest {
+  margin-block: var(--space-3) var(--space-1);
+}
+/* One colleague's face moves no other row's due date out of line. */
+@container work-group (min-width: 36.0625rem) {
+  .co-tasks:has(.co-task-holder) .work-row-actions:has(> .co-task-verbs) {
+    --co-task-menus: calc(2 * (var(--controlHeight) + var(--gapActions)));
+
+    min-inline-size: calc(28px + var(--co-task-menus));
   }
-  .co-taskrow-acts {
-    grid-column: 2;
-    margin-block-start: var(--space-2);
+}
+/* The handle for the row's two menus; the row lays them out. */
+.co-task-verbs {
+  display: contents;
+}
+.co-task-holder {
+  display: inline-flex;
+}
+.co-task-why:not(:first-child) {
+  margin-inline-start: var(--space-3);
+}
+/* Quiet as a date is; the glyph beside it carries the name and the focus. */
+.co-task-set-date {
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .co-task-set-date:hover:not(:disabled, [aria-disabled="true"]) {
+    color: var(--textPrimary);
+    text-decoration: underline;
+  }
+}
+.co-task-group .work-row-pick {
+  margin-inline-end: var(--space-1); /* ds:ignore its unseen label adds a gap */
+}
+.co-task-group:has(.work-row-pick) .work-group-more {
+  padding-inline-start: calc(
+    var(--space-16) +
+    var(--space-4)
+  ); /* ds:ignore the titles' column */
+}
+.co-task-open {
+  display: grid;
+  gap: var(--space-2);
+}
+.co-task-move {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--gapActions);
+}
+/* A failed tick is told once, under the row's words. */
+.co-task-group .work-row-pick > .t-danger {
+  display: none;
+}
+@container work-group (max-width: 36rem) {
+  .co-task-group .work-row-title,
+  .co-task-group .work-row-way {
+    display: -webkit-box;
+    overflow-wrap: anywhere;
+    white-space: normal;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+  }
+  .co-task-group .work-row-detail {
+    white-space: normal;
+  }
+  .co-task-about {
+    display: block;
+    padding-block: 2px; /* ds:ignore centres the 16px face on its caption line */
+  }
+  /* A record a line, or the second one's face ends the first one's line. */
+  .co-task-about > .record-mark {
+    display: block;
+    overflow: hidden;
+    margin-inline-start: 0;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .co-task-why {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+  }
+  .co-task-why:not(:first-child) {
+    margin-inline-start: 0;
+  }
+  /* The tick stands level with the tile, not halfway down a tall row. */
+  .co-task-group .work-row-pick {
+    align-items: center;
+    align-self: start;
+    block-size: 28px;
+  }
+}
+/* What a thumb presses stands above the title's reach over the whole row. */
+@media (pointer: coarse) {
+  .co-task-group .work-row-detail a,
+  .co-task-set-date {
+    position: relative;
+    z-index: 1;
   }
 }

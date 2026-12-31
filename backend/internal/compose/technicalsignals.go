@@ -23,6 +23,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	signalsapi "github.com/margince/margince/backend/internal/contracts/signals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/modules/signals"
@@ -58,6 +59,27 @@ func technicalChangeRecorder() contacts.TechnicalChangeRecorder {
 		if err != nil {
 			return fmt.Errorf("encoding a technical change summary's parts: %w", err)
 		}
+		var evidence []signals.DerivedEvidence
+		// The public record that proved it, because "how do you know?" is the first
+		// question this claim invites.
+		if change.Evidence != "" {
+			evidence = append(evidence, signals.DerivedEvidence{Snippet: change.Evidence})
+		}
+		var previousKey *string
+		if change.Kind == contacts.TechnicalMoved {
+			previousKey = &change.PreviousKey
+		}
+		finding, err := technicalFinding(change, previousKey)
+		if err != nil {
+			return err
+		}
+		stated, err := signals.RestateTx(technicalActor(ctx), tx, finding, evidence, at)
+		if err != nil {
+			return fmt.Errorf("restating a technical change signal: %w", err)
+		}
+		if stated {
+			return resolveContradicted(ctx, tx, change)
+		}
 		_, err = signals.RecordDerived(ctx, tx, signals.DerivedSignal{
 			Kind:          kindTechnicalChange,
 			CompanyID:     change.CompanyID.UUID,
@@ -65,20 +87,11 @@ func technicalChangeRecorder() contacts.TechnicalChangeRecorder {
 			SummaryParams: params,
 			// Never `warn` or `urgent`: a company changing its own systems is
 			// news about the account, not a problem with it.
-			Severity: severityInfo,
-			Channel:  technicalChannel,
-			Producer: technicalSource,
-			// The state it arrived at AND the state it left, so a company that
-			// moves Google → Microsoft → Google → Microsoft raises an event
-			// each time rather than the second Microsoft move colliding with
-			// the first. A pass over an UNCHANGED company still raises
-			// nothing, because it produces no change to file at all.
-			Fingerprint: fingerprintOf(technicalSource, change.CompanyID.String(),
-				change.Field, change.ValueKey, string(change.Kind), change.Previous),
-			// The evidence is the public record that proved it — the MX host,
-			// the certificate hostname, the matched marker — because "how do
-			// you know?" is the first question this claim invites.
-			Evidence: []signals.DerivedEvidence{{Snippet: change.Evidence}},
+			Severity:    severityInfo,
+			Channel:     technicalChannel,
+			Producer:    technicalSource,
+			Fingerprint: finding.Fingerprint,
+			Evidence:    evidence,
 			Audit: map[string]any{
 				paramKind:            string(change.Kind),
 				extractionFieldKey:   change.Field,
@@ -89,6 +102,84 @@ func technicalChangeRecorder() contacts.TechnicalChangeRecorder {
 		if err != nil {
 			return fmt.Errorf("filing a technical change signal: %w", err)
 		}
+		return resolveContradicted(ctx, tx, change)
+	}
+}
+
+// technicalFingerprint takes the state a change arrived at and the state it left.
+// Two moves to Microsoft, from Google and from an own server, are two findings.
+func technicalFingerprint(change contacts.TechnicalChange) string {
+	return fingerprintOf(technicalSource, change.CompanyID.String(),
+		change.Field, change.ValueKey, string(change.Kind), change.Previous)
+}
+
+// technicalKeys find a stored change by key alone, because a label follows the
+// base language. An empty key stays stated: left out, it would match every key.
+type technicalKeys struct {
+	Field       string                       `json:"field"`
+	Kind        contacts.TechnicalChangeKind `json:"kind"`
+	ValueKey    string                       `json:"value_key"`
+	PreviousKey *string                      `json:"previous_key,omitempty"`
+}
+
+// A nil previousKey matches a move whatever it moved from.
+func technicalFinding(change contacts.TechnicalChange, previousKey *string) (signals.StatedFinding, error) {
+	params, err := json.Marshal(technicalKeys{
+		Field: change.Field, Kind: change.Kind, ValueKey: change.ValueKey, PreviousKey: previousKey,
+	})
+	if err != nil {
+		return signals.StatedFinding{}, fmt.Errorf("encoding what a technical change states: %w", err)
+	}
+	return signals.StatedFinding{
+		Kind: kindTechnicalChange, CompanyID: change.CompanyID.UUID,
+		Fingerprint: technicalFingerprint(change), SummaryParams: params,
+	}, nil
+}
+
+// resolveContradicted runs whether or not the change itself was filed: a
+// change a colleague settled still contradicts what was read before it.
+func resolveContradicted(ctx context.Context, tx pgx.Tx, change contacts.TechnicalChange) error {
+	for _, contradicted := range contradictedBy(change) {
+		finding, err := technicalFinding(contradicted, nil)
+		if err != nil {
+			return err
+		}
+		// The site read reaches this under whoever asked for it, and no colleague
+		// decided to resolve a signal.
+		if err := signals.ResolveSupersededTx(technicalActor(ctx), tx, finding); err != nil {
+			return fmt.Errorf("resolving a contradicted technical change: %w", err)
+		}
+	}
+	return nil
+}
+
+// contradictedBy lists changes that stop being true. One kind arrived at the
+// value the company left, the other said the value it arrived at was gone.
+func contradictedBy(change contacts.TechnicalChange) []contacts.TechnicalChange {
+	named := func(kind contacts.TechnicalChangeKind, key, value, previous string) contacts.TechnicalChange {
+		return contacts.TechnicalChange{
+			CompanyID: change.CompanyID, Field: change.Field, Kind: kind,
+			ValueKey: key, Value: value, Previous: previous,
+		}
+	}
+	// Previous is part of a stored fingerprint. A "gone" stores the value itself,
+	// and the move this one reverses stores the value reached here.
+	arrived := named(contacts.TechnicalGone, change.ValueKey, change.Value, change.Value)
+	switch change.Kind {
+	case contacts.TechnicalAppeared:
+		return []contacts.TechnicalChange{arrived}
+	case contacts.TechnicalMoved:
+		return []contacts.TechnicalChange{
+			arrived,
+			named(contacts.TechnicalAppeared, change.PreviousKey, change.Previous, ""),
+			named(contacts.TechnicalMoved, change.PreviousKey, change.Previous, change.Value),
+		}
+	case contacts.TechnicalGone:
+		return []contacts.TechnicalChange{
+			named(contacts.TechnicalAppeared, change.ValueKey, change.Value, ""),
+			named(contacts.TechnicalMoved, change.ValueKey, change.Value, ""),
+		}
+	default:
 		return nil
 	}
 }
@@ -246,7 +337,7 @@ var technicalSummaryByLang = map[textlang.Lang]technicalSummaryCopy{
 type technicalChangeParts struct {
 	Field       string                       `json:"field"`
 	Kind        contacts.TechnicalChangeKind `json:"kind"`
-	Value       string                       `json:"value"`
+	Value       string                       `json:"value,omitempty"`
 	ValueKey    string                       `json:"value_key,omitempty"`
 	Previous    string                       `json:"previous,omitempty"`
 	PreviousKey string                       `json:"previous_key,omitempty"`
@@ -307,6 +398,31 @@ func (parts technicalChangeParts) worded(lang textlang.Lang) (string, bool) {
 		// put a line on every signal list for nobody to act on.
 		return "", false
 	}
+}
+
+// recordVocabularies name a value standing on its own, per field. A field that
+// is absent holds product and provider names, which no language translates.
+var recordVocabularies = map[string]map[string]vocabularyEntry{
+	contacts.FactMailProvider:    mailRecordVocabulary,
+	contacts.FactOperatedService: serviceVocabulary,
+}
+
+func (parts technicalChangeParts) served(lang textlang.Lang) *signalsapi.SignalTechnicalChange {
+	name := func(key, recorded string) string {
+		if lang == "" {
+			return recorded
+		}
+		return nameOr(recordVocabularies[parts.Field], lang, key, recorded)
+	}
+	out := &signalsapi.SignalTechnicalChange{
+		Direction: signalsapi.SignalTechnicalChangeDirection(parts.Kind),
+		Field:     signalsapi.SignalTechnicalChangeField(parts.Field),
+		Value:     name(parts.ValueKey, parts.Value),
+	}
+	if parts.Kind == contacts.TechnicalMoved {
+		out.PreviousValue = new(name(parts.PreviousKey, parts.Previous))
+	}
+	return out
 }
 
 func (parts technicalChangeParts) complete() bool {

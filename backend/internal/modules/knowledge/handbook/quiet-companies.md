@@ -36,8 +36,8 @@ Also called: cold accounts, gone quiet, account health, last contact.
 
 ### When does a company page suggest getting back in touch?
 
-When a company is on **Dormant** or **Inactive**, its page suggests **Get back in touch with** the company. **Add
-next step** adds that task for the company's owner.
+When a company is on **Dormant** or **Inactive**, its **Tasks** tab suggests **Get back in touch with** the
+company. **Add task** adds that task for the company's owner.
 
 - A company with no owner gets no suggestion. Margince does not hand the task to anyone else.
 - A company with no activity at all gets no suggestion, because it never went quiet.
