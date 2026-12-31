@@ -4,8 +4,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import type { components } from "../../api/schema";
+import { Chapter, Chapters } from "../../design-system/chapter";
 import { en as englishCopy } from "../../i18n/en";
-import { recordNamesRoutes } from "../../testing/recordnames.testkit";
 import {
   installFetchStub,
   jsonResponse,
@@ -27,7 +27,6 @@ type Story = StoryObj;
 type Company = components["schemas"]["Company"];
 type ProfileField = components["schemas"]["CompanyProfileField"];
 
-const PARENT = "o-parent";
 const LINKEDIN = "https://linkedin.com/company/brandt";
 
 const company: Company = {
@@ -37,7 +36,6 @@ const company: Company = {
   display_name: "Brandt Automotive GmbH",
   legal_name: "Brandt Automotive GmbH",
   relationship_types: ["customer", "partner"],
-  parent_company_id: PARENT,
   linkedin_url: LINKEDIN,
   phone: "+49 89 1234567",
   email: "info@brandt.example",
@@ -63,29 +61,26 @@ function Details({
   edit = { canEdit: true },
 }: Readonly<{ record?: Company; edit?: Edit }>) {
   installFetchStub({
-    ...recordNamesRoutes({ company: { [PARENT]: "Brandt Holding AG" } }),
     "GET /me": meRoute({ company: ["read", "update"] }),
-    "GET /companies": () =>
-      jsonResponse({
-        data: [{ id: PARENT, display_name: "Brandt Holding AG" }],
-        page: { has_more: false, next_cursor: null },
-      }),
+    "GET /company-types": () => jsonResponse({ data: [] }),
   });
   return (
     <StoryProviders>
-      <div style={{ maxWidth: 420 }}>
-        <CompanyProfileDetails
-          company={record}
-          edit={edit}
-          fields={[registeredAddress]}
-          fieldsLoaded
-        />
-      </div>
+      <Chapters>
+        <Chapter id="co-record" title="Record keeping">
+          <CompanyProfileDetails
+            company={record}
+            edit={edit}
+            fields={[registeredAddress]}
+            fieldsLoaded
+          />
+        </Chapter>
+      </Chapters>
     </StoryProviders>
   );
 }
 
-// Every value editable; the LinkedIn profile and the parent stay links.
+// Every value editable; the LinkedIn profile stays a link.
 export const Editable: Story = {
   render: () => <Details />,
 };

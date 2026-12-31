@@ -349,7 +349,6 @@ dollars
 domain
 done
 dong
-dossier
 dot
 double
 down
@@ -650,7 +649,6 @@ mailbox
 main
 make
 maker
-makers
 manage
 management
 manager's

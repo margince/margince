@@ -31,7 +31,7 @@ import { throwProblem, unwrap } from "../lib/problem";
 
 type Hold = components["schemas"]["CaptureCounterpartyHold"];
 
-function useHolds() {
+export function useCounterpartyHolds() {
   return useQuery({
     queryKey: ["capture-counterparty-holds"],
     queryFn: async () => {
@@ -182,7 +182,7 @@ function useLiftHold() {
  */
 export function CounterpartyHoldRow({ scope }: Readonly<{ scope: HoldScope }>) {
   const t = useT();
-  const holds = useHolds();
+  const holds = useCounterpartyHolds();
   const place = usePlaceHold();
   const lift = useLiftHold();
   const [asking, setAsking] = useState<"address" | "domain" | null>(null);

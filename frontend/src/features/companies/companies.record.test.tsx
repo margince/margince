@@ -220,11 +220,11 @@ describe("CompanyScreen — hierarchy roll-up in the rail (P-7)", () => {
   });
 
   it.each([
-    [1, "1 hidden company excluded"],
-    [2, "2 hidden companies excluded"],
-  ])(
+    [1, "co.groupTotals.hidden_one"],
+    [2, "co.groupTotals.hidden_other"],
+  ] as const)(
     "discloses the hidden companies the viewer cannot read (%i)",
-    async (hidden, said) => {
+    async (hidden, sentence) => {
       stubFetch(
         async (url) => {
           if (url.includes("/activities")) {
@@ -245,7 +245,10 @@ describe("CompanyScreen — hierarchy roll-up in the rail (P-7)", () => {
       render(<CompanyScreen id="o-1" />);
       await openProfile();
 
-      await waitFor(() => expect(screen.getByText(said)).toBeTruthy());
+      const said = translate("en", sentence, { count: String(hidden) });
+      expect(
+        await screen.findByText((text) => text.startsWith(said)),
+      ).toBeTruthy();
     },
   );
 });

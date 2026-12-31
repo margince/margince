@@ -11,18 +11,9 @@ import {
   StoryProviders,
 } from "../../testing/story-utils";
 import { CompanyProfileTab } from "./companies.profile";
-import { CompanyProfileForm } from "./companyprofiletab";
-import "../../components/company360.css";
-import "./companytabs.css";
 
 type Company = components["schemas"]["Company"];
 type ProfileField = components["schemas"]["CompanyProfileField"];
-
-// The Profile tab's own body, in the two states that differ by WRITE STANDING:
-// every field editable, and the same fields with the verbs gone and one
-// sentence at the top saying why. That sentence is the tab's read-only notice —
-// it carries the id every refused control below points at, so the notice's
-// heading IS the description rather than a second copy of it.
 
 const COMPANY = "01a04298-1971-7076-8076-8064da20fdff";
 
@@ -53,6 +44,64 @@ const company: Company = {
   updated_at: "2026-06-01T08:00:00Z",
 };
 
+// The reads of the chapters under the profile and the facts.
+const REST: RouteMap = {
+  [`GET /companies/${COMPANY}/technical-enrich/latest`]: () =>
+    jsonResponse({ lanes: [] }),
+  "GET /relationships": () =>
+    jsonResponse({
+      data: [],
+      page: { has_more: false, next_cursor: null },
+    }),
+  [`GET /companies/${COMPANY}/hierarchy-rollup`]: () =>
+    jsonResponse({
+      root_id: COMPANY,
+      scope: "tree",
+      weighted_pipeline: { amount_minor: 0, currency: "EUR" },
+      closed_won: { amount_minor: 0, currency: "EUR" },
+      activity_count_30d: 0,
+      aggregated_account_count: 1,
+      restricted_excluded: [],
+      computed_at: "2026-07-13T09:00:00Z",
+      pipeline_state_at: "2026-07-13T09:00:00Z",
+      closed_won_period: {
+        grain: "quarter",
+        label: "2026-Q3",
+        start_at: "2026-07-01T00:00:00Z",
+        end_at: "2026-10-01T00:00:00Z",
+        anchor: "closed_at",
+        chosen: false,
+        previous: "2026-Q2",
+        next: null,
+      },
+      activity_window: {
+        start_at: "2026-07-13T09:00:00Z",
+        end_at: "2026-07-13T09:00:00Z",
+      },
+      current_periods: {
+        period_year: "2026",
+        period_quarter: "2026-Q3",
+        period_month: "2026-07",
+      },
+    }),
+  "GET /installation/setup": () =>
+    jsonResponse({
+      complete: true,
+      steps: [{ step: "ai_models", configured: true, blocking: true }],
+    }),
+  "GET /company-types": () => jsonResponse({ data: [] }),
+  "GET /capture/counterparty-holds": () => jsonResponse({ data: [] }),
+  [`GET /companies/${COMPANY}/dossier`]: () =>
+    jsonResponse({
+      company_id: COMPANY,
+      generated_at: "2026-06-01T08:00:00Z",
+      generated_by: "deterministic",
+      sections: [],
+    }),
+  [`GET /companies/${COMPANY}/capture-triage`]: () =>
+    jsonResponse({ company_id: COMPANY, domains: [] }),
+};
+
 function frame(
   company: Company,
   allow: Parameters<typeof meRoute>[0],
@@ -60,6 +109,7 @@ function frame(
   readFinished = false,
 ) {
   const routes: RouteMap = {
+    ...REST,
     "GET /me": meRoute(allow),
     [`GET /companies/${COMPANY}/profile-fields`]: () =>
       jsonResponse({ data: fields }),
@@ -82,10 +132,10 @@ function frame(
   installFetchStub(routes);
   return (
     <StoryProviders>
-      <CompanyProfileForm
+      <CompanyProfileTab
+        active
         company={company}
         onOpenReceipt={() => undefined}
-        tools={null}
       />
     </StoryProviders>
   );
@@ -93,15 +143,14 @@ function frame(
 
 const WRITER = { company: ["read", "update"] } as const;
 
-const meta: Meta<typeof CompanyProfileForm> = {
+const meta: Meta<typeof CompanyProfileTab> = {
   title: "Records/Company 360/Profile tab",
-  component: CompanyProfileForm,
+  component: CompanyProfileTab,
 };
 export default meta;
 
-type Story = StoryObj<typeof CompanyProfileForm>;
+type Story = StoryObj<typeof CompanyProfileTab>;
 
-/** The ordinary tab: the account's own fields, every one of them editable. */
 export const Editable: Story = { render: () => frame(company, WRITER) };
 
 const OFFER: ProfileField = {
@@ -130,81 +179,14 @@ export const EmptyFieldsAfterWebsiteRead: Story = {
   render: () => frame(company, WRITER, [OFFER], true),
 };
 
-/**
- * Archived, which is the more specific of the two denials and the one a reader
- * can act on. The notice is the tab's single explanation, and it is the state
- * the callout's `standing` kind exists for: it is true as the page renders and
- * has nothing to interrupt for.
- */
+/** The reason stands once on top, and every value stays readable. */
 export const ReadOnlyBecauseArchived: Story = {
   render: () =>
     frame({ ...company, archived_at: "2026-07-15T00:00:00Z" }, WRITER),
 };
 
-/** The same notice in dark, because tone reaches the heading's ink. */
 export const ReadOnlyBecauseArchivedDark: Story = {
   globals: { theme: "dark" },
   render: () =>
     frame({ ...company, archived_at: "2026-07-15T00:00:00Z" }, WRITER),
-};
-
-export const CompleteProfileContext: Story = {
-  render() {
-    installFetchStub({
-      "GET /me": meRoute(WRITER),
-      [`GET /companies/${COMPANY}/profile-fields`]: () =>
-        jsonResponse({ data: [] }),
-      [`GET /companies/${COMPANY}/facts`]: () => jsonResponse({ data: [] }),
-      [`GET /companies/${COMPANY}/site-reads/latest`]: () =>
-        new Response(null, { status: 204 }),
-      [`GET /companies/${COMPANY}/technical-enrich/latest`]: () =>
-        jsonResponse({ lanes: [] }),
-      "GET /relationships": () =>
-        jsonResponse({
-          data: [],
-          page: { has_more: false, next_cursor: null },
-        }),
-      [`GET /companies/${COMPANY}/hierarchy-rollup`]: () =>
-        jsonResponse({
-          root_id: COMPANY,
-          scope: "tree",
-          weighted_pipeline: { amount_minor: 0, currency: "EUR" },
-          closed_won: { amount_minor: 0, currency: "EUR" },
-          activity_count_30d: 0,
-          aggregated_account_count: 1,
-          restricted_excluded: [],
-          computed_at: "2026-07-13T09:00:00Z",
-          pipeline_state_at: "2026-07-13T09:00:00Z",
-          closed_won_period: {
-            grain: "quarter",
-            label: "2026-Q3",
-            start_at: "2026-07-01T00:00:00Z",
-            end_at: "2026-10-01T00:00:00Z",
-            anchor: "closed_at",
-            chosen: false,
-            previous: "2026-Q2",
-            next: null,
-          },
-          activity_window: {
-            start_at: "2026-07-13T09:00:00Z",
-            end_at: "2026-07-13T09:00:00Z",
-          },
-          current_periods: {
-            period_year: "2026",
-            period_quarter: "2026-Q3",
-            period_month: "2026-07",
-          },
-        }),
-    });
-    return (
-      <StoryProviders>
-        <CompanyProfileTab
-          active
-          company={company}
-          onOpenHistory={() => undefined}
-          onOpenReceipt={() => undefined}
-        />
-      </StoryProviders>
-    );
-  },
 };

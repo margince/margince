@@ -33,7 +33,6 @@ const STANDALONE: readonly string[] = [
   "co.contacts.map.more",
   "co.contacts.map.scope",
   "co.contacts.map.scopePartial",
-  "co.facts.showAll",
   "co.recent.minutes",
   "co.strip.convertedAsOf",
   "co.strip.lastTouch.ago",

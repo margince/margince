@@ -1,0 +1,11 @@
+.co-reachoffers {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+
+.co-reachoffers-source {
+  color: var(--textSecondary);
+}

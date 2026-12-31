@@ -3,7 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
-import { en as englishCopy } from "../../i18n/en";
+import { Chapter, Chapters } from "../../design-system/chapter";
 import {
   installFetchStub,
   jsonResponse,
@@ -12,16 +12,7 @@ import {
 } from "../../testing/story-utils";
 import { CompanyTriageSection } from "./companytriage";
 
-// Why this company record exists: the mail domains the pipeline checked into
-// it, each with the rung that settled it.
-//
-// The section is CLOSED at rest, so every story opens it — a capture of the
-// summary alone would be a picture of a control rather than of the answer it
-// holds. The three states below are the three the card is careful to keep
-// apart: domains it can name, no domain ever checked in (an ordinary record,
-// typed or imported), and a read that did not answer at all. Drawing the last
-// two the same way would tell a member how their record came to exist on the
-// strength of a request that failed.
+// Domains the row can name, and a read that did not answer.
 
 const COMPANY_ID = "01a02000-0000-7000-8000-000000000001";
 
@@ -56,25 +47,26 @@ function section(body: unknown, { error = false } = {}) {
     });
     return (
       <StoryProviders>
-        <CompanyTriageSection companyId={COMPANY_ID} />
+        <Chapters>
+          <Chapter id="co-record" title="Record keeping">
+            <CompanyTriageSection companyId={COMPANY_ID} />
+          </Chapter>
+        </Chapters>
       </StoryProviders>
     );
   };
 }
 
-// The section is closed at rest, so every story opens it: the summary alone is
-// a picture of a control rather than of the answer behind it. The disclosure is
-// a `<summary>`, whose accessible name is the heading `SectionSummary` draws.
-const openIt = async ({
-  canvasElement,
-}: Readonly<{ canvasElement: HTMLElement }>) => {
-  // state: the card opens from its summary, which no prop presses
-  const title = await within(canvasElement).findByText(
-    englishCopy["companyTriage.title"],
-  );
-  await userEvent.click(title);
-  await waitFor(() => expect(title.closest("details")).toHaveAttribute("open"));
-};
+const openIt =
+  (domain: string): Story["play"] =>
+  async ({ canvasElement }) => {
+    // state: the check opens from its domain, which no prop presses
+    const name = await within(canvasElement).findByText(domain);
+    await userEvent.click(name);
+    await waitFor(() =>
+      expect(name.closest("details")).toHaveAttribute("open"),
+    );
+  };
 
 /**
  * Two domains, settled differently. What to look at is the tone pair, and it
@@ -92,7 +84,7 @@ export const Domains: Story = {
       },
     ],
   }),
-  play: openIt,
+  play: openIt("nordwind-logistik.example"),
 };
 
 /** A domain the check refused, and one it did not report on at all. */
@@ -109,23 +101,10 @@ export const RefusedAndUnreported: Story = {
       },
     ],
   }),
-  play: openIt,
+  play: openIt("brandt-automotive.example"),
 };
 
-/**
- * No domain was ever checked in — a record somebody typed or imported. This is
- * an ORDINARY answer and says so; it is not the same claim as the one below.
- */
-export const NothingCheckedIn: Story = {
-  render: section({ domains: [] }),
-  play: openIt,
-};
-
-/**
- * The read did not answer. The card says it knows nothing rather than drawing
- * the empty state, which would claim no domain was ever checked in.
- */
+/** The read did not answer, so the row stays and says so. */
 export const Unavailable: Story = {
   render: section(null, { error: true }),
-  play: openIt,
 };

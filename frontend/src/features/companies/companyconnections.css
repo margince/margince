@@ -1,0 +1,40 @@
+/* SPDX-License-Identifier: BUSL-1.1 */
+/* SPDX-FileCopyrightText: 2026 Gradion */
+
+/* The glyph's box is the empty line's, so both rows start their words on one edge. */
+.co-parent {
+  display: grid;
+  grid-template-columns: var(--space-8) minmax(0, 11rem) minmax(0, 1fr);
+  align-items: center;
+  column-gap: var(--space-3);
+}
+.co-parent-glyph {
+  display: grid;
+  place-items: center;
+  block-size: var(--space-8);
+  border-radius: var(--r-full);
+  background: var(--bgChip);
+  color: var(--textSecondary);
+}
+.co-parent-glyph svg {
+  inline-size: var(--controlIcon);
+  block-size: var(--controlIcon);
+}
+.co-parent-label {
+  font-weight: var(--fontWeightMedium);
+}
+.co-parent-value {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+@container (max-width: 640px) {
+  .co-parent {
+    grid-template-columns: var(--space-8) minmax(0, 1fr);
+  }
+  .co-parent-glyph {
+    grid-row: 1 / span 2;
+  }
+  .co-parent-value {
+    grid-column: 2;
+  }
+}

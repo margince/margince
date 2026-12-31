@@ -12,7 +12,7 @@ import {
 import { ladderText, lists, TYPE } from "../../scripts/lib/surface-sheets";
 
 // Joining or leaving the ladder is a decision, so it moves these numbers too.
-const LADDER_SIZE = { surfaces: 74, overlays: 20 };
+const LADDER_SIZE = { surfaces: 73, overlays: 20 };
 
 describe("the ladder's lists", () => {
   it("are one list each, copied into every depth", () => {

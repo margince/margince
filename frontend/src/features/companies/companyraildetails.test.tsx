@@ -17,8 +17,10 @@ import { pickOption } from "../../design-system/select-testing";
 import { LocaleProvider } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
 import { type OpenSource, OpenSourceProvider } from "../../lib/opensource";
+import { jsonResponse } from "../../testing/company.fixtures";
 import { meFixture } from "../../testing/mefixture";
 import { CompanyRail } from "./companyrail";
+import { useSidecarFieldFlow } from "./companyraildetails";
 
 // The company's register facts under More details. One is the VAT number,
 // which More details' Edit opens on its own write. The other is the postal
@@ -556,5 +558,86 @@ describe("a choice that may be cleared", () => {
       return call;
     });
     expect(JSON.parse(written?.body ?? "{}")).toMatchObject({ [key]: null });
+  });
+});
+
+describe("the flow a caller opens from its own control", () => {
+  function Flow() {
+    const flow = useSidecarFieldFlow({
+      companyId: "o-1",
+      anchor: false,
+      fields: [profileField("icp", "City fleets.")],
+      fieldsLoaded: true,
+      field: "icp",
+      label: "Buyer",
+      canEdit: true,
+    });
+    return (
+      <>
+        <button type="button" onClick={flow.open}>
+          Open it
+        </button>
+        {flow.element}
+      </>
+    );
+  }
+
+  async function openFlow(
+    client = new QueryClient(),
+    answers: Parameters<typeof stub>[1] = {},
+  ) {
+    const user = userEvent.setup();
+    const calls = stub([], answers);
+    render(
+      <QueryClientProvider client={client}>
+        <LocaleProvider initial="en">
+          <Flow />
+        </LocaleProvider>
+      </QueryClientProvider>,
+    );
+    await user.click(screen.getByRole("button", { name: "Open it" }));
+    return { user, calls, box: await screen.findByRole("textbox") };
+  }
+
+  it("changes one line, and pins the row it opened on", async () => {
+    const { user, calls, box } = await openFlow();
+    expect(box.tagName).toBe("INPUT");
+    await user.type(box, " Ports.");
+    await user.click(
+      screen.getByRole("button", { name: englishCopy["record.save"] }),
+    );
+    const written = await waitFor(() => {
+      const call = calls.find((one) => one.method === "PATCH");
+      expect(call).toBeDefined();
+      return call;
+    });
+    expect(JSON.parse(written?.body ?? "{}")).toEqual({
+      value: "City fleets. Ports.",
+    });
+    expect(written?.ifMatch).toContain("4");
+  });
+
+  it("keeps a refused draft, and reads the fields again once the dialog closes", async () => {
+    const client = new QueryClient();
+    client.setQueryData(["company-profile-fields", "o-1"], []);
+    const { user, box } = await openFlow(client, {
+      patch: () => jsonResponse({ code: "version_skew", status: 409 }, 409),
+    });
+    await user.type(box, "Ports.");
+    await user.click(
+      screen.getByRole("button", { name: englishCopy["record.save"] }),
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      englishCopy["common.versionSkew"],
+    );
+    const stale = () =>
+      client.getQueryState(["company-profile-fields", "o-1"])?.isInvalidated;
+    expect(stale()).toBe(false);
+    expect(box).toHaveValue("City fleets.Ports.");
+
+    await user.click(
+      screen.getByRole("button", { name: englishCopy["create.cancel"] }),
+    );
+    await waitFor(() => expect(stale()).toBe(true));
   });
 });

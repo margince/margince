@@ -161,6 +161,8 @@ export function CompanyPage({
           ? { id: archivedReasonId, text: verbRefusal }
           : undefined
       }
+      onOpenReceipt={receipt.open}
+      onOpenEmail={receipt.openEmail}
     />
   );
   const {

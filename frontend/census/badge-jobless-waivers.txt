@@ -137,12 +137,9 @@ src/features/companies/companycontacts/summary.board.tsx 1
 src/features/companies/companycontextfacts.tsx 1
 src/features/companies/companycontracts.state.tsx 1
 src/features/companies/companycontracts.tsx 1
-src/features/companies/companydeepread.tsx 2
 src/features/companies/companydossier.tsx 1
 src/features/companies/companyevidence.tsx 1
-src/features/companies/companyfactrow.tsx 1
 src/features/companies/companygrowthfit.tsx 1
-src/features/companies/companygrowthfitinputs.tsx 1
 src/features/companies/companymarks.tsx 3
 src/features/companies/companyrail.tsx 1
 src/features/companies/companytechnical.tsx 1

@@ -1,0 +1,45 @@
+.source-receipt {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+
+.source-receipt-by {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin: 0;
+  color: var(--textSecondary);
+}
+.source-receipt-who:not(:last-child)::after {
+  content: "·";
+  margin-inline-start: var(--space-1);
+}
+
+.source-receipt-who {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.source-receipt-who > .sparks-mark {
+  flex: none;
+  color: var(--aiText);
+}
+
+.source-receipt-line {
+  max-inline-size: 100%;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.source-receipt-page {
+  max-inline-size: 100%;
+}
+.source-receipt-address {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

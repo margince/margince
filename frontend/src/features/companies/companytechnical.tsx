@@ -1,89 +1,60 @@
 import { useQuery } from "@tanstack/react-query";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
-import { Badge } from "../../design-system/atoms";
+import { Badge, Button } from "../../design-system/atoms";
 import { EvidenceMark } from "../../design-system/evidencemark";
-import { Eyebrow } from "../../design-system/eyebrow";
-import { Panel, PanelBody } from "../../design-system/panel";
+import { Server } from "../../design-system/icons";
 import { QueryGate } from "../../design-system/querystates";
 import { SurfaceState } from "../../design-system/surfacestate";
-import { useLocale, useT } from "../../i18n";
+import { formatNumber } from "../../format/format";
+import { useLocale, usePlural, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
-import { throwProblem, unwrap } from "../../lib/problem";
-import { useViewerZone } from "../../lib/viewerzone";
-import { factsKey } from "./companyfactspanel";
-import { derivedSource } from "./evidencesource";
+import { throwProblem } from "../../lib/problem";
+import { useCompanyFacts } from "./companyfacts.query";
+import { RecordRow } from "./companyrecordrow";
+import { useDerivedSource } from "./evidencesource";
 
 type CompanyFact = components["schemas"]["CompanyFact"];
 type TechnicalEnrichLane = components["schemas"]["TechnicalEnrichLane"];
 
 /**
- * The fact fields a technical lookup owns, grouped as a reader thinks about
- * them: how they get mail, what their site is built with, what they operate,
- * where it runs.
+ * The kinds of value a technical lookup finds, in reading order.
  *
- * Partitioned by FIELD and never by source, which looks equivalent and is not:
- * a contact correcting a machine-read value rewrites the row's source to
- * `human`, and a source-partitioned card would drop exactly the rows somebody
- * cared enough to fix.
+ * Not parted by source: a corrected value has the source `human`, and would
+ * then belong to no list.
  */
-const TECHNICAL_SECTIONS: readonly {
-  heading: MessageKey;
-  fields: readonly string[];
-}[] = [
-  { heading: "co.tech.mail", fields: ["mail_provider", "email_security"] },
-  { heading: "co.tech.web", fields: ["technology"] },
-  { heading: "co.tech.services", fields: ["operated_service"] },
-  { heading: "co.tech.hosting", fields: ["hosting_provider"] },
+const TECHNICAL_KINDS: readonly Readonly<{
+  field: string;
+  label: MessageKey;
+}>[] = [
+  { field: "mail_provider", label: "co.factField.mail_provider" },
+  { field: "email_security", label: "co.factField.email_security" },
+  { field: "technology", label: "co.tech.web" },
+  { field: "operated_service", label: "co.tech.services" },
+  { field: "hosting_provider", label: "co.tech.hosting" },
 ];
-
-/** TECHNICAL_FIELDS is every field this card claims, so the general evidence
- * card can exclude them and no fact renders twice. */
-export const TECHNICAL_FIELDS: readonly string[] = TECHNICAL_SECTIONS.flatMap(
-  (section) => section.fields,
-);
 
 /** isTechnicalFact reports whether a fact belongs to the technical profile. */
 export function isTechnicalFact(fact: CompanyFact): boolean {
-  return fact.category === "signal" && TECHNICAL_FIELDS.includes(fact.field);
+  return (
+    fact.category === "signal" &&
+    TECHNICAL_KINDS.some((kind) => kind.field === fact.field)
+  );
 }
 
 /**
- * TechnicalProfilePanel shows what a company publicly runs.
- *
- * It reads and never asks: the lookup is queued by the site read, so this card
- * has no button. A reader who wants it refreshed reads the site.
- *
- * Every value carries the public record that proved it — the MX host, the
- * certificate hostname, the matched marker — through the same evidence mark
- * the rest of the record uses, because "how do you know?" is the first
- * question a claim like this invites.
+ * What a company publicly runs, each value with the record that proved it.
+ * It has no button: the read of the website queues the lookup.
  */
 export function TechnicalProfilePanel({
   companyId,
 }: Readonly<{ companyId: string }>): ReactNode {
   const t = useT();
+  const facts = useCompanyFacts(companyId);
 
-  const facts = useQuery({
-    queryKey: factsKey(companyId),
-    queryFn: async () => {
-      const data = unwrap(
-        await api.GET("/companies/{id}/facts", {
-          params: { path: { id: companyId } },
-        }),
-      );
-      return data.data ?? [];
-    },
-  });
-
-  // 204 means "never looked up". The card stays empty rather than reporting a
-  // failure nobody caused.
-  //
-  // Read once, not polled. The lookup is queued by the site read that
-  // preceded it, so by the time a reader is looking at this card the work is
-  // either done or running in a worker; a card that polled would be watching
-  // for an event it did not start.
+  // 204 means "never looked up", which is no failure. Read once, not polled:
+  // this row starts no lookup it could wait for.
   const lanes = useQuery({
     queryKey: ["company-technical-latest", companyId],
     queryFn: async () => {
@@ -101,38 +72,23 @@ export function TechnicalProfilePanel({
     },
   });
 
-  const settledEmpty =
-    facts.isSuccess &&
-    !lanes.isPending &&
-    !lanes.isError &&
-    !facts.data.some(isTechnicalFact) &&
-    noticeLanes(lanes.data?.lanes ?? []).length === 0;
-  if (settledEmpty) {
-    return null;
-  }
-
   return (
-    <Panel title={t("co.tech.title")}>
-      <PanelBody>
-        <QueryGate query={facts} pendingLabel={t("co.tech.title")}>
-          {(rows) => (
-            <TechnicalSections
-              facts={rows.filter(isTechnicalFact)}
-              lanes={lanes.data?.lanes ?? []}
-              lanesFailed={lanes.isError}
-              lanesPending={lanes.isPending}
-            />
-          )}
-        </QueryGate>
-      </PanelBody>
-    </Panel>
+    <RecordRow icon={<Server />} title={t("co.tech.title")}>
+      <QueryGate query={facts} pendingLabel={t("co.tech.title")}>
+        {(rows) => (
+          <TechnicalValues
+            facts={rows.filter(isTechnicalFact)}
+            lanes={lanes.data?.lanes ?? []}
+            lanesFailed={lanes.isError}
+            lanesPending={lanes.isPending}
+          />
+        )}
+      </QueryGate>
+    </RecordRow>
   );
 }
 
-/** TechnicalSections draws the four groups. With no fact it says why, not
- * four empty headings. The lookup is not set up, a source did not answer,
- * or the lanes could not be read. */
-function TechnicalSections({
+function TechnicalValues({
   facts,
   lanes,
   lanesFailed,
@@ -144,101 +100,94 @@ function TechnicalSections({
   lanesPending: boolean;
 }>): ReactNode {
   const t = useT();
-  if (facts.length === 0) {
-    const notices = noticeLanes(lanes);
-    if (lanesPending) {
-      return (
-        <SurfaceState
-          state="loading"
-          emptyLabel={t("co.tech.notSetUp")}
-          loadingLabel={t("co.tech.title")}
-        >
-          {null}
-        </SurfaceState>
-      );
-    }
-    if (lanesFailed) {
-      return (
-        <SurfaceState
-          state="unavailable"
-          emptyLabel={t("co.tech.notSetUp")}
-          loadingLabel={t("co.tech.title")}
-        >
-          {null}
-        </SurfaceState>
-      );
-    }
-    if (notices.some((lane) => lane.outcome !== "not_configured")) {
-      return <LaneNotices lanes={lanes} />;
-    }
+  if (facts.length > 0) {
     return (
-      <SurfaceState
-        state="empty"
-        emptyLabel={t("co.tech.notSetUp")}
-        loadingLabel={t("co.tech.title")}
-      >
-        {null}
-      </SurfaceState>
+      <>
+        <dl className="co-tech">
+          {TECHNICAL_KINDS.map((kind) => {
+            const held = facts.filter((fact) => fact.field === kind.field);
+            return held.length > 0 ? (
+              <TechnicalKind
+                key={kind.field}
+                label={t(kind.label)}
+                facts={held}
+              />
+            ) : null;
+          })}
+        </dl>
+        <LaneNotices lanes={lanes} />
+      </>
     );
   }
+  const notices = noticeLanes(lanes);
+  if (notices.some((lane) => lane.outcome !== "not_configured")) {
+    return <LaneNotices lanes={lanes} />;
+  }
   return (
-    <>
-      {TECHNICAL_SECTIONS.map((section) => {
-        const rows = facts.filter((fact) =>
-          section.fields.includes(fact.field),
-        );
-        if (rows.length === 0) {
-          return null;
-        }
-        return (
-          <div key={section.heading} className="co-facts-group">
-            <Eyebrow as="h3">{t(section.heading)}</Eyebrow>
-            {rows.map((fact) => (
-              <TechnicalRow
-                key={`${fact.field}:${fact.value_key}`}
-                fact={fact}
-              />
-            ))}
-          </div>
-        );
-      })}
-      <LaneNotices lanes={lanes} />
-    </>
+    <SurfaceState
+      state={emptyState(lanesPending, lanesFailed)}
+      emptyLabel={t(
+        notices.length > 0 ? "co.tech.notSetUp" : "co.record.noTechnology",
+      )}
+      loadingLabel={t("co.tech.title")}
+    >
+      {null}
+    </SurfaceState>
   );
 }
 
-/** One technical value, with the public record that proved it. */
-function TechnicalRow({ fact }: Readonly<{ fact: CompanyFact }>): ReactNode {
+function emptyState(pending: boolean, failed: boolean) {
+  if (pending) {
+    return "loading";
+  }
+  return failed ? "unavailable" : "empty";
+}
+
+const SHOWN = 6;
+
+function TechnicalKind({
+  label,
+  facts,
+}: Readonly<{ label: string; facts: readonly CompanyFact[] }>): ReactNode {
   const t = useT();
+  const plural = usePlural();
   const { locale } = useLocale();
-  const readerZone = useViewerZone();
+  const sourceOf = useDerivedSource();
+  const [open, setOpen] = useState(false);
+  const rest = facts.length - SHOWN;
+  const count = formatNumber(rest, locale);
   return (
-    <div className="co-field">
-      <span className="t-label">{t(technicalFieldLabel(fact.field))}</span>
-      <div>
-        <EvidenceMark
-          value={fact.value}
-          source={derivedSource(fact, locale, readerZone)}
-        />
-      </div>
+    <div>
+      <dt className="t-caption">{label}</dt>
+      <dd>
+        <ul className="co-tech-values">
+          {(open ? facts : facts.slice(0, SHOWN)).map((fact) => (
+            <li key={fact.value_key}>
+              <EvidenceMark value={fact.value} source={sourceOf(fact)} />
+            </li>
+          ))}
+          {rest > 0 && (
+            <li>
+              <Button
+                variant="link"
+                aria-expanded={open}
+                aria-label={
+                  open
+                    ? t("co.facts.fewerOf", { kind: label })
+                    : plural("co.facts.moreOf", rest, { count, kind: label })
+                }
+                onClick={() => setOpen(!open)}
+              >
+                {open
+                  ? t("co.facts.showLess")
+                  : plural("tasks.moreLinks", rest, { count })}
+              </Button>
+            </li>
+          )}
+        </ul>
+      </dd>
     </div>
   );
-}
-
-/** technicalFieldLabel names one technical field in the reader's language. */
-function technicalFieldLabel(field: string): MessageKey {
-  switch (field) {
-    case "mail_provider":
-      return "co.factField.mail_provider";
-    case "email_security":
-      return "co.factField.email_security";
-    case "hosting_provider":
-      return "co.factField.hosting_provider";
-    case "operated_service":
-      return "co.factField.operated_service";
-    default:
-      return "co.factField.technology";
-  }
 }
 
 /** noticeLanes keeps the lanes that gave no answer and so have a note. */
@@ -254,12 +203,8 @@ function noticeLanes(
 }
 
 /**
- * LaneNotices says which sources did not answer.
- *
- * Worth a line because of what it means: a lane that failed left what it read
- * last time alone, so part of this card can be a week older than the rest, and
- * a reader deciding whether to trust "no webshop" deserves to know the
- * certificate log has been down.
+ * Which sources did not answer. A failed one keeps its last values, so some of
+ * the row can be older than the rest.
  */
 function LaneNotices({
   lanes,
@@ -270,7 +215,7 @@ function LaneNotices({
     return null;
   }
   return (
-    <div className="co-facts-group">
+    <div className="co-tech-notes">
       {notices.map((lane) => (
         <p key={lane.lane}>
           <Badge tone="warning">{t(laneLabel(lane.lane))}</Badge>{" "}

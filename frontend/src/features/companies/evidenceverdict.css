@@ -1,24 +1,17 @@
-/* THE VERDICT ON ONE FACT, and whatever it takes to change it: a sentence
-   saying a contact already vouched for the value, or the field and the two
-   verbs that let a reader vouch for it now.
-
-   The class was asked for by the component and declared by NO sheet, so the
-   cluster had no gap at all — Save and Cancel touched, and a refusal ran into
-   Cancel as a red tail on the same line. Its own file, imported by the
-   component, is what makes that impossible to reintroduce: put the rule in a
-   screen's stylesheet and it holds only where that screen happens to be the
-   one that loaded it, which is exactly how this went unstyled everywhere
-   including its own story.
-
-   The refusal takes the whole line under the row: it is a sentence about what
-   just failed, not a third control in the row. */
+/* The verbs keep one line of their own and a refusal opens under them, so a
+   long sentence can never squeeze a button. */
 .evidence-verdict {
-  display: inline-flex;
-  /* Baseline, so the verbs stay level with the field when its error opens under it. */
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: var(--space-2);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: var(--space-1);
+  min-inline-size: 0;
 }
-.evidence-verdict > .t-danger {
-  flex-basis: 100%;
+.evidence-verdict-verbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gapActions);
+}
+.evidence-verdict-quote {
+  margin-block-end: var(--space-3);
 }

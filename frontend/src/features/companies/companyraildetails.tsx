@@ -2,23 +2,22 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useQueryClient } from "@tanstack/react-query";
-import { type ReactNode, useCallback, useState } from "react";
+import { useCallback, useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { ifMatch, requireVersion } from "../../api/version";
 import { useUnsavedGuard } from "../../components/unsaved";
-import { TextInput } from "../../design-system/atoms";
 import { EvidenceMark } from "../../design-system/evidencemark";
 import {
   FieldEditDialog,
   useFieldEditor,
 } from "../../design-system/fieldeditdialog";
-import { FieldRow } from "../../design-system/fieldgrid";
-import { InlineText } from "../../design-system/inlinetext";
+import { InlineText, InlineTextControl } from "../../design-system/inlinetext";
 import { useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { unwrap } from "../../lib/problem";
 import { invalidateCompany } from "../../lib/recordwritekeys";
+import { useSettledWrite } from "./companyopenedits";
 import { VatMark } from "./companyvatmark";
 import { useDerivedSource } from "./evidencesource";
 import { profileFieldsKey } from "./evidenceverdict";
@@ -28,21 +27,6 @@ type ProfileField = components["schemas"]["CompanyProfileField"];
 // rather than respelled: a field name this endpoint does not accept is then a
 // compile error here rather than a 422 the reader meets.
 type ProfileFieldKey = components["parameters"]["ProfileFieldKey"];
-
-// One sidecar field: a value that has no column on `company` and is written
-// through the profile-field path. The details' Registration rows and the
-// Profile tab write the same fields through this one writer. So the two never
-// disagree about what they last wrote or which precondition they sent.
-export function SidecarFieldRow(props: SidecarFieldProps) {
-  const t = useT();
-  const label =
-    props.label ?? (props.labelKey ? t(props.labelKey) : props.field);
-  return (
-    <FieldRow label={label} icon={props.icon}>
-      <SidecarFieldValue {...props} />
-    </FieldRow>
-  );
-}
 
 type SidecarFieldProps = Readonly<{
   companyId: string;
@@ -57,16 +41,10 @@ type SidecarFieldProps = Readonly<{
   // answer.
   fieldsLoaded: boolean;
   field: ProfileFieldKey;
-  // Two ways to name the row, because the two callers know the name
-  // differently: the rail states its two fields literally, and the Profile tab
-  // reads eleven of them out of the one vocabulary map that the backend gate
-  // holds. Exactly one is required, which the callers' own types enforce.
+  // Pass one of the two: a literal key, or a name read from the field
+  // vocabulary (`profileFieldLabel`).
   labelKey?: MessageKey;
   label?: string;
-  // The kind-of-fact glyph, when the caller knows the kind. The Profile tab
-  // draws eleven fields out of one vocabulary map and names none of them
-  // individually, so it passes none and its rows read as they always have.
-  icon?: ReactNode;
   placeholderKey: MessageKey;
   // Why an empty field is empty, shown to a reader who cannot fill it.
   emptyKey?: MessageKey;
@@ -130,32 +108,25 @@ const asLine = (draft: string) => draft.trim();
 export function useSidecarFieldFlow(
   target: SidecarTarget & Readonly<{ label: string; canEdit: boolean }>,
 ) {
-  const write = useSidecarWrite(target);
-  const canEdit = target.canEdit && target.fieldsLoaded;
-  const { open, editing } = useFieldEditor(canEdit, write.onEditingChange);
+  const { fields, fieldsLoaded, canEdit, ...dialog } = target;
+  const current = fields.find((one) => one.field === target.field);
+  const [row, setRow] = useState(current);
+  const mayEdit = canEdit && fieldsLoaded;
+  const { open, editing } = useFieldEditor(mayEdit);
+  const start = () => {
+    setRow(current);
+    editing(true);
+  };
   return {
-    current: write.current,
-    open: canEdit ? () => editing(true) : undefined,
+    current,
+    open: mayEdit ? start : undefined,
     element: (
-      <FieldEditDialog
+      <SidecarFieldDialog
+        {...dialog}
+        row={row}
         open={open}
-        label={target.label}
-        value={write.current?.value ?? ""}
-        settle={asLine}
         onClose={() => editing(false)}
-        onSave={write.save}
-        onDirtyChange={write.setDirty}
-      >
-        {({ control, draft, setDraft, saving }) => (
-          <TextInput
-            {...control}
-            value={draft}
-            readOnly={saving}
-            aria-busy={saving || undefined}
-            onChange={(event) => setDraft(event.target.value)}
-          />
-        )}
-      </FieldEditDialog>
+      />
     ),
   };
 }
@@ -167,7 +138,8 @@ function useSidecarWrite({
   field,
   guardDetails,
 }: SidecarTarget) {
-  const queryClient = useQueryClient();
+  const [editorOpen, setEditorOpen] = useState(false);
+  const store = useSidecarSave(editorOpen);
   const [dirty, setDirty] = useState(false);
   useUnsavedGuard(dirty, guardDetails ? "details" : undefined);
   const current = fields.find((one) => one.field === field);
@@ -176,32 +148,96 @@ function useSidecarWrite({
   const [opened, setOpened] = useState(current);
   const onEditingChange = useCallback(
     (editing: boolean) => {
+      setEditorOpen(editing);
       if (editing) setOpened(current);
     },
     [current],
   );
-  const save = async (next: string) => {
-    unwrap(
-      await api.PATCH("/companies/{id}/profile-fields/{field}", {
-        params: {
-          path: { id: companyId, field },
-          // A field nobody has stated yet has no row and so no version to pin:
-          // the write CREATES it, and there is no earlier state to lose. Once
-          // one exists the precondition is what stops two contacts correcting the
-          // same claim and the second silently replacing the first.
-          ...(opened ? ifMatch(requireVersion(opened.version)) : {}),
-        },
-        body: { value: next.trim() },
-      }),
-    );
-    // The record read and the profile-fields read both now describe the write
-    // that just landed, and the 360 summarises it.
-    await Promise.all([
-      queryClient.invalidateQueries({ queryKey: profileFieldsKey(companyId) }),
-      invalidateCompany(queryClient, { id: companyId, is_anchor: anchor }),
-    ]);
-  };
+  const save = (next: string) =>
+    store({ companyId, anchor, field, row: opened, value: next });
   return { current, onEditingChange, setDirty, save };
+}
+
+type SidecarWrite = Readonly<{
+  companyId: string;
+  anchor: boolean;
+  field: ProfileFieldKey;
+  // The stored row the editor opened on, absent for a field nobody has stated.
+  row: ProfileField | undefined;
+  value: string;
+}>;
+
+function useSidecarSave(open: boolean) {
+  const queryClient = useQueryClient();
+  const store = useSettledWrite(open);
+  return ({ companyId, anchor, field, row, value }: SidecarWrite) =>
+    store(
+      async () =>
+        unwrap(
+          await api.PATCH("/companies/{id}/profile-fields/{field}", {
+            params: {
+              path: { id: companyId, field },
+              // A field with no row has no version to pin: the write creates it.
+              ...(row ? ifMatch(requireVersion(row.version)) : {}),
+            },
+            body: { value: value.trim() },
+          }),
+        ),
+      // The record read and the 360 both describe this field.
+      () =>
+        Promise.all([
+          queryClient.invalidateQueries({
+            queryKey: profileFieldsKey(companyId),
+          }),
+          invalidateCompany(queryClient, { id: companyId, is_anchor: anchor }),
+        ]),
+    );
+}
+
+/**
+ * The dialog that changes one sidecar field. `row` is the stored row the caller
+ * opened it on. `multiline` edits a paragraph, as `SidecarFieldValue` does.
+ */
+export function SidecarFieldDialog({
+  row,
+  label,
+  open,
+  multiline,
+  guardDetails,
+  onClose,
+  onSaved,
+  ...target
+}: Readonly<{
+  companyId: string;
+  anchor: boolean;
+  field: ProfileFieldKey;
+  row: ProfileField | undefined;
+  label: string;
+  open: boolean;
+  multiline?: boolean;
+  guardDetails?: boolean;
+  onClose: () => void;
+  onSaved?: () => void;
+}>) {
+  const store = useSidecarSave(open);
+  const [dirty, setDirty] = useState(false);
+  useUnsavedGuard(dirty, guardDetails ? "details" : undefined);
+  return (
+    <FieldEditDialog
+      open={open}
+      label={label}
+      value={row?.value ?? ""}
+      settle={multiline ? undefined : asLine}
+      onClose={onClose}
+      onSave={async (next) => {
+        await store({ ...target, row, value: next });
+        onSaved?.();
+      }}
+      onDirtyChange={setDirty}
+    >
+      {(field) => <InlineTextControl field={field} multiline={multiline} />}
+    </FieldEditDialog>
+  );
 }
 
 /** The receipt and, for a VAT number, the register's verdict beside a sidecar value. */

@@ -58,6 +58,9 @@ async function openProfile(company: Partial<typeof company360.company>) {
       if (pathname.endsWith("/relationships")) {
         return jsonResponse({ data: [JOB], page: { has_more: false } });
       }
+      if (pathname.endsWith("/site-reads/latest")) {
+        return new Response(null, { status: 204 });
+      }
       if (/\/companies\/[^/]+$/.test(pathname)) {
         return jsonResponse(shown);
       }

@@ -97,7 +97,7 @@ export function useMoreSection(
     companyId: company.id,
     anchor: company.is_anchor === true,
     fields: profile.data ?? [],
-    fieldsLoaded: profile.isSuccess,
+    fieldsLoaded: profile.data !== undefined,
     field: "register_vat",
     label: vatTerm,
     canEdit: gate.canEdit,

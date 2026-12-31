@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-// The company-facts query key is declared once, in companyfactspanel.tsx, as
+// The company-facts query key is declared once, in companyfacts.query.ts, as
 // factsKey. Several places read or settle it. A copy written out by hand would
 // miss a rename. Then a panel would keep showing "Nothing on file yet" beside
 // facts a finished read has staged.
@@ -13,7 +13,7 @@ import { type CensusFile, type CensusRule, srcDir } from "../tree";
 // Assembled rather than written, so this file and its test are no hit.
 export const KEY_LITERAL = `"${["company", "facts"].join("-")}"`;
 
-const OWNER = join(srcDir, "features", "companies", "companyfactspanel.tsx");
+const OWNER = join(srcDir, "features", "companies", "companyfacts.query.ts");
 
 // Tests and stories included: a census that skips a folder passes over the
 // offender in it.

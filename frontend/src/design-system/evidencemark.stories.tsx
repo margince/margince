@@ -30,10 +30,10 @@ export const ReadFromTheWeb: Story = {
   args: {
     value: "Fleet retrofits without downtime",
     source: {
-      provenance: { kind: "agent", agent: "capture" },
+      provenance: { kind: "agent", job: "site_read" },
       confidence: "high",
       snippet: "We retrofit fleets without downtime",
-      sourceUrl: "https://brandt.example",
+      sourceUrl: "https://brandt.example/services/retrofit",
       at: "1 Jul 2026",
     },
   },

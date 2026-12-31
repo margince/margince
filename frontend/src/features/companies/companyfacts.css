@@ -1,0 +1,265 @@
+.co-fact-actions {
+  display: grid;
+  gap: var(--gapActions);
+  row-gap: var(--space-1);
+}
+.co-fact-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-4);
+  padding: var(--space-3) var(--padPanel);
+}
+.co-fact-toolbar > .input-icon {
+  flex: 1 1 12rem;
+}
+.co-fact-toolbar .filterpill-mark[data-mark="check"] {
+  background: var(--warning);
+}
+
+.co-fact-group {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--padPanel);
+}
+.co-fact-kind {
+  display: grid;
+  grid-template-columns: 11rem minmax(0, 1fr);
+  gap: var(--space-2) var(--space-4);
+  align-items: start;
+}
+.co-fact-kind-name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  min-block-size: 26px;
+  color: var(--textSecondary);
+}
+.co-fact-kind-name > svg {
+  flex: none;
+}
+.co-fact-chips,
+.co-fact-lines {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.co-fact-lines {
+  flex-direction: column;
+}
+.co-fact-chips > li,
+.co-fact-lines > li {
+  display: flex;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+.co-fact-chip.chip {
+  --chipPadBlock: 2px;
+  /* A wrapped value keeps the corner of one line, which its words clear. */
+  border-radius: calc(
+    0.5lh +
+    var(--chipPadBlock) +
+    1px
+  ); /* ds:ignore half a one-line chip */
+  text-align: start;
+}
+.co-fact-tick {
+  color: var(--successText);
+}
+.co-fact-chip.co-fact-flagged {
+  border-color: var(--borderNoticeWarning);
+  background: var(--bgNoticeWarning);
+}
+.co-fact-flagged > svg {
+  color: var(--warningText);
+}
+
+/* A result is a sentence, so it reads as a line with a rule and not as a chip. */
+.popover-trigger.co-fact-line {
+  align-items: flex-start;
+  padding-block: calc((var(--space-6) - 1lh) / 2);
+  padding-inline-start: var(--space-3);
+  border-inline-start: 2px solid var(--borderSubtle);
+  color: var(--textPrimary);
+  font: inherit;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.popover-trigger.co-fact-line:hover:where(
+  :not(:disabled, [aria-disabled="true"])
+),
+.popover-trigger.co-fact-line[aria-expanded="true"] {
+  border-color: var(--accent);
+}
+.co-fact-line > svg {
+  flex: none;
+  block-size: 1lh;
+}
+.btn.btn-link.co-fact-fold {
+  padding-block: calc(var(--space-1) - 1px);
+}
+
+.co-fact-about {
+  display: grid;
+  gap: var(--space-3);
+}
+.co-fact-about-head {
+  display: grid;
+  gap: var(--space-1);
+}
+.co-fact-title,
+.co-fact-about-head > .modal-title {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.co-fact-of {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  margin: 0;
+  color: var(--textSecondary);
+}
+.co-fact-of > svg {
+  flex: none;
+  align-self: center;
+}
+.co-fact-confirmed,
+.co-fact-reason {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-1);
+  margin: 0;
+}
+.co-fact-confirmed > svg,
+.co-fact-reason > svg {
+  flex: none;
+  block-size: 1lh;
+}
+.co-fact-reason {
+  color: var(--warningText);
+  overflow-wrap: anywhere;
+}
+.co-fact-about-foot {
+  display: grid;
+  gap: var(--space-2);
+  padding-block-start: var(--space-3);
+  border-block-start: 1px solid var(--borderSubtle);
+}
+.co-fact-verbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gapActions);
+}
+.co-fact-ask {
+  overflow-wrap: anywhere;
+}
+
+.co-fact-bar {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--padPanel);
+}
+.co-fact-bar-verbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gapActions);
+  margin-inline-start: auto;
+}
+.co-fact-checks {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* The error has a grid row of its own, so it can never squeeze the verbs. */
+.co-fact-check {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0 var(--space-3);
+  align-items: start;
+  padding: var(--space-3) var(--padPanel);
+}
+.co-fact-check + .co-fact-check {
+  border-block-start: 1px solid var(--borderSubtle);
+}
+.co-fact-check[data-ticked] {
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+}
+.co-fact-check > :is(.co-fact-pick, .co-fact-check-body) {
+  padding-block-start: calc((var(--controlHeight) - 1lh) / 2);
+}
+.co-fact-check-body {
+  display: grid;
+  grid-column: 2;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+.co-fact-check:not(:has(> .co-fact-pick)) > .co-fact-check-body {
+  grid-column: 1 / -1;
+}
+.co-fact-check-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+}
+.co-fact-value {
+  min-inline-size: 0;
+  font-weight: var(--fontWeightMedium);
+  overflow-wrap: anywhere;
+}
+.co-fact-quote {
+  max-inline-size: 60ch;
+}
+.co-fact-check > .co-fact-verbs {
+  grid-column: 3;
+}
+.co-fact-check-error {
+  grid-column: 2 / -1;
+}
+.co-fact-check-error:not(:empty) {
+  padding-block-start: var(--space-2);
+}
+
+@container (max-width: 640px) {
+  .co-fact-actions {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .co-fact-group {
+    gap: var(--space-4);
+  }
+  .co-fact-kind {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-1);
+  }
+  .co-fact-check > .co-fact-verbs {
+    grid-column: 2 / -1;
+    padding-block-start: var(--space-2);
+  }
+  .co-fact-check-body {
+    grid-column: 2 / -1;
+  }
+}
+
+/* Three verbs share a phone's line only from the row's own edge. */
+@container (max-width: 400px) {
+  .co-fact-check > .co-fact-verbs {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (pointer: coarse) {
+  .co-fact-chip.chip {
+    --chipPadBlock: 6px;
+  }
+  .popover-trigger.co-fact-line,
+  .btn.btn-link.co-fact-fold {
+    padding-block: calc(var(--space-2) - 1px);
+  }
+}

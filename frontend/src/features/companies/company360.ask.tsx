@@ -9,7 +9,6 @@ import {
 } from "../../components/citations";
 import { Button, Skeleton } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
-import { Eyebrow } from "../../design-system/eyebrow";
 import {
   liveProjects,
   type PickableProject,
@@ -23,7 +22,7 @@ import { useLocale, useT } from "../../i18n";
 import { problemMessageOf, unwrap } from "../../lib/problem";
 import { useViewerZone } from "../../lib/viewerzone";
 import { writtenByRule } from "../../lib/writtenby";
-import "../../components/company360.css";
+import "./companyassistant.css";
 
 type Question = components["schemas"]["CompanyQuestion"];
 
@@ -42,13 +41,9 @@ const QUESTIONS: readonly Question[] = Object.keys({
 } satisfies Record<Question, 0>) as Question[];
 
 /**
- * AskCard is "Ask Margince": three prepared questions, answered from this
- * account's own records.
- *
- * The questions are buttons, not a text box. They are indigo because the agent
- * answers them, and quiet because no one of them is the move. Each names the
- * records its answer is written from, so every sentence carries a citation the
- * reader can open. A text box answering from a subset would look the same.
+ * Three prepared questions, answered from this account's own records, each
+ * sentence with a citation the reader can open. No text box: one answering from
+ * a subset of the records would look like one that read them all.
  */
 export function AskSection({
   companyId,
@@ -98,8 +93,7 @@ export function AskSection({
   // account with nothing to say. Every card here keeps the same distinction.
   const readable = Array.isArray(answer?.sentences) ? answer : undefined;
   return (
-    <section className="co-part" aria-label={t("co.ask.title")}>
-      <Eyebrow as="h3">{t("co.ask.title")}</Eyebrow>
+    <>
       <ProjectPicker
         projects={live}
         projectId={projectId}
@@ -111,18 +105,20 @@ export function AskSection({
         }}
         scope={readable?.scope}
       />
-      <p className="co-ask-questions">
+      <div className="co-railask-questions">
         {QUESTIONS.map((question) => (
           <Button
             key={question}
             variant="aiQuiet"
+            align="start"
             onClick={() => ask.mutate({ question, project: projectId })}
-            disabled={ask.isPending}
+            pending={ask.isPending && ask.variables.question === question}
+            waiting={ask.isPending}
           >
             {t(`co.ask.q.${question}`)}
           </Button>
         ))}
-      </p>
+      </div>
       {ask.isPending && <Skeleton width="100%" height={40} />}
       {ask.isError && (
         <ErrorLine>
@@ -136,17 +132,13 @@ export function AskSection({
           Left under the spinner, a finished answer sits next to a loading one.
           The reader then cannot tell which question the answer belongs to. */}
       {readable && !ask.isPending && (
-        /* The answer as its own plate rather than three loose paragraphs
-            under the buttons. A reply belongs in a shape that shows where it
-            starts and ends. On the panel's tinted ground, the white card makes
-            the prose the thing being read. */
-        <div className="co-ask-answer">
+        <div className="co-railask-answer">
           {/* The question is repeated above its answer. With three buttons and
               one answer block, a reader who scrolled cannot tell which one they
               pressed. The wrong pairing is worse than none. */}
           <VoiceBlock
             label={
-              <p className="co-ask-asked">
+              <p className="co-railask-asked">
                 {t(`co.ask.q.${readable.question}`)}
               </p>
             }
@@ -173,7 +165,7 @@ export function AskSection({
               />
             )}
           </VoiceBlock>
-          <p className="co-ask-foot co-row-meta t-caption">
+          <p className="co-railask-foot t-caption">
             {/* The panel's head stands for the model. */}
             {writtenByRule(readable.generated_by) && (
               <WrittenBy by={readable.generated_by} />
@@ -190,6 +182,6 @@ export function AskSection({
           </p>
         </div>
       )}
-    </section>
+    </>
   );
 }

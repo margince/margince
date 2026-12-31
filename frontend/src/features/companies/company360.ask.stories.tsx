@@ -44,7 +44,7 @@ function Ask({ reply }: Readonly<{ reply: () => Response }>) {
   });
   return (
     <StoryProviders>
-      <div style={{ maxWidth: 720 }}>
+      <div style={{ maxWidth: 340 }}>
         <AskSection
           companyId="o-1"
           onOpenRecord={() => undefined}

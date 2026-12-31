@@ -255,10 +255,10 @@ It touches everybody, so it lives with the company rules instead of on your own
 connections page.
 
 ### How do I keep all mail with a contact or company private?
-To keep your mail with one contact or one company private in Margince, open their page and use **Private correspondence**. Use **Keep private** for the address, or **Keep all of {domain} private** for the whole domain.
-1. Open the contact or company page.
-2. In the **Private correspondence** panel, press **Keep private** or **Keep all of {domain} private**.
-3. Confirm in **Keep this correspondence private?** with **Keep private**.
+To keep your mail with one contact or one company private in Margince, open their page and use **Private correspondence**. A contact offers **Keep private with this address** and **Keep private with everyone at {domain}**, for the whole domain. A company offers only the second, and only when it has a website.
+1. Open the contact's **Research** tab, or the company's **Profile** tab, and go to **Record keeping**.
+2. Find **Private correspondence**. For a company, press the line under it to open the choice.
+3. Press the button you want, then confirm in **Keep this correspondence private?** with **Keep private**.
 
 Mail is still captured and you can still read it; colleagues cannot. It covers new mail only. Undo it with **Lift**, which also applies to new mail only.
 Also called: confidential client, lawyer mail, hide emails from colleagues.

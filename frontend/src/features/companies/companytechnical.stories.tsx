@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { Chapter, Chapters } from "../../design-system/chapter";
 import {
   installFetchStub,
   jsonResponse,
@@ -138,7 +139,11 @@ export const Read: Story = {
     });
     return (
       <StoryProviders locale="de">
-        <TechnicalProfilePanel companyId={COMPANY} />
+        <Chapters>
+          <Chapter id="co-record" title="Record keeping">
+            <TechnicalProfilePanel companyId={COMPANY} />
+          </Chapter>
+        </Chapters>
       </StoryProviders>
     );
   },
@@ -164,7 +169,11 @@ export const OneSourceDidNotAnswer: Story = {
     });
     return (
       <StoryProviders locale="de">
-        <TechnicalProfilePanel companyId={COMPANY} />
+        <Chapters>
+          <Chapter id="co-record" title="Record keeping">
+            <TechnicalProfilePanel companyId={COMPANY} />
+          </Chapter>
+        </Chapters>
       </StoryProviders>
     );
   },
@@ -188,7 +197,11 @@ export const OneSourceNeverAnswered: Story = {
     });
     return (
       <StoryProviders locale="de">
-        <TechnicalProfilePanel companyId={COMPANY} />
+        <Chapters>
+          <Chapter id="co-record" title="Record keeping">
+            <TechnicalProfilePanel companyId={COMPANY} />
+          </Chapter>
+        </Chapters>
       </StoryProviders>
     );
   },
@@ -215,7 +228,11 @@ export const NotSetUp: Story = {
     });
     return (
       <StoryProviders locale="de">
-        <TechnicalProfilePanel companyId={COMPANY} />
+        <Chapters>
+          <Chapter id="co-record" title="Record keeping">
+            <TechnicalProfilePanel companyId={COMPANY} />
+          </Chapter>
+        </Chapters>
       </StoryProviders>
     );
   },
@@ -236,7 +253,11 @@ export const TheSiteDeclined: Story = {
     });
     return (
       <StoryProviders locale="de">
-        <TechnicalProfilePanel companyId={COMPANY} />
+        <Chapters>
+          <Chapter id="co-record" title="Record keeping">
+            <TechnicalProfilePanel companyId={COMPANY} />
+          </Chapter>
+        </Chapters>
       </StoryProviders>
     );
   },
@@ -266,7 +287,11 @@ export const AfterAHumanCorrection: Story = {
     });
     return (
       <StoryProviders locale="de">
-        <TechnicalProfilePanel companyId={COMPANY} />
+        <Chapters>
+          <Chapter id="co-record" title="Record keeping">
+            <TechnicalProfilePanel companyId={COMPANY} />
+          </Chapter>
+        </Chapters>
       </StoryProviders>
     );
   },
