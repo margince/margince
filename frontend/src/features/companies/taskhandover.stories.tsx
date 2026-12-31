@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { en } from "../../i18n/en";
 import {
   installFetchStub,
@@ -54,9 +54,9 @@ export const PickAColleague: Story = {
       }),
     );
     const page = within(canvasElement.ownerDocument.body);
-    await expect(
-      await page.findByRole("option", { name: /Rep One/ }),
-    ).toBeVisible();
+    const offered = await page.findByRole("option", { name: /Rep One/ });
+    // The list fades in, so its first frame is not visible yet.
+    await waitFor(() => expect(offered).toBeVisible());
     await expect(page.queryByRole("option", { name: /Demo Admin/ })).toBeNull();
   },
 };
