@@ -64,26 +64,14 @@ export function FactPress({
       : `${chipClass({ "chip-wrap": true })} co-fact-chip`;
   const className = check ? `${look} co-fact-flagged` : look;
   const words = factWords(fact, locale);
-  const about = (
-    <FactAbout
-      fact={fact}
-      check={check}
-      canEdit={canEdit}
-      acts={acts}
-      onOpenHistory={onOpenHistory}
-      onClose={() => setOpen(false)}
-      title={
-        <Heading
-          size={phone ? "large" : "small"}
-          as={phone ? "h2" : "h3"}
-          id={titleId}
-          className={phone ? "t-h2 modal-title" : "co-fact-title"}
-        >
-          {words}
-        </Heading>
-      }
-    />
-  );
+  const about = {
+    fact,
+    check,
+    canEdit,
+    acts,
+    onOpenHistory,
+    onClose: () => setOpen(false),
+  };
   const label = <FactLabel fact={fact} flagged={check !== undefined} />;
   if (!phone) {
     return (
@@ -95,7 +83,19 @@ export function FactPress({
         open={open}
         onOpenChange={change}
       >
-        {about}
+        <FactAbout
+          {...about}
+          title={
+            <Heading
+              size="small"
+              as="h3"
+              id={titleId}
+              className="co-fact-title"
+            >
+              {words}
+            </Heading>
+          }
+        />
       </Popover>
     );
   }
@@ -120,7 +120,19 @@ export function FactPress({
         // A tap does not always focus the chip, so it is named here.
         returnFocusTo={() => press.current}
       >
-        {about}
+        <FactAbout
+          {...about}
+          title={
+            <Heading
+              size="large"
+              as="h2"
+              id={titleId}
+              className="t-h2 modal-title"
+            >
+              {words}
+            </Heading>
+          }
+        />
       </Modal>
     </>
   );
@@ -192,6 +204,7 @@ function FactAbout({
           <FactVerbs
             fact={fact}
             acts={acts}
+            flagged={check !== undefined}
             onConfirmed={onClose}
             onLeave={onClose}
           />

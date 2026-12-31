@@ -10,6 +10,7 @@ import { en } from "../../i18n/en";
 import { meFixture } from "../../testing/mefixture";
 import { company } from "./company360.testkit";
 import { GrowthFitChapter } from "./companygrowthfit";
+import { states } from "./companygrowthfit.fixtures";
 
 // `unknown` means "we could not judge", and a reader must never take it for "a
 // poor fit". Each state also has one cause and at most one action.
@@ -21,21 +22,6 @@ afterEach(() => {
 
 type GrowthFit = components["schemas"]["CompanyGrowthFit"];
 type GrowthFitInput = components["schemas"]["GrowthFitInput"];
-
-const INPUTS: GrowthFitInput[] = [
-  "offer_summary",
-  "icp",
-  "industry",
-  "buying_center",
-  "buying_intents",
-  "employee_range",
-  "technology",
-];
-
-// Every input in the server's order, the named ones not counting.
-function states(missing: readonly GrowthFitInput[]) {
-  return INPUTS.map((input) => ({ input, present: !missing.includes(input) }));
-}
 
 const recorded = (missing: readonly GrowthFitInput[]) => ({
   present: 7 - missing.length,
@@ -82,10 +68,10 @@ const json = (body: unknown, status = 200) =>
 
 type Answer = () => Response | Promise<Response>;
 
-// The routes the chapter reads. `fit` answers per company and method, so a
+// The routes the chapter reads. `assessment` answers per company and method, so a
 // test can hold one answer back.
 function serving(
-  fit: GrowthFit | ((request: Request) => Response | Promise<Response>),
+  assessment: GrowthFit | ((request: Request) => Response | Promise<Response>),
   { aiConnected = true }: Readonly<{ aiConnected?: boolean }> = {},
 ) {
   const others: Record<string, Answer> = {
@@ -104,7 +90,9 @@ function serving(
     vi.fn(async (request: Request) => {
       const { pathname } = new URL(request.url);
       if (pathname.endsWith("/growth-fit")) {
-        return typeof fit === "function" ? fit(request) : json(fit);
+        return typeof assessment === "function"
+          ? assessment(request)
+          : json(assessment);
       }
       const route = Object.keys(others).find((path) => pathname.endsWith(path));
       return route ? others[route]() : json({ data: [] });
@@ -200,9 +188,19 @@ describe("a fit that is not judged", () => {
 
   it("asks for inputs below the floor, and offers no assessment that cannot work", async () => {
     await show(TOO_FEW);
-    expect(screen.getByText("2 of 7 inputs recorded")).toBeTruthy();
     expect(
-      screen.getByText("At least 4 of 7 inputs are needed to judge the fit."),
+      screen.getByText(
+        en["co.growthFit.completeness"]
+          .replace("{present}", "2")
+          .replace("{expected}", "7"),
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        en["co.growthFit.rule"]
+          .replace("{needed}", "4")
+          .replace("{expected}", "7"),
+      ),
     ).toBeTruthy();
     expect(assess()).toBeNull();
     expect(assessAgain()).toBeNull();

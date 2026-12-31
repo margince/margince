@@ -37,9 +37,7 @@ const KNOWN_KINDS: Readonly<Record<SectionKind, true>> = {
   firmographics: true,
 };
 
-function dossierKey(companyId: string) {
-  return ["company-dossier", companyId] as const;
-}
+const DOSSIER_KEY = ["company-dossier"] as const;
 
 /**
  * The company's own overview and the verb that writes it again. Only a model's
@@ -48,7 +46,7 @@ function dossierKey(companyId: string) {
 export function useDossier(companyId: string) {
   const queryClient = useQueryClient();
   const query = useQuery({
-    queryKey: dossierKey(companyId),
+    queryKey: [...DOSSIER_KEY, companyId],
     queryFn: async () =>
       unwrap(
         await api.GET("/companies/{id}/dossier", {
@@ -64,7 +62,7 @@ export function useDossier(companyId: string) {
         }),
       ),
     onSuccess: (data, vars) =>
-      queryClient.setQueryData(dossierKey(vars.companyId), data),
+      queryClient.setQueryData([...DOSSIER_KEY, vars.companyId], data),
   });
   const readable = readableDossier(query.data);
   const summary =

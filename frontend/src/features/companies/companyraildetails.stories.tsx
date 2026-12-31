@@ -12,6 +12,7 @@ import {
   StoryProviders,
 } from "../../testing/story-utils";
 import { CompanyRail } from "./companyrail";
+import { SidecarFieldDialog } from "./companyraildetails";
 
 // The company's details under its head. Set fields are plain rows, and every
 // empty one folds behind one link. Each section a reader may change has an Edit.
@@ -230,5 +231,31 @@ export const EmptyFields: Story = {
         domains: [],
       }}
     />
+  ),
+};
+
+/** The dialog of one stored field: a paragraph, as the Profile chapter opens it. */
+export const FieldDialog: Story = {
+  render: () => (
+    <StoryProviders>
+      <SidecarFieldDialog
+        companyId="o-1"
+        anchor={false}
+        field="icp"
+        row={{
+          id: "pf-icp",
+          field: "icp",
+          value: "Haulage companies and city fleets with 50 to 500 vehicles.",
+          source: "site_read",
+          captured_by: "agent:deepread",
+          updated_at: "2026-06-01T08:00:00Z",
+          version: 1,
+        }}
+        label={en["co.profileField.icp"]}
+        open
+        multiline
+        onClose={() => undefined}
+      />
+    </StoryProviders>
   ),
 };

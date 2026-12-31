@@ -592,7 +592,6 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "cf.col.addedBy",
     "trust.addedBy",
     "common.permissionDenied",
-    "deepread.sub",
     "firstRun.microsoft.tenantHint",
     "ob.conv.invite.noBody",
     "ob.conv.team.body",

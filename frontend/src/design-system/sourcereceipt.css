@@ -29,15 +29,6 @@
   color: var(--aiText);
 }
 
-/* The rule is indigo because the quote is what the machine read. A box here
-   would be a card inside a card. */
-.source-receipt-quote {
-  margin: 0;
-  border-inline-start: 2px solid var(--aiMed);
-  padding-inline-start: var(--space-2);
-  overflow-wrap: anywhere;
-}
-
 .source-receipt-line {
   max-inline-size: 100%;
   margin: 0;

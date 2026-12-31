@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { components } from "../../api/schema";
+import { readFact } from "../../testing/company.fixtures";
 import {
   jsonResponse,
   meRoute,
@@ -78,19 +79,7 @@ export function companyFact(
   value: string,
   category: CompanyFact["category"] = "company",
 ): CompanyFact {
-  return {
-    id: `fact-${field}-${value}`,
-    category,
-    field,
-    value,
-    value_key: value.toLowerCase(),
-    source: "site_read",
-    captured_by: "agent:site-read",
-    evidence_snippet: value,
-    source_url: "https://brandt.example/about",
-    confidence: 0.9,
-    updated_at: READ_AT,
-  };
+  return readFact({ category, field, value });
 }
 
 export const companyFacts: CompanyFact[] = [

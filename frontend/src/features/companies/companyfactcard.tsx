@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useRef, useState } from "react";
-import type { components } from "../../api/schema";
+import { type ReactNode, useRef, useState } from "react";
 import { Button, EmptyState, Skeleton } from "../../design-system/atoms";
 import { SearchField } from "../../design-system/field";
 import { FilterPills } from "../../design-system/filterpills";
@@ -19,7 +18,6 @@ import type { FactActs } from "./companyfactacts";
 import { FactCheckList } from "./companyfactcheck";
 import { FactGroups } from "./companyfactchips";
 import type { CompanyFact } from "./companyfactparts";
-import { SiteReadNotice } from "./companydeepread";
 
 export type FactFilter = "all" | "check" | "confirmed";
 
@@ -56,14 +54,14 @@ export type FactView = ReturnType<typeof useFactView>;
 /** The card under the chapter head: its toolbar, the read's notice, the facts. */
 export function FactsCard({
   facts,
-  report,
+  notice,
   view,
   canEdit,
   acts,
   onOpenHistory,
 }: Readonly<{
   facts: readonly CompanyFact[];
-  report: components["schemas"]["SiteReadReport"] | null | undefined;
+  notice: ReactNode;
   view: FactView;
   canEdit: boolean;
   acts: FactActs;
@@ -73,7 +71,6 @@ export function FactsCard({
   const { locale } = useLocale();
   const search = useRef<HTMLInputElement>(null);
   const checks = factChecks(facts, locale);
-  const notice = report ? <SiteReadNotice report={report} /> : null;
   if (facts.length === 0) {
     return (
       <>
@@ -211,13 +208,13 @@ function FactsInView({
 }
 
 const PENDING_KINDS = [
-  { kind: "first", chips: ["6rem", "9rem", "7rem", "11rem"] },
-  { kind: "second", chips: ["10rem", "8rem", "6rem"] },
-  { kind: "third", chips: ["7rem", "7rem", "9rem", "5rem"] },
+  { kind: "first", chips: { a: "6rem", b: "9rem", c: "7rem", d: "11rem" } },
+  { kind: "second", chips: { a: "10rem", b: "8rem", c: "6rem" } },
+  { kind: "third", chips: { a: "7rem", b: "7rem", c: "9rem", d: "5rem" } },
 ] as const;
 
 /** The card before its facts arrive, at the height and rhythm they take. */
-export function FactsPending() {
+export function FactsPending({ notice }: Readonly<{ notice?: ReactNode }>) {
   const t = useT();
   return (
     <>
@@ -228,18 +225,14 @@ export function FactsPending() {
           label={t("co.chapter.facts")}
         />
       </div>
+      {notice}
       <div className="co-fact-group">
         {PENDING_KINDS.map(({ kind, chips }) => (
           <div key={kind} className="co-fact-kind">
             <Skeleton width="7rem" />
             <div className="co-fact-chips">
-              {chips.map((width, place) => (
-                <Skeleton
-                  // The bars of one row never move or change.
-                  key={`${kind}-${place + 1}`}
-                  width={width}
-                  height={26}
-                />
+              {Object.entries(chips).map(([chip, width]) => (
+                <Skeleton key={chip} width={width} height={26} />
               ))}
             </div>
           </div>

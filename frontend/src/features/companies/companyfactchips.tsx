@@ -15,7 +15,8 @@ import {
   factKinds,
 } from "../../lib/factview";
 import { usePhoneViewport } from "../../lib/viewport";
-import { type FactActs, factElement } from "./companyfactacts";
+import type { FactActs } from "./companyfactacts";
+import { factElement } from "./companyfactfocus";
 import { type CompanyFact, FactKindIcon } from "./companyfactparts";
 import { type FactFace, FactPress } from "./companyfactpopover";
 

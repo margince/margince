@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useQueryClient } from "@tanstack/react-query";
-import { type ReactNode, useCallback, useState } from "react";
+import { useCallback, useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { ifMatch, requireVersion } from "../../api/version";
@@ -12,7 +12,6 @@ import {
   FieldEditDialog,
   useFieldEditor,
 } from "../../design-system/fieldeditdialog";
-import { FieldRow } from "../../design-system/fieldgrid";
 import { InlineText, InlineTextControl } from "../../design-system/inlinetext";
 import { useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
@@ -27,19 +26,6 @@ type ProfileField = components["schemas"]["CompanyProfileField"];
 // rather than respelled: a field name this endpoint does not accept is then a
 // compile error here rather than a 422 the reader meets.
 type ProfileFieldKey = components["parameters"]["ProfileFieldKey"];
-
-// A value that has no column on `company` and is written through the
-// profile-field path (`useSidecarSave`).
-export function SidecarFieldRow(props: SidecarFieldProps) {
-  const t = useT();
-  const label =
-    props.label ?? (props.labelKey ? t(props.labelKey) : props.field);
-  return (
-    <FieldRow label={label} icon={props.icon}>
-      <SidecarFieldValue {...props} />
-    </FieldRow>
-  );
-}
 
 type SidecarFieldProps = Readonly<{
   companyId: string;
@@ -58,8 +44,6 @@ type SidecarFieldProps = Readonly<{
   // vocabulary (`profileFieldLabel`).
   labelKey?: MessageKey;
   label?: string;
-  // The kind-of-fact glyph, when the caller knows the kind.
-  icon?: ReactNode;
   placeholderKey: MessageKey;
   // Why an empty field is empty, shown to a reader who cannot fill it.
   emptyKey?: MessageKey;
@@ -125,26 +109,25 @@ export function useSidecarFieldFlow(
   target: SidecarTarget &
     Readonly<{ label: string; canEdit: boolean; multiline?: boolean }>,
 ) {
-  const write = useSidecarWrite(target);
-  const canEdit = target.canEdit && target.fieldsLoaded;
-  const { open, editing } = useFieldEditor(canEdit, write.onEditingChange);
+  const { fields, fieldsLoaded, canEdit, ...dialog } = target;
+  const current = fields.find((one) => one.field === target.field);
+  const [row, setRow] = useState(current);
+  const mayEdit = canEdit && fieldsLoaded;
+  const { open, editing } = useFieldEditor(mayEdit);
+  const start = () => {
+    setRow(current);
+    editing(true);
+  };
   return {
-    current: write.current,
-    open: canEdit ? () => editing(true) : undefined,
+    current,
+    open: mayEdit ? start : undefined,
     element: (
-      <FieldEditDialog
+      <SidecarFieldDialog
+        {...dialog}
+        row={row}
         open={open}
-        label={target.label}
-        value={write.current?.value ?? ""}
-        settle={target.multiline ? undefined : asLine}
         onClose={() => editing(false)}
-        onSave={write.save}
-        onDirtyChange={write.setDirty}
-      >
-        {(field) => (
-          <InlineTextControl field={field} multiline={target.multiline} />
-        )}
-      </FieldEditDialog>
+      />
     ),
   };
 }
@@ -186,32 +169,40 @@ type SidecarWrite = Readonly<{
 function useSidecarSave() {
   const queryClient = useQueryClient();
   return async ({ companyId, anchor, field, row, value }: SidecarWrite) => {
-    unwrap(
-      await api.PATCH("/companies/{id}/profile-fields/{field}", {
-        params: {
-          path: { id: companyId, field },
-          // A field with no row has no version to pin: the write creates it.
-          ...(row ? ifMatch(requireVersion(row.version)) : {}),
-        },
-        body: { value: value.trim() },
-      }),
-    );
-    // The record read and the 360 both describe this field too.
-    await Promise.all([
-      queryClient.invalidateQueries({ queryKey: profileFieldsKey(companyId) }),
-      invalidateCompany(queryClient, { id: companyId, is_anchor: anchor }),
-    ]);
+    try {
+      unwrap(
+        await api.PATCH("/companies/{id}/profile-fields/{field}", {
+          params: {
+            path: { id: companyId, field },
+            // A field with no row has no version to pin: the write creates it.
+            ...(row ? ifMatch(requireVersion(row.version)) : {}),
+          },
+          body: { value: value.trim() },
+        }),
+      );
+    } finally {
+      // After a refusal too, so the next opening starts from the current row.
+      // The record read and the 360 both describe this field.
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: profileFieldsKey(companyId),
+        }),
+        invalidateCompany(queryClient, { id: companyId, is_anchor: anchor }),
+      ]);
+    }
   };
 }
 
 /**
- * The paragraph dialog of one sidecar field, for a caller that opens it from
- * more than one place. `row` is the stored row the caller opened it on.
+ * The dialog that changes one sidecar field. `row` is the stored row the caller
+ * opened it on. `multiline` edits a paragraph, as `SidecarFieldValue` does.
  */
 export function SidecarFieldDialog({
   row,
   label,
   open,
+  multiline,
+  guardDetails,
   onClose,
   onSaved,
   ...target
@@ -222,25 +213,28 @@ export function SidecarFieldDialog({
   row: ProfileField | undefined;
   label: string;
   open: boolean;
+  multiline?: boolean;
+  guardDetails?: boolean;
   onClose: () => void;
-  onSaved: () => void;
+  onSaved?: () => void;
 }>) {
   const store = useSidecarSave();
   const [dirty, setDirty] = useState(false);
-  useUnsavedGuard(dirty);
+  useUnsavedGuard(dirty, guardDetails ? "details" : undefined);
   return (
     <FieldEditDialog
       open={open}
       label={label}
       value={row?.value ?? ""}
+      settle={multiline ? undefined : asLine}
       onClose={onClose}
       onSave={async (next) => {
         await store({ ...target, row, value: next });
-        onSaved();
+        onSaved?.();
       }}
       onDirtyChange={setDirty}
     >
-      {(field) => <InlineTextControl field={field} multiline />}
+      {(field) => <InlineTextControl field={field} multiline={multiline} />}
     </FieldEditDialog>
   );
 }

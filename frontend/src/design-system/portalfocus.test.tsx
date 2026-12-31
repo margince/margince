@@ -96,6 +96,15 @@ function showRefusal() {
 // without this file holding a second copy of numbers that belong to that hook.
 const PAST_EVERY_THRESHOLD = 1000;
 
+function settle(move: () => void) {
+  act(() => {
+    move();
+  });
+  act(() => {
+    vi.advanceTimersByTime(PAST_EVERY_THRESHOLD);
+  });
+}
+
 const PANELS = [
   {
     name: "Popover",
@@ -108,6 +117,7 @@ const PANELS = [
         ),
       ),
     triggerName: "How it stands",
+    keepsPressed: false,
   },
   {
     name: "EvidenceMark",
@@ -123,12 +133,13 @@ const PANELS = [
         ),
       ),
     triggerName: /Google/,
+    keepsPressed: true,
   },
 ];
 
 describe.each(PANELS)(
   "$name's portalled panel",
-  ({ render: mount, triggerName }) => {
+  ({ render: mount, triggerName, keepsPressed }) => {
     // A press is the reader asking for the panel, so focus follows them into it.
     // Everything below stands on this: a panel nobody's focus ever reaches has no
     // focus to lose or to hand back.
@@ -232,7 +243,24 @@ describe.each(PANELS)(
     // deliberately a round number well beyond the hook's ceiling and grace rather
     // than a copy of either — the claim here is about what happens after they
     // elapse, not about what they are.
-    it("hands focus back to the trigger when a passing pointer closes it", () => {
+    it("closes a hovered panel when the pointer leaves, and hands focus back", () => {
+      takeHoverClock();
+      armHoverIntent();
+      mount();
+      const trigger = screen.getByRole("button", { name: triggerName });
+      settle(() => fireEvent.pointerEnter(trigger));
+      const control = screen.getByRole("button", {
+        name: en["record.fullHistory"],
+      });
+      act(() => control.focus());
+
+      settle(() => fireEvent.pointerLeave(trigger));
+
+      expect(control.isConnected).toBe(false);
+      expect(document.activeElement).toBe(trigger);
+    });
+
+    it(`${keepsPressed ? "keeps" : "closes"} a pressed panel when the pointer leaves`, () => {
       takeHoverClock();
       armHoverIntent();
       mount();
@@ -240,25 +268,17 @@ describe.each(PANELS)(
       act(() => {
         fireEvent.click(trigger);
       });
-      expect(document.activeElement?.textContent).toBe("Full history");
+      const control = screen.getByRole("button", {
+        name: en["record.fullHistory"],
+      });
+      expect(document.activeElement).toBe(control);
 
-      // The pointer settles on the trigger, which is what arms the grace-period
-      // close: the hook schedules one only for a pointer it saw arrive.
-      act(() => {
-        fireEvent.pointerEnter(trigger);
-      });
-      act(() => {
-        vi.advanceTimersByTime(PAST_EVERY_THRESHOLD);
-      });
-      act(() => {
-        fireEvent.pointerLeave(trigger);
-      });
-      act(() => {
-        vi.advanceTimersByTime(PAST_EVERY_THRESHOLD);
-      });
+      // The hook schedules a close only for a pointer it saw arrive.
+      settle(() => fireEvent.pointerEnter(trigger));
+      settle(() => fireEvent.pointerLeave(trigger));
 
-      expect(screen.queryByRole("button", { name: "Full history" })).toBeNull();
-      expect(document.activeElement).toBe(trigger);
+      expect(control.isConnected).toBe(keepsPressed);
+      expect(document.activeElement).toBe(keepsPressed ? control : trigger);
     });
   },
 );
@@ -296,10 +316,14 @@ it("leaves focus where a closing control put it", async () => {
     expect(document.activeElement?.textContent).toBe("Full history"),
   );
 
-  await user.click(screen.getByRole("button", { name: "Full history" }));
+  await user.click(
+    screen.getByRole("button", { name: en["record.fullHistory"] }),
+  );
 
   await waitFor(() =>
-    expect(screen.queryByRole("button", { name: "Full history" })).toBeNull(),
+    expect(
+      screen.queryByRole("button", { name: en["record.fullHistory"] }),
+    ).toBeNull(),
   );
   expect(document.activeElement?.textContent).toBe("the drawer this opened");
 });
@@ -317,7 +341,7 @@ it("hands Tab to the browser from the trigger when no stop follows it", async ()
   );
   const trigger = screen.getByRole("button", { name: "How it stands" });
   await user.click(trigger);
-  const last = screen.getByRole("button", { name: "Full history" });
+  const last = screen.getByRole("button", { name: en["record.fullHistory"] });
   await waitFor(() => expect(document.activeElement).toBe(last));
 
   expect(fireEvent.keyDown(last, { key: "Tab" })).toBe(true);

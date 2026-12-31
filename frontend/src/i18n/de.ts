@@ -3781,21 +3781,15 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "tab.overview": "Übersicht",
   "tab.relationships": "Personen und Unternehmen",
   "tab.partner": "Partner",
-  "tab.rollup": "Gesamtsumme",
   "tab.history": "Verlauf",
 
   "rollup.weightedPipeline": "Gewichteter Deal-Wert heute",
   "rollup.closedWon": "In diesem Quartal gewonnen",
   "rollup.activity30d": "Aktivität, 30 Tage",
   "rollup.accounts": "Einbezogene Unternehmen",
-  "rollup.excluded_one": "{count} verborgenes Unternehmen ausgeschlossen",
-  "rollup.excluded_other": "{count} verborgene Unternehmen ausgeschlossen",
   "rollup.fxUnavailable": "Für die Summe fehlt der Wechselkurs.",
-  "rollup.computedAt": "Berechnet am {when}",
   "rollup.wonIn": "Gewonnen in {period}",
   "rollup.quarterOf": "Q{quarter} {year}",
-  "rollup.periodNote":
-    "Gewonnene Deals zählen in {period} nach dem Tag, an dem sie gewonnen wurden. Der gewichtete Deal-Wert zeigt die offenen Deals von heute.",
   "rollup.period.label": "Zeitraum für gewonnene Deals",
   "rollup.period.quarterUnderWay": "Dieses Quartal",
   "rollup.period.year": "Jahr",
@@ -5368,8 +5362,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "co.brief.generatedAt": "Stand {when}",
   "co.assembly.writtenNow": "gerade geschrieben",
   "co.growthFit.title": "Wachstumspotenzial",
-  "co.growthFit.help":
-    "Eine KI-Einschätzung, wie gut dieses Unternehmen zu dem passt, was dein Team verkauft, aus sieben Angaben wie Branche, Größe und eingesetzter Technik. Je mehr davon erfasst sind, desto belastbarer das Ergebnis.",
   "co.growthFit.unavailable":
     "Die Bewertung konnte nicht geladen werden. Der Unternehmensdatensatz ist unverändert.",
   "co.growthFit.assembling":
@@ -5387,14 +5379,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "co.growthFit.dim.access": "Zugang",
   "co.growthFit.band.moderate": "Passt teilweise",
   "co.growthFit.band.weak": "Passt kaum",
-  "co.growthFit.band.unknown": "Nicht genügend Daten",
   "co.growthFit.completeness": "{present} von {expected} Angaben erfasst",
-  "co.growthFit.missing": "Fehlt noch",
-  "co.growthFit.inputs": "Worauf die Einschätzung beruht",
   "co.growthFit.rule":
     "Für eine Einschätzung braucht es mindestens {needed} von {expected} Angaben.",
-  "co.growthFit.inputMissing": "Fehlt",
-  "co.growthFit.inputStale": "Veraltet",
   "co.growthFit.fromSiteRead": "Wird beim Lesen der Website ermittelt.",
   "co.growthFit.capped": "Zurückgehalten: {reason}.",
   "industry.agriculture": "Landwirtschaft",
@@ -5424,42 +5411,16 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "industry.pharmaBiotech": "Pharma und Biotechnologie",
   "industry.realEstate": "Immobilien",
   "industry.telecommunications": "Telekommunikation",
-  "co.growthFit.input.offerSummary": "was sie anbieten",
-  "co.growthFit.input.icp": "an wen sie verkaufen",
-  "co.growthFit.input.industry": "ihre Branche",
-  "co.growthFit.input.buyingCenter": "wer den Einkauf entscheidet",
-  "co.growthFit.input.buyingIntents": "wofür sie einkaufen",
-  "co.growthFit.input.employeeRange": "wie groß sie sind",
-  "co.growthFit.input.technology": "welche Technik sie einsetzen",
-  "co.growthFit.step.gatherInputs":
-    "Als Nächstes: herausfinden, {missing}, bevor sich die Passung beurteilen lässt.",
-  "co.growthFit.step.recordProfile":
-    "Als Nächstes: mehr vom Profil dieses Unternehmens erfassen, bevor sich die Passung beurteilen lässt.",
   "co.growthFit.step.confirmOffering":
     "Als Nächstes: das eigene Unternehmensprofil bestätigen, damit die Passung an dem gemessen wird, was du tatsächlich verkaufst, und nicht an einer Vermutung.",
-  "co.growthFit.step.configureModel":
-    "Als Nächstes: Alle nötigen Fakten sind erfasst, aber nichts ist zum Beurteilen eingerichtet. Bitte wende dich an die Systemadministration, damit das KI-Modell eingerichtet wird.",
-  "co.growthFit.step.retryLater":
-    "Als Nächstes: Alle nötigen Fakten sind erfasst, aber die Bewertung konnte diesmal nicht geschrieben werden. Versuche es in ein paar Minuten erneut.",
   "co.growthFit.positive": "Förderliche Faktoren",
   "co.growthFit.negative": "Hemmende Faktoren",
   "co.growthFit.whitespace": "Verkaufspotenzial",
   "co.growthFit.objections": "Wahrscheinliche Einwände",
   "co.growthFit.angle": "Vorgeschlagener Ansatz",
-  "co.dossier.title": "Unternehmensüberblick",
   "co.dossier.unavailable":
     "Der Überblick konnte nicht geladen werden. Der Unternehmensdatensatz ist unverändert.",
   "co.dossier.stale": "Quellen vor über einem Monat gelesen",
-  "co.dossier.rewrite": "Neu erzeugen",
-  "co.dossier.rewriting": "Wird neu erzeugt…",
-  "co.dossier.writing":
-    "Die Unternehmensübersicht wird geschrieben. Die erste liest den gesamten Datensatz und kann eine Minute dauern.",
-  "co.dossier.section.summary": "Zusammenfassung",
-  "co.dossier.section.products_services": "Produkte und Dienstleistungen",
-  "co.dossier.section.markets": "Märkte",
-  "co.dossier.section.buying_center": "Buying Center",
-  "co.dossier.section.differentiation": "Differenzierung",
-  "co.dossier.section.firmographics": "Größe, Alter und Registrierung",
   "co.evidence.unavailable":
     "Die Quelle konnte nicht geladen werden. Der Datensatz ist unverändert.",
   "co.evidence.producedBy": "erfasst von {who}",
@@ -5628,7 +5589,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "approval.field.limit": "Limit",
   "approval.field.allowance": "Angefragt",
   "co.assistant.title": "Fragen zu diesem Unternehmen",
-  "co.ask.title": "Margince fragen",
   "co.ask.q.whats_open": "Was ist hier offen?",
   "co.ask.q.meeting_prep": "Auf einen Termin vorbereiten",
   "co.ask.q.whats_changed": "Was hat sich zuletzt geändert?",
@@ -6216,10 +6176,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "co.profileField.register_number": "Registernummer",
   "co.profileField.industry": "Branche",
   "co.profileField.history": "Geschichte",
-  "co.narrative.title": "Wie und an wen sie verkaufen",
-  "co.narrative.add": "Hinzufügen",
-  "co.narrative.notOnSite": "Nicht auf ihrer Website",
-  "co.narrative.notReadYet": "Website noch nicht analysiert",
   "co.leads.title": "Verknüpfte Leads",
   "co.leads.more": "Alle verknüpften Leads anzeigen",
   "co.leads.list": "Leadliste öffnen",
@@ -6428,7 +6384,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "co.vat.askingBusy": "Wird beim Register geprüft…",
   "co.vat.asking": "USt-ID wird geprüft …",
   "co.tech.title": "Technologie",
-  "co.tech.mail": "E-Mail",
   "co.tech.web": "Website-Technologie",
   "co.tech.services": "Dienste",
   "co.tech.hosting": "Hosting",
@@ -6444,7 +6399,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "co.tech.lane.homepage": "Startseite",
   "signal.kind.technical_change": "Technologiewechsel",
   "co.factField.quantified_outcome": "Ergebnis",
-  "co.facts.title": "Fakten zum Unternehmen",
   "co.facts.empty": "Noch keine Fakten zu diesem Unternehmen.",
   "co.facts.add": "Fakt hinzufügen",
   "co.facts.addField": "Typ des Fakts",
@@ -6459,7 +6413,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "co.facts.removeConfirm": "Entfernen",
   "co.facts.removeAsk":
     "{field} ist als „{value}“ erfasst. Nach dem Entfernen gilt das nicht mehr als Fakt über das Unternehmen. Wird die Website später erneut analysiert, kann der Fakt wieder hinzukommen.",
-  "co.facts.showAll": "Alle {count} anzeigen",
   "co.facts.showLess": "Weniger anzeigen",
   "co.chapter.profile": "Profil",
   "co.chapter.facts": "Fakten",
@@ -6476,7 +6429,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "co.profile.notOnSite": "Nicht auf ihrer Website:",
   "co.profile.notFilled": "Noch nicht ausgefüllt:",
   "co.profile.addField": "{field} hinzufügen",
-  "co.profile.updateField": "{field} aktualisieren",
   "co.profile.empty": "Noch kein Profil zu diesem Unternehmen.",
   "co.profile.writeSummary": "Zusammenfassung schreiben",
   "co.profile.rewriteSummary": "Zusammenfassung neu schreiben",
@@ -6542,6 +6494,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "{count} Fakt konnte nicht bestätigt werden und bleibt ausgewählt.",
   "co.facts.notConfirmed_other":
     "{count} Fakten konnten nicht bestätigt werden und bleiben ausgewählt.",
+  "co.facts.alreadyGone_one":
+    "{count} Fakt war bereits entfernt und wurde nicht bestätigt.",
+  "co.facts.alreadyGone_other":
+    "{count} Fakten waren bereits entfernt und wurden nicht bestätigt.",
   "co.facts.notRemoved_one":
     "{count} Fakt konnte nicht entfernt werden und bleibt ausgewählt.",
   "co.facts.notRemoved_other":
@@ -8521,11 +8477,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
 
   "enrich.toInbox": "Worklist öffnen",
 
-  "deepread.title": "Dieses Unternehmen recherchieren",
-  "deepread.titleRead": "Website-Recherche",
-  "deepread.sub":
-    "Durchsucht die Website des Unternehmens nach Domain, Branche, Größe und Standorten und schlägt dann einen ersten Schritt vor. Die Befunde bleiben vorgemerkt, bis du sie annimmst. Niemand, der auf der Website genannt wird, wird übernommen.",
-  "deepread.cta": "Unternehmensrecherche starten",
   "deepread.ctaAgain": "Website erneut analysieren",
   "deepread.starting": "Wird gestartet…",
   "deepread.unavailable":
@@ -8570,8 +8521,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "deepread.step.running": "läuft",
   "deepread.step.queued": "wartet",
   "deepread.stopBudget": "Modellkontingent",
-  "deepread.factCount_one": "{count} belegter Fakt vorgemerkt",
-  "deepread.factCount_other": "{count} belegte Fakten vorgemerkt",
   "deepread.proposals_other": "{count} Vorschläge warten auf Prüfung",
   "deepread.proposals_one": "{count} Vorschlag wartet auf Prüfung",
   "deepread.kindHome": "Startseite",
@@ -8822,8 +8771,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "field.editEmails": "E-Mail-Adressen bearbeiten",
   "field.editPhones": "Telefonnummern bearbeiten",
   "field.addDomain": "Domain hinzufügen",
-
-  "field.addRegisteredAddress": "Eingetragene Anschrift hinzufügen",
 
   "field.addTitle": "Jobtitel hinzufügen",
 
@@ -18108,8 +18055,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "pipeline.reason.triage_near_duplicate":
     "diese Domain wird zurückgehalten statt doppelt erstellt, da sie einer bereits erfassten Domain ähnelt",
   "companyTriage.title": "Herkunft des Unternehmens",
-  "companyTriage.empty":
-    "Dieses Unternehmen wurde nicht aus E-Mails erstellt. Die Zeile Quelle sagt, woher es stammt.",
   "companyTriage.checkedAt": "geprüft {when}",
   "pipeline.reason.no_named_reader":
     "dieser Thread hat keine Lesenden, an die sich ein Befund richten ließe",

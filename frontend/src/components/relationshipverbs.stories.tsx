@@ -2,12 +2,12 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { IconAction } from "../design-system/iconaction";
-import { useT } from "../i18n";
+import { recordNamesRoutes } from "../testing/recordnames.testkit";
 import { StoryProviders, stubWithSession } from "../testing/story-utils";
 import type { Relationship } from "./relationships";
 import {
   EditRelationshipAction,
+  RemoveRelationshipAction,
   useRelationshipRemoval,
 } from "./relationshipverbs";
 
@@ -31,17 +31,16 @@ const EDGE = {
 } as Relationship;
 
 function Verbs() {
-  stubWithSession({}, { relationship: ["read", "update", "delete"] });
-  const t = useT();
+  stubWithSession(recordNamesRoutes({ contact: { c1: "Mai Trần" } }), {
+    relationship: ["read", "update", "delete"],
+  });
   const removal = useRelationshipRemoval(SCOPE);
   return (
     <div style={{ display: "flex", gap: "var(--space-2)" }}>
       <EditRelationshipAction rel={EDGE} scope={SCOPE} />
-      <IconAction
-        action="remove"
-        label={t("table.rowVerb", { verb: t("rel.remove"), name: "Mai Trần" })}
-        opensDialog
-        onClick={() => removal.ask(EDGE)}
+      <RemoveRelationshipAction
+        counterparty={{ kind: "contact", id: "c1" }}
+        onRemove={() => removal.ask(EDGE)}
       />
       {removal.dialog}
     </div>

@@ -4,6 +4,7 @@
 import { expect, it } from "vitest";
 import type { components } from "../../api/schema";
 import { translate } from "../../i18n";
+import { readFact } from "../../testing/company.fixtures";
 import { keyFigures } from "./companyprofilefigures";
 
 type CompanyFact = components["schemas"]["CompanyFact"];
@@ -12,18 +13,8 @@ const fact = (
   field: CompanyFact["field"],
   value: string,
   over: Partial<CompanyFact> = {},
-): CompanyFact => ({
-  id: `${field}-${value}`,
-  category: "company",
-  field,
-  value,
-  value_key: value,
-  source: "site_read",
-  captured_by: "agent:site-read",
-  confidence: 0.8,
-  updated_at: "2026-06-01T08:00:00Z",
-  ...over,
-});
+): CompanyFact =>
+  readFact({ field, value, category: "company", confidence: 0.8, ...over });
 
 const read = (
   facts: readonly CompanyFact[],
@@ -40,6 +31,12 @@ it("prefers the company's own size band over what the website says", () => {
   const facts = [fact("employee_range", "about 700")];
   expect(read(facts)).toEqual(["employee_range about 700"]);
   expect(read(facts, "501-1000")).toEqual(["employee_range 501-1,000"]);
+});
+
+it("groups the digits of a read headcount as its chip does", () => {
+  expect(read([fact("employee_range", "1001-5000")])).toEqual([
+    "employee_range 1,001-5,000",
+  ]);
 });
 
 it("counts one value spelled two ways once, and no suspect one", () => {

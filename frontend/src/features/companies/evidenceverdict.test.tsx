@@ -13,10 +13,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
+import { readFact } from "../../testing/company.fixtures";
 import {
   EvidenceVerdict,
   factClaim,
   profileFieldClaim,
+  profileFieldsKey,
 } from "./evidenceverdict";
 
 // ADR-0085 gave a human two verbs over a machine's claim, and for a while
@@ -46,17 +48,13 @@ const field: components["schemas"]["CompanyProfileField"] = {
 
 // A different number from the profile field's, so a verb reaching for the wrong
 // row's version fails here rather than passing on a coincidence.
-const fact: components["schemas"]["CompanyFact"] = {
+const fact = readFact({
   category: "company",
   field: "phone",
   value: "+49 30 1234",
   value_key: "",
-  source: "site_read",
-  captured_by: "agent:deepread",
-  id: "f-1",
-  updated_at: "2026-08-01T09:00:00Z",
   version: 7,
-};
+});
 
 // The calls the component made, so a test can assert the METHOD and the PATH
 // rather than that something happened.
@@ -555,6 +553,32 @@ describe("a verdict while the claim behind it moves on", () => {
       expect(document.activeElement).toBe(standing.parentElement),
     );
   });
+
+  it.each(["evidence.confirm", "evidence.correct"] as const)(
+    "reads the claim again after a refused %s",
+    async (verb) => {
+      const user = userEvent.setup();
+      refuseWith(409, { title: "Conflict", status: 409, code: "version_skew" });
+      const client = new QueryClient();
+      const key = profileFieldsKey(COMPANY);
+      client.setQueryData(key, [field]);
+      render(
+        <QueryClientProvider client={client}>
+          <LocaleProvider initial="en">{verdictOn(field)}</LocaleProvider>
+        </QueryClientProvider>,
+      );
+      await user.click(screen.getByRole("button", { name: en[verb] }));
+      if (verb === "evidence.correct") {
+        await user.type(screen.getByRole("textbox"), " und Teile");
+        await user.click(
+          screen.getByRole("button", { name: en["record.save"] }),
+        );
+      }
+      await waitFor(() =>
+        expect(client.getQueryState(key)?.isInvalidated).toBe(true),
+      );
+    },
+  );
 
   it("puts a refusal on a line of its own, outside the verbs", async () => {
     const user = userEvent.setup();

@@ -15,17 +15,22 @@ import {
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
+import { UnsavedGuard, useHasUnsavedChanges } from "../../components/unsaved";
+import { ToastProvider, ToastRegion } from "../../design-system/toast";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
-import { company, jsonResponse } from "../../testing/company.fixtures";
+import { factFieldLabelKey, factKindLabelKey } from "../../lib/factview";
+import {
+  company,
+  jsonResponse,
+  readFact,
+} from "../../testing/company.fixtures";
 import { stubFetch } from "../../testing/company.testkit";
 import {
   type FactWriteCall,
   factServer,
-  readFact,
   siteRead,
 } from "./companyfacts.fixtures";
-import { factFieldLabelKey, factKindLabelKey } from "../../lib/factview";
 import { FactsChapter } from "./companyfactspanel";
 
 type CompanyFact = components["schemas"]["CompanyFact"];
@@ -82,10 +87,20 @@ function mount(
   render(
     <QueryClientProvider client={client}>
       <LocaleProvider initial="en">
-        <FactsChapter
-          company={{ ...company, is_anchor: anchor }}
-          canEdit={canEdit}
-        />
+        <ToastProvider>
+          <UnsavedGuard address="company" onKeep={() => undefined}>
+            {() => (
+              <>
+                <FactsChapter
+                  company={{ ...company, is_anchor: anchor }}
+                  canEdit={canEdit}
+                />
+                <UnsavedProbe />
+              </>
+            )}
+          </UnsavedGuard>
+          <ToastRegion />
+        </ToastProvider>
       </LocaleProvider>
     </QueryClientProvider>,
   );
@@ -116,6 +131,13 @@ const rowOf = (fact: CompanyFact) => {
 const FOUR_MORE = en["co.facts.moreOf_other"]
   .replace("{count}", "4")
   .replace("{kind}", en[factKindLabelKey("service")]);
+
+function UnsavedProbe() {
+  return <output>{useHasUnsavedChanges() ? "unsaved" : "nothing held"}</output>;
+}
+
+const gone = () =>
+  jsonResponse({ code: "not_found", title: "Not found", status: 404 }, 404);
 
 const conflict = () =>
   jsonResponse({ code: "version_skew", title: "Conflict", status: 409 }, 409);
@@ -380,6 +402,50 @@ describe("the facts to check", () => {
     );
   });
 
+  async function confirmBoth(user: ReturnType<typeof userEvent.setup>) {
+    await openChecks(user);
+    await user.click(
+      screen.getByRole("checkbox", { name: en["bulk.selectAll"] }),
+    );
+    await user.click(
+      screen.getByRole("button", {
+        name: en["co.facts.confirmCount_other"].replace("{count}", "2"),
+      }),
+    );
+  }
+
+  it("counts only the refused rows that are still listed", async () => {
+    const user = userEvent.setup();
+    mount([UNSURE, VAGUE], {
+      refuse: (call) => (call.path.includes("tool hire") ? conflict() : gone()),
+    });
+    await confirmBoth(user);
+    expect(
+      await screen.findByText(
+        en["co.facts.notConfirmed_one"].replace("{count}", "1"),
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(en["co.facts.alreadyGone_one"].replace("{count}", "1")),
+    ).toBeInTheDocument();
+  });
+
+  it("says so when every ticked fact was already removed", async () => {
+    const user = userEvent.setup();
+    mount([UNSURE, VAGUE, SURE], { refuse: gone });
+    await confirmBoth(user);
+    expect(
+      await screen.findByText(
+        en["co.facts.alreadyGone_other"].replace("{count}", "2"),
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(
+        en["co.facts.notConfirmed_other"].replace("{count}", "2"),
+      ),
+    ).toBeNull();
+  });
+
   it("asks once before it removes the ticked rows", async () => {
     const user = userEvent.setup();
     const { writes } = mount(MIXED);
@@ -476,6 +542,104 @@ describe("finding a fact", () => {
     );
     expect(screen.getByText(SURE.value)).toBeInTheDocument();
     expect(document.activeElement).toBe(search);
+  });
+});
+
+describe("a draft the reader has not saved", () => {
+  const held = () => screen.findByText("unsaved");
+
+  it("is held while a correction is typed, and dropped with the dialog", async () => {
+    const user = userEvent.setup();
+    mount([SURE]);
+    await user.click(
+      await screen.findByRole("button", { name: /^Clamping systems/ }),
+    );
+    await user.click(
+      screen.getByRole("button", { name: named("correct", SURE) }),
+    );
+    expect(screen.getByText("nothing held")).toBeInTheDocument();
+    await user.type(await screen.findByRole("textbox"), " and vices");
+    expect(await held()).toBeInTheDocument();
+  });
+
+  it("is held while a new fact is typed", async () => {
+    const user = userEvent.setup();
+    mount([SURE]);
+    await user.click(
+      await screen.findByRole("button", { name: en["co.facts.add"] }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    await user.type(within(dialog).getByRole("textbox"), "Vices");
+    expect(await held()).toBeInTheDocument();
+  });
+});
+
+describe("a fact an agent set", () => {
+  const set = readFact({
+    field: "product",
+    value: "Vices",
+    source: "agent",
+    captured_by: "agent:helper",
+    confidence: null,
+  });
+
+  it("stands without a confirm, and can still be corrected", async () => {
+    const user = userEvent.setup();
+    mount([set]);
+    await user.click(await screen.findByRole("button", { name: /^Vices/ }));
+    expect(
+      screen.getByRole("button", { name: named("correct", set) }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: named("confirm", set) }),
+    ).toBeNull();
+  });
+
+  it("offers one while there is a reason to check it", async () => {
+    const user = userEvent.setup();
+    const doubted = { ...set, confidence: 0.1 };
+    mount([doubted]);
+    await openChecks(user);
+    expect(
+      screen.getByRole("button", { name: named("confirm", doubted) }),
+    ).toBeInTheDocument();
+  });
+});
+
+describe("the website read while the facts are not on screen", () => {
+  function mountFacts(facts: () => Promise<Response>) {
+    stubFetch(async (url) =>
+      url.endsWith("/site-reads/latest")
+        ? jsonResponse(siteRead({ status: "failed", status_code: "timeout" }))
+        : url.endsWith("/facts")
+          ? facts()
+          : jsonResponse({ data: [] }),
+    );
+    render(
+      <QueryClientProvider
+        client={
+          new QueryClient({ defaultOptions: { queries: { retry: false } } })
+        }
+      >
+        <LocaleProvider initial="en">
+          <FactsChapter company={company} canEdit />
+        </LocaleProvider>
+      </QueryClientProvider>,
+    );
+  }
+  const reason = () => screen.findByText(en["deepread.failure.timeout"]);
+
+  it("says why the read failed while the facts load", async () => {
+    mountFacts(() => new Promise(() => {}));
+    expect(await reason()).toBeInTheDocument();
+  });
+
+  it("says why the read failed when the facts do not load", async () => {
+    mountFacts(async () => jsonResponse({ title: "Down", status: 503 }, 503));
+    expect(
+      await screen.findByRole("button", { name: en["common.retry"] }),
+    ).toBeInTheDocument();
+    expect(await reason()).toBeInTheDocument();
   });
 });
 

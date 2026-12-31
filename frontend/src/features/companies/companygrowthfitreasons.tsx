@@ -23,9 +23,10 @@ type SubScoreDimension = NonNullable<
   GrowthFit["sub_scores"]
 >[number]["dimension"];
 
-type Opens = Readonly<{
+export type FitOpens = Readonly<{
   onOpenRecord?: (entityType: string, entityId: string) => void;
   onOpenReceipt: OpenReceipt;
+  // Opens a cited message in the page's email drawer; see `Citations`.
   onOpenEmail?: (activityId: string) => void;
 }>;
 
@@ -75,7 +76,7 @@ export function GrowthFitScores({ fit }: Readonly<{ fit: GrowthFit }>) {
 export function GrowthFitReasons({
   fit,
   ...opens
-}: Readonly<{ fit: GrowthFit }> & Opens) {
+}: Readonly<{ fit: GrowthFit }> & FitOpens) {
   const t = useT();
   const sides = [
     { key: "co.growthFit.positive", sentences: fit.positive_factors },
@@ -121,7 +122,7 @@ export function GrowthFitReasons({
 function Sentences({
   sentences,
   ...opens
-}: Readonly<{ sentences: readonly BriefSentence[] | undefined }> & Opens) {
+}: Readonly<{ sentences: readonly BriefSentence[] | undefined }> & FitOpens) {
   return (
     <SentenceList
       kind="insight"

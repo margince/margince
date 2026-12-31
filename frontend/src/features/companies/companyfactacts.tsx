@@ -2,30 +2,20 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import {
-  type ReactNode,
-  type RefObject,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { type RefObject, useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { ifMatch, requireVersion } from "../../api/version";
-import { ConfirmModal } from "../../design-system/confirmmodal";
-import { focusDropped } from "../../design-system/focushandoff";
+import { useToast } from "../../design-system/toast";
 import { formatNumber } from "../../format/format";
-import { useLocale, usePlural, useT } from "../../i18n";
-import { factChecks, factFieldLabelKey } from "../../lib/factview";
-import { problemMessageOf, unwrap } from "../../lib/problem";
-import {
-  type CompanyFact,
-  type FactVerbActs,
-  factWords,
-} from "./companyfactparts";
+import { useLocale, usePlural } from "../../i18n";
+import { factChecks } from "../../lib/factview";
+import { unwrap } from "../../lib/problem";
+import { useFocusLanding } from "./companyfactfocus";
+import type { CompanyFact, FactVerbActs } from "./companyfactparts";
 import { factsKey, settleFacts } from "./companyfacts.query";
 import { isTechnicalFact } from "./companytechnical";
-import { CorrectClaimDialog, factClaim } from "./evidenceverdict";
+import { factClaim } from "./evidenceverdict";
 
 type Company = components["schemas"]["Company"];
 type FactAct = "confirm" | "remove";
@@ -49,7 +39,22 @@ type FactWrite = Readonly<{
   facts: readonly CompanyFact[];
 }>;
 
-type Asked = Readonly<{ facts: readonly CompanyFact[]; ticked: boolean }>;
+export type Asked = Readonly<{
+  facts: readonly CompanyFact[];
+  ticked: boolean;
+}>;
+
+/** What the acts ask the reader first, for `FactDialogs` to draw. */
+export type FactAsks = Readonly<{
+  correcting?: CompanyFact;
+  correctOpen: boolean;
+  onCorrectClosed: () => void;
+  onCorrected: (fact: CompanyFact) => void;
+  removing?: Asked;
+  removeOpen: boolean;
+  onRemoveClosed: (asked: Asked) => void;
+  onRemoveConfirmed: (asked: Asked) => void;
+}>;
 
 const LEFT_LABELS = {
   confirm: "co.facts.confirmedLeft",
@@ -59,7 +64,7 @@ const LEFT_LABELS = {
 
 /**
  * Confirm, correct and remove for the facts of the chapter that holds `anchor`,
- * with the dialogs they ask in and the count left to check, in words.
+ * with what they ask first and the count left to check, in words.
  */
 export function useFactActs({
   company,
@@ -67,9 +72,10 @@ export function useFactActs({
 }: Readonly<{ company: Company; anchor: RefObject<HTMLElement | null> }>): {
   acts: FactActs;
   said: string;
-  dialogs: ReactNode;
+  asks: FactAsks;
 } {
   const plural = usePlural();
+  const toast = useToast();
   const { locale } = useLocale();
   const queryClient = useQueryClient();
   const [busy, setBusy] = useState<ReadonlyMap<string, FactAct>>(new Map());
@@ -123,6 +129,16 @@ export function useFactActs({
     );
   };
 
+  // Takes the facts the list no longer holds out of the failures: somebody
+  // else removed them, so there is nothing left to try again.
+  const leaveGone = (failed: Map<string, unknown>): ReadonlySet<string> => {
+    const held = queryClient.getQueryData<CompanyFact[]>(factsKey(company.id));
+    const listed = new Set(held?.map((fact) => fact.id) ?? failed.keys());
+    const gone = new Set([...failed.keys()].filter((id) => !listed.has(id)));
+    for (const id of gone) failed.delete(id);
+    return gone;
+  };
+
   const run = async (
     act: FactAct,
     { facts, ticked }: Asked,
@@ -139,9 +155,20 @@ export function useFactActs({
     const failed = await write.mutateAsync({ company: holder, act, facts });
     setBusy((held) => without(held, facts));
     if (ticked) setBulk(undefined);
+    const gone = leaveGone(failed);
     if (ticked && failed.size > 0) setFell({ act, count: failed.size });
+    // A remove got what it asked for from a fact that was gone already.
+    if (act === "confirm" && gone.size > 0) {
+      const count = { count: formatNumber(gone.size, locale) };
+      toast.show(plural("co.facts.alreadyGone", gone.size, count), {
+        tone: "info",
+      });
+    }
     const done = new Set(
-      facts.filter((fact) => !failed.has(fact.id)).map((fact) => fact.id),
+      facts
+        .filter((fact) => !failed.has(fact.id))
+        .filter((fact) => act === "remove" || !gone.has(fact.id))
+        .map((fact) => fact.id),
     );
     if (done.size > 0) say(act, done);
     return failed;
@@ -190,93 +217,23 @@ export function useFactActs({
       removeTicked: (facts) => ask({ facts, ticked: true }),
     },
     said,
-    dialogs: (
-      <>
-        {correcting && (
-          <CorrectClaimDialog
-            open={correctOpen}
-            company={holder}
-            ruled={factClaim(company.id, correcting)}
-            onClose={() => setCorrectOpen(false)}
-            onCorrected={() => {
-              setRefused((held) => without(held, [correcting]));
-              say("correct", new Set([correcting.id]));
-            }}
-          />
-        )}
-        {removing && (
-          <RemoveFactsDialog
-            open={removeOpen}
-            asked={removing}
-            pending={removing.facts.some((fact) => busy.has(fact.id))}
-            error={
-              removing.ticked
-                ? undefined
-                : refused.get(removing.facts[0]?.id ?? "")
-            }
-            onClose={() => {
-              setRefused((held) => without(held, removing.facts));
-              setRemoveOpen(false);
-            }}
-            onConfirm={() => remove(removing)}
-          />
-        )}
-      </>
-    ),
+    asks: {
+      correcting,
+      correctOpen,
+      onCorrectClosed: () => setCorrectOpen(false),
+      onCorrected: (fact) => {
+        setRefused((held) => without(held, [fact]));
+        say("correct", new Set([fact.id]));
+      },
+      removing,
+      removeOpen,
+      onRemoveClosed: (asked) => {
+        setRefused((held) => without(held, asked.facts));
+        setRemoveOpen(false);
+      },
+      onRemoveConfirmed: remove,
+    },
   };
-}
-
-function RemoveFactsDialog({
-  open,
-  asked,
-  pending,
-  error,
-  onClose,
-  onConfirm,
-}: Readonly<{
-  open: boolean;
-  asked: Asked;
-  pending: boolean;
-  error: unknown;
-  onClose: () => void;
-  onConfirm: () => void;
-}>) {
-  const t = useT();
-  const plural = usePlural();
-  const { locale } = useLocale();
-  const count = asked.facts.length;
-  const [first] = asked.facts;
-  const several = count > 1;
-  const words = { count: formatNumber(count, locale) };
-  return (
-    <ConfirmModal
-      open={open}
-      onClose={onClose}
-      title={
-        several
-          ? plural("co.facts.removeManyTitle", count, words)
-          : t("co.facts.removeTitle")
-      }
-      confirmLabel={
-        several
-          ? plural("co.facts.removeManyConfirm", count, words)
-          : t("co.facts.removeConfirm")
-      }
-      confirmVariant="danger"
-      pending={pending}
-      error={error ? problemMessageOf(error, t) : undefined}
-      onConfirm={onConfirm}
-    >
-      <p className="co-fact-ask">
-        {several || !first
-          ? t("co.facts.removeManyAsk")
-          : t("co.facts.removeAsk", {
-              field: t(factFieldLabelKey(first.field)),
-              value: factWords(first, locale),
-            })}
-      </p>
-    </ConfirmModal>
-  );
 }
 
 async function removeFact(companyId: string, fact: CompanyFact) {
@@ -296,65 +253,4 @@ function without<Value>(
 ): ReadonlyMap<string, Value> {
   const gone = new Set(facts.map((fact) => fact.id));
   return new Map([...held].filter(([id]) => !gone.has(id)));
-}
-
-/**
- * Where focus goes once an act has taken the control that held it. `arm` runs
- * at the press, while the acted fact still has neighbours to land on.
- */
-function useFocusLanding(
-  anchor: RefObject<HTMLElement | null>,
-  working: boolean,
-) {
-  const landing = useRef<readonly string[]>(null);
-  useEffect(() => {
-    if (!landing.current || working) return;
-    if (!focusDropped()) {
-      const active = document.activeElement;
-      // A panel or dialog that is still closing hands its focus back first.
-      if (chapterOf(anchor.current)?.contains(active)) landing.current = null;
-      return;
-    }
-    const ids = landing.current;
-    landing.current = null;
-    const target = ids
-      .map((id) => factElement(anchor.current, id))
-      .find((element) => element !== undefined);
-    if (target) target.focus();
-    else chapterOf(anchor.current)?.focus({ preventScroll: true });
-  });
-  return (facts: readonly CompanyFact[], fate: "stays" | "leaves") => {
-    const acted = new Set(facts.map((fact) => fact.id));
-    const drawn = [...drawnFacts(anchor.current)].map(
-      (element) => element.dataset.fact ?? "",
-    );
-    const last = drawn.findLastIndex((id) => acted.has(id));
-    const others = [
-      ...drawn.slice(last + 1),
-      ...drawn.slice(0, Math.max(last, 0)).reverse(),
-    ].filter((id) => !acted.has(id));
-    const self = facts.length === 1 && fate === "stays" ? [...acted] : [];
-    landing.current = [...self, ...others];
-  };
-}
-
-function chapterOf(anchor: HTMLElement | null) {
-  return anchor?.closest<HTMLElement>(".chapter");
-}
-
-function drawnFacts(anchor: HTMLElement | null) {
-  return chapterOf(anchor)?.querySelectorAll<HTMLElement>("[data-fact]") ?? [];
-}
-
-/** The part of a drawn fact that takes focus: its row, or its chip. */
-export function factElement(
-  anchor: HTMLElement | null,
-  id: string,
-): HTMLElement | undefined {
-  const drawn = [...drawnFacts(anchor)].find(
-    (element) => element.dataset.fact === id,
-  );
-  return drawn?.hasAttribute("tabindex")
-    ? drawn
-    : (drawn?.querySelector<HTMLElement>("button") ?? undefined);
 }

@@ -5,15 +5,8 @@ import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { en } from "../../i18n/en";
-import { companyNamesAnswer } from "../../testing/companynames.testkit";
 import { CompanyProfileDetails } from "./companyprofiledetails";
-import {
-  company,
-  emptyPage,
-  jsonResponse,
-  render,
-  stub,
-} from "./companyrail.testkit";
+import { company, jsonResponse, render, stub } from "./companyrail.testkit";
 
 // The fields the details column does not draw live here, all visible and all
 // editable. Nothing on the record is reachable only by being folded.

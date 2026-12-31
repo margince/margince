@@ -20,7 +20,7 @@ More than one endpoint serves one screen. Which one owns which part:
         ┌──────────────────────────────────────────────────────────┐
         │  header · state strip · health          suggestions card │
         │  contacts · deals · timeline            connections card │
-        │  work in flight · facts box             Ask Margince     │
+        │  work in flight · Profile tab           Ask              │
         └──────────────────────────────────────────────────────────┘
              ▲                    ▲                    ▲
  GET /companies/{id}/360   GET …/graph        POST …/ask
@@ -93,8 +93,8 @@ open.
 
 The server adds the reasons (`compose/company360/workattention.go`) in three queries over sets. They are
 rendered through an `i18n` template over typed fields. No model writes anything on the card, so each line
-can be checked against the record it links to. When nothing is in flight, the growth fit panel takes the
-slot.
+can be checked against the record it links to. When nothing is in flight, the Profile tab adds its growth
+fit part.
 
 A written brief does not hold that place. On an account with more than one item of work under way, a
 brief mixes them. Mail about one project becomes a sentence about another. A figure read out of the
@@ -181,6 +181,8 @@ shared system prompt is strict about grounding:
 
 Nothing is cached: a question is asked and read once. Ask does not get the company profile, because
 those are approved statements, and none of the three questions is about them.
+
+On the page, Ask sits at the top of the side column (`companyassistant.tsx`), so it is there on every tab. On a phone it is closed until the reader opens it. An archived company has none. The panel is keyed by company, so an answer about one account never stays on the page of the next.
 
 ## Suggestions
 
@@ -342,34 +344,33 @@ the whole of what happened. `degraded` reaches the fault arm of the rail, which 
 someone confirms it. Marking an empty account `degraded` would raise a warning on every account nobody has
 written to yet. That is every account on the day it is added.
 
-**The page.** While the read runs, the needs list keeps the rules' rows. It draws the `AiPending` row
-above them (the moving indigo tile, and lines of the answer still being drawn). It polls every three
-seconds until the row settles.
+**The page.** While the read runs, the needs list keeps the rules' rows. It draws the `AiPending` row above them (the moving indigo tile, and lines of the answer still being drawn). It polls every three seconds until the row settles.
 
-Then the merged list replaces the own rows of the 360. The foot says who wrote them, how many
-exchanges were read over how many days (`read.window_days`), and how many open deals. It says that the account has moved since (where it has), or why the model
-did not write them.
+Then the merged list replaces the own rows of the 360. The foot says who wrote them, how many exchanges were read over how many days (`read.window_days`), and how many open deals. It says that the account has moved since (where it has), or why the model did not write them.
 
-A scan that is still running, or that failed, holds no other part of the page. The tabs and links work
-the whole time (`companyscan.test.tsx`).
+A scan that is still running, or that failed, holds no other part of the page. The tabs and links work the whole time (`companyscan.test.tsx`).
 
 ## The dossier and the growth fit: stored or written
 
-The dossier and the growth fit are stored per reader, in the reader's language. Without a model lane the
-dossier's floor also states the company's own fields. Its market comes from `companydossier/deterministic.go`,
-which reads the company column and profile in its input. Its description, lifecycle and visible counts
-come from `companydossier/standing.go`. Its size is read from the company column (`SizeBand`) in `companydossier/input.go`, and `standing.go` renders it. Its stored copy is kept only while those fields and the dossier's other fingerprinted inputs stay the same.
+The dossier and the growth fit are stored per reader, in the reader's language. Without a model lane the dossier's floor also states the company's own fields. Its market comes from `companydossier/deterministic.go`, which reads the company column and profile in its input. Its description, lifecycle and visible counts come from `companydossier/standing.go`. Its size is read from the company column (`SizeBand`) in `companydossier/input.go`, and `standing.go` renders it. Its stored copy is kept only while those fields and the dossier's other fingerprinted inputs stay the same.
 
-A stored reading answers in well under a second, and
-a missing or stale one is written on the request, in several seconds. The answer says which one it
-was in `served_from`: `cache` or `generated`. A refresh that the AI budget refused, answered with the
-stored reading, is `cache`. Count the two apart when you measure these reads, because a model call takes
-far longer than a stored read.
+A stored reading answers in well under a second, and a missing or stale one is written on the request, in several seconds. The answer says which one it was in `served_from`: `cache` or `generated`. A refresh that the AI budget refused, answered with the stored reading, is `cache`. Count the two apart when you measure these reads, because a model call takes far longer than a stored read.
 
-The panel cannot know which one it gets until the answer is there. So it uses the grace that the AI activity rail uses
-(`CACHE_ANSWER_GRACE_MS`, one second). Under it the wait is a plain load. Past it the panel says the
-reading is being written (`companyassembly.tsx`). Once the answer is there, a stored reading shows when it
-was written, and a new one says it was written just now.
+The page cannot know which one it gets until the answer is there. So it uses the grace that the AI activity rail uses (`CACHE_ANSWER_GRACE_MS`, one second). Under it the wait is a plain load. Past it the page says the reading is being written: the growth fit in its card (`companyassembly.tsx`), the dossier on its button. Once the answer is there, a stored reading shows when it was written, and a new one says it was written just now.
+
+## The Profile tab
+
+The tab holds what the company *is*, apart from what is going on with it. `CompanyProfileTab` (`companies.profile.tsx`) draws up to five parts in a fixed order. Each runs its own reads, so a failed 360 never hides the profile or the facts.
+
+| Part | What it holds | File |
+|---|---|---|
+| Profile | the dossier, the key figures, and what the company says about itself | `companyprofilechapter.tsx` |
+| Facts | what was read from its website or added by a colleague, and the button that reads the site | `companyfactspanel.tsx` |
+| Growth fit | the band and the inputs it rests on; there only for a live company with nothing in flight and a 360 that answered | `companygrowthfit.tsx` |
+| Connections | the parent company, the relationships, and the group totals when they count two companies or more | `companyconnections.tsx` |
+| Record keeping | registration, technology, private mail, and how the record came to be | `companyrecordchapter.tsx` |
+
+The dossier is there only when a model wrote it, because the text a rule puts together repeats the fields under it. A fact to check always has a reason (`factChecks` in `frontend/src/lib/factview.ts`), and a fact a colleague confirmed or typed is never on that list. Technology is stored as facts too, but `isTechnicalFact` moves it to Record keeping.
 
 ## The state strip and health
 
@@ -409,8 +410,7 @@ it. And both hold the caller's activity row scope, so a rep sees the last messag
 The same rule applies: every part is null when it cannot be worked out, because zero is a claim about the
 account.
 
-The signals *group* on the Tasks tab is separate. It reads `GET /signals` itself with `status=open`. So it owns its own
-loading, `unavailable` and empty states, and does not take those of the 360.
+The signals *group* on the Tasks tab is separate. It reads `GET /signals` itself with `status=open`. So it owns its own loading, `unavailable` and empty states, and does not take those of the 360.
 
 ## The visit baseline
 
@@ -606,7 +606,7 @@ long run. See [composition-layer.md](composition-layer.md).
 | The ruling on who owns which table | `backend/gates/tableownership_test.go` |
 | The screen | `frontend/src/features/companies/companies.tsx` (`CompanyScreen`) |
 | The scan on the page: `ensure` on open, poll, the pending row | `frontend/src/features/companies/accountscan.tsx`, `companytoday.tsx` |
-| Data layer + cards in the right rail | `frontend/src/features/companies/company360.tsx`, `frontend/src/components/company360.css` |
+| Data layer + the shared cards | `frontend/src/features/companies/company360.tsx`, `frontend/src/components/company360.css` |
 | The connections view to compare | `frontend/src/features/companies/companycontacts/coverageexplorer.tsx` on the Contacts tab, with `frontend/src/lib/companygraph.ts` as its read |
 | The verbs for a new deal and a new project | `frontend/src/components/newdealaction.tsx`, `frontend/src/features/companies/companyactions.tsx` |
 

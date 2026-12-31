@@ -19,7 +19,7 @@ import type {
   DetailSection,
 } from "../../design-system/recorddetails";
 import { useT } from "../../i18n";
-import { bestFact } from "../../lib/bestfact";
+import { bestFact } from "./bestfact";
 import { useCompanyFacts } from "./companyfacts.query";
 import { useCompanyFieldSave } from "./companyrailedit";
 import { companyWebsite, displayHost } from "./companywebsite";

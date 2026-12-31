@@ -4,14 +4,14 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, within } from "storybook/test";
 import { en } from "../../i18n/en";
-import { company } from "../../testing/company.fixtures";
+import { company, type readFact } from "../../testing/company.fixtures";
 import {
   jsonResponse,
   type RouteMap,
   StoryProviders,
   stubWithSession,
 } from "../../testing/story-utils";
-import { readFact, SAMPLE_FACTS, siteRead } from "./companyfacts.fixtures";
+import { SAMPLE_FACTS, siteRead } from "./companyfacts.fixtures";
 import { AddFactForm, FactsChapter } from "./companyfactspanel";
 
 const FACTS = `GET /companies/${company.id}/facts`;
@@ -97,7 +97,6 @@ export const AddOneKind: Story = {
         <AddFactForm
           companyId={company.id}
           anchor={false}
-          canEdit
           only="offering:product"
           onDone={() => {}}
         />

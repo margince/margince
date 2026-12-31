@@ -14,6 +14,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it } from "vitest";
 import type { components } from "../../api/schema";
 import { en } from "../../i18n/en";
+import { readFact } from "../../testing/company.fixtures";
 import {
   installFetchStub,
   jsonResponse,
@@ -58,17 +59,13 @@ const agedField: ProfileField = {
   updated_at: "2025-01-01T09:00:00Z",
 };
 
-const agedSize: Fact = {
-  id: "f-1",
+const agedSize: Fact = readFact({
   category: "company",
   field: "employee_range",
   value: "201-500",
   value_key: "",
-  source: "site_read",
-  captured_by: "agent:site-read",
-  version: 1,
   updated_at: "2025-01-01T09:00:00Z",
-};
+});
 
 function show({
   gaps = GAPS,
@@ -78,13 +75,17 @@ function show({
 }: Readonly<{
   gaps?: readonly GrowthFitInput[];
   fields?: readonly ProfileField[];
-  facts?: readonly Fact[];
+  // Null for a read the server refused.
+  facts?: readonly Fact[] | null;
   writable?: boolean;
 }> = {}) {
   installFetchStub({
     "GET /me": meRoute({ company: ["read", "update"] }),
     "GET /companies/o-1/profile-fields": () => jsonResponse({ data: fields }),
-    "GET /companies/o-1/facts": () => jsonResponse({ data: facts }),
+    "GET /companies/o-1/facts": () =>
+      facts
+        ? jsonResponse({ data: facts })
+        : jsonResponse({ title: "Unavailable", status: 403 }, 403),
   });
   const client = storyQueryClient();
   render(
@@ -186,6 +187,28 @@ it("asks for a verdict on a recorded value that is out of date", async () => {
   expect(
     screen.queryByRole("list", { name: en["co.growthFit.missingList"] }),
   ).toBeNull();
+});
+
+it("asks for a verdict on an out-of-date value an agent set", async () => {
+  show({
+    gaps: ["icp", "employee_range"],
+    fields: [{ ...agedField, source: "agent" }],
+    facts: [{ ...agedSize, source: "agent" }],
+  });
+  const stale = await screen.findByRole("list", {
+    name: en["co.growthFit.staleList"],
+  });
+  for (const verb of ["evidence.confirm", "evidence.correct"] as const) {
+    expect(
+      within(stale).getAllByRole("button", { name: en[verb] }),
+    ).toHaveLength(2);
+  }
+});
+
+it("does not call an input missing when its read failed", async () => {
+  show({ gaps: ["icp", "employee_range"], facts: null });
+  const items = within(await missingList()).getAllByRole("listitem");
+  expect(items.map((item) => item.textContent)).toEqual([icp]);
 });
 
 it("gives a reader who may not edit the names and no verb", async () => {

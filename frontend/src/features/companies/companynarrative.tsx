@@ -100,6 +100,8 @@ export function NarrativeColumns({
   );
 }
 
+// Not `ClampedText`: it draws its toggle with the text, and here the text is
+// inside the edit press, where no second button may be.
 function NarrativeText({
   field,
   onEdit,
@@ -255,6 +257,7 @@ function NarrativeDialog({
       anchor={company.is_anchor === true}
       field={field.key}
       row={field.row}
+      multiline
       {...dialog}
     />
   );

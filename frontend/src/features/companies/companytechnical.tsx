@@ -159,7 +159,7 @@ function TechnicalKind({
   return (
     <div>
       <dt className="t-caption">{label}</dt>
-      <dd className="co-tech-value">
+      <dd>
         <ul className="co-tech-values">
           {(open ? facts : facts.slice(0, SHOWN)).map((fact) => (
             <li key={fact.value_key}>

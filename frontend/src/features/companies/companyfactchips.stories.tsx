@@ -5,9 +5,10 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import "../../components/company360.css";
 import { Panel } from "../../design-system/panel";
 import { factChecks } from "../../lib/factview";
+import { readFact } from "../../testing/company.fixtures";
 import { StoryProviders } from "../../testing/story-utils";
 import { FactGroups } from "./companyfactchips";
-import { IDLE_ACTS, readFact, SAMPLE_FACTS } from "./companyfacts.fixtures";
+import { IDLE_ACTS, SAMPLE_FACTS } from "./companyfacts.fixtures";
 
 const meta: Meta<typeof FactGroups> = {
   title: "Records/Company 360/Fact chips",

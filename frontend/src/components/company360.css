@@ -59,19 +59,6 @@
   min-inline-size: 0;
 }
 
-/* What this account is worth to us. The panel is one reading in five parts —
-   the verdict, the dimensions under it, the two sides of the argument, the
-   labelled answers, the attribution — and a hairline between consecutive
-   parts is what says where one answer ends and the next begins.
-
-   That hairline is NOT drawn here, and no longer needs a class to hang on.
-   Every part is a PanelBody, and panel.css's seam rule
-   (`.panel-body + .panel-body`) already rules consecutive ones: this sheet
-   spelled the same border a day after the design system took ownership of it,
-   which is the third spelling that rule was written to end. The parts that
-   still need a name of their own take `.co-worth-split` or `.co-worth-row`
-   below, for their LAYOUT rather than for their seam. */
-
 .co-row {
   display: flex;
   flex-direction: column;
@@ -152,47 +139,6 @@
   gap: var(--space-2);
   flex-wrap: wrap;
   margin: var(--space-2) 0;
-}
-
-/* A card holding two independently-governed sections labels each one, so a
-   "hidden from you" or "could not be loaded" notice attaches to a named
-   thing rather than floating under a heading that covers both. */
-.co-part + .co-part {
-  margin-top: var(--space-3);
-}
-/* The label above a part is an Eyebrow (design-system/eyebrow.tsx) now — the
-   one spelling of uppercase micro-type, which this used to carry its own copy
-   of. */
-
-/* A profile/fact row: label above the value, with the value carrying its
-   own evidence mark rather than a footer of chips beneath it. */
-.co-field {
-  margin-bottom: var(--space-3);
-}
-
-/* The brief leads the middle column: prose, so it reads at body size with its
-   citations inline rather than as a footer of chips, and is set wider and
-   quieter than the cards around it — meant to be read top to bottom once,
-   not scanned. */
-/* Set narrower than the panel it sits in and read top to bottom once, not
-   scanned — the account's own statement about itself, not a metric. */
-.co-brief-body {
-  max-width: 72ch;
-}
-/* On a phone the authorship line and Regenerate cannot share one row; the
-   verb drops under the line rather than past the card's edge. */
-.co-brief-foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  width: 100%;
-}
-/* The line wraps inside itself first, so the verb leaves its side only once
-   the line would be narrower than this. */
-.co-brief-foot > .co-brief-meta {
-  flex: 1 1 14rem;
 }
 
 /* Edges and intervals are `.panel-row`'s, so a move starts where every row does.
@@ -371,45 +317,6 @@
   margin-top: calc(var(--space-4) - var(--space-1));
 }
 
-/* Ask Margince: the questions sit on one wrapping row above the answer, and
-   the answer reuses the brief's prose styling — the same kind of text, so the
-   same rendering. The part draws no box of its own: it is one section inside
-   the assistant panel's body, which already owns the padding around it. */
-.co-ask-questions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin: var(--space-2) 0 0;
-  /* The step to whatever answers the press: the wait, the failure, the reply
-     (whose own top margin collapses into this one). */
-  margin-bottom: var(--space-3);
-}
-/* The reply itself: a white plate on the panel's indigo ground, so the answer
-   reads as the thing that came back rather than as more of the panel. */
-.co-ask-answer {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  margin-top: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--aiMed);
-  border-radius: var(--r-md);
-}
-/* The question over its answer, in the agent's own colour and one rung under
-   the prose: it names what was asked without competing with the reply. */
-.co-ask-asked {
-  margin: 0;
-  color: var(--aiText);
-}
-/* Who wrote it and when, under a hairline: the plate's own footer band, told
-   apart from the answer the way every card on this page tells its foot apart
-   from its body. */
-.co-ask-foot {
-  margin: 0;
-  padding-top: var(--space-2);
-  border-top: 1px solid var(--borderSubtle);
-}
-
 /* The proposals count is a way into the queue it counts, so it is a button —
    but it must not look like a second kind of thing next to the two counts it
    sits beside, so the badge inside it carries the whole appearance. */
@@ -425,12 +332,6 @@
   border-radius: var(--r-full);
 }
 
-/* Facts read from the site. The rhythm is tighter than the profile card above
-   because these are scanned, not read: the reader is looking for one thing. */
-/* The add-a-fact row: a chooser, a value and the two verbs, on one line until
-   the panel is too narrow to hold them — at which point the value takes the
-   full width rather than shrinking to a box nobody can read their own typing
-   in. */
 .co-facts-add {
   display: flex;
   flex-wrap: wrap;
@@ -443,10 +344,6 @@
 }
 .co-facts-add > :nth-child(4) {
   flex: 1 1 12rem;
-}
-
-.co-facts-group {
-  margin-bottom: var(--space-4);
 }
 
 /* The VAT consultation. Label above value rather than side by side, because
@@ -464,33 +361,6 @@
    rather than overflowing its card. */
 .co-vat dd code {
   overflow-wrap: anywhere;
-}
-
-/* The brief's two footers: what moved since the reader was last here (or that
-   there is no "away" to compare against, plus the withheld-sections caveat),
-   and who wrote the card and when. Both are runs of separate spans, so they
-   need a gap or they run together. */
-.co-prep-foot,
-.co-brief-meta {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-/* The prep foot stands under prose and pays its own interval off it; the
-   authorship meta sits inside the panel's footer band, which already spaces
-   it, so an interval of its own would drop it under the verb beside it. */
-.co-prep-foot {
-  margin-top: var(--space-3);
-}
-.co-prep-foot:empty {
-  display: none;
-}
-
-/* A fact whose value contradicts its field. It sits beside the value rather
-   than replacing it: the reader needs to see what was extracted to judge it. */
-.co-fact-suspect {
-  display: inline-block;
 }
 
 /* The strip itself withheld, rather than absent: one line where the readings
@@ -537,24 +407,6 @@
   overflow-wrap: anywhere;
 }
 
-/* The growth fit sits between the brief and the next steps: what this account
-   looks like, then what it is worth, then what to do about it.
-
-   The verdict block is deliberately one unit. The band, the completeness
-   figure and the next step are ONE answer — a reader who sees `unknown`
-   without the counts beside it cannot tell "we could not judge" from "a poor
-   fit", and separating them visually invites exactly that reading. */
-/* A sentence's receipts start their OWN row at the prose's left edge here,
-   for the same reason the collected row under a brief section does: this
-   panel sets its claims in columns narrow enough that a trailing chip run
-   wraps anyway, and once wrapped the inline gap indents the first chip
-   against the paragraph above it — two left edges that nearly agree read as
-   a mistake rather than a hierarchy. */
-.co-worth .co-brief-cites {
-  display: flex;
-  margin-inline-start: 0;
-}
-
 /* The two sides of the argument, side by side: they are read against each
    other, and stacked they are read one after the other. Below the fold width
    there is no second column to read across, so the pair stacks rather than
@@ -577,17 +429,6 @@
   }
 }
 
-.co-growth-fit-band {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-/* The cap and the next step follow the band inside the verdict block. */
-.co-growth-fit-capped,
-.co-growth-fit-next {
-  margin-top: var(--space-2);
-}
 .co-part-foot {
   display: flex;
   align-items: center;
@@ -901,23 +742,6 @@
 .co-card {
   border-radius: var(--r-sm);
   padding: var(--padPanel);
-}
-
-/* The summary's own row: the section name, then whatever it carries (a count,
-   Health's rating) pushed to the far end. */
-/* The slice's name inside the summary: a heading for the outline, set as the
-   summary's own text rather than as a title of its own. It takes the row's
-   free width, which is what pushes the count to the far end. */
-.co-sect-title {
-  flex: 1;
-  min-width: 0;
-  margin: 0;
-}
-.co-sect-summary {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  width: 100%;
 }
 
 /* A signal row: a coloured dot the row's severity comes from, the finding,
@@ -1372,16 +1196,4 @@
 .billing-email {
   overflow-wrap: anywhere;
   min-width: 0;
-}
-
-/* The rollup's fine print, set under the figures it qualifies. */
-.co-rollup-note {
-  margin-top: var(--space-2);
-}
-
-/* A fact's provenance names its kind with a glyph before its words, on one line. */
-.pe-source {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
 }

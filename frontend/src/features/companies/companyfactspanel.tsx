@@ -3,6 +3,7 @@
 
 import { useId, useRef, useState } from "react";
 import type { components } from "../../api/schema";
+import { useUnsavedGuard } from "../../components/unsaved";
 import { Button, Skeleton, TextInput } from "../../design-system/atoms";
 import { Chapter } from "../../design-system/chapter";
 import { ErrorLine } from "../../design-system/errorline";
@@ -12,13 +13,16 @@ import { QueryStates } from "../../design-system/querystates";
 import { useT } from "../../i18n";
 import {
   SiteReadAnswer,
+  SiteReadNotice,
   SiteReadVerb,
-  useFactsAfterSiteRead,
   useLatestSiteRead,
 } from "./companydeepread";
-import { factElement, useFactActs } from "./companyfactacts";
+import { useRefreshAfterSiteRead } from "./companydeepread.refresh";
+import { useFactActs } from "./companyfactacts";
 import { AddFactDialog, stateable, useAddFact } from "./companyfactadd";
 import { FactsCard, FactsPending, useFactView } from "./companyfactcard";
+import { FactDialogs } from "./companyfactdialogs";
+import { factElement } from "./companyfactfocus";
 import { useCompanyFacts } from "./companyfacts.query";
 import { isTechnicalFact } from "./companytechnical";
 import { companyWebsite } from "./companywebsite";
@@ -42,14 +46,15 @@ export function FactsChapter({
   const t = useT();
   const stored = useCompanyFacts(company.id);
   const latest = useLatestSiteRead(company.id);
-  useFactsAfterSiteRead(company.id, latest.data);
+  useRefreshAfterSiteRead(company, latest.data);
   const view = useFactView();
   const status = useRef<HTMLParagraphElement>(null);
-  const { acts, said, dialogs } = useFactActs({ company, anchor: status });
+  const { acts, said, asks } = useFactActs({ company, anchor: status });
   const [adding, setAdding] = useState(false);
   const added = useRef<string>(null);
   const website = companyWebsite(company);
   const facts = (stored.data ?? []).filter((fact) => !isTechnicalFact(fact));
+  const notice = latest.data ? <SiteReadNotice report={latest.data} /> : null;
   return (
     <Chapter
       id="co-facts"
@@ -75,23 +80,26 @@ export function FactsChapter({
       }
     >
       {stored.isPending ? (
-        <FactsPending />
+        <FactsPending notice={notice} />
       ) : (
-        <QueryStates query={stored} pendingLabel={t("co.chapter.facts")} keep>
-          <FactsCard
-            facts={facts}
-            report={latest.data}
-            view={view}
-            canEdit={canEdit}
-            acts={acts}
-            onOpenHistory={onOpenHistory}
-          />
-        </QueryStates>
+        <>
+          {stored.data === undefined && notice}
+          <QueryStates query={stored} pendingLabel={t("co.chapter.facts")} keep>
+            <FactsCard
+              facts={facts}
+              notice={notice}
+              view={view}
+              canEdit={canEdit}
+              acts={acts}
+              onOpenHistory={onOpenHistory}
+            />
+          </QueryStates>
+        </>
       )}
       <p className="sr-only" role="status" ref={status}>
         {said}
       </p>
-      {canEdit && dialogs}
+      {canEdit && <FactDialogs company={company} acts={acts} asks={asks} />}
       {canEdit && (
         <AddFactDialog
           open={adding}
@@ -141,13 +149,11 @@ function ReadAnswer({
 export function AddFactForm({
   companyId,
   anchor,
-  canEdit,
   only,
   onDone,
 }: Readonly<{
   companyId: string;
   anchor: boolean;
-  canEdit: boolean;
   /** The kind, as `category:field`. */
   only: string;
   onDone: () => void;
@@ -157,6 +163,7 @@ export function AddFactForm({
   const [value, setValue] = useState("");
   const add = useAddFact();
   const chosen = stateable(only);
+  useUnsavedGuard(value.trim() !== "");
   return (
     <div className="co-facts-add">
       <label className="sr-only" htmlFor={valueId}>
@@ -173,7 +180,7 @@ export function AddFactForm({
         icon={<Check aria-hidden />}
         variant="primary"
         pending={add.isPending}
-        reason={refusal(canEdit, value, t)}
+        reason={value.trim() ? undefined : t("co.facts.addIncomplete")}
         onClick={() => {
           if (!chosen) return;
           add.mutate(
@@ -194,17 +201,4 @@ export function AddFactForm({
       <ErrorLine inline error={add.error} />
     </div>
   );
-}
-
-// Authority first: a reader who may not write this record is not helped by
-// being told their form is incomplete.
-function refusal(
-  canEdit: boolean,
-  value: string,
-  t: ReturnType<typeof useT>,
-): string | undefined {
-  if (!canEdit) {
-    return t("record.notYoursToChange");
-  }
-  return value.trim() ? undefined : t("co.facts.addIncomplete");
 }

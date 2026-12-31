@@ -17,6 +17,7 @@ import { pickOption } from "../../design-system/select-testing";
 import { LocaleProvider } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
 import { type OpenSource, OpenSourceProvider } from "../../lib/opensource";
+import { jsonResponse } from "../../testing/company.fixtures";
 import { meFixture } from "../../testing/mefixture";
 import { CompanyRail } from "./companyrail";
 import { useSidecarFieldFlow } from "./companyraildetails";
@@ -582,11 +583,15 @@ describe("the flow a caller opens from its own control", () => {
     );
   }
 
-  async function openFlow(multiline?: boolean) {
+  async function openFlow(
+    multiline?: boolean,
+    client = new QueryClient(),
+    answers: Parameters<typeof stub>[1] = {},
+  ) {
     const user = userEvent.setup();
-    const calls = stub();
+    const calls = stub([], answers);
     render(
-      <QueryClientProvider client={new QueryClient()}>
+      <QueryClientProvider client={client}>
         <LocaleProvider initial="en">
           <Flow multiline={multiline} />
         </LocaleProvider>
@@ -613,6 +618,25 @@ describe("the flow a caller opens from its own control", () => {
       value: "City fleets.\nHaulage companies.\nPorts.",
     });
     expect(written?.ifMatch).toContain("4");
+  });
+
+  it("reads the fields again after a refused save, keeping the draft", async () => {
+    const client = new QueryClient();
+    client.setQueryData(["company-profile-fields", "o-1"], []);
+    const { user, box } = await openFlow(true, client, {
+      patch: () => jsonResponse({ code: "version_skew", status: 409 }, 409),
+    });
+    await user.type(box, "Ports.");
+    await user.click(
+      screen.getByRole("button", { name: englishCopy["record.save"] }),
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      englishCopy["common.versionSkew"],
+    );
+    expect(
+      client.getQueryState(["company-profile-fields", "o-1"])?.isInvalidated,
+    ).toBe(true);
+    expect(box).toHaveValue("City fleets.\nHaulage companies.Ports.");
   });
 
   it("stays one line for a caller that asks for nothing", async () => {

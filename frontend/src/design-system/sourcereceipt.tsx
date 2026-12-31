@@ -6,7 +6,7 @@ import { type Translator, useT } from "../i18n";
 import { Button } from "./atoms";
 import { OffsiteLink } from "./offsitelink";
 import { agentName } from "./provenance";
-import { tellingQuote } from "./sourcereceipt.quote";
+import { SourceQuote } from "./sourcequote";
 import { SparksGlyph } from "./sparksmark";
 import {
   type ConfidenceLevel,
@@ -27,14 +27,14 @@ export type EvidenceMarkSource = {
   // Opens the record the origin names; absent when this reader may not.
   openOrigin?: () => void;
   sourceUrl?: string | null;
-  // The day, already formatted. A value read out of a text or a page says
-  // "Read on" before it; any other value shows the day alone.
+  // When, already formatted: a day, or a day and time. A value read out of a
+  // text or a page says "Read on" before it; any other value shows it alone.
   at?: string | null;
 };
 
 /**
  * Where one value came from: who captured it and how sure that is, the quoted
- * text, its page, and the day. The content of a panel, which the caller owns.
+ * text, its page, and when. The content of a panel, which the caller owns.
  */
 export function SourceReceipt({
   source,
@@ -53,7 +53,6 @@ export function SourceReceipt({
     onLeave?.();
     open();
   };
-  const quote = tellingQuote(source.snippet, source.value ?? "");
   const wasRead = Boolean(source.snippet || source.sourceUrl);
   return (
     <div className="source-receipt">
@@ -66,9 +65,7 @@ export function SourceReceipt({
           <span>{t(`evidence.confidence.${source.confidence}`)}</span>
         )}
       </p>
-      {quote && (
-        <blockquote className="source-receipt-quote">{quote}</blockquote>
-      )}
+      <SourceQuote snippet={source.snippet} value={source.value ?? ""} />
       {source.origin && (
         <p className="source-receipt-line">
           {source.openOrigin ? (

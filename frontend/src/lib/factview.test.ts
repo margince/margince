@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { components } from "../api/schema";
 import { type Locale, type Translator, translate } from "../i18n";
+import { readFact } from "../testing/company.fixtures";
 import {
   canonical,
   FACT_FIELD_LABELS,
@@ -15,19 +16,13 @@ import {
 type CompanyFact = components["schemas"]["CompanyFact"];
 
 function fact(over: Partial<CompanyFact> = {}): CompanyFact {
-  return {
-    // The stored row's id, so a claim written from this fact can cite
-    // something the reader can open.
-    id: "00000000-0000-4000-8000-000000000001",
+  return readFact({
     category: "market",
     field: "served_industry",
     value: "E-Commerce",
-    value_key: "e-commerce",
-    source: "site_read",
-    captured_by: "agent:site-read",
-    updated_at: "2026-07-29T07:37:00Z",
+    confidence: undefined,
     ...over,
-  };
+  });
 }
 
 // The real catalogue lookup, not a stub: the ordering cases below turn on what
@@ -165,6 +160,39 @@ describe("factChecks", () => {
         }),
       ]),
     ).toEqual([["cap", "Also listed under Products"]]);
+  });
+
+  it.each([
+    ["C++ development", "C# development"],
+    ["Office (Munich)", "Office (Berlin)"],
+    ["+30 % output", "-30 % output"],
+    ["ISO 9001 (Hamburg)", "ISO 9001 (Bremen)"],
+  ])("keeps %s and %s apart", (one, other) => {
+    expect(
+      flagged([read("1", { value: one }), read("2", { value: other })]),
+    ).toEqual([]);
+  });
+
+  it.each([
+    ["Contract manufacturing", "Contract Manufacturing (series)"],
+    ["Shop-Devs", "shop devs"],
+    ["ISO-9001", "ISO 9001"],
+    ["C++ development", "C++-Development"],
+    ["Growth – 30 % output", "Growth 30 % output"],
+  ])("flags %s and %s as similar", (one, other) => {
+    expect(
+      flagged([read("1", { value: one }), read("2", { value: other })]),
+    ).toHaveLength(1);
+  });
+
+  it("flags the bare name when two qualified ones stand beside it", () => {
+    expect(
+      flagged([
+        read("bare", { value: "Office" }),
+        read("m", { value: "Office (Munich)" }),
+        read("b", { value: "Office (Berlin)" }),
+      ]).map(([id]) => id),
+    ).toEqual(["bare"]);
   });
 
   it("drops the qualifier only inside one kind", () => {

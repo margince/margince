@@ -10,13 +10,8 @@
 .evidence-verdict-verbs {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2);
+  gap: var(--gapActions);
 }
-/* Indigo, because the quote is what the machine read. */
 .evidence-verdict-quote {
-  margin: 0 0 var(--space-3);
-  border-inline-start: 2px solid var(--aiMed);
-  padding-inline-start: var(--space-3);
-  color: var(--textSecondary);
-  overflow-wrap: anywhere;
+  margin-block-end: var(--space-3);
 }

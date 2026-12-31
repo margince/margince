@@ -6,6 +6,7 @@ import { meFixture, READS_RECORDS } from "./mefixture";
 
 type Company = components["schemas"]["Company"];
 type Company360 = components["schemas"]["Company360"];
+type CompanyFact = components["schemas"]["CompanyFact"];
 
 // What the server answers a company record with, in ONE place.
 //
@@ -30,6 +31,27 @@ export function jsonResponse(body: unknown, status = 200): Response {
     status,
     headers: { "Content-Type": "application/json" },
   });
+}
+
+/** A fact the website reader found, as the server stores it. */
+export function readFact(
+  over: Partial<CompanyFact> & Pick<CompanyFact, "field" | "value">,
+): CompanyFact {
+  const key = over.value.toLowerCase();
+  return {
+    id: `f-${over.field}-${key}`,
+    category: "offering",
+    value_key: key,
+    source: "site_read",
+    captured_by: "agent:deepread",
+    evidence_snippet: `Read more about ${over.value} on this page.`,
+    source_url: "https://brandt.example/services",
+    confidence: 0.9,
+    retrieved_at: "2026-07-17T08:04:00Z",
+    updated_at: "2026-07-17T08:04:00Z",
+    version: 3,
+    ...over,
+  };
 }
 
 /**

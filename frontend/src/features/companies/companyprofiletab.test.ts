@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { components } from "../../api/schema";
 import { translate } from "../../i18n";
 import {
-  emptyReason,
+  emptyMeansNotOnSite,
   narrativeFields,
   repeatsDescription,
 } from "./companyprofiletab";
@@ -59,19 +59,14 @@ describe("repeatsDescription", () => {
   const offer = [{ field: "offer_summary", value: "Bearings sold online. " }];
 
   it("detects when the description repeats the offer", () => {
-    expect(
-      repeatsDescription("offer_summary", offer, "Bearings sold online."),
-    ).toBe(true);
+    expect(repeatsDescription(offer, "Bearings sold online.")).toBe(true);
   });
 
   it("keeps an offer the description does not repeat, and every other field", () => {
-    expect(
-      repeatsDescription("offer_summary", offer, "A family firm in Ulm."),
-    ).toBe(false);
-    expect(repeatsDescription("offer_summary", offer, null)).toBe(false);
+    expect(repeatsDescription(offer, "A family firm in Ulm.")).toBe(false);
+    expect(repeatsDescription(offer, null)).toBe(false);
     expect(
       repeatsDescription(
-        "icp",
         [{ field: "icp", value: "Bearings sold online." }],
         "Bearings sold online.",
       ),
@@ -79,10 +74,10 @@ describe("repeatsDescription", () => {
   });
 });
 
-describe("emptyReason", () => {
+describe("emptyMeansNotOnSite", () => {
   it("says the website does not state it once a read finished", () => {
     for (const status of ["done", "partial"] as const) {
-      expect(emptyReason(status)).toBe("co.narrative.notOnSite");
+      expect(emptyMeansNotOnSite(status)).toBe(true);
     }
   });
 
@@ -96,7 +91,7 @@ describe("emptyReason", () => {
       "failed",
       "cancelled",
     ] as const) {
-      expect(emptyReason(status)).toBe("co.narrative.notReadYet");
+      expect(emptyMeansNotOnSite(status)).toBe(false);
     }
   });
 });

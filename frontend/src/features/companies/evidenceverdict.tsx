@@ -1,14 +1,20 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  type QueryClient,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { ifMatch, requireVersion } from "../../api/version";
+import { useUnsavedGuard } from "../../components/unsaved";
 import { Button, TextInput } from "../../design-system/atoms";
 import { liveDialogs } from "../../design-system/dialogfocus";
 import { ErrorLine } from "../../design-system/errorline";
 import { FieldEditDialog } from "../../design-system/fieldeditdialog";
 import { useFocusHandoff } from "../../design-system/focushandoff";
-import { tellingQuote } from "../../design-system/sourcereceipt.quote";
+import { SourceQuote } from "../../design-system/sourcequote";
 import { profileFieldLabel } from "../../format/companyprofilelabels";
 import { formatDateTimeAbbrev } from "../../format/format";
 import { type Translator, useLocale, useT } from "../../i18n";
@@ -70,12 +76,6 @@ export function useCompanyProfileFields(companyId: string) {
 // nothing and a surface goes on showing a claim the human already settled.
 export function profileFieldsKey(companyId: string) {
   return ["company-profile-fields", companyId] as const;
-}
-
-// The receipt drawer's read of one cited claim. A verdict makes the receipt
-// stale (the badge, the verified line), so settle invalidates this key too.
-export function claimEvidenceKey(companyId: string) {
-  return ["claim-evidence", companyId] as const;
 }
 
 export function profileFieldClaim(
@@ -159,8 +159,8 @@ type ClaimHolder = Readonly<{ id: string; is_anchor: boolean }>;
 
 // A verdict changes the sidecar and, for a canonical field, the company row, so
 // every read that shows either goes stale together.
-async function settleClaims(
-  queryClient: ReturnType<typeof useQueryClient>,
+export async function settleClaims(
+  queryClient: QueryClient,
   company: ClaimHolder,
 ) {
   await Promise.all([
@@ -198,10 +198,11 @@ export function CorrectClaimDialog({
   const correct = useMutation({
     mutationFn: ({ ruled: claim, value }: Correction) =>
       claim.correctPath(value),
-    onSuccess: (_, sent) => settleClaims(queryClient, sent.company),
+    onSettled: (_, _error, sent) => settleClaims(queryClient, sent.company),
   });
+  const [dirty, setDirty] = useState(false);
+  useUnsavedGuard(dirty);
   const valueLabel = t("evidence.correctedValue");
-  const quote = tellingQuote(ruled.quote, ruled.value);
   return (
     <FieldEditDialog
       open={open}
@@ -217,12 +218,16 @@ export function CorrectClaimDialog({
         await correct.mutateAsync({ company, ruled, value });
         onCorrected?.();
       }}
+      onDirtyChange={setDirty}
     >
       {({ control, draft, setDraft, saving }) => (
         <>
-          {quote && (
-            <blockquote className="evidence-verdict-quote">{quote}</blockquote>
-          )}
+          <SourceQuote
+            quiet
+            snippet={ruled.quote}
+            value={ruled.value}
+            className="evidence-verdict-quote"
+          />
           <TextInput
             {...control}
             aria-label={valueLabel}
@@ -241,15 +246,19 @@ export function EvidenceVerdict({
   anchor,
   claim,
   canEdit,
+  outdated = false,
 }: Readonly<{
   companyId: string;
   // The record's `is_anchor`: its claims are also the settings company profile.
   anchor: boolean;
   claim: EvidenceClaim;
   canEdit: boolean;
+  // The caller found the value too old to count, so an agent's needs a verdict.
+  outdated?: boolean;
 }>) {
   const box = useRef<HTMLSpanElement>(null);
-  const standing = useStandingLine(claim);
+  const line = useStandingLine(claim);
+  const standing = outdated && claim.source === "agent" ? undefined : line;
   if (standing === undefined && !canEdit) {
     return null;
   }
@@ -269,18 +278,23 @@ export function EvidenceVerdict({
   );
 }
 
+/** Whether somebody stands behind a claim, so that no Confirm is offered. */
+export function isStandingClaim(claim: Readonly<{ source: string }>): boolean {
+  return claim.source === "human" || claim.source === "agent";
+}
+
 /** Who already stands behind a claim, or undefined while a verdict is open. */
 function useStandingLine(claim: EvidenceClaim): string | undefined {
   const t = useT();
   const { locale } = useLocale();
   const readerZone = useViewerZone();
+  if (!isStandingClaim(claim)) {
+    return undefined;
+  }
   // Said as an agent's: the automatic refresh leaves the value alone, and no
   // time shows because nothing was verified.
   if (claim.source === "agent") {
     return t("evidence.agentSet");
-  }
-  if (claim.source !== "human") {
-    return undefined;
   }
   return claim.verifiedAt
     ? t("evidence.confirmedAt", {
@@ -311,7 +325,7 @@ function ClaimVerbs({
   useFocusHandoff(verbs, landing, { afterCommit: true });
   const confirm = useMutation({
     mutationFn: (sent: Omit<Correction, "value">) => sent.ruled.confirmPath(),
-    onSuccess: (_, sent) => settleClaims(queryClient, sent.company),
+    onSettled: (_, _error, sent) => settleClaims(queryClient, sent.company),
   });
   return (
     <>

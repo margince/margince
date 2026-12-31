@@ -8,17 +8,18 @@ import { Button } from "../../design-system/atoms";
 import { company } from "../../testing/company.fixtures";
 import { StoryProviders, stubWithSession } from "../../testing/story-utils";
 import { useFactActs } from "./companyfactacts";
+import { FactDialogs } from "./companyfactdialogs";
 import { SAMPLE_FACTS } from "./companyfacts.fixtures";
 
 function Asking({ count }: Readonly<{ count: number }>) {
   const anchor = useRef<HTMLDivElement>(null);
-  const { acts, dialogs } = useFactActs({ company, anchor });
+  const { acts, asks } = useFactActs({ company, anchor });
   return (
     <div ref={anchor}>
       <Button onClick={() => acts.remove(SAMPLE_FACTS.slice(0, count))}>
         Open
       </Button>
-      {dialogs}
+      <FactDialogs company={company} acts={acts} asks={asks} />
     </div>
   );
 }

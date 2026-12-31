@@ -13,7 +13,6 @@ import type { ReactNode } from "react";
 import { Badge, EmptyState } from "../design-system/atoms";
 import { DataTable, type DataTableColumn } from "../design-system/datatable";
 import { type Fact, FactList } from "../design-system/factlist";
-import { IconAction } from "../design-system/iconaction";
 import type { LineIcon } from "../design-system/icons";
 import { Panel, PanelBody, PanelRow } from "../design-system/panel";
 import { QueryGate } from "../design-system/querystates";
@@ -21,7 +20,7 @@ import { useLocale, useT } from "../i18n";
 import { useEmploymentZone } from "../lib/employmentcurrency";
 import { useViewerZone } from "../lib/viewerzone";
 import "../design-system/querystates.css";
-import { EntityRef, useEntityName } from "./entityref";
+import { EntityRef } from "./entityref";
 import "./relationshiprows.css";
 import {
   AddRelationshipAction,
@@ -39,6 +38,7 @@ import {
 import { dateRangeParts, RANGE_DASH } from "./relationships.edges";
 import {
   EditRelationshipAction,
+  RemoveRelationshipAction,
   useEdgeVerbs,
   useRelationshipRemoval,
 } from "./relationshipverbs";
@@ -225,7 +225,7 @@ export function RelationshipRows({
         />
       )}
       {mayRemove(rel) && (
-        <RemoveEdge
+        <RemoveRelationshipAction
           counterparty={counterpartyRef(rel, scope)}
           refusedReasonId={refusedReasonId}
           onRemove={() => removal.ask(rel)}
@@ -327,33 +327,5 @@ export function RelationshipRows({
       </QueryGate>
       {removal.dialog}
     </>
-  );
-}
-
-// A row's glyph says nothing about which row, so its name carries the record.
-function RemoveEdge({
-  counterparty,
-  refusedReasonId,
-  onRemove,
-}: Readonly<{
-  counterparty: ReturnType<typeof counterpartyRef>;
-  refusedReasonId?: string;
-  onRemove: () => void;
-}>) {
-  const t = useT();
-  const { name } = useEntityName(
-    counterparty?.kind ?? "company",
-    counterparty?.id,
-  );
-  const verb = t("rel.remove");
-  return (
-    <IconAction
-      action="remove"
-      label={name ? t("table.rowVerb", { verb, name }) : verb}
-      reasonId={refusedReasonId}
-      opensDialog
-      onClick={onRemove}
-      testId="remove-relationship"
-    />
   );
 }

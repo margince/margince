@@ -10,6 +10,7 @@ import { Plus } from "../../design-system/icons";
 import { profileFieldLabel } from "../../format/companyprofilelabels";
 import { type Translator, useT } from "../../i18n";
 import { factFieldLabelKey } from "../../lib/factview";
+import { valueFor } from "../../lib/labelfor";
 import { useCompanyFacts } from "./companyfacts.query";
 import { AddFactForm } from "./companyfactspanel";
 import { useCompanyEditGate } from "./companyrail";
@@ -49,7 +50,7 @@ const INPUT_HOMES: Record<
 };
 
 function inputLabel(input: GrowthFitInput, t: Translator): string {
-  const home = INPUT_HOMES[input];
+  const home = valueFor(INPUT_HOMES, input, undefined);
   return home?.in === "facts"
     ? t(factFieldLabelKey(home.field))
     : profileFieldLabel(home?.field ?? input, t);
@@ -78,9 +79,17 @@ export function GrowthFitInputs({
     const claim = staleClaim(company, input, profile.data, facts.data);
     return claim ? [{ input, claim }] : [];
   });
+  // An input whose read failed may well be recorded, so it is not called missing.
   const missing = gaps.filter(
-    (input) => !stale.some((one) => one.input === input),
+    (input) =>
+      !stale.some((one) => one.input === input) &&
+      (valueFor(INPUT_HOMES, input, undefined)?.in === "facts"
+        ? facts.data
+        : profile.data),
   );
+  if (missing.length + stale.length === 0) {
+    return null;
+  }
   const anchor = company.is_anchor === true;
   return (
     <div className="co-fit-gaps">
@@ -125,6 +134,7 @@ export function GrowthFitInputs({
                   anchor={anchor}
                   claim={claim}
                   canEdit={canEdit}
+                  outdated
                 />
               </li>
             ))}
@@ -151,7 +161,7 @@ function staleClaim(
   fields: readonly ProfileField[] | undefined,
   facts: readonly CompanyFact[] | undefined,
 ): EvidenceClaim | undefined {
-  const home = INPUT_HOMES[input];
+  const home = valueFor(INPUT_HOMES, input, undefined);
   if (home?.in === "facts") {
     const fact = facts?.find(
       (one) => one.field === home.field && one.value.trim(),
@@ -175,7 +185,7 @@ type MissingProps = Readonly<{
 function MissingInput(props: MissingProps) {
   const t = useT();
   const { input } = props;
-  const home = INPUT_HOMES[input];
+  const home = valueFor(INPUT_HOMES, input, undefined);
   const label = inputLabel(input, t);
   if (home?.in === "profile") {
     return <MissingProfileField {...props} field={home.field} label={label} />;
@@ -259,7 +269,6 @@ function MissingSize({
           <AddFactForm
             companyId={company.id}
             anchor={company.is_anchor === true}
-            canEdit
             only="company:employee_range"
             onDone={() => {
               setStating(false);

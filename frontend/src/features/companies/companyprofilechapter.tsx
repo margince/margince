@@ -3,7 +3,7 @@
 
 import type { components } from "../../api/schema";
 import type { OpenReceipt } from "../../components/citations";
-import { EmptyState, Skeleton } from "../../design-system/atoms";
+import { EmptyState, PendingBody, Skeleton } from "../../design-system/atoms";
 import { Chapter } from "../../design-system/chapter";
 import { Building2 } from "../../design-system/icons";
 import { PanelBody } from "../../design-system/panel";
@@ -18,7 +18,7 @@ import {
   useNarrativeEditor,
 } from "./companynarrative";
 import { KeyFigures } from "./companyprofilefigures";
-import { emptyReason, useNarrative } from "./companyprofiletab";
+import { emptyMeansNotOnSite, useNarrative } from "./companyprofiletab";
 import { useCompanyEditGate } from "./companyrail";
 import { companyWebsite } from "./companywebsite";
 import "./companyprofilechapter.css";
@@ -44,8 +44,7 @@ export function ProfileChapter({
   const dossier = useDossier(company.id);
   const editor = useNarrativeEditor(company, canEdit && narrative.loaded);
   const known = narrative.filled.length > 0 || (facts.data?.length ?? 0) > 0;
-  const onSite =
-    emptyReason(latestRead.data?.status) === "co.narrative.notOnSite";
+  const readThrough = emptyMeansNotOnSite(latestRead.data?.status);
   const loading =
     narrative.query.isPending || facts.isPending || latestRead.isPending;
   return (
@@ -97,7 +96,7 @@ export function ProfileChapter({
           />
           <NarrativeMissing
             fields={narrative.missing}
-            lead={onSite ? "co.profile.notOnSite" : "co.profile.notFilled"}
+            lead={readThrough ? "co.profile.notOnSite" : "co.profile.notFilled"}
             canEdit={canEdit}
             onEdit={editor.edit}
           />
@@ -116,8 +115,8 @@ function ProfileSkeleton() {
   const t = useT();
   return (
     <>
-      <div className="co-figures-strip" aria-busy="true">
-        <span className="sr-only">{t("state.loading")}</span>
+      <div className="co-figures-strip">
+        <PendingBody label={t("state.loading")} lines={0} />
         <div className="co-figures">
           {SKELETON_FIGURES.map((key) => (
             <div key={key} className="co-figure-pending">

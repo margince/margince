@@ -10,6 +10,12 @@ export function factsKey(companyId: string) {
   return ["company-facts", companyId] as const;
 }
 
+// The receipt drawer's read of one cited claim. A verdict makes the receipt
+// stale (the badge, the verified line), so settle invalidates this key too.
+export function claimEvidenceKey(companyId: string) {
+  return ["claim-evidence", companyId] as const;
+}
+
 /** Every stored fact about one company, technical ones included. */
 export function useCompanyFacts(
   companyId: string,
@@ -37,6 +43,7 @@ export async function settleFacts(
 ) {
   await Promise.all([
     queryClient.invalidateQueries({ queryKey: factsKey(company.id) }),
+    queryClient.invalidateQueries({ queryKey: claimEvidenceKey(company.id) }),
     invalidateCompany(queryClient, company),
     queryClient.invalidateQueries({ queryKey: ["companies"] }),
   ]);

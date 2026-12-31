@@ -2,25 +2,20 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { expect, it } from "vitest";
-import type { components } from "../api/schema";
+import type { components } from "../../api/schema";
+import { readFact } from "../../testing/company.fixtures";
 import { bestFact } from "./bestfact";
 
 type CompanyFact = components["schemas"]["CompanyFact"];
 
-const phone = (
-  value: string,
-  over: Partial<CompanyFact> = {},
-): CompanyFact => ({
-  id: value,
-  category: "company",
-  field: "phone",
-  value,
-  value_key: value,
-  source: "site_read",
-  captured_by: "agent:site-read",
-  updated_at: "2026-06-01T08:00:00Z",
-  ...over,
-});
+const phone = (value: string, over: Partial<CompanyFact> = {}) =>
+  readFact({
+    category: "company",
+    field: "phone",
+    value,
+    confidence: undefined,
+    ...over,
+  });
 const verified_at = "2026-06-02T08:00:00Z";
 
 it.each<[string, CompanyFact[], string | undefined]>([

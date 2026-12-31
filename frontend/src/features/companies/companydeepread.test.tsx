@@ -18,9 +18,13 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
-import { company, jsonResponse } from "../../testing/company.fixtures";
+import {
+  company,
+  jsonResponse,
+  readFact,
+} from "../../testing/company.fixtures";
 import { stubFetch } from "../../testing/company.testkit";
-import { readFact, siteRead } from "./companyfacts.fixtures";
+import { siteRead } from "./companyfacts.fixtures";
 import { factsKey } from "./companyfacts.query";
 import { FactsChapter } from "./companyfactspanel";
 
@@ -278,6 +282,19 @@ describe("starting a read", () => {
     ).toBeInTheDocument();
   });
 
+  it("sends a press on a queued read, which moves it up the queue", async () => {
+    const user = userEvent.setup();
+    const { count } = mount({
+      latest: () =>
+        jsonResponse(siteRead({ status: "queued", finished_at: null })),
+    });
+    await chapterSays(answer("co.facts.readQueued"));
+    await user.click(
+      screen.getByRole("button", { name: en["deepread.ctaAgain"] }),
+    );
+    await waitFor(() => expect(count("/companies/o-1/deep-read")).toBe(1));
+  });
+
   it("follows the started read every 3 seconds and reads the facts again at its end", async () => {
     // Fake from the start: a poll armed on the real clock could not be advanced.
     vi.useFakeTimers();
@@ -333,7 +350,7 @@ describe("starting a read", () => {
   });
 });
 
-describe("which reads make the page ask for the facts again", () => {
+describe("which reads an ended website read refreshes", () => {
   const FACTS = "/companies/o-1/facts";
   const LATEST = "/site-reads/latest";
   const reader = () =>
@@ -369,11 +386,64 @@ describe("which reads make the page ask for the facts again", () => {
     expect(count(FACTS)).toBe(2);
   });
 
+  const RECORD_READS = [
+    ["company-profile-fields", "o-1"],
+    ["company", "o-1"],
+    ["company360", "o-1"],
+    ["company-growth-fit", "o-1"],
+    ["company-dossier", "o-1"],
+  ];
+  const holdRecordReads = (client: QueryClient, updatedAt?: number) => {
+    for (const key of RECORD_READS) {
+      client.setQueryData(key, { held: true }, { updatedAt });
+    }
+  };
+  const staleReads = (client: QueryClient) =>
+    RECORD_READS.filter((key) => client.getQueryState(key)?.isInvalidated);
+  const BEFORE_THE_READ_ENDED = Date.parse("2026-07-17T08:01:00Z");
+  const AFTER_THE_READ_ENDED = Date.parse("2026-07-17T09:00:00Z");
+
+  it("refreshes the record's other reads when a read ends while the page is open", async () => {
+    const client = reader();
+    let report = siteRead({ status: "running", finished_at: null });
+    mount({ latest: () => jsonResponse(report), client });
+    holdRecordReads(client, AFTER_THE_READ_ENDED);
+    await chapterSays(answer("co.facts.reading"));
+    await quiet(client);
+    expect(staleReads(client)).toEqual([]);
+
+    report = siteRead();
+    await act(() =>
+      client.refetchQueries({ queryKey: ["site-read-latest", "o-1"] }),
+    );
+    await chapterSays(answer("co.facts.readFrom"));
+    await waitFor(() => expect(staleReads(client)).toEqual(RECORD_READS));
+  });
+
+  it("leaves reads that are newer than the ended read alone", async () => {
+    const client = reader();
+    holdRecordReads(client, AFTER_THE_READ_ENDED);
+    mount({ latest: () => jsonResponse(siteRead()), client });
+    await chapterSays(answer("co.facts.readFrom"));
+    await quiet(client);
+    expect(staleReads(client)).toEqual([]);
+  });
+
+  it("refreshes reads that are older than a read that ended elsewhere", async () => {
+    const client = reader();
+    holdRecordReads(client, BEFORE_THE_READ_ENDED);
+    mount({ latest: () => jsonResponse(siteRead()), client });
+    await chapterSays(answer("co.facts.readFrom"));
+    await waitFor(() => expect(staleReads(client)).toEqual(RECORD_READS));
+  });
+
   it("asks again when a read ended elsewhere and older facts were on hand", async () => {
     const client = reader();
-    client.setQueryData(factsKey("o-1"), [
-      readFact({ field: "product", value: "Older clamps" }),
-    ]);
+    client.setQueryData(
+      factsKey("o-1"),
+      [readFact({ field: "product", value: "Older clamps" })],
+      { updatedAt: BEFORE_THE_READ_ENDED },
+    );
     const { count } = mount({ latest: () => jsonResponse(siteRead()), client });
     expect(screen.getByText("Older clamps")).toBeInTheDocument();
     expect(await screen.findByText("Clamping systems")).toBeInTheDocument();
@@ -383,9 +453,11 @@ describe("which reads make the page ask for the facts again", () => {
 
   it("asks again when older facts were already being refreshed as the page opened", async () => {
     const client = reader();
-    client.setQueryData(factsKey("o-1"), [
-      readFact({ field: "product", value: "Older clamps" }),
-    ]);
+    client.setQueryData(
+      factsKey("o-1"),
+      [readFact({ field: "product", value: "Older clamps" })],
+      { updatedAt: BEFORE_THE_READ_ENDED },
+    );
     void client.prefetchQuery({
       queryKey: factsKey("o-1"),
       staleTime: 0,

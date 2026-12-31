@@ -4,9 +4,10 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, within } from "storybook/test";
 import { factChecks } from "../../lib/factview";
+import { readFact } from "../../testing/company.fixtures";
 import { StoryProviders } from "../../testing/story-utils";
 import { FactPress } from "./companyfactpopover";
-import { IDLE_ACTS, readFact, SAMPLE_FACTS } from "./companyfacts.fixtures";
+import { IDLE_ACTS, SAMPLE_FACTS } from "./companyfacts.fixtures";
 
 const FLAGGED = factChecks(SAMPLE_FACTS, "en")[0];
 const PLAIN = readFact({ field: "product", value: "Clamping systems" });

@@ -80,6 +80,8 @@ it("tells a reader who may not edit that there is no parent, with no verb", asyn
 
 it("says an empty relationship list in a line, and draws no totals for one company", async () => {
   show(undefined, true);
-  expect(await screen.findByText(/^No relationships yet/)).toBeVisible();
+  expect(
+    await screen.findByText(en["rel.empty"], { exact: false }),
+  ).toBeVisible();
   expect(screen.queryByText(en["co.groupTotals.title"])).toBeNull();
 });

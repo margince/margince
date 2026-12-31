@@ -18,6 +18,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
+import { readFact } from "../../testing/company.fixtures";
 import { meFixture, READS_RECORDS } from "../../testing/mefixture";
 import { CompanyRail } from "./companyrail";
 import { company, jsonResponse, stub } from "./companyrail.testkit";
@@ -36,18 +37,7 @@ function fact(
   value: string,
   more: Partial<CompanyFact> = {},
 ): CompanyFact {
-  return {
-    id: `${field}-${value}`,
-    category: "company",
-    field,
-    value,
-    value_key: value,
-    source: "site_read",
-    captured_by: "agent:site-reader",
-    updated_at: "2026-06-01T08:00:00Z",
-    confidence: 0.9,
-    ...more,
-  };
+  return readFact({ category: "company", field, value, ...more });
 }
 
 const offer = (value: string) =>
@@ -215,7 +205,7 @@ describe("a phone or email read from their website", () => {
 
   it("keeps the keyboard in the section once the offer is used", async () => {
     const user = userEvent.setup();
-    let held = bare;
+    let held: components["schemas"]["Company"] = bare;
     stub({
       "/facts": () => jsonResponse({ data: [fact("phone", "+49 30 1111")] }),
       "/companies/o-1": (request) => {
@@ -256,7 +246,10 @@ describe("a phone or email read from their website", () => {
     const user = userEvent.setup();
     renderReach(bare, [fact("contact_email", "info@brandt.example")], {
       "/companies/o-1": () =>
-        jsonResponse({ code: "internal", title: "Server error" }, 500),
+        jsonResponse(
+          { title: "Refused", detail: "The address is taken." },
+          422,
+        ),
     });
 
     await user.click(
@@ -265,7 +258,9 @@ describe("a phone or email read from their website", () => {
       }),
     );
 
-    expect((await screen.findByRole("alert")).textContent).toBeTruthy();
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "The address is taken.",
+    );
     expect(
       screen.getByRole("button", { name: offer("info@brandt.example") }),
     ).toBeTruthy();

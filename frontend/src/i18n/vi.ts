@@ -3661,21 +3661,15 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "tab.overview": "Tổng quan",
   "tab.relationships": "Liên hệ và công ty",
   "tab.partner": "Đối tác",
-  "tab.rollup": "Tổng hợp",
   "tab.history": "Lịch sử",
 
   "rollup.weightedPipeline": "Giá trị deal có trọng số hôm nay",
   "rollup.closedWon": "Đã chốt trong quý này",
   "rollup.activity30d": "Hoạt động (30 ngày)",
   "rollup.accounts": "Công ty được tính",
-  "rollup.excluded_one": "Đã loại {count} công ty bị ẩn",
-  "rollup.excluded_other": "Đã loại {count} công ty bị ẩn",
   "rollup.fxUnavailable": "Thiếu tỷ giá nên chưa tính được tổng.",
-  "rollup.computedAt": "Tính lúc {when}",
   "rollup.wonIn": "Đã chốt trong {period}",
   "rollup.quarterOf": "quý {quarter}/{year}",
-  "rollup.periodNote":
-    "Deal đã chốt được tính vào {period} theo ngày chốt. Giá trị dự kiến tính trên các deal đang mở hôm nay.",
   "rollup.period.label": "Kỳ tính deal đã chốt",
   "rollup.period.quarterUnderWay": "Quý này",
   "rollup.period.year": "Năm",
@@ -5210,8 +5204,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "co.brief.generatedAt": "tính đến {when}",
   "co.assembly.writtenNow": "vừa được viết",
   "co.growthFit.title": "Mức độ phù hợp",
-  "co.growthFit.help":
-    "Đánh giá của AI về mức độ phù hợp của công ty này với những gì nhóm bạn bán, dựa trên bảy thông tin như ngành, quy mô và công nghệ họ dùng. Ghi thêm thông tin để kết quả chắc chắn hơn.",
   "co.growthFit.unavailable":
     "Không thể tải đánh giá. Hồ sơ công ty không thay đổi.",
   "co.growthFit.assembling":
@@ -5229,15 +5221,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "co.growthFit.dim.access": "Khả năng tiếp cận",
   "co.growthFit.band.moderate": "Phù hợp vừa",
   "co.growthFit.band.weak": "Ít phù hợp",
-  "co.growthFit.band.unknown": "Chưa đủ dữ liệu",
   "co.growthFit.completeness":
     "Đã ghi nhận {present}/{expected} dữ liệu đầu vào",
-  "co.growthFit.missing": "Còn thiếu",
-  "co.growthFit.inputs": "Căn cứ để đánh giá",
   "co.growthFit.rule":
     "Cần ít nhất {needed}/{expected} dữ liệu đầu vào để đánh giá mức độ phù hợp.",
-  "co.growthFit.inputMissing": "Còn thiếu",
-  "co.growthFit.inputStale": "Đã cũ",
   "co.growthFit.fromSiteRead": "Có được khi đọc trang web.",
   "co.growthFit.capped": "Bị giới hạn: {reason}.",
   "industry.agriculture": "Nông nghiệp",
@@ -5266,42 +5253,16 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "industry.pharmaBiotech": "Dược phẩm và công nghệ sinh học",
   "industry.realEstate": "Bất động sản",
   "industry.telecommunications": "Viễn thông",
-  "co.growthFit.input.offerSummary": "họ cung cấp gì",
-  "co.growthFit.input.icp": "họ bán cho ai",
-  "co.growthFit.input.industry": "ngành nghề",
-  "co.growthFit.input.buyingCenter": "ai quyết định mua",
-  "co.growthFit.input.buyingIntents": "họ mua để làm gì",
-  "co.growthFit.input.employeeRange": "quy mô công ty",
-  "co.growthFit.input.technology": "công nghệ họ đang dùng",
-  "co.growthFit.step.gatherInputs":
-    "Tiếp theo: tìm hiểu {missing}, rồi mới đánh giá được mức độ phù hợp.",
-  "co.growthFit.step.recordProfile":
-    "Tiếp theo: ghi thêm hồ sơ của công ty này, rồi mới đánh giá được mức độ phù hợp.",
   "co.growthFit.step.confirmOffering":
     "Tiếp theo: xác nhận hồ sơ công ty của bạn, để mức độ phù hợp được đo theo những gì bạn thực sự bán chứ không phải phỏng đoán.",
-  "co.growthFit.step.configureModel":
-    "Tiếp theo: mọi dữ kiện cần thiết đã được ghi, nhưng chưa có mô hình nào được cấu hình để đánh giá. Liên hệ quản trị viên để cấu hình mô hình AI.",
-  "co.growthFit.step.retryLater":
-    "Tiếp theo: mọi dữ kiện cần thiết đã được ghi, nhưng lần này chưa viết được bản đánh giá. Hãy thử lại sau vài phút.",
   "co.growthFit.positive": "Yếu tố thuận lợi",
   "co.growthFit.negative": "Yếu tố hạn chế",
   "co.growthFit.whitespace": "Tiềm năng bán hàng",
   "co.growthFit.objections": "Ý kiến phản đối có thể gặp",
   "co.growthFit.angle": "Hướng tiếp cận đề xuất",
-  "co.dossier.title": "Tổng quan công ty",
   "co.dossier.unavailable":
     "Không thể tải tổng quan. Hồ sơ công ty không thay đổi.",
   "co.dossier.stale": "Nguồn đã đọc cách đây hơn một tháng",
-  "co.dossier.rewrite": "Tạo lại",
-  "co.dossier.rewriting": "Đang tạo lại…",
-  "co.dossier.writing":
-    "Đang viết tổng quan công ty. Lần đầu tiên đọc toàn bộ hồ sơ và có thể mất một phút.",
-  "co.dossier.section.summary": "Tóm tắt",
-  "co.dossier.section.products_services": "Sản phẩm và dịch vụ",
-  "co.dossier.section.markets": "Thị trường",
-  "co.dossier.section.buying_center": "Nhóm quyết định mua",
-  "co.dossier.section.differentiation": "Điểm khác biệt",
-  "co.dossier.section.firmographics": "Quy mô, tuổi đời và đăng ký",
   "co.evidence.unavailable": "Không thể tải nguồn. Hồ sơ không thay đổi.",
   "co.evidence.producedBy": "do {who} ghi nhận",
   "co.evidence.retrievedAt": "Đọc lúc {when}",
@@ -5467,7 +5428,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "approval.field.limit": "Giới hạn",
   "approval.field.allowance": "Đã yêu cầu",
   "co.assistant.title": "Hỏi về công ty này",
-  "co.ask.title": "Hỏi Margince",
   "co.ask.q.whats_open": "Công ty này còn deal và việc cần làm nào chưa xong?",
   "co.ask.q.meeting_prep": "Chuẩn bị cho cuộc họp",
   "co.ask.q.whats_changed": "Gần đây có gì thay đổi?",
@@ -6034,10 +5994,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "co.profileField.register_number": "Số đăng ký kinh doanh",
   "co.profileField.industry": "Ngành",
   "co.profileField.history": "Lịch sử",
-  "co.narrative.title": "Công ty bán hàng thế nào và bán cho ai",
-  "co.narrative.add": "Thêm",
-  "co.narrative.notOnSite": "Trang web công ty không nêu",
-  "co.narrative.notReadYet": "Chưa đọc trang web của họ",
   "co.leads.title": "Lead liên kết",
   "co.leads.more": "Xem mọi lead được liên kết",
   "co.leads.list": "Mở danh sách lead",
@@ -6241,7 +6197,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "co.vat.askingBusy": "Đang kiểm tra với cơ quan đăng ký…",
   "co.vat.asking": "Đang kiểm tra mã số VAT…",
   "co.tech.title": "Công nghệ",
-  "co.tech.mail": "Email",
   "co.tech.web": "Công nghệ trang web",
   "co.tech.services": "Dịch vụ",
   "co.tech.hosting": "Nhà cung cấp máy chủ",
@@ -6256,7 +6211,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "co.tech.lane.homepage": "Trang chủ",
   "signal.kind.technical_change": "Thay đổi công nghệ",
   "co.factField.quantified_outcome": "Kết quả",
-  "co.facts.title": "Thông tin cơ bản",
   "co.facts.empty": "Chưa có dữ kiện nào cho công ty này.",
   "co.facts.add": "Thêm dữ kiện",
   "co.facts.addField": "Loại dữ kiện",
@@ -6270,7 +6224,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "co.facts.removeConfirm": "Gỡ",
   "co.facts.removeAsk":
     "{field} đang ghi là “{value}”. Gỡ dữ kiện này sẽ đánh dấu đây không phải là dữ kiện về công ty. Lần đọc trang web sau có thể thêm lại.",
-  "co.facts.showAll": "Hiển thị tất cả {count}",
   "co.facts.showLess": "Thu gọn",
   "co.chapter.profile": "Hồ sơ công ty",
   "co.chapter.facts": "Dữ kiện",
@@ -6286,7 +6239,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "co.profile.notOnSite": "Trang web công ty không nêu:",
   "co.profile.notFilled": "Chưa điền:",
   "co.profile.addField": "Thêm {field}",
-  "co.profile.updateField": "Cập nhật {field}",
   "co.profile.empty": "Chưa có thông tin hồ sơ cho công ty này.",
   "co.profile.writeSummary": "Viết tóm tắt",
   "co.profile.rewriteSummary": "Viết lại tóm tắt",
@@ -6350,6 +6302,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Không thể xác nhận {count} dữ kiện. Mục bị lỗi vẫn được chọn.",
   "co.facts.notConfirmed_other":
     "Không thể xác nhận {count} dữ kiện. Mục bị lỗi vẫn được chọn.",
+  "co.facts.alreadyGone_one":
+    "{count} dữ kiện đã bị gỡ trước đó nên không được xác nhận.",
+  "co.facts.alreadyGone_other":
+    "{count} dữ kiện đã bị gỡ trước đó nên không được xác nhận.",
   "co.facts.notRemoved_one":
     "Không thể gỡ {count} dữ kiện. Mục bị lỗi vẫn được chọn.",
   "co.facts.notRemoved_other":
@@ -8288,11 +8244,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
 
   "enrich.toInbox": "Mở Danh sách công việc",
 
-  "deepread.title": "Tìm hiểu công ty này",
-  "deepread.titleRead": "Tìm hiểu trang web",
-  "deepread.sub":
-    "Đọc trang web của công ty để tìm tên miền, ngành, quy mô và địa điểm, rồi đề xuất bước đầu tiên. Các phát hiện sẽ chờ duyệt cho đến khi bạn chấp nhận. Không thêm người nào được nêu tên trên trang web.",
-  "deepread.cta": "Bắt đầu tìm hiểu công ty",
   "deepread.ctaAgain": "Đọc lại trang web",
   "deepread.starting": "Đang bắt đầu…",
   "deepread.unavailable": "Máy chủ này chưa cấu hình tìm hiểu trang web.",
@@ -8333,8 +8284,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "deepread.step.running": "đang chạy",
   "deepread.step.queued": "đang chờ",
   "deepread.stopBudget": "hạn mức mô hình",
-  "deepread.factCount_one": "{count} dữ kiện có căn cứ đang chờ duyệt",
-  "deepread.factCount_other": "{count} dữ kiện có căn cứ đang chờ duyệt",
   "deepread.proposals_other": "{count} đề xuất đang chờ xem lại",
   "deepread.proposals_one": "{count} đề xuất đang chờ xem lại",
   "deepread.kindHome": "Trang chủ",
@@ -8583,8 +8532,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "field.editEmails": "Sửa danh sách email",
   "field.editPhones": "Sửa danh sách số điện thoại",
   "field.addDomain": "Thêm tên miền",
-
-  "field.addRegisteredAddress": "Thêm địa chỉ đăng ký",
 
   "field.addTitle": "Thêm chức danh",
 
@@ -17584,8 +17531,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "pipeline.reason.triage_near_duplicate":
     "tên miền này trông giống một tên miền đã ghi nhận, nên được giữ lại thay vì tạo bản trùng",
   "companyTriage.title": "Vì sao có công ty này",
-  "companyTriage.empty":
-    "Công ty này không được tạo từ email. Xem dòng Nguồn để biết công ty được thêm từ đâu.",
   "companyTriage.checkedAt": "đã kiểm tra {when}",
   "pipeline.reason.no_named_reader":
     "chuỗi thư này không có thành viên nào để nhận phát hiện",

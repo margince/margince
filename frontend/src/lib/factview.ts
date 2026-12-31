@@ -65,7 +65,7 @@ export function factFieldLabelKey(field: FactField): MessageKey {
 }
 
 /** FACT_KIND_LABELS names each field as a row of many values: "Products". */
-export const FACT_KIND_LABELS: Record<FactField, MessageKey> = {
+const FACT_KIND_LABELS: Record<FactField, MessageKey> = {
   ...FACT_FIELD_LABELS,
   location: "co.factKind.location",
   service: "co.factKind.service",
@@ -256,16 +256,16 @@ export function factChecks(
   facts: readonly CompanyFact[],
   locale: Locale,
 ): FactCheck[] {
-  const sameKind = bestByKey(facts, sameKindKey);
+  const kinds = byKindAndName(facts);
   const sameOffering = bestByKey(facts, sameOfferingKey);
   const reasonFor = (fact: CompanyFact): FactCheckReason | undefined => {
     if (fact.suspect_reason) {
       return { kind: "suspect", reason: fact.suspect_reason };
     }
-    const best = [
-      sameKind.get(sameKindKey(fact) ?? ""),
-      sameOffering.get(sameOfferingKey(fact) ?? ""),
-    ].find((one) => one !== undefined && one !== fact);
+    const listedTwice = sameOffering.get(sameOfferingKey(fact) ?? "");
+    const best =
+      bestTwin(fact, kinds.get(kindAndName(fact)) ?? []) ??
+      (listedTwice === fact ? undefined : listedTwice);
     if (best) {
       return { kind: "duplicate", of: best };
     }
@@ -288,17 +288,65 @@ export function factChecks(
 
 const TRAILING_QUALIFIER = /\s*\([^()]*\)\s*$/;
 
-// A value with no letter or digit has no canonical form to share.
-function sameKindKey(fact: CompanyFact): string | undefined {
-  const name =
-    canonical(fact.value.replace(TRAILING_QUALIFIER, "")) ||
-    canonical(fact.value);
-  return name ? `${fact.field} ${name}` : undefined;
+// `canonical` drops every sign, and here a sign beside a word or number tells
+// two facts apart: "C++" and "C#", "+30 %" and "-30 %".
+const TELLING_PARTS =
+  /[\p{L}\p{N}]+|(?<=[\p{L}\p{N}])(?:\+\+|#|\+(?![\p{L}\p{N}]))|(?<![\p{L}\p{N}])[+\-−–](?=\p{N})|[<>≤≥±](?=\s*\p{N})|(?<=\p{N}\s?)%|\p{Sc}/gu;
+
+function tellingName(value: string): string {
+  const parts = value.toLowerCase().match(TELLING_PARTS) ?? [];
+  return parts.join(" ").replace(/[−–]/g, "-");
+}
+
+function bareName(fact: CompanyFact): string {
+  return (
+    tellingName(fact.value.replace(TRAILING_QUALIFIER, "")) ||
+    tellingName(fact.value)
+  );
+}
+
+function kindAndName(fact: CompanyFact): string {
+  return `${fact.field} ${bareName(fact)}`;
+}
+
+function byKindAndName(
+  facts: readonly CompanyFact[],
+): Map<string, CompanyFact[]> {
+  const kinds = new Map<string, CompanyFact[]>();
+  for (const fact of facts) {
+    const key = kindAndName(fact);
+    kinds.set(key, [...(kinds.get(key) ?? []), fact]);
+  }
+  return kinds;
+}
+
+// The best fact that says what this one says and outranks it. Two different
+// qualifiers name two things, so one is dropped only against a bare name.
+function bestTwin(
+  fact: CompanyFact,
+  sameName: readonly CompanyFact[],
+): CompanyFact | undefined {
+  const full = tellingName(fact.value);
+  const bare = bareName(fact);
+  return sameName
+    .filter((other) => {
+      const name = tellingName(other.value);
+      return (
+        name !== "" &&
+        !other.suspect_reason &&
+        (name === full || name === bare || full === bare) &&
+        outranks(other, fact)
+      );
+    })
+    .reduce<CompanyFact | undefined>(
+      (best, other) => (best && outranks(best, other) ? best : other),
+      undefined,
+    );
 }
 
 function sameOfferingKey(fact: CompanyFact): string | undefined {
   return fact.field in OFFERING_RANK
-    ? canonical(fact.value) || undefined
+    ? tellingName(fact.value) || undefined
     : undefined;
 }
 

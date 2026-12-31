@@ -10,7 +10,7 @@ import {
   useRowSelection,
 } from "../../design-system/listselection";
 import { SelectionBar, SelectionCount } from "../../design-system/selectionbar";
-import { tellingQuote } from "../../design-system/sourcereceipt.quote";
+import { SourceQuote } from "../../design-system/sourcequote";
 import { formatNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
 import { type FactCheck, factFieldLabelKey } from "../../lib/factview";
@@ -156,7 +156,6 @@ function CheckRow({
   const sourceOf = useFactSource();
   const { fact } = check;
   const value = factWords(fact, locale);
-  const quote = tellingQuote(fact.evidence_snippet, fact.value);
   return (
     <li
       className="co-fact-check arrival-focus"
@@ -188,9 +187,14 @@ function CheckRow({
           </span>
         </p>
         <FactReason check={check} />
-        {quote && <blockquote className="co-fact-quote">{quote}</blockquote>}
+        <SourceQuote
+          quiet
+          snippet={fact.evidence_snippet}
+          value={fact.value}
+          className="co-fact-quote"
+        />
       </div>
-      {onTick && <FactVerbs fact={fact} acts={acts} inList />}
+      {onTick && <FactVerbs fact={fact} acts={acts} flagged inList />}
       <div className="co-fact-check-error">
         <ErrorLine error={acts.refused.get(fact.id)} />
       </div>

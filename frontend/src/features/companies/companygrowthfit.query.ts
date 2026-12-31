@@ -8,13 +8,12 @@ import { unwrap } from "../../lib/problem";
 
 type GrowthFit = components["schemas"]["CompanyGrowthFit"];
 
-export const growthFitKey = (companyId: string) =>
-  ["company-growth-fit", companyId] as const;
+export const GROWTH_FIT_KEY = ["company-growth-fit"] as const;
 
 /** The company's growth-fit reading, shared by the chapter and its chip. */
 export function useGrowthFit(companyId: string) {
   return useQuery({
-    queryKey: growthFitKey(companyId),
+    queryKey: [...GROWTH_FIT_KEY, companyId],
     queryFn: async () =>
       readable(
         unwrap(

@@ -6,6 +6,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it } from "vitest";
 import { LocaleProvider } from "../i18n";
+import { en } from "../i18n/en";
 import { type EvidenceMarkSource, SourceReceipt } from "./sourcereceipt";
 
 afterEach(cleanup);
@@ -31,8 +32,8 @@ it("names the reader, the confidence, the page and the day it was read", () => {
     sourceUrl: "https://www.nordwerk.example/about/",
     at: "22 Dec 2026",
   });
-  expect(receipt.textContent).toContain("Website reader");
-  expect(receipt.textContent).toContain("Medium confidence");
+  expect(receipt.textContent).toContain(en["agentJob.site_read"]);
+  expect(receipt.textContent).toContain(en["evidence.confidence.med"]);
   expect(receipt.querySelector("blockquote")?.textContent).toBe(
     "Founded in 1974",
   );
@@ -79,6 +80,8 @@ it("leaves its panel before it opens the history", async () => {
       onOpenHistory: () => steps.push("history"),
     },
   );
-  await user.click(screen.getByRole("button", { name: "Full history" }));
+  await user.click(
+    screen.getByRole("button", { name: en["evidence.fullHistory"] }),
+  );
   expect(steps).toEqual(["leave", "history"]);
 });

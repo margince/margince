@@ -3,7 +3,7 @@ import { useState } from "react";
 import type { components } from "../../api/schema";
 import { formatNumber } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
-import { growthFitKey, reassessGrowthFit } from "./companygrowthfit.query";
+import { GROWTH_FIT_KEY, reassessGrowthFit } from "./companygrowthfit.query";
 
 type GrowthFit = components["schemas"]["CompanyGrowthFit"];
 
@@ -25,7 +25,7 @@ export function useReassess(companyId: string) {
       reassessGrowthFit(asked.companyId),
     onMutate: () => setOutcome(null),
     onSuccess: async (data, asked) => {
-      const key = growthFitKey(asked.companyId);
+      const key = [...GROWTH_FIT_KEY, asked.companyId];
       // A background read started before the press would land after this
       // write and put the older reading back.
       await queryClient.cancelQueries({ queryKey: key });

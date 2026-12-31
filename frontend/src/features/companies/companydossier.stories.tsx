@@ -92,6 +92,7 @@ export const RewriteFailed: Story = {
         jsonResponse({ title: "unavailable", status: 503 }, 503),
     }),
   play: async (context) => {
+    // state: a refused write is held by the mutation, which no prop makes
     await press(context);
     await waitFor(() =>
       expect(within(context.canvasElement).getByRole("alert")).toBeVisible(),

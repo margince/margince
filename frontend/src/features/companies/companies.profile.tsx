@@ -14,12 +14,16 @@ import {
 } from "../../design-system/icons";
 import { formatNumber } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
-import type { MessageKey } from "../../i18n/en";
+import { valueFor } from "../../lib/labelfor";
 import type { Company, Company360View } from "./companies";
 import { ConnectionsChapter } from "./companyconnections";
 import { useCompanyFacts } from "./companyfacts.query";
 import { FactsChapter } from "./companyfactspanel";
-import { GrowthFitChapter, useGrowthFit } from "./companygrowthfit";
+import {
+  BAND_LABELS,
+  GrowthFitChapter,
+  useGrowthFit,
+} from "./companygrowthfit";
 import { ProfileChapter } from "./companyprofilechapter";
 import { useNarrative } from "./companyprofiletab";
 import { useCompanyEditGate } from "./companyrail";
@@ -94,18 +98,15 @@ function ProfileTabBody({
   );
 }
 
-const FIT_READINGS = {
-  strong: "co.growthFit.band.strong",
-  moderate: "co.growthFit.band.moderate",
-  weak: "co.growthFit.band.weak",
-  unknown: undefined,
-} as const satisfies Record<string, MessageKey | undefined>;
-
 function JumpWithFit({ company }: Readonly<{ company: Company }>) {
   const t = useT();
   const partOf = usePartOf();
   const fit = useGrowthFit(company.id).data;
-  const band = fit && FIT_READINGS[fit.band];
+  // An abstention shows the count of inputs, as does a band this build lacks.
+  const band =
+    fit && fit.band !== "unknown"
+      ? valueFor(BAND_LABELS, fit.band, undefined)
+      : undefined;
   const inputs = fit?.data_completeness;
   return (
     <ProfileJump

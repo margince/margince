@@ -73,7 +73,7 @@ src/design-system/panel.stories.tsx	ac9332d0bb82ef574f0e
 src/design-system/pipelineboard.unfold.test.tsx	a1f3942fedde9de8a9c1
 src/design-system/pipelineladder.test.tsx	71a6653401904b4c09cb
 src/design-system/popover.test.tsx	7eee894daeac003b9f3d 7eee894daeac003b9f3d a62e7563bd5dedb8f144 a62e7563bd5dedb8f144 a62e7563bd5dedb8f144 b636dcd2b1836876e9b1 b636dcd2b1836876e9b1
-src/design-system/portalfocus.test.tsx	0f1c8d092d661426f5c2 3bcd2d0889b3129440b9 3bcd2d0889b3129440b9 84910a2ee3409bacbaf8 b1c2aa1b0f38932533a3
+src/design-system/portalfocus.test.tsx	0f1c8d092d661426f5c2 84910a2ee3409bacbaf8 b1c2aa1b0f38932533a3
 src/design-system/projectlinks.stories.tsx	361d97306f1f6fa037fc
 src/design-system/recordpicker.test.tsx	a01e5e765d73e4ff4045 a01e5e765d73e4ff4045
 src/design-system/recordview.stories.tsx	ebe2be23386f81628516
@@ -145,10 +145,7 @@ src/features/companies/company360.kpi.test.tsx	38e3d72e92339fe83034 5f3a313d2ead
 src/features/companies/companycontacts/contacts.test.tsx	394927516bc06c44ba60 7c5fdccb15572886464e
 src/features/companies/companycontacts/introrequest.test.tsx	0c97d7ff5733ec549ce7 27bebf5233100e5d0445 27bebf5233100e5d0445 75b7f700221d80e51ff6 75b7f700221d80e51ff6 770503e39ed479d6f133 89590ce793b333481964 9f1df39bcd3715889193 a7d5dc7402f9135044e9 ad4b19840f73190e4bd1 edfd0ba31369daa8e3e5
 src/features/companies/companycontacts/summary.test.tsx	26c362648d5103d740ed 439590820998a9ca8ab9 89c27f9c42dc779d7df3 bc5ec8b3ca899a7fae94 cc774b7ed1103f320c78 cfd2e0223d4821279040 cfd2e0223d4821279040 e254356a21facbb8d16f
-src/features/companies/companydeepread.test.tsx	974ad9a047405f6112ac bdfb3ca09325a1578240
 src/features/companies/companydocuments.test.tsx	00a3e170c158c88abc78
-src/features/companies/companydossier.test.tsx	5aa89bd83e9c44a63b10
-src/features/companies/companygrowthfit.test.tsx	1e2644ee1ecbe35dc6c3 1e2644ee1ecbe35dc6c3 5da888314ffe3cbeb462 75d04283a9d69a99b57d
 src/features/companies/companymeetings.test.tsx	7aa5551376ed03457458
 src/features/companies/companyprojects.test.tsx	0cdc7790b7375cf4f31c 6b575cadfb419ed15145 f950bb1186df63a96b8e
 src/features/companies/companyreject.test.tsx	478b629cbce6d25142f1 47e26de8d65726ff5ca4 ba55bd3e002a854268fd

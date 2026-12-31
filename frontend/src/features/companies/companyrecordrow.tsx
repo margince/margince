@@ -5,7 +5,10 @@ import { type ReactNode, useId } from "react";
 import { Heading } from "../../design-system/heading";
 import "./companyrecordchapter.css";
 
-/** One named row of the Record keeping chapter: icon, name, value. */
+/**
+ * One named row of the Record keeping chapter: icon, name, value. Not a `Panel`
+ * in `Chapter rows`: that names a row in the card title's size and has no icon.
+ */
 export function RecordRow({
   icon,
   title,

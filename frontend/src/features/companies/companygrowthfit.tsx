@@ -3,7 +3,6 @@
 
 import type { ReactNode } from "react";
 import type { components } from "../../api/schema";
-import type { OpenReceipt } from "../../components/citations";
 import { AiTag } from "../../design-system/aitag";
 import { AppLink } from "../../design-system/applink";
 import { Badge, Button } from "../../design-system/atoms";
@@ -27,7 +26,11 @@ import { AssemblyStamp, AssemblyWait } from "./companyassembly";
 import { useGrowthFit } from "./companygrowthfit.query";
 import { ReassessOutcome, useReassess } from "./companygrowthfit.reassess";
 import { GrowthFitInputs } from "./companygrowthfitinputs";
-import { GrowthFitReasons, GrowthFitScores } from "./companygrowthfitreasons";
+import {
+  type FitOpens,
+  GrowthFitReasons,
+  GrowthFitScores,
+} from "./companygrowthfitreasons";
 import "./companygrowthfit.css";
 
 export { useGrowthFit } from "./companygrowthfit.query";
@@ -36,7 +39,7 @@ type GrowthFit = components["schemas"]["CompanyGrowthFit"];
 type Company = components["schemas"]["Company"];
 type Band = GrowthFit["band"];
 
-const BAND_LABELS: Record<Band, MessageKey> = {
+export const BAND_LABELS: Record<Band, MessageKey> = {
   strong: "co.growthFit.band.strong",
   moderate: "co.growthFit.band.moderate",
   weak: "co.growthFit.band.weak",
@@ -48,13 +51,6 @@ const BAND_TONES: Partial<Record<Band, "success" | "warning">> = {
   strong: "success",
   weak: "warning",
 };
-
-export type FitOpens = Readonly<{
-  onOpenRecord?: (entityType: string, entityId: string) => void;
-  onOpenReceipt: OpenReceipt;
-  // Opens a cited message in the page's email drawer; see `Citations`.
-  onOpenEmail?: (activityId: string) => void;
-}>;
 
 /** What holds the reading back. It decides the one sentence and the one action. */
 type Cause =
@@ -197,7 +193,7 @@ function GrowthFitHead({ fit }: Readonly<{ fit: GrowthFit }>) {
   const judged = fit.band !== "unknown";
   return (
     <div className="co-fit-head">
-      <Heading size="small" as="h3" className="co-fit-band">
+      <Heading size="small" as="h3">
         {judged ? <Badge tone={BAND_TONES[fit.band]}>{label}</Badge> : label}
       </Heading>
       {fit.generated_by === "model" && <AiTag />}

@@ -14,7 +14,7 @@ type ProfileFieldKey = components["parameters"]["ProfileFieldKey"];
 export type NarrativeKey = "description" | ProfileFieldKey;
 
 /** What the company sells and how, then who buys it and why, in reading order. */
-export const NARRATIVE_SIDES = {
+const NARRATIVE_SIDES = {
   sells: [
     "description",
     "offer_summary",
@@ -62,11 +62,7 @@ export function narrativeFields(
   rows: readonly ProfileField[],
   t: Translator,
 ): NarrativeField[] {
-  const repeated = repeatsDescription(
-    "offer_summary",
-    rows,
-    company.description,
-  );
+  const repeated = repeatsDescription(rows, company.description);
   return (["sells", "buys"] as const).flatMap((side) =>
     NARRATIVE_SIDES[side]
       .filter((key) => !(key === "description" && repeated))
@@ -94,20 +90,19 @@ export function narrativeFields(
 // Matching stored text appears once, with the offer's editor and evidence.
 // A distinct description remains visible beside the offer.
 export function repeatsDescription(
-  field: NarrativeKey,
   fields: readonly { field: string; value: string }[],
   description: string | null | undefined,
 ): boolean {
-  const offer = fields.find((one) => one.field === field)?.value.trim();
-  return field === "offer_summary" && !!offer && offer === description?.trim();
+  const offer = fields
+    .find((one) => one.field === "offer_summary")
+    ?.value.trim();
+  return !!offer && offer === description?.trim();
 }
 
 // A site read fills these fields from the website only and leaves out what the
 // site does not state. So after a finished read, an empty field is not on it.
-export function emptyReason(
+export function emptyMeansNotOnSite(
   status: components["schemas"]["SiteReadReport"]["status"] | null | undefined,
-): "co.narrative.notOnSite" | "co.narrative.notReadYet" {
-  return status === "done" || status === "partial"
-    ? "co.narrative.notOnSite"
-    : "co.narrative.notReadYet";
+): boolean {
+  return status === "done" || status === "partial";
 }

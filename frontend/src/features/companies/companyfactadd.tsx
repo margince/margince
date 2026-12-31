@@ -2,15 +2,17 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useId, useState } from "react";
+import { useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
+import { useUnsavedGuard } from "../../components/unsaved";
 import { Field, TextInput } from "../../design-system/atoms";
 import { ConfirmModal } from "../../design-system/confirmmodal";
 import { useFieldFaults } from "../../design-system/savepage";
 import { Select, type SelectOption } from "../../design-system/select";
 import { useLocale, useT } from "../../i18n";
 import { factFieldLabelKey } from "../../lib/factview";
+import { valueFor } from "../../lib/labelfor";
 import { blankRequired, problemMessageOf, unwrap } from "../../lib/problem";
 import { settleFacts } from "./companyfacts.query";
 
@@ -69,7 +71,7 @@ const CATEGORIES: readonly FactCategory[] = [
   "company",
 ];
 const CHOICES = CATEGORIES.flatMap((category) =>
-  STATEABLE[category].map((field) => ({ category, field })),
+  valueFor(STATEABLE, category, []).map((field) => ({ category, field })),
 );
 
 function choiceOf(one: (typeof CHOICES)[number]): string {
@@ -92,7 +94,6 @@ export function AddFactDialog({
 }>) {
   const t = useT();
   const { locale } = useLocale();
-  const formId = useId();
   const [kind, setKind] = useState("");
   const [value, setValue] = useState("");
   const add = useAddFact();
@@ -101,6 +102,8 @@ export function AddFactDialog({
     value: choiceOf(one),
     label: t(factFieldLabelKey(one.field)),
   }));
+  const dirty = kind !== "" || value !== "";
+  useUnsavedGuard(dirty);
   const close = () => {
     setKind("");
     setValue("");
@@ -134,17 +137,12 @@ export function AddFactDialog({
       confirmLabel={t("co.facts.addSave")}
       pending={add.isPending}
       error={add.error ? problemMessageOf(add.error, t) : undefined}
-      unsaved={kind !== "" || value !== ""}
+      unsaved={dirty}
       returnFocusTo={returnFocusTo}
       bodyRef={faultsRoot}
       onConfirm={save}
     >
-      <Field
-        id={`${formId}-kind`}
-        label={t("co.facts.addField")}
-        required
-        error={faults.of("kind")}
-      >
+      <Field label={t("co.facts.addField")} required error={faults.of("kind")}>
         {(control) => (
           <Select
             {...control}
@@ -157,12 +155,7 @@ export function AddFactDialog({
           />
         )}
       </Field>
-      <Field
-        id={`${formId}-value`}
-        label={t("co.facts.addValue")}
-        required
-        error={faults.of("value")}
-      >
+      <Field label={t("co.facts.addValue")} required error={faults.of("value")}>
         {(control) => (
           <TextInput
             {...control}

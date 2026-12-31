@@ -60,7 +60,7 @@ export const ReadOnly: Story = { render: () => narrative(false) };
 export const LongTextOpened: Story = {
   render: () => narrative(true),
   play: async ({ canvasElement }) => {
-    // browser: a clamp is measured from the laid-out lines
+    // browser: layout, a clamp is measured from the laid-out lines
     const more = await within(canvasElement).findByRole("button", {
       name: `${en["timeline.textMore"]}, ${en["co.profileField.offer_summary"]}`,
     });

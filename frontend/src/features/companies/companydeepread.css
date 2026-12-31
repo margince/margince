@@ -1,10 +1,22 @@
 /* The website read inside the Facts chapter; its two steps are `deepread-*` in company360.css. */
 
-/* The verb, with whatever refused it on a line of its own under it. */
 .companydeepread-verb {
   display: grid;
   justify-items: start;
   gap: var(--space-1);
+}
+
+.co-fact-actions:has(> .companydeepread-verb) {
+  grid-template-columns: repeat(2, max-content);
+}
+.co-fact-actions > .companydeepread-verb {
+  display: contents;
+}
+.co-fact-actions > .companydeepread-verb > :not(:first-child) {
+  grid-column: 1 / -1;
+  order: 1;
+  inline-size: 0;
+  min-inline-size: 100%;
 }
 
 .companydeepread-notice {

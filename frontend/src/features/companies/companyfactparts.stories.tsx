@@ -3,9 +3,10 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { factChecks } from "../../lib/factview";
+import { readFact } from "../../testing/company.fixtures";
 import { StoryProviders } from "../../testing/story-utils";
 import { FactKindIcon, FactReason, FactVerbs } from "./companyfactparts";
-import { IDLE_ACTS, readFact, SAMPLE_FACTS } from "./companyfacts.fixtures";
+import { IDLE_ACTS, SAMPLE_FACTS } from "./companyfacts.fixtures";
 
 const CHECKS = factChecks(SAMPLE_FACTS, "en");
 const FACT = readFact({ field: "product", value: "Clamping systems" });
@@ -13,7 +14,7 @@ const FACT = readFact({ field: "product", value: "Clamping systems" });
 const meta: Meta<typeof FactVerbs> = {
   title: "Records/Company 360/Fact parts",
   component: FactVerbs,
-  args: { fact: FACT, acts: IDLE_ACTS },
+  args: { fact: FACT, acts: IDLE_ACTS, flagged: false },
   render: (args) => (
     <StoryProviders>
       <FactVerbs {...args} />

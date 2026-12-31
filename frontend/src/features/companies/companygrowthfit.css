@@ -44,7 +44,6 @@
     align-self: start;
   }
 }
-/* The receipts of a claim start a row of their own at the prose's left edge. */
 .co-fit .co-brief-cites {
   display: flex;
   margin-inline-start: 0;
@@ -64,7 +63,6 @@
   display: contents;
   list-style: none;
 }
-/* The open form takes a line of its own under the verb that names it. */
 .co-fit-missing li:has(> .co-fit-stating) {
   display: grid;
   flex-basis: 100%;

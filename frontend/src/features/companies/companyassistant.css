@@ -1,4 +1,3 @@
-/* The prepared questions, one full-width row each, in the record's side column. */
 .co-railask-questions {
   display: flex;
   flex-direction: column;

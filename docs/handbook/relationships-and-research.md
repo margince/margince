@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: frontend/src/features/contacts/introreplace.tsx frontend/src/features/contacts/introdrawer.tsx frontend/src/features/contacts/contactnetwork frontend/src/features/contacts/contactstanding.ts frontend/src/features/contacts/contactstrengthsentence.ts frontend/src/features/import/linkedin-import.tsx backend/internal/shared/kernel/relstrength backend/internal/compose/contact360/lasttouch.go backend/internal/modules/introductions backend/internal/modules/contacts/linkedinmatch.go backend/internal/compose/deepread.go backend/internal/platform/webread backend/internal/platform/techprofile -->
+<!-- describes: frontend/src/features/contacts/introreplace.tsx frontend/src/features/contacts/introdrawer.tsx frontend/src/features/contacts/contactnetwork frontend/src/features/contacts/contactstanding.ts frontend/src/features/contacts/contactstrengthsentence.ts frontend/src/features/import/linkedin-import.tsx backend/internal/shared/kernel/relstrength backend/internal/compose/contact360/lasttouch.go backend/internal/modules/introductions backend/internal/modules/contacts/linkedinmatch.go backend/internal/compose/deepread.go backend/internal/platform/webread backend/internal/platform/techprofile frontend/src/features/companies/companyfactspanel.tsx frontend/src/features/companies/companyfactcard.tsx frontend/src/features/companies/companydeepread.tsx frontend/src/features/companies/companytechnical.tsx frontend/src/features/companies/companygrowthfit.tsx frontend/src/features/companies/companies.hierarchy.tsx -->
 # Relationships, introductions and research
 
 Four questions go together here. Who here already knows a contact, from mail or from your LinkedIn network? How do you get a warm introduction to someone you do not know? What can Margince read about a company from its own website? And what does the company publicly run?
@@ -268,11 +268,11 @@ An introduction request is open to the two colleagues in it, and nobody else. An
 An agent you connected can ask, answer, complete or withdraw an introduction for you, and sees the asks you are in. It sees no ask a colleague is in without you. The record names the agent as the one who acted.
 
 ### How do I research a company's website?
-To have Margince read a customer company's website, open the company's page. Press **Start company research**, or **Read website again** once it has been read.
-1. Open the company.
-2. With nothing on file, **Research this company** is at the top of **Overview**. If not, **Website research** sits on the **Profile** tab.
-3. Press **Start company research** or **Read website again**.
-4. Check the results in your approvals; nothing is written until you accept. A read that failed says why beside **Failed**.
+To have Margince read a customer company's website, open the company's **Profile** tab. Under **Facts**, press **Read website**, or **Read website again** once it has been read.
+1. Open the company and choose the **Profile** tab.
+2. Go to **Facts**. The line under the name says when the website was read, or that it was not.
+3. Press **Read website** or **Read website again**. You see the button when the company has a website and you may edit the company.
+4. Read the results under **Facts**. Press **To check** to see the facts that may be wrong. A read that failed says why.
 If you see "Website research is not configured on this server.", your Margince has no website reader.
 Also called: enrich a company, company lookup, scrape a website, read a company.
 
@@ -282,16 +282,12 @@ To have Margince read **your own company's** website, an admin opens **Settings 
 2. Under **Source**, check **Public company website**; if it is empty, press **Edit**, add it and press **Save company context**.
 3. Press **Refresh from website**.
 4. In **Website comparison**, select the changes to keep and press **Apply selected changes**; nothing reaches the profile before that.
-When Margince is set up for the first time, an admin is asked "Which website should Margince read?". They can press **Read website** or **Enter manually**. To research a customer or a possible customer, use **Start company research** on that company's page instead.
+When Margince is set up for the first time, an admin is asked "Which website should Margince read?". They can press **Read website** or **Enter manually**. To research a customer or a possible customer, use **Read website** on that company's **Profile** tab instead.
 Also called: set up my company profile, company onboarding, refresh my company profile, update company details from the website.
 
 ## Researching a company
 
-Company research starts from a company's page: **Start company research**, or **Read website again** once there is a read.
-
-> Reads the company's website for domain, industry, size, locations and likely
-> decision-makers, then suggests a first step. Findings stay staged until you
-> accept.
+Company research starts from the **Profile** tab of a company: **Read website** under **Facts**, or **Read website again** once there is a read.
 
 ### What it reads, and what it will not
 Company research goes through the company's **own** site. It reads the home page, the imprint, about, team, services, products and contact pages, plus what it finds linked from those.
@@ -304,13 +300,13 @@ An address on another domain is recorded as skipped and never fetched. Margince 
 
 | It says | What happened |
 |---|---|
-| **Done** | No pages were left to read |
+| **Read from {domain} on {date}.** | No pages were left to read |
 | **Read up to the page limit** | 60 pages, or fewer where your Margince set a lower limit |
 | **Read up to the size limit** | 32 MB across the whole read |
 | **Read up to the time limit** | Four minutes |
 | **Waiting for AI budget** | The company's AI budget is used up. "Resumes automatically {when}." |
 | **Stopped early** | With the reason, such as the AI budget |
-| **Failed** | With a plain cause, and another try planned where one would help |
+| **{domain} could not be read on {date}.** | With a plain cause, and another try planned where one would help |
 | **Canceled** | Taken back before it ran |
 
 When a read fails, it names the cause in plain words. For example: the site asked Margince not to read the page, or the site's bot block refused it. Or the site's certificate could not be checked, or the domain cannot be found. With no AI model connected, it says so and links to the AI settings.
@@ -329,48 +325,48 @@ Every field shows **the passage it was read from**, word for word, or it is left
 
 An accepted read fills the company's address only while every part is still empty. Margince puts each part in its own address field. Address filters then find the company, and it can be placed on a map.
 
-An address Margince cannot split stays whole under **Registered address** in the company profile. It leaves the address fields empty.
+An address Margince cannot split stays whole under **Registered address**, in **Record keeping** on the **Profile** tab. It leaves the address fields empty.
+
+### How do I check the facts Margince read about a company?
+To check what Margince read about a company, open its **Profile** tab, go to **Facts** and press **To check**. It lists only facts with a reason to look, and says the reason.
+1. Open the company and choose the **Profile** tab.
+2. Under **Facts**, press **To check**.
+3. Read the reason and the words from the website. Then press **Confirm**, **Correct** or **Remove**.
+A fact is there when its value does not fit its kind or looks like a copy. It is also there when Margince was not sure. A fact you confirm stays as it is when the website is read again.
+Also called: check company data, wrong facts, clean up research results.
 
 ### Other readings
 
-- **Dossier**: what this company *is*, written only from facts already on file, with every sentence naming one. Without an AI model it lists the profile and the company's own fields: description, industry, size, lifecycle, contacts and open deals.
-- **Account scan**: a reading of one company *for you*, naming records and
-  showing words. It is never shared, because it is made from what you can see.
-- **Growth fit**: what this company is worth to *you*, in bands. While facts are missing, it lists
-  the facts it is judged on and how many it needs. If you may edit the company, add one there.
-  Technology is the one you cannot add: only a read of the website finds it.
-- **VAT check**: asks the EU list and keeps the answer. A company never
-  checked shows as not checked, not as failed.
-- **Hierarchy rollup**: the numbers of a parent company, with the companies under it that you can read added in.
-  Any you cannot read are **named as excluded**. Where no exchange rate is
-  there, it shows no total and does not guess a rate. **Won this quarter**
-  counts deals by the day they were won. Pick **Year**, **Quarter** or
-  **Month**, or step back with the arrows, to see an earlier period. The
-  **Weighted deal value today** is always the open deals as they stand now,
-  whatever period you pick.
+- **Summary**: what this company *is*, written only from facts already on file, with its sources under it. It is at the top of the **Profile** tab. Press **Write summary** or **Rewrite summary** for a new one. Without an AI model the tab shows no summary.
+- **Account scan**: a reading of one company *for you*, naming records and showing words. It is never shared, because it is made from what you can see.
+- **Growth fit**: what this company is worth to *you*, in bands. It is on the **Profile** tab while the company has no open deal and no live project. It lists only the facts that are missing or out of date, and says how many it needs. If you may edit the company, add one there. Technology is the one you cannot add: only a read of the website finds it.
+- **VAT check**: asks the EU list and keeps the answer. A company never checked shows as not checked, not as failed.
+- **Group totals**: the numbers of a parent company, under **Connections** on the **Profile** tab. The companies under it that you can read are added in, and a line counts those you cannot. Where no exchange rate is there, it shows no total and does not guess a rate. **Won this quarter** counts deals by the day they were won. Pick **Year**, **Quarter** or **Month**, or step back with the arrows, to see an earlier period.
 
-The dossier, the scan and the growth fit are yours alone, because each is made from one reader's own view. The dossier and the growth fit are in your language. An agent you connected reads yours, and no colleague's.
+  The **Weighted deal value today** is always the open deals as they stand now, whatever period you pick.
+
+The summary, the scan and the growth fit are yours alone, because each is made from one reader's own view. The summary and the growth fit are in your language. An agent you connected reads yours, and no colleague's.
 
 ### When it is not available
 
-If your Margince has no website reader, the panel says "Website research is not configured on this server." The button stays in view, so if you press it and get that sentence, the cause is your Margince, not the company's website.
+If your Margince has no website reader, a press on the button says "Website research is not configured on this server." The button stays in view, so if you press it and get that sentence, the cause is your Margince, not the company's website.
 
-### What does the Technology card on a company show?
-The **Technology** card shows what this company publicly runs, read from its DNS records, certificates and home page.
+### What does Technology on a company show?
+**Technology** shows what this company publicly runs, read from its DNS records, certificates and home page.
 1. Open the company and choose the **Profile** tab.
-2. Find **Technology** under the website research card.
-3. Read its parts: **Mail**, **Website technology**, **Services** and **Hosting**.
-4. Open a value's evidence mark to see the public record behind it.
-The card has no button. To refresh it, press **Read website again** on the website research card. A source that did not answer is named. The card says its last result still stands only when there is one.
+2. Go to **Record keeping** and find **Technology**.
+3. Read its parts: **Mail system**, **Mail authentication**, **Website technology**, **Services** and **Hosting**.
+4. Press a value to see the public record behind it.
+**Technology** has no button of its own. To refresh it, press **Read website again** under **Facts**. A source that did not answer is named. It says its last result still stands only when there is one.
 Also called: tech stack, technographics, what software a company uses, mail provider, hosting provider.
 
 ## What a company publicly runs
 
-The **Technology** card fills in on its own after the company's website is read. Until then the card does not appear.
+**Technology** fills in on its own after the company's website is read. Until then it says "No technology found yet".
 
 | Part | What it says | Read from |
 |---|---|---|
-| **Mail** | Who runs their mail, such as Google Workspace or Microsoft 365, and how their mail is protected | The company's public mail records |
+| **Mail system** and **Mail authentication** | Who runs their mail, such as Google Workspace or Microsoft 365, and how their mail is protected | The company's public mail records |
 | **Website technology** | What the site is built with, such as Shopware, WordPress or Matomo | The pages the website read fetched |
 | **Services** | What they operate, such as a webshop, a careers site, a customer portal or a status page | Public certificate logs |
 | **Hosting** | Where the site runs, such as Hetzner, AWS or Cloudflare | The site's public address records |
@@ -379,21 +375,21 @@ No AI model is involved. Every value comes from fixed rules, and each one names 
 
 **Website technology** has two kinds of value. One is what the site itself serves, such as a page header or a script. The other is what the company states it uses, on its own pages. A vendor that is only named, compared or listed as a partner is not counted.
 
-### How the card stays current
+### How Technology stays current
 
 Mail, hosting and services refresh on their own once they are about a week old. **Website technology** changes only when the website is read again, because only a read sees the pages.
 
 A company that moves from Google to Microsoft 365 ends up with one mail provider, not two. A change shows among the company's **Signals** as **Technology change**.
 
-When a source did not answer, the card names it, such as "Certificates did not respond. The previous result is unchanged." So a missing service can mean "not checked today", not "they have none". "The site blocked the read." means the site refused the page read.
+When a source did not answer, **Technology** names it, such as "Certificates did not respond. The previous result is unchanged." So a missing service can mean "not checked today", not "they have none". "The site blocked the read." means the site refused the page read.
 
-A value a colleague corrected by hand stays on the card, and no refresh removes it.
+A value a colleague corrected by hand stays, and no refresh removes it.
 
 Certificate logs list every address on a company's certificates, and some carry the names of staff. Margince keeps only addresses that name a service, so a name never reaches the record.
 
-### When the card stays empty
+### When Technology stays empty
 
-- The company has no website on file. The card reads only the website the company record holds.
-- Nobody has read the website yet. Press **Start company research**.
+- The company has no website on file. Margince reads only the website the company record holds.
+- Nobody has read the website yet. Press **Read website** under **Facts**.
 - The company publishes few signals. A small site on shared hosting is a normal empty result.
-- Your Margince has no public lookups set up. The card then says so. Ask whoever runs your installation.
+- Your Margince has no public lookups set up. **Technology** then says so. Ask whoever runs your installation.

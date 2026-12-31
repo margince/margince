@@ -5,6 +5,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { Panel } from "../../design-system/panel";
 import { StoryProviders, stubWithSession } from "../../testing/story-utils";
+import { SiteReadNotice } from "./companydeepread";
 import {
   type FactFilter,
   FactsCard,
@@ -20,6 +21,12 @@ type Shown = Readonly<{
   stopped?: boolean;
 }>;
 
+const STOPPED = (
+  <SiteReadNotice
+    report={siteRead({ status: "partial", stopped_reason: "budget" })}
+  />
+);
+
 function Card({
   filter: first = "all",
   query: words = "",
@@ -34,11 +41,7 @@ function Card({
       <Panel>
         <FactsCard
           facts={facts}
-          report={
-            stopped
-              ? siteRead({ status: "partial", stopped_reason: "budget" })
-              : siteRead()
-          }
+          notice={stopped && STOPPED}
           view={{ ...view, filter, setFilter, query, setQuery }}
           canEdit
           acts={IDLE_ACTS}
@@ -76,6 +79,18 @@ export const SearchMatches: Story = { args: { query: "serv" } };
 export const SearchFindsNothing: Story = { args: { query: "zzz" } };
 /** The read's own news stands between the toolbar and the values. */
 export const ReadStoppedEarly: Story = { args: { stopped: true } };
+/** The read's news shows before the facts do. */
+export const PendingAfterStoppedRead: Story = {
+  render: () => (
+    <StoryProviders>
+      <div className="co-overview-stack">
+        <Panel>
+          <FactsPending notice={STOPPED} />
+        </Panel>
+      </div>
+    </StoryProviders>
+  ),
+};
 export const Pending: Story = {
   render: () => (
     <StoryProviders>

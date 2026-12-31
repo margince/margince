@@ -3661,21 +3661,15 @@ export const en = {
   "tab.overview": "Overview",
   "tab.relationships": "People and companies",
   "tab.partner": "Partner",
-  "tab.rollup": "Roll-up",
   "tab.history": "History",
 
   "rollup.weightedPipeline": "Weighted deal value today",
   "rollup.closedWon": "Won this quarter",
   "rollup.activity30d": "Activity, 30 days",
   "rollup.accounts": "Companies included",
-  "rollup.excluded_one": "{count} hidden company excluded",
-  "rollup.excluded_other": "{count} hidden companies excluded",
   "rollup.fxUnavailable": "Total unavailable without an exchange rate.",
-  "rollup.computedAt": "Computed at {when}",
   "rollup.wonIn": "Won in {period}",
   "rollup.quarterOf": "Q{quarter} {year}",
-  "rollup.periodNote":
-    "Won deals count in {period} by the day they were won. The weighted deal value is the open deals today.",
   "rollup.period.label": "Period for won deals",
   "rollup.period.quarterUnderWay": "This quarter",
   "rollup.period.year": "Year",
@@ -5275,8 +5269,6 @@ export const en = {
   "co.brief.generatedAt": "as of {when}",
   "co.assembly.writtenNow": "written just now",
   "co.growthFit.title": "Growth fit",
-  "co.growthFit.help":
-    "An AI reading of how well this company fits what your team sells, from seven inputs such as industry, size and the technology they run. Record more of them for a firmer answer.",
   "co.growthFit.unavailable":
     "Assessment could not be loaded. The company record is unchanged.",
   "co.growthFit.assembling":
@@ -5294,14 +5286,9 @@ export const en = {
   "co.growthFit.dim.access": "Access",
   "co.growthFit.band.moderate": "Moderate fit",
   "co.growthFit.band.weak": "Weak fit",
-  "co.growthFit.band.unknown": "Not enough data",
   "co.growthFit.completeness": "{present} of {expected} inputs recorded",
-  "co.growthFit.missing": "Still missing",
-  "co.growthFit.inputs": "What the fit is judged on",
   "co.growthFit.rule":
     "At least {needed} of {expected} inputs are needed to judge the fit.",
-  "co.growthFit.inputMissing": "Missing",
-  "co.growthFit.inputStale": "Out of date",
   "co.growthFit.fromSiteRead": "Found when the website is read.",
   "co.growthFit.capped": "Held back: {reason}.",
   "industry.agriculture": "Agriculture",
@@ -5330,42 +5317,16 @@ export const en = {
   "industry.pharmaBiotech": "Pharma and Biotech",
   "industry.realEstate": "Real Estate",
   "industry.telecommunications": "Telecommunications",
-  "co.growthFit.input.offerSummary": "what they offer",
-  "co.growthFit.input.icp": "who they sell to",
-  "co.growthFit.input.industry": "their industry",
-  "co.growthFit.input.buyingCenter": "who does the buying",
-  "co.growthFit.input.buyingIntents": "what they buy for",
-  "co.growthFit.input.employeeRange": "how big they are",
-  "co.growthFit.input.technology": "the technology they run",
-  "co.growthFit.step.gatherInputs":
-    "Next: find out {missing} before this fit can be judged.",
-  "co.growthFit.step.recordProfile":
-    "Next: record more of this company’s profile before a fit can be judged.",
   "co.growthFit.step.confirmOffering":
     "Next: confirm your own company profile, so a fit is measured against what you actually sell rather than a guess.",
-  "co.growthFit.step.configureModel":
-    "Next: the facts needed are all recorded, but nothing is configured to judge them. Ask an administrator to configure the AI model.",
-  "co.growthFit.step.retryLater":
-    "Next: the facts needed are all recorded, but the assessment could not be written this time. Try again in a few minutes.",
   "co.growthFit.positive": "Supporting factors",
   "co.growthFit.negative": "Limiting factors",
   "co.growthFit.whitespace": "Sales potential",
   "co.growthFit.objections": "Likely objections",
   "co.growthFit.angle": "Suggested approach",
-  "co.dossier.title": "Company overview",
   "co.dossier.unavailable":
     "Overview could not be loaded. The company record is unchanged.",
   "co.dossier.stale": "Sources last read over a month ago",
-  "co.dossier.rewrite": "Regenerate",
-  "co.dossier.rewriting": "Regenerating…",
-  "co.dossier.writing":
-    "Writing the company overview. The first one reads the whole record and can take a minute.",
-  "co.dossier.section.summary": "Summary",
-  "co.dossier.section.products_services": "Products and services",
-  "co.dossier.section.markets": "Markets",
-  "co.dossier.section.buying_center": "Buying center",
-  "co.dossier.section.differentiation": "Differentiation",
-  "co.dossier.section.firmographics": "Size, age and registration",
   "co.evidence.unavailable":
     "Source could not be loaded. The record is unchanged.",
   "co.evidence.producedBy": "recorded by {who}",
@@ -5534,7 +5495,6 @@ export const en = {
   "approval.field.limit": "Limit",
   "approval.field.allowance": "Requested",
   "co.assistant.title": "Ask about this company",
-  "co.ask.title": "Ask Margince",
   "co.ask.q.whats_open": "What is open here?",
   "co.ask.q.meeting_prep": "Prepare for a meeting",
   "co.ask.q.whats_changed": "What changed recently?",
@@ -6112,10 +6072,6 @@ export const en = {
   "co.profileField.register_number": "Register number",
   "co.profileField.industry": "Industry",
   "co.profileField.history": "History",
-  "co.narrative.title": "How they sell and to whom",
-  "co.narrative.add": "Add",
-  "co.narrative.notOnSite": "Not on their website",
-  "co.narrative.notReadYet": "Not read from their website yet",
   "co.leads.title": "Linked leads",
   "co.leads.more": "Show all linked leads",
   "co.leads.list": "Open lead list",
@@ -6318,7 +6274,6 @@ export const en = {
   "co.vat.askingBusy": "Checking with register…",
   "co.vat.asking": "Checking VAT ID…",
   "co.tech.title": "Technology",
-  "co.tech.mail": "Mail",
   "co.tech.web": "Website technology",
   "co.tech.services": "Services",
   "co.tech.hosting": "Hosting",
@@ -6334,7 +6289,6 @@ export const en = {
   "co.tech.lane.homepage": "Homepage",
   "signal.kind.technical_change": "Technology change",
   "co.factField.quantified_outcome": "Result",
-  "co.facts.title": "Company facts",
   "co.facts.empty": "No facts for this company yet.",
   "co.facts.add": "Add fact",
   "co.facts.addField": "Fact type",
@@ -6348,7 +6302,6 @@ export const en = {
   "co.facts.removeConfirm": "Remove",
   "co.facts.removeAsk":
     "{field} is recorded as “{value}”. Removing it marks this as not a fact about the company. A later read of the website may add it again.",
-  "co.facts.showAll": "Show all {count}",
   "co.facts.showLess": "Show fewer",
   "co.chapter.profile": "Profile",
   "co.chapter.facts": "Facts",
@@ -6364,7 +6317,6 @@ export const en = {
   "co.profile.notOnSite": "Not on their website:",
   "co.profile.notFilled": "Not filled in yet:",
   "co.profile.addField": "Add {field}",
-  "co.profile.updateField": "Update {field}",
   "co.profile.empty": "No profile for this company yet.",
   "co.profile.writeSummary": "Write summary",
   "co.profile.rewriteSummary": "Rewrite summary",
@@ -6427,6 +6379,10 @@ export const en = {
     "{count} fact was not confirmed. It stays selected.",
   "co.facts.notConfirmed_other":
     "{count} facts were not confirmed. They stay selected.",
+  "co.facts.alreadyGone_one":
+    "{count} fact was already removed, so it was not confirmed.",
+  "co.facts.alreadyGone_other":
+    "{count} facts were already removed, so they were not confirmed.",
   "co.facts.notRemoved_one": "{count} fact was not removed. It stays selected.",
   "co.facts.notRemoved_other":
     "{count} facts were not removed. They stay selected.",
@@ -8465,13 +8421,6 @@ export const en = {
 
   "enrich.toInbox": "Open Worklist",
 
-  "deepread.title": "Research this company",
-  // Once a read exists the offer has been answered, so the panel names
-  // what it now holds rather than pitching a capability already used.
-  "deepread.titleRead": "Website research",
-  "deepread.sub":
-    "Reads the company’s website for domain, industry, size and locations, then suggests a first step. Findings stay staged until you accept. Nobody named on the site is added.",
-  "deepread.cta": "Start company research",
   "deepread.ctaAgain": "Read website again",
   "deepread.starting": "Starting…",
   "deepread.unavailable": "Website research is not configured on this server.",
@@ -8517,8 +8466,6 @@ export const en = {
   "deepread.step.running": "running",
   "deepread.step.queued": "waiting",
   "deepread.stopBudget": "model budget",
-  "deepread.factCount_one": "{count} fact with evidence staged",
-  "deepread.factCount_other": "{count} facts with evidence staged",
   "deepread.proposals_other": "{count} proposals awaiting review",
   "deepread.proposals_one": "{count} proposal awaiting review",
   "deepread.kindHome": "Home",
@@ -8765,8 +8712,6 @@ export const en = {
   "field.editEmails": "Edit emails",
   "field.editPhones": "Edit phone numbers",
   "field.addDomain": "Add domain",
-
-  "field.addRegisteredAddress": "Add registered address",
 
   "field.addTitle": "Add title",
 
@@ -17885,8 +17830,6 @@ export const en = {
   "pipeline.reason.triage_near_duplicate":
     "this domain looks like one already recorded, so it is held rather than duplicated",
   "companyTriage.title": "Company origin",
-  "companyTriage.empty":
-    "This company was not created from mail. Its Source line says where it came from.",
   "companyTriage.checkedAt": "checked {when}",
   "pipeline.reason.no_named_reader":
     "this thread has no reader a finding could be addressed to",

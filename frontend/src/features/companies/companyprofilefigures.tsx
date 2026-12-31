@@ -12,12 +12,13 @@ import {
 import { formatNumber } from "../../format/format";
 import { sizeBandRange } from "../../format/sizeband";
 import { type Locale, type Translator, useLocale, useT } from "../../i18n";
-import { bestFact } from "../../lib/bestfact";
 import {
   canonical,
   factFieldLabelKey,
   factKindLabelKey,
 } from "../../lib/factview";
+import { bestFact } from "./bestfact";
+import { factWords } from "./companyfactparts";
 import "./companyprofilechapter.css";
 
 type Company = components["schemas"]["Company"];
@@ -37,7 +38,11 @@ const FIGURE_ICONS: Readonly<Record<FigureKey, ReactNode>> = {
   certification: <BadgeCheck />,
 };
 
-/** The company at a glance, absent while fewer than two figures are known. */
+/**
+ * The company at a glance, absent while fewer than two figures are known. Not a
+ * plate `StatStrip`: that sets the name over the figure and has no place for the
+ * icon.
+ */
 export function KeyFigures({
   company,
   facts,
@@ -72,10 +77,11 @@ export function keyFigures(
   locale: Locale,
 ): Figure[] {
   const sound = facts.filter((fact) => !fact.suspect_reason);
+  const read = bestFact(facts, "employee_range");
   // The company's own band wins: the side column shows it, so the two agree.
   const employees = company.size_band
     ? sizeBandRange(company.size_band, locale)
-    : bestFact(facts, "employee_range")?.value;
+    : read && factWords(read, locale);
   return [
     stated("founded_year", bestFact(facts, "founded_year")?.value, t),
     stated("employee_range", employees, t),

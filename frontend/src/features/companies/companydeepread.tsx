@@ -5,7 +5,7 @@
 // how the last one ended, and the notice for whatever that sentence leaves out.
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useId, useMemo, useRef } from "react";
+import { useId } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { Badge, Button } from "../../design-system/atoms";
@@ -27,7 +27,6 @@ import { deferralDetail } from "../../lib/deferral-detail";
 import { throwProblem } from "../../lib/problem";
 import { navigate } from "../../lib/router";
 import { watchStartedAiRun } from "../../lib/startedairuns";
-import { factsKey } from "./companyfacts.query";
 import "../../components/company360.css";
 import "./companydeepread.css";
 import { labelFor } from "../../lib/labelfor";
@@ -235,44 +234,8 @@ function inFlight(report: SiteReadReport): boolean {
   );
 }
 
-/**
- * Reads the facts again once a read has ended, unless this visit asked for
- * them and its first answer about the read already said so.
- */
-export function useFactsAfterSiteRead(
-  companyId: string,
-  report: SiteReadReport | null | undefined,
-): void {
-  const queryClient = useQueryClient();
-  const opened = useMemo(() => {
-    const facts = queryClient.getQueryState(factsKey(companyId));
-    return {
-      answers: facts?.dataUpdateCount ?? 0,
-      asking: facts !== undefined && facts.fetchStatus !== "idle",
-    };
-  }, [companyId, queryClient]);
-  const first = useRef<{ opened: typeof opened; ended?: string }>(null);
-  const answered = report !== undefined;
-  const ended = report && !inFlight(report) ? report.read_id : undefined;
-  useEffect(() => {
-    if (!answered) {
-      return;
-    }
-    if (first.current?.opened !== opened) {
-      first.current = { opened, ended };
-    }
-    if (!ended) {
-      return;
-    }
-    const facts = queryClient.getQueryState(factsKey(companyId));
-    const askedHere =
-      !opened.asking &&
-      facts !== undefined &&
-      (facts.fetchStatus !== "idle" || facts.dataUpdateCount > opened.answers);
-    if (first.current.ended !== ended || !askedHere) {
-      queryClient.invalidateQueries({ queryKey: factsKey(companyId) });
-    }
-  }, [answered, ended, opened, companyId, queryClient]);
+function queued(report: SiteReadReport): boolean {
+  return report.status === "queued";
 }
 
 /** Which site the facts were read from, and how the last read ended. */
@@ -422,7 +385,10 @@ export function SiteReadVerb({ companyId }: Readonly<{ companyId: string }>) {
       <Button
         variant="aiQuiet"
         pending={start.isPending}
-        waiting={latest.data ? inFlight(latest.data) : false}
+        // A press on a queued read is let through: it raises the read's priority.
+        waiting={
+          latest.data ? inFlight(latest.data) && !queued(latest.data) : false
+        }
         busyLabel={t("deepread.starting")}
         reasonId={aiGate.reasonId}
         onClick={() => start.mutate({ companyId })}

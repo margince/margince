@@ -3,8 +3,8 @@
 
 import type { ReactNode } from "react";
 import type { components } from "../../api/schema";
-import type { OpenReceipt } from "../../components/citations";
 import { openCitation } from "../../components/citationroute";
+import type { OpenReceipt } from "../../components/citations";
 import { mapCompanyUpdate } from "../../components/companyform";
 import {
   formatSizeBand,

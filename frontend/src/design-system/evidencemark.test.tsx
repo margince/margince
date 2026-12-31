@@ -104,7 +104,9 @@ describe("evidence mark", () => {
       name: /Where “Fleet retrofits without downtime” came from/,
     });
     expect(panel.textContent).toContain("We retrofit fleets without downtime");
-    expect(panel.textContent).toContain("High confidence");
+    expect(panel.textContent).toContain(
+      englishCopy["evidence.confidence.high"],
+    );
     expect(
       within(panel)
         .getByRole("link", { name: "brandt.example" })

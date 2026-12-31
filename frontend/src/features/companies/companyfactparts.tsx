@@ -36,6 +36,7 @@ import {
 } from "../../lib/factview";
 import { useViewerZone } from "../../lib/viewerzone";
 import { derivedSource } from "./evidencesource";
+import { isStandingClaim } from "./evidenceverdict";
 import "./companyfacts.css";
 
 export type CompanyFact = components["schemas"]["CompanyFact"];
@@ -111,12 +112,15 @@ export type FactVerbActs = Readonly<{
 export function FactVerbs({
   fact,
   acts,
+  flagged,
   inList = false,
   onConfirmed,
   onLeave,
 }: Readonly<{
   fact: CompanyFact;
   acts: FactVerbActs;
+  // A reason to check the fact is open, and a confirm is what settles it.
+  flagged: boolean;
   inList?: boolean;
   onConfirmed?: () => void;
   // Runs before a verb that opens a dialog, so a panel holding the verbs closes.
@@ -127,7 +131,8 @@ export function FactVerbs({
   const value = factWords(fact, locale);
   const running = acts.busy.get(fact.id);
   const suspect = Boolean(fact.suspect_reason);
-  const confirm = isConfirmedFact(fact) ? null : (
+  const settled = isConfirmedFact(fact) || (isStandingClaim(fact) && !flagged);
+  const confirm = settled ? null : (
     <Button
       key="confirm"
       aria-label={t("co.facts.confirmNamed", { value })}
