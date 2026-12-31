@@ -143,15 +143,10 @@ jobs:
       - name: Explain an unavailable artifact on a rerun
         if: failure() && steps.download.outcome == 'failure' && github.run_attempt > 1
         run: echo "::error::If the build artifact expired, use Re-run all jobs to build it again."
-      - name: Unpack the test binaries
+      - name: Unpack the test binaries and build the migrated template
         run: |
-          mkdir -p "$RUNNER_TEMP/integration-bin"
-          source "$GITHUB_WORKSPACE/scripts/lib-lanebinaries.sh"
-          tar -I "$LANE_BIN_ZSTD" -xf "$RUNNER_TEMP/integration-bin.tar.zst" -C "$RUNNER_TEMP/integration-bin"
-          test -x "$RUNNER_TEMP/integration-bin/migrate"
+          "$GITHUB_WORKSPACE/scripts/unpack-lane-binaries.sh" "$RUNNER_TEMP/integration-bin"
           echo "MARGINCE_MIGRATE_BIN=$RUNNER_TEMP/integration-bin/migrate" >> "$GITHUB_ENV"
-      - name: Build the migrated template
-        run: make test-db-up
       # The claims of each attempt are their own, so `Re-run failed jobs` gets a
       # fresh queue. When the build did not run again, the green shards of the
       # earlier attempt keep their groups, and the shards that run again skip

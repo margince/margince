@@ -18,8 +18,8 @@ import {
   useSavedViews,
   useSaveView,
   viewNameTaken,
-} from "./savedviews.queries";
-import { viewNameRefusal } from "./viewnamerefusal";
+} from "../../lib/savedviews.queries";
+import { viewNameRefusal } from "../../lib/viewnamerefusal";
 
 /**
  * "Rename": the view's name, prefilled, against the version it was read at.

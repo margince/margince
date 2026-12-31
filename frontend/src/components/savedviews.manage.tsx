@@ -2,19 +2,19 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useId, useState } from "react";
-import { Button, Field, Modal, TextInput } from "../../design-system/atoms";
-import { ErrorLine } from "../../design-system/errorline";
-import { Heading } from "../../design-system/heading";
-import { useSinglePress } from "../../design-system/presslatch";
-import { useFieldFaults } from "../../design-system/savepage";
-import { useLocale, useT } from "../../i18n";
-import { blankRequired, problemMessageOf } from "../../lib/problem";
+import { Button, Field, Modal, TextInput } from "../design-system/atoms";
+import { ErrorLine } from "../design-system/errorline";
+import { Heading } from "../design-system/heading";
+import { useSinglePress } from "../design-system/presslatch";
+import { useFieldFaults } from "../design-system/savepage";
+import { useLocale, useT } from "../i18n";
+import { blankRequired, problemMessageOf } from "../lib/problem";
 import {
   type SavedView,
   useSaveView,
   viewNameTaken,
-} from "./savedviews.queries";
-import { viewNameRefusal } from "./viewnamerefusal";
+} from "../lib/savedviews.queries";
+import { viewNameRefusal } from "../lib/viewnamerefusal";
 import "./savedviews.css";
 
 // Renaming and deleting the reader's own saved views. One dialog listing every
