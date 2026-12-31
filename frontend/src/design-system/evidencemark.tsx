@@ -2,13 +2,11 @@ import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useT } from "../i18n";
 import { useAnchoredToTrigger } from "./anchored";
-import { Button } from "./atoms";
 import { coveredByDialog, pressedOnToast } from "./dialogfocus";
 import { useHoverIntent } from "./hoverintent";
 import { usePortalPanelFocus } from "./portalfocus";
+import { type EvidenceMarkSource, SourceReceipt } from "./sourcereceipt";
 import { useTopLayer } from "./toplayer";
-import type { ConfidenceLevel, Provenance } from "./trust";
-import { ProvenanceTag } from "./trust";
 import "./evidencemark.css";
 
 // The ONE provenance affordance (design-language §4).
@@ -32,18 +30,7 @@ import "./evidencemark.css";
 // true for every input method rather than assumed.
 let closeOpenMark: (() => void) | null = null;
 
-export type EvidenceMarkSource = {
-  provenance: Provenance;
-  confidence?: ConfidenceLevel;
-  snippet?: string | null;
-  // Where the claim was read when that is a record rather than a page, such as
-  // "From a meeting on 12 Nov 2026".
-  origin?: string | null;
-  // Opens the record the origin names; absent when this reader may not.
-  openOrigin?: () => void;
-  sourceUrl?: string | null;
-  at?: string | null;
-};
+export type { EvidenceMarkSource } from "./sourcereceipt";
 
 export function EvidenceMark({
   value,
@@ -83,15 +70,22 @@ export function EvidenceMark({
   useTopLayer(panelRef, open);
   // The receipt opens under a pointer that has SETTLED on the value, and
   // closes once the pointer has left both the value and the receipt: a claim
-  // is checked by resting on it, not by clicking through to it. The click
-  // still toggles, for a touch screen and for a reader who wants it to stay.
+  // is checked by resting on it, not by clicking through to it. A press keeps
+  // the receipt open until the reader closes it, however it came to be open.
   const hover = useHoverIntent(
     () => {
+      if (open) return;
       setOpenedBy("hover");
       setOpen(true);
     },
-    () => setOpen(false),
+    () => {
+      if (openedBy === "hover") setOpen(false);
+    },
   );
+  const press = () => {
+    setOpenedBy("press");
+    setOpen(!open || openedBy === "hover");
+  };
   // Focus, shared with the popover's own portalled panel: into the panel when a
   // press opened it and there is a control to land on (a receipt with no "Full
   // history" link has nothing to focus, and a screen reader is already on the
@@ -178,10 +172,7 @@ export function EvidenceMark({
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
         aria-label={name}
-        onClick={() => {
-          setOpenedBy("press");
-          setOpen((was) => !was);
-        }}
+        onClick={press}
       >
         {value}
       </button>
@@ -212,49 +203,12 @@ export function EvidenceMark({
               maxHeight: `${at.maxHeight}px`,
             }}
           >
-            <p className="evmark-row">
-              <ProvenanceTag provenance={source.provenance} />
-              {source.confidence && (
-                <span>{t(`confidence.${source.confidence}`)}</span>
-              )}
-            </p>
-            {source.snippet && (
-              <blockquote className="evmark-snippet">
-                {source.snippet}
-              </blockquote>
-            )}
-            {source.origin && (
-              <p className="evmark-source">
-                {source.openOrigin ? (
-                  <Button
-                    variant="link"
-                    align="start"
-                    onClick={() => {
-                      setOpen(false);
-                      source.openOrigin?.();
-                    }}
-                  >
-                    {source.origin}
-                  </Button>
-                ) : (
-                  source.origin
-                )}
-              </p>
-            )}
-            {source.sourceUrl && (
-              <p className="evmark-source">{source.sourceUrl}</p>
-            )}
-            {source.at && <p className="evmark-at">{source.at}</p>}
-            {onOpenHistory && (
-              <Button
-                onClick={() => {
-                  setOpen(false);
-                  onOpenHistory();
-                }}
-              >
-                {historyLabel ?? t("evidence.fullHistory")}
-              </Button>
-            )}
+            <SourceReceipt
+              source={source}
+              onOpenHistory={onOpenHistory}
+              historyLabel={historyLabel}
+              onLeave={() => setOpen(false)}
+            />
           </section>,
           document.body,
         )}

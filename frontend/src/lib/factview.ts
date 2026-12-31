@@ -1,5 +1,11 @@
 import type { components } from "../api/schema";
-import { forReader } from "../format/collate";
+import { confidenceLevel } from "../design-system/trust";
+import {
+  forReader,
+  holdsEveryWord,
+  searchWords,
+  stable,
+} from "../format/collate";
 import type { Locale, Translator } from "../i18n";
 import type { MessageKey } from "../i18n/en";
 import { labelFor } from "./labelfor";
@@ -21,6 +27,7 @@ import { labelFor } from "./labelfor";
 type CompanyFact = components["schemas"]["CompanyFact"];
 type FactField = CompanyFact["field"];
 type FactCategory = CompanyFact["category"];
+type FactSuspectReason = NonNullable<CompanyFact["suspect_reason"]>;
 
 /**
  * canonical is the form two spellings of one fact share.
@@ -69,6 +76,27 @@ export const FACT_FIELD_LABELS: Record<FactField, MessageKey> = {
 
 export function factFieldLabelKey(field: FactField): MessageKey {
   return labelFor(FACT_FIELD_LABELS, field);
+}
+
+/** FACT_KIND_LABELS names each field as a row of many values: "Products". */
+export const FACT_KIND_LABELS: Record<FactField, MessageKey> = {
+  ...FACT_FIELD_LABELS,
+  location: "co.factKind.location",
+  service: "co.factKind.service",
+  product: "co.factKind.product",
+  capability: "co.factKind.capability",
+  served_industry: "co.factKind.served_industry",
+  company_size: "co.factKind.company_size",
+  geography: "co.factKind.geography",
+  language: "co.factKind.language",
+  certification: "co.factKind.certification",
+  partner: "co.factKind.partner",
+  named_customer: "co.factKind.named_customer",
+  quantified_outcome: "co.factKind.quantified_outcome",
+};
+
+export function factKindLabelKey(field: FactField): MessageKey {
+  return labelFor(FACT_KIND_LABELS, field);
 }
 
 /** FACT_CATEGORY_LABELS names every fact category in the reader's language. */
@@ -242,4 +270,229 @@ function order(
       locale,
     ) || forReader(a.value, b.value, locale)
   );
+}
+
+export type FactKindGroupId =
+  | "offering"
+  | "market"
+  | "proof"
+  | "company"
+  | "other";
+
+export type FactKind = { field: FactField; facts: CompanyFact[] };
+export type FactKindGroup = { id: FactKindGroupId; kinds: FactKind[] };
+
+const FACT_KIND_GROUPS: readonly Readonly<{
+  id: FactKindGroupId;
+  fields: readonly FactField[];
+}>[] = [
+  { id: "offering", fields: ["product", "service", "capability"] },
+  {
+    id: "market",
+    fields: [
+      "named_customer",
+      "served_industry",
+      "geography",
+      "company_size",
+      "language",
+    ],
+  },
+  { id: "proof", fields: ["certification", "partner", "quantified_outcome"] },
+  {
+    id: "company",
+    fields: [
+      "founded_year",
+      "employee_range",
+      "location",
+      "phone",
+      "contact_email",
+    ],
+  },
+];
+
+const FACT_KIND_GROUP_LABELS: Record<FactKindGroupId, MessageKey> = {
+  offering: "company.factCategory.offering",
+  market: "company.factCategory.market",
+  proof: "co.factGroup.proof",
+  company: "company.factCategory.company",
+  other: "co.factGroup.other",
+};
+
+export function factKindGroupLabelKey(id: FactKindGroupId): MessageKey {
+  return FACT_KIND_GROUP_LABELS[id];
+}
+
+/**
+ * factKinds arranges every given fact as one row per kind, under four groups.
+ * A field this build does not place goes under "other", so it still shows.
+ */
+export function factKinds(
+  facts: readonly CompanyFact[],
+  locale: Locale,
+): FactKindGroup[] {
+  const byField = new Map<FactField, CompanyFact[]>();
+  for (const fact of facts) {
+    byField.set(fact.field, [...(byField.get(fact.field) ?? []), fact]);
+  }
+  const placed = new Set(FACT_KIND_GROUPS.flatMap((group) => group.fields));
+  const groups = [
+    ...FACT_KIND_GROUPS,
+    {
+      id: "other" as const,
+      fields: [...byField.keys()]
+        .filter((field) => !placed.has(field))
+        .sort(stable),
+    },
+  ];
+  return groups
+    .map(({ id, fields }) => ({
+      id,
+      kinds: fields.flatMap((field) => {
+        const held = byField.get(field);
+        return held
+          ? [{ field, facts: held.sort((a, b) => byValue(a, b, locale)) }]
+          : [];
+      }),
+    }))
+    .filter((group) => group.kinds.length > 0);
+}
+
+function byValue(a: CompanyFact, b: CompanyFact, locale: Locale): number {
+  return forReader(a.value, b.value, locale) || stable(a.id, b.id);
+}
+
+/** Whether a human confirmed this fact or stated it. */
+export function isConfirmedFact(fact: CompanyFact): boolean {
+  return fact.source === "human" || Boolean(fact.verified_at);
+}
+
+export type FactCheckReason =
+  | { kind: "suspect"; reason: FactSuspectReason }
+  // `of` is the fact that stays unflagged; its `field` differs from the
+  // flagged one's when the same offering is listed under two kinds.
+  | { kind: "duplicate"; of: CompanyFact }
+  | { kind: "lowConfidence" };
+
+export type FactCheck = { fact: CompanyFact; reason: FactCheckReason };
+
+const FACT_SUSPECT_LABELS: Record<FactSuspectReason, MessageKey> = {
+  phone_shaped_location: "co.factSuspect.phoneShapedLocation",
+  not_a_phone: "co.factSuspect.notAPhone",
+  not_a_year: "co.factSuspect.notAYear",
+  not_an_email: "co.factSuspect.notAnEmail",
+  not_a_size: "co.factSuspect.notASize",
+};
+
+/** The reason in the reader's words, for the fact it was given for. */
+export function factCheckLabel(
+  { fact, reason }: FactCheck,
+  t: Translator,
+): string {
+  switch (reason.kind) {
+    case "suspect":
+      return t(labelFor(FACT_SUSPECT_LABELS, reason.reason));
+    case "duplicate":
+      return reason.of.field === fact.field
+        ? t("co.factCheck.similar", { value: reason.of.value })
+        : t("co.factCheck.alsoUnder", {
+            kind: t(factKindLabelKey(reason.of.field)),
+          });
+    case "lowConfidence":
+      return t("evidence.confidence.low");
+  }
+}
+
+const CHECK_ORDER: Record<FactCheckReason["kind"], number> = {
+  suspect: 0,
+  duplicate: 1,
+  lowConfidence: 2,
+};
+
+/**
+ * factChecks lists the machine-read facts a reader should look at, each with
+ * its most pressing reason: suspect first, then duplicates, then low confidence.
+ */
+export function factChecks(
+  facts: readonly CompanyFact[],
+  locale: Locale,
+): FactCheck[] {
+  const sameKind = bestByKey(facts, sameKindKey);
+  const sameOffering = bestByKey(facts, sameOfferingKey);
+  const reasonFor = (fact: CompanyFact): FactCheckReason | undefined => {
+    if (fact.suspect_reason) {
+      return { kind: "suspect", reason: fact.suspect_reason };
+    }
+    const best = [
+      sameKind.get(sameKindKey(fact) ?? ""),
+      sameOffering.get(sameOfferingKey(fact) ?? ""),
+    ].find((one) => one !== undefined && one !== fact);
+    if (best) {
+      return { kind: "duplicate", of: best };
+    }
+    return confidenceLevel(fact.confidence) === "low"
+      ? { kind: "lowConfidence" }
+      : undefined;
+  };
+  return facts
+    .filter((fact) => !isConfirmedFact(fact))
+    .flatMap((fact) => {
+      const reason = reasonFor(fact);
+      return reason ? [{ fact, reason }] : [];
+    })
+    .sort(
+      (a, b) =>
+        CHECK_ORDER[a.reason.kind] - CHECK_ORDER[b.reason.kind] ||
+        byValue(a.fact, b.fact, locale),
+    );
+}
+
+const TRAILING_QUALIFIER = /\s*\([^()]*\)\s*$/;
+
+// A value with no letter or digit has no canonical form to share.
+function sameKindKey(fact: CompanyFact): string | undefined {
+  const name =
+    canonical(fact.value.replace(TRAILING_QUALIFIER, "")) ||
+    canonical(fact.value);
+  return name ? `${fact.field} ${name}` : undefined;
+}
+
+function sameOfferingKey(fact: CompanyFact): string | undefined {
+  return fact.field in OFFERING_RANK
+    ? canonical(fact.value) || undefined
+    : undefined;
+}
+
+// The one fact per key that is never the duplicate. A suspect fact never
+// stands for its key: it would send the reader to the wrong value.
+function bestByKey(
+  facts: readonly CompanyFact[],
+  keyOf: (fact: CompanyFact) => string | undefined,
+): Map<string, CompanyFact> {
+  const best = new Map<string, CompanyFact>();
+  for (const fact of facts) {
+    const key = keyOf(fact);
+    if (!key || (fact.suspect_reason && !isConfirmedFact(fact))) continue;
+    const held = best.get(key);
+    if (!held || outranks(fact, held)) best.set(key, fact);
+  }
+  return best;
+}
+
+function outranks(a: CompanyFact, b: CompanyFact): boolean {
+  if (isConfirmedFact(a) !== isConfirmedFact(b)) return isConfirmedFact(a);
+  if (better(a, b) !== better(b, a)) return better(a, b);
+  return stable(a.id, b.id) < 0;
+}
+
+/** Whether every word typed is in the fact's value or its kind's name. */
+export function factMatches(
+  fact: CompanyFact,
+  query: string,
+  t: Translator,
+): boolean {
+  return holdsEveryWord(searchWords(query), [
+    fact.value,
+    t(factFieldLabelKey(fact.field)),
+    t(factKindLabelKey(fact.field)),
+  ]);
 }

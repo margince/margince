@@ -115,6 +115,14 @@
   outline-offset: 2px;
   box-shadow: var(--focus-glow);
 }
+.chapter-jump-icon {
+  display: inline-flex;
+  color: var(--textSecondary);
+}
+.chapter-jump-icon svg {
+  inline-size: 14px;
+  block-size: 14px;
+}
 .chapter-jump-title {
   white-space: nowrap;
 }

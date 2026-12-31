@@ -66,13 +66,18 @@ export function Chapter({
 }
 
 // The row of chips over a tab's chapters: each names a chapter and its reading,
-// and moves focus there.
+// and moves focus there. Give every chip an `icon` or none.
 export function ChapterJump({
   label,
   chapters,
 }: Readonly<{
   label: string;
-  chapters: ReadonlyArray<{ id: string; title: string; reading?: string }>;
+  chapters: ReadonlyArray<{
+    id: string;
+    title: string;
+    reading?: string;
+    icon?: ReactNode;
+  }>;
 }>) {
   const jumpTo = useJumpTo();
   return (
@@ -84,6 +89,11 @@ export function ChapterJump({
           className="chapter-jump-chip"
           onClick={() => jumpTo(c.id)}
         >
+          {c.icon ? (
+            <span className="chapter-jump-icon" aria-hidden="true">
+              {c.icon}
+            </span>
+          ) : null}
           <span className="chapter-jump-title">{c.title}</span>
           {c.reading ? (
             <span className="chapter-jump-reading">{c.reading}</span>

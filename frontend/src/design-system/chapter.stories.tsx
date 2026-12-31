@@ -5,6 +5,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { LocaleProvider } from "../i18n";
 import { Badge, Button } from "./atoms";
 import { Chapter, ChapterJump, Chapters } from "./chapter";
+import { Building2, Gauge, ListChecks, ScrollText } from "./icons";
 import { Panel, PanelBody } from "./panel";
 
 // A long record tab as chapters: the same anatomy in each, so the reader
@@ -87,6 +88,26 @@ export const AnswerOnly: Story = {
       id="none"
       title="Way in"
       answer="No one corresponds with this contact"
+    />
+  ),
+};
+
+// Chips with an icon each, for a tab whose parts are known by their glyph.
+export const JumpWithIcons: Story = {
+  render: () => (
+    <ChapterJump
+      label="On this tab"
+      chapters={[
+        {
+          id: "profile",
+          title: "Profile",
+          reading: "9 of 12",
+          icon: <Building2 />,
+        },
+        { id: "facts", title: "Facts", reading: "97", icon: <ListChecks /> },
+        { id: "fit", title: "Growth fit", icon: <Gauge /> },
+        { id: "record", title: "Record keeping", icon: <ScrollText /> },
+      ]}
     />
   ),
 };

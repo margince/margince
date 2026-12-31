@@ -5,6 +5,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -103,8 +104,13 @@ describe("evidence mark", () => {
       name: /Where “Fleet retrofits without downtime” came from/,
     });
     expect(panel.textContent).toContain("We retrofit fleets without downtime");
-    expect(panel.textContent).toContain("https://brandt.example");
-    expect(panel.textContent).toContain("1 Jul 2026");
+    expect(panel.textContent).toContain("High confidence");
+    expect(
+      within(panel)
+        .getByRole("link", { name: "brandt.example" })
+        .getAttribute("href"),
+    ).toBe("https://brandt.example/");
+    expect(panel.textContent).toContain("Read on 1 Jul 2026");
     // The snippet is quoted markup, so it never reads as the product's own
     // words about the account.
     expect(panel.querySelector("blockquote")).toBeTruthy();
@@ -308,6 +314,33 @@ it("opens under a settled pointer and closes when it leaves", async () => {
   fireEvent.pointerEnter(mark);
   await waitFor(() => expect(screen.getByRole("region")).toBeTruthy());
   fireEvent.pointerLeave(mark);
+  await waitFor(() => expect(screen.queryByRole("region")).toBeNull());
+});
+
+it("stays open for a reader who presses the value after resting on it", async () => {
+  armHoverIntent();
+  show(
+    <EvidenceMark
+      value="1998"
+      source={{ provenance: { kind: "agent", agent: "capture" } }}
+      onOpenHistory={() => {}}
+    />,
+  );
+  const trigger = screen.getByRole("button", { name: /1998/ });
+  const mark = trigger.parentElement;
+  if (!mark) {
+    throw new Error("the mark has no wrapper");
+  }
+  fireEvent.pointerEnter(mark);
+  await waitFor(() => expect(screen.getByRole("region")).toBeTruthy());
+
+  fireEvent.click(trigger);
+  expect(screen.getByRole("region")).toBeTruthy();
+  expect(document.activeElement).toBe(
+    screen.getByRole("button", { name: englishCopy["evidence.fullHistory"] }),
+  );
+
+  fireEvent.click(trigger);
   await waitFor(() => expect(screen.queryByRole("region")).toBeNull());
 });
 

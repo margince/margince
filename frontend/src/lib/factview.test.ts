@@ -4,7 +4,12 @@ import { type Locale, type Translator, translate } from "../i18n";
 import {
   canonical,
   FACT_FIELD_LABELS,
+  factCheckLabel,
+  factChecks,
   factFieldLabelKey,
+  factKindLabelKey,
+  factKinds,
+  factMatches,
   groupFacts,
 } from "./factview";
 
@@ -254,5 +259,175 @@ describe("groupFacts", () => {
     for (const field of fields) {
       expect(factFieldLabelKey(field)).toBe(`co.factField.${field}`);
     }
+  });
+});
+
+describe("factKinds", () => {
+  const of = (
+    id: string,
+    field: CompanyFact["field"],
+    value: string,
+    over: Partial<CompanyFact> = {},
+  ) => fact({ id, field, value, value_key: value, ...over });
+
+  it("reads Offering, Market, Proof, Company, with one row per kind", () => {
+    const groups = factKinds(
+      [
+        of("1", "phone", "+49 30 5550 100"),
+        of("2", "partner", "Baltic Tooling"),
+        of("3", "named_customer", "Arctos Marine"),
+        of("4", "service", "Repair"),
+        of("5", "product", "Valve block"),
+        of("6", "founded_year", "1974"),
+      ],
+      "en",
+    );
+    expect(groups.map((g) => [g.id, g.kinds.map((k) => k.field)])).toEqual([
+      ["offering", ["product", "service"]],
+      ["market", ["named_customer"]],
+      ["proof", ["partner"]],
+      ["company", ["founded_year", "phone"]],
+    ]);
+  });
+
+  it("orders values in the reader's alphabet and collapses none", () => {
+    const facts = [
+      of("1", "location", "Zwickau"),
+      of("2", "location", "Ähtäri"),
+      of("3", "location", "Bremen"),
+      of("4", "location", "bremen", { confidence: 0.99 }),
+    ];
+    const [company] = factKinds(facts, "de");
+    expect(company?.kinds[0]?.facts.map((f) => f.value)).toEqual([
+      "Ähtäri",
+      "bremen",
+      "Bremen",
+      "Zwickau",
+    ]);
+  });
+
+  it("shows a field a newer server sent under Other", () => {
+    const later = "award" as CompanyFact["field"];
+    const groups = factKinds([of("1", later, "Best plant")], "en");
+    expect(groups).toHaveLength(1);
+    expect(groups[0]?.id).toBe("other");
+    expect(groups[0]?.kinds[0]?.facts[0]?.value).toBe("Best plant");
+    expect(tFor("en")(factKindLabelKey(later))).not.toBe("");
+  });
+});
+
+describe("factChecks", () => {
+  const read = (id: string, over: Partial<CompanyFact>) =>
+    fact({ id, value_key: id, confidence: 0.9, ...over });
+  const flagged = (facts: CompanyFact[]) =>
+    factChecks(facts, "en").map((check) => [
+      check.fact.id,
+      factCheckLabel(check, tFor("en")),
+    ]);
+
+  it("lists suspect facts, then duplicates, then low confidence", () => {
+    expect(
+      flagged([
+        read("low", { value: "Large enterprises", confidence: 0.49 }),
+        read("sure", { value: "Mid-sized companies", confidence: 0.5 }),
+        read("a", { field: "service", value: "Contract manufacturing" }),
+        read("b", {
+          field: "service",
+          value: "Contract Manufacturing (series)",
+          confidence: 0.8,
+        }),
+        read("odd", {
+          field: "location",
+          value: "+49 40 5550 1288",
+          suspect_reason: "phone_shaped_location",
+          confidence: 0.2,
+        }),
+      ]),
+    ).toEqual([
+      ["odd", "Looks like a phone number"],
+      ["b", "Similar to Contract manufacturing"],
+      ["low", "Low confidence"],
+    ]);
+  });
+
+  it("flags one offering listed under two kinds on the less concrete kind", () => {
+    expect(
+      flagged([
+        read("cap", { field: "capability", value: "NordView Platform" }),
+        read("prod", {
+          field: "product",
+          value: "NordView platform",
+          confidence: 0.6,
+        }),
+      ]),
+    ).toEqual([["cap", "Also listed under Products"]]);
+  });
+
+  it("drops the qualifier only inside one kind", () => {
+    expect(
+      flagged([
+        read("cap", { field: "capability", value: "NordView (cloud)" }),
+        read("prod", { field: "product", value: "NordView" }),
+      ]),
+    ).toEqual([]);
+  });
+
+  it("keeps the same name under a partner and a customer apart", () => {
+    expect(
+      flagged([
+        read("p", { field: "partner", value: "Arctos Marine" }),
+        read("c", { field: "named_customer", value: "Arctos Marine" }),
+      ]),
+    ).toEqual([]);
+  });
+
+  it("flags one of two equal facts, whichever order they arrive in", () => {
+    const pair = [read("1", { value: "Rail" }), read("2", { value: "RAIL" })];
+    expect(flagged(pair)).toEqual(flagged([...pair].reverse()));
+    expect(flagged(pair)).toHaveLength(1);
+  });
+
+  it("never flags what a human confirmed or stated", () => {
+    expect(
+      flagged([
+        read("said", { value: "Rail", source: "human", confidence: 0.1 }),
+        read("agreed", {
+          value: "Rail (freight)",
+          verified_at: "2026-07-29T07:37:00Z",
+          suspect_reason: "not_a_size",
+          confidence: 0.1,
+        }),
+        read("read", { value: "rail", confidence: 1 }),
+      ]).map(([id]) => id),
+    ).toEqual(["read"]);
+  });
+
+  it("does not call an unrecorded confidence low", () => {
+    expect(flagged([read("1", { confidence: null })])).toEqual([]);
+  });
+
+  it("does not compare a good fact with a suspect one", () => {
+    expect(
+      flagged([
+        read("odd", { value: "Rail", suspect_reason: "not_a_size" }),
+        read("ok", { value: "Rail", confidence: 0.6 }),
+      ]).map(([id]) => id),
+    ).toEqual(["odd"]);
+  });
+});
+
+describe("factMatches", () => {
+  const customer = fact({ field: "named_customer", value: "Präzision-Werk" });
+
+  it("matches the value, folded, and either name of its kind", () => {
+    const t = tFor("en");
+    expect(factMatches(customer, "prazision werk", t)).toBe(true);
+    expect(factMatches(customer, "customers", t)).toBe(true);
+    expect(factMatches(customer, "customer prä", t)).toBe(true);
+    expect(factMatches(customer, "partner", t)).toBe(false);
+  });
+
+  it("matches every fact while nothing is typed", () => {
+    expect(factMatches(customer, "  ", tFor("en"))).toBe(true);
   });
 });
