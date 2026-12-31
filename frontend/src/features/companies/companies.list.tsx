@@ -33,6 +33,11 @@ import {
   recordListOrder,
   standardViews,
 } from "../../components/recordlist";
+import {
+  SavedViewsFailure,
+  SaveViewAction,
+  useSavedViewTabs,
+} from "../../components/savedviews";
 import { Button } from "../../design-system/atoms";
 import type { ListChip } from "../../design-system/listsurface";
 import { useListRefusal } from "../../design-system/listtable";
@@ -57,11 +62,6 @@ import { useViewerId } from "../../lib/session";
 import { listQueryParams } from "../../lib/tagfilter";
 import { useViewerZone } from "../../lib/viewerzone";
 import { useActionRefusal } from "../../lib/writerefusal";
-import {
-  SavedViewsFailure,
-  SaveViewAction,
-  useSavedViewTabs,
-} from "../lists/savedviews";
 import type { Company } from "./companies";
 import { companyColumns } from "./companies.columns";
 import { DORMANCY_LABELS, DORMANCY_RUNGS } from "./companyactivity";

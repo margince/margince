@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { nameRefusal } from "../../design-system/namedialog";
-import type { MessageKey } from "../../i18n/en";
+import { nameRefusal } from "../design-system/namedialog";
+import type { MessageKey } from "../i18n/en";
 
 export function viewNameRefusal(
   error: unknown,
