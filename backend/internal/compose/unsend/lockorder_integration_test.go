@@ -11,12 +11,9 @@ package unsend_test
 import (
 	"context"
 	"sync"
-	"sync/atomic"
 	"testing"
 	"time"
 
-	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/multitracer"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/compose"
@@ -24,7 +21,6 @@ import (
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/capture/mailmap"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
-	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/testdb"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -40,32 +36,19 @@ const (
 	holdQueuedSend = `SELECT 1 FROM river_job WHERE kind = '` + sendJobKind + `' FOR UPDATE`
 )
 
-// deadlockCount sees a deadlock that a retry goes on to hide.
-type deadlockCount struct{ seen atomic.Int32 }
-
-func (*deadlockCount) TraceQueryStart(ctx context.Context, _ *pgx.Conn, _ pgx.TraceQueryStartData) context.Context {
-	return ctx
-}
-
-func (d *deadlockCount) TraceQueryEnd(_ context.Context, _ *pgx.Conn, end pgx.TraceQueryEndData) {
-	if storekit.IsDeadlock(end.Err) {
-		d.seen.Add(1)
-	}
-}
-
 // threadedSend is a waiting reply to a captured mail, in a thread that a mail
 // naming both conversations merges into an earlier one.
 type threadedSend struct {
 	fixture
 	pool      *pgxpool.Pool
-	deadlocks *deadlockCount
+	deadlocks *testdb.DeadlockCount
 }
 
 func newThreadedSend(t *testing.T) threadedSend {
 	t.Helper()
 	now := clocktest.Now(t)
 	connected := func(e *integration.Env) ids.UUID { return seedSendingMailbox(t, e, repMailbox) }
-	s := threadedSend{deadlocks: &deadlockCount{}}
+	var s threadedSend
 	s.fixture = newFixtureAnswering(t, connected, func(e *integration.Env, _ ids.UUID) ids.UUID {
 		for _, raw := range [][]byte{
 			mailToRep(buyerAddress, now.AddDate(0, 0, -2), earlierThread, ""),
@@ -79,14 +62,7 @@ func newThreadedSend(t *testing.T) threadedSend {
 	})
 	s.assertThread(t, answeredMail)
 
-	pool, err := testdb.OwnPoolWith(t.Context(), testdb.For(t).AppDSN, func(cfg *pgxpool.Config) {
-		cfg.ConnConfig.Tracer = multitracer.New(cfg.ConnConfig.Tracer, s.deadlocks)
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(pool.Close)
-	s.pool = pool
+	s.pool, s.deadlocks = testdb.DeadlockCountingPool(t)
 	return s
 }
 
@@ -198,7 +174,7 @@ func TestWithdrawingASendAndMergingItsThreadNeverDeadlock(t *testing.T) {
 				hold, first, second = holdQueuedSend, second, first
 			}
 			s.meet(t, hold, first, second, func(testdb.Prober) {})
-			if seen := s.deadlocks.seen.Load(); seen != 0 {
+			if seen := s.deadlocks.Seen(); seen != 0 {
 				t.Errorf("Postgres broke %d deadlocks, want none", seen)
 			}
 			s.assertWithdrawnAndMerged(t)
@@ -212,15 +188,10 @@ func TestAWithdrawalThatLosesToTheRecipientsNewMailStillStopsTheSend(t *testing.
 	t.Parallel()
 	s := newThreadedSend(t)
 	s.meet(t, holdQueuedSend, s.withdrawal(), s.merge(t, buyerAddress), func(observer testdb.Prober) {
-		// A waiter looks for a deadlock once, so a merge that has already looked leaves the withdrawal to lose.
-		testdb.WaitForContention(t, nil, "", "the merge never waited past its own deadlock check", func(ctx context.Context) (looked bool, err error) {
-			err = observer.QueryRow(ctx, `SELECT count(*) = 2 FROM pg_locks l JOIN pg_stat_activity a USING (pid)
-				WHERE a.datname = current_database() AND NOT l.granted
-				  AND clock_timestamp() - l.waitstart > 1.5 * current_setting('deadlock_timeout')::interval`).Scan(&looked)
-			return looked, err
-		})
+		// A merge that has already looked for a deadlock leaves the withdrawal to lose.
+		testdb.AwaitPastDeadlockCheck(t, observer, 2)
 	})
-	if seen := s.deadlocks.seen.Load(); seen != 1 {
+	if seen := s.deadlocks.Seen(); seen != 1 {
 		t.Errorf("Postgres broke %d deadlocks, want the one the withdrawal retries", seen)
 	}
 	s.assertWithdrawnAndMerged(t)

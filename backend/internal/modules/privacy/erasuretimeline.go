@@ -74,13 +74,8 @@ func lockSubjectTimeline(ctx context.Context, tx pgx.Tx, contactID ids.ContactID
 	// in the sort's order, only that the rows come back in it. The plan it
 	// usually chooses locks after sorting, which is why this helps at all.
 	//
-	// When it does not hold, the loser gets 40P01 and EraseContact returns it —
-	// the whole transaction rolls back, so no half-erasure commits and the
-	// request is safe to re-issue. That is the honest cost, and it is small
-	// because the collision needs two erasures overlapping on the same
-	// activities at the same moment. Retrying inside the eraser was considered
-	// and left alone: a retry loop around a transaction this long belongs to
-	// whoever decides the policy for every such write, not to this one.
+	// When it does not hold, the loser gets 40P01 and its whole transaction rolls
+	// back, so no half-erasure commits. withPreparedOriginalErasure runs it again.
 	_, err := tx.Exec(ctx, subjectTimelineLockSQL, contactID, emails, channelKeys)
 	return err
 }
