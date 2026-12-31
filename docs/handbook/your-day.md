@@ -107,7 +107,7 @@ A task more than 30 days late leaves the Worklist and its counts. A pin keeps it
 To complete a task in Margince, press **Done** on its Worklist row, or on the task in the record's list of next steps.
 1. Open **Home** → **Open Worklist**, or open the contact, company or deal the task is on.
 2. Press **Done**. On a company's **Tasks** tab, tick the box on the row instead. On a Worklist row that shows another action, **Done** is in **More actions**. The task is marked "Task completed".
-3. Not ready yet? Press **Snooze 1 day** to move its due date a day later. Or open the task, press its due date and pick a day under **Move to**.
+3. Not ready yet? Press **Snooze 1 day** to move its due date a day later. Or open the task, press its due date and pick a day under **Move to**. On a company's **Tasks** tab, open the snooze menu on the row instead.
 
 **Snooze 1 day** moves the due date one day later, or to tomorrow if that is later, keeping its time. A task with no date does not show it. If it fails: "Could not mark task as done." Also called: tick off, mark done, close a task.
 

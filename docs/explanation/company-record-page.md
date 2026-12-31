@@ -201,7 +201,7 @@ read** (`reason`: "the rule that fired, in the words the rep reads. Never a scor
 - `draft_reply` opens the composer on the message with no answer. It drafts once the saved draft is read and the body is empty.
   `open_deal` opens the stalled deal. `add_task` is the task itself.
 - A suggestion also holds `task`, the body the server prepared for `POST /tasks`, so a row offers **Add as task**
-  beside its own verb. There is none for a reader who may not create one, or when its cited message is closed to them.
+  beside its own verb. There is none for a reader who may not create one, or when a model wrote it from a message closed to them.
 - A rule that cannot name an action holds `null`, and the row draws no verb for it. A control
   that does nothing makes the reader stop pressing them.
 - The page's handler covers every action kind. So a kind it has no surface for fails the build, and
@@ -343,7 +343,7 @@ written to yet. That is every account on the day it is added.
 **The page.** While the read runs, **Suggested next steps** keeps the rules' rows. It draws the `AiPending` row above them
 (the moving indigo tile, and lines of the answer still being drawn). It polls every three seconds until the row settles.
 
-Then the merged list replaces the 360's own rows. The section head says who wrote them, what was read over how many days
+Then the merged list replaces the rows of the 360. The section head says who wrote them, what was read over how many days
 (`read.window_days`), or when a waiting read resumes. A line below says if the account moved, or why no model wrote them.
 
 A scan that is still running, or that failed, holds no other part of the page. The tabs and links work
@@ -408,7 +408,7 @@ account.
 The [Tasks tab](../handbook/company-tasks.md) puts **Suggested next steps** above the tasks that can wait, so advice is
 not lost under work due next month. Its **Company changes** reads `GET /signals` with `status=open`, with states of its
 own. A change is a fact on the company, so a **Dismiss** holds for the team. A suggestion is advice, so **Not now** holds
-for one reader. A newer technology reading resolves the open one that says the opposite. Read again later, that one opens
+for one reader. A newer technology reading resolves each open one it proves out of date. Read again later, such a change opens
 again, while a change a colleague dismissed stays dismissed.
 
 ## The visit baseline
