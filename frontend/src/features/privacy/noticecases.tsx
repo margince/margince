@@ -3,6 +3,7 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useMemo, useState } from "react";
+import { ControllerMailDialog } from "../../components/controllermail";
 import {
   EntityRef,
   RosterFailedLine,
@@ -46,7 +47,6 @@ import {
 import { problemMessageOf } from "../../lib/problem";
 import { useMe } from "../../lib/session";
 import { useViewerZone } from "../../lib/viewerzone";
-import { ControllerMailDialog } from "./controllermail";
 import {
   isDefaultNoticeState,
   isNoticeOverdue,

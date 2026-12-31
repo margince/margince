@@ -5,6 +5,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import { takesPress } from "../../design-system/pressable";
 import { en } from "../../i18n/en";
+import { mailPreview } from "../../testing/controllermail.fixtures";
 import { meFixture } from "../../testing/mefixture";
 import {
   installFetchStub,
@@ -13,7 +14,6 @@ import {
   StoryProviders,
 } from "../../testing/story-utils";
 import { ConfirmDetailsAction } from "./confirmdetailsaction";
-import { mailPreview } from "./controllermail.fixtures";
 
 // The ask on a contact's consent panel: it opens the mail first, and sends it
 // only from the preview's confirm.

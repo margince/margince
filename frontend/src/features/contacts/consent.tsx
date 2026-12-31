@@ -23,10 +23,6 @@ import { isUuid } from "../../lib/uuid";
 import { ConfirmDetailsAction } from "./confirmdetailsaction";
 import "./consent.css";
 
-// Carried on this feature's surface, because a caller outside it may not
-// reach a file inside.
-export { ConfirmDetailsAction };
-
 import { stable } from "../../format/collate";
 import { labelFor } from "../../lib/labelfor";
 import { useViewerZone } from "../../lib/viewerzone";

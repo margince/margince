@@ -12,6 +12,7 @@ import { Select } from "../../design-system/select";
 import { type Translator, useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { attachmentTitle } from "../../lib/attachmentlink";
+import { roomBriefKey } from "../../lib/dealroom.keys";
 import {
   blankRequired,
   type FieldLabels,
@@ -19,7 +20,6 @@ import {
   refusalSentences,
   unwrap,
 } from "../../lib/problem";
-import { roomBriefKey } from "./dealroombrief.key";
 import "./dealroomdocuments.css";
 import { dealFilesKey, roomDocumentsKey } from "../../lib/attachmentkeys";
 

@@ -14,21 +14,21 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { components } from "../../api/schema";
-import { pickOption } from "../../design-system/select-testing";
-import { LocaleProvider } from "../../i18n";
-import { en } from "../../i18n/en";
-import {
-  ControllerMailDialog,
-  type ControllerMailKind,
-} from "./controllermail";
+import type { components } from "../api/schema";
+import { pickOption } from "../design-system/select-testing";
+import { LocaleProvider } from "../i18n";
+import { en } from "../i18n/en";
 import {
   mailPreview,
   NO_ADDRESS_PROBLEM,
   NO_MAIL_LANE_PROBLEM,
   previewMarker,
   RELAY_FROM,
-} from "./controllermail.fixtures";
+} from "../testing/controllermail.fixtures";
+import {
+  ControllerMailDialog,
+  type ControllerMailKind,
+} from "./controllermail";
 
 type MailLanguage = components["schemas"]["MailLanguage"];
 type Recorded = { method: string; path: string; search: string; body: unknown };

@@ -13,6 +13,7 @@ import { SettingList, SettingRow } from "../../design-system/settingrow";
 import { formatDateTime, formatNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
 import { useCan, useCanWrite } from "../../lib/capability";
+import { runHref } from "../../lib/importaddress";
 import { valueFor } from "../../lib/labelfor";
 import { useMemberNames } from "../../lib/membernames";
 import { problemMessageOf } from "../../lib/problem";
@@ -28,7 +29,6 @@ import { ImportDropzone } from "./import.files";
 import { ImportRefusal, UndoConfirm } from "./import.notices";
 import { IMPORT_TEMPLATE_HREF, TemplatePreview } from "./import.template";
 import { ImportWizardPage } from "./import.wizard";
-import { runHref } from "./importaddress";
 import { handOverUpload } from "./importflow";
 import {
   useImportFormat,

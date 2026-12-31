@@ -9,6 +9,7 @@ import { Copy } from "../../design-system/icons";
 import { useFieldFaults } from "../../design-system/savepage";
 import { formatDateAbbrev } from "../../format/format";
 import { type Locale, useLocale, useT } from "../../i18n";
+import { refreshSeats } from "../../lib/dealroom.keys";
 import { emailFault } from "../../lib/emailshape";
 import {
   fieldCheckSentence,
@@ -24,7 +25,7 @@ import type {
   Participant,
 } from "./dealroomaccess";
 import { IssuedNotice } from "./dealroomaccess.notices";
-import { refreshSeats, watchInviteMail } from "./dealroomaccess.queries";
+import { watchInviteMail } from "./dealroomaccess.queries";
 import {
   CAPABILITIES,
   CAPABILITY_HINTS,

@@ -5,13 +5,9 @@ import { type RefObject, useEffect, useRef } from "react";
 import { useBeforeUnload, useUnsavedGuard } from "../../components/unsaved";
 import type { MessageKey } from "../../i18n/en";
 import { connectivityNow, subscribeConnectivity } from "../../lib/connectivity";
+import type { MailDraft, SavedDraftAnchor } from "../../lib/maildraft";
 import { ProblemError, problemCodeOf } from "../../lib/problem";
-import type {
-  MailDraft,
-  SaveAsk,
-  SavedDraftAnchor,
-  SavedDraftFields,
-} from "./composesaveddraftcalls";
+import type { SaveAsk, SavedDraftFields } from "./composesaveddraftcalls";
 
 // How long the words rest before the draft keeps them.
 const AUTOSAVE_MS = 1000;

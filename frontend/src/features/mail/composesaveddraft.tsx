@@ -13,6 +13,12 @@ import type { components } from "../../api/schema";
 import { paragraphsFrom } from "../../design-system/richtext";
 import { undoAction, useOwnToast, useToast } from "../../design-system/toast";
 import { useT } from "../../i18n";
+import {
+  draftKey,
+  type MailDraft,
+  readDraft,
+  type SavedDraftAnchor,
+} from "../../lib/maildraft";
 import { problemCodeOf, problemMessageOf } from "../../lib/problem";
 import type { ChosenFile } from "./composeattachments";
 import { type DraftKeeper, saveOutcome, writeKept } from "./composeautosave";
@@ -24,12 +30,8 @@ import {
 import type { ComposeFields } from "./composefields";
 import {
   deleteDraft,
-  draftKey,
   groundedFiling,
-  type MailDraft,
-  readDraft,
   type SaveAsk,
-  type SavedDraftAnchor,
   type SavedDraftFields,
   savedDraftAnchor,
   writeDraft,

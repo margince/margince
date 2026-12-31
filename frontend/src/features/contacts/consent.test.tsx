@@ -15,8 +15,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { takesPress } from "../../design-system/pressable";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
+import {
+  mailPreview,
+  NO_ADDRESS_PROBLEM,
+} from "../../testing/controllermail.fixtures";
 import { ConsentSection } from "./consent";
-import { mailPreview, NO_ADDRESS_PROBLEM } from "./controllermail.fixtures";
 
 function jsonResponse(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {

@@ -6,9 +6,10 @@ import { RelationshipMap } from "../../../design-system/relationshipmap";
 import { Select } from "../../../design-system/select";
 import { ProvenanceTag } from "../../../design-system/trust";
 import { formatNumber } from "../../../format/format";
-import { type Locale, useLocale, usePlural, useT } from "../../../i18n";
+import { useLocale, usePlural, useT } from "../../../i18n";
 import { labelFor } from "../../../lib/labelfor";
 import { dealRoleLabel } from "../../../lib/recordlabels";
+import { mapLabels } from "../../../lib/relationshipmaplabels";
 import { useViewerId } from "../../../lib/session";
 import { useUrlParams } from "../../../lib/urlstate";
 import { ENGAGEMENT_LABELS, ENGAGEMENT_TONES } from "./contacts";
@@ -245,37 +246,6 @@ export function CommitteeBoard({
       />
     </>
   );
-}
-
-/**
- * mapLabels is the shared word set for the relationship map.
- *
- * Exported because the contact page draws the same picture with the same labels
- * but one. `region` names what the drawing is of, and "at this account" is
- * wrong on a contact's page, so a caller passes it in.
- */
-export function mapLabels(
-  t: ReturnType<typeof useT>,
-  locale: Locale,
-  region = t("co.contacts.map.region"),
-) {
-  return {
-    region,
-    band: {
-      strong: t("co.routeIn.band.strong"),
-      developing: t("co.routeIn.band.some"),
-      cold: t("co.routeIn.band.faint"),
-    },
-    bestRoute: t("co.contacts.map.bestRoute"),
-    alternatives: t("co.contacts.map.alternatives"),
-    noRoute: t("co.contacts.map.noRoute"),
-    laneMore: (hidden: number) =>
-      t("co.contacts.map.more", { count: formatNumber(hidden, locale) }),
-    clearFocus: t("co.contacts.map.clear"),
-    emptyTitle: t("co.contacts.map.emptyTitle"),
-    emptyBody: t("co.contacts.map.emptyBody"),
-    nothingSelected: t("co.contacts.map.nothingSelected"),
-  };
 }
 
 function mapCopy(t: ReturnType<typeof useT>) {

@@ -5,22 +5,19 @@ import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { ifMatch } from "../../api/version";
 import type { CommunicationContext } from "../../lib/compose-context";
+import {
+  isMailDraft,
+  type MailDraft,
+  type SavedDraftAnchor,
+} from "../../lib/maildraft";
 import { throwProblem } from "../../lib/problem";
 import type { ChosenFile } from "./composeattachments";
 import { countriesOnMessage, type RecipientCountry } from "./composecountries";
 import type { RelinkKind } from "./composerelink";
 import { type ScheduleFields, scheduleFields } from "./composeschedule";
 
-// The saved draft's calls to the server, and the anchor and cache key they
-// share. The hook that decides when to make them is composesaveddraft.tsx.
-
-export type MailDraft = components["schemas"]["MailDraft"];
-type MailDraftAnchorType = components["schemas"]["MailDraftAnchorType"];
-
-export type SavedDraftAnchor = Readonly<{
-  type: MailDraftAnchorType;
-  id: string;
-}>;
+// The composer's writes of a saved draft. The hook that decides when to make
+// them is composesaveddraft.tsx.
 
 /** The composer's fields as a draft keeps them. */
 export type SavedDraftFields = Readonly<{
@@ -85,38 +82,6 @@ export function savedDraftAnchor(input: {
   if (input.forwarding) return { type: "forward", id: input.forwarding };
   if (input.prefilled) return null;
   return input.entityId ? { type: input.entityType, id: input.entityId } : null;
-}
-
-export function draftKey(anchor: SavedDraftAnchor | null) {
-  return ["mail-draft", anchor?.type ?? "", anchor?.id ?? ""] as const;
-}
-
-// No draft here is 204. An anchor this reader can no longer see is 404, and
-// reads as no draft too, so a draft never outlives its author's access.
-export async function readDraft(
-  anchor: SavedDraftAnchor,
-): Promise<MailDraft | null> {
-  const { data, error, response } = await api.GET("/mail-drafts", {
-    params: { query: { anchor_type: anchor.type, anchor_id: anchor.id } },
-  });
-  // absent-404: an anchor the reader can no longer see reads as no draft, so
-  // the compose window opens empty rather than reporting a failure.
-  if (response.status === 204 || response.status === 404) return null;
-  if (!response.ok) throwProblem(error || {});
-  return isMailDraft(data) ? data : null;
-}
-
-// A 200 is read as a draft only when it has a draft's shape. An answer that is
-// not one (a proxy's page, a fixture's catch-all) restores nothing.
-function isMailDraft(value: MailDraft | undefined): value is MailDraft {
-  return (
-    typeof value?.id === "string" &&
-    typeof value.body === "string" &&
-    typeof value.subject === "string" &&
-    Array.isArray(value.to) &&
-    Array.isArray(value.cc) &&
-    Array.isArray(value.bcc)
-  );
 }
 
 export async function deleteDraft(id: string): Promise<void> {

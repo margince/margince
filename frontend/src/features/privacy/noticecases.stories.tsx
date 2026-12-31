@@ -5,6 +5,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, screen, userEvent, within } from "storybook/test";
 import type { components } from "../../api/schema";
 import { en as englishCopy } from "../../i18n/en";
+import { mailPreview } from "../../testing/controllermail.fixtures";
 import type { GrantSpec } from "../../testing/mefixture";
 import {
   jsonResponse,
@@ -13,7 +14,6 @@ import {
   stubWithSession,
   visibleDialog,
 } from "../../testing/story-utils";
-import { mailPreview } from "./controllermail.fixtures";
 import { NoticeCasesCard } from "./noticecases";
 
 // The disclosure-duty queue: who we obtained without asking, whether anybody

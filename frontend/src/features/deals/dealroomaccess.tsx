@@ -29,8 +29,6 @@ import { useParticipants } from "./dealroomaccess.queries";
 
 export { buyerLink } from "./dealroomaccess.dialogs";
 export {
-  participantsKey,
-  refreshSeats,
   useParticipants,
   useRoomAttendance,
 } from "./dealroomaccess.queries";
