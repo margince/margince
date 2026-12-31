@@ -12,14 +12,18 @@ package compose
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/riverqueue/river"
+	"github.com/riverqueue/river/rivertype"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
@@ -285,5 +289,87 @@ func TestRemovingACandidateNobodyConfirmedQueuesNoSweep(t *testing.T) {
 	}
 	if sweeps := queuedJobs[StageEvidenceRereadArgs](f); len(sweeps) != 0 {
 		t.Errorf("removing a domain that never counted as ours queued %d sweeps", len(sweeps))
+	}
+}
+
+// quotingTask is a task on the fixture's deal that quotes mail.
+func (f *rereadFixture) quotingTask(mail ids.UUID) ids.UUID {
+	f.t.Helper()
+	id := ids.NewV7()
+	f.WsExec(f.t, `INSERT INTO activity (id, kind, subject, body, occurred_at, source, captured_by, source_activity_id)
+		VALUES ($1, 'task', 'Reply', $2, now(), 'manual', 'human:' || $3::text, $4)`, id, budgetConfirmedText, f.Rep1, mail)
+	f.WsExec(f.t, `INSERT INTO activity_link (activity_id, entity_type, deal_id) VALUES ($1, 'deal', $2)`, id, f.dealID)
+	return id
+}
+
+// readAged runs one reading that was queued age ago and answers what the worker says.
+func (f *rereadFixture) readAged(activity ids.UUID, age time.Duration) error {
+	f.lane.about = activity
+	worker := newStageEvidenceReadWorker(f.Pool, f.lane, slog.New(slog.DiscardHandler))
+	now := clocktest.Now(f.t)
+	worker.reader.now = func() time.Time { return now }
+	return worker.Work(boundBackground(f.t), &river.Job[StageEvidenceReadArgs]{
+		JobRow: &rivertype.JobRow{CreatedAt: now.Add(-age)},
+		Args:   StageEvidenceReadArgs{DealID: f.dealID.UUID, ActivityID: activity},
+	})
+}
+
+// Stage evidence reads no mail a model may not read, nor a task that quotes one.
+func TestStageEvidenceLeavesOutMailAModelMayNotRead(t *testing.T) {
+	t.Parallel()
+	for name, tc := range map[string]struct {
+		limit string
+		calls int
+	}{
+		"open":         {limit: `UPDATE activity SET audience='workspace' WHERE id=$1`, calls: 1},
+		"by a setting": {limit: `UPDATE activity SET audience='participants', audience_reason='posture' WHERE id=$1`, calls: 1},
+		"held by hand": {limit: `UPDATE activity SET audience='participants', audience_reason='manual' WHERE id=$1`},
+		"hidden":       {limit: `UPDATE activity SET hidden_at=now() WHERE id=$1`},
+	} {
+		for _, quoted := range []bool{false, true} {
+			t.Run(name+map[bool]string{false: " mail", true: " mail quoted by a task"}[quoted], func(t *testing.T) {
+				t.Parallel()
+				f := newRereadFixture(t)
+				mail := f.mail("anna@buyer.example")
+				read := mail
+				if quoted {
+					read = f.quotingTask(mail)
+				}
+				f.WsExec(t, tc.limit, mail)
+				if err := f.readAged(read, 0); err != nil {
+					t.Fatal(err)
+				}
+				if f.lane.calls != tc.calls {
+					t.Errorf("the model was asked %d times, want %d", f.lane.calls, tc.calls)
+				}
+			})
+		}
+	}
+}
+
+// A mail that waits for its privacy check is read later, and not waited for without end.
+func TestStageEvidenceWaitsForAPrivacyCheck(t *testing.T) {
+	t.Parallel()
+	f := newRereadFixture(t)
+	mail := f.mail("anna@buyer.example")
+	f.WsExec(t, `UPDATE activity SET audience='participants', audience_reason='workspace_floor', thread_key='waiting' WHERE id=$1`, mail)
+	f.WsExec(t, `INSERT INTO capture_import (activity_id, user_id, posture_at_import) VALUES ($1, $2, 'classified')`, mail, f.Rep1)
+	f.WsExec(t, `INSERT INTO capture_thread_verdict (user_id, thread_key, status) VALUES ($1, 'waiting', 'pending')`, f.Rep1)
+
+	for what, id := range map[string]ids.UUID{"mail": mail, "task that quotes it": f.quotingTask(mail)} {
+		var snooze *river.JobSnoozeError
+		if err := f.readAged(id, 0); !errors.As(err, &snooze) {
+			t.Errorf("a new reading of a waiting %s = %v, want a snooze", what, err)
+		}
+	}
+	if err := f.readAged(mail, threadVerdictWaitMax+time.Minute); err != nil {
+		t.Errorf("an old reading of a waiting mail = %v, want it to end", err)
+	}
+	if f.lane.calls != 0 {
+		t.Fatalf("the model was asked %d times about a waiting mail, want none", f.lane.calls)
+	}
+	f.WsExec(t, `UPDATE capture_thread_verdict SET status='cleared' WHERE thread_key='waiting'`)
+	if err := f.readAged(mail, 0); err != nil || f.lane.calls != 1 {
+		t.Errorf("after the check cleared the mail: %d calls (%v), want 1", f.lane.calls, err)
 	}
 }

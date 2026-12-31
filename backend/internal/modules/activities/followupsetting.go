@@ -41,16 +41,17 @@ var FollowUpAfterDays = config.DefineStored(config.Spec[int]{
 })
 
 // PrivateMailRequests lets the AI read mail that is private for a routine reason
-// (privateReasons): owed replies, quotation requests, and which task a sent mail
-// finishes. Mail held for any other reason never goes to a model, whatever this
-// says. On by default: with mail sharing off, every new mail is private, and
-// without it no request in it would ever be found.
+// (privateReasons): owed replies, quotation requests, which task a sent mail
+// finishes, a record's status line and a deal's stage evidence. Mail held for any
+// other reason never goes to a model, whatever this says. On by default: with mail
+// sharing off, every new mail is private, and without it no request in it would
+// ever be found.
 var PrivateMailRequests = config.DefineStored(config.Spec[bool]{
 	Key:     "activities.private_mail_requests",
 	Env:     "MARGINCE_ACTIVITIES_PRIVATE_MAIL_REQUESTS",
 	Type:    config.Bool,
 	Default: config.Some(true),
-	Doc:     "Let the AI read private mail for requests: what a customer asks of its reader, and a request for a quote. It also reads sent private mail, to tell which of several fitting tasks that mail finishes. It reads mail private because of a mailbox or workspace setting, or because it is filed under no record. Mail held for any other reason is never read. Sharing a quote request with the workspace is a separate setting.",
+	Doc:     "Let the AI read private mail for requests: what a customer asks of its reader, and a request for a quote. It also reads sent private mail, to tell which of several fitting tasks that mail finishes. It reads private mail for the status line of a record and the exit criteria of a deal stage too. It reads mail private because of a mailbox or workspace setting, or because it is filed under no record. Mail held for any other reason is never read. Sharing a quote request with the workspace is a separate setting.",
 }, config.Store{
 	RBACObject: settingsObject, AuditVerb: settingsAuditVerb,
 	MachineryApplied: true, // the owed-reply pass reads it as the system, for every seat's mail

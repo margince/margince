@@ -8,6 +8,7 @@ package compose
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"time"
 
@@ -16,6 +17,7 @@ import (
 	"github.com/riverqueue/river"
 
 	"github.com/margince/margince/backend/internal/compose/evidencereread"
+	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/jobs"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -67,6 +69,12 @@ func (w *stageEvidenceReadWorker) Work(ctx context.Context, job *river.Job[Stage
 	wsCtx := ctx
 	written, err := w.reader.Read(wsCtx,
 		ids.From[ids.DealKind](args.DealID), args.ActivityID)
+	if awaitsVerdict(err, job.CreatedAt, w.reader.now()) {
+		return river.JobSnooze(threadVerdictWait)
+	}
+	if errors.Is(err, activities.ErrThreadVerdictPending) {
+		return nil
+	}
 	if err != nil {
 		return jobs.FaultContext(ctx, snoozeWhileRestricted(err))
 	}

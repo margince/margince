@@ -27,6 +27,8 @@ import (
 type ActivityReader interface {
 	GetActivity(ctx context.Context, id ids.ActivityID, archived storekit.ArchivedFilter) (commonapi.Activity, error)
 	ListActivities(ctx context.Context, in activities.ListActivitiesInput) ([]commonapi.Activity, storekit.Page, error)
+	AwaitsThreadVerdict(ctx context.Context, id ids.ActivityID) (bool, error)
+	AllModelReadable(ctx context.Context, listed []ids.UUID) (bool, error)
 }
 
 // Refresher checks each record an activity landed on.
@@ -45,13 +47,14 @@ func NewRefresher(
 	return &Refresher{pool: pool, activities: reader, lane: lane, routingVersion: routingVersion, now: now}
 }
 
-// listedActivities is read a little past RecentActivities, so a withheld row
-// does not leave the line short.
+// listedActivities is read a little past RecentActivities, so a row
+// FromActivities drops does not leave the line short.
 const listedActivities = RecentActivities + 3
 
 // Refresh checks the line of every contact, company and project the activity
 // is filed on. An archived or deleted activity has no line to check, so its
-// check is done; a retry would only find it gone again.
+// check is done; a retry would only find it gone again. One that waits for its
+// thread's privacy check answers ErrThreadVerdictPending, so the caller asks again.
 func (r *Refresher) Refresh(ctx context.Context, activityID ids.ActivityID) error {
 	activity, err := r.activities.GetActivity(ctx, activityID, storekit.LiveOnly)
 	if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) {
@@ -74,7 +77,14 @@ func (r *Refresher) Refresh(ctx context.Context, activityID ids.ActivityID) erro
 			return err
 		}
 	}
-	return nil
+	awaits, err := r.activities.AwaitsThreadVerdict(ctx, activityID)
+	if errors.Is(err, apperrors.ErrNotFound) {
+		return nil
+	}
+	if err == nil && awaits {
+		return activities.ErrThreadVerdictPending
+	}
+	return err
 }
 
 // RefreshDue revisits one record even when no new activity arrived.
@@ -131,13 +141,13 @@ func (r *Refresher) check(ctx context.Context, record generatedsummary.StandingR
 	})
 }
 
-// reading is a record's newest activities beside the line it shows now. Its
 func (r *Refresher) retire(ctx context.Context, record generatedsummary.StandingRecord) error {
 	return database.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
 		return generatedsummary.RetireExpiredLineTx(ctx, tx, record)
 	})
 }
 
+// reading is a record's newest activities beside the line it shows now. Its
 // fingerprint is empty when there is nothing recent to write a line from.
 type reading struct {
 	input       Input
@@ -151,7 +161,7 @@ type reading struct {
 func (r *Refresher) read(ctx context.Context, record generatedsummary.StandingRecord, lang string) (reading, error) {
 	limit := listedActivities
 	rows, _, err := r.activities.ListActivities(ctx, activities.ListActivitiesInput{
-		EntityType: &record.EntityType, EntityID: &record.EntityID, Limit: &limit,
+		EntityType: &record.EntityType, EntityID: &record.EntityID, Limit: &limit, ModelReadable: true,
 	})
 	if err != nil {
 		return reading{}, err
@@ -167,7 +177,16 @@ func (r *Refresher) read(ctx context.Context, record generatedsummary.StandingRe
 	if shown.Expired {
 		shown, found = generatedsummary.StandingLine{}, false
 	}
-	in := FromActivities(record.EntityType, shown.Text, rows)
+	previous := shown.Text
+	readable, err := r.activities.AllModelReadable(ctx, shown.Evidence)
+	if err != nil {
+		return reading{}, err
+	}
+	if !readable {
+		// The line may repeat words a model may no longer read.
+		previous = ""
+	}
+	in := FromActivities(record.EntityType, previous, rows)
 	if len(in.Recent) == 0 {
 		return reading{}, nil
 	}

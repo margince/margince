@@ -811,3 +811,28 @@ func TestWithNoReadingLaneTheDeterministicEvidenceStillLands(t *testing.T) {
 			"deterministic half does not depend on one", got)
 	}
 }
+
+// A mail opened to the workspace is read then, because it may have been refused before.
+func TestAReadingIsQueuedWhenAMailIsOpened(t *testing.T) {
+	t.Parallel()
+	for audience, want := range map[eventsapi.PublicEventActivityChangedFieldsAudience]int{
+		eventsapi.Workspace: 1, eventsapi.Participants: 0,
+	} {
+		t.Run(string(audience), func(t *testing.T) {
+			t.Parallel()
+			e := newEvidenceTriggerEnv(t, "acme-sales.example")
+			queue := &recordingEnqueuer{}
+			e.trigger.read = queue
+			id := e.seedMeeting(t, meetingSeed{linked: true, occurredAt: clocktest.Now(t).Add(-time.Hour), kind: "message"})
+			env := evidenceEnvelope("activity.updated", "activity", id, eventsapi.PublicEventActivityUpdated{
+				ChangedFields: eventsapi.PublicEventActivityChangedFields{Audience: &audience},
+			})
+			if err := e.trigger.HandleEvent(context.Background(), env); err != nil {
+				t.Fatal(err)
+			}
+			if len(queue.queued) != want {
+				t.Errorf("the change to %s queued %d readings, want %d", audience, len(queue.queued), want)
+			}
+		})
+	}
+}

@@ -290,7 +290,7 @@ func (t *StageEvidenceTrigger) onActivityCaptured(ctx context.Context, env event
 	return t.judgeActivity(ctx, env.Entity.ID)
 }
 
-// onActivityUpdated looks again when an edit changed one of the two things
+// onActivityUpdated looks again when an edit changed one of the three things
 // that decide what this activity settles.
 //
 // A MEETING STATUS change is the first, and without it the feature is nearly
@@ -305,6 +305,9 @@ func (t *StageEvidenceTrigger) onActivityCaptured(ctx context.Context, env event
 // Without this arm that text is never read at all: capture is over, and no
 // other event will fire for it.
 //
+// An audience OPENED to the workspace is the third: until then a model may not
+// have been allowed to read the text at all.
+//
 // Every other edit is ignored. Re-subject a meeting, move its time, assign it,
 // correct a typo in the body — none of those changes whether it happened or
 // which deal's criteria it speaks to, and re-judging on each would rewrite the
@@ -314,7 +317,9 @@ func (t *StageEvidenceTrigger) onActivityUpdated(ctx context.Context, env events
 	if !t.readPayload(ctx, env, &payload) {
 		return nil
 	}
-	if payload.ChangedFields.MeetingStatus == nil && payload.ChangedFields.MeetingStatusCleared == nil && payload.ChangedFields.Relinked == nil {
+	changed := payload.ChangedFields
+	opened := changed.Audience != nil && *changed.Audience == eventsapi.Workspace
+	if changed.MeetingStatus == nil && changed.MeetingStatusCleared == nil && changed.Relinked == nil && !opened {
 		return nil
 	}
 	return t.judgeActivity(ctx, env.Entity.ID)

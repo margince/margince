@@ -168,8 +168,7 @@ func sourcesComparableTx(ctx context.Context, tx pgx.Tx, tasks []ids.UUID, priva
 
 // comparableSQL is whether a model may read mail alias, sent or a task's source, to compare tasks.
 func comparableSQL(alias string, private bool) string {
-	return `(` + judgeableAudienceSQL(alias, private) + ` AND NOT ` + auth.ActivityRestrictedSQL(alias+".id") + `
-   AND NOT (` + uncapturedSQL(alias) + ` AND ` + threadverdict.AnySeatHoldsSQL(alias) + `))`
+	return `(` + unheldJudgeableSQL(alias, private) + ` AND NOT ` + auth.ActivityRestrictedSQL(alias+".id") + `)`
 }
 
 // comparisonWaitsSQL is whether a verdict on mail alias's thread is awaited first.

@@ -351,11 +351,17 @@ func enqueueTaskComparison(ctx context.Context, tx pgx.Tx, mail ids.ActivityID, 
 
 const (
 	// The pass that judges threads runs every ten minutes by default.
-	comparisonVerdictWait = 15 * time.Minute
+	threadVerdictWait = 15 * time.Minute
 	// A question stays open for good once its mailbox stops being classified. After the
 	// quick tries fail, the next one comes a day or more later.
-	comparisonVerdictWaitMax = 24 * time.Hour
+	threadVerdictWaitMax = 24 * time.Hour
 )
+
+// awaitsVerdict is whether err says a mail's thread verdict is still to land and a
+// job queued at created should ask again after threadVerdictWait.
+func awaitsVerdict(err error, created, now time.Time) bool {
+	return errors.Is(err, activities.ErrThreadVerdictPending) && now.Sub(created) < threadVerdictWaitMax
+}
 
 type taskComparisonWorker struct{ settler *RequestSettler }
 
@@ -369,10 +375,10 @@ func (w *taskComparisonWorker) Work(ctx context.Context, job *river.Job[TaskComp
 	err := w.settler.store.CompareAnswers(ctx, mail, job.Args.Stamp, func(rows []activities.ComparisonRow) (map[ids.UUID]bool, error) {
 		return w.settler.compareTasks(ctx, rows)
 	})
+	if awaitsVerdict(err, job.CreatedAt, w.settler.now()) {
+		return river.JobSnooze(threadVerdictWait)
+	}
 	if errors.Is(err, activities.ErrThreadVerdictPending) {
-		if w.settler.now().Sub(job.CreatedAt) < comparisonVerdictWaitMax {
-			return river.JobSnooze(comparisonVerdictWait)
-		}
 		return nil
 	}
 	return jobs.FaultContext(ctx, err)
