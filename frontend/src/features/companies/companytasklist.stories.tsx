@@ -2,28 +2,21 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import type { components } from "../../api/schema";
+import type { ComponentProps } from "react";
+import { expect, waitFor, within } from "storybook/test";
+import { en } from "../../i18n/en";
+import { installFetchStub, StoryProviders } from "../../testing/story-utils";
+import type { Company360 } from "./company360";
 import {
-  TaskCompleteCheck,
-  TaskQuickActions,
-  useTaskUpdate,
-} from "../../components/taskactions";
-import { taskWriteKeys } from "../../lib/activitykeys";
-import {
-  company360,
-  emptySection,
-  scanRoutes,
-} from "../../testing/company.fixtures";
-import { recordNamesRoutes } from "../../testing/recordnames.testkit";
-import {
-  installFetchStub,
-  jsonResponse,
-  meRoute,
-  StoryProviders,
-} from "../../testing/story-utils";
+  EVERY_GROUP,
+  LATER,
+  TaskTab,
+  tabRoutes,
+  UNDATED,
+  viewOf,
+  WEEK,
+} from "./companytask.testkit";
 import { CompanyTaskList } from "./companytasklist";
-
-// At the phone's fold the suggestion verbs move under their claim.
 
 const meta: Meta<typeof CompanyTaskList> = {
   title: "Records/Company 360/Task list",
@@ -33,35 +26,7 @@ const meta: Meta<typeof CompanyTaskList> = {
 export default meta;
 type Story = StoryObj<typeof CompanyTaskList>;
 
-type Company360 = components["schemas"]["Company360"];
-type Signal = components["schemas"]["Signal"];
-
-const busy: Company360 = {
-  ...company360,
-  as_of: "2026-08-13T09:00:00Z",
-  next_steps: {
-    ...emptySection,
-    data: [
-      {
-        activity_id: "a-1",
-        subject: "Send Dana the signed renewal",
-        body: "Dana asked for the signed renewal before their buying round on 15 August.",
-        due_at: "2026-08-01T12:00:00Z",
-        overdue: true,
-        task_type: "reach_out",
-        linked_contact_id: "p-1",
-        linked_deal_id: "d-1",
-      },
-      {
-        activity_id: "a-2",
-        subject: "Book the autumn range review",
-        body: "On the 3 August call, Dana agreed to look at the autumn samples together once they arrive.",
-        due_at: "2026-08-15T12:00:00Z",
-        overdue: false,
-        task_type: "meet",
-      },
-    ],
-  },
+const suggested: Pick<Company360, "suggestions"> = {
   suggestions: [
     {
       kind: "no_next_step",
@@ -83,162 +48,132 @@ const busy: Company360 = {
   ],
 };
 
-const quiet: Company360 = {
-  ...company360,
-  as_of: "2026-08-13T09:00:00Z",
-  next_steps: { ...emptySection, data: [] },
-  suggestions: [
-    {
-      kind: "gone_dormant",
-      title: "Get back in touch with Brandt Automotive",
-      reason: "Nothing has happened with this company for 199 days.",
-      fingerprint: "fp-2",
-      evidence: [{ entity_type: "company", entity_id: "o-1" }],
-      action: {
-        kind: "add_task",
-        task: {
-          subject: "Get back in touch with Brandt Automotive",
-          source: "manual",
-          links: [{ entity_type: "company", entity_id: "o-1" }],
-        },
-      },
-    },
-  ],
-};
-
-const signals: Signal[] = [
-  {
-    id: "sg-1",
-    kind: "commitment_made",
-    source_channel: "derived",
-    resolution_state: "resolved",
-    severity: "warn",
-    summary:
-      "Dana promised to confirm the depot slot once facilities sign off.",
-    detected_at: "2026-08-10T09:00:00Z",
-    entity_type: "company",
-    entity_id: "o-1",
-    status: "open",
-    evidence: [],
-    source: "derived",
-    captured_by: "system",
-    created_at: "2026-08-10T09:00:00Z",
-    updated_at: "2026-08-10T09:00:00Z",
-  },
-];
-
-function List({
-  view,
-  openSignals,
-}: Readonly<{ view: Company360; openSignals: Signal[] }>) {
-  installFetchStub({
-    "GET /me": meRoute({ company: ["read", "update"] }),
-    "GET /signals": () =>
-      jsonResponse({ data: openSignals, page: emptySection.page }),
-    "GET /deal-suggestions": () =>
-      jsonResponse({ data: [], page: emptySection.page }),
-    ...scanRoutes(view),
-    ...recordNamesRoutes({
-      contact: { "p-1": "Dana Ronkin" },
-      deal: { "d-1": "Fleet retrofit 2026" },
-    }),
-  });
+function Tab({
+  seat,
+  ...props
+}: ComponentProps<typeof TaskTab> & { seat?: "full" | "read" }) {
+  installFetchStub(tabRoutes(props.view, seat));
   return (
     <StoryProviders>
       <div style={{ maxWidth: 880 }}>
-        <WithVerbs view={view} />
+        <TaskTab {...props} />
       </div>
     </StoryProviders>
   );
 }
 
-// The tick and the row verbs the Tasks tab hands in, inside the providers
-// the update hook reads.
-function WithVerbs({ view }: Readonly<{ view: Company360 }>) {
-  const update = useTaskUpdate(taskWriteKeys("company", "o-1"));
-  return (
-    <CompanyTaskList
-      companyId="o-1"
-      view={view}
-      onOpenTask={() => undefined}
-      renderTick={(step) => (
-        <TaskCompleteCheck
-          activityId={step.activity_id}
-          subject={step.subject}
-          version={step.version}
-          update={update}
-        />
-      )}
-      renderAction={(step) => (
-        <TaskQuickActions
-          activityId={step.activity_id}
-          version={step.version}
-          dueAt={step.due_at}
-          update={update}
-          showComplete={false}
-        />
-      )}
-      onPrepareMeeting={() => undefined}
-      onDraftTo={() => undefined}
-      onOpenRecord={() => undefined}
-      onOpenReceipt={() => undefined}
-      onOpenEmail={() => undefined}
-      onPerform={() => undefined}
-    />
-  );
-}
-
-export const BusyAccount: Story = {
-  render: () => <List view={busy} openSignals={signals} />,
+export const EveryGroup: Story = {
+  render: () => <Tab view={{ ...viewOf(EVERY_GROUP), ...suggested }} />,
+  play: async ({ canvasElement }) => {
+    // browser: layout, a late heading is red and every row stays on one line
+    const canvas = within(canvasElement);
+    await canvas.findByRole("group", { name: en["tasks.whose"] });
+    await canvas.findByText(en["co.changes.empty"]);
+    const inkOf = (name: string) =>
+      getComputedStyle(canvas.getByRole("heading", { name })).color;
+    await expect(inkOf(en["tasks.group.late"])).not.toBe(
+      inkOf(en["tasks.group.today"]),
+    );
+    await canvas.findByRole("checkbox", { name: /Find a second contact/ });
+    for (const row of canvasElement.querySelectorAll(
+      ".co-task-group .work-row",
+    )) {
+      await expect(row.getBoundingClientRect().height).toBeLessThan(60);
+    }
+  },
 };
 
-export const BusyAccountDark: Story = {
-  ...BusyAccount,
+export const EveryGroupDark: Story = {
+  ...EveryGroup,
   globals: { theme: "dark" },
 };
 
-// Nothing open and no signal: each group says so in one line, and the one
-// suggestion stands alone under its heading.
-export const QuietAccount: Story = {
-  render: () => <List view={quiet} openSignals={[]} />,
-};
+// Every word of a text node that the layout broke across two lines. A word cut by
+// an ellipsis has two boxes too, but on one line.
+function brokenWords(root: Element): string[] {
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const broken: string[] = [];
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    for (const word of (node.textContent ?? "").matchAll(/\S+/g)) {
+      const range = document.createRange();
+      range.setStart(node, word.index);
+      range.setEnd(node, word.index + word[0].length);
+      const lines = new Set(
+        Array.from(range.getClientRects(), (box) => box.top),
+      );
+      if (lines.size > 1) broken.push(word[0]);
+    }
+  }
+  return broken;
+}
 
-// A late task and nothing suggested: the list draws no suggestion group, so
-// no "nothing needs you" sits beside the late task.
-export const LateTaskNothingSuggested: Story = {
-  render: () => (
-    <List view={{ ...busy, suggestions: [] }} openSignals={signals} />
-  ),
-};
-
-export const BusyAccountOnPhone: Story = {
-  ...BusyAccount,
+export const EveryGroupOnPhone: Story = {
+  ...EveryGroup,
+  play: async ({ canvasElement }) => {
+    // browser: layout, the title breaks no word and the menus stand beside it
+    const canvas = within(canvasElement);
+    const menu = await canvas.findByRole("button", {
+      name: `Snooze ${WEEK.subject}`,
+    });
+    const row = menu.closest(".work-row");
+    const detail = row?.querySelector(".work-row-detail");
+    if (!row || !detail) throw new Error("the row has no detail line");
+    await expect(brokenWords(row)).toEqual([]);
+    await expect(menu.getBoundingClientRect().left).toBeGreaterThanOrEqual(
+      detail.getBoundingClientRect().right,
+    );
+  },
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
 };
 
-// A call logged by its date alone: the byline names that date and no clock,
-// so its stored noon never reads as an hour.
-const DATED = 'Agree the next step on "PIM rollout Phase 2"';
-export const SuggestionDatedByADayEntry: Story = {
+export const NothingToday: Story = {
   render: () => (
-    <List
-      openSignals={[]}
+    <Tab
+      view={viewOf([WEEK, LATER, UNDATED], { has_more: true, total: 140 })}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    // state: nothing due today names the next day, and the cut list its total
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText(/^Nothing due today\. Next:/)).toBeVisible();
+    await expect(canvas.getByText("Showing 3 of 140 open tasks")).toBeVisible();
+  },
+};
+
+export const NoOpenTasks: Story = {
+  render: () => <Tab view={{ ...viewOf([]), ...suggested }} />,
+  play: async ({ canvasElement }) => {
+    // state: an empty list offers Add task beside its one line
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText(en["tasks.noneOpen"])).toBeVisible();
+    await waitFor(() =>
+      expect(
+        canvas
+          .getAllByRole("button", { name: en["log.addTask"] })
+          .some((verb) => verb.closest(".empty")),
+      ).toBe(true),
+    );
+  },
+};
+
+export const Loading: Story = { render: () => <Tab view={undefined} /> };
+
+export const Failed: Story = { render: () => <Tab view={undefined} failed /> };
+
+export const Withheld: Story = {
+  render: () => (
+    <Tab
       view={{
-        ...quiet,
-        suggestions: [
-          {
-            kind: "no_next_step",
-            fingerprint: "fp-dated",
-            title: DATED,
-            reason:
-              '"PIM rollout Phase 2" is open and no task says what happens next.',
-            evidence: [{ entity_type: "deal", entity_id: "d-1" }],
-            due_at: "2026-08-12T12:00:00Z",
-            due_precision: "day",
-          },
-        ],
+        ...viewOf([]),
+        ...suggested,
+        next_steps: undefined,
+        sections_omitted: ["next_steps"],
       }}
     />
   ),
+};
+
+export const ReadOnlySeat: Story = {
+  render: () => <Tab seat="read" view={viewOf(EVERY_GROUP)} />,
 };

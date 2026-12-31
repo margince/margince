@@ -13,7 +13,8 @@ import {
 } from "../design-system/icons";
 import { Chip } from "../design-system/readings";
 import { Select } from "../design-system/select";
-import { useT } from "../i18n";
+import type { WorkKindMark } from "../design-system/workrow";
+import { type Translator, useT } from "../i18n";
 import { valueFor } from "../lib/labelfor";
 import {
   isTaskType,
@@ -31,11 +32,23 @@ const TASK_TYPE_ICONS: Readonly<Record<TaskType, LineIcon>> = {
   do: SquareCheck,
 };
 
+const taskTypeIcon = (type: TaskType) =>
+  valueFor(TASK_TYPE_ICONS, type, SquareCheck);
+
+/** The task's type as the mark of its `WorkRow`, named for a screen reader. */
+export function taskTypeMark(
+  type: TaskType,
+  t: Translator,
+  tone?: WorkKindMark["tone"],
+): WorkKindMark {
+  return { icon: taskTypeIcon(type), label: t(taskTypeLabel(type)), tone };
+}
+
 /** The task's type as a chip on its meta line: what kind of work it is. */
 export function TaskTypeChip({ type }: Readonly<{ type: TaskType }>) {
   const t = useT();
   return (
-    <Chip dense icon={valueFor(TASK_TYPE_ICONS, type, SquareCheck)}>
+    <Chip dense icon={taskTypeIcon(type)}>
       {t(taskTypeLabel(type))}
     </Chip>
   );

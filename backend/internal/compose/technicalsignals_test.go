@@ -18,6 +18,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/techprofile"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
@@ -112,5 +113,57 @@ func TestVendorNamesAreNeverTranslated(t *testing.T) {
 		if got := nameOr(mailSentenceVocabulary, lang, "microsoft365", "Microsoft 365"); got != "Microsoft 365" {
 			t.Errorf("%s renames Microsoft 365 to %q", lang, got)
 		}
+	}
+}
+
+// A reading contradicts the state it left, however that was reached, and a
+// "gone" of the state it arrived at.
+func TestAChangeContradictsWhatSaidItsOldStateStands(t *testing.T) {
+	reading := func(kind contacts.TechnicalChangeKind, value, previous string) contacts.TechnicalChange {
+		return contacts.TechnicalChange{
+			Field: contacts.FactMailProvider, Kind: kind, ValueKey: strings.ToLower(value), Value: value,
+			PreviousKey: strings.ToLower(previous), Previous: previous,
+		}
+	}
+	appeared, moved, gone := contacts.TechnicalAppeared, contacts.TechnicalMoved, contacts.TechnicalGone
+	for name, tc := range map[string]struct {
+		read contacts.TechnicalChange
+		want []contacts.TechnicalChange
+	}{
+		"an arrival": {reading(appeared, "Google", ""), []contacts.TechnicalChange{reading(gone, "Google", "Google")}},
+		"a move": {reading(moved, "Microsoft", "Google"), []contacts.TechnicalChange{
+			reading(gone, "Microsoft", "Microsoft"), reading(appeared, "Google", ""), reading(moved, "Google", "Microsoft"),
+		}},
+		"a removal": {reading(gone, "Google", "Google"), []contacts.TechnicalChange{
+			reading(appeared, "Google", ""), reading(moved, "Google", ""),
+		}},
+		"an unknown kind": {reading("renamed", "Google", "Microsoft"), nil},
+	} {
+		got := contradictedBy(tc.read)
+		if len(got) != len(tc.want) {
+			t.Fatalf("%s contradicts %+v, want %+v", name, got, tc.want)
+		}
+		for i, contradicted := range got {
+			// The kind, field and key match a signal with parts, the fingerprint one without.
+			if contradicted.Kind != tc.want[i].Kind || contradicted.Field != tc.want[i].Field ||
+				contradicted.ValueKey != tc.want[i].ValueKey ||
+				technicalFingerprint(contradicted) != technicalFingerprint(tc.want[i]) {
+				t.Errorf("%s contradicts %+v, want %+v", name, contradicted, tc.want[i])
+			}
+			if contradicted.Kind == tc.read.Kind && contradicted.ValueKey == tc.read.ValueKey {
+				t.Errorf("%s contradicts itself: %+v", name, contradicted)
+			}
+		}
+	}
+}
+
+// A stored change leaves out an empty key, so a stated empty one matches none.
+func TestAnEmptyKeyIsStatedRatherThanLeftOut(t *testing.T) {
+	finding, err := technicalFinding(contacts.TechnicalChange{Field: contacts.FactMailProvider, Kind: contacts.TechnicalMoved}, new(""))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := string(finding.SummaryParams), `{"field":"mail_provider","kind":"moved","value_key":"","previous_key":""}`; got != want {
+		t.Errorf("the finding is matched on %s, want %s", got, want)
 	}
 }

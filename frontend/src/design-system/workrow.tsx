@@ -10,7 +10,7 @@ import { Avatar } from "./avatar";
 import type { AvatarKind } from "./avatarfallback";
 import { Button } from "./button";
 import { Heading } from "./heading";
-import { CheckSquare } from "./icons";
+import { CheckSquare, type LineIcon } from "./icons";
 import { useTruncationTooltip, useTruncationTooltipAround } from "./tooltip";
 import "./workrow.css";
 
@@ -23,6 +23,15 @@ export type WorkMark = Readonly<{
   logo?: string | null;
 }>;
 
+/** What kind of work or change a row is, drawn as its icon on the quiet tile. */
+export type WorkKindMark = Readonly<{
+  icon: LineIcon;
+  /** `ai` is for what Margince suggests. */
+  tone?: "danger" | "warning" | "ai";
+  /** The kind in words for a screen reader, where the row does not say it. */
+  label?: string;
+}>;
+
 /** When the work is due, or how long somebody has waited. */
 export type WorkTime = Readonly<{
   /** The short form on the row: "4 d late", "14:00", "28 Dec". */
@@ -30,12 +39,14 @@ export type WorkTime = Readonly<{
   /** The same in full, which a screen reader hears in its place. */
   spoken: string;
   late?: boolean;
+  /** For a list that tells late work from work due today. */
+  tone?: "danger" | "warning";
 }>;
 
 type WorkRowFace = Readonly<{
   /** Absent for work with no record, which draws a quiet tile; null draws none. */
-  mark?: WorkMark | null;
-  /** Words, or what draws them, such as a translated title. */
+  mark?: WorkMark | WorkKindMark | null;
+  /** Words, or what draws them, such as a translated title; null where `children` hold it all. */
   title: ReactNode;
   /** One line under the title. Without it the title may take two lines. */
   detail?: ReactNode;
@@ -54,7 +65,9 @@ type PressRow = Readonly<{
   href?: undefined;
   onOpen?: undefined;
   pick?: undefined;
+  untimed?: undefined;
   actions?: undefined;
+  glyphActions?: undefined;
   children?: undefined;
 }>;
 
@@ -63,7 +76,11 @@ type PlainRow = Readonly<{
   onPress?: undefined;
   /** The checkbox that selects the row. */
   pick?: ReactNode;
+  /** Stands in the time's place on a row with no `time`, such as "Set date". */
+  untimed?: ReactNode;
   actions?: ReactNode;
+  /** `actions` are glyphs alone, so on a phone they stand under the time. */
+  glyphActions?: boolean;
   /** Content that stays open under the row's words. */
   children?: ReactNode;
 }> &
@@ -79,7 +96,7 @@ export function WorkRow(props: WorkRowProps) {
   const { mark, title, detail, detailTone, time, current, rowKey } = props;
   const shared = {
     "data-key": rowKey,
-    "data-bare": detail ? undefined : "",
+    "data-bare": detail || title === null ? undefined : "",
     "aria-current": current ? ("true" as const) : undefined,
   };
   if (props.onPress) {
@@ -105,20 +122,40 @@ export function WorkRow(props: WorkRowProps) {
     );
   }
   return (
-    <div className="work-row work-row-plain" {...shared}>
+    <div
+      className="work-row work-row-plain"
+      data-glyph-actions={props.glyphActions ? "" : undefined}
+      {...shared}
+    >
       {props.pick && <div className="work-row-pick">{props.pick}</div>}
       <WorkRowMark mark={mark} />
-      <PlainTitle title={title} href={props.href} onOpen={props.onOpen} />
+      {title !== null && (
+        <PlainTitle title={title} href={props.href} onOpen={props.onOpen} />
+      )}
       {detail && <PlainDetail text={detail} tone={detailTone} />}
       <WorkRowTime time={time} />
+      {!time && props.untimed && (
+        <span className="work-row-time">{props.untimed}</span>
+      )}
       {props.children && <div className="work-row-open">{props.children}</div>}
       {props.actions && <div className="work-row-actions">{props.actions}</div>}
     </div>
   );
 }
 
-function WorkRowMark({ mark }: Readonly<{ mark?: WorkMark | null }>) {
+function WorkRowMark({ mark }: Pick<WorkRowFace, "mark">) {
   if (mark === null) return null;
+  if (mark && "icon" in mark) {
+    const { icon: Icon, tone, label } = mark;
+    return (
+      <span className="work-row-mark">
+        <span className="work-row-tile" data-tone={tone} aria-hidden="true">
+          <Icon />
+        </span>
+        {label && <span className="sr-only">{label}</span>}
+      </span>
+    );
+  }
   return (
     <span className="work-row-mark" aria-hidden="true">
       {mark ? (
@@ -143,6 +180,7 @@ function WorkRowTime({ time }: Readonly<{ time?: WorkTime }>) {
     <span
       className="work-row-time t-num"
       data-late={time.late ? "" : undefined}
+      data-tone={time.tone}
     >
       <span aria-hidden="true">{time.text}</span>
       <span className="sr-only">{time.spoken}</span>
@@ -221,6 +259,7 @@ export const WORK_GROUP_FOLD = { limit: 7, shown: 5 } as const;
  */
 export function WorkGroup({
   heading,
+  headingSize = "xxsmall",
   level = "h3",
   count,
   open = false,
@@ -228,6 +267,8 @@ export function WorkGroup({
   children,
 }: Readonly<{
   heading?: string;
+  /** `xsmall` for a page's own list, where the heading leads rows at body size. */
+  headingSize?: "xsmall" | "xxsmall";
   level?: "h2" | "h3" | "h4";
   /** The figure beside the heading, where the rows drawn are not all of them. */
   count?: string;
@@ -261,7 +302,7 @@ export function WorkGroup({
     >
       {heading && (
         <div className="work-group-head" data-sticky={sticky ? "" : undefined}>
-          <Heading size="xxsmall" as={level} id={headingId}>
+          <Heading size={headingSize} as={level} id={headingId}>
             {heading}
           </Heading>
           <span className="work-group-figure t-num">

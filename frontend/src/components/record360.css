@@ -80,9 +80,8 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  /* See `.co-move-basis` (company360.css) for why: a source's name is an email
-     subject, so every box between it and the panel has to be allowed to shrink
-     below the words. This is the second of them, and the `li` below the third. */
+  /* A source's name is an email subject, one long word to a layout, so this box
+     and the `li` below it may shrink below their words. */
   min-width: 0;
   max-width: 100%;
 }

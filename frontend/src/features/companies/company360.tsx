@@ -17,10 +17,8 @@ export { AskSection } from "./company360.ask";
 export { DealsCard } from "./company360.deals";
 export { medianDaysLabel } from "./company360.strip";
 export {
-  nextCommitmentLine,
   recordNamesIn,
   type SuggestionAction,
-  useSuggestionsBody,
 } from "./company360.suggestions";
 
 export type Company360 = components["schemas"]["Company360"];

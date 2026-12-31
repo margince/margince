@@ -383,7 +383,7 @@ No AI model is involved. Every value comes from fixed rules, and each one names 
 
 Mail, hosting and services refresh on their own once they are about a week old. **Website technology** changes only when the website is read again, because only a read sees the pages.
 
-A company that moves from Google to Microsoft 365 ends up with one mail provider, not two. A change shows among the company's **Signals** as **Technology change**.
+A company that moves from Google to Microsoft 365 ends up with one mail provider, not two. A change shows under [**Company changes**](company-tasks.md) on the company's **Tasks** tab, as **Technology change**.
 
 When a source did not answer, **Technology** names it, such as "Certificates did not respond. The previous result is unchanged." So a missing service can mean "not checked today", not "they have none". "The site blocked the read." means the site refused the page read.
 

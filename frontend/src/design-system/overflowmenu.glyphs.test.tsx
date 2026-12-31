@@ -9,9 +9,10 @@ import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { en } from "../i18n/en";
 import { Button } from "./atoms";
+import { menuFaults } from "./menufaults";
 import { type MenuGlyphs, MenuRows } from "./menurows";
 import { Modal } from "./modal";
-import { MenuGroup, menuFaults, OverflowMenu } from "./overflowmenu";
+import { MenuGroup, OverflowMenu } from "./overflowmenu";
 
 afterEach(() => {
   cleanup();

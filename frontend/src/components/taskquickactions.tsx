@@ -3,13 +3,12 @@
 
 import type { components } from "../api/schema";
 import { Button } from "../design-system/atoms";
-import { calendarDay } from "../format/calendarday";
-import { startOfDayInZone } from "../format/timezone";
 import { useT } from "../i18n";
-import { taskDueChoice, taskDueFields } from "../lib/activitybody";
+import type { taskDueFields } from "../lib/activitybody";
 import { useViewerZone } from "../lib/viewerzone";
 import { useCompleteTask } from "./taskcomplete";
 import { currentDueFields, useMoveTask } from "./taskduedatepick";
+import { snoozeBy } from "./tasksnooze";
 import type { useTaskUpdate } from "./taskwrite";
 
 /** Keep the agreed wall time while moving at least as far as tomorrow. */
@@ -21,16 +20,12 @@ export function snoozedDueAt(
   intent?: components["schemas"]["IntentTime"],
 ): ReturnType<typeof taskDueFields> | null {
   if (!dueAt) return null;
-  const choice = taskDueChoice(dueAt, hasTime, zone, intent);
-  const dueDay = choice.day;
-  const today = calendarDay(now, choice.zone);
-  // biome-ignore lint/complexity/useMathMinMax: Calendar days compare as strings, not numbers.
-  const base = dueDay > today ? dueDay : today;
-  const next = calendarDay(
-    new Date(startOfDayInZone(base, choice.zone, 1)),
-    choice.zone,
-  );
-  return taskDueFields(next, choice.time, choice.zone);
+  return snoozeBy(
+    { due_at: dueAt, due_has_time: hasTime, due_intent: intent },
+    1,
+    zone,
+    now,
+  ).to;
 }
 
 /** Complete, or snooze a dated task. */

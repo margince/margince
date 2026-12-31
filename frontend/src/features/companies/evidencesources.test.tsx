@@ -9,11 +9,10 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { components } from "../../api/schema";
 import type { Cited } from "../../components/citations";
-import { formatActivityWhen } from "../../format/activitywhen";
-import { browserZone } from "../../format/timezone";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
-import { EvidenceSources, fromCitations } from "./evidencesources";
+import { pretendReaderZone } from "../../testing/readerzone.testkit";
+import { EvidenceSources } from "./evidencesources";
 
 type EmailSummary = components["schemas"]["EmailSummary"];
 
@@ -48,47 +47,47 @@ const deal: Cited = {
 
 function show(
   evidence: Cited[],
-  doors: Omit<ComponentProps<typeof EvidenceSources>, "sources"> = {},
+  props: Partial<ComponentProps<typeof EvidenceSources>> = {},
 ) {
   return render(
     <LocaleProvider initial="en">
-      <EvidenceSources sources={fromCitations(evidence)} {...doors} />
+      <EvidenceSources
+        evidence={evidence}
+        said="Offer two pilot slots"
+        now={new Date("2026-08-01T09:00:00Z")}
+        {...props}
+      />
     </LocaleProvider>,
   );
 }
 
-const subject = /Pilot slots before the review/;
-const from = en["email.receivedFrom"].replace("{who}", "Dana Buyer");
-
 describe("the basis under a suggested action", () => {
   it("draws nothing for a suggestion that cites nothing", () => {
-    const view = show([]);
-
-    expect(view.container.textContent).toBe("");
-    expect(view.container.childElementCount).toBe(0);
+    expect(show([]).container.childElementCount).toBe(0);
   });
 
-  it("shows a cited message with its sender, date and words, and opens it", async () => {
+  it("names a cited message by its sender and day, and opens it", async () => {
     const user = userEvent.setup();
     const onOpenEmail = vi.fn();
     show([message()], { onOpenEmail });
 
-    const row = screen.getByRole("button", { name: subject });
-    expect(row.textContent).toContain(from);
-    expect(row.textContent).toContain(
-      formatActivityWhen(sentOn, "day", "en", browserZone()),
+    await user.click(
+      screen.getByRole("button", { name: "Dana Buyer, 11 Jul" }),
     );
-    expect(row.textContent).toContain("Two slots next week");
-    await user.click(row);
 
     expect(onOpenEmail).toHaveBeenCalledExactlyOnceWith("a-1");
   });
 
-  it("shows a message as unopenable where the page has no reader for it", () => {
-    show([message()]);
+  it("shows the message's subject and words to the keyboard", async () => {
+    const user = userEvent.setup();
+    show([message()], { onOpenEmail: vi.fn() });
 
-    expect(screen.getByText("Pilot slots before the review")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: subject })).toBeNull();
+    await user.tab();
+
+    expect(
+      await screen.findByText("Pilot slots before the review"),
+    ).toBeTruthy();
+    expect(screen.getByText(/Two slots next week/)).toBeTruthy();
   });
 
   it("says a withheld message exists without its words or a way in", () => {
@@ -96,19 +95,19 @@ describe("the basis under a suggested action", () => {
       onOpenEmail: vi.fn(),
     });
 
-    expect(screen.getByText(en["email.withheldSubject"])).toBeTruthy();
+    expect(view.container.textContent).toContain(en["email.withheldSubject"]);
     expect(view.container.textContent).not.toMatch(
       /Pilot slots|Two slots|Dana Buyer/,
     );
     expect(screen.queryByRole("button")).toBeNull();
   });
 
-  it("keeps other records beside the message as citations that open", async () => {
+  it("keeps other records beside the message, each with its own way in", async () => {
     const user = userEvent.setup();
     const onOpenRecord = vi.fn();
     show([message(), deal], { onOpenRecord });
 
-    expect(screen.getByText("Pilot slots before the review")).toBeTruthy();
+    expect(screen.getByText("Dana Buyer, 11 Jul")).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Fleet renewal" }));
 
     expect(onOpenRecord).toHaveBeenCalledExactlyOnceWith("deal", "d-1");
@@ -122,12 +121,27 @@ describe("the basis under a suggested action", () => {
     expect(screen.getByText("deal d-2 on this page")).toBeTruthy();
   });
 
-  it("cites an activity with no message summary by its kind", () => {
-    show([{ entity_type: "activity", entity_id: "a-9" }], {
+  it("names an unnamed record by its kind once, whatever the words say", () => {
+    show([{ entity_type: "deal", entity_id: "d-2" }], {
+      said: "Stalled deal",
+      onOpenRecord: vi.fn(),
+    });
+
+    expect(
+      screen.getByRole("button", { name: en["co.brief.cite.deal"] }),
+    ).toBeTruthy();
+  });
+
+  it("counts records it can neither name nor open, each once", () => {
+    const at = (entity_id: string): Cited => ({
+      entity_type: "activity",
+      entity_id,
+    });
+    show([at("a-7"), at("a-8"), at("a-8"), at("a-9")], {
       onOpenEmail: vi.fn(),
     });
 
-    expect(screen.getByText(en["co.brief.cite.activity"])).toBeTruthy();
+    expect(screen.getByText("3 activities")).toBeTruthy();
     expect(screen.queryByRole("button")).toBeNull();
   });
 
@@ -142,5 +156,13 @@ describe("the basis under a suggested action", () => {
 
     const fact = { entityType: "fact", entityId: "f-1" };
     expect(onOpenReceipt).toHaveBeenCalledExactlyOnceWith(fact, [fact]);
+  });
+
+  it("dates a day entry by its own day, however far ahead the reader is", () => {
+    pretendReaderZone("Pacific/Kiritimati");
+    const at = "2026-07-12T12:00:00Z";
+    show([{ ...deal, at }], { dated: { at, precision: "day" } });
+
+    expect(screen.getByText("Fleet renewal, 12 Jul")).toBeTruthy();
   });
 });

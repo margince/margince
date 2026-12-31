@@ -60,6 +60,7 @@
 /* A mark under 20px, fitted to a chip's line: two 12px letters run past its
    edge, so the monogram drops to the keycap's size in the same bold face. */
 .chip-dense .chip-mark > .avatar,
+.record-mark-face > .avatar,
 .record-chip:not(.record-chip-large) .avatar {
   font: var(--fontKeycap);
   font-family: var(--fontFamilyHeading);

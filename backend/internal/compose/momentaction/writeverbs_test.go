@@ -122,6 +122,26 @@ func TestACompanyBriefRowBlocksOnlyItsWritingAction(t *testing.T) {
 	}
 }
 
+func TestAReaderWhoMayNotCreateATaskGetsNonePrepared(t *testing.T) {
+	row := func() []companiesapi.Company360Suggestion {
+		return []companiesapi.Company360Suggestion{{Task: &commonapi.CreateTaskRequest{Subject: "Move the deal"}}}
+	}
+	for name, c := range map[string]struct {
+		ctx  context.Context
+		want bool
+	}{
+		"a role that only reads":        {reader(readerOnly), false},
+		"a role without activity write": {customRole(), false},
+		"a writer":                      {reader(writer), true},
+	} {
+		rows := row()
+		MarkRefusedSuggestions(c.ctx, rows)
+		if got := rows[0].Task != nil; got != c.want {
+			t.Errorf("%s: a prepared task is served = %v, want %v", name, got, c.want)
+		}
+	}
+}
+
 // suggestion builds a row whose generated action type this test never spells.
 func suggestion(kind companiesapi.Company360SuggestionActionKind) companiesapi.Company360Suggestion {
 	var row companiesapi.Company360Suggestion

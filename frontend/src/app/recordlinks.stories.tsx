@@ -5,8 +5,8 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useRef } from "react";
 import { Panel as TaskListPanel } from "../design-system/panel";
 import { ConnectTiles } from "../features/capture/connection-empty";
+import { CompanyChanges } from "../features/companies/companychanges";
 import { CompanyOverviewCards } from "../features/companies/companyoverviewcards";
-import { SignalsSection } from "../features/companies/companysignals";
 import { ProjectCompanies } from "../features/projects/projectcompanies";
 import { company360 } from "../testing/company.fixtures";
 import {
@@ -122,7 +122,10 @@ export const CompanyCards: Story = {
 export const ProjectSignal: Story = {
   render: () => (
     <TaskListPanel title="Tasks" className="co-tasklist">
-      <SignalsSection companyId={ID} />
+      <CompanyChanges
+        company={{ id: ID, writable: true }}
+        onOpenTask={() => {}}
+      />
     </TaskListPanel>
   ),
 };

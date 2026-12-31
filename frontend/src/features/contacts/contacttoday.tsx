@@ -277,7 +277,7 @@ function momentStep(
       .filter((item) => item.type === "activity")
       .slice(0, 1)
       .map((item) => item.id ?? item.label),
-    ...momentVerbs(moment, view, onAction, notNow.failure),
+    ...momentVerbs(moment, view, onAction, defer.failure),
     // The may-be-done verbs carry their own "Not yet", which is this same
     // dismissal, so a snooze beside them would offer one act twice.
     snooze:
@@ -293,7 +293,7 @@ function momentVerbs(
   moment: ContactMoment,
   view: Contact360,
   onAction: (action: ContactMomentAction) => void,
-  failure: ReturnType<typeof useMomentSetAside>["failure"],
+  failure: Error | null,
 ): Pick<FocusStep, "open" | "action"> {
   // A card asking whether the promise is done leads with Done, and carries the
   // call as a second action.

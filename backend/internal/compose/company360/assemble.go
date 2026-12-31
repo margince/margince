@@ -117,6 +117,9 @@ type AssembleOptions struct {
 	// this contact is a party to, and the open tasks to theirs. An account
 	// draft to one contact sets it. The page keeps every record.
 	PartyContactID *ids.ContactID
+	// OpenTaskLimit is how many open tasks the page lists. Zero means
+	// sectionLimit, so a prompt written from the page stays its size.
+	OpenTaskLimit int
 }
 
 // AssembleScoped is Assemble narrowed by opts.

@@ -108,6 +108,8 @@ export function NotRight({ row }: Readonly<{ row: HomeDealRow }>) {
     fingerprint,
     reason,
   });
+  // One press per deal, whichever reason it gave.
+  const { pending, failure } = away.deferOf(mark(NOT_RIGHT_REASONS[0]));
   return (
     <span className="home-notright">
       <OverflowMenu
@@ -116,7 +118,7 @@ export function NotRight({ row }: Readonly<{ row: HomeDealRow }>) {
         face="button"
         icon={<ChevronDown aria-hidden="true" />}
         glyphs="none"
-        pending={away.deferOf(mark("wrong_contact")).pending}
+        pending={pending}
       >
         {NOT_RIGHT_REASONS.map((reason) => (
           <Button
@@ -128,15 +130,15 @@ export function NotRight({ row }: Readonly<{ row: HomeDealRow }>) {
         ))}
         <p className="t-caption">{t("home.focus.notRightHelp")}</p>
       </OverflowMenu>
-      {away.failure && (
+      {failure && (
         <WriteRefused
           titleKey="home.notRight.failed"
           message={
-            away.failure instanceof AdviceChanged
+            failure instanceof AdviceChanged
               ? t("home.notRight.changed")
               : undefined
           }
-          error={away.failure}
+          error={failure}
         />
       )}
     </span>

@@ -165,7 +165,7 @@ func goneDormantSuggestion(companyID ids.CompanyID, in suggestionInputs) *compan
 	if in.companyName != "" {
 		subject = fmt.Sprintf(said.Say(suggestionWords.DormantNamedAccount), in.companyName)
 	}
-	step := nextStep{body: TaskBody(subject, "company", companyID.UUID)}
+	step := nextStep{body: taskBody(subject, "company", companyID.UUID)}
 	owner := openapi_types.UUID(*d.owner)
 	step.body.AssigneeId = &owner
 	out := &companiesapi.Company360Suggestion{

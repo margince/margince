@@ -126,10 +126,7 @@ export function DealStatusCardPanel({
   // action, and the card's own move is not read.
   const move: DealMoveFocus & Readonly<{ failure?: Error | null }> =
     card?.home_row
-      ? {
-          ...homeRowMove(card.home_row, rowWords, openTaskOnHome),
-          failure: cardMove.failure,
-        }
+      ? homeRowMove(card.home_row, rowWords, openTaskOnHome)
       : cardMove;
   const focus = status.isPending ? (
     <FocusCardSkeleton />
@@ -423,7 +420,7 @@ function useDealMoveFocus(
   const setAside = useSetAsideWords(viewOnly);
   const move = card?.next;
   if (!card || !move) {
-    return { about: [], failure: notNow.failure };
+    return { about: [] };
   }
   // Only the message the buyer is owed an answer to opens in the email
   // drawer. A task or a meeting the move cites is not a message.
@@ -458,7 +455,7 @@ function useDealMoveFocus(
       onOpen: message && onOpenEmail ? () => onOpenEmail(message) : undefined,
       openLabel: t("deal.standing.next.openMessage"),
     },
-    failure: notNow.failure,
+    failure: snooze?.failure,
   };
 }
 

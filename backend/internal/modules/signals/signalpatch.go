@@ -75,12 +75,8 @@ func appendSignalOutcome(ctx context.Context, tx pgx.Tx, id ids.SignalID, in Upd
 	if in.Status == nil || !humanOutcomes[*in.Status] || *in.Status == string(current.Status) {
 		return nil
 	}
-	if _, err := tx.Exec(ctx,
-		`INSERT INTO signal_resolution (id, signal_id, outcome, note, resolved_by, source, captured_by)
-		 VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-		ids.NewV7(), id, *in.Status, in.Note,
-		resolvedByOf(actor), "manual", actor.ID); err != nil {
-		return fmt.Errorf("append signal outcome: %w", err)
-	}
-	return nil
+	return appendOutcome(ctx, tx, signalOutcome{
+		signal: id.UUID, outcome: *in.Status, note: in.Note,
+		resolvedBy: resolvedByOf(actor), source: "manual", capturedBy: actor.ID,
+	})
 }
