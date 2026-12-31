@@ -11,6 +11,8 @@ import {
   jsonResponse,
 } from "../../testing/company.fixtures";
 import { stubFetch } from "../../testing/company.testkit";
+// The composer loads on its first press. Loaded here, no case waits for it.
+import "../mail/composewindow";
 import { CompanyScreen } from "./companies";
 import { openProfile, render } from "./companies.testkit";
 import { renderSuggestions } from "./company360.testkit";
