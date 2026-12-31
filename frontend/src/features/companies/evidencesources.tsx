@@ -256,13 +256,13 @@ function DoorSource({
   open: () => void;
   children: ReactNode;
 }>) {
-  const peek = usePeek<HTMLSpanElement>({ content });
+  const { ref, props, panel } = usePeek<HTMLSpanElement>({ content });
   return (
-    <span ref={peek.ref} {...peek.props}>
+    <span ref={ref} {...props}>
       <SourceLink icon={icon} onOpen={open}>
         {children}
       </SourceLink>
-      {peek.panel}
+      {panel}
     </span>
   );
 }

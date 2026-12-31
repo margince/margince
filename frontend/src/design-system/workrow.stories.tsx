@@ -5,6 +5,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { type CSSProperties, useState } from "react";
 import { LocaleProvider } from "../i18n";
 import { Button, Checkbox } from "./atoms";
+import { IconAction } from "./iconaction";
 import {
   Building2,
   ClipboardCheck,
@@ -15,7 +16,6 @@ import {
   ShieldCheck,
   Timer,
 } from "./icons";
-import { IconAction } from "./iconaction";
 import { OverflowMenu } from "./overflowmenu";
 import { WorkGroup, WorkRow, type WorkRowProps } from "./workrow";
 

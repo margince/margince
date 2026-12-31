@@ -1,4 +1,5 @@
 import {
+  type ComponentProps,
   type ComponentPropsWithRef,
   createContext,
   type KeyboardEvent as ReactKeyboardEvent,
@@ -12,7 +13,6 @@ import {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
-import { ACTION_ICONS, isActionKey } from "./actionicons";
 import { useAnchoredToTrigger } from "./anchored";
 import { Button } from "./button";
 import { ChipFace, chipClass } from "./chipface";
@@ -24,7 +24,8 @@ import {
   useDialogLayer,
 } from "./dialogfocus";
 import { verbName } from "./iconaction";
-import { type LineIcon, MoreHorizontal } from "./icons";
+import { MoreHorizontal } from "./icons";
+import { menuFaults } from "./menufaults";
 import { type MenuGlyphs, MenuRows } from "./menurows";
 import { useTooltip } from "./tooltip";
 
@@ -92,48 +93,6 @@ function walkItems(event: ReactKeyboardEvent<HTMLDivElement>) {
   items[items.indexOf(here) + step]?.focus();
 }
 
-// A row's lead: its verb's glyph, or the turning mark in its place. An AI
-// verb's variant draws ✦ in place of a glyph.
-const LEAD =
-  ":scope > .action-glyph, :scope > .busy-mark, :scope > .sparks-mark";
-
-/**
- * Where the rows as drawn break the menu's contract, one sentence each. Read
- * from the DOM, because each row is the caller's own component and decides by
- * its own grants whether it renders at all.
- */
-export function menuFaults(panel: HTMLElement, glyphs: MenuGlyphs): string[] {
-  const rows = [...panel.querySelectorAll<HTMLElement>(".btn, a[href]")];
-  const named = (row: Element) => `"${row.textContent?.trim() ?? ""}"`;
-  const faults: string[] = [];
-  if (panel.querySelector(".overflow-menu-group")) {
-    for (const row of rows.filter(
-      (each) => !each.closest(".overflow-menu-group"),
-    )) {
-      faults.push(
-        `${named(row)} sits outside every MenuGroup of a grouped menu`,
-      );
-    }
-  }
-  if (glyphs === "none") {
-    return faults;
-  }
-  for (const row of rows.filter((each) => !each.querySelector(LEAD))) {
-    faults.push(`${named(row)} has no action= glyph in a menu that draws them`);
-  }
-  const byGlyph = new Map<LineIcon | string, string>();
-  for (const mark of panel.querySelectorAll<SVGElement>(".action-glyph")) {
-    const key = mark.getAttribute("data-action") ?? "";
-    const glyph = isActionKey(key) ? ACTION_ICONS[key] : key;
-    const before = byGlyph.get(glyph);
-    if (before !== undefined && before !== key) {
-      faults.push(`${before} and ${key} draw one glyph in one menu`);
-    }
-    byGlyph.set(glyph, key);
-  }
-  return faults;
-}
-
 const CloseMenu = createContext<() => void>(() => undefined);
 
 /** For a pick made in a panel an item opened (a `ListPopover`'s): closes the menu
@@ -142,22 +101,13 @@ export function useCloseOverflowMenu(): () => void {
   return useContext(CloseMenu);
 }
 
-// OverflowMenu folds the verbs a record offers but a reader rarely wants
-// (merge, archive, share) behind one control. The header then carries identity
-// and the frequent actions. It avoids a row of buttons of equal weight, where
-// the destructive ones sit next to the routine ones.
-//
-// The children are the caller's own action components, so the menu owns only
-// the disclosure. It closes on Escape, on a click outside, and on a chosen item
-// that does something rather than sets something (`isSetting`).
+// Folds the verbs a reader rarely wants (merge, archive, share) behind one control.
+// It closes on Escape, on a click outside, and on an item that does something (`isSetting`).
 //
 // The children render once the menu is first opened, because they have reads of
 // their own. Then they stay mounted, so a dialog outlives the hidden panel.
 //
-// The panel is portalled to its layer: the dialog's overlay, or the body. In
-// its own container a Panel's hidden overflow clipped it, so a row near a
-// card's bottom edge lost its actions. Positioned against the trigger, it
-// stays under its button wherever that button has moved to.
+// The panel is portalled to its layer, or a Panel's hidden overflow would clip it.
 export function OverflowMenu({
   label,
   word,
@@ -365,44 +315,16 @@ export function OverflowMenu({
           in a list, and the announcement still has to describe what the
           keyboard will really do. Announcing a menu we do not implement is
           worse than announcing the expandable region we do. */}
-      {/* `iconOnly`: the ellipsis is the whole label, so the control is the
-          catalog's --controlHeight square and its geometry is the button's. */}
-      {text !== undefined && face === "chip" ? (
-        <ChipTrigger {...triggerProps} icon={icon}>
-          {text}
-        </ChipTrigger>
-      ) : text === undefined ? (
-        // The glyph is the whole face, so its name shows as IconAction's
-        // does; the tip portals out, so the button stays the wrapper's child.
-        <>
-          <Button
-            iconOnly
-            variant={bare ? "bare" : "ghost"}
-            {...triggerProps}
-            {...tipTrigger}
-            // The tip shows the name the label already gives, so it describes nothing.
-            aria-describedby={describedBy}
-            title={undefined}
-          >
-            {icon}
-            {word && (
-              <span className="verb-word" aria-hidden="true">
-                {word}
-              </span>
-            )}
-          </Button>
-          {tip}
-        </>
-      ) : (
-        <Button
-          className={face === "pill" ? "overflow-menu-labelled" : undefined}
-          {...triggerProps}
-        >
-          {face === "pill" && icon}
-          {text}
-          {face === "button" && icon}
-        </Button>
-      )}
+      <MenuTrigger
+        {...triggerProps}
+        icon={icon}
+        text={text}
+        face={face}
+        word={word}
+        bare={bare}
+        tipTrigger={tipTrigger}
+      />
+      {text === undefined && tip}
       {/* Hidden, never unmounted once mounted: the items own their dialogs, and
           `hidden` takes them out of the tab order. When they first mount is
           `keepMounted`'s question. */}
@@ -470,6 +392,66 @@ export function MenuGroup({ children }: Readonly<{ children: ReactNode }>) {
       <hr className="overflow-menu-sep" />
       {children}
     </div>
+  );
+}
+
+type TriggerFace = Pick<
+  ComponentProps<typeof OverflowMenu>,
+  "text" | "face" | "word" | "bare"
+>;
+
+function MenuTrigger({
+  icon,
+  text,
+  face,
+  word,
+  bare,
+  tipTrigger,
+  ...button
+}: ComponentPropsWithRef<"button"> &
+  TriggerFace &
+  Readonly<{
+    icon: ReactNode;
+    pending: boolean;
+    tipTrigger: ReturnType<typeof useTooltip>["trigger"];
+  }>) {
+  if (text === undefined) {
+    // The glyph is the whole face, so its name shows as IconAction's does.
+    return (
+      <Button
+        iconOnly
+        variant={bare ? "bare" : "ghost"}
+        {...button}
+        {...tipTrigger}
+        // The tip shows the name the label already gives, so it describes nothing.
+        aria-describedby={button["aria-describedby"]}
+        title={undefined}
+      >
+        {icon}
+        {word && (
+          <span className="verb-word" aria-hidden="true">
+            {word}
+          </span>
+        )}
+      </Button>
+    );
+  }
+  if (face === "chip") {
+    return (
+      <ChipTrigger {...button} icon={icon}>
+        {text}
+      </ChipTrigger>
+    );
+  }
+  return (
+    <Button
+      className={face === "pill" ? "overflow-menu-labelled" : undefined}
+      {...button}
+    >
+      {face === "pill" && icon}
+      {text}
+      {face === "button" && icon}
+    </Button>
   );
 }
 

@@ -59,13 +59,14 @@
     text-decoration: underline;
   }
 }
-/* A label no one sees leaves its own gap after the box. */
 .co-task-group .work-row-pick {
-  margin-inline-end: var(--space-1);
+  margin-inline-end: var(--space-1); /* ds:ignore its unseen label adds a gap */
 }
-/* "Show more" stands on the titles' column, past the tick and the tile. */
 .co-task-group:has(.work-row-pick) .work-group-more {
-  padding-inline-start: calc(var(--space-16) + var(--space-4));
+  padding-inline-start: calc(
+    var(--space-16) +
+    var(--space-4)
+  ); /* ds:ignore the titles' column */
 }
 .co-task-open {
   display: grid;
@@ -95,7 +96,7 @@
   }
   .co-task-about {
     display: block;
-    padding-block: 2px;
+    padding-block: 2px; /* ds:ignore centres the 16px face on its caption line */
   }
   /* A record a line, or the second one's face ends the first one's line. */
   .co-task-about > .record-mark {

@@ -11,7 +11,7 @@ import {
   StoryProviders,
 } from "../../testing/story-utils";
 import { DealsCard } from "./company360";
-import { CompanyTaskList } from "./companytasklist";
+import { TaskTab } from "./companytask.testkit";
 
 // The company view's Panel-shaped cards, rendered straight from a payload
 // rather than through the screen — so the three answers a card can give are
@@ -397,16 +397,7 @@ function RecommendedStep() {
   return (
     <StoryProviders>
       <div style={{ display: "grid", gap: "var(--space-3)", maxWidth: 420 }}>
-        <CompanyTaskList
-          companyId="o-1"
-          view={recommending}
-          onPrepareMeeting={() => undefined}
-          onDraftTo={() => undefined}
-          onOpenRecord={() => undefined}
-          onOpenReceipt={() => undefined}
-          onOpenEmail={() => undefined}
-          onPerform={() => undefined}
-        />
+        <TaskTab view={recommending} />
       </div>
     </StoryProviders>
   );

@@ -5658,7 +5658,12 @@ export const en = {
   "co.changes.dismissed": "Change dismissed",
   "co.changes.restored": "Change restored",
   "co.changes.dismissFailed": "Could not dismiss the change.",
-  "co.changes.dismissPartly": "{count} of {total} changes were not dismissed.",
+  "co.changes.addedStillListed":
+    "The task was added, but the change is still listed.",
+  "co.changes.dismissPartly_one":
+    "{count} of {total} changes was not dismissed.",
+  "co.changes.dismissPartly_other":
+    "{count} of {total} changes were not dismissed.",
   "co.changes.tech.title": "Website technology: {parts}",
   "co.changes.tech.new_one": "{count} new",
   "co.changes.tech.new_other": "{count} new",

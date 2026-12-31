@@ -200,6 +200,18 @@ describe("whose tasks and how many", () => {
     expect(screen.getByText("Showing 5 of 140 open tasks")).toBeTruthy();
   });
 
+  it("counts the tasks the server sent, whatever the filter leaves", async () => {
+    const user = userEvent.setup();
+    show({ view: viewOf(EVERY_GROUP, { has_more: true, total: 140 }) });
+
+    await user.click(
+      await screen.findByRole("button", { name: en["list.viewMine"] }),
+    );
+
+    expect(screen.queryByText(LATER.subject)).toBeNull();
+    expect(screen.getByText("Showing 5 of 140 open tasks")).toBeTruthy();
+  });
+
   it("counts nothing where every task is drawn", () => {
     show({ view: viewOf(EVERY_GROUP) });
 

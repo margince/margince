@@ -28,6 +28,7 @@ import { accessRefused } from "../../lib/problem";
 import { signalKindLabel } from "../../lib/recordlabels";
 import { routeHash } from "../../lib/router";
 import { useViewerZone } from "../../lib/viewerzone";
+import type { Company } from "./companies";
 import {
   type Change,
   changeRows,
@@ -46,16 +47,16 @@ import "./companychanges.css";
 
 /** What changed at the company: each change can become a task or be dismissed for the team. */
 export function CompanyChanges({
-  companyId,
+  company,
   onOpenTask,
 }: Readonly<{
-  companyId: string;
+  company: Pick<Company, "id" | "writable">;
   onOpenTask: (taskId: string) => void;
 }>) {
   const t = useT();
   const { locale } = useLocale();
-  const query = useCompanyChanges(companyId);
-  const verbs = useChangeVerbs(companyId, onOpenTask);
+  const query = useCompanyChanges(company.id);
+  const verbs = useChangeVerbs(company, onOpenTask);
   const section = useRef<HTMLDivElement>(null);
   const rows = changeRows(query.data?.pages.flatMap((page) => page.data) ?? []);
   const state = stateOf(query, rows.length);
@@ -73,7 +74,7 @@ export function CompanyChanges({
           rows.map((row, at) =>
             "technology" in row ? (
               <TechnologyRow
-                key="technology"
+                key={TECHNOLOGY}
                 changes={row.technology}
                 verbs={verbs}
                 place={{ section, at }}
@@ -125,9 +126,11 @@ function stateOf(
 type Place = Readonly<{
   section: RefObject<HTMLDivElement | null>;
   at: number;
-  /** One of the changes the technology row holds, which stands at `at`. */
-  nested?: boolean;
+  /** For a change in the technology row: the keys of the row that stays. */
+  within?: readonly string[];
 }>;
+
+const TECHNOLOGY = "technology";
 
 type RowProps = Readonly<{ verbs: ChangeVerbs; place: Place }>;
 
@@ -207,10 +210,11 @@ function TechnologyRow({
   const actions = useRowHandoff(place);
   const { title, detail } = useTechnologyWords(changes);
   const signals = changes.flatMap((change) => change.signals);
+  const within = [TECHNOLOGY, ...changes.map(({ signal }) => signal.id)];
   const { dismiss } = verbs;
   return (
     <WorkRow
-      rowKey="technology"
+      rowKey={TECHNOLOGY}
       mark={TECHNOLOGY_MARK}
       title={title}
       detail={detail}
@@ -245,7 +249,7 @@ function TechnologyRow({
                 key={change.signal.id}
                 change={change}
                 verbs={verbs}
-                place={{ ...place, nested: true }}
+                place={{ ...place, within }}
               />
             ))}
           </WorkGroup>
@@ -348,17 +352,24 @@ function citedPage({ evidence }: Signal): string | undefined {
 
 // A row that leaves takes the focused verb with it. The next row takes the
 // focus, or the row that holds a nested one, or the section where none is left.
-function useRowHandoff({ section, at, nested = false }: Place) {
+function useRowHandoff({ section, at, within }: Place) {
   const verbs = useRef<HTMLSpanElement>(null);
-  useFocusHandoff(verbs, () => {
+  const landing = () => {
     const rows = [...(section.current?.querySelectorAll("[data-key]") ?? [])];
-    const row = nested ? rows[at] : (rows[at + 1] ?? rows[at - 1]);
+    const row = within
+      ? rows.find((each) =>
+          within.includes(each.getAttribute("data-key") ?? ""),
+        )
+      : (rows[at + 1] ?? rows[at - 1]);
     const verb = [
       ...(row?.querySelectorAll<HTMLElement>(
         ":scope > .work-row-actions button",
       ) ?? []),
     ].find(takesPress);
     return verb ?? section.current;
-  });
+  };
+  // The last change but one takes the technology row with it, and the commit draws
+  // the change that stays as a row of its own.
+  useFocusHandoff(verbs, landing, { afterCommit: within !== undefined });
   return verbs;
 }

@@ -9,7 +9,6 @@ import {
   emptyPage,
   jsonResponse,
   partnerCompany,
-  render,
   renderCompany,
   stub,
   view,

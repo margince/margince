@@ -7,6 +7,7 @@ import { useTaskUpdate } from "../../components/taskwrite";
 import { WorkGroup } from "../../design-system/workrow";
 import { en } from "../../i18n/en";
 import { installFetchStub, StoryProviders } from "../../testing/story-utils";
+import type { OpenStep } from "./companytask.groups";
 import {
   AS_OF,
   LATE,
@@ -15,7 +16,6 @@ import {
   tabRoutes,
   UNDATED,
 } from "./companytask.testkit";
-import type { OpenStep } from "./companytask.groups";
 import { CompanyTaskRow } from "./companytaskrows";
 
 const meta: Meta<typeof CompanyTaskRow> = {

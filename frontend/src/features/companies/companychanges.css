@@ -40,9 +40,8 @@
   column-gap: var(--space-4);
 }
 
-/* The link's own padding would make its row taller than the others. */
 .co-changes-detail > .link-button {
-  margin-block: -2px;
+  margin-block: -2px; /* ds:ignore cancels the link's own padding, so rows stay level */
   text-decoration: underline;
 }
 
@@ -63,7 +62,7 @@
 }
 
 .co-changes > .load-more {
-  margin: var(--space-2) var(--space-3);
+  margin: var(--space-2) var(--space-3); /* ds:ignore stands on the rows' inset */
 }
 
 /* While rows are folded, "Show N more" is the next step, not the next page. */

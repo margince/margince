@@ -10,9 +10,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ToastProvider, ToastRegion } from "../../design-system/toast";
 import { jsonResponse, render } from "../../testing/brief.testkit";
 import { type GrantSpec, meFixture } from "../../testing/mefixture";
+import { accountScanKey } from "./accountscan";
+import { CompanyChanges } from "./companychanges";
 import { signalFixture, technologyFixture } from "./companychanges.fixtures";
 import type { Signal } from "./companychanges.fold";
-import { CompanyChanges } from "./companychanges";
 
 afterEach(() => {
   cleanup();
@@ -37,6 +38,8 @@ type Server = Readonly<{
   /** Signals a colleague changed after this page was read. */
   moved?: readonly string[];
   pageSize?: number;
+  /** Whether this reader may change the company itself. */
+  writable?: boolean;
   /** Answers the list read in place of the signals. */
   list?: () => Response | Promise<Response>;
 }>;
@@ -48,6 +51,7 @@ function section({
   seat = "full",
   moved = [],
   pageSize = 50,
+  writable = true,
   list,
 }: Server) {
   const kept = new Map(signals.map((signal) => [signal.id, signal]));
@@ -105,7 +109,10 @@ function section({
   const onOpenTask = vi.fn();
   const { client } = render(
     <ToastProvider>
-      <CompanyChanges companyId="o-1" onOpenTask={onOpenTask} />
+      <CompanyChanges
+        company={{ id: "o-1", writable }}
+        onOpenTask={onOpenTask}
+      />
       <ToastRegion />
     </ToastProvider>,
   );
@@ -263,7 +270,7 @@ describe("the technology row", () => {
     await user.click(await button(/^Dismiss: Website technology/));
 
     expect(
-      await screen.findByText("1 of 4 changes were not dismissed."),
+      await screen.findByText("1 of 4 changes was not dismissed."),
     ).toBeInTheDocument();
     expect(await screen.findByText("No longer uses SAP")).toBeInTheDocument();
     expect(screen.queryByText("Change dismissed")).toBeNull();
@@ -296,6 +303,20 @@ describe("dismissing a change", () => {
       },
       { route: "PATCH /signals/s-1", body: { status: "open" }, ifMatch: "5" },
     ]);
+  });
+
+  it("has the suggestions read again, on the way out and on the way back", async () => {
+    const { user, client } = section({ signals: [signalFixture()] });
+    const scan = accountScanKey("o-1");
+    const outdated = () => client.getQueryState(scan)?.isInvalidated;
+
+    client.setQueryData(scan, {});
+    await user.click(await button(`Dismiss: ${HAMBURG}`));
+    await waitFor(() => expect(outdated()).toBe(true));
+
+    client.setQueryData(scan, {});
+    await user.click(await button("Undo"));
+    await waitFor(() => expect(outdated()).toBe(true));
   });
 
   it("keeps the row and says why when a colleague changed it first", async () => {
@@ -344,6 +365,19 @@ describe("where focus goes when a row leaves", () => {
     await screen.findByText("Website technology: 2 gone");
     expect(await button("Hide technology changes")).toHaveFocus();
   });
+
+  it("goes to the change that stays when it was the technology row's last but one", async () => {
+    const { user } = section({ signals: [first, ...website.slice(0, 2)] });
+
+    await user.click(await button("Show technology changes"));
+    await user.click(await button("Dismiss: No longer uses SAP"));
+
+    await waitFor(async () =>
+      expect(
+        await button("Add as task: No longer uses Plausible"),
+      ).toHaveFocus(),
+    );
+  });
 });
 
 describe("adding a change as a task", () => {
@@ -381,6 +415,26 @@ describe("adding a change as a task", () => {
     expect(sent.map(({ route }) => route)).toContain(
       "DELETE /activities/task-1",
     );
+  });
+
+  it("says that the task stands where only the change could not be cleared", async () => {
+    const { user } = section({ signals: [stalled], moved: ["stall"] });
+
+    await user.click(await button(`Add as task: ${stalled.summary}`));
+
+    expect(
+      await screen.findByText(
+        /^The task was added, but the change is still listed\./,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/^Could not dismiss/)).toBeNull();
+  });
+
+  it("is not offered on a company the reader may not change", async () => {
+    section({ signals: [stalled], writable: false });
+
+    await button(`Dismiss: ${stalled.summary}`);
+    expect(screen.queryByRole("button", { name: /^Add as task/ })).toBeNull();
   });
 
   it("leaves the change open for a reader who may not mark it", async () => {

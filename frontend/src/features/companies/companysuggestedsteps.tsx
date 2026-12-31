@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useId } from "react";
-import { useAddAsTask } from "../../components/addastask";
+import { useAddAsTask, useMayAddTaskTo } from "../../components/addastask";
 import type { OpenReceipt } from "../../components/citations";
 import { CompanySuggestions } from "../../components/dealsuggestion.found";
 import { useDealSuggestions } from "../../components/dealsuggestions.queries";
@@ -73,6 +73,7 @@ export function CompanySuggestedSteps({
   const notNow = useCompanySetAside(companyId);
   const added = useAddedSetAside(companyId);
   const tasks = useAddAsTask();
+  const mayAdd = useMayAddTaskTo(view.company);
 
   // The scan's list holds the 360's own rows: the server merged, deduplicated
   // and capped the two once.
@@ -122,14 +123,17 @@ export function CompanySuggestedSteps({
               onOpenEmail={onOpenEmail}
               onPerform={onPerform}
               adding={tasks.isAdding(suggestion.fingerprint)}
-              onAddTask={({ fingerprint }, body) =>
-                tasks.add({
-                  itemId: fingerprint,
-                  companyId,
-                  body,
-                  onOpen: onOpenTask,
-                  ...added.of(fingerprint),
-                })
+              onAddTask={
+                mayAdd
+                  ? ({ fingerprint }, body) =>
+                      tasks.add({
+                        itemId: fingerprint,
+                        companyId,
+                        body,
+                        onOpen: onOpenTask,
+                        ...added.of(fingerprint),
+                      })
+                  : undefined
               }
               defer={notNow.deferOf(suggestion.fingerprint)}
             />
@@ -150,7 +154,7 @@ export function CompanySuggestedSteps({
         suggestions={suggestions}
         freshness={freshness}
         dropped={scan ? scan.findings_dropped : view.suggestions_dropped}
-        failure={notNow.failure ?? added.failure}
+        failure={notNow.failure ?? added.failureAmong(suggestions)}
       />
     </section>
   );

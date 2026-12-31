@@ -10,13 +10,15 @@ import {
 import { api, FIRST_PAGE } from "../../api/client";
 import type { components } from "../../api/schema";
 import { ifMatch, requireVersion } from "../../api/version";
-import { useAddAsTask } from "../../components/addastask";
+import { useAddAsTask, useMayAddTaskTo } from "../../components/addastask";
 import { useToast } from "../../design-system/toast";
 import { formatNumber } from "../../format/format";
-import { type Translator, useLocale, useT } from "../../i18n";
+import { type Translator, useLocale, usePlural, useT } from "../../i18n";
 import { useCanWrite } from "../../lib/capability";
 import { problemMessageOf, unwrap } from "../../lib/problem";
 import { useUndoableRemoval } from "../../lib/undoableremoval";
+import { accountScanKey } from "./accountscan";
+import type { Company } from "./companies";
 import type { Change, Signal } from "./companychanges.fold";
 
 type Status = Signal["status"];
@@ -61,11 +63,12 @@ export type ChangeVerbs = Readonly<{
 }>;
 
 export function useChangeVerbs(
-  companyId: string,
+  company: Pick<Company, "id" | "writable">,
   onOpenTask: (taskId: string) => void,
 ): ChangeVerbs {
   const mayMark = useCanWrite("signal", "update");
-  const mayAdd = useCanWrite("activity", "create");
+  const mayAdd = useMayAddTaskTo(company);
+  const { id: companyId } = company;
   const { mark, reopen, isMarking } = useMarkSignals(companyId);
   const task = useAddAsTask();
 
@@ -104,6 +107,7 @@ export function useChangeVerbs(
 
 function useMarkSignals(companyId: string) {
   const t = useT();
+  const plural = usePlural();
   const { locale } = useLocale();
   const toast = useToast();
   const client = useQueryClient();
@@ -117,6 +121,7 @@ function useMarkSignals(companyId: string) {
   // Each write returns this, so the row waits until its own list has caught up.
   const refresh = () => {
     void client.invalidateQueries({ queryKey: ["company360", companyId] });
+    void client.invalidateQueries({ queryKey: accountScanKey(companyId) });
     return client.invalidateQueries({ queryKey: changesKey(companyId) });
   };
 
@@ -138,7 +143,7 @@ function useMarkSignals(companyId: string) {
       if (status === "dismissed" && moved.length > 0) {
         const partly =
           refusals.length > 0
-            ? t("co.changes.dismissPartly", {
+            ? plural("co.changes.dismissPartly", refusals.length, {
                 count: formatNumber(refusals.length, locale),
                 total: formatNumber(signals.length, locale),
               })
@@ -147,9 +152,11 @@ function useMarkSignals(companyId: string) {
           .removed((back) => reopen.mutate({ signals: back }), true, partly)
           .onSuccess(moved);
       } else if (refusals.length > 0) {
-        refuse(
-          `${t("co.changes.dismissFailed")} ${problemMessageOf(refusals[0], t)}`,
-        );
+        const said =
+          status === "acknowledged"
+            ? t("co.changes.addedStillListed")
+            : t("co.changes.dismissFailed");
+        refuse(`${said} ${problemMessageOf(refusals[0], t)}`);
       }
       return refresh();
     },

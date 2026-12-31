@@ -77,7 +77,10 @@ function Section({
   return (
     <StoryProviders>
       <div style={{ maxWidth: 880 }}>
-        <CompanyChanges companyId="o-1" onOpenTask={() => undefined} />
+        <CompanyChanges
+          company={{ id: "o-1", writable: true }}
+          onOpenTask={() => undefined}
+        />
       </div>
     </StoryProviders>
   );

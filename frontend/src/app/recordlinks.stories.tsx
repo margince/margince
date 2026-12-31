@@ -122,7 +122,10 @@ export const CompanyCards: Story = {
 export const ProjectSignal: Story = {
   render: () => (
     <TaskListPanel title="Tasks" className="co-tasklist">
-      <CompanyChanges companyId={ID} onOpenTask={() => {}} />
+      <CompanyChanges
+        company={{ id: ID, writable: true }}
+        onOpenTask={() => {}}
+      />
     </TaskListPanel>
   ),
 };

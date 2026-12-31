@@ -125,6 +125,7 @@ describe("the due text of a row", () => {
     const asked = time(onDay("2026-12-28"));
     expect(asked?.text).toBe("28 Dec");
     expect(asked?.tone).toBeUndefined();
+    expect(time(onDay("2025-12-15"))?.text).toBe("15 Dec 2025");
   });
 
   it("says nothing for a task with no date", () => {

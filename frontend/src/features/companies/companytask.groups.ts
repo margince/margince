@@ -98,7 +98,7 @@ export function taskRowTime(
     return { text, spoken, tone: "warning" };
   }
   const asked = new Date(asOf);
-  const near = calendarDaysUntil(due.at, due.zone, asked) < NEAR_DAYS;
+  const near = Math.abs(calendarDaysUntil(due.at, due.zone, asked)) < NEAR_DAYS;
   return {
     text: formatDayMonthNearYear(
       due.at,
@@ -125,7 +125,7 @@ export function nextDue(steps: readonly OpenStep[]): OpenStep | undefined {
     );
 }
 
-/** Whether "Mine" would show something other than "All". */
+/** Whether the reader and a colleague both hold tasks here. */
 export function sharedWithReader(
   steps: readonly OpenStep[],
   readerId: string | undefined,

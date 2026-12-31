@@ -20,17 +20,17 @@ import {
   jsonResponse,
   StoryProviders,
 } from "../../testing/story-utils";
+import type { OpenStep } from "./companytask.groups";
 import {
   AS_OF,
   COLLEAGUE,
   LATE,
   LATER,
   READER,
-  tabRoutes,
   TODAY,
+  tabRoutes,
   UNDATED,
 } from "./companytask.testkit";
-import type { OpenStep } from "./companytask.groups";
 import { CompanyTaskRow } from "./companytaskrows";
 
 beforeEach(() => {

@@ -58,10 +58,7 @@ type TaskListProps = Readonly<{
 }> &
   SuggestedVerbs;
 
-/**
- * The Tasks tab as one list: what is late and due today, what Margince
- * suggests, the tasks that can wait, and what changed at the company.
- */
+/** The Tasks tab: what is due now, what Margince suggests, what can wait, what changed. */
 export function CompanyTaskList({
   company,
   view,
@@ -117,7 +114,7 @@ export function CompanyTaskList({
             {suggested}
           </>
         )}
-        <CompanyChanges companyId={company.id} onOpenTask={onOpenTask} />
+        <CompanyChanges company={company} onOpenTask={onOpenTask} />
       </div>
     </Panel>
   );
@@ -241,7 +238,7 @@ function OpenTasks({
       {suggested}
       {WAITING_GROUPS.map(drawn)}
       <ShownOfTotal
-        shown={steps.length}
+        shown={listed.length}
         cut={view.next_steps?.page.has_more === true}
         total={view.next_steps?.page.total}
       />

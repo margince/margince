@@ -4,6 +4,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, within } from "storybook/test";
 import { suggestion } from "../testing/dealsuggestion.fixture";
+import type { GrantSpec } from "../testing/mefixture";
 import {
   installFetchStub,
   jsonResponse,
@@ -19,7 +20,7 @@ const meta: Meta<typeof CompanySuggestions> = {
 export default meta;
 type Story = StoryObj<typeof CompanySuggestions>;
 
-const frame = (deal: string[]): Story => ({
+const frame = (deal: GrantSpec["deal"]): Story => ({
   render: () => {
     installFetchStub({
       "GET /me": meRoute({ deal, company: ["read"] }),

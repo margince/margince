@@ -7,7 +7,12 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LocaleProvider } from "../i18n";
 import { Reply } from "./icons";
-import { WORK_GROUP_FOLD, WorkGroup, WorkRow } from "./workrow";
+import {
+  WORK_GROUP_FOLD,
+  WorkGroup,
+  WorkRow,
+  type WorkRowProps,
+} from "./workrow";
 
 afterEach(cleanup);
 
@@ -118,7 +123,11 @@ describe("a row marked by its kind", () => {
 });
 
 describe("a row without a part", () => {
-  const row = (props: Partial<Parameters<typeof WorkRow>[0]>) =>
+  const row = (
+    props: Partial<
+      Extract<WorkRowProps, { onPress?: undefined; onOpen?: undefined }>
+    >,
+  ) =>
     render(
       <LocaleProvider>
         <WorkRow title="Find a second contact" {...props} />

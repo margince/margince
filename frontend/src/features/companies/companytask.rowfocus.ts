@@ -9,8 +9,8 @@ const ROWS = ".co-task-group [data-key]";
 type Held = Readonly<{ element: Element; at: number }>;
 
 /**
- * Keeps the keyboard's place in a list whose rows leave: when the row that
- * held focus goes, the row now in its place takes it, or the list itself.
+ * Keeps the keyboard's place in a list whose rows leave. The row that takes the
+ * place of a focused one takes its focus, or the list itself does.
  */
 export function useRowFocus() {
   const list = useRef<HTMLDivElement>(null);

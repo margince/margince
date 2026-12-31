@@ -25,8 +25,8 @@ import { QuietVerbs } from "../../design-system/verbvolume";
 import { Voice } from "../../design-system/voice";
 import { WorkRow } from "../../design-system/workrow";
 import { useT } from "../../i18n";
-import { useCanMutate, useCanWrite } from "../../lib/capability";
 import type { MessageKey } from "../../i18n/en";
+import { useCanMutate } from "../../lib/capability";
 import { labelFor, valueFor } from "../../lib/labelfor";
 import type { Company360 } from "./company360";
 import { EvidenceSources } from "./evidencesources";
@@ -97,7 +97,7 @@ function taskBodyOf({
   task,
 }: Suggestion): CreateTaskRequest | undefined {
   if (action?.kind !== "add_task") return task;
-  return action.blocked_reason ? undefined : (task ?? action.task);
+  return action.blocked_reason ? undefined : (task ?? action.task ?? undefined);
 }
 
 /** The first live control of the row after `row`, else of the row before. */
@@ -107,10 +107,7 @@ function neighbourVerb(row: Element | null): HTMLElement | null {
   return [...(controls ?? [])].find(takesPress) ?? null;
 }
 
-/**
- * One thing Margince suggests: the ask in its bubble, the reason a rep judges,
- * what it rests on, and what the reader can do about it.
- */
+/** One suggestion: the ask in its bubble, why, what it rests on, and its verbs. */
 export function SuggestedStep({
   suggestion,
   adding,
@@ -122,7 +119,8 @@ export function SuggestedStep({
   suggestion: Suggestion;
   /** This row's task is being written. Another row's write leaves it free. */
   adding: boolean;
-  onAddTask: (suggestion: Suggestion, body: CreateTaskRequest) => void;
+  /** Absent for a reader who may not file a task on the company. */
+  onAddTask?: (suggestion: Suggestion, body: CreateTaskRequest) => void;
   /** Opens what lies above the section: the composer, the deal's page. */
   onPerform: (action: SuggestionAction) => void;
   defer: { onDefer: () => void; pending?: boolean };
@@ -137,7 +135,6 @@ export function SuggestedStep({
   });
   useFocusHandoff(verbs, () => neighbourVerb(row.current));
   const mayWrite = useCanMutate();
-  const mayAdd = useCanWrite("activity", "create");
   const { action, kind, reason } = suggestion;
   const ask = suggestion.title ?? t(`co.suggest.kind.${kind}`);
   // The server blocks an action for this reader's seat or role alone.
@@ -148,8 +145,8 @@ export function SuggestedStep({
     (mayWrite || action.kind === "open_deal")
       ? { action, kind: action.kind }
       : undefined;
-  const body = mayAdd ? taskBodyOf(suggestion) : undefined;
-  const add = body && (() => onAddTask(suggestion, body));
+  const body = taskBodyOf(suggestion);
+  const add = onAddTask && body && (() => onAddTask(suggestion, body));
   return (
     <WorkRow
       mark={{

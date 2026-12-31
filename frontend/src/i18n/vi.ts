@@ -5595,7 +5595,11 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "co.changes.dismissed": "Đã bỏ qua thay đổi",
   "co.changes.restored": "Đã khôi phục thay đổi",
   "co.changes.dismissFailed": "Không thể bỏ qua thay đổi.",
-  "co.changes.dismissPartly":
+  "co.changes.addedStillListed":
+    "Đã thêm việc cần làm, nhưng thay đổi vẫn còn trong danh sách.",
+  "co.changes.dismissPartly_one":
+    "Chưa bỏ qua được {count} trong {total} thay đổi.",
+  "co.changes.dismissPartly_other":
     "Chưa bỏ qua được {count} trong {total} thay đổi.",
   "co.changes.tech.title": "Công nghệ trang web: {parts}",
   "co.changes.tech.new_one": "{count} mới",

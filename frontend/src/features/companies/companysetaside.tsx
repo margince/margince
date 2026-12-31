@@ -66,8 +66,24 @@ export function useAddedSetAside(companyId: string) {
   const t = useT();
   const toast = useToast();
   const client = useQueryClient();
-  const onSuccess = () => refreshAdvice(client);
-  const away = useMutation({ mutationFn: putAside, onSuccess });
+  // Each added suggestion, with what refused its set-aside. A refused one still stands.
+  const [added, setAdded] = useState<ReadonlyMap<string, Error | null>>(
+    new Map(),
+  );
+  const note = (fingerprint: string, refusal: Error | null) =>
+    setAdded((held) => new Map(held).set(fingerprint, refusal));
+  const forget = (fingerprint: string) =>
+    setAdded((held) => {
+      const rest = new Map(held);
+      rest.delete(fingerprint);
+      return rest;
+    });
+  const onSuccess = () => void refreshAdvice(client);
+  const away = useMutation({
+    mutationFn: putAside,
+    onSuccess,
+    onError: (error, { fingerprint }) => note(fingerprint, error),
+  });
   // The row is off the page, so what refused the way back goes in a toast.
   const back = useMutation({
     mutationFn: bringBack,
@@ -75,26 +91,31 @@ export function useAddedSetAside(companyId: string) {
     onError: (error) =>
       toast.show(problemMessageOf(error, t), { tone: "danger", sticky: true }),
   });
-  // A set-aside that failed leaves its suggestion standing beside the task.
-  const [added, setAdded] = useState<readonly SetAsideItem[]>([]);
-  const drop = (item: SetAsideItem) =>
-    setAdded((held) => held.filter((each) => each !== item));
   return {
-    isAdded: (fingerprint: string) =>
-      added.some((each) => each.fingerprint === fingerprint),
-    failure: away.error,
+    isAdded: (fingerprint: string) => added.get(fingerprint) === null,
+    /** Why the first of these rows that failed to leave still stands. */
+    failureAmong: (rows: readonly Readonly<{ fingerprint: string }>[]) =>
+      rows
+        .map(({ fingerprint }) => added.get(fingerprint))
+        .find((refusal) => refusal instanceof Error) ?? null,
     /** The two callbacks one press of "Add task" takes with it. */
     of: (fingerprint: string) => {
       const item = { companyId, fingerprint };
+      let left: Promise<boolean> | undefined;
       return {
         onAdded: () => {
-          setAdded((held) => [...held, item]);
-          away.mutate(item, { onError: () => drop(item) });
+          note(fingerprint, null);
+          left = away.mutateAsync(item).then(
+            () => true,
+            () => false,
+          );
         },
-        onUndone: () => {
-          drop(item);
-          back.mutate(item);
-        },
+        // Sent before the set-aside has landed, the way back would lose to it.
+        onUndone: () =>
+          void left?.then((landed) => {
+            forget(fingerprint);
+            if (landed) back.mutate(item);
+          }),
       };
     },
   };

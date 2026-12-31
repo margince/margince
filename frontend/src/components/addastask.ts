@@ -18,6 +18,7 @@ import { problemMessageOf, unwrap } from "../lib/problem";
 import { useSeatUndo } from "../lib/seatundo";
 import { refetchAfterWrite } from "../lib/taskwritefollowup";
 import { worklistKey } from "../lib/workkeys";
+import { useActivityGate, writableTarget } from "./activitygate";
 
 type Activity = components["schemas"]["Activity"];
 type CreateTaskRequest = components["schemas"]["CreateTaskRequest"];
@@ -38,6 +39,14 @@ export type AddAsTask = Readonly<{
 type AddedTask = Readonly<{ task: Activity; press: AddAsTask }>;
 
 const ADD_AS_TASK = ["add-as-task"] as const;
+
+/** Whether this reader may file a task on the company; not before `/me` says so. */
+export function useMayAddTaskTo(
+  company: Readonly<{ writable?: boolean }>,
+): boolean {
+  const gate = useActivityGate("company", writableTarget(company));
+  return !gate.pending && gate.refusalKey === undefined;
+}
 
 /**
  * Makes a task from a suggestion or a change on a company page. The toast

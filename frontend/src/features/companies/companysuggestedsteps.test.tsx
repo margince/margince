@@ -102,12 +102,14 @@ type Shown = Partial<{
   view: Partial<Company360>;
   routes: Parameters<typeof installFetchStub>[0];
   verbs: Partial<ComponentProps<typeof CompanySuggestedSteps>>;
+  /** Holds a dismissal back until it settles, and may refuse it. */
+  dismissal: (fingerprint: string) => Promise<Response | undefined>;
 }>;
 
 /** The section on a server whose list drops what is set aside. */
 function show(
   suggestions: readonly Suggestion[],
-  { scan, view, routes, verbs }: Shown = {},
+  { scan, view, routes, verbs, dismissal }: Shown = {},
 ) {
   const aside = new Set<string>();
   const sent: string[] = [];
@@ -130,8 +132,10 @@ function show(
     "GET /deal-suggestions": () => jsonResponse(emptySection),
     [`POST /companies/${ID}/scan`]: answer,
     [`GET /companies/${ID}/scan`]: answer,
-    [`POST /companies/${ID}/suggestions/dismiss`]: (posted) => {
+    [`POST /companies/${ID}/suggestions/dismiss`]: async (posted) => {
       const { fingerprint } = posted as { fingerprint: string };
+      const refused = await dismissal?.(fingerprint);
+      if (refused) return refused;
       aside.add(fingerprint);
       sent.push(`aside ${fingerprint}`);
       return new Response(null, { status: 204 });
@@ -206,6 +210,56 @@ it("adds the server's own body as a task, and one Undo takes back both", async (
 
   expect(await screen.findByText("Move the stalled deal")).toBeVisible();
   await waitFor(() => expect(sent.slice(2)).toEqual(["archived", "back"]));
+});
+
+it("brings back a suggestion that did not leave, though another was added since", async () => {
+  const user = userEvent.setup();
+  const stalled = Promise.withResolvers<Response>();
+  const { sent } = show([STALLED, RISK], {
+    dismissal: async (fingerprint) =>
+      fingerprint === STALLED.fingerprint ? stalled.promise : undefined,
+  });
+
+  await user.click(
+    await screen.findByRole("button", { name: named("tasks.addAsNamed") }),
+  );
+  await waitFor(() =>
+    expect(screen.queryByText("Move the stalled deal")).toBeNull(),
+  );
+  await user.click(
+    screen.getByRole("button", { name: en["co.suggest.act.addTask"] }),
+  );
+  await waitFor(() => expect(sent).toContain("aside f-risk"));
+  stalled.resolve(
+    jsonResponse({ code: "conflict", title: "Conflict", status: 409 }, 409),
+  );
+
+  expect(await screen.findByText("Move the stalled deal")).toBeVisible();
+  expect(
+    screen.getByText(en["co.suggest.dismissFailed"], { exact: false }),
+  ).toBeVisible();
+  expect(screen.queryByText(RISK.title ?? "")).toBeNull();
+});
+
+it("sends the way back only once the suggestion has left", async () => {
+  const user = userEvent.setup();
+  const left = Promise.withResolvers<undefined>();
+  const { sent } = show([STALLED], { dismissal: () => left.promise });
+
+  await user.click(
+    await screen.findByRole("button", { name: named("tasks.addAsNamed") }),
+  );
+  await user.click(
+    await screen.findByRole("button", { name: en["common.undo"] }),
+  );
+  await waitFor(() => expect(sent).toContain("archived"));
+  expect(sent).not.toContain("back");
+  left.resolve(undefined);
+
+  expect(await screen.findByText("Move the stalled deal")).toBeVisible();
+  await waitFor(() =>
+    expect(sent.slice(1)).toEqual(["archived", "aside f-stalled", "back"]),
+  );
 });
 
 it("keeps the suggestion and says why when the task was refused", async () => {
@@ -378,6 +432,17 @@ it("offers a read-only seat no verb that writes, and still opens the deal", asyn
   expect(heard.onPerform).toHaveBeenCalledExactlyOnceWith(STALLED.action);
   expect(screen.getAllByRole("button")).toHaveLength(2);
   expect(screen.queryByRole("button", { name: /^(Not now|Add)/ })).toBeNull();
+});
+
+it("offers no task on a company the reader may not change", async () => {
+  show([STALLED, RISK], {
+    view: { company: { ...company360.company, writable: false } },
+  });
+
+  await screen.findByRole("button", {
+    name: named("record.setAside.verbNamed"),
+  });
+  expect(screen.queryByRole("button", { name: /^Add/ })).toBeNull();
 });
 
 it.each(["provider_deferred", "budget_deferred"])(

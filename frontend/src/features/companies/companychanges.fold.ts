@@ -14,7 +14,9 @@ export type Change = Readonly<{
 }>;
 
 /** The website's technology changes as one row, newest first. */
-export type TechnologyChanges = Readonly<{ technology: readonly Change[] }>;
+export type TechnologyChanges = Readonly<{
+  technology: readonly [Change, ...Change[]];
+}>;
 
 export type ChangeRow = Change | TechnologyChanges;
 
@@ -43,14 +45,14 @@ const newestFirst = (a: Signal, b: Signal) =>
 /** The rows of the list: the most serious first, the technology row last. */
 export function changeRows(signals: readonly Signal[]): ChangeRow[] {
   const changes = latestReadings(signals);
-  const technology = changes.filter(
+  const [newest, ...older] = changes.filter(
     ({ signal }) => signal.kind === "technical_change",
   );
-  if (technology.length < 2) return bySeverity(changes);
+  if (!newest || older.length === 0) return bySeverity(changes);
   const others = changes.filter(
     ({ signal }) => signal.kind !== "technical_change",
   );
-  return [...bySeverity(others), { technology }];
+  return [...bySeverity(others), { technology: [newest, ...older] }];
 }
 
 // The sort is stable, so each severity keeps its newest first.
@@ -58,7 +60,7 @@ const bySeverity = (changes: readonly Change[]) =>
   [...changes].sort((a, b) => rankOf(a) - rankOf(b));
 
 function latestReadings(signals: readonly Signal[]): Change[] {
-  const readings = new Map<string, Signal[]>();
+  const readings = new Map<string, [Signal, ...Signal[]]>();
   for (const signal of [...signals].sort(newestFirst)) {
     const subject = subjectOf(signal);
     const read = readings.get(subject);

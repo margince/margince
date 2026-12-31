@@ -5761,7 +5761,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "co.changes.dismissed": "Änderung ausgeblendet",
   "co.changes.restored": "Änderung wieder eingeblendet",
   "co.changes.dismissFailed": "Die Änderung konnte nicht ausgeblendet werden.",
-  "co.changes.dismissPartly":
+  "co.changes.addedStillListed":
+    "Die Aufgabe wurde hinzugefügt, aber die Änderung steht noch in der Liste.",
+  "co.changes.dismissPartly_one":
+    "{count} von {total} Änderungen wurde nicht ausgeblendet.",
+  "co.changes.dismissPartly_other":
     "{count} von {total} Änderungen wurden nicht ausgeblendet.",
   "co.changes.tech.title": "Website-Technologie: {parts}",
   "co.changes.tech.new_one": "{count} neu",
