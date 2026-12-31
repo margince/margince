@@ -3,8 +3,8 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import type { FilterOp, LeafValue } from "../../lib/segmentpredicate";
-import { StoryProviders } from "../../testing/story-utils";
+import type { FilterOp, LeafValue } from "../lib/segmentpredicate";
+import { StoryProviders } from "../testing/story-utils";
 import { MoneyControl } from "./filtervalue.money";
 
 const meta: Meta<typeof MoneyControl> = {

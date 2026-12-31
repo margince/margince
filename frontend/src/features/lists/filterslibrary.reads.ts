@@ -6,6 +6,14 @@
 // and the search, pill and archived toggle in the address.
 
 import { useEffect, useMemo, useState } from "react";
+import {
+  filterSentence,
+  useSentenceWords,
+} from "../../components/filtersentence";
+import {
+  mergeReferencedIds,
+  referencedIdsOf,
+} from "../../components/filtersentence.names";
 import { SEARCH_DEBOUNCE_MS } from "../../design-system/debouncedsearch";
 import { useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
@@ -14,8 +22,6 @@ import { type CoreLibraryType, LIBRARY_TYPES } from "../../lib/filtersaddress";
 import { useLists } from "../../lib/lists.queries";
 import { useAllSavedViews } from "../../lib/savedviews.queries";
 import type { UrlParams } from "../../lib/urlstate";
-import { filterSentence, useSentenceWords } from "./filtersentence";
-import { mergeReferencedIds, referencedIdsOf } from "./filtersentence.names";
 import {
   type CutShortRead,
   cutShortNotes,

@@ -3,12 +3,12 @@
 
 import { useMutation, useQuery } from "@tanstack/react-query";
 
-import { api } from "../../api/client";
-import type { components } from "../../api/schema";
-import { ifMatch, requireVersion } from "../../api/version";
-import { unwrap } from "../../lib/problem";
-import { useTagVocabularyInvalidation } from "../../lib/tags.queries";
-import type { MutationOutcome } from "../../lib/undoableremoval";
+import { api } from "../api/client";
+import type { components } from "../api/schema";
+import { ifMatch, requireVersion } from "../api/version";
+import { unwrap } from "./problem";
+import { useTagVocabularyInvalidation } from "./tags.queries";
+import type { MutationOutcome } from "./undoableremoval";
 
 export type Tag = components["schemas"]["Tag"];
 /** The palette, from the contract rather than restated beside it. */

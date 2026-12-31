@@ -6,6 +6,11 @@
 // joining or leaving, about a record this reader can see now.
 
 import { type ReactNode, useMemo } from "react";
+import {
+  filterSentence,
+  useSentenceWords,
+} from "../../components/filtersentence";
+import { referencedIdsOf } from "../../components/filtersentence.names";
 import { Button } from "../../design-system/atoms";
 import { CellStack } from "../../design-system/cellstack";
 import { DataTable } from "../../design-system/datatable";
@@ -28,8 +33,6 @@ import {
 import { navigate } from "../../lib/router";
 import { decode } from "../../lib/segmentpredicate";
 import { useViewerZone } from "../../lib/viewerzone";
-import { filterSentence, useSentenceWords } from "./filtersentence";
-import { referencedIdsOf } from "./filtersentence.names";
 
 const KIND_LABEL: Record<ListHistoryEntry["kind"], MessageKey> = {
   member_added: "lists.history.added",

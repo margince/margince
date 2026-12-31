@@ -55,7 +55,7 @@ describe("the filtersentence rule", () => {
       false,
     );
     expect(shipped("frontend/src/i18n/en.ts")).toBe(false);
-    expect(shipped("frontend/src/features/lists/listexplain.tsx")).toBe(true);
+    expect(shipped("frontend/src/components/listexplain.tsx")).toBe(true);
     expect(shipped("extensions/openchannel/frontend/screen.tsx")).toBe(true);
   });
 
