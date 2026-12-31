@@ -620,7 +620,7 @@ describe("the flow a caller opens from its own control", () => {
     expect(written?.ifMatch).toContain("4");
   });
 
-  it("reads the fields again after a refused save, keeping the draft", async () => {
+  it("keeps a refused draft, and reads the fields again once the dialog closes", async () => {
     const client = new QueryClient();
     client.setQueryData(["company-profile-fields", "o-1"], []);
     const { user, box } = await openFlow(true, client, {
@@ -633,10 +633,15 @@ describe("the flow a caller opens from its own control", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       englishCopy["common.versionSkew"],
     );
-    expect(
-      client.getQueryState(["company-profile-fields", "o-1"])?.isInvalidated,
-    ).toBe(true);
+    const stale = () =>
+      client.getQueryState(["company-profile-fields", "o-1"])?.isInvalidated;
+    expect(stale()).toBe(false);
     expect(box).toHaveValue("City fleets.\nHaulage companies.Ports.");
+
+    await user.click(
+      screen.getByRole("button", { name: englishCopy["create.cancel"] }),
+    );
+    await waitFor(() => expect(stale()).toBe(true));
   });
 
   it("stays one line for a caller that asks for nothing", async () => {

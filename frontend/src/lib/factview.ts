@@ -290,18 +290,41 @@ const TRAILING_QUALIFIER = /\s*\([^()]*\)\s*$/;
 
 // `canonical` drops every sign, and here a sign beside a word or number tells
 // two facts apart: "C++" and "C#", "+30 %" and "-30 %".
-const TELLING_PARTS =
-  /[\p{L}\p{N}]+|(?<=[\p{L}\p{N}])(?:\+\+|#|\+(?![\p{L}\p{N}]))|(?<![\p{L}\p{N}])[+\-−–](?=\p{N})|[<>≤≥±](?=\s*\p{N})|(?<=\p{N}\s?)%|\p{Sc}/gu;
+const WORD = /[\p{L}\p{N}]+/u;
+// "C++", "C ++", "C#" and "50+", but not "Sales + service" or "No. #5".
+const PLUSES = /(?<=[\p{L}\p{N}]\s*)\+{2,}/u;
+const PLUS = /(?<=[\p{L}\p{N}])\+(?![\p{L}\p{N}+])/u;
+const HASH = /(?<=[\p{L}\p{N}])#|(?<=[\p{L}\p{N}]\s*)#(?!\s*[\p{L}\p{N}])/u;
+// "+30 %" and "-30 %", but not the dash of a range: "10-20" or "10 -20".
+const POSITIVE = /(?<![\p{L}\p{N}])\+(?=\p{N})/u;
+const NEGATIVE = /(?<![\p{L}\p{N}]|\p{N}\s+)[-−–](?=\p{N})/u;
+const COMPARISON = /[<>≤≥±](?=\s*\p{N})/u;
+const PERCENT = /(?<=\p{N}\s?)%/u;
+const CURRENCY = /\p{Sc}/u;
+const TELLING_PARTS = new RegExp(
+  [WORD, PLUSES, PLUS, HASH, POSITIVE, NEGATIVE, COMPARISON, PERCENT, CURRENCY]
+    .map((part) => part.source)
+    .join("|"),
+  "gu",
+);
 
-function tellingName(value: string): string {
+function tellingName(value: string, field: FactField): string {
+  // A phone number is its digits, however they are grouped.
+  if (field === "phone") return canonical(value).replaceAll(" ", "");
   const parts = value.toLowerCase().match(TELLING_PARTS) ?? [];
-  return parts.join(" ").replace(/[−–]/g, "-");
+  // "€5" and "5 €" are one amount, so the currency has one place.
+  return [
+    ...parts.filter((part) => !CURRENCY.test(part)),
+    ...parts.filter((part) => CURRENCY.test(part)),
+  ]
+    .join(" ")
+    .replace(/[−–]/g, "-");
 }
 
 function bareName(fact: CompanyFact): string {
   return (
-    tellingName(fact.value.replace(TRAILING_QUALIFIER, "")) ||
-    tellingName(fact.value)
+    tellingName(fact.value.replace(TRAILING_QUALIFIER, ""), fact.field) ||
+    tellingName(fact.value, fact.field)
   );
 }
 
@@ -326,11 +349,11 @@ function bestTwin(
   fact: CompanyFact,
   sameName: readonly CompanyFact[],
 ): CompanyFact | undefined {
-  const full = tellingName(fact.value);
+  const full = tellingName(fact.value, fact.field);
   const bare = bareName(fact);
   return sameName
     .filter((other) => {
-      const name = tellingName(other.value);
+      const name = tellingName(other.value, other.field);
       return (
         name !== "" &&
         !other.suspect_reason &&
@@ -346,7 +369,7 @@ function bestTwin(
 
 function sameOfferingKey(fact: CompanyFact): string | undefined {
   return fact.field in OFFERING_RANK
-    ? tellingName(fact.value) || undefined
+    ? tellingName(fact.value, fact.field) || undefined
     : undefined;
 }
 

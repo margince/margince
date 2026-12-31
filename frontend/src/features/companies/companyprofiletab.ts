@@ -51,7 +51,7 @@ export function useNarrative(company: Company) {
   const all = narrativeFields(company, query.data ?? [], t);
   return {
     query,
-    loaded: query.isSuccess,
+    loaded: query.data !== undefined,
     filled: all.filter((field) => field.value !== ""),
     missing: all.filter((field) => field.value === ""),
   };

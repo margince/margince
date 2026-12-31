@@ -31,6 +31,12 @@ import {
   GrowthFitReasons,
   GrowthFitScores,
 } from "./companygrowthfitreasons";
+import {
+  type ReportOpen,
+  useHeldWhile,
+  useOpenEdits,
+  useReportOpen,
+} from "./companyopenedits";
 import "./companygrowthfit.css";
 
 export { useGrowthFit } from "./companygrowthfit.query";
@@ -81,8 +87,14 @@ const ASSESS_VERBS: Partial<Record<Cause, MessageKey>> = {
 /** How well the company fits what the team sells, and what the answer rests on. */
 export function GrowthFitChapter({
   company,
+  onEditing,
   ...opens
-}: Readonly<{ company: Company }> & FitOpens) {
+}: Readonly<{
+  company: Company;
+  // Hears whether an input's editor is open, so the caller keeps the chapter.
+  onEditing?: ReportOpen;
+}> &
+  FitOpens) {
   const t = useT();
   const fit = useGrowthFit(company.id);
   const gate = useConnectAiGate(`growth-fit-ai-${company.id}`);
@@ -113,6 +125,7 @@ export function GrowthFitChapter({
             fit={fit.data}
             company={company}
             cause={cause}
+            onEditing={onEditing}
             {...opens}
           />
         ) : (
@@ -153,13 +166,28 @@ export function GrowthFitChapter({
 }
 
 function GrowthFitReading({
-  fit,
   company,
-  cause,
-  ...opens
-}: Readonly<{ fit: GrowthFit; company: Company; cause: Cause }> & FitOpens) {
+  onEditing,
+  ...props
+}: Readonly<{
+  fit: GrowthFit;
+  company: Company;
+  cause: Cause;
+  onEditing?: ReportOpen;
+}> &
+  FitOpens) {
+  const { fit: answered, cause: answeredCause, ...opens } = props;
+  const [editing, onEdit] = useOpenEdits();
+  useReportOpen(editing, onEditing);
+  // A new answer may no longer list the input whose editor is open.
+  const fit = useHeldWhile(editing, answered);
+  const cause = useHeldWhile(editing, answeredCause);
   const gaps = (
-    <GrowthFitInputs company={company} completeness={fit.data_completeness} />
+    <GrowthFitInputs
+      company={company}
+      completeness={fit.data_completeness}
+      onEditing={onEdit}
+    />
   );
   if (fit.band === "unknown") {
     return (

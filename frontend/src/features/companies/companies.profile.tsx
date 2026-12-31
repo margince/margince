@@ -24,6 +24,7 @@ import {
   GrowthFitChapter,
   useGrowthFit,
 } from "./companygrowthfit";
+import { useOpenEdits } from "./companyopenedits";
 import { ProfileChapter } from "./companyprofilechapter";
 import { useNarrative } from "./companyprofiletab";
 import { useCompanyEditGate } from "./companyrail";
@@ -70,6 +71,7 @@ function ProfileTabBody({
   const { canEdit, reason } = useCompanyEditGate(company);
   const live = !company.archived_at;
   const judged = live && view !== undefined && !hasWorkInFlight(view);
+  const [editingFit, onEditingFit] = useOpenEdits();
   const opens = { onOpenRecord, onOpenReceipt, onOpenEmail };
   return (
     <Chapters>
@@ -87,7 +89,13 @@ function ProfileTabBody({
         canEdit={canEdit}
         onOpenHistory={onOpenHistory}
       />
-      {judged && <GrowthFitChapter company={company} {...opens} />}
+      {(judged || editingFit) && (
+        <GrowthFitChapter
+          company={company}
+          onEditing={onEditingFit}
+          {...opens}
+        />
+      )}
       <ConnectionsChapter
         company={company}
         canEdit={canEdit}

@@ -36,6 +36,7 @@ import {
 } from "../../lib/sitereadkind";
 import { useViewerZone } from "../../lib/viewerzone";
 import { SiteReadFailure } from "./companydeepread.failure";
+import { endedHere } from "./companydeepread.refresh";
 
 type SiteReadReport = components["schemas"]["SiteReadReport"];
 
@@ -200,7 +201,9 @@ export function useLatestSiteRead(companyId: string) {
       if (error) {
         throwProblem(error);
       }
-      return data && isReport(data) ? data : null;
+      return data && isReport(data)
+        ? { ...data, endedHere: endedHere(data, response.headers.get("Date")) }
+        : null;
     },
     refetchInterval: (query) => {
       const status = query.state.data?.status;

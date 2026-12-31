@@ -110,8 +110,14 @@ export function useFactActs({
       }
       return failed;
     },
-    onSettled: (_failed, _error, sent) =>
-      settleFacts(queryClient, sent.company),
+    // Waits for the facts alone: a refusal must not wait for a slow reading.
+    onSettled: (_failed, _error, sent) => {
+      void settleFacts(queryClient, sent.company);
+      return queryClient.invalidateQueries(
+        { queryKey: factsKey(sent.company.id) },
+        { cancelRefetch: false },
+      );
+    },
   });
 
   const say = (

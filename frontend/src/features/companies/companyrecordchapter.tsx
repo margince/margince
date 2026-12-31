@@ -28,7 +28,7 @@ export function RecordChapter({ company }: Readonly<{ company: Company }>) {
         company={company}
         edit={edit}
         fields={fields.data ?? []}
-        fieldsLoaded={fields.isSuccess}
+        fieldsLoaded={fields.data !== undefined}
         fieldsFailed={fields.isError}
       />
       <TechnicalProfilePanel companyId={company.id} />

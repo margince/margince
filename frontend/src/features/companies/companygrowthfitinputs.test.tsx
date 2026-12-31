@@ -67,6 +67,11 @@ const agedSize: Fact = readFact({
   updated_at: "2025-01-01T09:00:00Z",
 });
 
+const answerOf = (rows: readonly unknown[] | null) =>
+  rows
+    ? jsonResponse({ data: rows })
+    : jsonResponse({ title: "Unavailable", status: 403 }, 403);
+
 function show({
   gaps = GAPS,
   fields = [],
@@ -74,19 +79,20 @@ function show({
   writable = true,
 }: Readonly<{
   gaps?: readonly GrowthFitInput[];
-  fields?: readonly ProfileField[];
+  fields?: readonly ProfileField[] | null;
   // Null for a read the server refused.
   facts?: readonly Fact[] | null;
   writable?: boolean;
 }> = {}) {
   installFetchStub({
     "GET /me": meRoute({ company: ["read", "update"] }),
-    "GET /companies/o-1/profile-fields": () => jsonResponse({ data: fields }),
-    "GET /companies/o-1/facts": () =>
-      facts
-        ? jsonResponse({ data: facts })
-        : jsonResponse({ title: "Unavailable", status: 403 }, 403),
+    "GET /companies/o-1/profile-fields": () => answerOf(fields),
+    "GET /companies/o-1/facts": () => answerOf(facts),
   });
+  return mountInputs(gaps, writable);
+}
+
+function mountInputs(gaps: readonly GrowthFitInput[], writable = true) {
   const client = storyQueryClient();
   render(
     <StoryProviders client={client}>
@@ -205,10 +211,47 @@ it("asks for a verdict on an out-of-date value an agent set", async () => {
   }
 });
 
-it("does not call an input missing when its read failed", async () => {
-  show({ gaps: ["icp", "employee_range"], facts: null });
-  const items = within(await missingList()).getAllByRole("listitem");
-  expect(items.map((item) => item.textContent)).toEqual([icp]);
+const namesIn = (list: HTMLElement) =>
+  within(list)
+    .getAllByRole("listitem")
+    .map((item) => item.textContent);
+const unreadList = () =>
+  screen.findByRole("list", { name: en["connectionOutcomes.unread"] });
+
+it("names the inputs of a failed facts read apart, with no verb but Retry", async () => {
+  show({ gaps: ["icp", "employee_range", "technology"], facts: null });
+  expect(namesIn(await unreadList())).toEqual(["Employees", "Technology"]);
+  expect(namesIn(await missingList())).toEqual([icp]);
+  expect(screen.queryByRole("button", adding("Employees"))).toBeNull();
+  expect(screen.getByRole("alert")).toBeVisible();
+});
+
+it("still offers a missing industry when the profile read failed", async () => {
+  show({ gaps: ["icp", "industry"], fields: null });
+  expect(namesIn(await unreadList())).toEqual([icp]);
+  expect(screen.queryByRole("button", adding(icp))).toBeNull();
+  expect(
+    await screen.findByRole("button", adding("Industry")),
+  ).toBeInTheDocument();
+});
+
+it("asks for the verdict once a retry has read the value", async () => {
+  const user = userEvent.setup();
+  let refused = true;
+  installFetchStub({
+    "GET /me": meRoute({ company: ["read", "update"] }),
+    "GET /companies/o-1/profile-fields": () =>
+      answerOf(refused ? null : [agedField]),
+    "GET /companies/o-1/facts": () => answerOf([]),
+  });
+  mountInputs(["icp"]);
+  await unreadList();
+  refused = false;
+  await user.click(screen.getByRole("button", { name: en["common.retry"] }));
+  expect(await screen.findByText("Regional logistics firms")).toBeVisible();
+  expect(
+    screen.queryByRole("list", { name: en["connectionOutcomes.unread"] }),
+  ).toBeNull();
 });
 
 it("gives a reader who may not edit the names and no verb", async () => {

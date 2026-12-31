@@ -5,6 +5,7 @@ import { type ReactNode, type Ref, useId, useRef, useState } from "react";
 import type { components } from "../../api/schema";
 import { useSectionEdit } from "../../components/sectionedit";
 import { Button } from "../../design-system/atoms";
+import { ErrorLine } from "../../design-system/errorline";
 import { ClampedText } from "../../design-system/focuscard.evidence";
 import { Plus } from "../../design-system/icons";
 import { profileFieldLabel } from "../../format/companyprofilelabels";
@@ -13,6 +14,12 @@ import { factFieldLabelKey } from "../../lib/factview";
 import { valueFor } from "../../lib/labelfor";
 import { useCompanyFacts } from "./companyfacts.query";
 import { AddFactForm } from "./companyfactspanel";
+import {
+  type ReportOpen,
+  useHeldWhile,
+  useOpenEdits,
+  useReportOpen,
+} from "./companyopenedits";
 import { useCompanyEditGate } from "./companyrail";
 import { useSidecarFieldFlow } from "./companyraildetails";
 import { useCompanyEdit } from "./companyrailedit";
@@ -58,38 +65,55 @@ function inputLabel(input: GrowthFitInput, t: Translator): string {
 
 /**
  * The inputs that do not count toward the fit. A missing one opens its editor;
- * one that is recorded and out of date asks for a verdict on its value.
+ * one that is recorded and out of date asks for a verdict on its value. One
+ * whose read failed may be either, so it is only named, beside the retry.
  */
 export function GrowthFitInputs({
   company,
   completeness,
-}: Readonly<{ company: Company; completeness: DataCompleteness }>) {
+  onEditing,
+}: Readonly<{
+  company: Company;
+  completeness: DataCompleteness;
+  // Hears whether an editor is open, so the caller keeps these inputs drawn.
+  onEditing?: ReportOpen;
+}>) {
   const t = useT();
   const missingId = useId();
   const staleId = useId();
   const { canEdit } = useCompanyEditGate(company);
   const profile = useCompanyProfileFields(company.id);
   const facts = useCompanyFacts(company.id);
+  const [editing, report] = useOpenEdits();
+  useReportOpen(editing, onEditing);
+  // A refetch may move the input whose editor is open to the other list.
+  const heldFields = useHeldWhile(editing, profile.data);
+  const heldFacts = useHeldWhile(editing, facts.data);
   const gaps = gapsOf(completeness);
   // Until both reads settle, a stale input would show as a missing one.
-  if (gaps.length === 0 || profile.isPending || facts.isPending) {
+  if (gaps.length === 0 || !profile.isFetched || !facts.isFetched) {
     return null;
   }
-  const stale = gaps.flatMap((input) => {
-    const claim = staleClaim(company, input, profile.data, facts.data);
+  const failed = [
+    { home: "profile", query: profile, held: heldFields },
+    { home: "facts", query: facts, held: heldFacts },
+  ].flatMap(({ home, query, held }) => {
+    const inputs = gaps.filter(
+      (input) => valueFor(INPUT_HOMES, input, undefined)?.in === home,
+    );
+    return held || inputs.length === 0 ? [] : [{ home, query, inputs }];
+  });
+  const known = gaps.filter(
+    (input) => !failed.some((one) => one.inputs.includes(input)),
+  );
+  const fields = heldFields ?? [];
+  const stale = known.flatMap((input) => {
+    const claim = staleClaim(company, input, fields, heldFacts ?? []);
     return claim ? [{ input, claim }] : [];
   });
-  // An input whose read failed may well be recorded, so it is not called missing.
-  const missing = gaps.filter(
-    (input) =>
-      !stale.some((one) => one.input === input) &&
-      (valueFor(INPUT_HOMES, input, undefined)?.in === "facts"
-        ? facts.data
-        : profile.data),
+  const missing = known.filter(
+    (input) => !stale.some((one) => one.input === input),
   );
-  if (missing.length + stale.length === 0) {
-    return null;
-  }
   const anchor = company.is_anchor === true;
   return (
     <div className="co-fit-gaps">
@@ -105,7 +129,8 @@ export function GrowthFitInputs({
                   company={company}
                   input={input}
                   canEdit={canEdit}
-                  fields={profile.data}
+                  fields={fields}
+                  onEditing={report}
                 />
               </li>
             ))}
@@ -135,12 +160,51 @@ export function GrowthFitInputs({
                   claim={claim}
                   canEdit={canEdit}
                   outdated
+                  onCorrecting={report}
                 />
               </li>
             ))}
           </ul>
         </div>
       )}
+      {failed.map(({ home, query, inputs }) => (
+        <UnreadInputs key={home} query={query} inputs={inputs} />
+      ))}
+    </div>
+  );
+}
+
+function UnreadInputs({
+  query,
+  inputs,
+}: Readonly<{
+  query: Readonly<{
+    error: unknown;
+    isFetching: boolean;
+    refetch: () => unknown;
+  }>;
+  inputs: readonly GrowthFitInput[];
+}>) {
+  const t = useT();
+  const labelId = useId();
+  return (
+    <div className="co-fit-missing">
+      <p id={labelId} className="co-fit-gaps-label">
+        {t("connectionOutcomes.unread")}
+      </p>
+      <ul aria-labelledby={labelId}>
+        {inputs.map((input) => (
+          <li key={input}>{inputLabel(input, t)}</li>
+        ))}
+      </ul>
+      <ErrorLine inline error={query.error} />
+      <Button
+        variant="link"
+        pending={query.isFetching}
+        onClick={() => query.refetch()}
+      >
+        {t("common.retry")}
+      </Button>
     </div>
   );
 }
@@ -158,17 +222,17 @@ function gapsOf(completeness: DataCompleteness): readonly GrowthFitInput[] {
 function staleClaim(
   company: Company,
   input: GrowthFitInput,
-  fields: readonly ProfileField[] | undefined,
-  facts: readonly CompanyFact[] | undefined,
+  fields: readonly ProfileField[],
+  facts: readonly CompanyFact[],
 ): EvidenceClaim | undefined {
   const home = valueFor(INPUT_HOMES, input, undefined);
   if (home?.in === "facts") {
-    const fact = facts?.find(
+    const fact = facts.find(
       (one) => one.field === home.field && one.value.trim(),
     );
     return fact && factClaim(company.id, fact);
   }
-  const field = fields?.find(
+  const field = fields.find(
     (one) => one.field === home?.field && one.value.trim(),
   );
   return field && profileFieldClaim(company.id, field);
@@ -178,8 +242,8 @@ type MissingProps = Readonly<{
   company: Company;
   input: GrowthFitInput;
   canEdit: boolean;
-  // Undefined when the read failed, so no edit overwrites an unseen value.
-  fields: readonly ProfileField[] | undefined;
+  fields: readonly ProfileField[];
+  onEditing: ReportOpen;
 }>;
 
 function MissingInput(props: MissingProps) {
@@ -211,19 +275,21 @@ function MissingProfileField({
   company,
   canEdit,
   fields,
+  onEditing,
   field,
   label,
 }: MissingProps & Readonly<{ field: ProfileFieldKey; label: string }>) {
   const flow = useSidecarFieldFlow({
     companyId: company.id,
     anchor: company.is_anchor === true,
-    fields: fields ?? [],
-    fieldsLoaded: fields !== undefined,
+    fields,
+    fieldsLoaded: true,
     field,
     label,
     canEdit,
     multiline: true,
   });
+  useReportOpen(flow.editing, onEditing);
   return (
     <AddInput label={label} onAdd={flow.open}>
       {flow.element}
@@ -234,12 +300,14 @@ function MissingProfileField({
 function MissingIndustry({
   company,
   canEdit,
+  onEditing,
   label,
 }: MissingProps & Readonly<{ label: string }>) {
   const industry = useSectionEdit(useCompanyEdit(company, canEdit), {
     label,
     keys: ["industry"],
   });
+  useReportOpen(industry.open, onEditing);
   return (
     <AddInput label={label} onAdd={industry.edit?.onEdit}>
       {industry.element}
@@ -254,9 +322,12 @@ function focusFirstInput(form: HTMLDivElement | null) {
 function MissingSize({
   company,
   canEdit,
+  onEditing,
   label,
 }: MissingProps & Readonly<{ label: string }>) {
   const [stating, setStating] = useState(false);
+  const editing = stating && canEdit;
+  useReportOpen(editing, onEditing);
   const opener = useRef<HTMLButtonElement>(null);
   return (
     <AddInput
@@ -264,7 +335,7 @@ function MissingSize({
       onAdd={canEdit ? () => setStating(true) : undefined}
       opener={opener}
     >
-      {stating && canEdit && (
+      {editing && (
         <div ref={focusFirstInput} className="co-fit-stating">
           <AddFactForm
             companyId={company.id}

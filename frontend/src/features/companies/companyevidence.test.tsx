@@ -1,6 +1,13 @@
 /** @vitest-environment happy-dom */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -245,15 +252,16 @@ describe("ruling on the claim from the drawer", () => {
     version,
   });
 
-  function json(body: unknown) {
+  function json(body: unknown, status = 200) {
     return new Response(JSON.stringify(body), {
-      status: 200,
+      status,
       headers: { "content-type": "application/json" },
     });
   }
 
   // `listVersion` lets a test serve a list that lags the receipt.
-  function serve(listVersion?: number) {
+  // `refuses` stands for a colleague who saves first, under the reader's edit.
+  function serve(listVersion?: number, refuses = false) {
     const rows = [
       row("p-1", "Load-shifting software", 2),
       row("p-2", "Grid flexibility", 5),
@@ -273,7 +281,9 @@ describe("ruling on the claim from the drawer", () => {
             target.verified_at = "2026-08-06T09:00:00Z";
             target.version += 1;
           }
-          return json({});
+          return refuses
+            ? json({ code: "version_skew", status: 409 }, 409)
+            : json({});
         }
         if (url.pathname.endsWith("/profile-fields")) {
           return json({
@@ -393,6 +403,59 @@ describe("ruling on the claim from the drawer", () => {
     expect(screen.queryByRole("textbox")).toBeNull();
     expect(screen.queryByText("Typed for the first claim")).toBeNull();
     expect(writes).toEqual([]);
+  });
+
+  async function correcting() {
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Correct" }));
+    const box = await screen.findByRole("textbox", {
+      name: englishCopy["evidence.correctedValue"],
+    });
+    await user.clear(box);
+    await user.type(box, "Better wording");
+    const dialog = box.closest<HTMLElement>("[role=dialog]");
+    if (!dialog) throw new Error("the correction is not in a dialog");
+    return { user, box, dialog: within(dialog) };
+  }
+
+  const drawnText = (box: HTMLElement) =>
+    box.isConnected && box instanceof HTMLInputElement ? box.value : undefined;
+
+  it("keeps a refused correction open, and reads the claim again once it closes", async () => {
+    serve(undefined, true);
+    const client = newClient();
+    open(true, client);
+    const { user, box, dialog } = await correcting();
+    await user.click(dialog.getByRole("button", { name: "Save" }));
+    await dialog.findByRole("alert");
+    await waitFor(() => expect(client.isFetching()).toBe(0));
+    expect(drawnText(box)).toBe("Better wording");
+    expect(dialog.getByRole("alert").textContent).toContain(
+      englishCopy["common.versionSkew"],
+    );
+
+    await user.click(dialog.getByRole("button", { name: "Cancel" }));
+    await waitFor(() =>
+      expect(
+        screen.queryByText(englishCopy["co.evidence.extractedUnconfirmed"]),
+      ).toBeNull(),
+    );
+  });
+
+  it("keeps a correction open while a website read changes the claim", async () => {
+    const rows = serve(undefined, true);
+    const client = newClient();
+    open(true, client);
+    const { box } = await correcting();
+    await fetch(
+      new Request("https://test.local/v1/companies/o-1/profile-fields/icp", {
+        method: "PATCH",
+      }),
+    );
+    expect(rows).toHaveLength(1);
+    await act(() => client.invalidateQueries());
+    await waitFor(() => expect(client.isFetching()).toBe(0));
+    expect(drawnText(box)).toBe("Better wording");
   });
 
   it("refetches the dossier after a correction", async () => {

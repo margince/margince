@@ -4,7 +4,11 @@
 /** @vitest-environment happy-dom */
 import "@testing-library/jest-dom/vitest";
 
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  QueryClient,
+  QueryClientProvider,
+  QueryObserver,
+} from "@tanstack/react-query";
 import {
   cleanup,
   render,
@@ -371,6 +375,25 @@ describe("the facts to check", () => {
     expect(document.activeElement).toBe(confirm);
   });
 
+  it("says a refused confirm before a slow growth fit answers", async () => {
+    const user = userEvent.setup();
+    const { client } = mount([UNSURE], { refuse: conflict });
+    const slow = new QueryObserver(client, {
+      queryKey: ["company-growth-fit", company.id],
+      queryFn: () => new Promise<null>(() => {}),
+      initialData: null,
+      staleTime: Number.POSITIVE_INFINITY,
+    }).subscribe(() => {});
+    await openChecks(user);
+    await user.click(
+      screen.getByRole("button", { name: named("confirm", UNSURE) }),
+    );
+    expect(await within(rowOf(UNSURE)).findByRole("alert")).toHaveTextContent(
+      en["common.versionSkew"],
+    );
+    slow();
+  });
+
   it("confirms the ticked rows one by one and leaves a refused one ticked", async () => {
     const user = userEvent.setup();
     const { writes } = mount(MIXED, {
@@ -560,6 +583,9 @@ describe("a draft the reader has not saved", () => {
     expect(screen.getByText("nothing held")).toBeInTheDocument();
     await user.type(await screen.findByRole("textbox"), " and vices");
     expect(await held()).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: en["create.cancel"] }));
+    expect(await screen.findByText("nothing held")).toBeInTheDocument();
+    expect(screen.queryByRole("textbox")).toBeNull();
   });
 
   it("is held while a new fact is typed", async () => {

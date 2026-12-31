@@ -17,6 +17,7 @@ import { useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { unwrap } from "../../lib/problem";
 import { invalidateCompany } from "../../lib/recordwritekeys";
+import { useSettledWrite } from "./companyopenedits";
 import { VatMark } from "./companyvatmark";
 import { useDerivedSource } from "./evidencesource";
 import { profileFieldsKey } from "./evidenceverdict";
@@ -102,8 +103,8 @@ const asLine = (draft: string) => draft.trim();
 
 /**
  * One sidecar field changed as a flow of its own: its stored row, the dialog
- * that changes it, and `open` when this reader may. `multiline` edits a
- * paragraph, as `SidecarFieldValue` does.
+ * that changes it, `open` when this reader may, and whether it is `editing`.
+ * `multiline` edits a paragraph, as `SidecarFieldValue` does.
  */
 export function useSidecarFieldFlow(
   target: SidecarTarget &
@@ -121,6 +122,7 @@ export function useSidecarFieldFlow(
   return {
     current,
     open: mayEdit ? start : undefined,
+    editing: open,
     element: (
       <SidecarFieldDialog
         {...dialog}
@@ -139,7 +141,8 @@ function useSidecarWrite({
   field,
   guardDetails,
 }: SidecarTarget) {
-  const store = useSidecarSave();
+  const [editorOpen, setEditorOpen] = useState(false);
+  const store = useSidecarSave(editorOpen);
   const [dirty, setDirty] = useState(false);
   useUnsavedGuard(dirty, guardDetails ? "details" : undefined);
   const current = fields.find((one) => one.field === field);
@@ -148,6 +151,7 @@ function useSidecarWrite({
   const [opened, setOpened] = useState(current);
   const onEditingChange = useCallback(
     (editing: boolean) => {
+      setEditorOpen(editing);
       if (editing) setOpened(current);
     },
     [current],
@@ -166,31 +170,31 @@ type SidecarWrite = Readonly<{
   value: string;
 }>;
 
-function useSidecarSave() {
+function useSidecarSave(open: boolean) {
   const queryClient = useQueryClient();
-  return async ({ companyId, anchor, field, row, value }: SidecarWrite) => {
-    try {
-      unwrap(
-        await api.PATCH("/companies/{id}/profile-fields/{field}", {
-          params: {
-            path: { id: companyId, field },
-            // A field with no row has no version to pin: the write creates it.
-            ...(row ? ifMatch(requireVersion(row.version)) : {}),
-          },
-          body: { value: value.trim() },
-        }),
-      );
-    } finally {
-      // After a refusal too, so the next opening starts from the current row.
+  const store = useSettledWrite(open);
+  return ({ companyId, anchor, field, row, value }: SidecarWrite) =>
+    store(
+      async () =>
+        unwrap(
+          await api.PATCH("/companies/{id}/profile-fields/{field}", {
+            params: {
+              path: { id: companyId, field },
+              // A field with no row has no version to pin: the write creates it.
+              ...(row ? ifMatch(requireVersion(row.version)) : {}),
+            },
+            body: { value: value.trim() },
+          }),
+        ),
       // The record read and the 360 both describe this field.
-      await Promise.all([
-        queryClient.invalidateQueries({
-          queryKey: profileFieldsKey(companyId),
-        }),
-        invalidateCompany(queryClient, { id: companyId, is_anchor: anchor }),
-      ]);
-    }
-  };
+      () =>
+        Promise.all([
+          queryClient.invalidateQueries({
+            queryKey: profileFieldsKey(companyId),
+          }),
+          invalidateCompany(queryClient, { id: companyId, is_anchor: anchor }),
+        ]),
+    );
 }
 
 /**
@@ -218,7 +222,7 @@ export function SidecarFieldDialog({
   onClose: () => void;
   onSaved?: () => void;
 }>) {
-  const store = useSidecarSave();
+  const store = useSidecarSave(open);
   const [dirty, setDirty] = useState(false);
   useUnsavedGuard(dirty, guardDetails ? "details" : undefined);
   return (

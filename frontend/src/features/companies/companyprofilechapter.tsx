@@ -100,9 +100,10 @@ export function ProfileChapter({
             canEdit={canEdit}
             onEdit={editor.edit}
           />
-          {editor.element}
         </>
       )}
+      {/* Outside the states above: a refetch that fails must not close it. */}
+      {editor.element}
     </Chapter>
   );
 }

@@ -18,7 +18,6 @@ import {
   EvidenceVerdict,
   factClaim,
   profileFieldClaim,
-  profileFieldsKey,
 } from "./evidenceverdict";
 
 // ADR-0085 gave a human two verbs over a machine's claim, and for a while
@@ -553,32 +552,6 @@ describe("a verdict while the claim behind it moves on", () => {
       expect(document.activeElement).toBe(standing.parentElement),
     );
   });
-
-  it.each(["evidence.confirm", "evidence.correct"] as const)(
-    "reads the claim again after a refused %s",
-    async (verb) => {
-      const user = userEvent.setup();
-      refuseWith(409, { title: "Conflict", status: 409, code: "version_skew" });
-      const client = new QueryClient();
-      const key = profileFieldsKey(COMPANY);
-      client.setQueryData(key, [field]);
-      render(
-        <QueryClientProvider client={client}>
-          <LocaleProvider initial="en">{verdictOn(field)}</LocaleProvider>
-        </QueryClientProvider>,
-      );
-      await user.click(screen.getByRole("button", { name: en[verb] }));
-      if (verb === "evidence.correct") {
-        await user.type(screen.getByRole("textbox"), " und Teile");
-        await user.click(
-          screen.getByRole("button", { name: en["record.save"] }),
-        );
-      }
-      await waitFor(() =>
-        expect(client.getQueryState(key)?.isInvalidated).toBe(true),
-      );
-    },
-  );
 
   it("puts a refusal on a line of its own, outside the verbs", async () => {
     const user = userEvent.setup();

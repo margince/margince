@@ -167,6 +167,8 @@ describe("factChecks", () => {
     ["Office (Munich)", "Office (Berlin)"],
     ["+30 % output", "-30 % output"],
     ["ISO 9001 (Hamburg)", "ISO 9001 (Bremen)"],
+    ["Rated A++", "Rated A+++"],
+    ["€5 million revenue", "$5 million revenue"],
   ])("keeps %s and %s apart", (one, other) => {
     expect(
       flagged([read("1", { value: one }), read("2", { value: other })]),
@@ -179,9 +181,25 @@ describe("factChecks", () => {
     ["ISO-9001", "ISO 9001"],
     ["C++ development", "C++-Development"],
     ["Growth – 30 % output", "Growth 30 % output"],
+    ["€5 million revenue", "5 million € revenue"],
+    ["10–20 employees", "10 -20 employees"],
+    ["C ++", "C++"],
   ])("flags %s and %s as similar", (one, other) => {
     expect(
       flagged([read("1", { value: one }), read("2", { value: other })]),
+    ).toHaveLength(1);
+  });
+
+  it.each([
+    ["+49 30 1234", "49 30 1234"],
+    ["+49 30 1234-0", "+49 30 1234 -0"],
+  ])("flags the phone numbers %s and %s as similar", (one, other) => {
+    const phone = { category: "company", field: "phone" } as const;
+    expect(
+      flagged([
+        read("1", { ...phone, value: one }),
+        read("2", { ...phone, value: other }),
+      ]),
     ).toHaveLength(1);
   });
 

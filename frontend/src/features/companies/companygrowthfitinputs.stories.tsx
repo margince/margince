@@ -79,12 +79,15 @@ const technology = {
 
 function Inputs({
   aged = false,
+  unread = false,
   writable = true,
-}: Readonly<{ aged?: boolean; writable?: boolean }>) {
+}: Readonly<{ aged?: boolean; unread?: boolean; writable?: boolean }>) {
   installFetchStub({
     "GET /me": meRoute({ company: ["read", "update"] }),
     "GET /companies/o-1/profile-fields": () =>
-      jsonResponse({ data: aged ? [offering] : [] }),
+      unread
+        ? jsonResponse({ title: "Unavailable", status: 403 }, 403)
+        : jsonResponse({ data: aged ? [offering] : [] }),
     "GET /companies/o-1/facts": () =>
       jsonResponse({ data: aged ? [technology] : [] }),
   });
@@ -106,6 +109,9 @@ export const Missing: Story = { render: () => <Inputs /> };
 export const OutOfDate: Story = { render: () => <Inputs aged /> };
 
 export const OutOfDatePhone: Story = { ...OutOfDate, tags: ["uat-phone"] };
+
+/** The profile read failed, so its inputs may be missing or out of date. */
+export const Unread: Story = { render: () => <Inputs unread /> };
 
 export const ReadOnly: Story = {
   render: () => <Inputs aged writable={false} />,

@@ -468,4 +468,65 @@ describe("which reads an ended website read refreshes", () => {
     await quiet(client);
     expect(count(FACTS)).toBe(1);
   });
+
+  const MINUTE = 60_000;
+
+  it("tells an older answer from a newer one when this browser's clock is an hour ahead", async () => {
+    const client = reader();
+    const serverNow = Date.now() - 60 * MINUTE;
+    holdRecordReads(client, Date.now() - 15 * MINUTE);
+    mount({
+      latest: () => {
+        const answered = jsonResponse(
+          siteRead({
+            finished_at: new Date(serverNow - 10 * MINUTE).toISOString(),
+          }),
+        );
+        answered.headers.set("Date", new Date(serverNow).toUTCString());
+        return answered;
+      },
+      client,
+    });
+    await waitFor(() => expect(staleReads(client)).toEqual(RECORD_READS));
+  });
+
+  const neverAnswered = (client: QueryClient) =>
+    void client.prefetchQuery({
+      queryKey: factsKey("o-1"),
+      queryFn: () => new Promise(() => {}),
+    });
+
+  it("asks again when the first request left as the read was ending", async () => {
+    const client = reader();
+    neverAnswered(client);
+    const { count } = mount({
+      latest: () =>
+        jsonResponse(
+          siteRead({
+            finished_at: new Date(Date.now() - 1000).toISOString(),
+          }),
+        ),
+      client,
+    });
+    expect(await screen.findByText("Clamping systems")).toBeInTheDocument();
+    await quiet(client);
+    expect(count(FACTS)).toBe(1);
+  });
+
+  it("asks again when a read ends while the first request is still out", async () => {
+    const client = reader();
+    let report = siteRead({ status: "running", finished_at: null });
+    neverAnswered(client);
+    const { count } = mount({ latest: () => jsonResponse(report), client });
+    await waitFor(() =>
+      expect(client.getQueryData(["site-read-latest", "o-1"])).toBeDefined(),
+    );
+    expect(count(FACTS)).toBe(0);
+
+    report = siteRead();
+    await act(() =>
+      client.refetchQueries({ queryKey: ["site-read-latest", "o-1"] }),
+    );
+    expect(await screen.findByText("Clamping systems")).toBeInTheDocument();
+  });
 });

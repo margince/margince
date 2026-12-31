@@ -19,6 +19,7 @@ import { labelFor } from "../../lib/labelfor";
 import { unwrap } from "../../lib/problem";
 import { useViewerZone } from "../../lib/viewerzone";
 import { claimEvidenceKey, useCompanyFacts } from "./companyfacts.query";
+import { useHeldWhile, useOpenEdits } from "./companyopenedits";
 import {
   type EvidenceClaim,
   EvidenceVerdict,
@@ -209,20 +210,25 @@ function CitedVerdict({
   canEdit: boolean;
   cited: CitedRecord;
 }>) {
-  const fields = useCompanyProfileFields(companyId);
-  const facts = useCompanyFacts(companyId);
+  const [correcting, onCorrecting] = useOpenEdits();
+  const fields = useHeldWhile(
+    correcting,
+    useCompanyProfileFields(companyId).data,
+  );
+  const facts = useHeldWhile(correcting, useCompanyFacts(companyId).data);
+  const shownVersion = useHeldWhile(correcting, claimVersion);
   let claim: EvidenceClaim | undefined;
   let version: number | undefined;
   if (cited.entityType === "profile_field") {
-    const row = fields.data?.find((each) => each.id === cited.entityId);
+    const row = fields?.find((each) => each.id === cited.entityId);
     claim = row && profileFieldClaim(companyId, row);
     version = row?.version;
   } else if (cited.entityType === "fact") {
-    const row = facts.data?.find((each) => each.id === cited.entityId);
+    const row = facts?.find((each) => each.id === cited.entityId);
     claim = row && factClaim(companyId, row);
     version = row?.version;
   }
-  if (!claim || claimVersion === undefined || claimVersion !== version) {
+  if (!claim || shownVersion === undefined || shownVersion !== version) {
     return null;
   }
   return (
@@ -232,6 +238,7 @@ function CitedVerdict({
         anchor={anchor}
         claim={claim}
         canEdit={canEdit}
+        onCorrecting={onCorrecting}
       />
     </p>
   );

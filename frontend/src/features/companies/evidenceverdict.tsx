@@ -23,6 +23,11 @@ import { factFieldLabelKey } from "../../lib/factview";
 import { blankRequired, unwrap } from "../../lib/problem";
 import { useViewerZone } from "../../lib/viewerzone";
 import { settleFacts } from "./companyfacts.query";
+import {
+  type ReportOpen,
+  useReportOpen,
+  useSettledWrite,
+} from "./companyopenedits";
 import "./evidenceverdict.css";
 
 // A human's verdict on a machine's claim. Confirm moves no value; Correct
@@ -169,12 +174,6 @@ export async function settleClaims(
   ]);
 }
 
-type Correction = Readonly<{
-  company: ClaimHolder;
-  ruled: EvidenceClaim;
-  value: string;
-}>;
-
 /**
  * The correction of one claim. `ruled` is the claim as it stood at the press,
  * so a refetch cannot move the version the save is pinned to.
@@ -196,10 +195,10 @@ export function CorrectClaimDialog({
   const { locale } = useLocale();
   const queryClient = useQueryClient();
   const correct = useMutation({
-    mutationFn: ({ ruled: claim, value }: Correction) =>
-      claim.correctPath(value),
-    onSettled: (_, _error, sent) => settleClaims(queryClient, sent.company),
+    mutationFn: (sent: Readonly<{ ruled: EvidenceClaim; value: string }>) =>
+      sent.ruled.correctPath(sent.value),
   });
+  const store = useSettledWrite(open);
   const [dirty, setDirty] = useState(false);
   useUnsavedGuard(dirty);
   const valueLabel = t("evidence.correctedValue");
@@ -215,7 +214,10 @@ export function CorrectClaimDialog({
       }
       onClose={onClose}
       onSave={async (value) => {
-        await correct.mutateAsync({ company, ruled, value });
+        await store(
+          () => correct.mutateAsync({ ruled, value }),
+          () => settleClaims(queryClient, company),
+        );
         onCorrected?.();
       }}
       onDirtyChange={setDirty}
@@ -247,6 +249,7 @@ export function EvidenceVerdict({
   claim,
   canEdit,
   outdated = false,
+  onCorrecting,
 }: Readonly<{
   companyId: string;
   // The record's `is_anchor`: its claims are also the settings company profile.
@@ -255,6 +258,8 @@ export function EvidenceVerdict({
   canEdit: boolean;
   // The caller found the value too old to count, so an agent's needs a verdict.
   outdated?: boolean;
+  // Hears whether the correction is open, so the caller keeps this claim drawn.
+  onCorrecting?: ReportOpen;
 }>) {
   const box = useRef<HTMLSpanElement>(null);
   const line = useStandingLine(claim);
@@ -268,6 +273,7 @@ export function EvidenceVerdict({
         <ClaimVerbs
           company={{ id: companyId, is_anchor: anchor }}
           claim={claim}
+          onCorrecting={onCorrecting}
           // The receipt may leave with the verbs it held.
           landing={() => box.current ?? liveDialogs().at(-1) ?? null}
         />
@@ -306,10 +312,12 @@ function useStandingLine(claim: EvidenceClaim): string | undefined {
 function ClaimVerbs({
   company,
   claim,
+  onCorrecting,
   landing,
 }: Readonly<{
   company: ClaimHolder;
   claim: EvidenceClaim;
+  onCorrecting?: ReportOpen;
   landing: () => HTMLElement | null;
 }>) {
   const t = useT();
@@ -320,12 +328,15 @@ function ClaimVerbs({
   const mayCorrect =
     company.is_anchor && claim.field === "display_name" ? admin : true;
   const [correcting, setCorrecting] = useState(false);
+  useReportOpen(correcting, onCorrecting);
   const [ruled, setRuled] = useState(claim);
   const verbs = useRef<HTMLSpanElement>(null);
   useFocusHandoff(verbs, landing, { afterCommit: true });
   const confirm = useMutation({
-    mutationFn: (sent: Omit<Correction, "value">) => sent.ruled.confirmPath(),
-    onSettled: (_, _error, sent) => settleClaims(queryClient, sent.company),
+    mutationFn: (
+      sent: Readonly<{ company: ClaimHolder; ruled: EvidenceClaim }>,
+    ) => sent.ruled.confirmPath(),
+    onSuccess: (_, sent) => settleClaims(queryClient, sent.company),
   });
   return (
     <>
