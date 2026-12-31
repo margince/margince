@@ -4,6 +4,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, waitFor, within } from "storybook/test";
 import type { components } from "../../api/schema";
+import type { Company360 } from "../../lib/company360";
 import { company360, emptySection } from "../../testing/company.fixtures";
 import {
   installFetchStub,
@@ -12,7 +13,6 @@ import {
   StoryProviders,
 } from "../../testing/story-utils";
 import type { AccountScan } from "./accountscan";
-import type { Company360 } from "./company360";
 import type { Suggestion } from "./company360.suggestions";
 import { CompanySuggestedSteps } from "./companysuggestedsteps";
 

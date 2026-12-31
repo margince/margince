@@ -14,15 +14,16 @@ import {
   useActivityUnavailable,
   useReadableActivityList,
 } from "../../lib/activityread";
+import { omitted } from "../../lib/contact360";
 import { useSourceOpener } from "../../lib/opensource";
 import { useViewerZone } from "../../lib/viewerzone";
-import { omitted } from "./contact360";
 import { CardLink, rowPill } from "./contactcards";
 import {
   callBackNumber,
   type MemoryRow,
   memoryRows,
 } from "./contactmemory.rows";
+import "./contact360.css";
 
 // What was said: conversations as entities, condensed. The History tab stays
 // the whole ledger, with its filters, faces and Reply. A summary never

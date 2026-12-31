@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: frontend/src/features/capture/withheldholders.tsx frontend/src/components/heldconversation.tsx backend/internal/compose/mailshare backend/internal/modules/activities/emailholders.go backend/internal/modules/activities/holderreview.go -->
+<!-- describes: frontend/src/features/mail/withheldholders.tsx frontend/src/components/heldconversation.tsx backend/internal/compose/mailshare backend/internal/modules/activities/emailholders.go backend/internal/modules/activities/holderreview.go -->
 # Ask a colleague to share an email
 
 ### How do I ask a colleague to share an email I cannot read?

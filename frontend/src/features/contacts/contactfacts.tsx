@@ -15,6 +15,7 @@ import { useLocale, useT } from "../../i18n";
 import { useMemberName } from "../../lib/membernames";
 import { dealRoleLabel } from "../../lib/recordlabels";
 import { useViewerZone } from "../../lib/viewerzone";
+import "./contact360.css";
 
 type Contact = components["schemas"]["Contact"];
 

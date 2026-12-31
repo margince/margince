@@ -2,8 +2,10 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { skipToken, useQuery } from "@tanstack/react-query";
-import { api } from "../../api/client";
-import type { Project } from "../../components/projectform";
+import { api } from "../api/client";
+import type { components } from "../api/schema";
+
+type Project = components["schemas"]["Project"];
 
 /**
  * One project, whole — for the callers that need more of it than its name.
@@ -50,48 +52,4 @@ export function useProjectRecord(
     // a filing must not state it while the answer is still on its way.
     settled: Boolean(id) && !query.isPending,
   };
-}
-
-/** Where a send files, and what the composer should say about it. */
-export type Filing =
-  /** Nothing to say: no project is in reach. */
-  | { kind: "none" }
-  /**
-   * One project, derived rather than chosen — the thread's own, or the deal's
-   * when the thread carries none. The composer STATES it and offers to opt out.
-   */
-  | { kind: "derived"; projectId: string; from: "thread" | "deal" }
-  /** Several in reach and none derivable: the rep is asked. */
-  | { kind: "choose" };
-
-/**
- * Which project a send files under, before the rep touches anything.
- *
- * The order is the one the capture ladder already uses on the way in, so a
- * message this composer sends lands where a message it captured would: the
- * thread's own filing wins, because a conversation is about one body of work
- * and a sibling already settled it. A deal's project is the fallback for a
- * thread that predates it — the common case for a deal whose project was
- * attached after the conversation started.
- *
- * `choose` is reserved for genuine ambiguity: several projects in reach and
- * nothing naming one of them. A single reachable project is not ambiguous, and
- * asking about it would be a question with one answer.
- */
-export function filingFor(input: {
-  threadProjectId?: string | null;
-  dealProjectId?: string | null;
-  reachable: readonly { id: string }[];
-}): Filing {
-  if (input.threadProjectId) {
-    return {
-      kind: "derived",
-      projectId: input.threadProjectId,
-      from: "thread",
-    };
-  }
-  if (input.dealProjectId) {
-    return { kind: "derived", projectId: input.dealProjectId, from: "deal" };
-  }
-  return input.reachable.length > 1 ? { kind: "choose" } : { kind: "none" };
 }

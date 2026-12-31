@@ -10,7 +10,7 @@ import {
 } from "../../design-system/projectpicker";
 import { Select } from "../../design-system/select";
 import { useT } from "../../i18n";
-import { useCompany360 } from "../companies/company360";
+import { useCompany360 } from "../../lib/company360";
 import type { DraftUnavailable } from "./composedraftcall";
 
 // The account-started draft: choosing what a message is about before a model

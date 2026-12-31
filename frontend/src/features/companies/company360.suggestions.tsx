@@ -28,7 +28,6 @@ import { useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { useCanMutate } from "../../lib/capability";
 import { labelFor, valueFor } from "../../lib/labelfor";
-import type { Company360 } from "./company360";
 import { EvidenceSources } from "./evidencesources";
 import "./companysuggestedsteps.css";
 
@@ -62,31 +61,6 @@ const OPENING_VARIANT: Record<OpeningKind, "ai" | "ghost"> = {
   draft_reply: "ai",
   open_deal: "ghost",
 };
-
-/**
- * The names this page already holds, for citations the server could not name.
- *
- * The writer names a record when it had the name at hand; nothing invents one.
- * But an account's own 360 holds its contacts and its deals. Printing "contact"
- * beside a reason, while the roster below names that contact, is the page
- * failing to read itself. Only records this view carries are named; anything
- * else answers undefined and falls back to the kind.
- */
-export function recordNamesIn(view?: Company360) {
-  const names = new Map<string, string>();
-  for (const contact of view?.contacts?.data ?? []) {
-    names.set(`contact:${contact.contact_id}`, contact.full_name);
-  }
-  for (const deal of view?.deals?.data ?? []) {
-    names.set(`deal:${deal.deal_id}`, deal.name);
-  }
-  const company = view?.company;
-  if (company) {
-    names.set(`company:${company.id}`, company.display_name);
-  }
-  return (entityType: string, entityId: string) =>
-    names.get(`${entityType}:${entityId}`);
-}
 
 /**
  * The task a suggestion can become. The server prepared the body; without one

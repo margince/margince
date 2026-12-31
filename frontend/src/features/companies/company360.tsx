@@ -1,7 +1,6 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { api } from "../../api/client";
-import type { components } from "../../api/schema";
 import { unwrap } from "../../lib/problem";
 import "../../components/company360.css";
 
@@ -16,34 +15,7 @@ import "../../components/company360.css";
 export { AskSection } from "./company360.ask";
 export { DealsCard } from "./company360.deals";
 export { medianDaysLabel } from "./company360.strip";
-export {
-  recordNamesIn,
-  type SuggestionAction,
-} from "./company360.suggestions";
-
-export type Company360 = components["schemas"]["Company360"];
-
-/**
- * useCompany360 reads the whole company page in one round trip.
- *
- * `enabled` lets a caller hold the hook while it asks for nothing. The page
- * does so once the row says archived, because the server refuses that 360.
- * Chrome with no record under it does too: an empty id is a 422.
- */
-export function useCompany360(id: string, enabled = true) {
-  return useQuery<Company360>({
-    queryKey: ["company360", id],
-    enabled: enabled && id !== "",
-    queryFn: async ({ signal }) => {
-      return unwrap(
-        await api.GET("/companies/{id}/360", {
-          signal,
-          params: { path: { id } },
-        }),
-      );
-    },
-  });
-}
+export type { SuggestionAction } from "./company360.suggestions";
 
 // VIEW_ACK_DWELL_MS is how long the account must stay open before the visit
 // counts. Opening a record and bouncing straight back out is not reading it,

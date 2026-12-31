@@ -22,6 +22,8 @@ import {
   RetractRecordedRequest,
 } from "./retractrequest";
 import { StandingExceptions } from "./standingexceptions";
+import "../../components/railrow.css";
+import "./contact360.css";
 
 type Contact360 = components["schemas"]["Contact360"];
 type ContactConsentGuard = components["schemas"]["ContactConsentGuard"];

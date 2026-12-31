@@ -6,7 +6,7 @@ import {
 } from "../../format/format";
 import type { Locale, Translator } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
-import type { Company360 } from "./company360";
+import type { Company360 } from "../../lib/company360";
 
 type EngagementState = NonNullable<
   NonNullable<Company360["state_strip"]>["engagement"]

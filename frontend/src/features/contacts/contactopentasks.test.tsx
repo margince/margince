@@ -10,6 +10,7 @@ import type { components } from "../../api/schema";
 import { ToastProvider, ToastRegion } from "../../design-system/toast";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
+import { useContact360 } from "../../lib/contact360";
 import { ViewerZoneProvider } from "../../lib/viewerzone";
 import { FIXTURE_TIMEZONE } from "../../testing/mefixture";
 import {
@@ -18,7 +19,6 @@ import {
   meRoute,
   type RouteMap,
 } from "../../testing/story-utils";
-import { useContact360 } from "./contact360";
 import { ContactOpenTasks } from "./contactopentasks";
 
 // The Open tasks card under the contact's Focus card lists every open reminder
