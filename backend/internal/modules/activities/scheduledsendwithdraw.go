@@ -111,6 +111,10 @@ func (s *Store) WithdrawUndeliveredTx(ctx context.Context, tx pgx.Tx, draft With
 	if err != nil {
 		return err
 	}
+	// The mail before its delivery, the order a thread merge takes them in.
+	if _, err := storekit.LockRow(ctx, tx, "activity", row.ActivityID, storekit.IncludeArchived); err != nil {
+		return err
+	}
 	if err := stop(ctx, tx, delivery); err != nil {
 		return err
 	}

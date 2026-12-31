@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/platform/blobstore"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/platform/originalstore"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -200,7 +201,11 @@ func (e *Eraser) withPreparedOriginalErasure(ctx context.Context, subject ids.Co
 	for range 3 {
 		prepared, err := e.prepareOriginalErasure(ctx, subject)
 		if err == nil {
-			err = e.db.Tx(ctx, func(tx pgx.Tx) error { return erase(tx, prepared) })
+			// A settlement or a bounce can hold a delivery this erasure needs and wait for
+			// a row it already locked. Postgres may abort the erasure to break that cycle.
+			err = storekit.RetryLockCycles(ctx, func() error {
+				return e.db.Tx(ctx, func(tx pgx.Tx) error { return erase(tx, prepared) })
+			})
 		}
 		if !errors.Is(err, errOriginalReferenceChanged) {
 			return err
