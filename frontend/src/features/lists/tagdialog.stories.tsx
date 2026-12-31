@@ -4,12 +4,12 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { en as englishCopy } from "../../i18n/en";
+import type { Tag } from "../../lib/tagadmin.queries";
 import {
   installFetchStub,
   jsonResponse,
   StoryProviders,
 } from "../../testing/story-utils";
-import type { Tag } from "./tagadmin.queries";
 import { TagDialog } from "./tagdialog";
 
 // The dialog that coins a tag or corrects one, alone.

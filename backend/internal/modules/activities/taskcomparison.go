@@ -19,9 +19,9 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/threadverdict"
 )
 
-// ErrThreadVerdictPending asks the caller to compare again later: a verdict still
-// to land on the mail's thread decides whether a model may read it.
-var ErrThreadVerdictPending = errors.New("activities: the mail's thread verdict has not landed")
+// ErrThreadVerdictPending asks the caller to compare again later. A verdict still to
+// land decides whether a model may read the sent mail or a message behind a task.
+var ErrThreadVerdictPending = errors.New("activities: a mail's thread verdict has not landed")
 
 // TieEnqueue schedules a comparison in the transaction that found the tie.
 type TieEnqueue func(context.Context, pgx.Tx, ids.ActivityID, string) error
@@ -143,10 +143,30 @@ func currentTieTx(ctx context.Context, tx pgx.Tx, mail ids.ActivityID, stamp str
 	if err != nil || tieStamp(rows) != stamp {
 		return nil, err
 	}
+	if readable, err := sourcesComparableTx(ctx, tx, tied, private); err != nil || !readable {
+		return nil, err
+	}
 	return rows, nil
 }
 
-// comparableSQL is whether a model may compare sent mail alias with its tasks.
+// sourcesComparableTx is whether a model may read every message whose words the
+// tasks can carry. One refusal stops the whole comparison: without that task, the
+// model would choose from an incomplete set.
+func sourcesComparableTx(ctx context.Context, tx pgx.Tx, tasks []ids.UUID, private bool) (bool, error) {
+	var readable, awaited bool
+	if err := tx.QueryRow(ctx, `SELECT coalesce(bool_and(`+comparableSQL("source", private)+` AND NOT (evidence.live AND source.archived_at IS NOT NULL)),true),coalesce(bool_or(`+comparisonWaitsSQL("source", private)+`),false)
+ FROM activity task CROSS JOIN LATERAL (`+auth.TaskEvidenceSQL("task")+`) evidence JOIN activity source ON source.id=evidence.id
+ WHERE task.id=ANY(@tasks)`,
+		pgx.StrictNamedArgs{"tasks": tasks}).Scan(&readable, &awaited); err != nil {
+		return false, err
+	}
+	if awaited {
+		return false, ErrThreadVerdictPending
+	}
+	return readable, nil
+}
+
+// comparableSQL is whether a model may read mail alias, sent or a task's source, to compare tasks.
 func comparableSQL(alias string, private bool) string {
 	return `(` + judgeableAudienceSQL(alias, private) + ` AND NOT ` + auth.ActivityRestrictedSQL(alias+".id") + `
    AND NOT (` + uncapturedSQL(alias) + ` AND ` + threadverdict.AnySeatHoldsSQL(alias) + `))`

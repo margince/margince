@@ -64,6 +64,35 @@ func newFixture(t *testing.T) fixture {
 // the production mailbox pre-flight. A nil pick leaves the mailbox unchosen.
 func newFixtureSentFrom(t *testing.T, pick func(e *integration.Env) ids.UUID) fixture {
 	t.Helper()
+	return newFixtureAnswering(t, pick, func(e *integration.Env, contact ids.UUID) ids.UUID {
+		return seedInboundMail(t, e, contact)
+	})
+}
+
+func seedInboundMail(t *testing.T, e *integration.Env, contact ids.UUID) ids.UUID {
+	t.Helper()
+	anchor := ids.NewV7()
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(context.Background(), `
+			INSERT INTO activity (id, kind, direction, subject, occurred_at, source, captured_by)
+			VALUES ($1, 'email', 'inbound', 'Retrofit quote', now(), 'manual', 'human:x')`, anchor); err != nil {
+			return err
+		}
+		_, err := tx.Exec(context.Background(), `
+			INSERT INTO activity_link (id, activity_id, entity_type, contact_id)
+			VALUES ($1, $2, 'contact', $3)`, ids.NewV7(), anchor, contact)
+		return err
+	}); err != nil {
+		t.Fatalf("seed the thread: %v", err)
+	}
+	return anchor
+}
+
+// newFixtureAnswering schedules the reply to the mail seedAnchor files for the buyer.
+func newFixtureAnswering(
+	t *testing.T, pick func(e *integration.Env) ids.UUID, seedAnchor func(e *integration.Env, contact ids.UUID) ids.UUID,
+) fixture {
+	t.Helper()
 	e := integration.Setup(t)
 	integration.ApplyRiverSchema(t)
 	inserter, err := jobs.NewInserter(e.Pool, slog.New(slog.NewTextHandler(io.Discard, nil)))
@@ -96,21 +125,7 @@ func newFixtureSentFrom(t *testing.T, pick func(e *integration.Env) ids.UUID) fi
 	}); err != nil {
 		t.Fatalf("grant consent: %v", err)
 	}
-	anchor := ids.NewV7()
-	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
-		if _, err := tx.Exec(context.Background(), `
-			INSERT INTO activity (id, kind, direction, subject, occurred_at, source, captured_by)
-			VALUES ($1, 'email', 'inbound', 'Retrofit quote', now(), 'manual', 'human:x')`, anchor); err != nil {
-			return err
-		}
-		_, err := tx.Exec(context.Background(), `
-			INSERT INTO activity_link (id, activity_id, entity_type, contact_id)
-			VALUES ($1, $2, 'contact', $3)`, ids.NewV7(), anchor, contact)
-		return err
-	}); err != nil {
-		t.Fatalf("seed the thread: %v", err)
-	}
-	f.anchor = ids.From[ids.ActivityKind](anchor)
+	f.anchor = ids.From[ids.ActivityKind](seedAnchor(e, contact))
 
 	later := activities.SendSchedule{At: clocktest.Now(t).Add(2 * time.Hour), TZ: "Europe/Berlin"}
 	out, err := f.svc.Sends.SendOrSchedule(f.rep, activities.FromActivity(f.anchor), activities.SendEmailInput{

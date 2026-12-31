@@ -24,14 +24,14 @@ import { formatNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
 import { useCan, useCanWrite } from "../../lib/capability";
 import { blankRequired, problemMessageOf } from "../../lib/problem";
-import { useUndoableRemoval } from "../../lib/undoableremoval";
-import type { Tag } from "./tagadmin.queries";
+import type { Tag } from "../../lib/tagadmin.queries";
 import {
   useArchiveTag,
   useCountedTagCatalog,
   useMergeTags,
   useRestoreTag,
-} from "./tagadmin.queries";
+} from "../../lib/tagadmin.queries";
+import { useUndoableRemoval } from "../../lib/undoableremoval";
 import { TagDialog } from "./tagdialog";
 import "./tagadmin.css";
 

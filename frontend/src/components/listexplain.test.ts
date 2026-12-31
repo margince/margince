@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { describe, expect, it } from "vitest";
-import { en } from "../../i18n/en";
+import { en } from "../i18n/en";
 import { linkedText } from "./listexplain";
 
 const t = ((key: keyof typeof en) => en[key]) as Parameters<

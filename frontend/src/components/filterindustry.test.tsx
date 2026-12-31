@@ -8,9 +8,9 @@ import { cleanup, render, renderHook, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { type ReactNode, useState } from "react";
 import { afterEach, describe, expect, it } from "vitest";
-import { pickOption } from "../../design-system/select-testing";
-import type { LeafValue } from "../../lib/segmentpredicate";
-import { StoryProviders } from "../../testing/story-utils";
+import { pickOption } from "../design-system/select-testing";
+import type { LeafValue } from "../lib/segmentpredicate";
+import { StoryProviders } from "../testing/story-utils";
 import { ValueControl } from "./filtervalue";
 import { useFieldValueText } from "./listexplain";
 

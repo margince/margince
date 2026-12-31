@@ -1558,6 +1558,7 @@ erasureapprovals_integration_test.go
 erasurebriefcache_integration_test.go
 erasurecollateral_integration_test.go
 erasuregraph_integration_test.go
+erasurelockcycle_integration_test.go
 erasuremanualreview.go
 erasurequotations_integration_test.go
 erasurereplay.go

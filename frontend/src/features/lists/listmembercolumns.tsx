@@ -7,6 +7,11 @@
 // the note they left.
 
 import { EntityRef } from "../../components/entityref";
+import {
+  linkedText,
+  useFieldValueText,
+  vocabularyField,
+} from "../../components/listexplain";
 import { Badge } from "../../design-system/atoms";
 import { type ListColumn, WithheldCell } from "../../design-system/listtable";
 import { listDay } from "../../format/listformat";
@@ -19,7 +24,6 @@ import {
 import type { List } from "../../lib/lists.queries";
 import { decode, fieldsNamed } from "../../lib/segmentpredicate";
 import { useViewerZone } from "../../lib/viewerzone";
-import { linkedText, useFieldValueText, vocabularyField } from "./listexplain";
 import { type MemberRow, memberName } from "./listmembers";
 
 /** How many filter fields are drawn at first; the rest wait in the Display menu. */
