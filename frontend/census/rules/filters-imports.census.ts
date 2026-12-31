@@ -44,7 +44,7 @@ const LAZY_SETTINGS = "src/app/settings/";
 
 const LIGHT_MODULES = [
   join(srcDir, "lib", "filtersaddress.ts"),
-  join(listsDir, "savedviews.queries.ts"),
+  join(srcDir, "lib", "savedviews.queries.ts"),
 ];
 
 export const rule: CensusRule = {
@@ -99,7 +99,7 @@ export const rule: CensusRule = {
   },
   advice:
     "The shell (src/app, src/lib) and the light modules src/lib/filtersaddress.ts " +
-    "and src/features/lists/savedviews.queries.ts must not reach a filter page, " +
+    "and src/lib/savedviews.queries.ts must not reach a filter page, " +
     "or the pages load with the shell. Cut the edge the path names. A light " +
     "module that moved is renamed in LIGHT_MODULES.",
 };

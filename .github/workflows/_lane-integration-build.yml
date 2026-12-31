@@ -122,6 +122,9 @@ jobs:
         run: |
           source "$GITHUB_WORKSPACE/scripts/lib-lanebinaries.sh"
           tar -I "$LANE_BIN_ZSTD" -cf "$RUNNER_TEMP/integration-bin.tar.zst" -C "$RUNNER_TEMP/integration-bin" .
+          # Packed a second time on its own, so a shard can build the migrated
+          # template while the large pack is still unpacking.
+          zstd -q -T0 "$RUNNER_TEMP/integration-bin/migrate" -o "$RUNNER_TEMP/migrate.zst"
       # Not named `integration-*`: the fan-in downloads that pattern and has no
       # use for the binaries. The attempt is in the name because a run lists
       # the artifacts of all its attempts, and a shard runs only its own
@@ -133,7 +136,9 @@ jobs:
         uses: ./.github/actions/upload-artifact-retried
         with:
           name: ${{ steps.artifact.outputs.name }}
-          path: ${{ runner.temp }}/integration-bin.tar.zst
+          path: |
+            ${{ runner.temp }}/integration-bin.tar.zst
+            ${{ runner.temp }}/migrate.zst
           compression-level: '0'
           if-no-files-found: error
           retention-days: 1
