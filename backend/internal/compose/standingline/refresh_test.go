@@ -27,6 +27,14 @@ func (g goneActivity) ListActivities(context.Context, activities.ListActivitiesI
 	return nil, storekit.Page{}, g.err
 }
 
+func (g goneActivity) AwaitsThreadVerdict(context.Context, ids.ActivityID) (bool, error) {
+	return false, g.err
+}
+
+func (g goneActivity) AllModelReadable(context.Context, []ids.UUID) (bool, error) {
+	return false, g.err
+}
+
 // countedLane counts the model calls a check makes.
 type countedLane struct{ calls int }
 

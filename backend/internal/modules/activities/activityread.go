@@ -231,6 +231,11 @@ func (s *Store) ListActivitiesIn(ctx context.Context, tx pgx.Tx, in ListActiviti
 
 func (s *Store) listMailScope(ctx context.Context, tx pgx.Tx, in *ListActivitiesInput) error {
 	var err error
+	if in.ModelReadable {
+		if in.privateMail, err = privateMailRequests(ctx, tx); err != nil {
+			return err
+		}
+	}
 	if in.OnlySentByReader {
 		if in.readerAddresses, err = s.readerAddressList(ctx, tx, in.sentReader); err != nil {
 			return err
