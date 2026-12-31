@@ -62,7 +62,8 @@ func contentAudienceArm(p principal.Principal, alias string, arg func(any) int, 
 }
 
 // TaskEvidenceSQL selects the id of every message whose words task alias can
-// carry: its source, where hop is true, and each message that renewed its promise.
+// carry. They are its source, where hop is true, and each message that renewed
+// its promise.
 func TaskEvidenceSQL(alias string) string {
 	return fmt.Sprintf(`SELECT %[2]s AS id, true AS hop
 	 UNION ALL SELECT renewal.renewed_by, false FROM activity_commitment_admission renewal

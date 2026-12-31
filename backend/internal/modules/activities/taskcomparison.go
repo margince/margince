@@ -19,8 +19,8 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/threadverdict"
 )
 
-// ErrThreadVerdictPending asks the caller to compare again later: a verdict still
-// to land on the mail's thread, or on a task's source mail, decides whether a model may read it.
+// ErrThreadVerdictPending asks the caller to compare again later. A verdict still to
+// land decides whether a model may read the sent mail or a message behind a task.
 var ErrThreadVerdictPending = errors.New("activities: a mail's thread verdict has not landed")
 
 // TieEnqueue schedules a comparison in the transaction that found the tie.
