@@ -17,9 +17,9 @@ import { lockReasonOr } from "../../format/settinglocks";
 import { useLocale, usePlural, useT, type Words } from "../../i18n";
 import { useCan, useCanWrite } from "../../lib/capability";
 import { useHealthVisible } from "../../lib/healthscope";
+import { useUpdateInstallationSettings } from "../../lib/installation-settings.update";
 import { useInstallationSettings } from "../../lib/uploadlimit";
 import { useUrlParams } from "../../lib/urlstate";
-import { useUpdateInstallationSettings } from "../sign-in/installation-settings";
 
 type Operations = components["schemas"]["OperationSettings"];
 type InstallationSettings = components["schemas"]["InstallationSettings"];

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import type { MarginceCoreState } from "../design-system/margince-core";
-import type { Translator } from "../i18n";
-import type { MessageKey } from "../i18n/en";
+import type { MarginceCoreState } from "../../design-system/margince-core";
+import type { Translator } from "../../i18n";
+import type { MessageKey } from "../../i18n/en";
 
 /**
  * The Core's state, named in words — one table, read by every surface that

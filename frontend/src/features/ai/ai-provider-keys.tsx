@@ -14,12 +14,17 @@ import { type FieldLock, lockFor } from "../../format/settinglocks";
 import { useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { useProviderHealth } from "../../lib/ai-provider-health";
+import {
+  type CredentialKind,
+  useProviderKeys,
+  useRemoveProviderKey,
+  useSetProviderKey,
+} from "../../lib/ai-provider-key-hooks";
 import { providerName } from "../../lib/ai-provider-names";
 import { providerUsage, useRouting } from "../../lib/ai-routing-query";
 import { useCan, useCanWrite } from "../../lib/capability";
 import { ProviderRecentCalls } from "./ai-call-figures";
 import {
-  type CredentialKind,
   credentialKindOf,
   KeyEntryDialog,
   keyEntryVerb,
@@ -28,11 +33,6 @@ import {
   keyStateTone,
   SaveFailure,
 } from "./ai-provider-key-entry";
-import {
-  useProviderKeys,
-  useRemoveProviderKey,
-  useSetProviderKey,
-} from "./ai-provider-key-hooks";
 import { isOpenRouter } from "./ai-provider-links";
 import {
   hasProviderSettings,

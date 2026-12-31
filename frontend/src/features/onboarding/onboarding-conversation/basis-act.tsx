@@ -19,8 +19,8 @@ import {
   installationRefusal,
   refusalWordsLock,
 } from "../../../lib/installation-settings.refusal";
+import { useUpdateInstallationSettings } from "../../../lib/installation-settings.update";
 import { useInstallationSettings } from "../../../lib/uploadlimit";
-import { useUpdateInstallationSettings } from "../../sign-in/installation-settings";
 import type {
   ConversationEvent,
   ConversationState,

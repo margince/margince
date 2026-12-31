@@ -3,8 +3,9 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { en } from "../../i18n/en";
+import type { CredentialKind } from "../../lib/ai-provider-key-hooks";
 import { StoryProviders } from "../../testing/story-utils";
-import { type CredentialKind, KeyEntry } from "./ai-provider-key-entry";
+import { KeyEntry } from "./ai-provider-key-entry";
 
 // The field a vendor's credential is typed into, by the kind it takes.
 const meta: Meta = {

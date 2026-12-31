@@ -7,7 +7,7 @@ import {
   installFetchStub,
   jsonResponse,
   StoryProviders,
-} from "../../testing/story-utils";
+} from "../testing/story-utils";
 import { ImapConnectForm } from "./imap-connect-form";
 
 // ImapConnectForm stories for the fe-uat render gate: the idle form, and the

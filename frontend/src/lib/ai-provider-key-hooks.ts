@@ -7,10 +7,13 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { api } from "../../api/client";
-import { invalidateProviderHealth } from "../../lib/ai-provider-health";
-import { throwProblem, unwrap } from "../../lib/problem";
-import type { CredentialKind } from "./ai-provider-key-entry";
+import { api } from "../api/client";
+import type { components } from "../api/schema";
+import { invalidateProviderHealth } from "./ai-provider-health";
+import { throwProblem, unwrap } from "./problem";
+
+export type CredentialKind =
+  components["schemas"]["AiProviderKeyStatus"]["credential_kind"];
 
 // Reading and changing the vendor credentials. No hook here returns a key: the
 // server has no read path for one, and neither does this file.

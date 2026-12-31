@@ -4,15 +4,12 @@ import type { components } from "../../../api/schema";
 import type { useT } from "../../../i18n";
 import type { Locale } from "../../../i18n/locale";
 import { useCanWrite } from "../../../lib/capability";
+import { useInstallationSetup } from "../../../lib/installation-setup-query";
+import { modelSkipped, outstandingStep } from "../installation-setup";
 import {
   useSetupDecline,
   useSetupDeclines,
-} from "../../../lib/installation-setup.decline";
-import { useInstallationSetup } from "../../../lib/installation-setup-query";
-import {
-  modelSkipped,
-  outstandingStep,
-} from "../../sign-in/installation-setup";
+} from "../installation-setup.decline";
 import type { CompanyDraft } from "../onboarding";
 import { changeDraftField, normalizeUrl } from "../onboarding";
 import type {
