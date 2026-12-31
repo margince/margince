@@ -678,8 +678,12 @@ describe("a draft another tab has tested or cancelled", () => {
   it("a save it refuses reads the run again and shows what it is", async () => {
     const user = userEvent.setup();
     let refused = false;
-    stubRoutes({
+    const sent = stubRoutes({
       [`PATCH ${RUN}`]: () => {
+        // Opening the Map step saves too. Only the edit's save carries a mapping.
+        if (!JSON.stringify(sent.at(-1)?.body).includes("mapping")) {
+          return jsonResponse({ ...run, status: "pending" });
+        }
         refused = true;
         return jsonResponse(
           {
