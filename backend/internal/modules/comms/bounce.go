@@ -118,7 +118,8 @@ func (s *Store) markBounce(ctx context.Context, report connector.BounceReport, m
 	reason := textcut.Runes(report.Reason, bounceReasonCap)
 
 	var marked bool
-	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
+	mark := func(tx pgx.Tx) error {
+		marked = false
 		var id ids.UUID
 		var activityID ids.ActivityID
 		var addressed int
@@ -172,7 +173,10 @@ func (s *Store) markBounce(ctx context.Context, report connector.BounceReport, m
 		// the state this exists to end. The provider redelivers reports, so
 		// failing costs a retry.
 		return s.stopIfHard(ctx, tx, report, id, addressed)
-	})
+	}
+	// The stop can wait for an erasure that waits for the row just marked. Postgres
+	// may abort the bounce to break that cycle.
+	err := storekit.RetryLockCycles(ctx, func() error { return s.db.Tx(ctx, mark) })
 	return marked, err
 }
 
