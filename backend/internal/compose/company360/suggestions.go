@@ -105,6 +105,7 @@ func (a *assembly) readSuggestions() error {
 	if err != nil {
 		return err
 	}
+	PrepareTasks(a.companyID, found)
 	momentaction.MarkRefusedSuggestions(a.ctx, found)
 	a.out.Suggestions = &found
 	// Set together with the list, so the count is absent exactly when the section

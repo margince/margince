@@ -106,7 +106,7 @@ func recommendedNextStep(companyID ids.CompanyID, in suggestionInputs) nextStep 
 	if len(open.Open) == 1 && open.OpenCount == 1 {
 		deal := open.Open[0]
 		return nextStep{
-			body:   TaskBody(fmt.Sprintf(suggestionCopyFor(in.language).Say(suggestionWords.NextDeal), deal.Name), "deal", deal.ID),
+			body:   taskBody(fmt.Sprintf(suggestionCopyFor(in.language).Say(suggestionWords.NextDeal), deal.Name), "deal", deal.ID),
 			dealID: &deal.ID,
 		}
 	}
@@ -114,18 +114,16 @@ func recommendedNextStep(companyID ids.CompanyID, in suggestionInputs) nextStep 
 	if in.companyName != "" {
 		subject = fmt.Sprintf(suggestionCopyFor(in.language).Say(suggestionWords.NextNamedAccount), in.companyName)
 	}
-	return nextStep{body: TaskBody(subject, "company", companyID.UUID)}
+	return nextStep{body: taskBody(subject, "company", companyID.UUID)}
 }
 
-// TaskBody is a step as POST /tasks takes it. `source` is manual because a
+// taskBody is a step as POST /tasks takes it. `source` is manual because a
 // rep pressing the button on this card is the origin of the task, whichever
 // screen the button sits on, and recording anything else would put an actor
-// in the audit trail who did not decide it. Exported because the account
-// scan's findings ask for a step the same way, and the page writes both from
-// the body they carry.
+// in the audit trail who did not decide it.
 //
 //nolint:staticcheck // ST1003: the field names mirror the oapi-codegen type this must assign to
-func TaskBody(
+func taskBody(
 	subject string, entityType commonapi.CreateTaskRequestLinksEntityType, entityID ids.UUID,
 ) commonapi.CreateTaskRequest {
 	links := []struct {

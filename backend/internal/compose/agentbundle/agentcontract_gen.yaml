@@ -36637,6 +36637,12 @@ components:
           type: array
           description: 'The records the rule fired on: always ones this reader can open.'
           items: {$ref: '#/components/schemas/CompanyBriefEvidence'}
+        task:
+          allOf: [{$ref: '#/components/schemas/CreateTaskRequest'}]
+          description: |-
+            This suggestion as a task, prepared as the exact body `POST /tasks` takes, whatever
+            its `action` is. The client sends it unchanged and nothing exists until the reader
+            asks for it. On an `add_task` action it is the same body as `action.task`.
         action:
           type: [object, 'null']
           description: |-
@@ -36839,6 +36845,10 @@ components:
             page: {$ref: '#/components/schemas/PageInfo'}
         next_steps:
           type: object
+          description: |-
+            The account's open tasks this reader may see, in the order `Company360NextStep` states.
+            Up to 100 rows. `page.total` counts every matching task over the same filters and row
+            scope as the rows, so a client that shows fewer can say how many there are.
           required: [data, page]
           properties:
             data: {type: array, items: {$ref: '#/components/schemas/Company360NextStep'}}
@@ -47438,6 +47448,13 @@ components:
             `ghosted_thread`, `project_gone_quiet`) is in the reader's chosen display language, else
             the installation's base language. Every other summary, and a summary stored without its
             parts, reads as it was written.
+        technical_change:
+          allOf: [{$ref: '#/components/schemas/SignalTechnicalChange'}]
+          readOnly: true
+          description: |-
+            The parts `summary` was worded from on a `technical_change` signal, so a client can
+            group changes and choose an icon without reading the sentence. Absent on every other
+            kind, and on a signal stored without its parts.
         evidence:
           type: array
           items: {$ref: '#/components/schemas/SignalEvidence'}
@@ -47456,6 +47473,29 @@ components:
           description: |-
             How a human resolved this signal, and who. Null while `status` is
             `open` or `acknowledged`: only a human outcome appends one.
+    SignalTechnicalChange:
+      type: object
+      description: One change in what a company runs, in parts.
+      required: [direction, field, value]
+      properties:
+        direction:
+          type: string
+          enum: [appeared, moved, gone]
+          description: |-
+            `appeared`: `value` was seen for the first time. `moved`: `value` replaced
+            `previous_value`. `gone`: `value` is no longer seen.
+        field:
+          type: string
+          enum: [mail_provider, operated_service, hosting_provider, technology]
+          description: What changed on the company record.
+        value:
+          type: string
+          description: |-
+            The product, provider or service, as a name. A name that is a plain word, such as
+            "Careers page", is in the reader's chosen display language, else as it was stored.
+        previous_value:
+          type: string
+          description: What `value` replaced, named the same way. Present only when `direction` is `moved`.
     SignalResolution:
       type: object
       description: |-
@@ -47465,7 +47505,7 @@ components:
       properties:
         outcome: {type: string, enum: [resolved, dismissed], description: 'The status the human set.'}
         note: {type: [string, 'null'], description: 'What they wrote about it, if anything.'}
-        resolved_by: {type: [string, 'null'], format: uuid, description: 'The colleague who answered; null once their account is deleted.'}
+        resolved_by: {type: [string, 'null'], format: uuid, description: 'The colleague who answered. Null once their account is deleted, and when the server resolved the signal.'}
         resolved_at: {type: string, format: date-time}
     SourceQuoteProof:
       type: object

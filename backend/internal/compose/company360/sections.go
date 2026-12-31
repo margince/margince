@@ -13,6 +13,7 @@ package company360
 // out-see the dedicated endpoint it summarizes.
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"time"
@@ -37,6 +38,10 @@ import (
 // surface: follow-up pages come from the dedicated endpoint for that
 // collection, which owns the cursor vocabulary.
 const sectionLimit = 25
+
+// openTaskPageLimit is how many open tasks the company page carries. Its Tasks
+// tab groups them by due date, and a group cut short hides work that is due.
+const openTaskPageLimit = 100
 
 // truncate cuts a section to sectionLimit and reports whether it had to.
 func truncate[T any](rows []T) ([]T, commonapi.PageInfo) {
@@ -133,8 +138,23 @@ func linkScope(ctx context.Context, alias string, arg func(any) int) (string, er
 // otherwise hand back the id of a deal the caller may not read — the task
 // is theirs to see, the colleague's deal is not.
 func nextStepsSection(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID, now time.Time, opts AssembleOptions) ([]companiesapi.Company360NextStep, commonapi.PageInfo, []taskSource, error) {
-	steps, page, _, sources, err := readNextSteps(ctx, tx, companyID, now, opts, sectionLimit, false)
-	return steps, page, sources, err
+	limit := cmp.Or(opts.OpenTaskLimit, sectionLimit)
+	tasks, err := readNextSteps(ctx, tx, companyID, now, opts, limit, false)
+	if err != nil {
+		return nil, commonapi.PageInfo{}, nil, err
+	}
+	total := 0
+	if len(tasks) > 0 {
+		total = tasks[0].matching
+	}
+	page := commonapi.PageInfo{HasMore: total > limit, Total: &total}
+	steps := make([]companiesapi.Company360NextStep, 0, len(tasks))
+	sources := make([]taskSource, 0, len(tasks))
+	for _, task := range tasks {
+		steps = append(steps, task.step)
+		sources = append(sources, task.source)
+	}
+	return steps, page, sources, nil
 }
 
 // openTaskPromises reads the account's open tasks for the moment card, up to a
@@ -145,11 +165,11 @@ func nextStepsSection(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID, n
 // when a task reaches the ranking without its filing moment.
 //
 // A SEPARATE CALL, not the section's rows. The section shows a PAGE — the
-// twenty-five earliest deadlines — and the moment card RANKS over the set,
-// asking which promise slipped most recently. Those two disagree exactly where
-// it matters: on an account with twenty-six overdue tasks the page holds the
-// oldest twenty-five, and the one that slipped yesterday, which is the one
-// still worth rescuing, is the row that fell off.
+// earliest deadlines — and the moment card RANKS over the set, asking which
+// promise slipped most recently. Those two disagree exactly where it matters:
+// on an account with more overdue tasks than the page holds, the one that
+// slipped yesterday, which is the one still worth rescuing, is the row that
+// fell off.
 //
 // The filing moment travels because it breaks ties between two promises sharing
 // a due date. The wire contract does not carry it — the account's task list does
@@ -166,8 +186,17 @@ func nextStepsSection(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID, n
 // activities' ExcludeSystemMinted), so no two surfaces disagree about what
 // is owed.
 func openTaskPromises(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID, now time.Time, opts AssembleOptions, limit int) ([]companiesapi.Company360NextStep, []time.Time, error) {
-	steps, _, filed, _, err := readNextSteps(ctx, tx, companyID, now, opts, limit, true)
-	return steps, filed, err
+	tasks, err := readNextSteps(ctx, tx, companyID, now, opts, limit, true)
+	if err != nil {
+		return nil, nil, err
+	}
+	steps := make([]companiesapi.Company360NextStep, 0, len(tasks))
+	filed := make([]time.Time, 0, len(tasks))
+	for _, task := range tasks {
+		steps = append(steps, task.step)
+		filed = append(filed, task.filed)
+	}
+	return steps, filed, nil
 }
 
 // hiddenNextStepsExist reports whether an open task of the account lies outside
@@ -202,19 +231,25 @@ func hiddenNextStepsExist(ctx context.Context, tx pgx.Tx, companyID ids.CompanyI
 	return hidden, err
 }
 
+// openTask is one task row: what the wire carries, when it was filed, where its
+// promise came from, and how many rows matched the read it came with.
+type openTask struct {
+	step     companiesapi.Company360NextStep
+	filed    time.Time
+	source   taskSource
+	matching int
+}
+
 // readNextSteps is the read both callers share: same statement, same gates,
-// same scan. Two things move per caller: the bound, which the cut honours —
-// the promise read's wide cap and the section's page are different bounds,
-// and cutting both at the page's is how the row that mattered falls off —
-// and whether system-minted rows are excluded. The filing moments come back
-// for the caller that ranks on them.
-func readNextSteps(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID, now time.Time, opts AssembleOptions, limit int, promisesOnly bool) ([]companiesapi.Company360NextStep, commonapi.PageInfo, []time.Time, []taskSource, error) {
+// same scan. The bound moves per caller, and so does whether system-minted rows
+// are excluded. Only the section counts the matching rows.
+func readNextSteps(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID, now time.Time, opts AssembleOptions, limit int, promisesOnly bool) ([]openTask, error) {
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	companyPos := arg(companyID)
 	activityScope, err := activities.CompanyActivityContentClause(ctx, tx, companyID, arg)
 	if err != nil {
-		return nil, commonapi.PageInfo{}, nil, nil, err
+		return nil, err
 	}
 	if activityScope == "" {
 		activityScope = scopeAll
@@ -224,19 +259,19 @@ func readNextSteps(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID, now 
 	// built rather than string-substituted from one another.
 	linkVisible, err := linkScope(ctx, "dl", arg)
 	if err != nil {
-		return nil, commonapi.PageInfo{}, nil, nil, err
+		return nil, err
 	}
 	contactVisible, err := linkScope(ctx, "pl", arg)
 	if err != nil {
-		return nil, commonapi.PageInfo{}, nil, nil, err
+		return nil, err
 	}
 	identities, err := storekit.MailSeatIdentitiesSQL(ctx, tx, arg)
 	if err != nil {
-		return nil, commonapi.PageInfo{}, nil, nil, err
+		return nil, err
 	}
-	extra := " AND " + activities.CurrentTaskClause("a", now, identities, arg)
+	extra, matching := " AND "+activities.CurrentTaskClause("a", now, identities, arg), "count(*) OVER ()"
 	if promisesOnly {
-		extra += " AND " + activities.NotSystemMinted("a")
+		extra, matching = extra+" AND "+activities.NotSystemMinted("a"), "0"
 	}
 	nowPos := arg(now)
 	query := fmt.Sprintf(`
@@ -248,69 +283,42 @@ func readNextSteps(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID, now 
 		       (SELECT pl.contact_id FROM activity_link pl
 		         WHERE pl.activity_id = a.id AND pl.entity_type = 'contact' AND %[4]s
 		         ORDER BY pl.id LIMIT 1), `+storekit.IntentWireSQL("a", "due")+`,
-		       coalesce(`+storekit.TaskDueBeforeSQL("a", "$%[9]d")+`, false), `+storekit.TaskTypeSQL("a")+`
+		       coalesce(`+storekit.TaskDueBeforeSQL("a", "$%[9]d")+`, false), `+storekit.TaskTypeSQL("a")+`, %[10]s
 		FROM activity a
 		LEFT JOIN app_user u ON u.id = a.assignee_id AND %[8]s
 		WHERE a.kind = 'task' AND NOT a.is_done AND a.archived_at IS NULL AND %[1]s
 		  AND %[2]s%[6]s%[7]s
 		ORDER BY (`+storekit.TaskDueSQL("a")+` IS NULL), `+storekit.TaskDueOrderSQL("a")+`, a.occurred_at, a.id
 		LIMIT %[5]d`,
-		activityScope, activities.CompanyLinkedActivityExists(companyPos), linkVisible, contactVisible, limit+1,
-		opts.projectScope(arg)+opts.recipientTaskScope(arg), extra, identity.LiveMemberSQL("u"), nowPos)
+		activityScope, activities.CompanyLinkedActivityExists(companyPos), linkVisible, contactVisible, limit,
+		opts.projectScope(arg)+opts.recipientTaskScope(arg), extra, identity.LiveMemberSQL("u"), nowPos, matching)
 	rows, err := tx.Query(ctx, query, args...)
 	if err != nil {
-		return nil, commonapi.PageInfo{}, nil, nil, err
+		return nil, err
 	}
 	reader := systemtext.Locale(ctx)
-	var filed []time.Time
-	var sources []taskSource
-	steps, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (companiesapi.Company360NextStep, error) {
-		step, occurredAt, source, err := scanNextStep(row, reader)
-		filed = append(filed, occurredAt)
-		sources = append(sources, source)
-		return step, err
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (openTask, error) {
+		return scanNextStep(row, reader)
 	})
-	if err != nil {
-		return nil, commonapi.PageInfo{}, nil, nil, err
-	}
-	// Overdue leads by construction: the SQL orders dated before undated and
-	// earliest first, and overdue is exactly "dated before now".
-	page := commonapi.PageInfo{HasMore: len(steps) > limit}
-	if len(steps) > limit {
-		// Drop the sentinel row the +1 fetched; the filing moments and sources
-		// have to lose the same one or the slices stop lining up.
-		steps = steps[:limit]
-		filed = filed[:limit]
-		sources = sources[:limit]
-	}
-	if steps == nil {
-		steps = []companiesapi.Company360NextStep{}
-	}
-	return steps, page, filed, sources, nil
 }
 
-// scanNextStep reads one task row of the account's next steps: the row the wire
-// carries, when it was filed, and where its promise came from.
-func scanNextStep(row pgx.CollectableRow, reader textlang.Lang) (companiesapi.Company360NextStep, time.Time, taskSource, error) {
-	var step companiesapi.Company360NextStep
+// scanNextStep reads one task row of the account's next steps.
+func scanNextStep(row pgx.CollectableRow, reader textlang.Lang) (openTask, error) {
+	var task openTask
+	step := &task.step
 	var written *systemtext.Message
 	var id ids.UUID
 	var assignee, dealID, contactID *ids.UUID
 	var assigneeName string
-	// Read only to order by. The account's task list does not show when a task
-	// was filed. Two tasks due the same day still rank as on the contact page,
-	// where the older one leads.
-	var occurredAt time.Time
 	// The version the row's own tick and snooze write with, read here rather
 	// than fetched per press. Fetching it first would be two round trips for one
 	// click, and the version found could already be the wrong one.
 	var version int64
-	var source taskSource
 	var dueHasTime bool
 	var taskType string
-	if err := row.Scan(&id, &step.Subject, &written, &step.Body, &step.DueAt, &dueHasTime, &assignee, &assigneeName, &occurredAt, &version,
-		&source.activity, &source.system, &dealID, &contactID, &step.DueIntent, &step.Overdue, &taskType); err != nil {
-		return step, occurredAt, source, err
+	if err := row.Scan(&id, &step.Subject, &written, &step.Body, &step.DueAt, &dueHasTime, &assignee, &assigneeName, &task.filed, &version,
+		&task.source.activity, &task.source.system, &dealID, &contactID, &step.DueIntent, &step.Overdue, &taskType, &task.matching); err != nil {
+		return openTask{}, err
 	}
 	step.Subject = written.SubjectIn(step.Subject, reader)
 	step.ActivityId = openapi_types.UUID(id)
@@ -322,5 +330,5 @@ func scanNextStep(row pgx.CollectableRow, reader textlang.Lang) (companiesapi.Co
 	step.LinkedDealId = (*openapi_types.UUID)(dealID)
 	step.LinkedContactId = (*openapi_types.UUID)(contactID)
 	step.TaskType = new(commonapi.TaskType(taskType))
-	return step, occurredAt, source, nil
+	return task, nil
 }

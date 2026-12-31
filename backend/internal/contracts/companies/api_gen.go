@@ -4990,7 +4990,11 @@ type Company360 struct {
 	// Participants carry only the contacts this caller can already read. A meeting reachable
 	// through a visible contact must not disclose the colleague's other attendees.
 	NextMeeting *Company360NextMeeting `json:"next_meeting,omitempty"`
-	NextSteps   *struct {
+
+	// NextSteps The account's open tasks this reader may see, in the order `Company360NextStep` states.
+	// Up to 100 rows. `page.total` counts every matching task over the same filters and row
+	// scope as the rows, so a client that shows fewer can say how many there are.
+	NextSteps *struct {
 		Data []Company360NextStep `json:"data"`
 		Page commonapi.PageInfo   `json:"page"`
 	} `json:"next_steps,omitempty"`
@@ -5580,6 +5584,15 @@ type Company360Suggestion struct {
 	Reason      string                           `json:"reason"`
 	SubjectId   *openapi_types.UUID              `json:"subject_id,omitempty"`
 	SubjectType *Company360SuggestionSubjectType `json:"subject_type,omitempty"`
+
+	// Task This suggestion as a task, prepared as the exact body `POST /tasks` takes, whatever
+	// its `action` is. The client sends it unchanged and nothing exists until the reader
+	// asks for it. On an `add_task` action it is the same body as `action.task`.
+	//
+	// Absent when this reader may not create a task, when the suggestion has no title,
+	// and when it rests on a message whose words this reader may not open. Absent on a
+	// server that predates this field.
+	Task *commonapi.CreateTaskRequest `json:"task,omitempty"`
 
 	// Title What to do, in the RULE's own words: "Follow up: no reply in 24 days" (PO-AC-N-13).
 	//

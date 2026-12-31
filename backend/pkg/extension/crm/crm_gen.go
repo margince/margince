@@ -2007,6 +2007,51 @@ func (e SignalResolutionOutcome) Valid() bool {
 	}
 }
 
+// Defines values for SignalTechnicalChangeDirection.
+const (
+	Appeared SignalTechnicalChangeDirection = "appeared"
+	Gone     SignalTechnicalChangeDirection = "gone"
+	Moved    SignalTechnicalChangeDirection = "moved"
+)
+
+// Valid indicates whether the value is a known member of the SignalTechnicalChangeDirection enum.
+func (e SignalTechnicalChangeDirection) Valid() bool {
+	switch e {
+	case Appeared:
+		return true
+	case Gone:
+		return true
+	case Moved:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SignalTechnicalChangeField.
+const (
+	HostingProvider SignalTechnicalChangeField = "hosting_provider"
+	MailProvider    SignalTechnicalChangeField = "mail_provider"
+	OperatedService SignalTechnicalChangeField = "operated_service"
+	Technology      SignalTechnicalChangeField = "technology"
+)
+
+// Valid indicates whether the value is a known member of the SignalTechnicalChangeField enum.
+func (e SignalTechnicalChangeField) Valid() bool {
+	switch e {
+	case HostingProvider:
+		return true
+	case MailProvider:
+		return true
+	case OperatedService:
+		return true
+	case Technology:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SystemDisplayGeneratedParts.
 const (
 	Body    SystemDisplayGeneratedParts = "body"
@@ -4115,6 +4160,9 @@ type Signal struct {
 	// Resolution How a human resolved this signal, and who. Null while `status` is
 	// `open` or `acknowledged`: only a human outcome appends one.
 	//
+	// A `technical_change` signal is also resolved by the server, with no `resolved_by`,
+	// when a newer reading of the same company says the opposite.
+	//
 	// The latest, not the history: a signal reopened and resolved again
 	// says how it stands now. Every append is kept, and an audit reader
 	// is where the earlier ones belong.
@@ -4145,8 +4193,13 @@ type Signal struct {
 	// `ghosted_thread`, `project_gone_quiet`) is in the reader's chosen display language, else
 	// the installation's base language. Every other summary, and a summary stored without its
 	// parts, reads as it was written.
-	Summary   string    `json:"summary"`
-	UpdatedAt time.Time `json:"updated_at"`
+	Summary string `json:"summary"`
+
+	// TechnicalChange The parts `summary` was worded from on a `technical_change` signal, so a client can
+	// group changes and choose an icon without reading the sentence. Absent on every other
+	// kind, and on a signal stored without its parts.
+	TechnicalChange *SignalTechnicalChange `json:"technical_change,omitempty"`
+	UpdatedAt       time.Time              `json:"updated_at"`
 
 	// Version Monotonic row version, incremented by the server on every mutation (data-model §1.3a).
 	// Echoed back as the `version` field on every mutable entity. To make a write conditional,
@@ -4230,12 +4283,36 @@ type SignalResolution struct {
 	Outcome    SignalResolutionOutcome `json:"outcome"`
 	ResolvedAt time.Time               `json:"resolved_at"`
 
-	// ResolvedBy The colleague who answered; null once their account is deleted.
+	// ResolvedBy The colleague who answered. Null once their account is deleted, and when the server resolved the signal.
 	ResolvedBy *string `json:"resolved_by,omitempty"`
 }
 
 // SignalResolutionOutcome The status the human set.
 type SignalResolutionOutcome string
+
+// SignalTechnicalChange One change in what a company runs, in parts.
+type SignalTechnicalChange struct {
+	// Direction `appeared`: `value` was seen for the first time. `moved`: `value` replaced
+	// `previous_value`. `gone`: `value` is no longer seen.
+	Direction SignalTechnicalChangeDirection `json:"direction"`
+
+	// Field What changed on the company record.
+	Field SignalTechnicalChangeField `json:"field"`
+
+	// PreviousValue What `value` replaced, named the same way. Present only when `direction` is `moved`.
+	PreviousValue *string `json:"previous_value,omitempty"`
+
+	// Value The product, provider or service, as a name. A name that is a plain word, such as
+	// "Careers page", is in the reader's chosen display language, else as it was stored.
+	Value string `json:"value"`
+}
+
+// SignalTechnicalChangeDirection `appeared`: `value` was seen for the first time. `moved`: `value` replaced
+// `previous_value`. `gone`: `value` is no longer seen.
+type SignalTechnicalChangeDirection string
+
+// SignalTechnicalChangeField What changed on the company record.
+type SignalTechnicalChangeField string
 
 // SourceAuthor Who wrote a record in the system it was imported from, when that is not
 // whoever recorded it here.

@@ -139,7 +139,7 @@ func (h Handlers) ProposeDealRoles(w http.ResponseWriter, r *http.Request, id co
 
 // GetCompany360 implements GET /companies/{id}/360.
 func (h Handlers) GetCompany360(w http.ResponseWriter, r *http.Request, id commonapi.Id, params companiesapi.GetCompany360Params) {
-	var opts AssembleOptions
+	opts := AssembleOptions{OpenTaskLimit: openTaskPageLimit}
 	if params.ProjectId != nil {
 		projectID := ids.From[ids.ProjectKind](ids.UUID(*params.ProjectId))
 		opts.ProjectID = &projectID

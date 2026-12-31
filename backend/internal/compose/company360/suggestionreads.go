@@ -192,7 +192,7 @@ func oneLine(text string) string {
 //
 // The rule needs "is there one?", so that is what is asked. Reading the
 // next-steps page instead would answer the same question correctly today —
-// truncation only hides rows past the first 25 — while coupling the rules to a
+// truncation only hides rows past the first page — while coupling the rules to a
 // section, which is the coupling the whole file exists to remove.
 //
 // Reachability is activities.CompanyLinkedActivityExists, the same walk
