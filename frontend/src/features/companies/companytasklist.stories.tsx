@@ -88,7 +88,8 @@ export const EveryGroupDark: Story = {
   globals: { theme: "dark" },
 };
 
-// Every word of a text node that the layout broke across two lines.
+// Every word of a text node that the layout broke across two lines. A word cut by
+// an ellipsis has two boxes too, but on one line.
 function brokenWords(root: Element): string[] {
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   const broken: string[] = [];
@@ -97,7 +98,10 @@ function brokenWords(root: Element): string[] {
       const range = document.createRange();
       range.setStart(node, word.index);
       range.setEnd(node, word.index + word[0].length);
-      if (range.getClientRects().length > 1) broken.push(word[0]);
+      const lines = new Set(
+        Array.from(range.getClientRects(), (box) => box.top),
+      );
+      if (lines.size > 1) broken.push(word[0]);
     }
   }
   return broken;
