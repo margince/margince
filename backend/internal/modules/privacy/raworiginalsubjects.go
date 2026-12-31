@@ -218,6 +218,11 @@ func freezeSubjectOriginalsTx(ctx context.Context, tx pgx.Tx, subject ids.Contac
 	if err := refuseRivalIdentifierHolders(ctx, tx, subject, keys.emails, keys.identities); err != nil {
 		return err
 	}
+	// Before the originals are locked: a mail purge takes the report fence first and then
+	// deletes originals.
+	if err := storekit.FenceMessagePurge(ctx, tx); err != nil {
+		return err
+	}
 	return freezeOriginalErasureTx(ctx, tx, rawSubjectScope{subject, keys.emails, keys.identities}, prepared)
 }
 

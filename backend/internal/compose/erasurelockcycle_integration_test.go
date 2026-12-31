@@ -7,9 +7,13 @@ package compose
 
 // A contact erasure and a rival that holds a delivery the erasure is about to
 // scrub. Postgres aborts one of them to break the cycle, and both still finish.
+// The report fence comes before the home reviews and the captured originals in
+// every eraser, so those form no cycle.
 
 import (
 	"context"
+	"log/slog"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -19,9 +23,12 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/modules/activities"
+	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/comms"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
+	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/database/storekit/deadlocktest"
 	"github.com/margince/margince/backend/internal/platform/testdb"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -178,5 +185,126 @@ func TestABouncedNoticeThatLosesToAnErasureIsStillRead(t *testing.T) {
 	wantErased(t, n.e, n.contact)
 	if named := n.e.WsCount(t, `SELECT count(*) FROM lead WHERE source_system = 'siteread' AND email IS NOT NULL`); named != 0 {
 		t.Errorf("%d website leads still hold the erased address, want 0", named)
+	}
+}
+
+// runBehindTheReportFence starts eraser while another transaction holds the report fence. Once
+// eraser waits, that transaction runs lockNext, as a purge would. Both must get through.
+func runBehindTheReportFence(t *testing.T, e *integration.Env, eraser func() error, lockNext func(context.Context, pgx.Tx) error) {
+	t.Helper()
+	observer := integration.FreshOwnerConn(t)
+	done, returned := make(chan error, 1), make(chan struct{})
+	started := false
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+		if err := storekit.FenceMessagePurge(e.Admin(), tx); err != nil {
+			return err
+		}
+		started = true
+		go func() {
+			defer close(returned)
+			done <- eraser()
+		}()
+		testdb.AwaitQueuedBehind(t, observer, int32(tx.Conn().PgConn().PID()), 1, returned, "the eraser")
+		return lockNext(e.Admin(), tx)
+	}); err != nil {
+		t.Errorf("the transaction that held the report fence: %v", err)
+	}
+	if !started {
+		return
+	}
+	if err := <-done; err != nil {
+		t.Errorf("the eraser that waited for the report fence: %v", err)
+	}
+}
+
+func TestAContactErasureTakesTheReportFenceBeforeTheOriginals(t *testing.T) {
+	t.Parallel()
+	n := setupNoticedLead(t)
+	pool, deadlocks := deadlocktest.CountingPool(t)
+	runBehindTheReportFence(t, n.e, func() error { return eraseSubject(n.e, pool, n.contact) }, func(ctx context.Context, tx pgx.Tx) error {
+		tag, err := tx.Exec(ctx, `SELECT 1 FROM raw_capture FOR UPDATE`)
+		if err == nil && tag.RowsAffected() == 0 {
+			t.Error("no original to lock, so the erasure had none to freeze")
+		}
+		return err
+	})
+	if aborted := deadlocks.Seen(); aborted != 0 {
+		t.Errorf("Postgres aborted the erasure %d times, want none", aborted)
+	}
+	wantErased(t, n.e, n.contact)
+}
+
+func TestANoiseRedactionTakesTheReportFenceBeforeTheHomeReviews(t *testing.T) {
+	t.Parallel()
+	e, noise, redact := setupHiddenNoise(t)
+	runBehindTheReportFence(t, e, func() error { return redact(e.Pool) }, storekit.FenceReportProjection)
+	// The sweep logs a message it could not redact and reports success.
+	if n := countIn(t, e, `SELECT count(*) FROM activity WHERE id = $1 AND body IS NULL`, noise); n != 1 {
+		t.Error("the message kept its text after the sweep")
+	}
+}
+
+// setupHiddenNoise hides one message past its undo window and returns the sweep that redacts it.
+func setupHiddenNoise(t *testing.T) (*integration.Env, ids.UUID, func(*pgxpool.Pool) error) {
+	t.Helper()
+	e := integration.Setup(t)
+	noise := seedBulkCapturedMail(t, e, "deals@clearance.example", "spring clearance")
+	dispositionID := seedPendingDisposition(t, e, "deals@clearance.example", "clearance.example", noise)
+	brain := &scriptedVerdictBrain{ownerDSN: testdb.For(t).OwnerDSN, verdicts: map[string]string{dispositionID.String(): capture.KindSpam}}
+	engine := NewCounterpartyVerdictEngine(e.Pool, brain, CaptureConfig{}, slog.Default())
+	if err := engine.RunWorkspace(context.Background(), 0); err != nil {
+		t.Fatalf("verdict pass: %v", err)
+	}
+	backdateArchive(t, e, noise)
+	return e, noise, func(pool *pgxpool.Pool) error {
+		return NewCounterpartyVerdictEngine(pool, brain, CaptureConfig{}, slog.Default()).
+			RedactNoiseWorkspace(context.Background(), capture.NoiseUndoWindow, 0)
+	}
+}
+
+// runWithoutTheReportFence runs eraser on a pool that gives up on the fence another transaction keeps.
+func runWithoutTheReportFence(t *testing.T, e *integration.Env, eraser func(*pgxpool.Pool) error) (erased error) {
+	t.Helper()
+	impatient, err := testdb.OwnPoolWith(t.Context(), testdb.For(t).AppDSN, func(cfg *pgxpool.Config) {
+		cfg.ConnConfig.RuntimeParams["lock_timeout"] = "200ms"
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(impatient.Close)
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+		if err := storekit.FenceMessagePurge(e.Admin(), tx); err != nil {
+			return err
+		}
+		erased = eraser(impatient)
+		return nil
+	}); err != nil {
+		t.Fatalf("keeping the report fence from the eraser: %v", err)
+	}
+	return erased
+}
+
+func TestAContactErasureThatCannotTakeTheReportFenceKeepsTheContact(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	contact := e.SeedContact(t, "Anna Muster", &e.Rep1)
+	if err := runWithoutTheReportFence(t, e, func(pool *pgxpool.Pool) error {
+		return eraseSubject(e, pool, contact)
+	}); err == nil || !strings.Contains(err.Error(), "lock timeout") {
+		t.Errorf("the erasure without the report fence ended in %v, want a lock timeout", err)
+	}
+	if name := e.WsScalar(t, `SELECT full_name FROM contact WHERE id = $1`, contact); name != "Anna Muster" {
+		t.Errorf("the contact is named %q after an erasure that failed", name)
+	}
+}
+
+func TestANoiseRedactionThatCannotTakeTheReportFenceKeepsTheMessage(t *testing.T) {
+	t.Parallel()
+	e, noise, redact := setupHiddenNoise(t)
+	if err := runWithoutTheReportFence(t, e, redact); err != nil {
+		t.Errorf("one message the sweep could not redact failed the whole pass: %v", err)
+	}
+	if n := countIn(t, e, `SELECT count(*) FROM activity WHERE id = $1 AND body IS NOT NULL`, noise); n != 1 {
+		t.Error("the message lost its text in a redaction that failed")
 	}
 }
