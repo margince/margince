@@ -3,8 +3,8 @@
 
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { api, FIRST_PAGE } from "../../api/client";
-import { NAV } from "../../app/nav";
 import { EntityRef } from "../../components/entityref";
+import { RECORD_CHIP_ICONS } from "../../components/recordlinks";
 import { SeatAvatar } from "../../components/seatavatar";
 import { Avatar, Badge, EmptyState } from "../../design-system/atoms";
 import { CellStack } from "../../design-system/cellstack";
@@ -12,7 +12,14 @@ import { useClipboardCopy } from "../../design-system/clipboardcopy";
 import { DataTable, type DataTableColumn } from "../../design-system/datatable";
 import { useSettledValue } from "../../design-system/debouncedsearch";
 import { IconAction } from "../../design-system/iconaction";
-import { Box, Check, Copy } from "../../design-system/icons";
+import {
+  Box,
+  Building2,
+  Check,
+  Copy,
+  type LineIcon,
+  Users,
+} from "../../design-system/icons";
 import { Panel, PanelBody } from "../../design-system/panel";
 import { LoadMoreButton, QueryStates } from "../../design-system/querystates";
 import { Chip } from "../../design-system/readings";
@@ -22,7 +29,7 @@ import { formatRelativeTime } from "../../format/relativetime";
 import { useLocale, useT } from "../../i18n";
 import { actorAttribution, qualifierPhrase } from "../../lib/auditactor";
 import { useCan } from "../../lib/capability";
-import { ENTITY, isEntityKind } from "../../lib/entity";
+import { type EntityKind, isEntityKind } from "../../lib/entity";
 import { unwrap } from "../../lib/problem";
 import { useMe } from "../../lib/session";
 import { useUrlParams } from "../../lib/urlstate";
@@ -306,13 +313,15 @@ function ActorFace({
   );
 }
 
-const NAV_ICON = new Map(NAV.map((item) => [item.screen, item.icon]));
+// The marks a record chip carries, and one for each kind a chip draws as a face.
+const ENTITY_ICONS: Partial<Record<EntityKind, LineIcon>> = {
+  ...RECORD_CHIP_ICONS,
+  contact: Users,
+  company: Building2,
+};
 
 function entityIcon(entityType: string) {
-  if (!isEntityKind(entityType)) {
-    return Box;
-  }
-  return NAV_ICON.get(ENTITY[entityType].route("").screen) ?? Box;
+  return (isEntityKind(entityType) && ENTITY_ICONS[entityType]) || Box;
 }
 
 function AuditTarget({ entry }: Readonly<{ entry: AuditLogEntry }>) {

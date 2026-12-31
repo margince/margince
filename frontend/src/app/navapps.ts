@@ -6,7 +6,7 @@ import {
   type ExtensionAppGroup,
   type UnitApp,
 } from "../lib/extensionapps";
-import type { NavLevelEntry } from "./subnav";
+import type { NavLevelEntry } from "../lib/navsection";
 
 // A composed unit's apps as drawer rows, in the group each declared
 // (lib/extensionapps.ts).

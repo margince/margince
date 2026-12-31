@@ -103,6 +103,20 @@ const ENTRIES: AuditLogEntry[] = [
     authorization_rule: "system",
     occurred_at: ago(60 * 24 * 40),
   },
+  {
+    ...base,
+    id: "al-6",
+    actor_type: "human",
+    actor_id: "human:u-dana",
+    actor_name: "Dana Kessler",
+    action: "create",
+    entity_type: "project",
+    entity_id: "01a11ea4-5b0e-7c4d-9a1f-2d7c3e8f6a40",
+    entity_label: "Demo GmbH rollout",
+    after: { name: "Demo GmbH rollout" },
+    authorization_rule: "role[admin] project.create row_scope=all",
+    occurred_at: ago(60 * 24 * 41),
+  },
 ];
 
 const LONG: AuditLogEntry = {

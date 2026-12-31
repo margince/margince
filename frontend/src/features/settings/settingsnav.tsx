@@ -12,10 +12,14 @@ import { CardBoundary } from "../../design-system/cardboundary";
 // census/rules/settings-imports.census.ts holds this property.
 
 import { Suspense, useCallback } from "react";
-import type { NavLevelEntry, NavLevelGroup, NavSection } from "../../app/nav";
 import { House } from "../../design-system/icons";
 import { lazy } from "../../i18n/lazy";
 import { useCompanyContextShown } from "../../lib/companycontextreach";
+import type {
+  NavLevelEntry,
+  NavLevelGroup,
+  NavSection,
+} from "../../lib/navsection";
 import type { Route } from "../../lib/router";
 import { useMe } from "../../lib/session";
 import {
