@@ -3,8 +3,8 @@
 
 import { useId } from "react";
 import { useAddAsTask } from "../../components/addastask";
-import { type OpenReceipt, WrittenBy } from "../../components/citations";
-import { CompanySuggestions } from "../../components/dealsuggestion";
+import type { OpenReceipt } from "../../components/citations";
+import { CompanySuggestions } from "../../components/dealsuggestion.found";
 import { useDealSuggestions } from "../../components/dealsuggestions.queries";
 import { EntityRef } from "../../components/entityref";
 import { MeetingOthers } from "../../components/meetingothers";
@@ -84,7 +84,13 @@ export function CompanySuggestedSteps({
   const count =
     suggestions.length + (meeting ? 1 : 0) + (deals.data?.length ?? 0);
 
-  if (count === 0 && !scanIsLive(scan) && !adviceWithheld) {
+  const freshness = adviceWithheld ? undefined : freshnessOf(scan);
+  if (
+    count === 0 &&
+    !scanIsLive(scan) &&
+    !adviceWithheld &&
+    !freshness?.reason
+  ) {
     return null;
   }
   const nameOf = recordNamesIn(view);
@@ -92,7 +98,7 @@ export function CompanySuggestedSteps({
   return (
     <section className="co-suggest" aria-labelledby={headingId}>
       <div className="co-suggest-head">
-        <Heading size="xxsmall" as="h3" id={headingId}>
+        <Heading size="xsmall" as="h3" id={headingId}>
           {t("co.tasks.suggested")}
         </Heading>
         {count > 0 && (
@@ -142,6 +148,7 @@ export function CompanySuggestedSteps({
       <StepNotes
         view={view}
         suggestions={suggestions}
+        freshness={freshness}
         dropped={scan ? scan.findings_dropped : view.suggestions_dropped}
         failure={notNow.failure ?? added.failure}
       />
@@ -160,6 +167,15 @@ const WITHHELD_SOURCES: ReadonlyArray<{
   { section: "activities", label: "today.source.activities" },
   { section: "suggestions", label: "today.source.suggestions" },
 ];
+
+/** What a settled read says of its rows: why no model wrote them, and their age. */
+type Freshness = Readonly<{ reason?: string | null; stale?: boolean }>;
+
+// Before the read settles, its reason is a code for why it waits.
+const freshnessOf = (scan: AccountScan | undefined): Freshness | undefined =>
+  scan && scanHasSettled(scan)
+    ? { reason: scan.degrade_reason, stale: scan.stale }
+    : undefined;
 
 // A read with a time to resume at waits; nothing is moving yet.
 const isReading = (scan: AccountScan) =>
@@ -184,11 +200,13 @@ function ScanPending({ scan }: Readonly<{ scan?: AccountScan }>) {
 function StepNotes({
   view,
   suggestions,
+  freshness,
   dropped = 0,
   failure,
 }: Readonly<{
   view: Company360;
   suggestions: readonly Suggestion[];
+  freshness?: Freshness;
   dropped?: number;
   failure: Error | null;
 }>) {
@@ -201,6 +219,8 @@ function StepNotes({
   const adviceWithheld = view.sections_omitted.includes("suggestions");
   return (
     <div className="co-suggest-notes">
+      {freshness?.reason && <p>{freshness.reason}</p>}
+      {freshness?.stale && <p>{t("today.scan.stale")}</p>}
       {!adviceWithheld && dropped > 0 && (
         <p>{t("co.suggest.more", { count: formatNumber(dropped, locale) })}</p>
       )}
@@ -233,19 +253,26 @@ function ScanCaption({ scan }: Readonly<{ scan?: AccountScan }>) {
   }
   if (!scanHasSettled(scan) || !scan?.generated_by) return null;
   const { read } = scan;
+  const byModel = scan.generated_by === "model";
+  // The reason under the rows says already that rules wrote them.
+  const toldBelow = scan.state === "degraded" && Boolean(scan.degrade_reason);
   return (
     <span className="co-suggest-read">
-      <WrittenBy by={scan.generated_by} kind="suggestion" />
-      {read &&
-        t("co.suggest.read", {
-          exchanges: plural("today.scan.readExchanges", read.exchanges, {
-            count: formatNumber(read.exchanges, locale),
-          }),
-          deals: plural("today.scan.readDeals", read.deals, {
-            count: formatNumber(read.deals, locale),
-          }),
-          days: formatNumber(read.window_days, locale),
-        })}
+      {byModel && <span className="sr-only">{t("co.brief.by.model")}</span>}
+      {!byModel && !toldBelow && <span>{t("co.brief.by.deterministic")}</span>}
+      {read && (
+        <span>
+          {t("co.suggest.read", {
+            exchanges: plural("today.scan.readExchanges", read.exchanges, {
+              count: formatNumber(read.exchanges, locale),
+            }),
+            deals: plural("today.scan.readDeals", read.deals, {
+              count: formatNumber(read.deals, locale),
+            }),
+            days: formatNumber(read.window_days, locale),
+          })}
+        </span>
+      )}
     </span>
   );
 }

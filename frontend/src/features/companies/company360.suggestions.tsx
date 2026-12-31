@@ -25,6 +25,7 @@ import { QuietVerbs } from "../../design-system/verbvolume";
 import { Voice } from "../../design-system/voice";
 import { WorkRow } from "../../design-system/workrow";
 import { useT } from "../../i18n";
+import { useCanMutate, useCanWrite } from "../../lib/capability";
 import type { MessageKey } from "../../i18n/en";
 import { labelFor, valueFor } from "../../lib/labelfor";
 import type { Company360 } from "./company360";
@@ -135,14 +136,19 @@ export function SuggestedStep({
     row.current = verbs.current?.closest("li") ?? null;
   });
   useFocusHandoff(verbs, () => neighbourVerb(row.current));
+  const mayWrite = useCanMutate();
+  const mayAdd = useCanWrite("activity", "create");
   const { action, kind, reason } = suggestion;
   const ask = suggestion.title ?? t(`co.suggest.kind.${kind}`);
   // The server blocks an action for this reader's seat or role alone.
   const opening =
-    action && action.kind !== "add_task" && !action.blocked_reason
+    action &&
+    action.kind !== "add_task" &&
+    !action.blocked_reason &&
+    (mayWrite || action.kind === "open_deal")
       ? { action, kind: action.kind }
       : undefined;
-  const body = taskBodyOf(suggestion);
+  const body = mayAdd ? taskBodyOf(suggestion) : undefined;
   const add = body && (() => onAddTask(suggestion, body));
   return (
     <WorkRow
@@ -157,44 +163,50 @@ export function SuggestedStep({
         </Voice>
       }
       actions={
-        <QuietVerbs>
-          <span className="co-suggest-verbs" ref={verbs}>
-            {opening && (
-              <Button
-                variant={valueFor(OPENING_VARIANT, opening.kind, "ghost")}
-                aria-describedby={askId}
-                onClick={() => onPerform(opening.action)}
-              >
-                {t(labelFor(OPENING_LABELS, opening.kind))}
-              </Button>
-            )}
-            {add && !opening && (
-              <Button
-                variant="primary"
-                aria-describedby={askId}
-                pending={adding}
-                onClick={add}
-              >
-                <Plus aria-hidden="true" />
-                {t("co.suggest.act.addTask")}
-              </Button>
-            )}
-            {add && opening && (
-              <IconAction
-                icon={<Plus aria-hidden="true" />}
-                label={t("tasks.addAsNamed", { title: ask })}
-                pending={adding}
-                onClick={add}
-              />
-            )}
-            <IconAction
-              action="dismiss"
-              label={t("record.setAside.verbNamed", { title: ask })}
-              pending={defer.pending}
-              onClick={defer.onDefer}
-            />
-          </span>
-        </QuietVerbs>
+        (mayWrite || opening) && (
+          <QuietVerbs>
+            <span className="co-suggest-verbs" ref={verbs}>
+              {opening && (
+                <Button
+                  variant={valueFor(OPENING_VARIANT, opening.kind, "ghost")}
+                  aria-describedby={askId}
+                  onClick={() => onPerform(opening.action)}
+                >
+                  {t(labelFor(OPENING_LABELS, opening.kind))}
+                </Button>
+              )}
+              {add && !opening && (
+                <Button
+                  variant="primary"
+                  aria-describedby={askId}
+                  pending={adding}
+                  onClick={add}
+                >
+                  <Plus aria-hidden="true" />
+                  {t("co.suggest.act.addTask")}
+                </Button>
+              )}
+              {add && opening && (
+                <IconAction
+                  variant="bare"
+                  icon={<Plus aria-hidden="true" />}
+                  label={t("tasks.addAsNamed", { title: ask })}
+                  pending={adding}
+                  onClick={add}
+                />
+              )}
+              {mayWrite && (
+                <IconAction
+                  variant="bare"
+                  action="dismiss"
+                  label={t("record.setAside.verbNamed", { title: ask })}
+                  pending={defer.pending}
+                  onClick={defer.onDefer}
+                />
+              )}
+            </span>
+          </QuietVerbs>
+        )
       }
     >
       <div className="co-suggest-case">

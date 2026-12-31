@@ -131,7 +131,7 @@ function AddTask({ company }: Readonly<{ company: Company }>) {
       entityType="company"
       entityId={company.id}
       askedKind="task"
-      triggerIcon={<ActionGlyph action="addTask" />}
+      triggerIcon={<ActionGlyph action="create" />}
       disabled={activity.pending}
     />
   );
@@ -207,7 +207,7 @@ function OpenTasks({
     return (
       rows.length > 0 && (
         <div key={group} className="co-task-group" data-group={group}>
-          <WorkGroup heading={t(GROUP_HEADINGS[group])}>
+          <WorkGroup headingSize="xsmall" heading={t(GROUP_HEADINGS[group])}>
             {rows.map((step) => (
               <CompanyTaskRow
                 key={step.activity_id}

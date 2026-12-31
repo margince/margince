@@ -151,11 +151,8 @@ export function useCloseOverflowMenu(): () => void {
 // the disclosure. It closes on Escape, on a click outside, and on a chosen item
 // that does something rather than sets something (`isSetting`).
 //
-// The children render only once the menu is first opened. They are components
-// with their own reads: the company's edit form alone fetches the user roster
-// and the custom-field catalogue. Every reader of every record page was paying
-// for them without ever opening the menu. Once opened they stay mounted, so a
-// dialog survives the panel being hidden again.
+// The children render once the menu is first opened, because they have reads of
+// their own. Then they stay mounted, so a dialog outlives the hidden panel.
 //
 // The panel is portalled to its layer: the dialog's overlay, or the body. In
 // its own container a Panel's hidden overflow clipped it, so a row near a
@@ -168,6 +165,8 @@ export function OverflowMenu({
   face = "pill",
   icon = <MoreHorizontal aria-hidden="true" />,
   inline = false,
+  bare = false,
+  triggerId,
   align = "end",
   within = null,
   pending = false,
@@ -199,6 +198,10 @@ export function OverflowMenu({
   icon?: ReactNode;
   /** A trigger inside a line of text, as `IconAction inline`: the square keeps its target and takes one line box. */
   inline?: boolean;
+  /** A glyph trigger with no edge at rest, as `IconAction variant="bare"`. */
+  bare?: boolean;
+  /** The trigger's id, for a `<label>` elsewhere in the row that opens the same menu. */
+  triggerId?: string;
   /** A short word the trigger's name starts with, where `label` does not hold it. */
   word?: string;
   /**
@@ -304,12 +307,11 @@ export function OverflowMenu({
       if (pressedInLayerAbove(event.target, layer, panel.current)) {
         return;
       }
-      // The panel lives in its layer, not inside the wrapper, so "outside" is
-      // outside both. Without the second test, a click on an item would close it.
-      if (
-        !wrap.current?.contains(event.target) &&
-        !panel.current?.contains(event.target)
-      ) {
+      const { target } = event;
+      // A press on the trigger's label comes again as a click on the trigger.
+      const labels = [...(triggerRef.current?.labels ?? [])];
+      const inside = [wrap.current, panel.current, ...labels];
+      if (!inside.some((part) => part?.contains(target))) {
         setOpen(false);
       }
     };
@@ -330,6 +332,7 @@ export function OverflowMenu({
     }
   };
   const triggerProps = {
+    id: triggerId,
     ref: triggerRef,
     "aria-haspopup": "menu" as const,
     "aria-expanded": open,
@@ -374,6 +377,7 @@ export function OverflowMenu({
         <>
           <Button
             iconOnly
+            variant={bare ? "bare" : "ghost"}
             {...triggerProps}
             {...tipTrigger}
             // The tip shows the name the label already gives, so it describes nothing.

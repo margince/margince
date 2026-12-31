@@ -258,6 +258,23 @@ describe("moving a task from its row", () => {
   });
 });
 
+describe("the words Set date", () => {
+  it("open the snooze menu, close it again, and add no control of their own", async () => {
+    const user = userEvent.setup();
+    show(UNDATED);
+    const words = screen.getByText(en["tasks.setDate"]);
+    const menu = screen.getByRole("button", { name: /^Set date for/ });
+
+    await user.click(words);
+    expect(menu.getAttribute("aria-expanded")).toBe("true");
+    await user.click(words);
+    expect(menu.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.getAllByRole("button", { name: /^Set date/ })).toEqual([
+      menu,
+    ]);
+  });
+});
+
 describe("the row's menu", () => {
   const openMenu = async (
     user: ReturnType<typeof userEvent.setup>,

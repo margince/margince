@@ -13,9 +13,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
 import {
   acceptBody,
-  CompanySuggestions,
   DealSuggestionCard,
 } from "../../components/dealsuggestion";
+import { CompanySuggestions } from "../../components/dealsuggestion.found";
 import type { DealSuggestion } from "../../components/dealsuggestions.queries";
 import { pickOption } from "../../design-system/select-testing";
 import { ToastProvider, ToastRegion } from "../../design-system/toast";
@@ -648,6 +648,8 @@ describe("a suggestion on its company's page", () => {
     expect(
       screen.getByText("Signal: They asked for a second phase"),
     ).toBeTruthy();
+    expect(screen.getByText("50% confidence")).toBeTruthy();
+    expect(screen.queryByText("low")).toBeNull();
   });
 
   it("draws nothing for an account with no suggestion", async () => {

@@ -313,20 +313,71 @@ it("offers the next meeting with its day and time, and no draft to a contact", a
 
 const READ = { exchanges: 14, deals: 1, window_days: 180 };
 
-it("says what a settled read took in, and no reason a model gave", async () => {
-  const { container } = show([STALLED], {
-    scan: {
-      state: "degraded",
-      degrade_reason: "The model did not answer.",
-      read: READ,
+const NO_MODEL = "No model is configured here, so rules wrote these.";
+
+it("says what a settled read took in, and that rules wrote the rows", async () => {
+  show([STALLED], { scan: { read: READ } });
+
+  expect(
+    await screen.findByText("Read 14 exchanges and 1 open deal, last 180 days"),
+  ).toBeVisible();
+  expect(screen.getByText(en["co.brief.by.deterministic"])).toBeVisible();
+});
+
+it("leaves the model's byline to a screen reader", async () => {
+  show([STALLED], { scan: { generated_by: "model", read: READ } });
+
+  expect(await screen.findByText(en["co.brief.by.model"])).toHaveClass(
+    "sr-only",
+  );
+  expect(screen.queryByText(en["co.brief.by.deterministic"])).toBeNull();
+});
+
+it("says under the rows why no model wrote them, in place of the byline", async () => {
+  show([STALLED], {
+    scan: { state: "degraded", degrade_reason: NO_MODEL, read: READ },
+  });
+
+  expect(await screen.findByText(NO_MODEL)).toBeVisible();
+  expect(screen.queryByText(en["co.brief.by.deterministic"])).toBeNull();
+});
+
+it("says under the rows that the company has changed since the read", async () => {
+  show([STALLED], { scan: { stale: true } });
+
+  expect(await screen.findByText(en["today.scan.stale"])).toBeVisible();
+});
+
+it("stays for its reason alone when a degraded read found nothing", async () => {
+  show([], { scan: { state: "degraded", degrade_reason: NO_MODEL } });
+
+  expect(await screen.findByText(NO_MODEL)).toBeVisible();
+  expect(heading()).toBeVisible();
+});
+
+it("offers a read-only seat no verb that writes, and still opens the deal", async () => {
+  const user = userEvent.setup();
+  const { heard } = show([STALLED, RISK], {
+    routes: {
+      "GET /me": meRoute(
+        {
+          company: ["read", "update"],
+          activity: ["read", "create", "update"],
+        },
+        { seat: "read" },
+      ),
     },
   });
 
-  expect(
-    await screen.findByText(/Read 14 exchanges and 1 open deal, last 180 days/),
-  ).toBeVisible();
-  expect(screen.getByText(en["co.brief.by.deterministic"])).toBeVisible();
-  expect(container).not.toHaveTextContent("The model did not answer.");
+  await user.click(
+    await screen.findByRole("button", {
+      name: en["co.suggest.act.openDeal"],
+    }),
+  );
+
+  expect(heard.onPerform).toHaveBeenCalledExactlyOnceWith(STALLED.action);
+  expect(screen.getAllByRole("button")).toHaveLength(2);
+  expect(screen.queryByRole("button", { name: /^(Not now|Add)/ })).toBeNull();
 });
 
 it.each(["provider_deferred", "budget_deferred"])(
@@ -372,11 +423,12 @@ it("draws nothing when there is nothing to suggest and no read to wait for", asy
 
 it("says the suggestions are withheld, and not what they were read from", async () => {
   show([], {
-    scan: { read: READ },
+    scan: { read: READ, stale: true },
     view: { suggestions: undefined, sections_omitted: ["suggestions"] },
   });
 
   expect(await screen.findByText(/^Not included: suggestions\./)).toBeVisible();
+  expect(screen.queryByText(en["today.scan.stale"])).toBeNull();
   expect(heading()).toBeVisible();
   expect(screen.queryByText(/^Read 14/)).toBeNull();
 });

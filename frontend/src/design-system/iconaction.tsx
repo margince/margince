@@ -35,7 +35,8 @@ type IconActionFace = {
   hint?: string;
   /** The id of text already on the page that says what the verb acts on, as a row's subject. */
   describedBy?: string;
-  variant?: "primary" | "ghost" | "danger";
+  /** `bare` draws no edge and no fill at rest, for a glyph in a list's row. */
+  variant?: "primary" | "ghost" | "danger" | "bare";
   /** A glyph inside a line of text: the square keeps its target and takes one line box. */
   inline?: boolean;
   /** Passed through, for a control a test already reaches by its own handle. */

@@ -2,18 +2,13 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Panel, PanelGroupHead } from "../design-system/panel";
 import { meFixture } from "../testing/mefixture";
 import {
   installFetchStub,
   jsonResponse,
   StoryProviders,
 } from "../testing/story-utils";
-import {
-  AcceptSuggestionDialog,
-  CompanySuggestions,
-  DealSuggestionCard,
-} from "./dealsuggestion";
+import { AcceptSuggestionDialog, DealSuggestionCard } from "./dealsuggestion";
 import type { DealSuggestion } from "./dealsuggestions.queries";
 
 // A Deal Scout suggestion: a deal the evidence says an account should have.
@@ -180,21 +175,6 @@ export const AcceptDialog: Story = {
     return (
       <StoryProviders>
         <AcceptSuggestionDialog suggestion={suggestion} onClose={() => {}} />
-      </StoryProviders>
-    );
-  },
-};
-
-// The rows the company's Tasks panel lists under its suggested next steps.
-export const OnTheCompanyPage: Story = {
-  render: () => {
-    stub(true);
-    return (
-      <StoryProviders>
-        <Panel title="Tasks">
-          <PanelGroupHead title="Suggested next steps" level="h3" />
-          <CompanySuggestions companyId={suggestion.company_id} />
-        </Panel>
       </StoryProviders>
     );
   },

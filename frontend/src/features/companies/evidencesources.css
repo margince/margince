@@ -2,6 +2,9 @@
  * SPDX-FileCopyrightText: 2026 Gradion */
 
 /* Quieter than the words it stands behind: the caption's size and ink. */
+.evidence-source {
+  --controlIcon: 14px;
+}
 .evidence-source,
 .evidence-source > span {
   display: inline-flex;

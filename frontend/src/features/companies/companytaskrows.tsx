@@ -1,14 +1,13 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import type { components } from "../../api/schema";
 import { MayBeDone } from "../../components/maybedone";
 import { assignedRecord } from "../../components/recordassignments.queries";
 import { RecordLinks } from "../../components/recordlinks";
 import { SeatAvatar } from "../../components/seatavatar";
 import { TaskCompleteCheck } from "../../components/taskactions";
-import { taskLine } from "../../components/taskassignee";
 import { TaskDueDatePick } from "../../components/taskduedatepick";
 import { TaskHandOver } from "../../components/taskhandover";
 import { TaskRowMenu } from "../../components/taskrowmenu";
@@ -46,6 +45,7 @@ export function CompanyTaskRow(props: CompanyTaskRowProps) {
   const words = useRowWords();
   const [form, setForm] = useState<OpenForm>(null);
   const actions = useRef<HTMLSpanElement>(null);
+  const snoozeId = useId();
   const holder = useOtherHolder(step);
   const { activity_id: id, subject, version } = step;
   return (
@@ -70,6 +70,8 @@ export function CompanyTaskRow(props: CompanyTaskRowProps) {
       onOpen={() => onOpenTask(id)}
       detail={taskDetail(step)}
       time={taskRowTime(step, asOf, words)}
+      untimed={update && <SetDate menuId={snoozeId} />}
+      glyphActions
       actions={
         (holder || update) && (
           <>
@@ -77,6 +79,7 @@ export function CompanyTaskRow(props: CompanyTaskRowProps) {
             {update && (
               <span className="co-task-verbs" ref={actions}>
                 <TaskSnoozeMenu
+                  triggerId={snoozeId}
                   task={{ ...step, id, version }}
                   update={update}
                   onPick={() => setForm("move")}
@@ -228,6 +231,16 @@ function HolderFace({ id, name }: Holder) {
   );
 }
 
+// A label, so the words open the menu and the row keeps one tab stop for it.
+function SetDate({ menuId }: Readonly<{ menuId: string }>) {
+  const t = useT();
+  return (
+    <label className="co-task-set-date" htmlFor={menuId}>
+      {t("tasks.setDate")}
+    </label>
+  );
+}
+
 // Who or what the task is about, then why it is on the list.
 function taskDetail(step: OpenStep): ReactNode {
   const links: ActivityLink[] = [];
@@ -237,10 +250,16 @@ function taskDetail(step: OpenStep): ReactNode {
   if (step.linked_deal_id) {
     links.push({ entity_type: "deal", entity_id: step.linked_deal_id });
   }
-  return taskLine([
-    links.length > 0 && <RecordLinks key="links" links={links} />,
-    leadParagraph(step.body),
-  ]);
+  const why = leadParagraph(step.body);
+  if (links.length === 0) return why;
+  return (
+    <>
+      <span className="co-task-about">
+        <RecordLinks links={links} marked />
+      </span>
+      {why && <span className="co-task-why">{why}</span>}
+    </>
+  );
 }
 
 // The task's own words up to their first blank line. The rest is the task

@@ -117,6 +117,30 @@ describe("a row marked by its kind", () => {
   });
 });
 
+describe("a row without a part", () => {
+  const row = (props: Partial<Parameters<typeof WorkRow>[0]>) =>
+    render(
+      <LocaleProvider>
+        <WorkRow title="Find a second contact" {...props} />
+      </LocaleProvider>,
+    );
+
+  it("draws what stands for a missing time, and the time where there is one", () => {
+    row({ untimed: "Set date" });
+    expect(screen.queryByText("Set date")).not.toBeNull();
+    cleanup();
+    row({ untimed: "Set date", time: { text: "3 Jan", spoken: "3 January" } });
+    expect(screen.queryByText("Set date")).toBeNull();
+    expect(screen.queryByText("3 Jan")).not.toBeNull();
+  });
+
+  it("draws no title where its content holds everything", () => {
+    const { container } = row({ title: null, children: "A deal it found" });
+    expect(screen.queryByText("A deal it found")).not.toBeNull();
+    expect(container.querySelector(".work-row-title")).toBeNull();
+  });
+});
+
 describe("words that something else draws", () => {
   it("name the row, and stand whole in the tip when cut", async () => {
     render(

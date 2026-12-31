@@ -123,9 +123,7 @@ describe("adding what a company page lists as a task", () => {
     expect(heard.onAdded).toHaveBeenCalledWith(
       expect.objectContaining({ id: "t-1" }),
     );
-    await waitFor(() =>
-      expect(lists.filter((key) => !stale(key))).toEqual([]),
-    );
+    await waitFor(() => expect(lists.filter((key) => !stale(key))).toEqual([]));
     expect(stale(["contact360", "c-9"])).toBe(false);
   });
 

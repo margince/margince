@@ -35,8 +35,35 @@
   flex-grow: 2;
 }
 
-/* A suggestion as a row of the account's Tasks list: the card fills the row. */
-.dealsuggestion-row > * {
-  flex: 1 1 auto;
-  min-width: 0;
+/* Among an account's suggested steps: a plain card on the section's tint. */
+.dealsuggestion-found {
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--groundEdge);
+  border-radius: var(--r-md);
+  background: var(--ground);
+}
+
+.dealsuggestion-found > :is(p, ul) {
+  margin: 0;
+}
+
+.dealsuggestion-name {
+  font-weight: var(--fontWeightMedium);
+}
+
+.dealsuggestion-figures {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-3);
+}
+
+.dealsuggestion-found > .dealsuggestion-evidence {
+  padding: 0;
+  color: var(--textSecondary);
+  list-style: none;
+}
+
+.dealsuggestion-found > .dealsuggestion-answers {
+  margin-block-start: var(--space-2);
 }

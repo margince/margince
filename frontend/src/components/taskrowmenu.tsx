@@ -28,6 +28,7 @@ export function TaskRowMenu({
   return (
     <OverflowMenu
       label={t("record.moreActionsFor", { subject: task.subject })}
+      bare
       glyphs="action"
     >
       <Button action="handOver" onClick={onHandOver}>

@@ -145,17 +145,21 @@ function section(
   scan: Partial<AccountScan>,
   view: Partial<Company360> = {},
   deals: DealSuggestion[] = [],
+  seat: "full" | "read" = "full",
 ): Story {
   return {
     render: () => {
       const id = company360.company.id;
       const answer = () => jsonResponse({ ...settled, ...scan });
       installFetchStub({
-        "GET /me": meRoute({
-          company: ["read", "update"],
-          activity: ["read", "create", "update"],
-          deal: ["read", "create", "update"],
-        }),
+        "GET /me": meRoute(
+          {
+            company: ["read", "update"],
+            activity: ["read", "create", "update"],
+            deal: ["read", "create", "update"],
+          },
+          { seat },
+        ),
         [`POST /companies/${id}/scan`]: answer,
         [`GET /companies/${id}/scan`]: answer,
         "GET /deal-suggestions": () =>
@@ -190,12 +194,40 @@ export const Phone: Story = {
 };
 
 export const FromRulesOnly: Story = section({
-  state: "degraded",
   generated_by: "deterministic",
   read: { exchanges: 1, deals: 1, window_days: 180 },
   findings: [STALLED],
   findings_dropped: 0,
 });
+
+/** The reason stands under the rows, and says already that rules wrote them. */
+export const NoModel: Story = section({
+  state: "degraded",
+  generated_by: "deterministic",
+  degrade_reason:
+    "No model is configured here, so only the rule-based advice is shown.",
+  stale: true,
+  read: { exchanges: 1, deals: 1, window_days: 180 },
+  findings: [STALLED],
+  findings_dropped: 0,
+});
+
+export const NoModelAndNoStep: Story = section({
+  state: "degraded",
+  generated_by: "deterministic",
+  degrade_reason:
+    "No model is configured here, so only the rule-based advice is shown.",
+  findings: [],
+  findings_dropped: 0,
+});
+
+/** A read-only seat opens what the rows are about and writes nothing. */
+export const ReadOnlySeat: Story = section(
+  {},
+  { next_meeting: MEETING },
+  [],
+  "read",
+);
 
 export const Reading: Story = section({
   state: "running",

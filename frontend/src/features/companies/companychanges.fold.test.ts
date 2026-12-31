@@ -50,15 +50,21 @@ describe("the rows of the company's changes", () => {
     expect(rows).toHaveLength(1);
     const [row] = rows;
     if (!("technology" in row)) throw new Error("the changes did not fold");
-    expect(row.technology.map(({ signals }) => signals.map(({ id }) => id))).toEqual(
-      [["went", "came"], ["other"]],
-    );
+    expect(
+      row.technology.map(({ signals }) => signals.map(({ id }) => id)),
+    ).toEqual([["went", "came"], ["other"]]);
   });
 
   it("keeps the same name apart when another field changed", () => {
     const rows = changeRows([
       technologyFixture("a", "gone", "Google", "2026-08-01"),
-      technologyFixture("b", "appeared", "Google", "2026-08-02", "mail_provider"),
+      technologyFixture(
+        "b",
+        "appeared",
+        "Google",
+        "2026-08-02",
+        "mail_provider",
+      ),
     ]);
 
     expect(idsOf(rows)).toEqual([["b", "a"]]);

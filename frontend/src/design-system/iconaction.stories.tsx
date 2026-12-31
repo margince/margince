@@ -65,6 +65,15 @@ export const InARecordHeader: Story = {
   ),
 };
 
+// In a list's row: no edge and no fill at rest, the ground on hover and focus.
+export const Bare: Story = {
+  args: {
+    label: "Edit",
+    icon: <PenLine aria-hidden="true" />,
+    variant: "bare",
+  },
+};
+
 // A glyph that goes somewhere rather than doing something here: a link with
 // the same square, name and tip.
 export const Link: Story = {

@@ -27,27 +27,22 @@ type SnoozeProps = Readonly<{
   update: ReturnType<typeof useTaskUpdate>;
   /** Opens the caller's `TaskDueDatePick`. */
   onPick: () => void;
+  /** For a `<label>` that opens the menu from the row's words. */
+  triggerId?: string;
 }>;
 
-/**
- * A task row's snooze: a day on, a week on, or a date to pick. A task with no
- * date reads "Set date" on the same menu.
- */
+/** A task row's snooze: a day on, a week on, or a date to pick. */
 export function TaskSnoozeMenu(props: SnoozeProps) {
   const t = useT();
-  const { task, update } = props;
+  const { task, update, triggerId } = props;
   const { subject } = task;
-  const face = task.due_at
-    ? { label: t("tasks.snoozeNamed", { subject }) }
-    : {
-        label: t("tasks.setDateNamed", { subject }),
-        word: t("tasks.setDate"),
-        text: t("tasks.setDate"),
-        face: "button" as const,
-      };
   return (
     <OverflowMenu
-      {...face}
+      label={t(task.due_at ? "tasks.snoozeNamed" : "tasks.setDateNamed", {
+        subject,
+      })}
+      bare
+      triggerId={triggerId}
       icon={<ActionGlyph action="snooze" />}
       glyphs="none"
       pending={update.isPending && update.variables?.id === task.id}

@@ -152,7 +152,6 @@ src/features/companies/companygrowthfit.test.tsx	1e2644ee1ecbe35dc6c3 1e2644ee1e
 src/features/companies/companymeetings.test.tsx	7aa5551376ed03457458
 src/features/companies/companyprojects.test.tsx	0cdc7790b7375cf4f31c 6b575cadfb419ed15145 f950bb1186df63a96b8e
 src/features/companies/companyreject.test.tsx	478b629cbce6d25142f1 47e26de8d65726ff5ca4 ba55bd3e002a854268fd
-src/features/companies/companytoday.test.tsx	80767737c26b25c5b325
 src/features/companies/contractform.refusals.test.tsx	7b3c4f9f00602a27bc00
 src/features/companies/contractform.stories.tsx	fd69ca9455c82485fd82
 src/features/companies/contractlifecycle.stories.tsx	fd69ca9455c82485fd82

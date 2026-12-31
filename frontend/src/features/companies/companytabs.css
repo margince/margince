@@ -19,7 +19,7 @@
   padding: var(--space-2) var(--space-3);
 }
 .co-tasks > .empty-line {
-  padding-inline: var(--space-3);
+  padding: var(--space-2) var(--space-3);
 }
 .co-tasks-line {
   font: var(--fontBody);
@@ -46,9 +46,26 @@
 .co-task-holder {
   display: inline-flex;
 }
-/* In a line of words colour alone does not tell a link. */
-.co-task-group .work-row-detail a {
-  text-decoration: underline;
+.co-task-why:not(:first-child) {
+  margin-inline-start: var(--space-3);
+}
+/* Quiet as a date is; the glyph beside it carries the name and the focus. */
+.co-task-set-date {
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .co-task-set-date:hover:not(:disabled, [aria-disabled="true"]) {
+    color: var(--textPrimary);
+    text-decoration: underline;
+  }
+}
+/* A label no one sees leaves its own gap after the box. */
+.co-task-group .work-row-pick {
+  margin-inline-end: var(--space-1);
+}
+/* "Show more" stands on the titles' column, past the tick and the tile. */
+.co-task-group:has(.work-row-pick) .work-group-more {
+  padding-inline-start: calc(var(--space-16) + var(--space-4));
 }
 .co-task-open {
   display: grid;
@@ -71,41 +88,43 @@
     overflow-wrap: anywhere;
     white-space: normal;
     -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
+    -webkit-line-clamp: 3;
+  }
+  .co-task-group .work-row-detail {
+    white-space: normal;
+  }
+  .co-task-about {
+    display: block;
+    padding-block: 2px;
+  }
+  /* A record a line, or the second one's face ends the first one's line. */
+  .co-task-about > .record-mark {
+    display: block;
+    overflow: hidden;
+    margin-inline-start: 0;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .co-task-why {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+  }
+  .co-task-why:not(:first-child) {
+    margin-inline-start: 0;
   }
   /* The tick stands level with the tile, not halfway down a tall row. */
   .co-task-group .work-row-pick {
     align-items: center;
     align-self: start;
     block-size: 28px;
-    margin-block-start: var(--space-1);
-  }
-  .co-task-group [data-bare] > .work-row-pick {
-    margin-block-start: 0;
-  }
-  .co-task-group .work-row-plain > .work-row-detail {
-    grid-column: 3;
-  }
-  .co-task-group .work-row-plain > .work-row-actions {
-    grid-area: 2 / 4 / auto / -1;
-    justify-content: flex-end;
-    margin-block-start: 0;
-    margin-inline-start: var(--space-3);
-  }
-  .co-task-group .work-row-plain > .work-row-time {
-    grid-column: 4 / -1;
-  }
-  .co-task-group .work-row-plain[data-bare] > .work-row-title {
-    grid-row: 1 / span 2;
-  }
-  /* With no date, "Set date" takes the second line and the title the first. */
-  .co-task-group .work-row-plain:not(:has(> .work-row-time)) > .work-row-title {
-    grid-area: 1 / 3 / auto / -1;
   }
 }
-/* A record's link stands above the title's reach over the whole row. */
+/* What a thumb presses stands above the title's reach over the whole row. */
 @media (pointer: coarse) {
-  .co-task-group .work-row-detail a {
+  .co-task-group .work-row-detail a,
+  .co-task-set-date {
     position: relative;
     z-index: 1;
   }

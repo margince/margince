@@ -1,0 +1,26 @@
+/* SPDX-License-Identifier: BUSL-1.1
+ * SPDX-FileCopyrightText: 2026 Gradion */
+
+/* Inline, so a line of records and words still ends in one ellipsis. */
+.record-mark {
+  color: var(--textPrimary);
+}
+
+.record-mark + .record-mark {
+  margin-inline-start: var(--space-2);
+}
+
+.record-mark-face {
+  margin-inline-end: var(--space-1);
+}
+
+.record-mark-face > :is(.avatar, svg) {
+  display: inline-flex;
+  inline-size: 16px;
+  block-size: 16px;
+  vertical-align: text-bottom;
+}
+
+.record-mark .entity-link {
+  color: inherit;
+}

@@ -209,6 +209,12 @@
   grid-area: 1 / 3;
 }
 
+/* A clipped title counts for no height, so a mark over two rows would open the
+   empty second one. */
+.work-row-plain[data-bare] > .work-row-mark {
+  grid-row: 1;
+}
+
 .work-row-plain > .work-row-detail {
   grid-column: 3;
 }
@@ -228,10 +234,21 @@
   margin-inline-start: var(--space-4);
 }
 
+/* A glyph is quieter than the row's words until it is reached for. */
+.work-row-actions .btn-bare {
+  color: var(--textSecondary);
+}
+
 .work-row-open {
   grid-area: 3 / 3 / auto / -1;
   min-inline-size: 0;
   padding-block-start: var(--space-2);
+}
+
+/* Content that has the row to itself starts level with the mark. */
+.work-row-mark + .work-row-open {
+  grid-row: 1 / span 2;
+  padding-block-start: var(--space-1);
 }
 
 .work-row-way {
@@ -300,6 +317,47 @@ button.work-row-way {
     justify-content: flex-start;
     margin-block-start: var(--space-2);
     margin-inline-start: 0;
+  }
+
+  /* Glyphs fit under the time, so no row grows a line for them. */
+  .work-row-plain[data-glyph-actions] {
+    grid-template-rows: auto 1fr;
+  }
+
+  .work-row-plain[data-glyph-actions] > .work-row-mark {
+    margin-block-start: 0;
+  }
+
+  .work-row-plain[data-glyph-actions] > .work-row-title {
+    margin-block-start: var(--space-1);
+  }
+
+  .work-row-plain[data-glyph-actions] > .work-row-detail {
+    grid-column: 3;
+  }
+
+  .work-row-plain[data-glyph-actions] > .work-row-time {
+    grid-column: 4 / -1;
+    margin-block-start: var(--space-1);
+  }
+
+  .work-row-plain[data-glyph-actions] > .work-row-actions {
+    grid-area: 1 / 4 / span 2 / -1;
+    align-self: start;
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+    margin-block-start: var(--space-6);
+    margin-inline-start: var(--space-3);
+  }
+
+  /* The last glyph, not the air of its box, ends where the time does. */
+  .work-row-plain[data-glyph-actions]
+    > .work-row-actions:has(> :last-child .btn-bare:last-child) {
+    margin-inline-end: calc(-1 * var(--space-2));
+  }
+
+  .work-row-plain[data-glyph-actions][data-bare] > .work-row-title {
+    grid-row: 1 / span 2;
   }
 }
 

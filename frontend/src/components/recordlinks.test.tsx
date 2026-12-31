@@ -90,6 +90,43 @@ test("activity links resolve through one bounded request per populated kind", as
   client.clear();
 });
 
+test("marked links stand apart by their faces, and are named by the record alone", async () => {
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+    const url = new URL(new Request(input, init).url);
+    return Response.json({
+      data: url.searchParams.getAll("id").map((id) => ({
+        id,
+        name: `Named ${id}`,
+        archived: false,
+      })),
+    });
+  });
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+  });
+  client.setQueryData(["me"], meFixture({ allow: READS_RECORDS }));
+  const { container } = render(
+    <QueryClientProvider client={client}>
+      <LocaleProvider initial="en">
+        <RecordLinks
+          marked
+          links={[
+            { entity_type: "contact", entity_id: "ct-1" },
+            { entity_type: "deal", entity_id: "de-1" },
+          ]}
+        />
+      </LocaleProvider>
+    </QueryClientProvider>,
+  );
+
+  expect(await screen.findByRole("link", { name: "Named ct-1" })).toBeTruthy();
+  expect(await screen.findByRole("link", { name: "Named de-1" })).toBeTruthy();
+  expect(container.textContent).not.toContain(",");
+  expect(container.querySelectorAll(".record-mark .avatar")).toHaveLength(1);
+  expect(container.querySelectorAll(".record-mark svg")).toHaveLength(1);
+  client.clear();
+});
+
 test("a chip names its record and opens it", async () => {
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
     const url = new URL(new Request(input, init).url);

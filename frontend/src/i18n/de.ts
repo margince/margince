@@ -5207,10 +5207,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "commercial.offer.expired": "Abgelaufen",
   "commercial.offer.superseded": "Ersetzt",
   "co.section.restricted": "Für deine Rolle ausgeblendet",
-  "co.tasks.open": "Offen",
   "co.tasks.suggested": "Vorgeschlagene nächste Schritte",
   "co.next.title": "Aufgaben",
-  "co.next.empty": "Keine offenen Aufgaben zu diesem Unternehmen.",
   "co.next.overdue": "\u00dcberfällig",
   "deal.products.title": "Produkte",
   "deal.products.denied": "Du darfst die Produkte dieses Deals nicht sehen.",
@@ -5647,7 +5645,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "co.suggest.more": "Weitere nicht angezeigt: {count}.",
   "co.suggest.basedOn": "Grundlage",
   "co.cite.open": "Datensatz öffnen",
-  "co.suggest.dismiss": "Nicht jetzt",
   "record.setAside.done":
     "Zurückgestellt. Es kommt wieder, sobald sich etwas ändert.",
   "record.setAside.restored": "Wieder auf der Karte.",
@@ -5660,13 +5657,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "co.suggest.scanAt":
     "Nächste Analyse dieses Unternehmens durch Margince: {when}.",
   "co.suggest.read": "{exchanges} und {deals} analysiert, letzte {days} Tage",
-  "co.suggest.addTaskFailed": "Nächster Schritt nicht gespeichert.",
   "co.suggest.refused":
     "Deine Rolle darf keine Aufgaben hinzufügen und keine Entwürfe erstellen. Frage einen Admin.",
-  "co.suggest.commitment.overdueCount": "{count} überfällig",
-  "co.suggest.commitment.openCount": "{count} offen",
-  "co.suggest.commitment.overdueAtLeast": "{count}+ überfällig",
-  "co.suggest.commitment.openAtLeast": "{count}+ offen",
   "co.deals.title": "Deals",
   "co.deals.empty":
     "Keine offenen oder gewonnenen Deals zu diesem Unternehmen.",
@@ -5763,13 +5755,14 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "linkedinReach.onFileFolded": "{figure} bereits erfasst",
   "linkedinReach.openNamed": "{name} öffnen",
   "linkedinImport.skipped": "Übersprungene Zeilen (kein verwertbarer Name)",
-  "co.signals.title": "Signale",
   "co.changes.title": "Änderungen beim Unternehmen",
   "co.changes.empty": "Keine Änderungen bei diesem Unternehmen.",
   "co.changes.dismissNamed": "Ausblenden: {summary}",
   "co.changes.dismissed": "Änderung ausgeblendet",
   "co.changes.restored": "Änderung wieder eingeblendet",
   "co.changes.dismissFailed": "Die Änderung konnte nicht ausgeblendet werden.",
+  "co.changes.dismissPartly":
+    "{count} von {total} Änderungen wurden nicht ausgeblendet.",
   "co.changes.tech.title": "Website-Technologie: {parts}",
   "co.changes.tech.new_one": "{count} neu",
   "co.changes.tech.new_other": "{count} neu",
@@ -5782,9 +5775,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "co.changes.tech.changedNames": "Geändert: {names}",
   "co.changes.tech.show": "Technologiewechsel anzeigen",
   "co.changes.tech.hide": "Technologiewechsel ausblenden",
-  "co.signals.emptyDetail":
-    "Margince durchsucht Termine, E-Mails und Rechnungen nach Zusagen, Blockern und Risiken. Dafür ist mindestens eine dieser Quellen nötig.",
-  "co.signals.empty": "Keine offenen Signale zu diesem Unternehmen.",
   "co.signals.openProject": "Projekt öffnen",
   "co.signals.openSource": "Meldung lesen",
   "chronology.label": "Verlaufsfilter",
@@ -8784,7 +8774,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "co.spine.today": "Heute",
   "co.spine.lastSpoke": "Letzter Kontakt",
   "co.spine.expectedClose": "Erwarteter Abschluss",
-  "today.failed": "Dieser Bereich konnte nicht geladen werden.",
   "today.quiet": "Gerade besteht kein Handlungsbedarf.",
   "task.untitled": "Aufgabe ohne Titel",
   "task.assigneeYou": "Du",
@@ -8826,10 +8815,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "today.source.nextMeeting": "Kalender",
   "today.source.deals": "Deals",
   "today.meeting.prepare": "Termin vorbereiten",
-  "today.source.contacts": "Kontakte",
-  "today.source.standing": "Unternehmensstatus",
   "today.source.activities": "Aktivität",
-  "today.draft.new": "Neue E-Mail",
   "today.draft.act": "Entwerfen",
   "today.moment.act.openTask": "Aufgabe öffnen",
   "today.moment.act.followUp": "Nachfassen",
@@ -9916,9 +9902,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "tasks.snoozeTo.weekLater": "1 Woche später, {when}",
   "tasks.snoozeTo.pick": "Datum wählen",
   "tasks.setDate": "Datum festlegen",
-  "tasks.setDateNamed": "Datum für {subject} festlegen",
+  "tasks.setDateNamed": "Datum festlegen für {subject}",
   "tasks.handOver": "Übergeben",
-  "tasks.addAs": "Als Aufgabe hinzufügen",
   "tasks.addAsNamed": "Als Aufgabe hinzufügen: {title}",
   "tasks.added": "Aufgabe hinzugefügt",
   "tasks.addFailed": "Die Aufgabe wurde nicht hinzugefügt.",
@@ -22941,19 +22926,12 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "today.scan.queued": "Margince analysiert dieses Unternehmen in Kürze.",
   "today.scan.reading":
     "Margince analysiert die Kommunikation und die Deals dieses Unternehmens.",
-  "today.scan.read":
-    "Analysiert: {exchanges} der letzten {days} Tage und {deals}",
   "today.scan.readExchanges_one": "{count} Nachricht",
   "today.scan.readExchanges_other": "{count} Nachrichten",
   "today.scan.readDeals_one": "{count} offener Deal",
   "today.scan.readDeals_other": "{count} offene Deals",
   "today.scan.stale":
     "Das Unternehmen hat sich seitdem geändert. Das Unternehmen wird innerhalb einer Stunde erneut analysiert.",
-  "today.scan.providerResumes":
-    "Die Analyse wird {when} erneut versucht. Der KI-Anbieter ist derzeit nicht verfügbar.",
-  "today.scan.scheduledResumes": "Die Analyse wird {when} fortgesetzt.",
-  "today.scan.resumes":
-    "Die Analyse wird am {when} fortgesetzt. Das KI-Kontingent hat die Analyse pausiert.",
   "provider.readOnly":
     "Nur Lesezugriff: Einen Anbieter können nur Admins und Operations verbinden, da das Verbinden Geld kostet.",
   "provider.title": "Kontaktdaten",

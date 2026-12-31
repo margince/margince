@@ -15,6 +15,7 @@ import {
   ShieldCheck,
   Timer,
 } from "./icons";
+import { IconAction } from "./iconaction";
 import { OverflowMenu } from "./overflowmenu";
 import { WorkGroup, WorkRow, type WorkRowProps } from "./workrow";
 
@@ -294,6 +295,53 @@ export const MarkedByKind: Story = {
       </>
     );
   },
+};
+
+/**
+ * A page's own list: headings a step larger, and verbs that are glyphs alone.
+ * Under 36rem they stand under the time, so no row grows a line for them.
+ */
+export const GlyphActions: Story = {
+  render: () => (
+    <WorkGroup heading="Due this week" headingSize="xsmall">
+      {[
+        ...KINDS.slice(0, 3),
+        { id: "k6", title: "Find a second contact", time: undefined },
+      ].map(({ id, ...row }) => (
+        <WorkRow
+          key={id}
+          {...row}
+          onOpen={() => undefined}
+          untimed="Set date"
+          glyphActions
+          actions={
+            <>
+              <IconAction variant="bare" action="snooze" label="Snooze" />
+              <IconAction variant="bare" action="dismiss" label="Dismiss" />
+            </>
+          }
+        />
+      ))}
+    </WorkGroup>
+  ),
+};
+
+export const GlyphActionsPhone: Story = {
+  ...GlyphActions,
+  globals: { viewport: { value: "phone" } },
+};
+
+/** Content that holds everything starts level with the row's mark. */
+export const ContentAlone: Story = {
+  render: () => (
+    <WorkGroup>
+      <WorkRow mark={{ icon: Euro, tone: "ai" }} title={null}>
+        <div style={{ border: "1px solid var(--groundEdge)" }}>
+          A deal this company may be ready for.
+        </div>
+      </WorkRow>
+    </WorkGroup>
+  ),
 };
 
 /** What a decision needs stays open under the row's words. */

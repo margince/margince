@@ -14,11 +14,7 @@ import {
   type SectionState,
   SurfaceState,
 } from "../../design-system/surfacestate";
-import {
-  WorkGroup,
-  WorkRow,
-  type WorkTime,
-} from "../../design-system/workrow";
+import { WorkGroup, WorkRow, type WorkTime } from "../../design-system/workrow";
 import {
   formatDateAbbrev,
   formatDayMonthNearYear,
@@ -68,6 +64,7 @@ export function CompanyChanges({
     <div className="co-changes" ref={section} tabIndex={-1}>
       <WorkGroup
         heading={t("co.changes.title")}
+        headingSize="xsmall"
         count={
           state === "ready" ? `${count}${query.hasNextPage ? "+" : ""}` : ""
         }
@@ -148,6 +145,7 @@ function ChangeRow({
       title={signal.summary}
       detail={<ChangeDetail signal={signal} />}
       time={useDayOf(signal)}
+      glyphActions
       actions={<ChangeActions change={change} verbs={verbs} place={place} />}
     />
   );
@@ -169,6 +167,7 @@ function ChangeActions({
     <span className="co-changes-verbs" ref={actions}>
       {addAsTask && (
         <IconAction
+          variant="bare"
           action="create"
           label={t("tasks.addAsNamed", { title: signal.summary })}
           // The verb that was pressed waits to the end: `disabled` would drop its focus.
@@ -182,6 +181,7 @@ function ChangeActions({
       )}
       {dismiss && (
         <IconAction
+          variant="bare"
           action="dismiss"
           label={t("co.changes.dismissNamed", { summary: signal.summary })}
           pending={busy && !adds}
@@ -215,9 +215,11 @@ function TechnologyRow({
       title={title}
       detail={detail}
       time={useDayOf(changes[0].signal)}
+      glyphActions
       actions={
         <span className="co-changes-verbs" ref={actions}>
           <IconAction
+            variant="bare"
             icon={<ExpanderChevron />}
             label={t(open ? "co.changes.tech.hide" : "co.changes.tech.show")}
             disclosure={{ expanded: open, controls: region }}
@@ -225,6 +227,7 @@ function TechnologyRow({
           />
           {dismiss && (
             <IconAction
+              variant="bare"
               action="dismiss"
               label={t("co.changes.dismissNamed", { summary: title })}
               pending={verbs.isMarking(signals)}
@@ -262,6 +265,7 @@ function TechnologyChange({
       mark={null}
       title={change.signal.summary}
       time={useDayOf(change.signal)}
+      glyphActions
       actions={<ChangeActions change={change} verbs={verbs} place={place} />}
     />
   );

@@ -74,6 +74,13 @@
   overflow-wrap: anywhere;
 }
 
+/* A bubble is as tall as the tile beside it, so the two start level. */
+@container work-group (max-width: 36rem) {
+  .co-suggest .work-row > .work-row-title:has(> .voice) {
+    margin-block: 0 var(--space-1);
+  }
+}
+
 @media (max-width: 720px) {
   .co-suggest-read {
     margin-inline-start: 0;

@@ -12,7 +12,8 @@ import type { components } from "../../api/schema";
 import { ifMatch, requireVersion } from "../../api/version";
 import { useAddAsTask } from "../../components/addastask";
 import { useToast } from "../../design-system/toast";
-import { type Translator, useT } from "../../i18n";
+import { formatNumber } from "../../format/format";
+import { type Translator, useLocale, useT } from "../../i18n";
 import { useCanWrite } from "../../lib/capability";
 import { problemMessageOf, unwrap } from "../../lib/problem";
 import { useUndoableRemoval } from "../../lib/undoableremoval";
@@ -103,6 +104,7 @@ export function useChangeVerbs(
 
 function useMarkSignals(companyId: string) {
   const t = useT();
+  const { locale } = useLocale();
   const toast = useToast();
   const client = useQueryClient();
   const toasts = useUndoableRemoval<readonly Signal[]>({
@@ -132,11 +134,19 @@ function useMarkSignals(companyId: string) {
   const mark = useMutation({
     mutationKey,
     mutationFn: (press: Mark) => moveSignals(press, t),
-    onSuccess: ({ moved, refusals }, { status }) => {
+    onSuccess: ({ moved, refusals }, { signals, status }) => {
       if (status === "dismissed" && moved.length > 0) {
-        toasts.removed((signals) => reopen.mutate({ signals })).onSuccess(moved);
-      }
-      if (refusals.length > 0) {
+        const partly =
+          refusals.length > 0
+            ? t("co.changes.dismissPartly", {
+                count: formatNumber(refusals.length, locale),
+                total: formatNumber(signals.length, locale),
+              })
+            : undefined;
+        toasts
+          .removed((back) => reopen.mutate({ signals: back }), true, partly)
+          .onSuccess(moved);
+      } else if (refusals.length > 0) {
         refuse(
           `${t("co.changes.dismissFailed")} ${problemMessageOf(refusals[0], t)}`,
         );

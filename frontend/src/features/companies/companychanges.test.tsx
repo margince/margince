@@ -62,7 +62,11 @@ function section({
       page: { has_more: more, next_cursor: more ? String(next) : null },
     });
   };
-  const patch = (id: string, status: Signal["status"], ifMatch: string | null) => {
+  const patch = (
+    id: string,
+    status: Signal["status"],
+    ifMatch: string | null,
+  ) => {
     const signal = kept.get(id);
     if (!signal || moved.includes(id) || ifMatch !== String(signal.version)) {
       return skewed();
@@ -253,17 +257,23 @@ describe("the technology row", () => {
     expect(screen.getByText("Change restored")).toBeInTheDocument();
   });
 
-  it("says when some changes stayed, and shows those", async () => {
+  it("says once how many changes stayed, shows those, and brings the rest back", async () => {
     const { user, statusOf } = section({ signals: website, moved: ["sap"] });
 
     await user.click(await button(/^Dismiss: Website technology/));
 
     expect(
-      await screen.findByText(/^Could not dismiss the change\./),
+      await screen.findByText("1 of 4 changes were not dismissed."),
     ).toBeInTheDocument();
     expect(await screen.findByText("No longer uses SAP")).toBeInTheDocument();
+    expect(screen.queryByText("Change dismissed")).toBeNull();
+    expect(screen.queryByText(/^Could not dismiss/)).toBeNull();
     expect(statusOf("pa")).toBe("dismissed");
     expect(statusOf("sap")).toBe("open");
+
+    await user.click(await button("Undo"));
+    await screen.findByText(/^Website technology/);
+    expect(statusOf("pa")).toBe("open");
   });
 });
 
@@ -279,7 +289,11 @@ describe("dismissing a change", () => {
     await screen.findByText(HAMBURG);
 
     expect(sent).toEqual([
-      { route: "PATCH /signals/s-1", body: { status: "dismissed" }, ifMatch: "4" },
+      {
+        route: "PATCH /signals/s-1",
+        body: { status: "dismissed" },
+        ifMatch: "4",
+      },
       { route: "PATCH /signals/s-1", body: { status: "open" }, ifMatch: "5" },
     ]);
   });

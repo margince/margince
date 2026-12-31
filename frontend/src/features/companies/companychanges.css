@@ -30,7 +30,9 @@
   column-gap: var(--space-4);
 }
 
+/* The link's own padding would make its row taller than the others. */
 .co-changes-detail > .link-button {
+  margin-block: -2px;
   text-decoration: underline;
 }
 
@@ -47,33 +49,6 @@
 @media (hover: hover) {
   .co-changes .work-row:hover:has(> .work-row-open) {
     background: none;
-  }
-}
-
-/* On a phone the two glyphs fit under the day, so no row grows a line for them. */
-@container work-group (max-width: 36rem) {
-  .co-changes .work-row-plain {
-    grid-template-rows: auto 1fr;
-  }
-
-  .co-changes .work-row-plain > .work-row-detail {
-    grid-column: 3;
-  }
-
-  .co-changes .work-row-plain > .work-row-actions {
-    grid-area: 1 / 4 / span 2 / -1;
-    align-self: end;
-    justify-content: flex-end;
-    margin-block-start: var(--space-6);
-    margin-inline-start: var(--space-3);
-  }
-
-  .co-changes .work-row-plain > .work-row-time {
-    grid-column: 4 / -1;
-  }
-
-  .co-changes .work-row-plain[data-bare] > .work-row-title {
-    grid-row: 1 / span 2;
   }
 }
 
