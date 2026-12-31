@@ -20,8 +20,8 @@ import (
 )
 
 // ErrThreadVerdictPending asks the caller to compare again later: a verdict still
-// to land on the mail's thread decides whether a model may read it.
-var ErrThreadVerdictPending = errors.New("activities: the mail's thread verdict has not landed")
+// to land on the mail's thread, or on a task's source mail, decides whether a model may read it.
+var ErrThreadVerdictPending = errors.New("activities: a mail's thread verdict has not landed")
 
 // TieEnqueue schedules a comparison in the transaction that found the tie.
 type TieEnqueue func(context.Context, pgx.Tx, ids.ActivityID, string) error
@@ -143,10 +143,29 @@ func currentTieTx(ctx context.Context, tx pgx.Tx, mail ids.ActivityID, stamp str
 	if err != nil || tieStamp(rows) != stamp {
 		return nil, err
 	}
+	if comparable, err := sourcesComparableTx(ctx, tx, tied, private); err != nil || !comparable {
+		return nil, err
+	}
 	return rows, nil
 }
 
-// comparableSQL is whether a model may compare sent mail alias with its tasks.
+// sourcesComparableTx is whether a model may read every mail the tasks were made
+// from, since a task can quote its source. One refusal stops the whole comparison:
+// without that task, the model would choose from an incomplete set.
+func sourcesComparableTx(ctx context.Context, tx pgx.Tx, tasks []ids.UUID, private bool) (bool, error) {
+	var comparable, awaited bool
+	if err := tx.QueryRow(ctx, `SELECT coalesce(bool_and(`+comparableSQL("source", private)+`),true),coalesce(bool_or(`+comparisonWaitsSQL("source", private)+`),false)
+ FROM activity source WHERE source.id IN (SELECT task.source_activity_id FROM activity task WHERE task.id=ANY(@tasks))`,
+		pgx.StrictNamedArgs{"tasks": tasks}).Scan(&comparable, &awaited); err != nil {
+		return false, err
+	}
+	if awaited {
+		return false, ErrThreadVerdictPending
+	}
+	return comparable, nil
+}
+
+// comparableSQL is whether a model may read mail alias, sent or a task's source, to compare tasks.
 func comparableSQL(alias string, private bool) string {
 	return `(` + judgeableAudienceSQL(alias, private) + ` AND NOT ` + auth.ActivityRestrictedSQL(alias+".id") + `
    AND NOT (` + uncapturedSQL(alias) + ` AND ` + threadverdict.AnySeatHoldsSQL(alias) + `))`
