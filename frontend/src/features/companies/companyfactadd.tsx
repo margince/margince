@@ -20,8 +20,8 @@ type CompanyFact = components["schemas"]["CompanyFact"];
 type FactCategory = CompanyFact["category"];
 type FactField = CompanyFact["field"];
 
-// The technical fields are absent on purpose: they are read from DNS and
-// certificates, and the next website read would contradict a typed one.
+// No technical fields: they are read from DNS and certificates, and the next
+// website read would contradict a typed one.
 const STATEABLE: Readonly<Record<FactCategory, readonly FactField[]>> = {
   offering: ["product", "service", "capability"],
   market: ["served_industry", "company_size", "geography", "language"],

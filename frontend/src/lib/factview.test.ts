@@ -46,13 +46,8 @@ describe("canonical", () => {
 
 describe("factFieldLabelKey", () => {
   it("names every field the schema allows", () => {
-    // The exhaustiveness is enforced by the TYPE: FACT_FIELD_LABELS is a
-    // Record<FactField, MessageKey>, so a fact field added to the contract
-    // fails the typecheck until it is named here. This walks that map to prove
-    // the second half — every entry resolves to its own key, so no field
-    // reaches a German reader as English snake_case. A hand-written list would
-    // have proved neither: its annotation rejects invalid names without
-    // requiring the valid ones.
+    // The map's type makes the contract's every field have an entry. This
+    // proves that each entry is the field's own label.
     const fields = Object.keys(FACT_FIELD_LABELS) as CompanyFact["field"][];
     expect(fields.length).toBeGreaterThan(0);
     for (const field of fields) {

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-// The company's website read: the verb that starts it, the sentence that says
-// how the last one ended, and the notice for whatever that sentence leaves out.
+// The company's website read: its verb, how the last one ended, and a notice
+// for what that sentence leaves out.
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useId } from "react";

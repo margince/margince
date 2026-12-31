@@ -4,11 +4,12 @@
 import { expect, type Page, test } from "@playwright/test";
 import { loadLocale } from "../src/i18n/catalogs";
 import { de } from "../src/i18n/de";
+import { meFixture } from "../src/testing/mefixture";
 import { expectNoAaViolations, settleAnimations } from "./a11y";
-import { brandt } from "./mockapi/fixtures";
+import { brandt, E2E_ADMIN_GRANTS } from "./mockapi/fixtures";
 import { page as listPage } from "./mockapi/server";
 import { expectShellRendered } from "./screens";
-import { mockApi } from "./seed";
+import { mockApi, servePrincipal } from "./seed";
 import { pageOverflow } from "./waits";
 
 test.beforeAll(async () => {
@@ -17,6 +18,11 @@ test.beforeAll(async () => {
 
 test.beforeEach(async ({ page }) => {
   await mockApi(page);
+  // The shared admin only reads companies, and this tab's verbs need the write.
+  await servePrincipal(
+    page,
+    meFixture({ allow: { ...E2E_ADMIN_GRANTS, company: ["read", "update"] } }),
+  );
 });
 
 function profileRow(field: string, value: string) {

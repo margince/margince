@@ -37,8 +37,7 @@ export function useCompanyFacts(
   });
 }
 
-// The keys are the ones the consumers register: React Query matches segments
-// exactly, so a near-miss spelling refreshes nothing.
+// A key that no read registers refreshes nothing, and no error says so.
 export async function settleFacts(
   queryClient: QueryClient,
   company: Readonly<{ id: string; is_anchor: boolean }>,

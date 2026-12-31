@@ -598,19 +598,20 @@ describe("CompanyScreen — the Overview and the details beside it", () => {
 
     // Each chapter is asserted by what its own read answered, since a chapter's
     // title stands before any read does.
-    const chapter = async (title: MessageKey) =>
-      within(await screen.findByRole("region", { name: en[title] }));
-    const profile = await chapter("co.chapter.profile");
+    await screen.findByRole("region", { name: en["co.chapter.profile"] });
+    const chapter = (title: MessageKey) =>
+      within(screen.getByRole("region", { name: en[title] }));
+    const profile = chapter("co.chapter.profile");
     expect(await profile.findByText(en["co.profile.notFilled"])).toBeTruthy();
-    const facts = await chapter("co.chapter.facts");
+    const facts = chapter("co.chapter.facts");
     expect(await facts.findByText(en["co.facts.empty"])).toBeTruthy();
-    const connections = await chapter("co.chapter.connections");
+    const connections = chapter("co.chapter.connections");
     expect(
       await connections.findByRole("heading", {
         name: en["co.groupTotals.title"],
       }),
     ).toBeTruthy();
-    const record = await chapter("contact.chapter.recordKeeping");
+    const record = chapter("contact.chapter.recordKeeping");
     expect(await record.findByText(en["co.record.noTechnology"])).toBeTruthy();
     releaseView?.();
   });

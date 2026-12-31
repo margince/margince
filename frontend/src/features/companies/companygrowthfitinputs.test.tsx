@@ -121,7 +121,7 @@ function mountInputs(gaps: readonly GrowthFitInput[], writable = true) {
   return client;
 }
 
-const adding = (field: string) => ({ name: `Add ${field}` });
+const adding = (field: string) => `Add ${field}`;
 const icp = en["co.profileField.icp"];
 
 const missingList = () =>
@@ -146,7 +146,7 @@ it("draws nothing when every input counts", async () => {
 it("opens a missing profile field as a paragraph", async () => {
   const user = userEvent.setup();
   show();
-  await user.click(await screen.findByRole("button", adding(icp)));
+  await user.click(await screen.findByRole("button", { name: adding(icp) }));
   const box = await screen.findByRole("textbox", { name: icp });
   await user.type(box, "City fleets.{Enter}Ports.");
   expect(box).toHaveValue("City fleets.\nPorts.");
@@ -155,14 +155,18 @@ it("opens a missing profile field as a paragraph", async () => {
 it("opens the company's own form for a missing industry", async () => {
   const user = userEvent.setup();
   show();
-  await user.click(await screen.findByRole("button", adding("Industry")));
+  await user.click(
+    await screen.findByRole("button", { name: adding("Industry") }),
+  );
   expect(await screen.findByRole("dialog")).toBeVisible();
 });
 
 it("states a missing size in place, and gives focus back on cancel", async () => {
   const user = userEvent.setup();
   show();
-  const opener = await screen.findByRole("button", adding("Employees"));
+  const opener = await screen.findByRole("button", {
+    name: adding("Employees"),
+  });
   await user.click(opener);
   expect(screen.getByRole("textbox")).toHaveFocus();
   await user.click(
@@ -224,16 +228,18 @@ it("names the inputs of a failed facts read apart, with no verb but Retry", asyn
   show({ gaps: ["icp", "employee_range", "technology"], facts: null });
   expect(namesIn(await unreadList())).toEqual(["Employees", "Technology"]);
   expect(namesIn(await missingList())).toEqual([icp]);
-  expect(screen.queryByRole("button", adding("Employees"))).toBeNull();
+  expect(
+    screen.queryByRole("button", { name: adding("Employees") }),
+  ).toBeNull();
   expect(screen.getByRole("alert")).toBeVisible();
 });
 
 it("still offers a missing industry when the profile read failed", async () => {
   show({ gaps: ["icp", "industry"], fields: null });
   expect(namesIn(await unreadList())).toEqual([icp]);
-  expect(screen.queryByRole("button", adding(icp))).toBeNull();
+  expect(screen.queryByRole("button", { name: adding(icp) })).toBeNull();
   expect(
-    await screen.findByRole("button", adding("Industry")),
+    await screen.findByRole("button", { name: adding("Industry") }),
   ).toBeInTheDocument();
 });
 

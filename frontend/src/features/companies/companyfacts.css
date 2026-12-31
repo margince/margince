@@ -1,6 +1,7 @@
 .co-fact-actions {
   display: grid;
-  gap: var(--space-1) var(--gapActions);
+  gap: var(--gapActions);
+  row-gap: var(--space-1);
 }
 .co-fact-toolbar {
   display: flex;
@@ -81,7 +82,7 @@
 /* A result is a sentence, so it reads as a line with a rule and not as a chip. */
 .popover-trigger.co-fact-line {
   align-items: flex-start;
-  padding-block: 2px;
+  padding-block: calc((var(--space-6) - 1lh) / 2);
   padding-inline-start: var(--space-3);
   border-inline-start: 2px solid var(--borderSubtle);
   color: var(--textPrimary);
@@ -100,7 +101,7 @@
   block-size: 1lh;
 }
 .btn.btn-link.co-fact-fold {
-  padding-block: 3px;
+  padding-block: calc(var(--space-1) - 1px);
 }
 
 .co-fact-about {
@@ -259,6 +260,6 @@
   }
   .popover-trigger.co-fact-line,
   .btn.btn-link.co-fact-fold {
-    padding-block: 7px;
+    padding-block: calc(var(--space-2) - 1px);
   }
 }

@@ -68,10 +68,8 @@ export function EvidenceMark({
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLElement>(null);
   useTopLayer(panelRef, open);
-  // The receipt opens under a pointer that has SETTLED on the value, and
-  // closes once the pointer has left both the value and the receipt: a claim
-  // is checked by resting on it, not by clicking through to it. A press keeps
-  // the receipt open until the reader closes it, however it came to be open.
+  // A claim is checked by resting on it. A press keeps the receipt open until
+  // the reader closes it, however it came to be open.
   const hover = useHoverIntent(
     () => {
       if (open) return;

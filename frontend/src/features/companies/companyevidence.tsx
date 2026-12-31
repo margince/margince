@@ -88,9 +88,8 @@ export function EvidenceModal({
 }>) {
   const t = useT();
   return (
-    // A right-anchored DRAWER (mockup State C): the claim's own sentence stays
-    // on screen behind it, which is the thing the reader is checking the
-    // receipt against. A centred box covers it.
+    // A drawer: a centred box would cover the sentence the receipt is checked
+    // against.
     <Modal
       open
       onClose={onClose}

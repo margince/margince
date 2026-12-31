@@ -276,10 +276,10 @@ async function typeInto(
 
 describe("an editor whose row moves on behind it", () => {
   it.each(EDITORS)(
-    "keeps a refused save of $name open, and opens on the current version next",
-    async ({ fields, verb, pinned }) => {
-      const { client, server, sent } = mount({ fields });
-      const { user, dialog, box, press } = await typeInto(verb);
+    "keeps a refused save of $name open, with its text and the reason",
+    async ({ fields, verb }) => {
+      const { client, server } = mount({ fields });
+      const { dialog, box, press } = await typeInto(verb);
       colleagueSaves(server);
       await press("record.save");
 
@@ -290,12 +290,27 @@ describe("an editor whose row moves on behind it", () => {
       expect(box).toBeInTheDocument();
       expect(box).toHaveValue("Port operators");
       expect(dialog.getByRole("alert")).toBeInTheDocument();
+    },
+  );
+
+  it.each(EDITORS)(
+    "opens on the current version after a refused save of $name",
+    async ({ fields, verb, pinned }) => {
+      const { server, sent } = mount({ fields });
+      const { user, dialog, press } = await typeInto(verb);
+      const profile = screen.getByRole("region", {
+        name: en["co.chapter.profile"],
+      });
+      colleagueSaves(server);
+      await press("record.save");
+      await dialog.findByRole("alert");
 
       await press("create.cancel");
-      const profile = await chapterNamed("co.chapter.profile");
       await within(profile).findByText("Haulage companies");
-      await pressIn(user, profile, new RegExp(`^${change}`));
-      const next = within(await screen.findByRole("dialog"));
+      await user.click(
+        within(profile).getByRole("button", { name: new RegExp(`^${change}`) }),
+      );
+      const next = within(screen.getByRole("dialog"));
       await user.type(next.getByRole("textbox"), " and ports");
       await user.click(next.getByRole("button", { name: en["record.save"] }));
       await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
@@ -512,14 +527,16 @@ describe("a confirm the server refuses", () => {
       value: AGED.value,
     });
     server.slowFit = false;
-    await pressIn(user, fit, en["evidence.correct"]);
+    await user.click(
+      within(fit).getByRole("button", { name: en["evidence.correct"] }),
+    );
     const dialog = within(await screen.findByRole("dialog"));
     const box = dialog.getByRole("textbox");
     await user.type(box, " and ports");
-    await waitFor(() =>
-      expect(within(fit).queryByText(en["co.growthFit.staleList"])).toBeNull(),
-    );
-    await waitFor(() => expect(client.isFetching()).toBe(0));
+    await waitFor(() => {
+      expect(within(fit).queryByText(en["co.growthFit.staleList"])).toBeNull();
+      expect(client.isFetching()).toBe(0);
+    });
     expect(box).toBeInTheDocument();
     expect(box).toHaveValue(`${AGED.value} and ports`);
 

@@ -117,8 +117,7 @@ export function GrowthFitReasons({
   );
 }
 
-// The head's AI mark and each label say who wrote these and what they are, so
-// no line opens with a chip or a word for its kind.
+// No chip for a line's kind: the head's AI mark and the row's label say it.
 function Sentences({
   sentences,
   ...opens

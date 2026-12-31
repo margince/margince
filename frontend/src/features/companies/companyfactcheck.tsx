@@ -74,7 +74,7 @@ function CheckBar({
   useClearOnEscape(bar, picked.clear, ".chapter");
   const rows = picked.selectedRows;
   const facts = rows.map((check) => check.fact);
-  // Confirming a value that contradicts its own field is one deliberate press.
+  // Confirming a value that contradicts its own field takes a press of its own.
   const confirmable = facts.filter((fact) => !fact.suspect_reason);
   const count = (n: number) => ({ count: formatNumber(n, locale) });
   const every = rows.length === checks.length;

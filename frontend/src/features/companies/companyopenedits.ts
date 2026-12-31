@@ -6,8 +6,8 @@ import { focusDropped } from "../../design-system/focushandoff";
 
 /**
  * Stores what an open editor saves, then settles the reads it changes. After a
- * refusal they settle when the editor closes: a refetch under it could take
- * away the row that holds the editor, with the text and the reason in it.
+ * refusal they settle when the editor closes. A refetch before that could take
+ * away the row that holds it, with the text and the reason.
  */
 export function useSettledWrite(open: boolean) {
   const editor = useRef<{ owed?: () => unknown } | null>(null);
