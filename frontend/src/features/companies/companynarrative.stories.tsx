@@ -22,9 +22,19 @@ const meta: Meta = {
 export default meta;
 type Story = StoryObj;
 
-function Narrative({ canEdit }: Readonly<{ canEdit: boolean }>) {
+// Well past the four lines a text is clamped to, at every width.
+const longFields = profileFields.map((row) =>
+  row.field === "offer_summary"
+    ? { ...row, value: Array(3).fill(row.value).join(" ") }
+    : row,
+);
+
+function Narrative({
+  canEdit,
+  rows,
+}: Readonly<{ canEdit: boolean; rows: typeof profileFields }>) {
   const t = useT();
-  const fields = narrativeFields(profiledCompany, profileFields, t);
+  const fields = narrativeFields(profiledCompany, rows, t);
   return (
     <Chapters>
       <Chapter id="co-profile" title="Profile">
@@ -45,11 +55,11 @@ function Narrative({ canEdit }: Readonly<{ canEdit: boolean }>) {
   );
 }
 
-function narrative(canEdit: boolean) {
+function narrative(canEdit: boolean, rows = profileFields) {
   installFetchStub(profileRoutes());
   return (
     <StoryProviders>
-      <Narrative canEdit={canEdit} />
+      <Narrative canEdit={canEdit} rows={rows} />
     </StoryProviders>
   );
 }
@@ -58,7 +68,7 @@ export const Editable: Story = { render: () => narrative(true) };
 export const ReadOnly: Story = { render: () => narrative(false) };
 
 export const LongTextOpened: Story = {
-  render: () => narrative(true),
+  render: () => narrative(true, longFields),
   play: async ({ canvasElement }) => {
     // browser: layout, a clamp is measured from the laid-out lines
     const more = await within(canvasElement).findByRole("button", {

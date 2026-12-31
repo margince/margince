@@ -110,6 +110,7 @@ function NarrativeText({
   const textId = useId();
   const [open, setOpen] = useState(false);
   const [box, clipped] = useLineClamped(open, field.value);
+  const toggle = t(open ? "timeline.textLess" : "timeline.textMore");
   const text = (
     <span
       ref={box}
@@ -135,12 +136,12 @@ function NarrativeText({
       {(clipped || open) && (
         <Button
           variant="link"
+          aria-label={`${toggle}, ${field.label}`}
           aria-expanded={open}
           aria-controls={textId}
           onClick={() => setOpen(!open)}
         >
-          {t(open ? "timeline.textLess" : "timeline.textMore")}
-          <span className="sr-only">{`, ${field.label}`}</span>
+          {toggle}
         </Button>
       )}
     </>
