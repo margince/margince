@@ -18,6 +18,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/techprofile"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
@@ -112,5 +113,29 @@ func TestVendorNamesAreNeverTranslated(t *testing.T) {
 		if got := nameOr(mailSentenceVocabulary, lang, "microsoft365", "Microsoft 365"); got != "Microsoft 365" {
 			t.Errorf("%s renames Microsoft 365 to %q", lang, got)
 		}
+	}
+}
+
+// Undoing a change twice is the change itself, and the opposite of what the lane
+// builds is what the lane would build. A shape that differs matches no signal.
+func TestTheOppositeOfAChangeIsTheOneTheLaneWouldReport(t *testing.T) {
+	arrived := contacts.TechnicalChange{Field: contacts.FactTechnology, ValueKey: "nginx", Value: "nginx", Kind: contacts.TechnicalAppeared}
+	left := arrived
+	left.Kind, left.Previous, left.PreviousKey = contacts.TechnicalGone, "nginx", "nginx"
+	toMicrosoft := contacts.TechnicalChange{
+		Field: contacts.FactMailProvider, Kind: contacts.TechnicalMoved,
+		ValueKey: "microsoft365", Value: "Microsoft 365", PreviousKey: "google", Previous: "Google Workspace",
+	}
+	toGoogle := contacts.TechnicalChange{
+		Field: contacts.FactMailProvider, Kind: contacts.TechnicalMoved,
+		ValueKey: "google", Value: "Google Workspace", PreviousKey: "microsoft365", Previous: "Microsoft 365",
+	}
+	for _, pair := range [][2]contacts.TechnicalChange{{arrived, left}, {left, arrived}, {toMicrosoft, toGoogle}, {toGoogle, toMicrosoft}} {
+		if got, ok := oppositeChange(pair[0]); !ok || got != pair[1] {
+			t.Errorf("the opposite of %+v is %+v, want %+v", pair[0], got, pair[1])
+		}
+	}
+	if got, ok := oppositeChange(contacts.TechnicalChange{Kind: "renamed"}); ok {
+		t.Errorf("an unknown kind has the opposite %+v, want none", got)
 	}
 }

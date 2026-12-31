@@ -18,7 +18,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-// signalResolutionJoin attaches the LATEST human answer on a signal.
+// signalResolutionJoin attaches the LATEST answer on a signal that is not open.
 //
 // LEFT JOIN LATERAL and not a join on the table: a signal reopened and resolved
 // again has more than one row, and a plain join would return the signal once per
@@ -31,7 +31,7 @@ const signalResolutionJoin = `
 		 WHERE signal_id = s.id
 		 ORDER BY created_at DESC, id DESC
 		 LIMIT 1
-	) r ON true`
+	) r ON s.status <> 'open'`
 
 // signalResolutionColumns are r's half of the projection, in scanSignal's order.
 const signalResolutionColumns = `r.outcome, r.note, r.resolved_by, r.created_at`

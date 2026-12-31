@@ -4161,7 +4161,8 @@ type Signal struct {
 	// `open` or `acknowledged`: only a human outcome appends one.
 	//
 	// A `technical_change` signal is also resolved by the server, with no `resolved_by`,
-	// when a newer reading of the same company says the opposite.
+	// when a newer reading of the same company says the opposite. If the change is read
+	// again later, the server opens the signal again with a new `detected_at`.
 	//
 	// The latest, not the history: a signal reopened and resolved again
 	// says how it stands now. Every append is kept, and an audit reader
