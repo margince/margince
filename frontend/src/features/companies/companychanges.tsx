@@ -174,6 +174,7 @@ function ChangeActions({
           variant="bare"
           action="create"
           label={t("tasks.addAsNamed", { title: signal.summary })}
+          reason={verbs.isAdded(change) && !busy ? t("tasks.added") : undefined}
           // The verb that was pressed waits to the end: `disabled` would drop its focus.
           pending={busy && adds}
           disabled={busy && !adds}

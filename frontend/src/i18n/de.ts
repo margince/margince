@@ -5654,6 +5654,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "record.setAside.forMeHint": "Nur für dich ausgeblendet",
   "co.suggest.byline": "Margince schlägt vor",
   "co.suggest.dismissFailed": "Vorschlag ließ sich nicht ausblenden.",
+  "co.suggest.addedStillListed":
+    "Die Aufgabe wurde hinzugefügt, aber der Vorschlag steht noch in der Liste.",
   "co.suggest.scanAt":
     "Nächste Analyse dieses Unternehmens durch Margince: {when}.",
   "co.suggest.read": "{exchanges} und {deals} analysiert, letzte {days} Tage",
@@ -9897,6 +9899,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "tasks.noneOpen": "Keine offenen Aufgaben",
   "tasks.whose": "Wessen Aufgaben",
   "tasks.shownOfTotal": "{shown} von {total} offenen Aufgaben angezeigt",
+  "tasks.mineOfTotal":
+    "Deine Aufgaben unter den ersten {shown} von {total} offenen Aufgaben angezeigt",
   "tasks.loadFailed": "Die Aufgaben konnten nicht geladen werden.",
   "tasks.snoozeNamed": "{subject} zurückstellen",
   "tasks.snoozeTo.tomorrow": "Morgen, {when}",

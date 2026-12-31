@@ -184,6 +184,8 @@ function show(
 
 const named = (key: "tasks.addAsNamed" | "record.setAside.verbNamed") =>
   en[key].replace("{title}", STALLED.title ?? "");
+const refused = async () =>
+  jsonResponse({ code: "conflict", title: "Conflict", status: 409 }, 409);
 const heading = () =>
   screen.queryByRole("heading", { name: en["co.tasks.suggested"] });
 
@@ -236,9 +238,93 @@ it("brings back a suggestion that did not leave, though another was added since"
 
   expect(await screen.findByText("Move the stalled deal")).toBeVisible();
   expect(
-    screen.getByText(en["co.suggest.dismissFailed"], { exact: false }),
+    screen.getByText(en["co.suggest.addedStillListed"], { exact: false }),
   ).toBeVisible();
+  expect(
+    screen.queryByText(en["co.suggest.dismissFailed"], { exact: false }),
+  ).toBeNull();
   expect(screen.queryByText(RISK.title ?? "")).toBeNull();
+});
+
+it.each([
+  ["a glyph", STALLED, named("tasks.addAsNamed")],
+  ["a button", RISK, en["co.suggest.act.addTask"]],
+])(
+  "makes no second task from %s whose suggestion could not leave, until Undo",
+  async (_verb, suggestion, name) => {
+    const user = userEvent.setup();
+    const { sent } = show([suggestion], { dismissal: refused });
+
+    await user.click(await screen.findByRole("button", { name }));
+    await screen.findByText(en["co.suggest.addedStillListed"], {
+      exact: false,
+    });
+    const add = screen.getByRole("button", { name });
+    expect(add).toHaveAccessibleDescription(
+      expect.stringContaining(en["tasks.added"]),
+    );
+    await user.click(add);
+    expect(sent.filter((what) => what.startsWith("task"))).toHaveLength(1);
+
+    await user.click(screen.getByRole("button", { name: en["common.undo"] }));
+    await waitFor(() =>
+      expect(
+        screen.queryByText(en["co.suggest.addedStillListed"], { exact: false }),
+      ).toBeNull(),
+    );
+    await user.click(screen.getByRole("button", { name }));
+    await waitFor(() =>
+      expect(sent.filter((what) => what.startsWith("task"))).toHaveLength(2),
+    );
+  },
+);
+
+it("says that a suggestion could not go, though another went since", async () => {
+  const user = userEvent.setup();
+  const stalled = Promise.withResolvers<Response>();
+  show([STALLED, RISK], {
+    dismissal: async (fingerprint) =>
+      fingerprint === STALLED.fingerprint ? stalled.promise : undefined,
+  });
+  const notNow = ({ title }: Suggestion) =>
+    screen.findByRole("button", {
+      name: en["record.setAside.verbNamed"].replace("{title}", title ?? ""),
+    });
+
+  await user.click(await notNow(STALLED));
+  await user.click(await notNow(RISK));
+  await waitFor(() => expect(screen.queryByText(RISK.title ?? "")).toBeNull());
+  expect(await notNow(STALLED)).toHaveAttribute("aria-busy", "true");
+  stalled.resolve(await refused());
+
+  expect(
+    await screen.findByText(en["co.suggest.dismissFailed"], { exact: false }),
+  ).toBeVisible();
+});
+
+it("drops the refusal of a suggestion that then left as a task", async () => {
+  const user = userEvent.setup();
+  let presses = 0;
+  show([STALLED, RISK], {
+    dismissal: async () => (presses++ === 0 ? refused() : undefined),
+  });
+
+  await user.click(
+    await screen.findByRole("button", {
+      name: named("record.setAside.verbNamed"),
+    }),
+  );
+  await screen.findByText(en["co.suggest.dismissFailed"], { exact: false });
+  await user.click(
+    screen.getByRole("button", { name: named("tasks.addAsNamed") }),
+  );
+
+  await waitFor(() =>
+    expect(screen.queryByText(STALLED.title ?? "")).toBeNull(),
+  );
+  expect(
+    screen.queryByText(en["co.suggest.dismissFailed"], { exact: false }),
+  ).toBeNull();
 });
 
 it("sends the way back only once the suggestion has left", async () => {

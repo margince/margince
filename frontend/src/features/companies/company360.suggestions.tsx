@@ -111,6 +111,7 @@ function neighbourVerb(row: Element | null): HTMLElement | null {
 export function SuggestedStep({
   suggestion,
   adding,
+  added,
   onAddTask,
   onPerform,
   defer,
@@ -119,6 +120,8 @@ export function SuggestedStep({
   suggestion: Suggestion;
   /** This row's task is being written. Another row's write leaves it free. */
   adding: boolean;
+  /** Its task was made and the row could not leave: a second press would make another. */
+  added: boolean;
   /** Absent for a reader who may not file a task on the company. */
   onAddTask?: (suggestion: Suggestion, body: CreateTaskRequest) => void;
   /** Opens what lies above the section: the composer, the deal's page. */
@@ -177,6 +180,7 @@ export function SuggestedStep({
                 <Button
                   variant="primary"
                   aria-describedby={askId}
+                  reason={added ? t("tasks.added") : undefined}
                   pending={adding}
                   onClick={add}
                 >
@@ -189,6 +193,7 @@ export function SuggestedStep({
                   variant="bare"
                   icon={<Plus aria-hidden="true" />}
                   label={t("tasks.addAsNamed", { title: ask })}
+                  reason={added ? t("tasks.added") : undefined}
                   pending={adding}
                   onClick={add}
                 />

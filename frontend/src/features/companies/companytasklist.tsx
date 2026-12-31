@@ -192,10 +192,10 @@ function OpenTasks({
   const mayWrite = useCanWrite("activity", "update");
   const listed = view.next_steps?.data ?? [];
   const shared = sharedWithReader(listed, reader);
-  const steps =
-    shared && whose === "mine"
-      ? listed.filter((step) => step.assignee_id === reader)
-      : listed;
+  const mine = shared && whose === "mine";
+  const steps = mine
+    ? listed.filter((step) => step.assignee_id === reader)
+    : listed;
   const { as_of: asOf } = view;
   const drawn = (group: TaskGroup) => {
     const rows = steps.filter(
@@ -239,6 +239,7 @@ function OpenTasks({
       {WAITING_GROUPS.map(drawn)}
       <ShownOfTotal
         shown={listed.length}
+        mine={mine}
         cut={view.next_steps?.page.has_more === true}
         total={view.next_steps?.page.total}
       />
@@ -261,12 +262,19 @@ function NothingToday({
   );
 }
 
-// Only for a list the server cut: the filter's own cut is the reader's.
+// Only for a list the server cut. `shown` counts what it sent, so under Mine
+// the sentence says that the reader's tasks come from those.
 function ShownOfTotal({
   shown,
+  mine,
   cut,
   total,
-}: Readonly<{ shown: number; cut: boolean; total?: number | null }>) {
+}: Readonly<{
+  shown: number;
+  mine: boolean;
+  cut: boolean;
+  total?: number | null;
+}>) {
   const t = useT();
   const { locale } = useLocale();
   if (!cut || total === undefined || total === null || shown >= total) {
@@ -274,7 +282,7 @@ function ShownOfTotal({
   }
   return (
     <p className="co-tasks-line">
-      {t("tasks.shownOfTotal", {
+      {t(mine ? "tasks.mineOfTotal" : "tasks.shownOfTotal", {
         shown: formatNumber(shown, locale),
         total: formatNumber(total, locale),
       })}

@@ -428,8 +428,8 @@ describe("adding a change as a task", () => {
     );
   });
 
-  it("says that the task stands where only the change could not be cleared", async () => {
-    const { user } = section({ signals: [stalled], moved: ["stall"] });
+  it("says that the task stands where only the change could not be cleared, and makes no second one", async () => {
+    const { user, sent } = section({ signals: [stalled], moved: ["stall"] });
 
     await user.click(await button(`Add as task: ${stalled.summary}`));
 
@@ -437,6 +437,18 @@ describe("adding a change as a task", () => {
       await screen.findByText(startingWith(en["co.changes.addedStillListed"])),
     ).toBeInTheDocument();
     expect(screen.queryByText(DISMISS_FAILED)).toBeNull();
+
+    const add = await button(`Add as task: ${stalled.summary}`);
+    await waitFor(() =>
+      expect(add).toHaveAccessibleDescription(en["tasks.added"]),
+    );
+    await user.click(add);
+    expect(sent.filter(({ route }) => route === "POST /tasks")).toHaveLength(1);
+
+    // The refusal stands in front of the added task's own message.
+    await user.click(await button(en["common.close"]));
+    await user.click(await button(en["common.undo"]));
+    await waitFor(() => expect(add).not.toHaveAccessibleDescription());
   });
 
   it("is not offered on a company the reader may not change", async () => {
@@ -452,8 +464,12 @@ describe("adding a change as a task", () => {
       allow: { signal: ["read"], activity: ["read", "create"] },
     });
 
-    await user.click(await button(`Add as task: ${stalled.summary}`));
-    await screen.findByText("Task added");
+    const add = await button(`Add as task: ${stalled.summary}`);
+    await user.click(add);
+    await waitFor(() =>
+      expect(add).toHaveAccessibleDescription(en["tasks.added"]),
+    );
+    await user.click(add);
 
     expect(sent.map(({ route }) => route)).toEqual(["POST /tasks"]);
     expect(screen.queryByRole("button", { name: /^Dismiss: / })).toBeNull();

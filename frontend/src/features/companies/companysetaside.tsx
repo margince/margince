@@ -46,7 +46,7 @@ const refreshAdvice = (client: QueryClient) =>
 // when the set-aside never reached the server.
 export function useCompanySetAside(companyId: string) {
   const client = useQueryClient();
-  const { deferOf, failure } = useSetAside<SetAsideItem>({
+  const { deferOf } = useSetAside<SetAsideItem>({
     setAside: putAside,
     restore: bringBack,
     refresh: () => refreshAdvice(client),
@@ -54,7 +54,6 @@ export function useCompanySetAside(companyId: string) {
   });
   return {
     deferOf: (fingerprint: string) => deferOf({ companyId, fingerprint }),
-    failure,
   };
 }
 
@@ -93,11 +92,8 @@ export function useAddedSetAside(companyId: string) {
   });
   return {
     isAdded: (fingerprint: string) => added.get(fingerprint) === null,
-    /** Why the first of these rows that failed to leave still stands. */
-    failureAmong: (rows: readonly Readonly<{ fingerprint: string }>[]) =>
-      rows
-        .map(({ fingerprint }) => added.get(fingerprint))
-        .find((refusal) => refusal instanceof Error) ?? null,
+    /** Why a suggestion whose task was made still stands. */
+    refusalOf: (fingerprint: string) => added.get(fingerprint) ?? null,
     /** The two callbacks one press of "Add task" takes with it. */
     of: (fingerprint: string) => {
       const item = { companyId, fingerprint };
@@ -125,11 +121,17 @@ export type DeferOf = ReturnType<typeof useCompanySetAside>["deferOf"];
 
 // The row staying put with no word reads as a click that missed, and the rep
 // clicks again.
-export function DismissFailed({ failure }: Readonly<{ failure: Error }>) {
+export function DismissFailed({
+  failure,
+  taskAdded = false,
+}: Readonly<{
+  failure: Error;
+  /** The press was "Add task", and the task was made. */
+  taskAdded?: boolean;
+}>) {
   const t = useT();
-  return (
-    <ErrorLine>
-      {`${t("co.suggest.dismissFailed")} ${problemMessageOf(failure, t)}`}
-    </ErrorLine>
-  );
+  const said = taskAdded
+    ? t("co.suggest.addedStillListed")
+    : t("co.suggest.dismissFailed");
+  return <ErrorLine>{`${said} ${problemMessageOf(failure, t)}`}</ErrorLine>;
 }

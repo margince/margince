@@ -5491,6 +5491,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "record.setAside.forMeHint": "Chỉ ẩn khỏi danh sách của bạn",
   "co.suggest.byline": "Margince đề xuất",
   "co.suggest.dismissFailed": "Không ẩn được đề xuất.",
+  "co.suggest.addedStillListed":
+    "Đã thêm việc cần làm, nhưng đề xuất vẫn còn trong danh sách.",
   "co.suggest.scanAt": "Margince sẽ phân tích công ty này vào {when}.",
   "co.suggest.read": "Đã đọc {exchanges} và {deals}, {days} ngày qua",
   "co.suggest.refused":
@@ -9612,6 +9614,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "tasks.noneOpen": "Chưa có việc nào đang mở",
   "tasks.whose": "Việc của ai",
   "tasks.shownOfTotal": "Hiển thị {shown} trong {total} việc đang mở",
+  "tasks.mineOfTotal":
+    "Hiển thị việc của bạn trong {shown} việc đầu tiên trên tổng số {total} việc đang mở",
   "tasks.loadFailed": "Không thể tải việc cần làm.",
   "tasks.snoozeNamed": "Tạm hoãn: {subject}",
   "tasks.snoozeTo.tomorrow": "Ngày mai, {when}",

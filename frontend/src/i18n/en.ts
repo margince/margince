@@ -5558,6 +5558,8 @@ export const en = {
   "record.setAside.forMeHint": "Only hidden for you",
   "co.suggest.byline": "Margince suggests",
   "co.suggest.dismissFailed": "Could not dismiss the suggestion.",
+  "co.suggest.addedStillListed":
+    "The task was added, but the suggestion is still listed.",
   "co.suggest.scanAt": "Margince analyzes this company next at {when}.",
   "co.suggest.read": "Read {exchanges} and {deals}, last {days} days",
   "co.suggest.refused":
@@ -9810,6 +9812,8 @@ export const en = {
   "tasks.noneOpen": "No open tasks",
   "tasks.whose": "Whose tasks",
   "tasks.shownOfTotal": "Showing {shown} of {total} open tasks",
+  "tasks.mineOfTotal":
+    "Showing your tasks among the first {shown} of {total} open tasks",
   "tasks.loadFailed": "Tasks did not load.",
   "tasks.snoozeNamed": "Snooze {subject}",
   "tasks.snoozeTo.tomorrow": "Tomorrow, {when}",

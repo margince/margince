@@ -12,6 +12,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import type { ComponentProps } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { translate } from "../../i18n";
 import { en } from "../../i18n/en";
 import { pretendReaderZone } from "../../testing/readerzone.testkit";
 import {
@@ -200,7 +201,7 @@ describe("whose tasks and how many", () => {
     expect(screen.getByText("Showing 5 of 140 open tasks")).toBeTruthy();
   });
 
-  it("counts the tasks the server sent, whatever the filter leaves", async () => {
+  it("says under Mine which tasks the reader's own were picked from", async () => {
     const user = userEvent.setup();
     show({ view: viewOf(EVERY_GROUP, { has_more: true, total: 140 }) });
 
@@ -209,7 +210,13 @@ describe("whose tasks and how many", () => {
     );
 
     expect(screen.queryByText(LATER.subject)).toBeNull();
-    expect(screen.getByText("Showing 5 of 140 open tasks")).toBeTruthy();
+    const count = { shown: "5", total: "140" };
+    expect(
+      screen.getByText(translate("en", "tasks.mineOfTotal", count)),
+    ).toBeTruthy();
+    expect(
+      screen.queryByText(translate("en", "tasks.shownOfTotal", count)),
+    ).toBeNull();
   });
 
   it("counts nothing where every task is drawn", () => {

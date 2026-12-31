@@ -7,6 +7,7 @@ import {
   useMutationState,
   useQueryClient,
 } from "@tanstack/react-query";
+import { useState } from "react";
 import { api, FIRST_PAGE } from "../../api/client";
 import type { components } from "../../api/schema";
 import { ifMatch, requireVersion } from "../../api/version";
@@ -60,6 +61,8 @@ export type ChangeVerbs = Readonly<{
   addAsTask?: (change: Change) => void;
   isMarking: (signals: readonly Signal[]) => boolean;
   isAdding: (change: Change) => boolean;
+  /** Its task was made here, so a second press would make another. */
+  isAdded: (change: Change) => boolean;
 }>;
 
 export function useChangeVerbs(
@@ -71,6 +74,7 @@ export function useChangeVerbs(
   const { id: companyId } = company;
   const { mark, reopen, isMarking } = useMarkSignals(companyId);
   const task = useAddAsTask();
+  const [added, setAdded] = useState<ReadonlySet<string>>(new Set());
 
   const addAsTask = ({ signal, signals }: Change) => {
     let marked: ReturnType<typeof mark.mutateAsync> | undefined;
@@ -85,13 +89,16 @@ export function useChangeVerbs(
       },
       onOpen: onOpenTask,
       onAdded: () => {
+        setAdded((held) => new Set(held).add(signal.id));
         if (mayMark)
           marked = mark.mutateAsync({ signals, status: "acknowledged" });
       },
-      onUndone: () =>
+      onUndone: () => {
+        setAdded((held) => new Set([...held].filter((id) => id !== signal.id)));
         void marked?.then(({ moved }) => {
           if (moved.length > 0) reopen.mutate({ signals: moved });
-        }),
+        });
+      },
     });
   };
 
@@ -102,6 +109,7 @@ export function useChangeVerbs(
     addAsTask: mayAdd ? addAsTask : undefined,
     isMarking,
     isAdding: ({ signal }) => task.isAdding(signal.id),
+    isAdded: ({ signal }) => added.has(signal.id),
   };
 }
 

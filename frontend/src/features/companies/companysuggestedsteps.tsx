@@ -123,6 +123,7 @@ export function CompanySuggestedSteps({
               onOpenEmail={onOpenEmail}
               onPerform={onPerform}
               adding={tasks.isAdding(suggestion.fingerprint)}
+              added={added.refusalOf(suggestion.fingerprint) !== null}
               onAddTask={
                 mayAdd
                   ? ({ fingerprint }, body) =>
@@ -154,11 +155,20 @@ export function CompanySuggestedSteps({
         suggestions={suggestions}
         freshness={freshness}
         dropped={scan ? scan.findings_dropped : view.suggestions_dropped}
-        failure={notNow.failure ?? added.failureAmong(suggestions)}
+        dismissRefused={firstRefusal(
+          suggestions,
+          (fingerprint) => notNow.deferOf(fingerprint).failure,
+        )}
+        addedRefused={firstRefusal(suggestions, added.refusalOf)}
       />
     </section>
   );
 }
+
+const firstRefusal = (
+  rows: readonly Suggestion[],
+  refusalOf: (fingerprint: string) => Error | null,
+) => rows.map(({ fingerprint }) => refusalOf(fingerprint)).find(Boolean);
 
 // What the rows are read from. A reader who may not read one is told, because
 // a list made without it may be short.
@@ -206,13 +216,16 @@ function StepNotes({
   suggestions,
   freshness,
   dropped = 0,
-  failure,
+  dismissRefused,
+  addedRefused,
 }: Readonly<{
   view: Company360;
   suggestions: readonly Suggestion[];
   freshness?: Freshness;
   dropped?: number;
-  failure: Error | null;
+  dismissRefused?: Error | null;
+  /** The task was made, and its suggestion could not leave. */
+  addedRefused?: Error | null;
 }>) {
   const t = useT();
   const { locale } = useLocale();
@@ -236,7 +249,8 @@ function StepNotes({
           })}
         </p>
       )}
-      {failure && <DismissFailed failure={failure} />}
+      {dismissRefused && <DismissFailed failure={dismissRefused} />}
+      {addedRefused && <DismissFailed failure={addedRefused} taskAdded />}
     </div>
   );
 }
