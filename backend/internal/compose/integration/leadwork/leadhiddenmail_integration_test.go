@@ -48,19 +48,15 @@ func (f *leadTaskFixture) taskFrom(t *testing.T, lead ids.UUID, mail ids.Activit
 	return ids.From[ids.ActivityKind](ids.UUID(task.Id))
 }
 
-// renewedPromise makes task a promise given in given and repeated in renewed.
-func (f *leadTaskFixture) renewedPromise(t *testing.T, task, given, renewed ids.ActivityID) {
+// promise makes task a promise given in mail and records decision on it.
+func (f *leadTaskFixture) promise(t *testing.T, task, mail ids.ActivityID, decision commonapi.CommitmentAdmission) {
 	t.Helper()
-	const locator = "the-budget"
-	f.e.WsExec(t, `UPDATE activity SET source_system = $2, source_id = $3 WHERE id = $1`, task, activities.CommitmentTaskSource, locator)
+	decision.Locator, decision.RuleVersion, decision.EvaluatedAt = "the-budget", "test", f.now
+	decision.EvidenceIds = []commonapi.Id{commonapi.Id(mail.UUID)}
+	f.e.WsExec(t, `UPDATE activity SET source_system = $2, source_id = $3 WHERE id = $1`, task, activities.CommitmentTaskSource, decision.Locator)
 	ctx := f.e.Admin()
 	if err := database.WithTx(ctx, f.e.Pool, func(tx pgx.Tx) error {
-		return activities.RecordCommitmentAdmissionTx(ctx, tx, given, commonapi.CommitmentAdmission{
-			Locator: locator, Summary: "Send the offer", SourceQuote: "Our budget is 40000.", Outcome: "admitted",
-			CurrentWork: true, RuleVersion: "test", EvidenceIds: []commonapi.Id{commonapi.Id(given.UUID)}, EvaluatedAt: f.now,
-			Meaning:   &commonapi.CommitmentMeaning{State: "open", DeadlinePrecision: "none"},
-			RenewedBy: new(commonapi.Id(renewed.UUID)), RenewedAt: &f.now,
-		})
+		return activities.RecordCommitmentAdmissionTx(ctx, tx, mail, decision)
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -80,7 +76,11 @@ func TestALeadNamesNoTaskThatQuotesAHiddenMail(t *testing.T) {
 
 	promised := f.lead(t, "Promise repeated in a second mail", e.Rep1)
 	given := f.mail(t, promised, "given")
-	f.renewedPromise(t, f.taskFrom(t, promised, given, "Send the offer", soon), given, f.mail(t, promised, "repeated"))
+	f.promise(t, f.taskFrom(t, promised, given, "Send the offer", soon), given, commonapi.CommitmentAdmission{
+		Summary: "Send the offer", SourceQuote: "Our budget is 40000.", Outcome: "admitted", CurrentWork: true,
+		Meaning:   &commonapi.CommitmentMeaning{State: "open", DeadlinePrecision: "none"},
+		RenewedBy: new(commonapi.Id(f.mail(t, promised, "repeated").UUID)), RenewedAt: &f.now,
+	})
 
 	perms := testworkspace.AdminPerms
 	perms.Objects = maps.Clone(perms.Objects)
@@ -112,4 +112,18 @@ func TestALeadNamesNoTaskThatQuotesAHiddenMail(t *testing.T) {
 		}
 	}
 	f.assertReads(reader, t, whole)
+}
+
+// An erasure that must keep the mail's record marks its promises. A task a
+// colleague wrote for one stays open work, and the lead does not name it.
+func TestALeadNamesNoTaskWhosePromiseWasErased(t *testing.T) {
+	t.Parallel()
+	e := contactenv.Setup(t)
+	f := &leadTaskFixture{e: e, now: clocktest.Now(t), names: map[commonapi.Id]string{}}
+	lead := f.lead(t, "Erased promise", e.Rep1)
+	mail := f.mail(t, lead, "erased")
+	f.promise(t, f.taskFrom(t, lead, mail, "Send the offer", f.now.AddDate(0, 0, 1)), mail, commonapi.CommitmentAdmission{
+		Outcome: string(activities.CommitmentSourceUnavailable),
+	})
+	f.assertReads(e.Admin(), t, map[ids.UUID]leadTaskCard{lead: {open: 1}})
 }

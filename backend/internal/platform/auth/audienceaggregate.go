@@ -49,12 +49,12 @@ func AudienceWorkspaceOnly(alias string) string {
 
 // TaskWordsWorkspaceOnly filters task alias down to those whose title every
 // member may read. AudienceWorkspaceOnly guards a number. This guards words, so
-// it asks about each message the task can quote, as the content gate does, and
-// leaves out hidden mail.
+// it asks about each message the task can quote, as the content gate does. It
+// leaves out hidden mail and a promise whose words were erased.
 func TaskWordsWorkspaceOnly(alias string) string {
 	const quoted = "quoted_message"
 	open := WorkspaceAudienceSQL(quoted) + " AND " + ActivityReadableClause(quoted)
-	return " AND " + WorkspaceAudienceSQL(alias) + " AND " + ActivityReadableClause(alias) +
+	return " AND " + WorkspaceAudienceSQL(alias) + " AND " + ActivityReadableClause(alias) + " AND " + CommitmentContentRetainedClause(alias) +
 		" AND (" + taskFreeSQL(alias) + " OR " + everyTaskEvidenceSQL(alias, quoted, open) + ")"
 }
 
