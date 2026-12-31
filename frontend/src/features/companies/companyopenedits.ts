@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useEffect, useReducer, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef } from "react";
+import { focusDropped } from "../../design-system/focushandoff";
 
 /**
  * Stores what an open editor saves, then settles the reads it changes. After a
@@ -39,31 +40,19 @@ export function useSettledWrite(open: boolean) {
   };
 }
 
-export type ReportOpen = (open: boolean) => void;
-
-/** Whether any editor under this component is open, and what each reports to. */
-export function useOpenEdits(): readonly [boolean, ReportOpen] {
-  const [count, report] = useReducer(
-    (held: number, open: boolean) => held + (open ? 1 : -1),
-    0,
-  );
-  return [count > 0, report];
-}
-
-/** Reports an editor as open until it closes or leaves the page. */
-export function useReportOpen(open: boolean, report?: ReportOpen): void {
+/**
+ * Sends focus to `landing` once an editor has closed whose opener left the page
+ * while it was open.
+ */
+export function useLandingAfter(
+  open: boolean,
+  landing: () => HTMLElement | null,
+): void {
+  const land = useEffectEvent(() => {
+    if (focusDropped()) landing()?.focus({ preventScroll: true });
+  });
   useEffect(() => {
     if (!open) return;
-    report?.(true);
-    return () => report?.(false);
-  }, [open, report]);
-}
-
-/** `value` as it was when `held` turned true, for as long as it stays true. */
-export function useHeldWhile<Value>(held: boolean, value: Value): Value {
-  const [kept, setKept] = useState(() => value);
-  if (!held && !Object.is(kept, value)) {
-    setKept(() => value);
-  }
-  return held ? kept : value;
+    return () => queueMicrotask(() => land());
+  }, [open]);
 }

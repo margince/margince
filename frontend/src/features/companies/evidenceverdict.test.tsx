@@ -8,7 +8,7 @@ import {
   within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
 import { LocaleProvider } from "../../i18n";
@@ -18,6 +18,7 @@ import {
   EvidenceVerdict,
   factClaim,
   profileFieldClaim,
+  useClaimCorrection,
 } from "./evidenceverdict";
 
 // ADR-0085 gave a human two verbs over a machine's claim, and for a while
@@ -31,6 +32,22 @@ afterEach(() => {
 });
 
 const COMPANY = "o-1";
+
+// As its callers draw it: the verdict in place, its correction beside it.
+function Verdict(
+  props: Omit<ComponentProps<typeof EvidenceVerdict>, "onCorrect">,
+) {
+  const correction = useClaimCorrection(
+    { id: props.companyId, is_anchor: props.anchor },
+    props.canEdit,
+  );
+  return (
+    <>
+      <EvidenceVerdict {...props} onCorrect={correction.correct} />
+      {correction.element}
+    </>
+  );
+}
 
 // The version is what both verbs pin. A fixture without it models a row the
 // server does not produce, and every read that offers a verdict now returns
@@ -125,7 +142,7 @@ describe("a human's verdict on a machine's claim", () => {
     const user = userEvent.setup();
     const calls = recordCalls();
     wrap(
-      <EvidenceVerdict
+      <Verdict
         companyId={COMPANY}
         anchor={false}
         claim={profileFieldClaim(COMPANY, field)}
@@ -153,7 +170,7 @@ describe("a human's verdict on a machine's claim", () => {
     const user = userEvent.setup();
     const calls = recordCalls();
     wrap(
-      <EvidenceVerdict
+      <Verdict
         companyId={COMPANY}
         anchor={false}
         claim={profileFieldClaim(COMPANY, field)}
@@ -178,7 +195,7 @@ describe("a human's verdict on a machine's claim", () => {
     const user = userEvent.setup();
     const calls = recordCalls();
     wrap(
-      <EvidenceVerdict
+      <Verdict
         companyId={COMPANY}
         anchor={false}
         claim={profileFieldClaim(COMPANY, field)}
@@ -201,7 +218,7 @@ describe("a human's verdict on a machine's claim", () => {
     const user = userEvent.setup();
     const calls = recordCalls();
     wrap(
-      <EvidenceVerdict
+      <Verdict
         companyId={COMPANY}
         anchor={false}
         claim={factClaim(COMPANY, fact)}
@@ -226,7 +243,7 @@ describe("a human's verdict on a machine's claim", () => {
     const user = userEvent.setup();
     const calls = recordCalls();
     wrap(
-      <EvidenceVerdict
+      <Verdict
         companyId={COMPANY}
         anchor={false}
         claim={factClaim(COMPANY, fact)}
@@ -244,7 +261,7 @@ describe("a human's verdict on a machine's claim", () => {
     const user = userEvent.setup();
     const calls = recordCalls();
     wrap(
-      <EvidenceVerdict
+      <Verdict
         companyId={COMPANY}
         anchor={false}
         claim={factClaim(COMPANY, fact)}
@@ -273,7 +290,7 @@ describe("a human's verdict on a machine's claim", () => {
     const user = userEvent.setup();
     const calls = recordCalls();
     wrap(
-      <EvidenceVerdict
+      <Verdict
         companyId={COMPANY}
         anchor={false}
         claim={factClaim(COMPANY, { ...fact, version: undefined })}
@@ -306,7 +323,7 @@ describe("a human's verdict on a machine's claim", () => {
       detail: "version skew",
     });
     wrap(
-      <EvidenceVerdict
+      <Verdict
         companyId={COMPANY}
         anchor={false}
         claim={factClaim(COMPANY, fact)}
@@ -336,7 +353,7 @@ describe("a human's verdict on a machine's claim", () => {
       code: "permission_denied",
     });
     wrap(
-      <EvidenceVerdict
+      <Verdict
         companyId={COMPANY}
         anchor={false}
         claim={factClaim(COMPANY, fact)}
@@ -362,7 +379,7 @@ describe("a human's verdict on a machine's claim", () => {
       detail: "version skew",
     });
     wrap(
-      <EvidenceVerdict
+      <Verdict
         companyId={COMPANY}
         anchor={false}
         claim={profileFieldClaim(COMPANY, field)}
@@ -395,7 +412,7 @@ describe("a human's verdict on a machine's claim", () => {
       detail: "version skew",
     });
     wrap(
-      <EvidenceVerdict
+      <Verdict
         companyId={COMPANY}
         anchor={false}
         claim={profileFieldClaim(COMPANY, field)}
@@ -419,7 +436,7 @@ describe("a human's verdict on a machine's claim", () => {
 
   it("offers no verdict to a reader who cannot update the company", () => {
     wrap(
-      <EvidenceVerdict
+      <Verdict
         companyId={COMPANY}
         anchor={false}
         claim={profileFieldClaim(COMPANY, field)}
@@ -432,7 +449,7 @@ describe("a human's verdict on a machine's claim", () => {
 
   it("says who stood behind a value rather than offering to confirm it again", () => {
     wrap(
-      <EvidenceVerdict
+      <Verdict
         companyId={COMPANY}
         anchor={false}
         claim={profileFieldClaim(COMPANY, {
@@ -450,7 +467,7 @@ describe("a human's verdict on a machine's claim", () => {
 
   it("says an agent set a value, and does not offer to confirm it again", () => {
     wrap(
-      <EvidenceVerdict
+      <Verdict
         companyId={COMPANY}
         anchor={false}
         claim={profileFieldClaim(COMPANY, { ...field, source: "agent" })}
@@ -472,7 +489,7 @@ describe("the correction opens in a dialog", () => {
     const user = userEvent.setup();
     recordCalls();
     wrap(
-      <EvidenceVerdict
+      <Verdict
         companyId={COMPANY}
         anchor={false}
         claim={profileFieldClaim(COMPANY, {
@@ -502,7 +519,7 @@ describe("the correction opens in a dialog", () => {
 
 describe("a verdict while the claim behind it moves on", () => {
   const verdictOn = (claim: typeof field) => (
-    <EvidenceVerdict
+    <Verdict
       companyId={COMPANY}
       anchor={false}
       claim={profileFieldClaim(COMPANY, claim)}
@@ -583,7 +600,7 @@ describe("who may correct the installation's own name", () => {
   it("offers a writer who is not an administrator Confirm but not Correct", async () => {
     asRoles(["rep"]);
     wrap(
-      <EvidenceVerdict
+      <Verdict
         companyId={COMPANY}
         anchor
         claim={profileFieldClaim(COMPANY, name)}
@@ -598,7 +615,7 @@ describe("who may correct the installation's own name", () => {
   it("offers an administrator both verbs", async () => {
     asRoles(["admin"]);
     wrap(
-      <EvidenceVerdict
+      <Verdict
         companyId={COMPANY}
         anchor
         claim={profileFieldClaim(COMPANY, name)}
@@ -612,7 +629,7 @@ describe("who may correct the installation's own name", () => {
   it("leaves Correct on a non-anchor company's name to any writer", () => {
     asRoles(["rep"]);
     wrap(
-      <EvidenceVerdict
+      <Verdict
         companyId={COMPANY}
         anchor={false}
         claim={profileFieldClaim(COMPANY, name)}

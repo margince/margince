@@ -49,6 +49,20 @@
   margin-inline-start: 0;
 }
 
+.co-fit-rest:empty {
+  display: none;
+}
+/* Without a band the inputs read on from the verdict, in one body with it. */
+.co-fit .co-fit-verdict:has(+ .co-fit-joined:not(:empty)) {
+  padding-block-end: 0;
+}
+.co-fit .co-fit-joined {
+  padding-block-start: var(--space-2);
+}
+.co-fit .co-fit-verdict + .co-fit-joined::before {
+  content: none;
+}
+
 .co-fit-gaps {
   display: grid;
   gap: var(--space-4);

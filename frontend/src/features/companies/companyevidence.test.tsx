@@ -458,6 +458,47 @@ describe("ruling on the claim from the drawer", () => {
     expect(drawnText(box)).toBe("Better wording");
   });
 
+  it("keeps a correction open though the receipt has lost its source", async () => {
+    serve();
+    const client = newClient();
+    open(true, client);
+    const { box } = await correcting();
+    const serving = fetch;
+    vi.stubGlobal("fetch", async (request: Request) =>
+      request.url.includes("/evidence/") ? json({}) : serving(request),
+    );
+    await act(() => client.invalidateQueries());
+    await screen.findByText(englishCopy["co.evidence.unavailable"]);
+    expect(drawnText(box)).toBe("Better wording");
+  });
+
+  it("hands focus to the drawer once a save took its verb away", async () => {
+    serve();
+    open(true);
+    const { user, dialog } = await correcting();
+    await user.click(dialog.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(screen.queryByRole("textbox")).toBeNull());
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole("dialog")),
+    );
+  });
+
+  it("shows a colleague's verdict on the second press of a refused confirm", async () => {
+    const user = userEvent.setup();
+    const writes = serve(undefined, true);
+    open(true);
+    await user.click(await screen.findByRole("button", { name: "Confirm" }));
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      englishCopy["common.versionSkew"],
+    );
+    await user.click(screen.getByRole("button", { name: "Confirm" }));
+    expect(await screen.findAllByText(/^Confirmed by a person/)).toHaveLength(
+      2,
+    );
+    expect(screen.queryByRole("button", { name: "Confirm" })).toBeNull();
+    expect(writes).toHaveLength(1);
+  });
+
   it("refetches the dossier after a correction", async () => {
     serve();
     const client = newClient();

@@ -103,12 +103,10 @@ const asLine = (draft: string) => draft.trim();
 
 /**
  * One sidecar field changed as a flow of its own: its stored row, the dialog
- * that changes it, `open` when this reader may, and whether it is `editing`.
- * `multiline` edits a paragraph, as `SidecarFieldValue` does.
+ * that changes it, and `open` when this reader may.
  */
 export function useSidecarFieldFlow(
-  target: SidecarTarget &
-    Readonly<{ label: string; canEdit: boolean; multiline?: boolean }>,
+  target: SidecarTarget & Readonly<{ label: string; canEdit: boolean }>,
 ) {
   const { fields, fieldsLoaded, canEdit, ...dialog } = target;
   const current = fields.find((one) => one.field === target.field);
@@ -122,7 +120,6 @@ export function useSidecarFieldFlow(
   return {
     current,
     open: mayEdit ? start : undefined,
-    editing: open,
     element: (
       <SidecarFieldDialog
         {...dialog}

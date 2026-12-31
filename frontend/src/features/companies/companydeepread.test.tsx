@@ -386,6 +386,23 @@ describe("which reads an ended website read refreshes", () => {
     expect(count(FACTS)).toBe(2);
   });
 
+  it("asks again when a read that failed is tried again and ends well", async () => {
+    const client = reader();
+    let report = siteRead({ status: "failed" });
+    const { count } = mount({ latest: () => jsonResponse(report), client });
+    await waitFor(() => expect(count(LATEST)).toBe(1));
+    await quiet(client);
+    const before = count(FACTS);
+
+    report = siteRead({ finished_at: "2026-07-17T08:09:00Z" });
+    await act(() =>
+      client.refetchQueries({ queryKey: ["site-read-latest", "o-1"] }),
+    );
+    await chapterSays(answer("co.facts.readFrom"));
+    await quiet(client);
+    expect(count(FACTS)).toBe(before + 1);
+  });
+
   const RECORD_READS = [
     ["company-profile-fields", "o-1"],
     ["company", "o-1"],

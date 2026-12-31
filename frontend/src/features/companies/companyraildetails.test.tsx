@@ -562,16 +562,15 @@ describe("a choice that may be cleared", () => {
 });
 
 describe("the flow a caller opens from its own control", () => {
-  function Flow({ multiline }: Readonly<{ multiline?: boolean }>) {
+  function Flow() {
     const flow = useSidecarFieldFlow({
       companyId: "o-1",
       anchor: false,
-      fields: [profileField("icp", "City fleets.\nHaulage companies.")],
+      fields: [profileField("icp", "City fleets.")],
       fieldsLoaded: true,
       field: "icp",
       label: "Buyer",
       canEdit: true,
-      multiline,
     });
     return (
       <>
@@ -584,7 +583,6 @@ describe("the flow a caller opens from its own control", () => {
   }
 
   async function openFlow(
-    multiline?: boolean,
     client = new QueryClient(),
     answers: Parameters<typeof stub>[1] = {},
   ) {
@@ -593,7 +591,7 @@ describe("the flow a caller opens from its own control", () => {
     render(
       <QueryClientProvider client={client}>
         <LocaleProvider initial="en">
-          <Flow multiline={multiline} />
+          <Flow />
         </LocaleProvider>
       </QueryClientProvider>,
     );
@@ -601,11 +599,10 @@ describe("the flow a caller opens from its own control", () => {
     return { user, calls, box: await screen.findByRole("textbox") };
   }
 
-  it("edits a paragraph when asked to, and pins the row it opened on", async () => {
-    const { user, calls, box } = await openFlow(true);
-    expect(box.tagName).toBe("TEXTAREA");
-    expect(box).toHaveValue("City fleets.\nHaulage companies.");
-    await user.type(box, "{Enter}Ports.");
+  it("changes one line, and pins the row it opened on", async () => {
+    const { user, calls, box } = await openFlow();
+    expect(box.tagName).toBe("INPUT");
+    await user.type(box, " Ports.");
     await user.click(
       screen.getByRole("button", { name: englishCopy["record.save"] }),
     );
@@ -615,7 +612,7 @@ describe("the flow a caller opens from its own control", () => {
       return call;
     });
     expect(JSON.parse(written?.body ?? "{}")).toEqual({
-      value: "City fleets.\nHaulage companies.\nPorts.",
+      value: "City fleets. Ports.",
     });
     expect(written?.ifMatch).toContain("4");
   });
@@ -623,7 +620,7 @@ describe("the flow a caller opens from its own control", () => {
   it("keeps a refused draft, and reads the fields again once the dialog closes", async () => {
     const client = new QueryClient();
     client.setQueryData(["company-profile-fields", "o-1"], []);
-    const { user, box } = await openFlow(true, client, {
+    const { user, box } = await openFlow(client, {
       patch: () => jsonResponse({ code: "version_skew", status: 409 }, 409),
     });
     await user.type(box, "Ports.");
@@ -636,16 +633,11 @@ describe("the flow a caller opens from its own control", () => {
     const stale = () =>
       client.getQueryState(["company-profile-fields", "o-1"])?.isInvalidated;
     expect(stale()).toBe(false);
-    expect(box).toHaveValue("City fleets.\nHaulage companies.Ports.");
+    expect(box).toHaveValue("City fleets.Ports.");
 
     await user.click(
       screen.getByRole("button", { name: englishCopy["create.cancel"] }),
     );
     await waitFor(() => expect(stale()).toBe(true));
-  });
-
-  it("stays one line for a caller that asks for nothing", async () => {
-    const { box } = await openFlow();
-    expect(box.tagName).toBe("INPUT");
   });
 });

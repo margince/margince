@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { type ReactNode, useId } from "react";
+import { type ReactNode, type Ref, useId } from "react";
 
 import { Card } from "./atoms";
 import { Heading } from "./heading";
@@ -18,6 +18,7 @@ export function Chapter({
   answer,
   action,
   rows,
+  ref,
   children,
 }: Readonly<{
   // The anchor a ChapterJump chip scrolls to.
@@ -31,6 +32,8 @@ export function Chapter({
   // the right. For a chapter of small, unlike sections such as a record's
   // permissions, lists and settings.
   rows?: boolean;
+  // The section, for a chapter that may leave the page and hand its focus on.
+  ref?: Ref<HTMLElement>;
   // Absent when the answer is the whole chapter: an empty card reads as a
   // section that failed to load.
   children?: ReactNode;
@@ -38,6 +41,7 @@ export function Chapter({
   const titleId = useId();
   return (
     <section
+      ref={ref}
       className="chapter"
       id={id}
       tabIndex={-1}

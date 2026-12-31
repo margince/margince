@@ -169,6 +169,9 @@ describe("factChecks", () => {
     ["ISO 9001 (Hamburg)", "ISO 9001 (Bremen)"],
     ["Rated A++", "Rated A+++"],
     ["€5 million revenue", "$5 million revenue"],
+    ["Umsatz 2024 -5 %", "Umsatz 2024 5 %"],
+    ["Berlin 2 -30 °C", "Berlin 2 30 °C"],
+    ["Umsatz 2024 -5 000,50 €", "Umsatz 2024 5 000,50 €"],
   ])("keeps %s and %s apart", (one, other) => {
     expect(
       flagged([read("1", { value: one }), read("2", { value: other })]),
@@ -184,6 +187,7 @@ describe("factChecks", () => {
     ["€5 million revenue", "5 million € revenue"],
     ["10–20 employees", "10 -20 employees"],
     ["C ++", "C++"],
+    ["C  \u00a0++", "C++"],
   ])("flags %s and %s as similar", (one, other) => {
     expect(
       flagged([read("1", { value: one }), read("2", { value: other })]),
@@ -200,6 +204,13 @@ describe("factChecks", () => {
         read("1", { ...phone, value: one }),
         read("2", { ...phone, value: other }),
       ]),
+    ).toHaveLength(1);
+  });
+
+  it("reads a value with a long run of spaces without a stall", () => {
+    const spaced = `C${" ".repeat(100_000)}++`;
+    expect(
+      flagged([read("1", { value: spaced }), read("2", { value: "C++" })]),
     ).toHaveLength(1);
   });
 

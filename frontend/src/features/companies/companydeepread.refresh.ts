@@ -43,7 +43,11 @@ export function useRefreshAfterSiteRead(
   const opened = useMemo(() => openingOf(queryClient, id), [id, queryClient]);
   const visit = useRef<{ opened: Opening; settled?: string }>(null);
   const answered = report !== undefined;
-  const ended = report && hasEnded(report) ? report.read_id : undefined;
+  // With its time: a read that failed can be tried again and end once more.
+  const ended =
+    report && hasEnded(report)
+      ? `${report.read_id} ${report.finished_at}`
+      : undefined;
   const endedAt = report?.endedHere ?? 0;
   useEffect(() => {
     if (!answered) {

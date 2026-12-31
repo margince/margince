@@ -143,11 +143,13 @@ it("draws nothing when every input counts", async () => {
   expect(screen.queryByRole("list")).toBeNull();
 });
 
-it("opens the editor of a missing profile field", async () => {
+it("opens a missing profile field as a paragraph", async () => {
   const user = userEvent.setup();
   show();
   await user.click(await screen.findByRole("button", adding(icp)));
-  expect(await screen.findByRole("textbox", { name: icp })).toBeVisible();
+  const box = await screen.findByRole("textbox", { name: icp });
+  await user.type(box, "City fleets.{Enter}Ports.");
+  expect(box).toHaveValue("City fleets.\nPorts.");
 });
 
 it("opens the company's own form for a missing industry", async () => {

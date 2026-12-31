@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import type { OpenReceipt } from "../../components/citations";
 import { Callout } from "../../design-system/callout";
 import { ChapterJump, Chapters } from "../../design-system/chapter";
@@ -24,7 +24,6 @@ import {
   GrowthFitChapter,
   useGrowthFit,
 } from "./companygrowthfit";
-import { useOpenEdits } from "./companyopenedits";
 import { ProfileChapter } from "./companyprofilechapter";
 import { useNarrative } from "./companyprofiletab";
 import { useCompanyEditGate } from "./companyrail";
@@ -71,7 +70,7 @@ function ProfileTabBody({
   const { canEdit, reason } = useCompanyEditGate(company);
   const live = !company.archived_at;
   const judged = live && view !== undefined && !hasWorkInFlight(view);
-  const [editingFit, onEditingFit] = useOpenEdits();
+  const [editingFit, setEditingFit] = useState(false);
   const opens = { onOpenRecord, onOpenReceipt, onOpenEmail };
   return (
     <Chapters>
@@ -92,7 +91,7 @@ function ProfileTabBody({
       {(judged || editingFit) && (
         <GrowthFitChapter
           company={company}
-          onEditing={onEditingFit}
+          onEditing={setEditingFit}
           {...opens}
         />
       )}

@@ -286,23 +286,42 @@ export function factChecks(
     );
 }
 
-const TRAILING_QUALIFIER = /\s*\([^()]*\)\s*$/;
+const TRAILING_QUALIFIER = / ?\([^()]*\) ?$/;
+
+// First of all, so no pattern below looks across an unbounded run of spaces.
+function singleSpaced(value: string): string {
+  return value.replace(/\s+/g, " ");
+}
 
 // `canonical` drops every sign, and here a sign beside a word or number tells
 // two facts apart: "C++" and "C#", "+30 %" and "-30 %".
 const WORD = /[\p{L}\p{N}]+/u;
 // "C++", "C ++", "C#" and "50+", but not "Sales + service" or "No. #5".
-const PLUSES = /(?<=[\p{L}\p{N}]\s*)\+{2,}/u;
+const PLUSES = /(?<=[\p{L}\p{N}] ?)\+{2,}/u;
 const PLUS = /(?<=[\p{L}\p{N}])\+(?![\p{L}\p{N}+])/u;
-const HASH = /(?<=[\p{L}\p{N}])#|(?<=[\p{L}\p{N}]\s*)#(?!\s*[\p{L}\p{N}])/u;
+const HASH = /(?<=[\p{L}\p{N}])#|(?<=[\p{L}\p{N}] ?)#(?! ?[\p{L}\p{N}])/u;
 // "+30 %" and "-30 %", but not the dash of a range: "10-20" or "10 -20".
 const POSITIVE = /(?<![\p{L}\p{N}])\+(?=\p{N})/u;
-const NEGATIVE = /(?<![\p{L}\p{N}]|\p{N}\s+)[-−–](?=\p{N})/u;
-const COMPARISON = /[<>≤≥±](?=\s*\p{N})/u;
-const PERCENT = /(?<=\p{N}\s?)%/u;
+const NEGATIVE = /(?<![\p{L}\p{N}]|\p{N} )[-−–](?=\p{N})/u;
+// After a number, only a unit tells a sign from the dash of a range: "2024 -5 %".
+const NEGATIVE_AMOUNT =
+  /(?<![\p{L}\p{N}])[-−–](?=\p{N}+(?:[., ]\p{N}+)* ?[%°\p{Sc}])/u;
+const COMPARISON = /[<>≤≥±](?= ?\p{N})/u;
+const PERCENT = /(?<=\p{N} ?)%/u;
 const CURRENCY = /\p{Sc}/u;
 const TELLING_PARTS = new RegExp(
-  [WORD, PLUSES, PLUS, HASH, POSITIVE, NEGATIVE, COMPARISON, PERCENT, CURRENCY]
+  [
+    WORD,
+    PLUSES,
+    PLUS,
+    HASH,
+    POSITIVE,
+    NEGATIVE,
+    NEGATIVE_AMOUNT,
+    COMPARISON,
+    PERCENT,
+    CURRENCY,
+  ]
     .map((part) => part.source)
     .join("|"),
   "gu",
@@ -311,7 +330,7 @@ const TELLING_PARTS = new RegExp(
 function tellingName(value: string, field: FactField): string {
   // A phone number is its digits, however they are grouped.
   if (field === "phone") return canonical(value).replaceAll(" ", "");
-  const parts = value.toLowerCase().match(TELLING_PARTS) ?? [];
+  const parts = singleSpaced(value).toLowerCase().match(TELLING_PARTS) ?? [];
   // "€5" and "5 €" are one amount, so the currency has one place.
   return [
     ...parts.filter((part) => !CURRENCY.test(part)),
@@ -322,8 +341,9 @@ function tellingName(value: string, field: FactField): string {
 }
 
 function bareName(fact: CompanyFact): string {
+  const value = singleSpaced(fact.value);
   return (
-    tellingName(fact.value.replace(TRAILING_QUALIFIER, ""), fact.field) ||
+    tellingName(value.replace(TRAILING_QUALIFIER, ""), fact.field) ||
     tellingName(fact.value, fact.field)
   );
 }

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import type { ReactNode } from "react";
+import { type ReactNode, useRef } from "react";
 import type { components } from "../../api/schema";
 import { AiTag } from "../../design-system/aitag";
 import { AppLink } from "../../design-system/applink";
@@ -12,6 +12,7 @@ import {
   ModelWorkError,
   useConnectAiGate,
 } from "../../design-system/connectai";
+import { useFocusHandoff } from "../../design-system/focushandoff";
 import { Heading } from "../../design-system/heading";
 import { Panel, PanelBody } from "../../design-system/panel";
 import { QueryStates } from "../../design-system/querystates";
@@ -31,12 +32,6 @@ import {
   GrowthFitReasons,
   GrowthFitScores,
 } from "./companygrowthfitreasons";
-import {
-  type ReportOpen,
-  useHeldWhile,
-  useOpenEdits,
-  useReportOpen,
-} from "./companyopenedits";
 import "./companygrowthfit.css";
 
 export { useGrowthFit } from "./companygrowthfit.query";
@@ -92,7 +87,7 @@ export function GrowthFitChapter({
 }: Readonly<{
   company: Company;
   // Hears whether an input's editor is open, so the caller keeps the chapter.
-  onEditing?: ReportOpen;
+  onEditing?: (editing: boolean) => void;
 }> &
   FitOpens) {
   const t = useT();
@@ -101,8 +96,15 @@ export function GrowthFitChapter({
   const assess = useReassess(company.id);
   const cause = fit.data && causeOf(fit.data, gate.reasonId !== undefined);
   const verb = cause && !gate.reasonId ? ASSESS_VERBS[cause] : undefined;
+  const section = useRef<HTMLElement>(null);
+  // Work that begins takes this chapter away, so the one above it takes the focus.
+  useFocusHandoff(section, () => document.getElementById("co-facts"), {
+    preventScroll: true,
+    afterCommit: true,
+  });
   return (
     <Chapter
+      ref={section}
       id="co-fit"
       title={t("co.growthFit.title")}
       answer={t("co.growthFit.answer")}
@@ -166,49 +168,38 @@ export function GrowthFitChapter({
 }
 
 function GrowthFitReading({
+  fit,
   company,
+  cause,
   onEditing,
-  ...props
+  ...opens
 }: Readonly<{
   fit: GrowthFit;
   company: Company;
   cause: Cause;
-  onEditing?: ReportOpen;
+  onEditing?: (editing: boolean) => void;
 }> &
   FitOpens) {
-  const { fit: answered, cause: answeredCause, ...opens } = props;
-  const [editing, onEdit] = useOpenEdits();
-  useReportOpen(editing, onEditing);
-  // A new answer may no longer list the input whose editor is open.
-  const fit = useHeldWhile(editing, answered);
-  const cause = useHeldWhile(editing, answeredCause);
-  const gaps = (
-    <GrowthFitInputs
-      company={company}
-      completeness={fit.data_completeness}
-      onEditing={onEdit}
-    />
-  );
-  if (fit.band === "unknown") {
-    return (
-      <PanelBody className="co-fit-verdict">
-        <GrowthFitHead fit={fit} />
-        <CauseLine fit={fit} cause={cause} />
-        {gaps}
-      </PanelBody>
-    );
-  }
+  const judged = fit.band !== "unknown";
   return (
     <>
       <PanelBody className="co-fit-verdict">
         <GrowthFitHead fit={fit} />
         <CauseLine fit={fit} cause={cause} />
       </PanelBody>
-      <GrowthFitScores fit={fit} />
-      <GrowthFitReasons fit={fit} {...opens} />
-      {fit.data_completeness.present < fit.data_completeness.expected && (
-        <PanelBody>{gaps}</PanelBody>
-      )}
+      {judged && <GrowthFitScores fit={fit} />}
+      {judged && <GrowthFitReasons fit={fit} {...opens} />}
+      {/* One place for every band: a new answer must not remount an open editor. */}
+      <PanelBody
+        className={judged ? "co-fit-rest" : "co-fit-rest co-fit-joined"}
+      >
+        <GrowthFitInputs
+          key={company.id}
+          company={company}
+          completeness={fit.data_completeness}
+          onEditing={onEditing}
+        />
+      </PanelBody>
     </>
   );
 }

@@ -1,5 +1,6 @@
 import {
   type QueryClient,
+  queryOptions,
   useMutation,
   useQuery,
   useQueryClient,
@@ -22,12 +23,13 @@ import { useHoldsAdminRole } from "../../lib/capability";
 import { factFieldLabelKey } from "../../lib/factview";
 import { blankRequired, unwrap } from "../../lib/problem";
 import { useViewerZone } from "../../lib/viewerzone";
-import { settleFacts } from "./companyfacts.query";
 import {
-  type ReportOpen,
-  useReportOpen,
-  useSettledWrite,
-} from "./companyopenedits";
+  claimEvidenceKey,
+  companyFactsQuery,
+  factsKey,
+  settleFacts,
+} from "./companyfacts.query";
+import { useSettledWrite } from "./companyopenedits";
 import "./evidenceverdict.css";
 
 // A human's verdict on a machine's claim. Confirm moves no value; Correct
@@ -53,6 +55,8 @@ export type EvidenceClaim = {
   // sidecar this claim came from.
   confirmPath: () => Promise<void>;
   correctPath: (value: string) => Promise<void>;
+  // The claim as the server holds it now, or undefined once it is gone.
+  reread: (queryClient: QueryClient) => Promise<EvidenceClaim | undefined>;
 };
 
 // The one read of a company's profile fields, and the one key everything that
@@ -64,7 +68,11 @@ export type EvidenceClaim = {
 // `select`, and the two surfaces would then disagree about a record they are
 // showing side by side.
 export function useCompanyProfileFields(companyId: string) {
-  return useQuery({
+  return useQuery(profileFieldsQuery(companyId));
+}
+
+function profileFieldsQuery(companyId: string) {
+  return queryOptions({
     queryKey: profileFieldsKey(companyId),
     queryFn: async () => {
       const data = unwrap(
@@ -120,6 +128,14 @@ export function profileFieldClaim(
         }),
       );
     },
+    reread: async (queryClient) => {
+      const rows = await queryClient.fetchQuery({
+        ...profileFieldsQuery(companyId),
+        staleTime: 0,
+      });
+      const now = rows.find((row) => row.field === field.field);
+      return now && profileFieldClaim(companyId, now);
+    },
   };
 }
 
@@ -157,6 +173,14 @@ export function factClaim(companyId: string, fact: CompanyFact): EvidenceClaim {
         }),
       );
     },
+    reread: async (queryClient) => {
+      const rows = await queryClient.fetchQuery({
+        ...companyFactsQuery(companyId),
+        staleTime: 0,
+      });
+      const now = rows.find((row) => row.id === fact.id);
+      return now && factClaim(companyId, now);
+    },
   };
 }
 
@@ -172,6 +196,27 @@ export async function settleClaims(
     settleFacts(queryClient, company),
     queryClient.invalidateQueries({ queryKey: profileFieldsKey(company.id) }),
   ]);
+}
+
+// Not a refetch: its answer may take away the row that says why it was refused.
+function outdateClaims(queryClient: QueryClient, { id }: ClaimHolder) {
+  for (const queryKey of [
+    factsKey(id),
+    profileFieldsKey(id),
+    claimEvidenceKey(id),
+  ]) {
+    void queryClient.invalidateQueries({ queryKey, refetchType: "none" });
+  }
+}
+
+// With its receipt, which offers no verdict beside a row of another version.
+function rereadClaim(
+  queryClient: QueryClient,
+  { id }: ClaimHolder,
+  claim: EvidenceClaim,
+) {
+  void queryClient.invalidateQueries({ queryKey: claimEvidenceKey(id) });
+  return claim.reread(queryClient);
 }
 
 /**
@@ -243,13 +288,38 @@ export function CorrectClaimDialog({
   );
 }
 
+/**
+ * One claim's correction, for a component to draw outside whatever a refetch
+ * may take away. `EvidenceVerdict` hands `correct` the claim as it was pressed.
+ */
+export function useClaimCorrection(company: ClaimHolder, canEdit: boolean) {
+  const [ruled, setRuled] = useState<EvidenceClaim>();
+  const [correcting, setCorrecting] = useState(false);
+  const open = correcting && canEdit;
+  return {
+    open,
+    correct: (claim: EvidenceClaim) => {
+      setRuled(claim);
+      setCorrecting(true);
+    },
+    element: ruled && (
+      <CorrectClaimDialog
+        open={open}
+        company={company}
+        ruled={ruled}
+        onClose={() => setCorrecting(false)}
+      />
+    ),
+  };
+}
+
 export function EvidenceVerdict({
   companyId,
   anchor,
   claim,
   canEdit,
   outdated = false,
-  onCorrecting,
+  onCorrect,
 }: Readonly<{
   companyId: string;
   // The record's `is_anchor`: its claims are also the settings company profile.
@@ -258,8 +328,8 @@ export function EvidenceVerdict({
   canEdit: boolean;
   // The caller found the value too old to count, so an agent's needs a verdict.
   outdated?: boolean;
-  // Hears whether the correction is open, so the caller keeps this claim drawn.
-  onCorrecting?: ReportOpen;
+  // Opens the correction, which the caller draws; see `useClaimCorrection`.
+  onCorrect: (claim: EvidenceClaim) => void;
 }>) {
   const box = useRef<HTMLSpanElement>(null);
   const line = useStandingLine(claim);
@@ -273,7 +343,7 @@ export function EvidenceVerdict({
         <ClaimVerbs
           company={{ id: companyId, is_anchor: anchor }}
           claim={claim}
-          onCorrecting={onCorrecting}
+          onCorrect={onCorrect}
           // The receipt may leave with the verbs it held.
           landing={() => box.current ?? liveDialogs().at(-1) ?? null}
         />
@@ -309,15 +379,22 @@ function useStandingLine(claim: EvidenceClaim): string | undefined {
     : t("evidence.humanSet");
 }
 
+type Confirmation = Readonly<{
+  company: ClaimHolder;
+  ruled: EvidenceClaim;
+  // The last press was refused, so this one reads the claim again first.
+  refused: boolean;
+}>;
+
 function ClaimVerbs({
   company,
   claim,
-  onCorrecting,
+  onCorrect,
   landing,
 }: Readonly<{
   company: ClaimHolder;
   claim: EvidenceClaim;
-  onCorrecting?: ReportOpen;
+  onCorrect: (claim: EvidenceClaim) => void;
   landing: () => HTMLElement | null;
 }>) {
   const t = useT();
@@ -327,16 +404,26 @@ function ClaimVerbs({
   // may confirm it is not offered a correction the server would refuse.
   const mayCorrect =
     company.is_anchor && claim.field === "display_name" ? admin : true;
-  const [correcting, setCorrecting] = useState(false);
-  useReportOpen(correcting, onCorrecting);
-  const [ruled, setRuled] = useState(claim);
   const verbs = useRef<HTMLSpanElement>(null);
   useFocusHandoff(verbs, landing, { afterCommit: true });
   const confirm = useMutation({
-    mutationFn: (
-      sent: Readonly<{ company: ClaimHolder; ruled: EvidenceClaim }>,
-    ) => sent.ruled.confirmPath(),
+    mutationFn: async ({ company, ruled, refused }: Confirmation) => {
+      const now = refused
+        ? await rereadClaim(queryClient, company, ruled)
+        : ruled;
+      // Nobody stands behind a value they have not read, or one already ruled on.
+      if (now?.source !== "human" && now?.value === ruled.value) {
+        await now.confirmPath();
+      }
+    },
     onSuccess: (_, sent) => settleClaims(queryClient, sent.company),
+    onError: (_, sent) => outdateClaims(queryClient, sent.company),
+  });
+  // After a refused confirm the claim on screen is known to be old.
+  const correctCurrent = useMutation({
+    mutationFn: ({ company, ruled }: Omit<Confirmation, "refused">) =>
+      rereadClaim(queryClient, company, ruled),
+    onSuccess: (now) => now && onCorrect(now),
   });
   return (
     <>
@@ -344,28 +431,26 @@ function ClaimVerbs({
         <Button
           pending={confirm.isPending}
           busyLabel={t("evidence.saving")}
-          onClick={() => confirm.mutate({ company, ruled: claim })}
+          onClick={() =>
+            confirm.mutate({ company, ruled: claim, refused: confirm.isError })
+          }
         >
           {t("evidence.confirm")}
         </Button>
         {mayCorrect && (
           <Button
-            onClick={() => {
-              setRuled(claim);
-              setCorrecting(true);
-            }}
+            pending={correctCurrent.isPending}
+            onClick={() =>
+              confirm.isError
+                ? correctCurrent.mutate({ company, ruled: claim })
+                : onCorrect(claim)
+            }
           >
             {t("evidence.correct")}
           </Button>
         )}
       </span>
-      <ErrorLine inline error={confirm.error} />
-      <CorrectClaimDialog
-        open={correcting}
-        company={company}
-        ruled={ruled}
-        onClose={() => setCorrecting(false)}
-      />
+      <ErrorLine inline error={correctCurrent.error ?? confirm.error} />
     </>
   );
 }

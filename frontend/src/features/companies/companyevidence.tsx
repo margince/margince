@@ -9,6 +9,7 @@ import {
   Modal,
   Skeleton,
 } from "../../design-system/atoms";
+import { liveDialogs } from "../../design-system/dialogfocus";
 import { Heading } from "../../design-system/heading";
 import { formatDateTimeAbbrev, formatNumber } from "../../format/format";
 import { type Locale, type Translator, useLocale, useT } from "../../i18n";
@@ -19,12 +20,13 @@ import { labelFor } from "../../lib/labelfor";
 import { unwrap } from "../../lib/problem";
 import { useViewerZone } from "../../lib/viewerzone";
 import { claimEvidenceKey, useCompanyFacts } from "./companyfacts.query";
-import { useHeldWhile, useOpenEdits } from "./companyopenedits";
+import { useLandingAfter } from "./companyopenedits";
 import {
   type EvidenceClaim,
   EvidenceVerdict,
   factClaim,
   profileFieldClaim,
+  useClaimCorrection,
   useCompanyProfileFields,
 } from "./evidenceverdict";
 
@@ -85,6 +87,40 @@ export function EvidenceModal({
   onStep?: (direction: -1 | 1) => void;
 }>) {
   const t = useT();
+  return (
+    // A right-anchored DRAWER (mockup State C): the claim's own sentence stays
+    // on screen behind it, which is the thing the reader is checking the
+    // receipt against. A centred box covers it.
+    <Modal
+      open
+      onClose={onClose}
+      labelledBy="co-evidence-title"
+      intent="drawer"
+    >
+      <Heading size="large" id="co-evidence-title" className="modal-title">
+        {t("co.evidence.title")}
+      </Heading>
+      <CitedReceipt
+        key={`${cited.entityType}:${cited.entityId}`}
+        companyId={companyId}
+        anchor={anchor}
+        canEdit={canEdit}
+        cited={cited}
+      />
+      <EvidenceSteps onStep={onStep} />
+    </Modal>
+  );
+}
+
+type CitedProps = Readonly<{
+  companyId: string;
+  anchor: boolean;
+  canEdit: boolean;
+  cited: CitedRecord;
+}>;
+
+function CitedReceipt({ companyId, anchor, canEdit, cited }: CitedProps) {
+  const t = useT();
   const { locale } = useLocale();
   const receipt = useQuery({
     queryKey: [
@@ -107,20 +143,15 @@ export function EvidenceModal({
     },
   });
 
+  const correction = useClaimCorrection(
+    { id: companyId, is_anchor: anchor },
+    canEdit,
+  );
+  useLandingAfter(correction.open, () => liveDialogs().at(-1) ?? null);
+
   const shown = receipt.data;
   return (
-    // A right-anchored DRAWER (mockup State C): the claim's own sentence stays
-    // on screen behind it, which is the thing the reader is checking the
-    // receipt against. A centred box covers it.
-    <Modal
-      open
-      onClose={onClose}
-      labelledBy="co-evidence-title"
-      intent="drawer"
-    >
-      <Heading size="large" id="co-evidence-title" className="modal-title">
-        {t("co.evidence.title")}
-      </Heading>
+    <>
       {receipt.isPending ? (
         <Skeleton width="100%" height={120} />
       ) : !shown?.source_kind ? (
@@ -152,12 +183,12 @@ export function EvidenceModal({
             </blockquote>
           )}
           <CitedVerdict
-            key={`${cited.entityType}:${cited.entityId}`}
             claimVersion={shown.claim_version}
             companyId={companyId}
             anchor={anchor}
             canEdit={canEdit}
             cited={cited}
+            onCorrect={correction.correct}
           />
           <EvidenceIdentity identity={shown.identity} />
           <EvidenceTimes
@@ -186,8 +217,9 @@ export function EvidenceModal({
           )}
         </div>
       )}
-      <EvidenceSteps onStep={onStep} />
-    </Modal>
+      {/* Outside the states above: a new answer must not close it. */}
+      {correction.element}
+    </>
   );
 }
 
@@ -201,22 +233,16 @@ function CitedVerdict({
   anchor,
   canEdit,
   cited,
-}: Readonly<{
-  // The version the displayed receipt was built from. A list row of another
-  // version is a different claim than the one on screen, so it gets no verbs.
-  claimVersion?: number;
-  companyId: string;
-  anchor: boolean;
-  canEdit: boolean;
-  cited: CitedRecord;
-}>) {
-  const [correcting, onCorrecting] = useOpenEdits();
-  const fields = useHeldWhile(
-    correcting,
-    useCompanyProfileFields(companyId).data,
-  );
-  const facts = useHeldWhile(correcting, useCompanyFacts(companyId).data);
-  const shownVersion = useHeldWhile(correcting, claimVersion);
+  onCorrect,
+}: CitedProps &
+  Readonly<{
+    // The version the displayed receipt was built from. A list row of another
+    // version is a different claim than the one on screen, so it gets no verbs.
+    claimVersion?: number;
+    onCorrect: (claim: EvidenceClaim) => void;
+  }>) {
+  const fields = useCompanyProfileFields(companyId).data;
+  const facts = useCompanyFacts(companyId).data;
   let claim: EvidenceClaim | undefined;
   let version: number | undefined;
   if (cited.entityType === "profile_field") {
@@ -228,7 +254,7 @@ function CitedVerdict({
     claim = row && factClaim(companyId, row);
     version = row?.version;
   }
-  if (!claim || shownVersion === undefined || shownVersion !== version) {
+  if (!claim || claimVersion === undefined || claimVersion !== version) {
     return null;
   }
   return (
@@ -238,7 +264,7 @@ function CitedVerdict({
         anchor={anchor}
         claim={claim}
         canEdit={canEdit}
-        onCorrecting={onCorrecting}
+        onCorrect={onCorrect}
       />
     </p>
   );

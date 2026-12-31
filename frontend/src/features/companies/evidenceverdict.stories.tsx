@@ -11,7 +11,12 @@ import {
   StoryProviders,
   stubWithSession,
 } from "../../testing/story-utils";
-import { EvidenceVerdict, profileFieldClaim } from "./evidenceverdict";
+import {
+  type EvidenceClaim,
+  EvidenceVerdict,
+  profileFieldClaim,
+  useClaimCorrection,
+} from "./evidenceverdict";
 
 // The two verbs a human has over a machine's claim, and the states a press puts
 // them in. Both write through the REAL claim builder and the real endpoints:
@@ -49,17 +54,31 @@ const CONFIRM = `POST /companies/${COMPANY}/profile-fields/${EXTRACTED.field}/co
 const CORRECT = `PATCH /companies/${COMPANY}/profile-fields/${EXTRACTED.field}`;
 const EDITOR = { company: ["read", "update"] } as const;
 
+function Verdict({ claim }: Readonly<{ claim: EvidenceClaim }>) {
+  const correction = useClaimCorrection(
+    { id: COMPANY, is_anchor: false },
+    true,
+  );
+  return (
+    <>
+      <EvidenceVerdict
+        companyId={COMPANY}
+        anchor={false}
+        claim={claim}
+        canEdit
+        onCorrect={correction.correct}
+      />
+      {correction.element}
+    </>
+  );
+}
+
 function verdict(routes: RouteMap = {}) {
   return () => {
     stubWithSession(routes, EDITOR);
     return (
       <StoryProviders>
-        <EvidenceVerdict
-          companyId={COMPANY}
-          anchor={false}
-          claim={profileFieldClaim(COMPANY, EXTRACTED)}
-          canEdit
-        />
+        <Verdict claim={profileFieldClaim(COMPANY, EXTRACTED)} />
       </StoryProviders>
     );
   };
@@ -220,11 +239,8 @@ export const SetByAnAgent: Story = {
     stubWithSession({}, EDITOR);
     return (
       <StoryProviders>
-        <EvidenceVerdict
-          companyId={COMPANY}
-          anchor={false}
+        <Verdict
           claim={profileFieldClaim(COMPANY, { ...EXTRACTED, source: "agent" })}
-          canEdit
         />
       </StoryProviders>
     );
