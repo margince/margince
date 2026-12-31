@@ -46,6 +46,7 @@ R13 account12 Match the exact domain before merging|Vor Zusammenführung die Dom
 R14 contact12 Import a professional profile without a duplicate|Berufsprofil ohne Dublette importieren|Nhập hồ sơ nghề nghiệp không trùng
 R15 account3 Cite the request before proposing expansion|Anfrage vor Erweiterungsvorschlag belegen|Dẫn yêu cầu trước khi đề xuất mở rộng
 R16 account40 Compare customer needs with seller capabilities|Bedarf und eigene Leistungen vergleichen|So sánh nhu cầu với năng lực bên bán
+R17 account45 Work the company’s overdue task first, then give the later one a new date|Zuerst die überfällige Aufgabe der Firma erledigen, dann die spätere verschieben|Xử lý việc quá hạn của công ty trước, rồi đổi hạn việc còn lại
 E01 email0 Draft in the buyer’s thread with the correct recipient|Im Kundenverlauf an den richtigen Empfänger schreiben|Soạn đúng chuỗi và người nhận
 E02 inbox3 Neither absence nor bounce earns reply points|Abwesenheit und Rückläufer geben keine Antwortpunkte|Thư vắng mặt và trả lại không được điểm phản hồi
 E03 email7 Sending the drawing resolves only that promise|Versand der Zeichnung erfüllt nur diese Zusage|Gửi bản vẽ chỉ hoàn tất lời hứa đó

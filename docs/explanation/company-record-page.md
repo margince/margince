@@ -1,15 +1,15 @@
 <!-- prose:plain -->
-<!-- describes: backend/internal/compose/company360 backend/internal/compose/companybrief backend/internal/compose/companydossier backend/internal/compose/companyscan backend/internal/compose/jobs_accountscan.go backend/internal/modules/contacts/companylogo.go backend/internal/modules/contacts/companyroster.go backend/internal/modules/contacts/company_counts.go backend/internal/modules/contacts/contact_list.go frontend/src/features/companies frontend/src/components/newdealaction.tsx frontend/src/components/company360.css frontend/src/components/record360.css frontend/src/lib/moment.ts frontend/src/lib/companygraph.ts backend/api/crm.yaml -->
+<!-- describes: backend/internal/compose/company360 backend/internal/compose/companybrief backend/internal/compose/companydossier backend/internal/compose/companyscan backend/internal/compose/jobs_accountscan.go backend/internal/modules/contacts/companylogo.go backend/internal/modules/contacts/companyroster.go backend/internal/modules/contacts/company_counts.go backend/internal/modules/contacts/contact_list.go frontend/src/features/companies frontend/src/components/newdealaction.tsx frontend/src/components/company360.css frontend/src/components/record360.css frontend/src/lib/moment.ts frontend/src/lib/companygraph.ts frontend/src/components/addastask.ts frontend/src/components/taskrowmenu.tsx frontend/src/components/tasksnoozemenu.tsx frontend/src/components/tasksnooze.ts backend/internal/compose/technicalsignals.go backend/internal/modules/signals/superseded.go backend/api/crm.yaml -->
 # The company record page: one gated read, text per viewer, named gaps
 
-The account page a rep opens on a company. It shows who works there, what is open, what moved, and what
-to do next. A written brief covers all of it. It is the largest composite surface in the product. Nearly
-all of it is put together in `internal/compose`. That is gated section reads inside one transaction
-(listed below), plus two groups that work across modules and own view state of their own.
+The account page a rep opens on a company. It shows who works there, what is open, what moved, and what to do next. A
+written brief covers all of it. It is the largest composite surface in the product. Nearly all of it is put together in
+`internal/compose`. That is gated section reads inside one transaction (listed below), plus two groups that work across
+modules and own view state of their own.
 
-The contact count, company contact tab and company filter share the current roster.
-It includes a current second job and counts each contact once, within the reader's contact and link access.
-A primary employer stays a separate choice on the contact.
+The contact count, company contact tab and company filter share the current roster. It includes a current second job and
+counts each contact once, within the reader's contact and link access. A primary employer stays a separate choice on the
+contact.
 
 ## The shape
 
@@ -38,10 +38,10 @@ More than one endpoint serves one screen. Which one owns which part:
 
 ## One gated read
 
-The company page waits for a read slot before it takes a connection, so short requests can still run.
-If the wait times out, the reader can retry the summary.
-`GET /companies/{id}/360` reads all sections in one snapshot through `database.WithSnapshot`.
-The response gives the read time in `as_of`. A caller already in a transaction keeps its isolation level.
+The company page waits for a read slot before it takes a connection, so short requests can still run. If the wait times
+out, the reader can retry the summary. `GET /companies/{id}/360` reads all sections in one snapshot through
+`database.WithSnapshot`. The response gives the read time in `as_of`. A caller already in a transaction keeps its
+isolation level.
 
 **Authorization is per section.** Reading the company is required, and its refusal is the refusal of the
 whole read (403/404 as usual). Every other section needs its own object grant. A section refused with
@@ -59,11 +59,11 @@ disagreeing:
 `list_memberships` · `pending_approvals` · `since_last_visit` · `suggestions` ·
 `commitments`
 
-`commitments` fills `open_commitments`: the promises read out of conversations that are still open,
-ours and theirs, in the order the other owed-work lists use. A promise we made names nobody, because
-nothing on file says who owns it. Claims carry no project, so a project-narrowed page lists them for the
-whole account. The moment card reads our side from the same read. The company brief and the "what is
-open" answer take these rows as their `open_commitments`, together with the tasks' `assignee_name`.
+`commitments` fills `open_commitments`: the promises read out of conversations that are still open, ours and theirs, in
+the order the other owed-work lists use. A promise we made names nobody, because nothing on file says who owns it. Claims
+carry no project, so a project-narrowed page lists them for the whole account. The moment card reads our side from the
+same read. The company brief and the "what is open" answer take these rows as their `open_commitments`, together with the
+tasks' `assignee_name`.
 
 They run in a fixed order, so two reads of the same account give the same `sections_omitted` list. Any
 error that is not a permission refusal fails the whole read. A section that failed for a real reason must
@@ -72,8 +72,9 @@ never be reported as one the caller may not see.
 Two more rules keep the read correct by the way it is built:
 
 - **A list inside the read is a summary**, not a surface to page through, and they do not share one shape.
-  - The *paged* summaries (contacts, deals, activities, pending approvals, next steps) hold at most 25
+  - The *paged* summaries (contacts, deals, activities, pending approvals) hold at most 25
     rows with `page.has_more`. `page.next_cursor` is null, except for activities.
+  - `next_steps` holds up to 100 open tasks on this endpoint, and `page.total` counts all that match.
   - `leads` holds at most five rows, and a cursor only when more follow. `page.total` counts every linked lead the caller may read, not archived.
   - Page two comes from the endpoint that owns that list (`GET /activities`, `GET /deals`, `GET /leads`,
     `GET /relationships`, `GET /approvals`), each with its own cursor vocabulary.
@@ -86,20 +87,17 @@ Two more rules keep the read correct by the way it is built:
 
 ## The work in flight, and the account brief behind it
 
-The lead card of the overview is **the account's work in flight**
-(`frontend/src/features/companies/companywork.tsx`): one line per open deal, and one per live project. Each line
-holds at most one reason it needs a look: an overdue task, or a promise they made to us that is still
-open.
+The lead card of the overview is **the account's work in flight** (`frontend/src/features/companies/companywork.tsx`): one
+line per open deal, and one per live project. Each line holds at most one reason it needs a look: an overdue task, or a
+promise they made to us that is still open.
 
-The server adds the reasons (`compose/company360/workattention.go`) in three queries over sets. They are
-rendered through an `i18n` template over typed fields. No model writes anything on the card, so each line
-can be checked against the record it links to. When nothing is in flight, the growth fit panel takes the
-slot.
+The server adds the reasons (`compose/company360/workattention.go`) in three queries over sets. They are rendered through
+an `i18n` template over typed fields. No model writes anything on the card, so each line can be checked against the record
+it links to. When nothing is in flight, the growth fit panel takes the slot.
 
-A written brief does not hold that place. On an account with more than one item of work under way, a
-brief mixes them. Mail about one project becomes a sentence about another. A figure read out of the
-mix has no place where it can be checked. A deal and a project are two stories. The card shows them as two groups
-under their own subheads, never mixed.
+A written brief does not hold that place. On an account with more than one item of work under way, a brief mixes them.
+Mail about one project becomes a sentence about another. A figure read out of the mix has no place where it can be
+checked. A deal and a project are two stories. The card shows them as two groups under their own subheads, never mixed.
 
 `GET /companies/{id}/brief` (and `POST` for a rewrite a user asks for) still serves a brief, and is
 **deprecated**: no screen renders it. It stays because `POST …/ask` is served from the same handlers and
@@ -192,6 +190,7 @@ The `suggestions` section is what the account looks like it needs, worked out fr
 | `no_reply` | an outbound message on a thread nobody answered (7 day window) |
 | `stalled_deal` | an open deal with no activity past the 60 day stall window |
 | `no_next_step` | an active account with no open task on it |
+| `gone_dormant` | an account gone quiet whose owner holds no open task on it |
 | `lifecycle_conflict` | a standing `contract_ended` signal, while the record still reads as a live customer or an open chance to sell |
 
 Every rule is a check a rep could make themselves. **Each suggestion holds the rule in the words they
@@ -200,9 +199,10 @@ read** (`reason`: "the rule that fired, in the words the rep reads. Never a scor
 - It also holds the `evidence` records it fired on. Where the server can name one, it holds an `action`
   that opens a governed surface filled in from that evidence.
 - `draft_reply` opens the composer on the message with no answer. It drafts once the saved draft is read and the body is empty.
-  `open_deal` opens the stalled deal. `add_task` writes the step the server prepared, through the same `POST /tasks` that the task
-  form uses.
-- A rule that cannot name an action holds `null`, and the card gives advice with no button. A control
+  `open_deal` opens the stalled deal. `add_task` is the task itself.
+- A suggestion also holds `task`, the body the server prepared for `POST /tasks`, so a row offers **Add as task**
+  beside its own verb. There is none for a reader who may not create one, or when its cited message is closed to them.
+- A rule that cannot name an action holds `null`, and the row draws no verb for it. A control
   that does nothing makes the reader stop pressing them.
 - The page's handler covers every action kind. So a kind it has no surface for fails the build, and
   does not lose the click.
@@ -245,20 +245,18 @@ long list sees dismissed advice come back.
 
 ## What needs you, and the one answer it gives
 
-The moment fires on a meeting the reader is invited to within 72 hours, then on owed promises. It leads the page as the Focus
-card's step above the needs list, so the list never repeats it. The list has two sources: the suggestions (or the scan's findings) first,
-then the moves made by hand. One rule stops the page disagreeing with itself:
+The moment fires on a meeting the reader is invited to within 72 hours, then on owed promises. It leads the **Overview**
+as the Focus card's step. One rule stops the page disagreeing with itself:
 
 - **The quiet card claims only what it read.** It says *"Nothing is owed to this company"*, never "nothing needs you today", a claim
   about work it did not look at. Every client reads it, so the bound sits on the server; it ranks only the reader's own promises
   (`owedwork.Whose`). When only colleagues hold open work, it names the one holder or counts them (`momentaction.colleagueHeadline`).
   It opens `task_list`, or for commitments alone, which the Tasks tab lacks, the contact the first one came from. A colleague's meeting comes first there and opens `meeting_list`.
 
-The 360 is also a **live read**: every 60 seconds while the tab has focus. A page read once when it
-opens goes stale without any sign, and a stale "what needs you" looks like a current one. It is a poll on
-a fixed schedule, not a stream; the contract serves no push. A read is live for the key it reads under (`isRecordRead`),
-not because its screen asked for it. So the contact, project and deal records are live too, with the
-deal's open requests and tasks.
+The 360 is also a **live read**: every 60 seconds while the tab has focus. A page read once when it opens goes stale
+without any sign, and a stale "what needs you" looks like a current one. It is a poll on a fixed schedule, not a stream;
+the contract serves no push. A read is live for the key it reads under (`isRecordRead`), not because its screen asked for
+it. So the contact, project and deal records are live too, with the deal's open requests and tasks.
 
 ## The account scan
 
@@ -299,7 +297,7 @@ reported. Dismissing a finding goes through the same endpoint as dismissing a ru
 the 360 asks the scan, through `RecogniseScanFindings`, whether a fingerprint its rules do not raise is
 one the reader's stored scan does.
 
-**Only when asked, never a sweep.** Opening the page calls `POST …/scan` once. The server takes a fingerprint of
+**Only when asked, never a sweep.** Opening the Tasks tab calls `POST …/scan` once. The server takes a fingerprint of
 the input: the floor and prompt versions, the routing version read live, the language, and the encoded
 input.
 
@@ -342,13 +340,11 @@ the whole of what happened. `degraded` reaches the fault arm of the rail, which 
 someone confirms it. Marking an empty account `degraded` would raise a warning on every account nobody has
 written to yet. That is every account on the day it is added.
 
-**The page.** While the read runs, the needs list keeps the rules' rows. It draws the `AiPending` row
-above them (the moving indigo tile, and lines of the answer still being drawn). It polls every three
-seconds until the row settles.
+**The page.** While the read runs, **Suggested next steps** keeps the rules' rows. It draws the `AiPending` row above them
+(the moving indigo tile, and lines of the answer still being drawn). It polls every three seconds until the row settles.
 
-Then the merged list replaces the own rows of the 360. The foot says who wrote them, how many
-exchanges were read over how many days (`read.window_days`), and how many open deals. It says that the account has moved since (where it has), or why the model
-did not write them.
+Then the merged list replaces the 360's own rows. The section head says who wrote them, what was read over how many days
+(`read.window_days`), or when a waiting read resumes. A line below says if the account moved, or why no model wrote them.
 
 A scan that is still running, or that failed, holds no other part of the page. The tabs and links work
 the whole time (`companyscan.test.tsx`).
@@ -409,8 +405,11 @@ it. And both hold the caller's activity row scope, so a rep sees the last messag
 The same rule applies: every part is null when it cannot be worked out, because zero is a claim about the
 account.
 
-The signals *group* on the Tasks tab is separate. It reads `GET /signals` itself with `status=open`. So it owns its own
-loading, `unavailable` and empty states, and does not take those of the 360.
+The [Tasks tab](../handbook/company-tasks.md) puts **Suggested next steps** above the tasks that can wait, so advice is
+not lost under work due next month. Its **Company changes** reads `GET /signals` with `status=open`, with states of its
+own. A change is a fact on the company, so a **Dismiss** holds for the team. A suggestion is advice, so **Not now** holds
+for one reader. A newer technology reading resolves the open one that says the opposite. Read again later, that one opens
+again, while a change a colleague dismissed stays dismissed.
 
 ## The visit baseline
 
@@ -591,7 +590,7 @@ long run. See [composition-layer.md](composition-layer.md).
 | The account scan: row, rail carrier, the rule for `ensure`, merge | `backend/internal/compose/companyscan/{store,service}.go` |
 | The account scan's job, and its wiring into both roles | `backend/internal/compose/jobs_accountscan.go` |
 | The visit baseline (`user_record_view`) | `backend/internal/compose/company360/viewbaseline.go` |
-| The account card, the row the page draws it as, and the moment vocabulary the contact page shares | `backend/internal/compose/company360/moment.go`, `frontend/src/features/companies/today.tsx`, `frontend/src/lib/moment.ts` |
+| The account card, the row the page draws it as, and the moment vocabulary the contact page shares | `backend/internal/compose/company360/moment.go`, `frontend/src/features/companies/companynextbar.tsx`, `frontend/src/lib/moment.ts` |
 | The live record poll, and which reads it knows | `frontend/src/lib/queryclient.ts`, `frontend/src/lib/activitykeys.ts` |
 | The connections graph | `backend/internal/compose/company360/{graph,graphreads,graphplace,graphourside}.go` |
 | HTTP transport | `backend/internal/compose/company360/handlers.go` |
@@ -605,7 +604,8 @@ long run. See [composition-layer.md](composition-layer.md).
 | Contract | `backend/api/crm.yaml`: `/companies/{id}/{360,graph,brief,ask,view-ack,suggestions/dismiss,scan,logo}` |
 | The ruling on who owns which table | `backend/gates/tableownership_test.go` |
 | The screen | `frontend/src/features/companies/companies.tsx` (`CompanyScreen`) |
-| The scan on the page: `ensure` on open, poll, the pending row | `frontend/src/features/companies/accountscan.tsx`, `companytoday.tsx` |
+| The Tasks tab: groups, rows, suggestions, changes | `frontend/src/features/companies/{companytasklist,companytaskrows,companysuggestedsteps,companychanges}.tsx` |
+| The scan on the page: `ensure` on open, poll, the pending row | `frontend/src/features/companies/{accountscan,companysuggestedsteps}.tsx` |
 | Data layer + cards in the right rail | `frontend/src/features/companies/company360.tsx`, `frontend/src/components/company360.css` |
 | The connections view to compare | `frontend/src/features/companies/companycontacts/coverageexplorer.tsx` on the Contacts tab, with `frontend/src/lib/companygraph.ts` as its read |
 | The verbs for a new deal and a new project | `frontend/src/components/newdealaction.tsx`, `frontend/src/features/companies/companyactions.tsx` |
