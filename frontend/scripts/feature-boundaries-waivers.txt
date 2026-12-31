@@ -16,12 +16,6 @@ reach features/automations/extension-access.tsx features/settings/grantmatrix.ts
 reach features/booking/booking-review.tsx features/contacts/contactmeetings.waiting.tsx
 reach features/capture/connection-outcomes.tsx features/import/linkedin-reach.tsx
 reach features/companies/companydocuments.tsx features/voice-knowledge/documentextraction.tsx
-reach features/contacts/contactconsentpanel.tsx features/privacy/consent.tsx
-reach features/contacts/contactdealrooms.tsx features/deals/dealroomaccess.tsx
-reach features/contacts/contactimportaction.tsx features/import/importaddress.ts
-reach features/contacts/contactnetwork/index.tsx features/companies/companycontacts/summary.tsx
-reach features/contacts/contactpage.drawers.stories.tsx features/capture/integrations-provider.tsx
-reach features/contacts/contactpage.tsx features/mail/composewaitingdraft.tsx
 reach features/deals/deals.list.tsx features/privacy/legalreviews.tsx
 reach features/import/import.preset.test.tsx features/contacts/contactactions.tsx
 reach features/import/linkedin-reach.stories.tsx features/capture/connection-outcomes.tsx

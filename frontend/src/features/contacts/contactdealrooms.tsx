@@ -11,9 +11,9 @@ import { QueryStates } from "../../design-system/querystates";
 import { stable } from "../../format/collate";
 import { useT } from "../../i18n";
 import { useCanWrite } from "../../lib/capability";
+import { ROOMS_OF_PREFIX, refreshSeats } from "../../lib/dealroom.keys";
 import { problemMessageOf, throwProblem, unwrap } from "../../lib/problem";
 import { navigate } from "../../lib/router";
-import { participantsKey } from "../deals/dealroomaccess";
 import "./contacttabs.css";
 
 // The rooms a contact can still enter, on the contact's own page. An admin
@@ -32,7 +32,7 @@ type DealRoom = components["schemas"]["DealRoom"];
 // matters. Under a reader's collation the same addresses would key differently
 // per reader and a revoke would refresh an entry nobody is looking at.
 export function roomsOfKey(emails: readonly string[]) {
-  return ["deal-rooms-of", [...emails].sort(stable).join(",")] as const;
+  return [...ROOMS_OF_PREFIX, [...emails].sort(stable).join(",")] as const;
 }
 
 // More rooms than any one contact sits in; past this the card says the list
@@ -87,7 +87,7 @@ export function ContactDealRooms({
         pendingLabel={t("contactdealrooms.title")}
       >
         {seats.map(({ room, email }) => (
-          <RoomRow key={room.id} room={room} email={email} emails={emails} />
+          <RoomRow key={room.id} room={room} email={email} />
         ))}
         {rooms.data?.cut ? (
           <PanelBody>
@@ -99,11 +99,7 @@ export function ContactDealRooms({
   );
 }
 
-function RoomRow({
-  room,
-  email,
-  emails,
-}: Readonly<{ room: DealRoom; email: string; emails: readonly string[] }>) {
+function RoomRow({ room, email }: Readonly<{ room: DealRoom; email: string }>) {
   const t = useT();
   const mayManage = useCanWrite("deal_room", "update");
   const [confirming, setConfirming] = useState(false);
@@ -131,7 +127,6 @@ function RoomRow({
       <RevokeSeat
         room={room}
         email={email}
-        emails={emails}
         open={confirming}
         onClose={() => setConfirming(false)}
       />
@@ -144,13 +139,11 @@ function RoomRow({
 function RevokeSeat({
   room,
   email,
-  emails,
   open,
   onClose,
 }: Readonly<{
   room: DealRoom;
   email: string;
-  emails: readonly string[];
   open: boolean;
   onClose: () => void;
 }>) {
@@ -179,8 +172,7 @@ function RevokeSeat({
       );
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: roomsOfKey(emails) });
-      queryClient.invalidateQueries({ queryKey: participantsKey(room.id) });
+      void refreshSeats(queryClient, room.id);
       onClose();
     },
   });

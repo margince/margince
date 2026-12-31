@@ -12,6 +12,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
+import { mailPreview } from "../../testing/controllermail.fixtures";
 import { meFixture } from "../../testing/mefixture";
 import { installFetchStub, meRoute } from "../../testing/story-utils";
 import {
@@ -20,7 +21,6 @@ import {
   renderWorklist,
   row,
 } from "../../testing/worklist.testkit";
-import { mailPreview } from "./controllermail.fixtures";
 import { NoticeCasesCard } from "./noticecases";
 
 beforeEach(() => {

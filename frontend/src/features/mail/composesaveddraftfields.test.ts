@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { describe, expect, it } from "vitest";
-import type { MailDraft } from "./composesaveddraftcalls";
+import type { MailDraft } from "../../lib/maildraft";
 import { fieldsOfDraft } from "./composesaveddraftfields";
 
 const DRAFT: MailDraft = {

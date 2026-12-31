@@ -2,7 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { components } from "../../api/schema";
-import type { MailDraft, SavedDraftFields } from "./composesaveddraftcalls";
+import type { MailDraft } from "../../lib/maildraft";
+import type { SavedDraftFields } from "./composesaveddraftcalls";
 import { fieldsOfDraft, sameFields } from "./composesaveddraftfields";
 import { replySubject } from "./replysubject";
 import { stripEveryKeyTag } from "./subjecttag";

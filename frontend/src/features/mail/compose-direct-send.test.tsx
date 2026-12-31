@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ToastProvider, ToastRegion } from "../../design-system/toast";
 import { en as englishCopy } from "../../i18n/en";
 import { entityTimelineKeys } from "../../lib/activitykeys";
+import { draftKey } from "../../lib/maildraft";
 import {
   fillSendableForm,
   installComposeClock,
@@ -17,7 +18,6 @@ import {
   render,
   stubRoutes,
 } from "../../testing/compose.testkit";
-import { draftKey } from "./composesaveddraftcalls";
 import { ComposeWindow } from "./composewindow";
 
 // A message sent past its refusal as a recorded exception is a sent message.

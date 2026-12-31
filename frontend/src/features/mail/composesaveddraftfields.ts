@@ -6,6 +6,7 @@ import { paragraphsFrom } from "../../design-system/richtext";
 import { localDateTimeValue } from "../../format/calendarday";
 import { stable } from "../../format/collate";
 import { addressKey } from "../../lib/addresskey";
+import type { MailDraft } from "../../lib/maildraft";
 import { distinctAddressLines } from "./composeaddresslist";
 import type { ChosenFile } from "./composeattachments";
 import { countriesOnMessage, sameCountries } from "./composecountries";
@@ -13,7 +14,6 @@ import type { Grounding } from "./composedraftcall";
 import type { ComposeFields } from "./composefields";
 import {
   groundedFiling,
-  type MailDraft,
   type SavedDraftFields,
 } from "./composesaveddraftcalls";
 import { sameScheduleSource, scheduleSourceOf } from "./composeschedule";

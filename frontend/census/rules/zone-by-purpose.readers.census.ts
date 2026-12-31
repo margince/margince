@@ -145,7 +145,7 @@ export const browserZoneSites: { file: string; why: string }[] = [
     why: "A guest on the public token link has only the browser's clock; a signed-in host starts from their own zone instead.",
   },
   { file: "features/privacy/confirmprivacy.tsx", why: PUBLIC },
-  { file: "features/privacy/confirmdetailsaction.tsx", why: PUBLIC },
+  { file: "features/contacts/confirmdetailsaction.tsx", why: PUBLIC },
   {
     file: "features/sign-in/setupclaim.tsx",
     why: "The first admin sets the installation up before any user or zone is stored; the browser's zone is the only one there is.",

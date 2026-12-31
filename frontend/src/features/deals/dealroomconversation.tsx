@@ -6,8 +6,8 @@ import { ErrorLine } from "../../design-system/errorline";
 import { Trash2 } from "../../design-system/icons";
 import { QueryStates } from "../../design-system/querystates";
 import { useT } from "../../i18n";
+import { roomBriefKey } from "../../lib/dealroom.keys";
 import { unwrap } from "../../lib/problem";
-import { roomBriefKey } from "./dealroombrief.key";
 import {
   AddDocument,
   DOCUMENT_GROUPS,

@@ -41,7 +41,7 @@ import { HostedEmail } from "../../lib/hostedwindows";
 import { useBriefedMeeting } from "../../lib/meetingbrief.address";
 import { useOpenEmail } from "../../lib/openemail";
 import { useKindWriteRefusal } from "../../lib/writerefusal";
-import { useWaitingDraftBand } from "../mail/composewaitingdraft";
+import { useWaitingDraftBand } from "./composewaitingdraft";
 import { ContactActions } from "./contactactions";
 import { ArchivedContactPage } from "./contactarchived";
 import { useConsentGuard } from "./contactconsentpanel";

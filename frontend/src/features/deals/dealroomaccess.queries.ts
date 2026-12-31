@@ -2,25 +2,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { stable } from "../../format/collate";
+import { participantsKey } from "../../lib/dealroom.keys";
 import { unwrap } from "../../lib/problem";
-import { roomBriefKey } from "./dealroombrief.key";
-
-export function participantsKey(roomId: string) {
-  return ["deal-room-participants", roomId] as const;
-}
-
-// Every read of "who sits where" (the room's roster and the contact page's
-// room list) goes stale together when a seat changes.
-export function refreshSeats(
-  queryClient: ReturnType<typeof useQueryClient>,
-  roomId: string,
-) {
-  return Promise.all([
-    queryClient.invalidateQueries({ queryKey: participantsKey(roomId) }),
-    queryClient.invalidateQueries({ queryKey: ["deal-rooms-of"] }),
-    queryClient.invalidateQueries({ queryKey: roomBriefKey(roomId) }),
-  ]);
-}
 
 type Seat = Pick<
   components["schemas"]["DealRoomParticipant"],

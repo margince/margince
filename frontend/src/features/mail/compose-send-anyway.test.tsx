@@ -12,6 +12,7 @@ import {
 import { writeMessage } from "../../design-system/richtext-testing";
 import { ToastProvider, ToastRegion } from "../../design-system/toast";
 import { en as englishCopy } from "../../i18n/en";
+import { draftKey } from "../../lib/maildraft";
 import {
   activity202,
   installComposeClock,
@@ -26,7 +27,6 @@ import {
   WHY_LABEL,
 } from "../../testing/compose.testkit";
 import { isPreviewDoor } from "../../testing/sendpermission.testkit";
-import { draftKey } from "./composesaveddraftcalls";
 import { ComposeWindow } from "./composewindow";
 
 // The email composer decides at Send. Nothing is asked while the rep writes,
