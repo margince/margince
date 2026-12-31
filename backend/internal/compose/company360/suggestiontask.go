@@ -83,13 +83,12 @@ func linkRecord(body *commonapi.CreateTaskRequest, entityType string, id openapi
 	if kind != commonapi.CreateTaskRequestLinksEntityTypeContact && kind != commonapi.CreateTaskRequestLinksEntityTypeDeal {
 		return
 	}
-	links := *body.Links
-	for _, linked := range links {
+	for _, linked := range *body.Links {
 		if linked.EntityType == kind && linked.EntityId == id {
 			return
 		}
 	}
-	next := links[0]
+	next := (*body.Links)[0]
 	next.EntityType, next.EntityId = kind, id
-	*body.Links = append(links, next)
+	*body.Links = append(*body.Links, next)
 }

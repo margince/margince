@@ -237,7 +237,8 @@
 /* A glyph is quieter than the row's words until it is reached for. */
 :where(.work-row-actions) .iconbtn,
 :where(.work-row-actions) .btn.btn-bare {
-  color: var(--textSecondary);
+  --btnInk: var(--textSecondary);
+  color: var(--btnInk);
 }
 
 .work-row-open {
