@@ -5,7 +5,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { en as englishCopy } from "../../i18n/en";
 import { meFixture, READS_RECORDS } from "../../testing/mefixture";
 import {
-  type Company360,
   company,
   emptyPage,
   jsonResponse,
@@ -15,7 +14,6 @@ import {
   stub,
   view,
 } from "./company360.testkit";
-import { CompanyTaskRows } from "./companytaskrows";
 
 // useMe only asks /v1/me once a workspace slug is resolved, and useCan denies
 // until it answers — so without the slug every in-place editor on this page
@@ -30,16 +28,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
   globalThis.localStorage.clear();
 });
-
-// The brief and the open-task list are components of their own, mounted here
-// directly rather than through the company page: the page does not render
-// either, so reaching for them through it would assert nothing.
-function renderNextSteps(
-  three60: Company360,
-  onOpenTask?: (step: { activity_id: string }) => void,
-) {
-  render(<CompanyTaskRows view={three60} onOpenTask={onOpenTask} />);
-}
 
 // The Focus card at the top of the Overview, once the 360 has drawn it.
 function focusCard(): Promise<HTMLElement> {
@@ -292,34 +280,6 @@ describe("company view — the context column belongs to the account, not to a t
 
     await userEvent.click(screen.getByRole("button", { name: "Partner" }));
     expect(screen.queryByRole("region", { name: "History" })).toBeNull();
-  });
-});
-
-describe("company view — next steps", () => {
-  it("marks an overdue task and names what it is linked to", async () => {
-    const three60 = view({
-      next_steps: {
-        data: [
-          {
-            activity_id: "a-1",
-            subject: "Send the renewal paperwork",
-            due_at: "2026-05-01T09:00:00Z",
-            overdue: true,
-            linked_deal_id: null,
-            linked_contact_id: null,
-            assignee_id: null,
-          },
-        ],
-        page: emptyPage,
-      },
-    });
-    stub(three60);
-    renderNextSteps(three60);
-
-    await waitFor(() =>
-      expect(screen.getByText("Send the renewal paperwork")).toBeTruthy(),
-    );
-    expect(screen.getByText(/days late/)).toBeTruthy();
   });
 });
 

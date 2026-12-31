@@ -7,69 +7,106 @@
   min-width: 0;
 }
 
-/* An open task as a row of the Tasks list, shaped like a Worklist row: the
-   tick, then the task and its chips, then its verbs opposite. */
-.co-taskrow {
-  display: grid;
-  grid-template-columns: var(--space-6) minmax(0, 1fr) auto;
-  column-gap: var(--space-3);
-  align-items: start;
+/* The rows keep their own inset, so words and heads stand on the panel's. */
+.co-tasks {
+  padding-inline: calc(var(--padPanel) - var(--space-3));
+  padding-block-end: var(--space-2);
+  outline: none;
 }
-.co-taskrow-tick {
-  display: flex;
-  justify-content: center;
-  padding-block-start: var(--space-1);
-}
-.co-taskrow-text {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-1);
-  min-width: 0;
-}
-.co-taskrow-title {
-  all: unset;
-  font: var(--fontHeadingXSmall);
-  color: var(--textPrimary);
-  text-wrap: pretty;
-  overflow-wrap: anywhere;
-}
-button.co-taskrow-title {
-  cursor: pointer;
-}
-button.co-taskrow-title:hover:where(:not(:disabled, [aria-disabled="true"])) {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-button.co-taskrow-title:focus-visible {
-  outline: var(--focus-ring);
-  outline-offset: 2px;
-}
-/* The task's own words, two lines at most: the details hold the rest. */
-.co-taskrow-why {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
-  max-width: 68ch;
+.co-tasks-line,
+.co-tasks-filter {
   margin: 0;
+  padding: var(--space-2) var(--space-3);
 }
-.co-taskrow-acts {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
+.co-tasks > .empty-line {
+  padding-inline: var(--space-3);
 }
-/* A group with nothing in it says so in one quiet line, never an empty box. */
-.co-tasklist-none {
-  margin: 0;
+.co-tasks-line {
+  font: var(--fontBody);
   color: var(--textSecondary);
 }
-@media (max-width: 720px) {
-  .co-taskrow {
-    grid-template-columns: var(--space-6) minmax(0, 1fr);
+.co-task-group[data-group="late"] .work-group-head > .heading {
+  color: var(--dangerText);
+}
+.co-tasks > .co-suggest {
+  margin-block: var(--space-3) var(--space-1);
+}
+/* One colleague's face moves no other row's due date out of line. */
+@container work-group (min-width: 36.0625rem) {
+  .co-tasks:has(.co-task-holder) .work-row-actions:has(> .co-task-verbs) {
+    --co-task-menus: calc(2 * (var(--controlHeight) + var(--gapActions)));
+
+    min-inline-size: calc(28px + var(--co-task-menus));
   }
-  .co-taskrow-acts {
-    grid-column: 2;
-    margin-block-start: var(--space-2);
+}
+/* The handle for the row's two menus; the row lays them out. */
+.co-task-verbs {
+  display: contents;
+}
+.co-task-holder {
+  display: inline-flex;
+}
+/* In a line of words colour alone does not tell a link. */
+.co-task-group .work-row-detail a {
+  text-decoration: underline;
+}
+.co-task-open {
+  display: grid;
+  gap: var(--space-2);
+}
+.co-task-move {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--gapActions);
+}
+/* A failed tick is told once, under the row's words. */
+.co-task-group .work-row-pick > .t-danger {
+  display: none;
+}
+@container work-group (max-width: 36rem) {
+  .co-task-group .work-row-title,
+  .co-task-group .work-row-way {
+    display: -webkit-box;
+    overflow-wrap: anywhere;
+    white-space: normal;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+  /* The tick stands level with the tile, not halfway down a tall row. */
+  .co-task-group .work-row-pick {
+    align-items: center;
+    align-self: start;
+    block-size: 28px;
+    margin-block-start: var(--space-1);
+  }
+  .co-task-group [data-bare] > .work-row-pick {
+    margin-block-start: 0;
+  }
+  .co-task-group .work-row-plain > .work-row-detail {
+    grid-column: 3;
+  }
+  .co-task-group .work-row-plain > .work-row-actions {
+    grid-area: 2 / 4 / auto / -1;
+    justify-content: flex-end;
+    margin-block-start: 0;
+    margin-inline-start: var(--space-3);
+  }
+  .co-task-group .work-row-plain > .work-row-time {
+    grid-column: 4 / -1;
+  }
+  .co-task-group .work-row-plain[data-bare] > .work-row-title {
+    grid-row: 1 / span 2;
+  }
+  /* With no date, "Set date" takes the second line and the title the first. */
+  .co-task-group .work-row-plain:not(:has(> .work-row-time)) > .work-row-title {
+    grid-area: 1 / 3 / auto / -1;
+  }
+}
+/* A record's link stands above the title's reach over the whole row. */
+@media (pointer: coarse) {
+  .co-task-group .work-row-detail a {
+    position: relative;
+    z-index: 1;
   }
 }

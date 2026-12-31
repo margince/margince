@@ -9,7 +9,7 @@ import { ShellWindows } from "../../testing/shellwindows";
 import { CompanyScreen } from "./companies";
 import type { SuggestionAction } from "./company360";
 import { type CompanyOverviewProps, CompanyReading } from "./companyreading";
-import { CompanyTaskList } from "./companytasklist";
+import { CompanySuggestedSteps } from "./companysuggestedsteps";
 
 // The rules the composite read exists to keep:
 //
@@ -257,7 +257,7 @@ export function overviewReading(
   );
 }
 
-// The advice rows, through the Tasks list the record page mounts them in.
+// The advice rows, in the section the Tasks tab mounts them in.
 export function renderSuggestions(
   three60: Company360,
   onPerform: (action: SuggestionAction) => void = () => {},
@@ -266,15 +266,15 @@ export function renderSuggestions(
   render(
     <>
       {head}
-      <CompanyTaskList
+      <CompanySuggestedSteps
         companyId={three60.company.id}
         view={three60}
         onPrepareMeeting={() => {}}
-        onDraftTo={() => {}}
         onOpenRecord={() => {}}
         onOpenReceipt={() => {}}
         onOpenEmail={() => {}}
         onPerform={onPerform}
+        onOpenTask={() => {}}
       />
     </>,
   );

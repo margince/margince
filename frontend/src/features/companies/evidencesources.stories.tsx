@@ -2,12 +2,10 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import type { ComponentProps } from "react";
 import type { Cited } from "../../components/citations";
 import { StoryProviders } from "../../testing/story-utils";
-import { EvidenceSources, fromCitations } from "./evidencesources";
-
-// The basis under a suggestion: the message it rests on as a row of its own,
-// and every other record as the compact citation chips beside it.
+import { EvidenceSources } from "./evidencesources";
 
 const meta: Meta = {
   title: "Records/Record 360/Evidence sources",
@@ -35,42 +33,53 @@ const basis: Cited[] = [
       attachment_count: 0,
     },
   },
-  { entity_type: "deal", entity_id: "d-1", name: "Fleet renewal 2027" },
+  {
+    entity_type: "deal",
+    entity_id: "d-1",
+    name: "Fleet renewal 2027",
+    at: "2026-06-30T09:00:00Z",
+    origin: "Open deal, last worked",
+  },
   { entity_type: "fact", entity_id: "f-1", name: "Headcount" },
 ];
 
 const noop = () => undefined;
 
-// The company page: a message drawer, a record route and a receipt drawer, so
-// every row and chip opens.
-export const EveryDoor: Story = {
-  render: () => (
-    <StoryProviders>
-      <EvidenceSources
-        sources={fromCitations(basis)}
-        onOpenEmail={noop}
-        onOpenRecord={noop}
-        onOpenReceipt={noop}
-      />
-    </StoryProviders>
-  ),
-};
+function sources(
+  props: Partial<ComponentProps<typeof EvidenceSources>> = {},
+): Story {
+  return {
+    render: () => (
+      <StoryProviders>
+        <EvidenceSources
+          evidence={basis}
+          said="Offer Dana two pilot slots"
+          now={new Date("2026-08-01T09:00:00Z")}
+          onOpenEmail={noop}
+          onOpenRecord={noop}
+          onOpenReceipt={noop}
+          {...props}
+        />
+      </StoryProviders>
+    ),
+  };
+}
 
-// The same doors in dark, where the message row and the chips must keep contrast.
+export const EveryDoor: Story = sources();
+
 export const EveryDoorDark: Story = {
   ...EveryDoor,
   globals: { theme: "dark" },
 };
 
-// A host with no receipt drawer: the fact is prose beside the deal's button.
-export const NoReceiptDrawer: Story = {
-  render: () => (
-    <StoryProviders>
-      <EvidenceSources
-        sources={fromCitations(basis)}
-        onOpenEmail={noop}
-        onOpenRecord={noop}
-      />
-    </StoryProviders>
-  ),
-};
+/** The words above name the deal, so its line says what the date is of. */
+export const NamedAbove: Story = sources({
+  said: "Move stalled deal “Fleet renewal 2027”",
+});
+
+/** With no way to open a record, its words still show on hover and focus. */
+export const NoDoors: Story = sources({
+  onOpenEmail: undefined,
+  onOpenRecord: undefined,
+  onOpenReceipt: undefined,
+});

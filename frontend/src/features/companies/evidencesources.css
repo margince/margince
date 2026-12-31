@@ -1,0 +1,24 @@
+/* SPDX-License-Identifier: BUSL-1.1
+ * SPDX-FileCopyrightText: 2026 Gradion */
+
+/* Quieter than the words it stands behind: the caption's size and ink. */
+.evidence-source,
+.evidence-source > span {
+  display: inline-flex;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  font: var(--fontBodySmall);
+  color: var(--textSecondary);
+}
+.evidence-source .btn.btn-link.source-link {
+  font: inherit;
+  color: inherit;
+}
+/* The words, not the icon's foot, stand on the line of the text beside them. */
+.evidence-source .source-link-name {
+  align-self: baseline;
+}
+.evidence-source .popover-trigger {
+  font: inherit;
+  color: inherit;
+}

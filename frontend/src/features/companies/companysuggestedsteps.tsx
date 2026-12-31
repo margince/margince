@@ -1,0 +1,325 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+import { useId } from "react";
+import { useAddAsTask } from "../../components/addastask";
+import { type OpenReceipt, WrittenBy } from "../../components/citations";
+import { CompanySuggestions } from "../../components/dealsuggestion";
+import { useDealSuggestions } from "../../components/dealsuggestions.queries";
+import { EntityRef } from "../../components/entityref";
+import { MeetingOthers } from "../../components/meetingothers";
+import { useViewOnlyShown } from "../../components/viewonly";
+import { AiPending } from "../../design-system/aipending";
+import { Button } from "../../design-system/atoms";
+import { Heading } from "../../design-system/heading";
+import { CalendarDays } from "../../design-system/icons";
+import { QuietVerbs } from "../../design-system/verbvolume";
+import { WorkGroup, WorkRow } from "../../design-system/workrow";
+import { activityStartReading } from "../../format/activitywhen";
+import { formatDateTimeAbbrev, formatNumber } from "../../format/format";
+import { useLocale, usePlural, useT } from "../../i18n";
+import type { MessageKey } from "../../i18n/en";
+import { useViewerZone } from "../../lib/viewerzone";
+import { useMeSettled } from "../../lib/writerefusal";
+import {
+  type AccountScan,
+  scanHasSettled,
+  scanIsLive,
+  useAccountScan,
+} from "./accountscan";
+import type { Company360 } from "./company360";
+import {
+  recordNamesIn,
+  SuggestedStep,
+  type Suggestion,
+  type SuggestionAction,
+} from "./company360.suggestions";
+import {
+  DismissFailed,
+  useAddedSetAside,
+  useCompanySetAside,
+} from "./companysetaside";
+import "./companysuggestedsteps.css";
+
+/**
+ * What Margince suggests on this company: its advice, the next meeting to
+ * prepare and the deals it found. Null with no suggestion and no read under way.
+ */
+export function CompanySuggestedSteps({
+  companyId,
+  view,
+  onPrepareMeeting,
+  onOpenRecord,
+  onOpenReceipt,
+  onOpenEmail,
+  onPerform,
+  onOpenTask,
+}: Readonly<{
+  companyId: string;
+  view: Company360;
+  onPrepareMeeting: (activityId: string) => void;
+  onOpenRecord: (entityType: string, entityId: string) => void;
+  onOpenReceipt: OpenReceipt;
+  onOpenEmail: (activityId: string) => void;
+  onPerform: (action: SuggestionAction) => void;
+  onOpenTask: (taskId: string) => void;
+}>) {
+  const t = useT();
+  const { locale } = useLocale();
+  const headingId = useId();
+  const adviceWithheld = view.sections_omitted.includes("suggestions");
+  const scan = useAccountScan(companyId, !adviceWithheld);
+  const deals = useDealSuggestions({ company_id: companyId });
+  const notNow = useCompanySetAside(companyId);
+  const added = useAddedSetAside(companyId);
+  const tasks = useAddAsTask();
+
+  // The scan's list holds the 360's own rows: the server merged, deduplicated
+  // and capped the two once.
+  const served = adviceWithheld ? [] : (scan?.findings ?? view.suggestions);
+  const suggestions = (served ?? []).filter(
+    ({ fingerprint }) => !added.isAdded(fingerprint),
+  );
+  const meeting = view.next_meeting;
+  const count =
+    suggestions.length + (meeting ? 1 : 0) + (deals.data?.length ?? 0);
+
+  if (count === 0 && !scanIsLive(scan) && !adviceWithheld) {
+    return null;
+  }
+  const nameOf = recordNamesIn(view);
+  const now = new Date(view.as_of);
+  return (
+    <section className="co-suggest" aria-labelledby={headingId}>
+      <div className="co-suggest-head">
+        <Heading size="xxsmall" as="h3" id={headingId}>
+          {t("co.tasks.suggested")}
+        </Heading>
+        {count > 0 && (
+          <span className="co-suggest-count t-num">
+            {formatNumber(count, locale)}
+          </span>
+        )}
+        <ScanCaption scan={scan} />
+      </div>
+      <ScanPending scan={scan} />
+      {(suggestions.length > 0 || meeting) && (
+        <WorkGroup>
+          {suggestions.map((suggestion) => (
+            <SuggestedStep
+              key={suggestion.fingerprint}
+              suggestion={suggestion}
+              now={now}
+              nameOf={nameOf}
+              onOpenRecord={onOpenRecord}
+              onOpenReceipt={onOpenReceipt}
+              onOpenEmail={onOpenEmail}
+              onPerform={onPerform}
+              adding={tasks.isAdding(suggestion.fingerprint)}
+              onAddTask={({ fingerprint }, body) =>
+                tasks.add({
+                  itemId: fingerprint,
+                  companyId,
+                  body,
+                  onOpen: onOpenTask,
+                  ...added.of(fingerprint),
+                })
+              }
+              defer={notNow.deferOf(suggestion.fingerprint)}
+            />
+          ))}
+          {meeting && (
+            <MeetingToPrepare
+              key="meeting"
+              meeting={meeting}
+              now={now}
+              onPrepare={onPrepareMeeting}
+            />
+          )}
+        </WorkGroup>
+      )}
+      <CompanySuggestions companyId={companyId} />
+      <StepNotes
+        view={view}
+        suggestions={suggestions}
+        dropped={scan ? scan.findings_dropped : view.suggestions_dropped}
+        failure={notNow.failure ?? added.failure}
+      />
+    </section>
+  );
+}
+
+// What the rows are read from. A reader who may not read one is told, because
+// a list made without it may be short.
+const WITHHELD_SOURCES: ReadonlyArray<{
+  section: Company360["sections_omitted"][number];
+  label: MessageKey;
+}> = [
+  { section: "next_meeting", label: "today.source.nextMeeting" },
+  { section: "deals", label: "today.source.deals" },
+  { section: "activities", label: "today.source.activities" },
+  { section: "suggestions", label: "today.source.suggestions" },
+];
+
+// A read with a time to resume at waits; nothing is moving yet.
+const isReading = (scan: AccountScan) =>
+  scanIsLive(scan) && !(scan.state === "queued" && scan.resumes_at);
+
+function ScanPending({ scan }: Readonly<{ scan?: AccountScan }>) {
+  const t = useT();
+  if (!scan || !isReading(scan)) return null;
+  return (
+    <div className="co-suggest-pending">
+      <AiPending
+        label={t(
+          scan.state === "running" ? "today.scan.reading" : "today.scan.queued",
+        )}
+        lines={2}
+      />
+    </div>
+  );
+}
+
+/** What the rows leave out or could not do, under them. */
+function StepNotes({
+  view,
+  suggestions,
+  dropped = 0,
+  failure,
+}: Readonly<{
+  view: Company360;
+  suggestions: readonly Suggestion[];
+  dropped?: number;
+  failure: Error | null;
+}>) {
+  const t = useT();
+  const { locale } = useLocale();
+  const refusal = useUnsaidRefusal(suggestions, view);
+  const withheld = WITHHELD_SOURCES.filter(({ section }) =>
+    view.sections_omitted.includes(section),
+  );
+  const adviceWithheld = view.sections_omitted.includes("suggestions");
+  return (
+    <div className="co-suggest-notes">
+      {!adviceWithheld && dropped > 0 && (
+        <p>{t("co.suggest.more", { count: formatNumber(dropped, locale) })}</p>
+      )}
+      {refusal && <p>{refusal}</p>}
+      {withheld.length > 0 && (
+        <p>
+          {t("today.withheld", {
+            sections: withheld.map(({ label }) => t(label)).join(", "),
+          })}
+        </p>
+      )}
+      {failure && <DismissFailed failure={failure} />}
+    </div>
+  );
+}
+
+function ScanCaption({ scan }: Readonly<{ scan?: AccountScan }>) {
+  const t = useT();
+  const plural = usePlural();
+  const { locale } = useLocale();
+  const zone = useViewerZone();
+  if (scan?.state === "queued" && scan.resumes_at) {
+    return (
+      <span className="co-suggest-read">
+        {t("co.suggest.scanAt", {
+          when: formatDateTimeAbbrev(scan.resumes_at, locale, zone),
+        })}
+      </span>
+    );
+  }
+  if (!scanHasSettled(scan) || !scan?.generated_by) return null;
+  const { read } = scan;
+  return (
+    <span className="co-suggest-read">
+      <WrittenBy by={scan.generated_by} kind="suggestion" />
+      {read &&
+        t("co.suggest.read", {
+          exchanges: plural("today.scan.readExchanges", read.exchanges, {
+            count: formatNumber(read.exchanges, locale),
+          }),
+          deals: plural("today.scan.readDeals", read.deals, {
+            count: formatNumber(read.deals, locale),
+          }),
+          days: formatNumber(read.window_days, locale),
+        })}
+    </span>
+  );
+}
+
+function MeetingToPrepare({
+  meeting,
+  now,
+  onPrepare,
+}: Readonly<{
+  meeting: NonNullable<Company360["next_meeting"]>;
+  now: Date;
+  onPrepare: (activityId: string) => void;
+}>) {
+  const t = useT();
+  const { locale } = useLocale();
+  const zone = useViewerZone();
+  const subjectId = useId();
+  const { participants } = meeting;
+  return (
+    <WorkRow
+      mark={{ icon: CalendarDays, label: t("timeline.kind.meeting") }}
+      title={<span id={subjectId}>{meeting.subject}</span>}
+      actions={
+        <QuietVerbs>
+          <Button
+            variant="ai"
+            aria-describedby={subjectId}
+            onClick={() => onPrepare(meeting.activity_id)}
+          >
+            {t("today.meeting.prepare")}
+          </Button>
+        </QuietVerbs>
+      }
+    >
+      <div className="co-suggest-case">
+        <span className="t-num">
+          {activityStartReading(
+            meeting.starts_at,
+            meeting.occurred_precision,
+            locale,
+            zone,
+            now,
+          )}
+        </span>
+        <span>
+          {participants.map(({ contact_id, display_name }, at) => (
+            <span key={contact_id}>
+              {at > 0 && ", "}
+              <EntityRef kind="contact" id={contact_id} name={display_name} />
+            </span>
+          ))}
+          <MeetingOthers
+            others={meeting.other_participants}
+            more={meeting.participants_more}
+            afterContacts={participants.length > 0}
+          />
+        </span>
+      </div>
+    </WorkRow>
+  );
+}
+
+// Why the rows carry no verb, said once under them. The page's View only chip
+// says it for a lapsed license or a read seat; without the chip it is the role.
+function useUnsaidRefusal(
+  suggestions: readonly Suggestion[],
+  view: Company360,
+): string | undefined {
+  const t = useT();
+  const pageSaysIt = useViewOnlyShown("company", view.company);
+  // Before /me settles the chip is absent because nothing is known yet.
+  const settled = useMeSettled();
+  const blocked = suggestions.some(({ action }) => action?.blocked_reason);
+  return settled && !pageSaysIt && blocked
+    ? t("co.suggest.refused")
+    : undefined;
+}

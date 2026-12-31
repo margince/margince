@@ -1,0 +1,87 @@
+/* SPDX-License-Identifier: BUSL-1.1
+ * SPDX-FileCopyrightText: 2026 Gradion */
+
+.co-changes {
+  margin-block-start: var(--space-4);
+  outline: none;
+}
+
+.co-changes-state {
+  grid-column: 1 / -1;
+}
+
+.co-changes-state:not([data-state="loading"]) {
+  padding: var(--space-2) var(--space-3);
+}
+
+/* A change is read whole here: its row opens nothing that says the rest. */
+.co-changes .work-row-title,
+.co-changes .work-row-detail {
+  display: block;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.co-changes-detail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--space-4);
+}
+
+.co-changes-detail > .link-button {
+  text-decoration: underline;
+}
+
+/* The handle for what holds focus as a row leaves; the row lays its verbs out. */
+.co-changes-verbs {
+  display: contents;
+}
+
+/* The opened row's own changes stand on its columns, not one inset further in. */
+.co-changes .work-row-open > * > .work-group {
+  margin-inline: calc(-1 * var(--space-3));
+}
+
+@media (hover: hover) {
+  .co-changes .work-row:hover:has(> .work-row-open) {
+    background: none;
+  }
+}
+
+/* On a phone the two glyphs fit under the day, so no row grows a line for them. */
+@container work-group (max-width: 36rem) {
+  .co-changes .work-row-plain {
+    grid-template-rows: auto 1fr;
+  }
+
+  .co-changes .work-row-plain > .work-row-detail {
+    grid-column: 3;
+  }
+
+  .co-changes .work-row-plain > .work-row-actions {
+    grid-area: 1 / 4 / span 2 / -1;
+    align-self: end;
+    justify-content: flex-end;
+    margin-block-start: var(--space-6);
+    margin-inline-start: var(--space-3);
+  }
+
+  .co-changes .work-row-plain > .work-row-time {
+    grid-column: 4 / -1;
+  }
+
+  .co-changes .work-row-plain[data-bare] > .work-row-title {
+    grid-row: 1 / span 2;
+  }
+}
+
+.co-changes > .load-more {
+  margin: var(--space-2) var(--space-3);
+}
+
+/* While rows are folded, "Show N more" is the next step, not the next page. */
+.co-changes > .work-group:has(> .work-group-more) ~ .load-more {
+  display: none;
+}
