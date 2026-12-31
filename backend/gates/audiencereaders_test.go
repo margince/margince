@@ -61,8 +61,8 @@ import (
 var audienceScopeMarkers = []string{
 	"ActivityContentAmong", "ActivityContentForIDs", "ContentReadableInSnapshot", "CountReadableActivities", "BookedMeetingFilter",
 	"ActivityContentClause", "ActivityHiddenContentClause", "ActivityMessageContentClause", "ActivityAudienceArm", "AudienceWorkspaceOnly", "WorkspaceAudienceSQL", "AutomaticMailContent",
-	// WorkspaceAudienceSQL for a task and for every message its title can quote.
-	"TaskWordsWorkspaceOnly",
+	// WorkspaceAudienceSQL for an activity and for every message a task can quote.
+	"WordsWorkspaceOnly",
 	// WorkspaceAudienceSQL plus the restricted-message test, for a system pass.
 	"VisibleToAllSQL",
 	// Gates a statement's activities once; TestEveryContentGateRendersItsMarkOnce
