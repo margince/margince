@@ -2,7 +2,7 @@
 # Turn on the public technology lookup
 
 The handbook page [Relationships, introductions and research](../handbook/relationships-and-research.md)
-covers what a user sees: the **Technology** card on a company. This page is for the operator: the
+covers what a user sees: **Technology** on the **Profile** tab of a company. This page is for the operator: the
 setting that turns the lookup on, what queues it, and how to check it ran.
 
 The lookup reads free public sources: DNS records, certificate transparency logs, and the pages the
@@ -86,8 +86,8 @@ changes every minute.
 Each lane that **completed** decides its own fields and removes the rows it no longer sees. A lane that
 **failed** changes nothing, so an outage is never recorded as "this company runs no services". The lane
 outcomes keep `empty`, `failed` and `refused` (`robots.txt` refused the page read) apart. A refresh never
-removes a row a human wrote. Such a row's source is `human`, and the card splits rows by field, not by
-source, so it stays on the card.
+removes a row a human wrote. Such a row's source is `human`, and **Technology** picks rows by field, not by
+source, so it stays there.
 
 ## The cache
 

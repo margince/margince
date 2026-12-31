@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: frontend/src/features/contacts/introreplace.tsx frontend/src/features/contacts/introdrawer.tsx frontend/src/features/contacts/contactnetwork frontend/src/features/contacts/contactstanding.ts frontend/src/features/contacts/contactstrengthsentence.ts frontend/src/features/import/linkedin-import.tsx backend/internal/shared/kernel/relstrength backend/internal/compose/contact360/lasttouch.go backend/internal/modules/introductions backend/internal/modules/contacts/linkedinmatch.go backend/internal/compose/deepread.go backend/internal/platform/webread backend/internal/platform/techprofile frontend/src/features/companies/companyfactspanel.tsx frontend/src/features/companies/companyfactcard.tsx frontend/src/features/companies/companydeepread.tsx frontend/src/features/companies/companytechnical.tsx frontend/src/features/companies/companygrowthfit.tsx frontend/src/features/companies/companies.hierarchy.tsx -->
+<!-- describes: frontend/src/features/contacts/introreplace.tsx frontend/src/features/contacts/introdrawer.tsx frontend/src/features/contacts/contactnetwork frontend/src/features/contacts/contactstanding.ts frontend/src/features/contacts/contactstrengthsentence.ts frontend/src/features/import/linkedin-import.tsx backend/internal/shared/kernel/relstrength backend/internal/compose/contact360/lasttouch.go backend/internal/modules/introductions backend/internal/modules/contacts/linkedinmatch.go backend/internal/compose/deepread.go backend/internal/platform/webread backend/internal/platform/techprofile frontend/src/features/companies/companyfactspanel.tsx frontend/src/features/companies/companyfactcard.tsx frontend/src/features/companies/companydeepread.tsx frontend/src/features/companies/companytechnical.tsx frontend/src/features/companies/companygrowthfit.tsx frontend/src/features/companies/companydossier.tsx frontend/src/lib/factview.ts frontend/src/features/companies/companies.hierarchy.tsx -->
 # Relationships, introductions and research
 
 Four questions go together here. Who here already knows a contact, from mail or from your LinkedIn network? How do you get a warm introduction to someone you do not know? What can Margince read about a company from its own website? And what does the company publicly run?
@@ -272,7 +272,7 @@ To have Margince read a customer company's website, open the company's **Profile
 1. Open the company and choose the **Profile** tab.
 2. Go to **Facts**. The line under the name says when the website was read, or that it was not.
 3. Press **Read website** or **Read website again**. You see the button when the company has a website and you may edit the company.
-4. Read the results under **Facts**. Press **To check** to see the facts that may be wrong. A read that failed says why.
+4. Read the results under **Profile** and **Facts**. Press **To check** to see the facts that may be wrong. A read that failed says why.
 If you see "Website research is not configured on this server.", your Margince has no website reader.
 Also called: enrich a company, company lookup, scrape a website, read a company.
 
@@ -300,7 +300,7 @@ An address on another domain is recorded as skipped and never fetched. Margince 
 
 | It says | What happened |
 |---|---|
-| **Read from {domain} on {date}.** | No pages were left to read |
+| **Read from {domain} on {date}.** | With no other note, no pages were left to read. If the read stopped at a limit, the card says which one, as in the next three rows |
 | **Read up to the page limit** | 60 pages, or fewer where your Margince set a lower limit |
 | **Read up to the size limit** | 32 MB across the whole read |
 | **Read up to the time limit** | Four minutes |
@@ -333,13 +333,15 @@ To check what Margince read about a company, open its **Profile** tab, go to **F
 2. Under **Facts**, press **To check**.
 3. Read the reason and the words from the website. Then press **Confirm**, **Correct** or **Remove**.
 A fact is there when its value does not fit its kind or looks like a copy. It is also there when Margince was not sure. A fact you confirm stays as it is when the website is read again.
+
+You see **Confirm**, **Correct** and **Remove** only if you may edit the company. A value that does not fit its kind has no **Confirm** in this list. If it is right, press **All**, then the value, and press **Confirm** there.
 Also called: check company data, wrong facts, clean up research results.
 
 ### Other readings
 
 - **Summary**: what this company *is*, written only from facts already on file, with its sources under it. It is at the top of the **Profile** tab. Press **Write summary** or **Rewrite summary** for a new one. Without an AI model the tab shows no summary.
 - **Account scan**: a reading of one company *for you*, naming records and showing words. It is never shared, because it is made from what you can see.
-- **Growth fit**: what this company is worth to *you*, in bands. It is on the **Profile** tab while the company has no open deal and no live project. It lists only the facts that are missing or out of date, and says how many it needs. If you may edit the company, add one there. Technology is the one you cannot add: only a read of the website finds it.
+- **Growth fit**: what this company is worth to *you*, in bands. It is on the **Profile** tab while the company has no open deal and no live project. It is not there on an archived company, or if you may not see the company's deals or projects. It lists only the facts that are missing or out of date, and says how many it needs. If you may edit the company, add one there. Technology is the one you cannot add: only a read of the website finds it.
 - **VAT check**: asks the EU list and keeps the answer. A company never checked shows as not checked, not as failed.
 - **Group totals**: the numbers of a parent company, under **Connections** on the **Profile** tab. The companies under it that you can read are added in, and a line counts those you cannot. Where no exchange rate is there, it shows no total and does not guess a rate. **Won this quarter** counts deals by the day they were won. Pick **Year**, **Quarter** or **Month**, or step back with the arrows, to see an earlier period.
 

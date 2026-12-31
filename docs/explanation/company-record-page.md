@@ -182,7 +182,7 @@ shared system prompt is strict about grounding:
 Nothing is cached: a question is asked and read once. Ask does not get the company profile, because
 those are approved statements, and none of the three questions is about them.
 
-On the page, Ask sits at the top of the side column (`companyassistant.tsx`), so it is there on every tab. On a phone it is closed until the reader opens it. An archived company has none. The panel is keyed by company, so an answer about one account never stays on the page of the next.
+On the page, Ask sits at the top of the side column (`companyassistant.tsx`), so it is there on every tab. An archived company has none. On a phone it is closed until the reader opens it. Every tab but Overview also folds the whole side column there, behind **All details**, the button beside the name (`recordview.fold.ts`). The panel is keyed by company, so an answer about one account never stays on the page of the next.
 
 ## Suggestions
 
@@ -366,7 +366,7 @@ The tab holds what the company *is*, apart from what is going on with it. `Compa
 |---|---|---|
 | Profile | the dossier, the key figures, and what the company says about itself | `companyprofilechapter.tsx` |
 | Facts | what was read from its website or added by a colleague, and the button that reads the site | `companyfactspanel.tsx` |
-| Growth fit | the band and the inputs it rests on; there only for a live company with nothing in flight and a 360 that answered | `companygrowthfit.tsx` |
+| Growth fit | the band and the inputs it rests on; there only when the company is not archived, the 360 answered, and it shows no open deal and no live project. A reader who may not see its deals or projects gets no growth fit | `companygrowthfit.tsx` |
 | Connections | the parent company, the relationships, and the group totals when they count two companies or more | `companyconnections.tsx` |
 | Record keeping | registration, technology, private mail, and how the record came to be | `companyrecordchapter.tsx` |
 

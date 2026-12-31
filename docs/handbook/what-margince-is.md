@@ -264,7 +264,9 @@ Also called: help, FAQ, knowledge base, ask Margince.
 When the handbook does not cover a question, Margince asks your company's default document set next and says so. When neither covers it, you get **Not covered by this set** instead of a guess. To ask one set of your choice, choose **Ask your documents** under the search field. Pick a **Document set**, type in **Your question** and choose **Ask**.
 
 ### How do I ask Margince a question about a company?
-To ask about one company, open the company and use **Ask about this company**, at the top of the details beside its tabs. On a phone, press it to open it. It offers fixed questions (**What is open here?**, **Prepare for a meeting** and **What changed recently?**), answered from the records you can open. It takes no text of your own. For a question in your own words about how Margince works, use **Ask your documents** (⌘K).
+To ask about one company, open the company and use **Ask about this company**, at the top of the details beside its tabs. On a phone, press it to open it. On a tab other than **Overview**, first press **All details**, the arrow beside the name.
+
+It offers fixed questions (**What is open here?**, **Prepare for a meeting** and **What changed recently?**), answered from the records you can open. It takes no text of your own. For a question in your own words about how Margince works, use **Ask your documents** (⌘K).
 Also called: company summary, meeting prep, what's going on with this account.
 
 ### Where is the Ask box?
