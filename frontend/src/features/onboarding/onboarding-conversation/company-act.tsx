@@ -4,7 +4,7 @@ import type { components } from "../../../api/schema";
 import { ErrorLine } from "../../../design-system/errorline";
 import { useLocale, useT } from "../../../i18n";
 import { useMe } from "../../../lib/session";
-import { InstallationSetup } from "../../sign-in/installation-setup";
+import { InstallationSetup } from "../installation-setup";
 import { OnboardingGate } from "../onboarding-gate";
 import { CompanyActArtifact } from "./artifact";
 import {

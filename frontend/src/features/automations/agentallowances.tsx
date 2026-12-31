@@ -17,9 +17,9 @@ import { lockFor } from "../../format/settinglocks";
 import { UTC_ZONE } from "../../format/timezone";
 import { type Locale, type Translator, useLocale, useT } from "../../i18n";
 import { useCan, useCanWrite } from "../../lib/capability";
+import { useUpdateInstallationSettings } from "../../lib/installation-settings.update";
 import { problemMessageOf } from "../../lib/problem";
 import { useInstallationSettings } from "../../lib/uploadlimit";
-import { useUpdateInstallationSettings } from "../sign-in/installation-settings";
 import {
   type Allowances,
   COUNTS,

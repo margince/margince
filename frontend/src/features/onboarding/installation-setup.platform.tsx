@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { ImapMailboxForm } from "../../components/imap-connect-form";
 import { OAuthAppSteps } from "../../components/oauth-app-steps";
 import { RedirectUris } from "../../components/oauth-redirects";
 import { Button, Field, TextInput } from "../../design-system/atoms";
@@ -17,7 +18,6 @@ import {
   type Vendor,
   vendorCopy,
 } from "../../lib/oauth-app";
-import { ImapMailboxForm } from "../capture/imap-connect-form";
 
 /**
  * What the company runs on: one answer covering mail and sign-in.

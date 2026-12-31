@@ -11,10 +11,10 @@ import {
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { type Locale, LocaleProvider } from "../../i18n";
-import { de } from "../../i18n/de";
-import { en as englishCopy } from "../../i18n/en";
-import { installFetchStub, jsonResponse } from "../../testing/story-utils";
+import { type Locale, LocaleProvider } from "../i18n";
+import { de } from "../i18n/de";
+import { en as englishCopy } from "../i18n/en";
+import { installFetchStub, jsonResponse } from "../testing/story-utils";
 import { ImapConnectForm } from "./imap-connect-form";
 
 // The inline IMAP connect form (Task 6): first-connect and reconnect for the

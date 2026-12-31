@@ -1,6 +1,7 @@
 import { useId, useState } from "react";
 import type { components } from "../../api/schema";
 import { OAuthOutcomeNote } from "../../components/connectors.notices";
+import { ImapConnectForm } from "../../components/imap-connect-form";
 import { MailSharingPlate } from "../../components/mail-sharing";
 import { Button, EmptyState } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
@@ -31,7 +32,6 @@ import { isImportWindow } from "../../mail-history/window-picker";
 import { ConnectFlow } from "./connect-flow";
 import { ConnectionAccountRow, offersReconnect } from "./connection-account";
 import { ConnectTiles } from "./connection-empty";
-import { ImapConnectForm } from "./imap-connect-form";
 import "./connectors.css";
 
 // The Connections family has one entry for the Settings screen: the mailbox card

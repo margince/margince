@@ -3,15 +3,14 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useId, useState } from "react";
-import { api } from "../../api/client";
-import type { components } from "../../api/schema";
-import { CaptureNotice } from "../../components/capture-notice";
-import { Button, Field, Modal, TextInput } from "../../design-system/atoms";
-import { ErrorLine } from "../../design-system/errorline";
-import { Heading } from "../../design-system/heading";
-import { useFieldFaults } from "../../design-system/savepage";
-import { formatNumber, identifierNumber } from "../../format/format";
-import { useLocale, useT } from "../../i18n";
+import { api } from "../api/client";
+import type { components } from "../api/schema";
+import { Button, Field, Modal, TextInput } from "../design-system/atoms";
+import { ErrorLine } from "../design-system/errorline";
+import { Heading } from "../design-system/heading";
+import { useFieldFaults } from "../design-system/savepage";
+import { formatNumber, identifierNumber } from "../format/format";
+import { useLocale, useT } from "../i18n";
 import {
   IMAP_PORT_DEFAULT,
   imapErrorMessage,
@@ -20,21 +19,18 @@ import {
   type Range,
   rangeFault,
   rangeParams,
-} from "../../lib/imapconnect";
-import {
-  type FieldLabels,
-  fieldCheckSentence,
-  unwrap,
-} from "../../lib/problem";
+} from "../lib/imapconnect";
+import { type FieldLabels, fieldCheckSentence, unwrap } from "../lib/problem";
+import { CaptureNotice } from "./capture-notice";
 import {
   ImapSendFields,
   READ_ONLY,
   smtpPort,
   smtpRequest,
 } from "./imap-send-fields";
-import "../../design-system/querystates.css";
+import "../design-system/querystates.css";
 import "./imap-connect-form.css";
-import { invalidateHealthAffecting } from "../../lib/healthwrites";
+import { invalidateHealthAffecting } from "../lib/healthwrites";
 
 // The IMAP connect flavor (RC-8/Task 6): the credential providers' first-
 // connect and reconnect both happen through this one form — there is no OAuth
