@@ -106,9 +106,8 @@ func technicalChangeRecorder() contacts.TechnicalChangeRecorder {
 	}
 }
 
-// technicalFingerprint takes the state a change arrived at AND the state it
-// left, so a move to Microsoft from Google and one from a self-hosted server
-// are two findings. A pass over an unchanged company produces no change at all.
+// technicalFingerprint takes the state a change arrived at and the state it left.
+// Two moves to Microsoft, from Google and from an own server, are two findings.
 func technicalFingerprint(change contacts.TechnicalChange) string {
 	return fingerprintOf(technicalSource, change.CompanyID.String(),
 		change.Field, change.ValueKey, string(change.Kind), change.Previous)
@@ -154,8 +153,8 @@ func resolveContradicted(ctx context.Context, tx pgx.Tx, change contacts.Technic
 	return nil
 }
 
-// contradictedBy is every change that stops being true: one that arrived at the
-// value the company left, and one that said the value it arrived at was gone.
+// contradictedBy is every change that stops being true. One kind arrived at the
+// value the company left, the other said the value it arrived at was gone.
 func contradictedBy(change contacts.TechnicalChange) []contacts.TechnicalChange {
 	named := func(kind contacts.TechnicalChangeKind, key, value, previous string) contacts.TechnicalChange {
 		return contacts.TechnicalChange{
@@ -163,8 +162,8 @@ func contradictedBy(change contacts.TechnicalChange) []contacts.TechnicalChange 
 			ValueKey: key, Value: value, Previous: previous,
 		}
 	}
-	// Previous is part of a stored fingerprint: the value itself on a "gone",
-	// and what this change arrived at on the move it reverses.
+	// Previous is part of a stored fingerprint. A "gone" stores the value itself,
+	// and the move this one reverses stores the value reached here.
 	arrived := named(contacts.TechnicalGone, change.ValueKey, change.Value, change.Value)
 	switch change.Kind {
 	case contacts.TechnicalAppeared:

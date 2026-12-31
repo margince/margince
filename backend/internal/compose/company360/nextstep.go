@@ -117,10 +117,8 @@ func recommendedNextStep(companyID ids.CompanyID, in suggestionInputs) nextStep 
 	return nextStep{body: taskBody(subject, "company", companyID.UUID)}
 }
 
-// taskBody is a step as POST /tasks takes it. `source` is manual because a
-// rep pressing the button on this card is the origin of the task, whichever
-// screen the button sits on, and recording anything else would put an actor
-// in the audit trail who did not decide it.
+// taskBody is a step as POST /tasks takes it. `source` is manual, because the
+// rep who pressed the button decided on the task, whichever screen shows it.
 //
 //nolint:staticcheck // ST1003: the field names mirror the oapi-codegen type this must assign to
 func taskBody(

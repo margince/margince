@@ -116,8 +116,8 @@ func TestVendorNamesAreNeverTranslated(t *testing.T) {
 	}
 }
 
-// What the lane builds is what a later reading contradicts: the state it left,
-// however it was reached, and a "gone" of the state it arrived at.
+// A reading contradicts the state it left, however that was reached, and a
+// "gone" of the state it arrived at.
 func TestAChangeContradictsWhatSaidItsOldStateStands(t *testing.T) {
 	reading := func(kind contacts.TechnicalChangeKind, value, previous string) contacts.TechnicalChange {
 		return contacts.TechnicalChange{

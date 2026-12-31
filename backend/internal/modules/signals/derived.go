@@ -273,8 +273,8 @@ func derivedEvidenceRows(in []DerivedEvidence) []map[string]any {
 	return out
 }
 
-// columnStatus and the states are the one spelling of the triage column: the CAS
-// predicate and the audit's before-image must agree, and two literals would drift.
+// One spelling of the triage column and its states, so that the CAS predicate
+// and the audit's before-image agree.
 const (
 	columnStatus   = "status"
 	statusOpen     = "open"
@@ -342,9 +342,8 @@ func settleSignalTx(ctx context.Context, tx pgx.Tx, signalID ids.UUID, move stat
 	if err != nil {
 		return false, err
 	}
-	// The status predicate IS the CAS: a signal a human already triaged has
-	// left move.from behind, the update matches nothing, and the false below
-	// says their judgement stands.
+	// The status predicate is the CAS. A signal a human already triaged has left
+	// move.from behind, so the update matches nothing and their judgement stands.
 	var args []any
 	arg := func(value any) string { args = append(args, value); return fmt.Sprintf("$%d", len(args)) }
 	query := `
@@ -365,8 +364,7 @@ func settleSignalTx(ctx context.Context, tx pgx.Tx, signalID ids.UUID, move stat
 		return false, nil
 	}
 	if move.to != statusOpen {
-		// The append-only outcome row (data-model §12.5), the same one the triage
-		// endpoint writes.
+		// The append-only outcome row, the same one the triage endpoint writes.
 		args = nil
 		statement := `INSERT INTO signal_resolution (id, signal_id, outcome, resolved_by, source, captured_by)
  VALUES (` + arg(ids.NewV7()) + `, ` + arg(signalID) + `, ` + arg(move.to) + `, ` + arg(storekit.UUIDOrNil(actor.UserID)) + `, ` + arg(move.source) + `, ` + arg(actor.ID) + `)`

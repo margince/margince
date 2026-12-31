@@ -157,34 +157,13 @@ func nextStepsSection(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID, n
 	return steps, page, sources, nil
 }
 
-// openTaskPromises reads the account's open tasks for the moment card, up to a
-// bound wide enough that the ranking is not decided by where the read stopped,
-// each paired with when it was filed.
+// openTaskPromises reads the promises the moment card ranks, with when each was
+// filed, which breaks a tie between two due on one day.
 //
-// Held by: TestATaskCarriesTheMomentItWasFiled (moment_test.go), which fails
-// when a task reaches the ranking without its filing moment.
+// Held by: TestATaskCarriesTheMomentItWasFiled (moment_test.go).
 //
-// A SEPARATE CALL, not the section's rows. The section shows a PAGE — the
-// earliest deadlines — and the moment card RANKS over the set, asking which
-// promise slipped most recently. Those two disagree exactly where it matters:
-// on an account with more overdue tasks than the page holds, the one that
-// slipped yesterday, which is the one still worth rescuing, is the row that
-// fell off.
-//
-// The filing moment travels because it breaks ties between two promises sharing
-// a due date. The wire contract does not carry it — the account's task list does
-// not show when a task was filed — so it rides beside the rows rather than
-// widening a payload with a field no client renders.
-//
-// SYSTEM-MINTED TASKS ARE NOT PROMISES, so this read excludes them and the
-// task list keeps them. A check-in or renewal reminder the clock minted is
-// the product nudging the reader; rendering it as "You owe them" tells the
-// reader they made a promise nobody made. Excluded in the statement rather
-// than after it, so that a page of overdue reminders cannot crowd a genuine
-// promise out of the bound. The contact page's promise rungs and the
-// review_commitments sweep hold the same line (contact360's owedPromises,
-// activities' ExcludeSystemMinted), so no two surfaces disagree about what
-// is owed.
+// The section's page can leave out a promise that slipped yesterday, so the card
+// has its own bound. A reminder the system wrote is no promise, and never fills it.
 func openTaskPromises(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID, now time.Time, opts AssembleOptions, limit int) ([]companiesapi.Company360NextStep, []time.Time, error) {
 	tasks, err := readNextSteps(ctx, tx, companyID, now, opts, limit, true)
 	if err != nil {
@@ -231,8 +210,8 @@ func hiddenNextStepsExist(ctx context.Context, tx pgx.Tx, companyID ids.CompanyI
 	return hidden, err
 }
 
-// openTask is one task row: what the wire carries, when it was filed, where its
-// promise came from, and how many rows matched the read it came with.
+// openTask is one task row. `source` is where its promise came from, `matching`
+// how many rows matched the read.
 type openTask struct {
 	step     companiesapi.Company360NextStep
 	filed    time.Time
