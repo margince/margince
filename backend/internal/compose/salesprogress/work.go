@@ -198,7 +198,7 @@ func nextDealTasks(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID, now time.
 		a.due_has_time, `+storekit.IntentWireSQL("a", "due")+`
 		FROM activity_link l JOIN activity a ON a.id = l.activity_id
 		WHERE l.deal_id = ANY($1) AND a.archived_at IS NULL AND a.restricted_at IS NULL AND a.kind = 'task' AND NOT a.is_done`+
-		auth.TaskWordsWorkspaceOnly("a")+` AND `+current+`
+		auth.WordsWorkspaceOnly("a")+` AND `+current+`
 		ORDER BY l.deal_id, `+storekit.TaskDueOrderSQL("a")+` NULLS LAST, a.created_at, a.id`, args...)
 	if err != nil {
 		return nil, err
