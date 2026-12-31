@@ -1,0 +1,74 @@
+/* SPDX-License-Identifier: BUSL-1.1
+ * SPDX-FileCopyrightText: 2026 Gradion */
+
+.co-changes {
+  margin-block-start: var(--space-4);
+  outline: none;
+}
+
+.co-changes-state {
+  grid-column: 1 / -1;
+}
+
+.co-changes-state:not([data-state="loading"]) {
+  padding: var(--space-2) var(--space-3);
+  color: var(--textSecondary);
+}
+
+/* A change is read whole here: its row opens nothing that says the rest. */
+.co-changes .work-row-title,
+.co-changes .work-row-detail {
+  display: block;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+/* The one row that opens: its own changes name every product. */
+.co-changes [data-key="technology"] > .work-row-detail {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.co-changes-detail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--space-4);
+}
+
+.co-changes-detail > .link-button {
+  margin-block: -2px; /* ds:ignore cancels the link's own padding, so rows stay level */
+  text-decoration: underline;
+}
+
+/* The handle for what holds focus as a row leaves; the row lays its verbs out. */
+.co-changes-verbs {
+  display: contents;
+}
+
+/* The opened row's own changes stand on its columns, not one inset further in. */
+.co-changes .work-row-open > * > .work-group {
+  margin-inline: calc(-1 * var(--space-3));
+}
+
+@media (hover: hover) {
+  .co-changes
+    .work-row:hover:not(:disabled, [aria-disabled="true"]):has(
+      > .work-row-open
+    ) {
+    background: none;
+  }
+}
+
+.co-changes > .load-more {
+  margin: var(--space-2) var(--space-3); /* ds:ignore stands on the rows' inset */
+}
+
+/* While rows are folded, "Show N more" is the next step, not the next page. */
+.co-changes > .work-group:has(> .work-group-more) ~ .load-more {
+  display: none;
+}

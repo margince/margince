@@ -3,9 +3,11 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { TASK_TYPES, type TaskType } from "../lib/tasktype";
+import { WorkGroup, WorkRow } from "../design-system/workrow";
+import { useT } from "../i18n";
+import { TASK_TYPES, type TaskType, taskTypeLabel } from "../lib/tasktype";
 import { StoryProviders } from "../testing/story-utils";
-import { TaskTypeChip, TaskTypeField } from "./tasktype";
+import { TaskTypeChip, TaskTypeField, taskTypeMark } from "./tasktype";
 
 const meta: Meta = {
   title: "Patterns/Task type",
@@ -31,6 +33,24 @@ export const EveryType: Story = {
     </div>
   ),
 };
+
+function Rows() {
+  const t = useT();
+  return (
+    <WorkGroup>
+      {TASK_TYPES.map((type, at) => (
+        <WorkRow
+          key={type}
+          mark={taskTypeMark(type, t, at === 0 ? "danger" : undefined)}
+          title={t(taskTypeLabel(type))}
+        />
+      ))}
+    </WorkGroup>
+  );
+}
+
+/** Every type as the mark of its row; the first is late. */
+export const AsTheMarkOfARow: Story = { render: () => <Rows /> };
 
 function Picker() {
   const [type, setType] = useState<TaskType>("review");

@@ -2,187 +2,396 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 /** @vitest-environment happy-dom */
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import type { components } from "../../api/schema";
-import { UTC_ZONE } from "../../format/timezone";
-import { LocaleProvider } from "../../i18n";
+import {
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { useTaskUpdate } from "../../components/taskwrite";
+import { ToastProvider, ToastRegion } from "../../design-system/toast";
 import { en } from "../../i18n/en";
-import { pretendReaderZone } from "../../testing/readerzone.testkit";
-import { StoryProviders } from "../../testing/story-utils";
-import { CompanyTaskRows } from "./companytaskrows";
+import {
+  installFetchStub,
+  jsonResponse,
+  StoryProviders,
+} from "../../testing/story-utils";
+import type { OpenStep } from "./companytask.groups";
+import {
+  AS_OF,
+  COLLEAGUE,
+  LATE,
+  LATER,
+  READER,
+  TODAY,
+  tabRoutes,
+  UNDATED,
+} from "./companytask.testkit";
+import { CompanyTaskRow } from "./companytaskrows";
 
-// The screen reads the browser's zone here, so the suite names it.
-beforeEach(() => pretendReaderZone(UTC_ZONE));
+beforeEach(() => {
+  // Only the clock: the queries and the menus keep their real timers.
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date(AS_OF) });
+});
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
 
-type Company360 = components["schemas"]["Company360"];
-type NextStep = NonNullable<Company360["next_steps"]>["data"][number];
+type Write = Readonly<{ ifMatch: string | null; body: unknown }>;
 
-afterEach(cleanup);
-
-const AS_OF = "2026-08-13T09:00:00Z";
-
-function step(overrides: Partial<NextStep>): NextStep {
-  return {
-    activity_id: "a-1",
-    subject: "Send Dana the renewal paperwork",
-    overdue: false,
-    ...overrides,
-  };
-}
-
-function view(steps: NextStep[]): Company360 {
-  return {
-    as_of: AS_OF,
-    company: {
-      id: "o-1",
-      display_name: "Brandt Automotive GmbH",
-      source: "manual",
-      captured_by: "human:u-1",
-      created_at: "2026-06-01T08:00:00Z",
-      updated_at: "2026-06-01T08:00:00Z",
-    },
-    sections_omitted: [],
-    next_steps: { data: steps, page: { has_more: false, next_cursor: null } },
-  };
-}
-
-function renderRows(steps: NextStep[]) {
-  const client = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  });
-  return render(
-    <QueryClientProvider client={client}>
-      <LocaleProvider initial="en">
-        <CompanyTaskRows view={view(steps)} />
-      </LocaleProvider>
-    </QueryClientProvider>,
+function Row({
+  step,
+  readOnly,
+  onOpenTask,
+}: Readonly<{
+  step: OpenStep;
+  readOnly: boolean;
+  onOpenTask: (taskId: string) => void;
+}>) {
+  const update = useTaskUpdate([]);
+  return (
+    <CompanyTaskRow
+      step={step}
+      companyId="o-1"
+      asOf={AS_OF}
+      onOpenTask={onOpenTask}
+      update={readOnly ? undefined : update}
+    />
   );
 }
 
-function rowOf(subject: string): HTMLElement {
-  const row = screen.getByText(subject).closest<HTMLElement>(".co-taskrow");
-  if (!row) {
-    throw new Error(`no task row holds ${subject}`);
-  }
-  return row;
+function show(
+  step: OpenStep,
+  {
+    readOnly = false,
+    stored = 3,
+  }: { readOnly?: boolean; stored?: number } = {},
+) {
+  const writes: Write[] = [];
+  const onOpenTask = vi.fn();
+  installFetchStub({
+    ...tabRoutes(),
+    [`GET /activities/${step.activity_id}`]: () =>
+      jsonResponse({
+        id: step.activity_id,
+        kind: "task",
+        subject: step.subject,
+        assignee_id: step.assignee_id,
+        due_at: step.due_at,
+        occurred_at: AS_OF,
+        content_state: "available",
+        version: 3,
+      }),
+    "GET /users": () =>
+      jsonResponse({
+        data: [
+          { id: READER, display_name: "Demo Admin", is_agent: false },
+          { id: COLLEAGUE.id, display_name: COLLEAGUE.name, is_agent: false },
+        ],
+        page: { has_more: false, next_cursor: null },
+      }),
+  });
+  const answer = globalThis.fetch;
+  vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
+    if (!(input instanceof Request) || input.method !== "PATCH") {
+      return answer(input);
+    }
+    const ifMatch = input.headers.get("If-Match");
+    writes.push({ ifMatch, body: await input.json() });
+    return ifMatch?.includes(String(stored))
+      ? jsonResponse({ id: step.activity_id, version: stored + 1, links: [] })
+      : jsonResponse(
+          { title: "Conflict", status: 409, code: "version_skew" },
+          409,
+        );
+  });
+  const page = (now: OpenStep) => (
+    <StoryProviders>
+      <ToastProvider>
+        <Row step={now} readOnly={readOnly} onOpenTask={onOpenTask} />
+        <ToastRegion />
+      </ToastProvider>
+    </StoryProviders>
+  );
+  const { rerender } = render(page(step));
+  return {
+    writes,
+    onOpenTask,
+    readAgain: (now: OpenStep) => rerender(page(now)),
+  };
 }
 
-describe("CompanyTaskRows: where each task stands on the 360's own day", () => {
-  it("counts a late task's days from as_of, and says an undated one has no date", () => {
-    renderRows([
-      step({
-        activity_id: "a-1",
-        subject: "Send Dana the renewal paperwork",
-        due_at: "2026-07-25T12:00:00Z",
-        overdue: true,
-      }),
-      step({
-        activity_id: "a-2",
-        subject: "Prepare the walkthrough brief",
-        due_at: "2026-08-19T12:00:00Z",
-      }),
-      step({ activity_id: "a-3", subject: "Find a second contact" }),
-    ]);
+describe("a row of the company's tasks", () => {
+  it("says the kind of work, who it is about, why, and when", async () => {
+    show(LATE);
+
+    expect(screen.getByText(en["task.type.reachOut"])).toBeTruthy();
+    expect(
+      await screen.findByRole("link", { name: "Dana Ronkin" }),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(/Dana asked for it before their board meets\./),
+    ).toBeTruthy();
+    expect(screen.queryByText(/Bring the binder/)).toBeNull();
+    expect(screen.getByText("16 days late")).toBeTruthy();
+  });
+
+  it("tells a screen reader that a task is late, and since when", () => {
+    show(LATE);
+
+    const spoken = screen.getByText("16 days late, due Tuesday 15 December");
+    expect(spoken.closest("[aria-hidden]")).toBeNull();
+  });
+
+  it("names the contact and the deal it is linked to, each a link", async () => {
+    show({ ...LATE, linked_deal_id: "d-1" });
+
+    const contact = await screen.findByRole("link", { name: "Dana Ronkin" });
+    const deal = await screen.findByRole("link", {
+      name: "Fleet retrofit 2026",
+    });
+    expect(contact.getAttribute("href")).toContain("contacts/p-1");
+    expect(deal.getAttribute("href")).toContain("deals/d-1");
+  });
+
+  it("opens the task from its title", async () => {
+    const user = userEvent.setup();
+    const { onOpenTask } = show(TODAY);
+
+    await user.click(screen.getByRole("button", { name: TODAY.subject }));
+
+    expect(onOpenTask).toHaveBeenCalledWith(TODAY.activity_id);
+  });
+
+  it("shows the colleague who holds it, and no face for the reader's own", async () => {
+    show(LATER);
+    expect(
+      await screen.findByRole("img", { name: COLLEAGUE.name }),
+    ).toBeTruthy();
+    cleanup();
+
+    show(LATE);
+    await screen.findByRole("link", { name: "Dana Ronkin" });
+    expect(screen.queryByRole("img", { name: "Demo Admin" })).toBeNull();
+  });
+
+  it("asks whether a promise was kept, under the row", () => {
+    show({
+      ...LATE,
+      may_be_done: {
+        contact_id: "p-1",
+        email_activity_id: "e-1",
+        wrote_at: "2026-12-20T10:00:00Z",
+        wrote_precision: "instant",
+        claim_key: "moment:may_be_done:t-late",
+        evidence_fingerprint: "fp-1",
+      },
+    });
 
     expect(
-      within(rowOf("Send Dana the renewal paperwork")).getByText(
-        "19 days late",
-      ),
-    ).toBeTruthy();
-    expect(
-      within(rowOf("Prepare the walkthrough brief")).getByText("In 6 days"),
-    ).toBeTruthy();
-    expect(
-      within(rowOf("Find a second contact")).getByText(
-        en["co.overview.noDate"],
-      ),
+      screen.getByRole("button", { name: en["worklist.mayBeDone.done"] }),
     ).toBeTruthy();
   });
 
-  it("draws no tick for a reader who cannot write", () => {
-    renderRows([step({ due_at: "2026-08-13T15:00:00Z" })]);
+  it("offers a reader who may not change it no tick and no menu", () => {
+    show(LATE, { readOnly: true });
 
-    expect(screen.getByText("Due today")).toBeTruthy();
     expect(screen.queryByRole("checkbox")).toBeNull();
-  });
-
-  it("names the year of a due day outside the 360's own year", () => {
-    renderRows([step({ due_at: "2027-01-15T12:00:00Z" })]);
-
-    expect(screen.getByText(/2027/)).toBeTruthy();
-  });
-
-  it("says the account has no open task rather than drawing no row", () => {
-    const { container } = renderRows([]);
-
-    expect(screen.getByText(en["co.next.empty"])).toBeTruthy();
-    expect(container.querySelector(".co-taskrow")).toBeNull();
+    expect(screen.getAllByRole("button")).toHaveLength(1);
   });
 });
 
-describe("CompanyTaskRows: a promise our later mail may have kept", () => {
-  const kept = step({
-    may_be_done: {
-      contact_id: "p-1",
-      email_activity_id: "e-1",
-      wrote_at: "2026-08-12T10:00:00Z",
-      wrote_precision: "instant",
-      claim_key: "moment:may_be_done:a-1",
-      evidence_fingerprint: "fp-1",
-    },
-  });
+describe("moving a task from its row", () => {
+  it("counts a late task from today, keeps its version, and offers Undo", async () => {
+    const user = userEvent.setup();
+    const { writes } = show(LATE);
 
-  it("asks the Worklist's question where the list offers the tick", () => {
-    render(
-      <StoryProviders>
-        <CompanyTaskRows view={view([kept])} renderTick={() => null} />
-      </StoryProviders>,
+    await user.click(
+      screen.getByRole("button", { name: `Snooze ${LATE.subject}` }),
     );
-    const row = rowOf(kept.subject);
     expect(
-      within(row).getByRole("button", { name: en["worklist.mayBeDone.done"] }),
+      screen.getByRole("button", { name: "Next week, Thu 7 Jan" }),
+    ).toBeTruthy();
+    await user.click(
+      screen.getByRole("button", { name: "Tomorrow, Fri 1 Jan" }),
+    );
+
+    await waitFor(() => expect(writes).toHaveLength(1));
+    expect(writes[0].ifMatch).toContain("3");
+    expect(writes[0].body).toMatchObject({
+      due_at: "2027-01-01T22:59:59.000Z",
+      due_has_time: false,
+    });
+    await user.click(await screen.findByRole("button", { name: "Undo" }));
+    await waitFor(() => expect(writes).toHaveLength(2));
+    expect(writes[1].ifMatch).toContain("4");
+    expect(writes[1].body).toMatchObject({
+      due_at: "2026-12-15T22:59:59.000Z",
+    });
+  });
+
+  it("counts a task due later from its own day", async () => {
+    const user = userEvent.setup();
+    show(LATER);
+
+    await user.click(
+      screen.getByRole("button", { name: `Snooze ${LATER.subject}` }),
+    );
+
+    expect(
+      screen.getByRole("button", { name: "1 day later, Mon 25 Jan" }),
     ).toBeTruthy();
     expect(
-      within(row).getByRole("button", {
-        name: en["worklist.mayBeDone.notYet"],
-      }),
+      screen.getByRole("button", { name: "1 week later, Sun 31 Jan" }),
     ).toBeTruthy();
   });
 
-  it("asks nothing in a list that offers no tick", () => {
-    renderRows([kept]);
-    expect(
-      screen.queryByRole("button", { name: en["worklist.mayBeDone.done"] }),
-    ).toBeNull();
+  it("reads Set date for a task with none, and picks a date under the row", async () => {
+    const user = userEvent.setup();
+    show(UNDATED);
+
+    const trigger = screen.getByRole("button", { name: /^Set date/ });
+    await user.click(trigger);
+    await user.click(
+      screen.getByRole("button", { name: en["tasks.snoozeTo.pick"] }),
+    );
+
+    const day = await screen.findByLabelText(en["tasks.moveTo"]);
+    await waitFor(() => expect(document.activeElement).toBe(day));
+    await user.click(screen.getByRole("button", { name: en["create.cancel"] }));
+    expect(screen.queryByLabelText(en["tasks.moveTo"])).toBeNull();
+    expect(document.activeElement).toBe(trigger);
   });
 });
 
-describe("CompanyTaskRows: the chip line Home's cards draw", () => {
-  it("names the kind of work and the task's lead paragraph, not its details", () => {
-    renderRows([
-      step({
-        task_type: "meet",
-        body: "Dana agreed to look at the samples together.\n\nRoom 2, bring the binder.",
-      }),
-    ]);
-    const row = rowOf("Send Dana the renewal paperwork");
+describe("the words Set date", () => {
+  it("open the snooze menu, close it again, and add no control of their own", async () => {
+    const user = userEvent.setup();
+    show(UNDATED);
+    const words = screen.getByText(en["tasks.setDate"]);
+    const menu = screen.getByRole("button", { name: /^Set date for/ });
 
-    expect(within(row).getByText(en["task.type.meet"])).toBeTruthy();
-    expect(
-      within(row).getByText("Dana agreed to look at the samples together."),
-    ).toBeTruthy();
-    expect(within(row).queryByText(/Room 2/)).toBeNull();
+    await user.click(words);
+    expect(menu.getAttribute("aria-expanded")).toBe("true");
+    await user.click(words);
+    expect(menu.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.getAllByRole("button", { name: /^Set date/ })).toEqual([
+      menu,
+    ]);
+  });
+});
+
+describe("the row's menu", () => {
+  const openMenu = async (
+    user: ReturnType<typeof userEvent.setup>,
+    step: OpenStep,
+  ) =>
+    user.click(
+      screen.getByRole("button", { name: `More actions for ${step.subject}` }),
+    );
+
+  const openHandOver = async (user: ReturnType<typeof userEvent.setup>) => {
+    await openMenu(user, LATE);
+    await user.click(
+      screen.getByRole("button", { name: en["tasks.handOver"] }),
+    );
+    const cancel = await screen.findByRole("button", {
+      name: en["worklist.manager.cancel"],
+    });
+    const form = within(cancel.parentElement as HTMLElement);
+    return {
+      colleague: form.getByRole("combobox", {
+        name: en["worklist.manager.reassignTo"],
+      }),
+      submit: form.getByRole("button", { name: en["tasks.handOver"] }),
+    };
+  };
+
+  it("hands the task to a colleague at the version the row showed", async () => {
+    const user = userEvent.setup();
+    const { writes } = show(LATE);
+    const { colleague, submit } = await openHandOver(user);
+    await user.click(colleague);
+    await user.click(await screen.findByRole("option", { name: /Rep One/ }));
+    expect(screen.queryByRole("option", { name: /Demo Admin/ })).toBeNull();
+    await user.click(submit);
+
+    await waitFor(() =>
+      expect(writes).toEqual([
+        {
+          ifMatch: expect.stringContaining("3"),
+          body: { assignee_id: COLLEAGUE.id },
+        },
+      ]),
+    );
   });
 
-  it("reads a task the server sent no type for by the task details' rule", () => {
-    renderRows([step({})]);
+  it("says that a colleague is missing when none is picked", async () => {
+    const user = userEvent.setup();
+    const { writes } = show(LATE);
+    const { colleague, submit } = await openHandOver(user);
+    await user.click(submit);
 
+    expect(await screen.findByText(en["record.fieldRequired"])).toBeTruthy();
+    await waitFor(() => expect(document.activeElement).toBe(colleague));
+    expect(writes).toEqual([]);
+
+    await user.click(colleague);
+    await user.click(await screen.findByRole("option", { name: /Rep One/ }));
+    expect(screen.queryByText(en["record.fieldRequired"])).toBeNull();
+  });
+
+  it("hands over the task as it is now after a colleague changed it first", async () => {
+    const user = userEvent.setup();
+    const { writes, readAgain } = show(LATE, { stored: 4 });
+    const pickAndSend = async () => {
+      const { colleague, submit } = await openHandOver(user);
+      await user.click(colleague);
+      await user.click(await screen.findByRole("option", { name: /Rep One/ }));
+      await user.click(submit);
+    };
+
+    await pickAndSend();
+    await screen.findByText(en["worklist.manager.reassignFailed"]);
+    readAgain({ ...LATE, version: 4 });
     expect(
-      within(rowOf("Send Dana the renewal paperwork")).getByText(
-        en["task.type.do"],
-      ),
+      screen.queryByRole("button", { name: en["worklist.manager.cancel"] }),
+    ).toBeNull();
+
+    await pickAndSend();
+    await screen.findByText(en["worklist.manager.reassigned"]);
+    expect(writes.map(({ ifMatch }) => ifMatch)).toEqual([
+      expect.stringContaining("3"),
+      expect.stringContaining("4"),
+    ]);
+  });
+
+  it("offers a reminder on the reader's own task alone", async () => {
+    const user = userEvent.setup();
+    show(LATE);
+    await openMenu(user, LATE);
+    await user.click(
+      await screen.findByRole("button", { name: en["tasks.remind.menu"] }),
+    );
+    expect(
+      await screen.findByRole("button", { name: en["tasks.remind.pick"] }),
     ).toBeTruthy();
+    cleanup();
+
+    show(LATER);
+    await screen.findByRole("img", { name: COLLEAGUE.name });
+    await openMenu(user, LATER);
+    expect(
+      screen.getByRole("button", { name: en["deal360.openTask"] }),
+    ).toBeTruthy();
+    expect(
+      screen.queryByRole("button", { name: en["tasks.remind.menu"] }),
+    ).toBeNull();
   });
 });

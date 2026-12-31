@@ -24,14 +24,14 @@ const failureLine = `${en["co.suggest.dismissFailed"]} ${en["common.permissionDe
 
 function NotNow() {
   const t = useT();
-  const { deferOf, failure } = useCompanySetAside("o-1");
+  const { deferOf } = useCompanySetAside("o-1");
   const press = deferOf("f-1");
   return (
     <>
       <Button variant="ghost" onClick={press.onDefer} pending={press.pending}>
         {t("record.setAside.verb")}
       </Button>
-      {failure && <DismissFailed failure={failure} />}
+      {press.failure && <DismissFailed failure={press.failure} />}
     </>
   );
 }
@@ -48,6 +48,14 @@ export const Failed: Story = {
   render: () => (
     <StoryProviders>
       <DismissFailed failure={refusal} />
+    </StoryProviders>
+  ),
+};
+
+export const TaskAddedStillListed: Story = {
+  render: () => (
+    <StoryProviders>
+      <DismissFailed failure={refusal} taskAdded />
     </StoryProviders>
   ),
 };

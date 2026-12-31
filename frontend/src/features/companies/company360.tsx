@@ -15,11 +15,7 @@ import "../../components/company360.css";
 export { AskSection } from "./company360.ask";
 export { DealsCard } from "./company360.deals";
 export { medianDaysLabel } from "./company360.strip";
-export {
-  nextCommitmentLine,
-  type SuggestionAction,
-  useSuggestionsBody,
-} from "./company360.suggestions";
+export type { SuggestionAction } from "./company360.suggestions";
 
 // VIEW_ACK_DWELL_MS is how long the account must stay open before the visit
 // counts. Opening a record and bouncing straight back out is not reading it,

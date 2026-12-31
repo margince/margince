@@ -7,33 +7,38 @@ import (
 	"bytes"
 	"encoding/json"
 
+	"github.com/margince/margince/backend/internal/modules/signals"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
 
 // signalSummaryWords words a summary again from the parts its producer stored,
 // through the same function that producer wrote it with.
-func signalSummaryWords(lang textlang.Lang, kind string, params json.RawMessage) (string, bool) {
+func signalSummaryWords(lang textlang.Lang, kind string, params json.RawMessage) (signals.WordedSummary, bool) {
 	switch kind {
 	case kindTechnicalChange:
 		parts, ok := decodeSummaryParts[technicalChangeParts](params)
 		if !ok || !parts.complete() {
-			return "", false
+			return signals.WordedSummary{}, false
 		}
-		return parts.worded(lang)
+		text, ok := parts.worded(lang)
+		if !ok {
+			return signals.WordedSummary{}, false
+		}
+		return signals.WordedSummary{Text: text, TechnicalChange: parts.served(lang)}, true
 	case kindGhostedThread:
 		parts, ok := decodeSummaryParts[ghostedThreadParts](params)
 		if !ok || !parts.complete() {
-			return "", false
+			return signals.WordedSummary{}, false
 		}
-		return parts.worded(lang), true
+		return signals.WordedSummary{Text: parts.worded(lang)}, true
 	case kindProjectGoneQuiet:
 		parts, ok := decodeSummaryParts[projectQuietParts](params)
 		if !ok || !parts.complete() {
-			return "", false
+			return signals.WordedSummary{}, false
 		}
-		return parts.worded(lang), true
+		return signals.WordedSummary{Text: parts.worded(lang)}, true
 	default:
-		return "", false
+		return signals.WordedSummary{}, false
 	}
 }
 

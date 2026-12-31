@@ -51,11 +51,14 @@ func MoveRefusal(ctx context.Context, record string, action commonapi.WorklistMo
 	return refusal(ctx, record, worklistVerbWrites, action)
 }
 
-// MarkRefusedSuggestions blocks each company brief action this reader may not
-// take. The company page and the account scan both serve these rows, and each
-// action files onto the company.
+// MarkRefusedSuggestions blocks each action and withholds each prepared task this
+// reader may not take. Every one of them files onto the company.
 func MarkRefusedSuggestions(ctx context.Context, suggestions []companiesapi.Company360Suggestion) {
+	noTask := refusal(ctx, "company", suggestionVerbWrites, companiesapi.Company360SuggestionActionKindAddTask) != nil
 	for i := range suggestions {
+		if noTask {
+			suggestions[i].Task = nil
+		}
 		if action := suggestions[i].Action; action != nil {
 			action.BlockedReason = refusal(ctx, "company", suggestionVerbWrites, action.Kind)
 		}

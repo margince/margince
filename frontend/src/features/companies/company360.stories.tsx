@@ -3,7 +3,6 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { components } from "../../api/schema";
-import { Panel } from "../../design-system/panel";
 import { company360, scanRoutes } from "../../testing/company.fixtures";
 import {
   installFetchStub,
@@ -12,8 +11,7 @@ import {
   StoryProviders,
 } from "../../testing/story-utils";
 import { DealsCard } from "./company360";
-import { CompanyTaskList } from "./companytasklist";
-import { CompanyTaskRows } from "./companytaskrows";
+import { TaskTab } from "./companytask.testkit";
 
 // The company view's Panel-shaped cards, rendered straight from a payload
 // rather than through the screen — so the three answers a card can give are
@@ -349,9 +347,6 @@ function Cards({ view }: Readonly<{ view: View }>) {
     <StoryProviders>
       <div style={{ display: "grid", gap: "var(--space-3)", maxWidth: 420 }}>
         <DealsCard view={view} />
-        <Panel title="Tasks">
-          <CompanyTaskRows view={view} />
-        </Panel>
       </div>
     </StoryProviders>
   );
@@ -402,16 +397,7 @@ function RecommendedStep() {
   return (
     <StoryProviders>
       <div style={{ display: "grid", gap: "var(--space-3)", maxWidth: 420 }}>
-        <CompanyTaskList
-          companyId="o-1"
-          view={recommending}
-          onPrepareMeeting={() => undefined}
-          onDraftTo={() => undefined}
-          onOpenRecord={() => undefined}
-          onOpenReceipt={() => undefined}
-          onOpenEmail={() => undefined}
-          onPerform={() => undefined}
-        />
+        <TaskTab view={recommending} />
       </div>
     </StoryProviders>
   );

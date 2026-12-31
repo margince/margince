@@ -7,7 +7,6 @@
 /** @vitest-environment happy-dom */
 import "@testing-library/jest-dom/vitest";
 import { cleanup, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import { ViewOnly } from "../../components/viewonly";
 import { en } from "../../i18n/en";
@@ -18,14 +17,11 @@ import {
   neverScannedEchoing,
 } from "../../testing/company.fixtures";
 import { stubFetch } from "../../testing/company.testkit";
-import { meFixture } from "../../testing/mefixture";
 import {
   installFetchStub,
   jsonResponse,
   meRoute,
 } from "../../testing/story-utils";
-import { CompanyScreen } from "./companies";
-import { render } from "./companies.testkit";
 import { renderSuggestions } from "./company360.testkit";
 
 afterEach(() => {
@@ -103,50 +99,5 @@ it.each([
     expect(screen.getByText("Name the sponsor")).toBeInTheDocument();
     expect(screen.queryByText(en["co.suggest.refused"])).toBeNull();
     expect(steps()).toHaveLength(0);
-  },
-);
-
-const LENA = {
-  contact_id: "c-1",
-  full_name: "Lena Haas",
-  attachable: true,
-  strength: {
-    score: 40,
-    bucket: "moderate",
-    factors: { recency: 0, frequency: 0, reciprocity: 0, direction: 0 },
-  },
-  deal_roles: [],
-  consent: {},
-} satisfies NonNullable<Company360["contacts"]>["data"][number];
-
-it.each([
-  ["offers", ["read", "create"], 1],
-  ["leaves out", ["read"], 0],
-] as const)(
-  "%s the mail to the strongest contact as the activity right allows",
-  async (_, activity, rows) => {
-    const page = { has_more: false, next_cursor: null };
-    stubFetch(
-      async (url) =>
-        url.endsWith("/me")
-          ? jsonResponse(
-              meFixture({ allow: { company: ["read", "update"], activity } }),
-            )
-          : companyBackstop(url),
-      {
-        company360: {
-          ...refusedSteps(true),
-          contacts: { data: [LENA], page },
-        },
-      },
-    );
-    render(<CompanyScreen id="o-1" />);
-    await userEvent.click(
-      await screen.findByRole("button", { name: /^Tasks/ }),
-    );
-
-    expect(await screen.findByText("Name the sponsor")).toBeInTheDocument();
-    expect(await screen.findByText(en["co.suggest.refused"])).toBeVisible();
-    expect(screen.queryAllByText(en["today.draft.new"])).toHaveLength(rows);
   },
 );

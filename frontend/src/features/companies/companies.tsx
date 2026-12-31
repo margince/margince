@@ -87,7 +87,7 @@ function companyTabCounts(
   if (deals != null) {
     counts.deals = deals;
   }
-  const tasks = wholeCount(view.next_steps);
+  const tasks = view.next_steps?.page.total ?? wholeCount(view.next_steps);
   if (tasks != null) {
     counts.tasks = tasks;
   }

@@ -19,7 +19,6 @@ import { ErrorLine } from "../design-system/errorline";
 import { refuseUnreadableField } from "../design-system/formvalidity";
 import { Heading } from "../design-system/heading";
 import { MoneyInput } from "../design-system/moneyinput";
-import { PanelRow } from "../design-system/panel";
 import { useFieldFaults } from "../design-system/savepage";
 import { Select } from "../design-system/select";
 import { Row } from "../design-system/stack";
@@ -30,6 +29,7 @@ import {
   ProvenanceTag,
   StagingCard,
 } from "../design-system/trust";
+import { QuietVerbs } from "../design-system/verbvolume";
 import { activityDay } from "../format/activitywhen";
 import { formatMoney } from "../format/format";
 import { useLocale, useT } from "../i18n";
@@ -83,7 +83,6 @@ export function DealSuggestionCard({
 }: Readonly<{ suggestion: DealSuggestion; compact?: boolean }>) {
   const t = useT();
   const { locale } = useLocale();
-  const zone = useViewerZone();
   return (
     <StagingCard>
       <div className="dealsuggestion" data-testid="deal-suggestion">
@@ -115,41 +114,51 @@ export function DealSuggestionCard({
             {formatMoney(suggestion.amount_minor, suggestion.currency, locale)}
           </p>
         )}
-        {!compact && (
-          <p className="t-caption">
-            {t("dealSuggestion.accountOwner")}:{" "}
-            {suggestion.owner_id ? (
-              <EntityRef kind="user" id={suggestion.owner_id} />
-            ) : (
-              t("dealSuggestion.unassignedOwner")
-            )}
-          </p>
-        )}
-        {!compact && (
-          <ul className="dealsuggestion-evidence t-caption">
-            {suggestion.evidence.map((evidence) => (
-              <li
-                key={
-                  evidence.activity_id ??
-                  evidence.signal_id ??
-                  evidence.attachment_id
-                }
-              >
-                <span>{evidenceLine(evidence, t)}</span>
-                {" — "}
-                {activityDay(
-                  evidence.occurred_at,
-                  evidence.occurred_precision ?? "instant",
-                  locale,
-                  zone,
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
+        {!compact && <SuggestionBasis suggestion={suggestion} />}
         <SuggestionAnswers suggestion={suggestion} />
       </div>
     </StagingCard>
+  );
+}
+
+/** Whose company it is, and what the suggestion rests on. */
+export function SuggestionBasis({
+  suggestion,
+}: Readonly<{ suggestion: DealSuggestion }>) {
+  const t = useT();
+  const { locale } = useLocale();
+  const zone = useViewerZone();
+  return (
+    <>
+      <p className="t-caption">
+        {t("dealSuggestion.accountOwner")}:{" "}
+        {suggestion.owner_id ? (
+          <EntityRef kind="user" id={suggestion.owner_id} />
+        ) : (
+          t("dealSuggestion.unassignedOwner")
+        )}
+      </p>
+      <ul className="dealsuggestion-evidence t-caption">
+        {suggestion.evidence.map((evidence) => (
+          <li
+            key={
+              evidence.activity_id ??
+              evidence.signal_id ??
+              evidence.attachment_id
+            }
+          >
+            <span>{evidenceLine(evidence, t)}</span>
+            {" — "}
+            {activityDay(
+              evidence.occurred_at,
+              evidence.occurred_precision ?? "instant",
+              locale,
+              zone,
+            )}
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }
 
@@ -188,19 +197,22 @@ export function SuggestionAnswers({
           {t("dealSuggestion.dismiss")}
         </Button>
       )}
-      {action === "create" && (
-        <AcceptSuggestionDialog
-          suggestion={suggestion}
-          onClose={() => setAction(null)}
-        />
-      )}
-      {(action === "link" || action === "dismiss") && (
-        <DealSuggestionAnswerDialog
-          suggestion={suggestion}
-          action={action}
-          onClose={() => setAction(null)}
-        />
-      )}
+      {/* A dialog keeps its filled verb, however quiet the row it opened from. */}
+      <QuietVerbs quiet={false}>
+        {action === "create" && (
+          <AcceptSuggestionDialog
+            suggestion={suggestion}
+            onClose={() => setAction(null)}
+          />
+        )}
+        {(action === "link" || action === "dismiss") && (
+          <DealSuggestionAnswerDialog
+            suggestion={suggestion}
+            action={action}
+            onClose={() => setAction(null)}
+          />
+        )}
+      </QuietVerbs>
     </div>
   );
 }
@@ -426,18 +438,6 @@ export function AcceptSuggestionDialog({
       </div>
     </Modal>
   );
-}
-
-// This account's open deal suggestions, as rows of the company's Tasks list.
-export function CompanySuggestions({
-  companyId,
-}: Readonly<{ companyId: string }>) {
-  const query = useDealSuggestions({ company_id: companyId });
-  return (query.data ?? []).map((suggestion) => (
-    <PanelRow key={suggestion.id} className="dealsuggestion-row">
-      <DealSuggestionCard suggestion={suggestion} />
-    </PanelRow>
-  ));
 }
 
 /**

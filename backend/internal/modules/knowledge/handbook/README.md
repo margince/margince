@@ -57,6 +57,7 @@ Records, deals and mail in Margince, by page:
 - How do record links appear in a message? → [Sharing record links](sharing-record-links.md)
 - How do I create a contact or company, merge, archive or tag one? → [Contacts, companies, leads, deals and projects](records.md)
 - How do I edit a contact or company, or change its owner? → [Contacts, companies, leads, deals and projects](records.md)
+- What is on a company's Tasks tab, and what are Company changes? → [The Tasks tab of a company](company-tasks.md)
 - How do I create a lead, deal or project, or qualify a lead? → [Leads, deals and projects](leads-deals-and-projects.md)
 - How do I edit a deal, lead or project, change its value, close date or owner? → [Leads, deals and projects](leads-deals-and-projects.md)
 - How do I search, filter or sort a list, or see only my records? → [Lists, filters and views](lists-filters-and-views.md)

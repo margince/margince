@@ -111,6 +111,37 @@ export const ButtonFace: Story = {
   },
 };
 
+// A bare trigger in a list's row, with words elsewhere in the row that open the
+// same menu.
+export const BareWithALabel: Story = {
+  render: () => (
+    <>
+      <label htmlFor="bare-trigger">Set date</label>
+      <OverflowMenu
+        label="Set date for Find a second contact"
+        icon={<ActionGlyph action="snooze" />}
+        glyphs="none"
+        bare
+        triggerId="bare-trigger"
+      >
+        <Button>Tomorrow</Button>
+        <Button>Pick a date</Button>
+      </OverflowMenu>
+    </>
+  ),
+  play: async ({ canvasElement }) => {
+    // state: a press on the label opens the menu, and a second one closes it
+    const canvas = within(canvasElement);
+    const words = canvas.getByText("Set date");
+    const trigger = canvas.getByRole("button", { name: /^Set date for/ });
+    await userEvent.click(words);
+    await expect(trigger).toHaveAttribute("aria-expanded", "true");
+    await userEvent.click(words);
+    await expect(trigger).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(words);
+  },
+};
+
 // A `chip` face: a menu in a line of facts, drawn as one of its chips. Its
 // rows are times to pick, so they lead with no glyph.
 export const ChipFace: Story = {

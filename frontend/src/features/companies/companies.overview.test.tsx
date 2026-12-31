@@ -11,6 +11,7 @@ import {
   jsonResponse,
 } from "../../testing/company.fixtures";
 import { stubFetch } from "../../testing/company.testkit";
+import "../../testing/shellwindows.preload";
 import { CompanyScreen } from "./companies";
 import { openProfile, render } from "./companies.testkit";
 import { renderSuggestions } from "./company360.testkit";
@@ -34,6 +35,11 @@ const stalledSuggestion = {
   evidence: [{ entity_type: "deal", entity_id: "d-1" }],
 };
 
+const NOT_NOW = en["record.setAside.verbNamed"].replace(
+  "{title}",
+  en["co.suggest.kind.stalled_deal"],
+);
+
 // The suggestion rows, through the Tasks tab the record page mounts them on.
 function renderSuggestionsFor(three60: unknown) {
   renderSuggestions(three60 as never);
@@ -55,9 +61,7 @@ describe("CompanyScreen — next-step suggestions", () => {
     );
     expect(screen.getByText(en["co.suggest.kind.stalled_deal"])).toBeTruthy();
     // The evidence is reachable: a suggestion the rep cannot check is a
-    // verdict. It sits behind the reason rather than beside it, so checking
-    // costs one gesture and reading the advice costs none.
-    await userEvent.click(screen.getByText(stalledSuggestion.reason));
+    // verdict.
     expect(screen.getByRole("button", { name: "deal" })).toBeTruthy();
   });
 
@@ -160,21 +164,6 @@ describe("CompanyScreen — next-step suggestions", () => {
     expect(screen.queryByText(/more not shown/)).toBeNull();
   });
 
-  // An empty list would read "nothing needs you" beside a move the Focus card
-  // still asks for, so the Tasks tab leaves the list out.
-  it("offers no advice row when the account needs nothing", async () => {
-    stubFetch(companyBackstop);
-    renderSuggestionsFor(company360);
-
-    await screen.findByRole("heading", { name: "Signals" });
-    expect(
-      screen.queryByRole("heading", {
-        name: en["connectors.health.attention"],
-      }),
-    ).toBeNull();
-    expect(screen.queryByRole("button", { name: "Not now" })).toBeNull();
-  });
-
   it("names the withheld advice rather than claiming nothing needs attention", async () => {
     const three60 = {
       ...company360,
@@ -185,7 +174,6 @@ describe("CompanyScreen — next-step suggestions", () => {
     renderSuggestionsFor(three60);
 
     await screen.findByText(/^Not included: suggestions\./);
-    expect(screen.queryByText(en["today.quiet"])).toBeNull();
   });
 
   it("dismisses by fingerprint and leaves the row for the server to remove", async () => {
@@ -205,7 +193,7 @@ describe("CompanyScreen — next-step suggestions", () => {
     await waitFor(() =>
       expect(screen.getByText(stalledSuggestion.reason)).toBeTruthy(),
     );
-    await userEvent.click(screen.getByRole("button", { name: "Not now" }));
+    await userEvent.click(screen.getByRole("button", { name: NOT_NOW }));
 
     await waitFor(() => expect(dismissed).toBeTruthy());
     // The server decides what survives: the card sends the fingerprint and
@@ -230,7 +218,7 @@ describe("CompanyScreen — next-step suggestions", () => {
     await waitFor(() =>
       expect(screen.getByText(stalledSuggestion.reason)).toBeTruthy(),
     );
-    await userEvent.click(screen.getByRole("button", { name: "Not now" }));
+    await userEvent.click(screen.getByRole("button", { name: NOT_NOW }));
 
     await waitFor(() =>
       expect(
@@ -407,7 +395,7 @@ describe("CompanyScreen — the Overview and the details beside it", () => {
 
     await openTasks();
     expect(
-      await screen.findByRole("heading", { name: "Signals" }),
+      await screen.findByRole("heading", { name: en["co.changes.title"] }),
     ).toBeTruthy();
     await openProfile();
     expect(

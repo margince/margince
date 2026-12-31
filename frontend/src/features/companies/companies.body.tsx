@@ -210,7 +210,6 @@ export function CompanyRecordBody({
         onOpenReceipt={receipt.open}
         onOpenEmail={receipt.openEmail}
         onPrepareMeeting={setPreparing}
-        onDraftTo={onDraftTo}
         onPerform={onPerform}
         taskUpdate={taskUpdate}
       />

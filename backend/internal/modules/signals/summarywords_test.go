@@ -13,10 +13,10 @@ import (
 )
 
 func TestOnlyAReaderWhoChoseALanguageGetsTheSummaryReworded(t *testing.T) {
-	words := SummaryWords(func(lang textlang.Lang, _ string, _ json.RawMessage) (string, bool) {
-		return "worded in " + string(lang), true
+	words := SummaryWords(func(lang textlang.Lang, _ string, _ json.RawMessage) (WordedSummary, bool) {
+		return WordedSummary{Text: "worded in " + string(lang)}, true
 	})
-	refusing := SummaryWords(func(textlang.Lang, string, json.RawMessage) (string, bool) { return "", false })
+	refusing := SummaryWords(func(textlang.Lang, string, json.RawMessage) (WordedSummary, bool) { return WordedSummary{}, false })
 	reading := func(locale string) context.Context {
 		return principal.WithActor(context.Background(), principal.Principal{Type: principal.PrincipalHuman, Locale: locale})
 	}

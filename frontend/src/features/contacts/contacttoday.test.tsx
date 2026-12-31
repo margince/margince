@@ -317,7 +317,6 @@ describe("the day's work on a contact", () => {
     // again.
     expect(screen.getByText(THIN.headline)).toBeTruthy();
     expect(within(statusLine()).getByText(THIN.why_now)).toBeTruthy();
-    expect(screen.queryByText(en["today.quiet"])).toBeNull();
     await user.click(
       screen.getByRole("button", { name: en["focus.measures"] }),
     );
@@ -355,7 +354,6 @@ describe("the day's work on a contact", () => {
     show(VIEW);
 
     expect(within(focusStep()).getByText(en["record.notShown"])).toBeTruthy();
-    expect(screen.queryByText(en["today.quiet"])).toBeNull();
   });
 
   it("names the sources the day's work could not be read from", () => {

@@ -110,8 +110,8 @@ The 2 tables owned by `signals`, as the migrations build them. [Back to the enti
 | `matched_company_id` | `uuid` |  | Points at `company.id`. |
 | `matched_on` | `text` |  | One of `domain`, `name`, `prior_interaction`, `manual`, `none`. |
 | `note` | `text` |  | What they wrote about it, if anything. |
-| `outcome` | `text` |  | The status the human set. |
-| `resolved_by` | `uuid` |  | The colleague who answered; null once their account is deleted. |
+| `outcome` | `text` |  | The status the answer set. |
+| `resolved_by` | `uuid` |  | The colleague who answered. |
 | `signal_id` | `uuid` | yes | Points at `signal.id`. |
 | `captured_by` | `text` | yes | Who or what wrote the row. Stamped by the server from the authenticated principal, never taken from the request body. |
 | `created_at` | `timestamp with time zone`, default `now()` | yes | When the row was created. Set once. |

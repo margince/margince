@@ -43,11 +43,13 @@ export function useUndoableRemoval<Handle>(
     removed: (
       restore: (handle: Handle) => void,
       undoable = true,
+      /** In place of the usual words, where only a part was removed. */
+      said = words.removed,
     ): MutationOutcome<Handle | null> => ({
       onError: refused,
       onSuccess: (handle) =>
         toast.show(
-          words.removed,
+          said,
           handle && undoable
             ? { action: seatUndo(t("common.undo"), () => restore(handle)) }
             : undefined,

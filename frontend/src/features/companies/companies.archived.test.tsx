@@ -104,7 +104,6 @@ describe("CompanyScreen — an archived account", () => {
       en["state.unavailable"],
       en["state.unavailable"],
       en["state.failed"],
-      en["today.failed"],
     ]) {
       expect(screen.queryByText(failure)).toBeNull();
     }

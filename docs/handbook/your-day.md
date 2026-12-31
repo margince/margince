@@ -101,13 +101,13 @@ To set a follow-up reminder in Margince, add a task with a due date on the custo
 To see all your open tasks in Margince, open the full Worklist (**Home** → **Open Worklist** → **Open full Worklist**) and choose **Tasks** under **Work type**.
 Tasks are in groups by when they are due. Late ones and today's come first, then **Due tomorrow**, **Due this week** and **Later**. There is no separate "Due today" heading. A task you wrote without a due date is last, under **No due date** in **Upcoming and backlog**. A task with only a date is due that day in the company's time zone; one with a time shows it in your zone.
 
-A task more than 30 days late leaves the Worklist and its counts. A pin keeps it there while the pin is one of your 50 newest, and so does a reminder of yours that is due. The task stays open, keeps its due date, and still shows on its record. A company also has a **Tasks** tab with its own tasks; a contact has no Tasks tab. A suggested task you accepted without a date also leaves the Worklist when its last open deal closes, unless you changed or pinned it.
+A task more than 30 days late leaves the Worklist and its counts. A pin keeps it there while the pin is one of your 50 newest, and so does a reminder of yours that is due. The task stays open, keeps its due date, and still shows on its record. A company also has a [**Tasks** tab](company-tasks.md); a contact has no Tasks tab. A suggested task you accepted without a date also leaves the Worklist when its last open deal closes, unless you changed or pinned it.
 
 ### How do I complete a task?
 To complete a task in Margince, press **Done** on its Worklist row, or on the task in the record's list of next steps.
 1. Open **Home** → **Open Worklist**, or open the contact, company or deal the task is on.
-2. Press **Done**. On a Worklist row that shows another action, **Done** is in **More actions**. The task is marked "Task completed".
-3. Not ready yet? Press **Snooze 1 day** to move its due date a day later. Or open the task, press its due date and pick a day under **Move to**.
+2. Press **Done**. On a company's **Tasks** tab, tick the box on the row instead. On a Worklist row that shows another action, **Done** is in **More actions**. The task is marked "Task completed".
+3. Not ready yet? Press **Snooze 1 day** to move its due date a day later. Or open the task, press its due date and pick a day under **Move to**. On a company's **Tasks** tab, open the snooze menu on the row instead.
 
 **Snooze 1 day** moves the due date one day later, or to tomorrow if that is later, keeping its time. A task with no date does not show it. If it fails: "Could not mark task as done." Also called: tick off, mark done, close a task.
 
