@@ -7,6 +7,10 @@
 import { listOpening } from "../../components/listquery.options";
 import { arrivalParams } from "../../components/listqueryparams";
 import {
+  type SavedListState,
+  viewOpening,
+} from "../../components/savedviews.state";
+import {
   forReader,
   holdsEveryWord,
   searchWords,
@@ -26,10 +30,9 @@ import {
 } from "../../lib/filtersaddress";
 import type { List } from "../../lib/lists.queries";
 import { routeHash } from "../../lib/router";
+import type { SavedView } from "../../lib/savedviews.queries";
 import { decode, type Node } from "../../lib/segmentpredicate";
 import { hashWithParams } from "../../lib/urlstate";
-import type { SavedView } from "./savedviews.queries";
-import { type SavedListState, viewOpening } from "./savedviews.state";
 
 /** A view saved on a list screen, which opens on that list. */
 export type ListViewItem = Readonly<{

@@ -23,7 +23,7 @@ import { type Translator, useT } from "../../i18n";
 import { useCanWrite } from "../../lib/capability";
 import { unwrap } from "../../lib/problem";
 import { useMe } from "../../lib/session";
-import "../lists/listsection.css";
+import "../../components/listsection.css";
 
 type OfferTemplate = components["schemas"]["OfferTemplate"];
 

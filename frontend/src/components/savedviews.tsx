@@ -2,33 +2,30 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useContext, useState } from "react";
-import {
-  isNarrowed,
-  type ListOpening,
-  type ListQuery,
-  type SavedViewTab,
-} from "../../components/listquery";
-import {
-  matchesView,
-  OpenedViewContext,
-} from "../../components/listqueryviews";
-import { Button } from "../../design-system/atoms";
-import { ErrorLine } from "../../design-system/errorline";
-import { Bookmark } from "../../design-system/icons";
-import { NamePrompt } from "../../design-system/nameprompt";
-import { useToast } from "../../design-system/toast";
-import { useT } from "../../i18n";
-import { type ViewResource, viewPageHref } from "../../lib/filtersaddress";
-import { problemMessageOf } from "../../lib/problem";
-import { ManageViewsButton } from "./savedviews.manage";
+import { Button } from "../design-system/atoms";
+import { ErrorLine } from "../design-system/errorline";
+import { Bookmark } from "../design-system/icons";
+import { NamePrompt } from "../design-system/nameprompt";
+import { useToast } from "../design-system/toast";
+import { useT } from "../i18n";
+import { type ViewResource, viewPageHref } from "../lib/filtersaddress";
+import { problemMessageOf } from "../lib/problem";
 import {
   type SavedView,
   useSavedViews,
   useSaveView,
   viewNameTaken,
-} from "./savedviews.queries";
+} from "../lib/savedviews.queries";
+import { viewNameRefusal } from "../lib/viewnamerefusal";
+import {
+  isNarrowed,
+  type ListOpening,
+  type ListQuery,
+  type SavedViewTab,
+} from "./listquery";
+import { matchesView, OpenedViewContext } from "./listqueryviews";
+import { ManageViewsButton } from "./savedviews.manage";
 import { listStateFrom, viewOpening } from "./savedviews.state";
-import { viewNameRefusal } from "./viewnamerefusal";
 
 // A saved view restores the list state except the search box.
 // Its tab matches only while the saved search is typed. The server enforces ownership.

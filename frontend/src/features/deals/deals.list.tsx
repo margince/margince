@@ -18,6 +18,11 @@ import {
   recordListOrder,
 } from "../../components/recordlist";
 import { RefusedFiltersNote } from "../../components/refusedfiltersnote";
+import {
+  SavedViewsFailure,
+  SaveViewAction,
+  useSavedViewTabs,
+} from "../../components/savedviews";
 import { ErrorLine } from "../../design-system/errorline";
 import { useRowSelection } from "../../design-system/listselection";
 import { useLocale, useT } from "../../i18n";
@@ -35,11 +40,6 @@ import { unwrap } from "../../lib/problem";
 import { useReReadMeWhen } from "../../lib/refusedfilters";
 import { useViewerId } from "../../lib/session";
 import { useViewerZone } from "../../lib/viewerzone";
-import {
-  SavedViewsFailure,
-  SaveViewAction,
-  useSavedViewTabs,
-} from "../lists/savedviews";
 import {
   LegalReviewQueueLink,
   useLegalReviewQueueOffered,
