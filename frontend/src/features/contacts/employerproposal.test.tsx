@@ -19,10 +19,10 @@ import { RecordDetails } from "../../design-system/recorddetails";
 import { ToastProvider, ToastRegion } from "../../design-system/toast";
 import { LocaleProvider } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
+import { useContact360 } from "../../lib/contact360";
 import { companyNamesAnswer } from "../../testing/companynames.testkit";
 import { type GrantSpec, meFixture } from "../../testing/mefixture";
 import { steppedClock } from "../../testing/steppedclock";
-import { useContact360 } from "./contact360";
 import { useContactAboutSections } from "./contactdetails";
 import { Employers } from "./contactemployers";
 

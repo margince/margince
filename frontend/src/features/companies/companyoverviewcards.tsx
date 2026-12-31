@@ -9,9 +9,9 @@ import { ListTodo, Users } from "../../design-system/icons";
 import { OverviewCard, OverviewList } from "../../design-system/overviewcard";
 import { RecordCardList } from "../../design-system/recordcard";
 import { useT } from "../../i18n";
+import { recordNamesIn } from "../../lib/company360";
 import type { CompanyTab } from "../../lib/companytab";
 import { useHiddenCoreFeatures } from "../../lib/corefeatures";
-import { recordNamesIn } from "./company360";
 import { CompanyContactCard } from "./companycontactcard";
 import {
   economicBuyerMissing,

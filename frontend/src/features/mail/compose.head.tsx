@@ -6,7 +6,7 @@ import { listFormat } from "../../format/formatters";
 import { useLocale, usePlural, useT } from "../../i18n";
 import { useThreadProject } from "../../lib/activityfiling";
 import type { Transport } from "../../lib/contacttransports";
-import { useProjectRecord } from "../projects/projectrecord";
+import { useProjectRecord } from "../../lib/projectrecord";
 import { FromMailboxRow } from "./compose.from";
 import { StaleThreadNotice } from "./compose.notices";
 import { colleagueMailboxesOf } from "./composeanchor";

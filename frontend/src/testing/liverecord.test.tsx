@@ -3,14 +3,14 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, renderHook } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { useCompany360 } from "../features/companies/company360";
-import { useContact360 } from "../features/contacts/contact360";
 import { useDealStatusCard } from "../features/deals/dealstatus.queries";
 import { useOutcomeReviews } from "../features/deals/outcomereview.queries";
 import {
   useProject360,
   useProjectScreenReads,
 } from "../features/projects/project360.reads";
+import { useCompany360 } from "../lib/company360";
+import { useContact360 } from "../lib/contact360";
 import { useDeal } from "../lib/dealread";
 import { createQueryClient } from "../lib/queryclient";
 

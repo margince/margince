@@ -31,6 +31,7 @@ import {
   contactQuery,
   openingIdentity,
 } from "../../lib/contact.queries";
+import { useContact360 } from "../../lib/contact360";
 import type { ContactTab } from "../../lib/contacttab";
 import {
   currentEmployer,
@@ -41,7 +42,6 @@ import { useBriefedMeeting } from "../../lib/meetingbrief.address";
 import { useOpenEmail } from "../../lib/openemail";
 import { useKindWriteRefusal } from "../../lib/writerefusal";
 import { useWaitingDraftBand } from "../mail/composewaitingdraft";
-import { useContact360 } from "./contact360";
 import { ContactActions } from "./contactactions";
 import { ArchivedContactPage } from "./contactarchived";
 import { useConsentGuard } from "./contactconsentpanel";

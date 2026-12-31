@@ -606,7 +606,7 @@ long run. See [composition-layer.md](composition-layer.md).
 | The screen | `frontend/src/features/companies/companies.tsx` (`CompanyScreen`) |
 | The Tasks tab: groups, rows, suggestions, changes | `frontend/src/features/companies/{companytasklist,companytaskrows,companysuggestedsteps,companychanges}.tsx` |
 | The scan on the page: `ensure` on open, poll, the pending row | `frontend/src/features/companies/{accountscan,companysuggestedsteps}.tsx` |
-| Data layer + the shared cards | `frontend/src/features/companies/company360.tsx`, `frontend/src/components/company360.css` |
+| Data layer + the shared cards | `frontend/src/lib/company360.ts` for the read, `frontend/src/features/companies/company360.tsx`, `frontend/src/components/company360.css` |
 | The connections view to compare | `frontend/src/features/companies/companycontacts/coverageexplorer.tsx` on the Contacts tab, with `frontend/src/lib/companygraph.ts` as its read |
 | The verbs for a new deal and a new project | `frontend/src/components/newdealaction.tsx`, `frontend/src/features/companies/companyactions.tsx` |
 

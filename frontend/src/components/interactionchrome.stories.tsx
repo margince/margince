@@ -53,7 +53,7 @@ const CATALOG: ReadonlyArray<{ kind: string; provider?: string }> = [
 function Catalog() {
   const interactionLabel = useInteractionLabel();
   return (
-    <div className="pe-chiprow">
+    <div className="card-actions">
       {CATALOG.map((entry) => (
         <Badge
           key={`${entry.kind}-${entry.provider ?? "none"}`}

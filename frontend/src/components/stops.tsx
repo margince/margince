@@ -16,6 +16,7 @@ import { type Translator, useLocale, useT } from "../i18n";
 import type { MessageKey } from "../i18n/en";
 import { blankRequired, problemMessageOf, unwrap } from "../lib/problem";
 import { useViewerZone } from "../lib/viewerzone";
+import "./railrow.css";
 
 type ContactStop = components["schemas"]["ContactStop"];
 type BlockedBy = NonNullable<ContactStop["lift_blocked_by"]>;

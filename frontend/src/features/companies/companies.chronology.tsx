@@ -29,6 +29,7 @@ import type {
 import { TimelineFilterBar } from "../../design-system/timelinefilterbar";
 import { groupChronology } from "../../design-system/timelinegroups";
 import { useLocale, useT } from "../../i18n";
+import { recordNamesIn } from "../../lib/company360";
 import {
   useHistoryEntry,
   useScrollToHistoryEntry,
@@ -36,7 +37,6 @@ import {
 import { type EmailFocus, useOpenEmail } from "../../lib/openemail";
 import { useViewerZone } from "../../lib/viewerzone";
 import type { Company, Company360View } from "./companies";
-import { recordNamesIn } from "./company360";
 import type { CitedRecord } from "./companyevidence";
 
 // The four RecordView slots the chronology section fills: the list, the

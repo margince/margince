@@ -17,6 +17,7 @@ import { activityStartReading } from "../../format/activitywhen";
 import { formatDateTimeAbbrev, formatNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
+import { type Company360, recordNamesIn } from "../../lib/company360";
 import { useViewerZone } from "../../lib/viewerzone";
 import { useMeSettled } from "../../lib/writerefusal";
 import {
@@ -26,9 +27,7 @@ import {
   useAccountScan,
 } from "./accountscan";
 import { useAddAsTask, useMayAddTaskTo } from "./addastask";
-import type { Company360 } from "./company360";
 import {
-  recordNamesIn,
   SuggestedStep,
   type Suggestion,
   type SuggestionAction,

@@ -18,6 +18,7 @@ import { useWriteRefusal } from "./contactactions";
 import { ConsentMark, type ConsentRead } from "./contactconsentpanel";
 import { ENTERED_BY, useContactAboutSections } from "./contactdetails";
 import { ContactSourceReview } from "./contactsourcereview";
+import "./contact360.css";
 
 export type Contact360 = components["schemas"]["Contact360"];
 type Contact = components["schemas"]["Contact"];

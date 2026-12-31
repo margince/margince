@@ -122,37 +122,8 @@
   white-space: nowrap;
 }
 
-/* A rail row is one action or one reading: label left, value right. */
-/* The reading is a few words and holds one line; the label takes the rest and
-   wraps when it is long. The other way round — label on a floor, reading on
-   the rest — a long label ("Quarterly review with Demo GmbH") left the reading
-   a column one letter wide. */
-.pe-rail-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: var(--space-3);
-  align-items: baseline;
-  padding: var(--space-2) 0;
-}
-
-.pe-rail-row + .pe-rail-row {
-  border-top: 1px solid var(--borderSubtle);
-}
-
-.pe-rail-label {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-width: 0;
-}
-
 .pe-rail-value-good {
   color: var(--successText);
-}
-
-/* The proof under a name: its own line, so the two do not run together. */
-.pe-colleague-proof {
-  display: block;
 }
 
 /* The role sits under the company name, on its own line — it is the ONE thing
