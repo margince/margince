@@ -21,6 +21,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/comms"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
+	"github.com/margince/margince/backend/internal/platform/database/storekit/deadlocktest"
 	"github.com/margince/margince/backend/internal/platform/testdb"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -31,7 +32,7 @@ import (
 // wait for the erasure. Let go, the erasure closes the cycle and is the one aborted.
 func eraseLosingTo(t *testing.T, e *integration.Env, contact ids.UUID, hold string, held ids.UUID, rival func() error) {
 	t.Helper()
-	pool, deadlocks := testdb.DeadlockCountingPool(t)
+	pool, deadlocks := deadlocktest.CountingPool(t)
 	holder, observer := integration.FreshOwnerConn(t), integration.FreshOwnerConn(t)
 	holding, err := holder.Begin(context.Background())
 	if err != nil {
@@ -54,7 +55,7 @@ func eraseLosingTo(t *testing.T, e *integration.Env, contact ids.UUID, hold stri
 	testdb.AwaitQueuedBehind(t, observer, int32(holder.PgConn().PID()), 1, returned, "the erasure")
 	rivalDone := make(chan error, 1)
 	go func() { rivalDone <- rival() }()
-	testdb.AwaitPastDeadlockCheck(t, observer, 2)
+	deadlocktest.AwaitPastCheck(t, observer, 2)
 	release()
 	if err := <-rivalDone; err != nil {
 		t.Errorf("the rival: %v", err)

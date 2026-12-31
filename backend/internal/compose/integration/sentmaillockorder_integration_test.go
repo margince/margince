@@ -22,6 +22,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/capture/mailmap"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
+	"github.com/margince/margince/backend/internal/platform/database/storekit/deadlocktest"
 	"github.com/margince/margince/backend/internal/platform/testdb"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -36,7 +37,7 @@ type tiedSend struct {
 	echo           []byte
 	sink           *capture.Sink
 	pool           *pgxpool.Pool
-	deadlocks      *testdb.DeadlockCount
+	deadlocks      *deadlocktest.Count
 	modelCalls     *atomic.Int32
 }
 
@@ -53,7 +54,7 @@ func setupTiedSend(t *testing.T) tiedSend {
 	s := tiedSend{recoveryEnv: p.stageSend(t), answered: answered, open: open, modelCalls: &atomic.Int32{}}
 	s.echo = s.sendRefusingReadBack(t, http.StatusTooManyRequests, "rateLimitExceeded").transmitted(t)
 
-	s.pool, s.deadlocks = testdb.DeadlockCountingPool(t)
+	s.pool, s.deadlocks = deadlocktest.CountingPool(t)
 	s.sink = compose.NewCaptureSink(s.pool, compose.CaptureConfig{})
 	return s
 }

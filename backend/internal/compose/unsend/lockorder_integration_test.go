@@ -21,6 +21,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/capture/mailmap"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
+	"github.com/margince/margince/backend/internal/platform/database/storekit/deadlocktest"
 	"github.com/margince/margince/backend/internal/platform/testdb"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -41,7 +42,7 @@ const (
 type threadedSend struct {
 	fixture
 	pool      *pgxpool.Pool
-	deadlocks *testdb.DeadlockCount
+	deadlocks *deadlocktest.Count
 }
 
 func newThreadedSend(t *testing.T) threadedSend {
@@ -62,7 +63,7 @@ func newThreadedSend(t *testing.T) threadedSend {
 	})
 	s.assertThread(t, answeredMail)
 
-	s.pool, s.deadlocks = testdb.DeadlockCountingPool(t)
+	s.pool, s.deadlocks = deadlocktest.CountingPool(t)
 	return s
 }
 
@@ -189,7 +190,7 @@ func TestAWithdrawalThatLosesToTheRecipientsNewMailStillStopsTheSend(t *testing.
 	s := newThreadedSend(t)
 	s.meet(t, holdQueuedSend, s.withdrawal(), s.merge(t, buyerAddress), func(observer testdb.Prober) {
 		// A merge that has already looked for a deadlock leaves the withdrawal to lose.
-		testdb.AwaitPastDeadlockCheck(t, observer, 2)
+		deadlocktest.AwaitPastCheck(t, observer, 2)
 	})
 	if seen := s.deadlocks.Seen(); seen != 1 {
 		t.Errorf("Postgres broke %d deadlocks, want the one the withdrawal retries", seen)
