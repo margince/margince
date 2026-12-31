@@ -18,6 +18,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/briefevidence"
+	"github.com/margince/margince/backend/internal/compose/company360"
 	"github.com/margince/margince/backend/internal/compose/momentaction"
 	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
@@ -74,6 +75,7 @@ func (s *Service) wire(
 	if err := briefevidence.Attach(ctx, s.emailRows, briefevidence.FromSuggestions(findings)); err != nil {
 		return companiesapi.CompanyScan{}, err
 	}
+	company360.PrepareTasks(companyID, findings)
 	momentaction.MarkRefusedSuggestions(ctx, findings)
 	out := companiesapi.CompanyScan{
 		CompanyId:       openapi_types.UUID(companyID.UUID),

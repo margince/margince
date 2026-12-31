@@ -49,7 +49,7 @@ def export(locale, day, folder, port=None, records=None):
             '<p><a href="documents/40.pdf">'
             + tr("Offer|Angebot|Báo giá")
             + '</a><a href="#checks">'
-            + tr("200 checks|200 Prüfpunkte|200 bước kiểm tra")
+            + tr("201 checks|201 Prüfpunkte|201 bước kiểm tra")
             + "</a></p>",
             "<nav>"
             + "".join(

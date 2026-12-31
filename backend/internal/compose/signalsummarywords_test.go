@@ -116,8 +116,8 @@ func TestASignalReadsItsPartsInAnotherLanguage(t *testing.T) {
 		{kindGhostedThread, `{"days":14}`, "Nhóm của bạn liên hệ lần gần nhất cách đây ít nhất 14 ngày và chưa ai trả lời."},
 		{kindProjectGoneQuiet, `{"project":"ERP rollout","days":30}`, "ERP rollout không có cập nhật nào trong ít nhất 30 ngày."},
 	} {
-		if got, ok := signalSummaryWords(textlang.Vietnamese, c.kind, json.RawMessage(c.params)); !ok || got != c.want {
-			t.Errorf("%s reads %q (%v), want %q", c.kind, got, ok, c.want)
+		if got, ok := signalSummaryWords(textlang.Vietnamese, c.kind, json.RawMessage(c.params)); !ok || got.Text != c.want {
+			t.Errorf("%s reads %q (%v), want %q", c.kind, got.Text, ok, c.want)
 		}
 	}
 }
@@ -138,7 +138,7 @@ func TestPartsTheWordsDoNotKnowAreRefused(t *testing.T) {
 		"a field no rep acts on":    {kindTechnicalChange, `{"field":"email_security","kind":"appeared","value":"dmarc_reject"}`},
 	} {
 		if got, ok := signalSummaryWords(textlang.Vietnamese, c.kind, json.RawMessage(c.params)); ok {
-			t.Errorf("%s was worded as %q, want it refused", name, got)
+			t.Errorf("%s was worded as %q, want it refused", name, got.Text)
 		}
 	}
 }
@@ -155,5 +155,5 @@ func rereadSummary[P technicalChangeParts | ghostedThreadParts | projectQuietPar
 	if !ok {
 		t.Fatalf("the reader refused the %s parts the writer stores: %s", kind, params)
 	}
-	return got
+	return got.Text
 }

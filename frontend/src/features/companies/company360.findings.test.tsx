@@ -3,9 +3,7 @@ import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SentenceList } from "../../components/citations";
-import { TaskQuickActions, useTaskUpdate } from "../../components/taskactions";
 import { en as englishCopy } from "../../i18n/en";
-import { taskWriteKeys } from "../../lib/activitykeys";
 import { meFixture, READS_RECORDS } from "../../testing/mefixture";
 import { CompanyScreen } from "./companies";
 import {
@@ -19,7 +17,6 @@ import {
   stub,
   view,
 } from "./company360.testkit";
-import { CompanyTaskRows } from "./companytaskrows";
 
 beforeEach(() => {
   globalThis.localStorage.setItem("margince.workspaceSlug", "acme");
@@ -30,27 +27,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
   globalThis.localStorage.clear();
 });
-
-// The Tasks tab's list plus the per-row verbs, which it takes as a render slot
-// rather than owning. Mounting the two together pins the pairing under test. A
-// row offers Done always, and Snooze only when there is a date to move.
-function NextStepsWithVerbs({ three60 }: Readonly<{ three60: Company360 }>) {
-  const update = useTaskUpdate(taskWriteKeys("company", "o-1"));
-  return (
-    <CompanyTaskRows
-      view={three60}
-      onOpenTask={() => {}}
-      renderAction={(step) => (
-        <TaskQuickActions
-          activityId={step.activity_id}
-          version={step.version}
-          dueAt={step.due_at}
-          update={update}
-        />
-      )}
-    />
-  );
-}
 
 // The company page's own affordances: what it says is waiting, and what a
 // reader can do about it without leaving the account.
@@ -81,17 +57,12 @@ describe("company view — the citations under a finding", () => {
     });
     stub(three60);
     renderSuggestions(three60);
-    // The chips live behind the reason the rule fired, where a reader who
-    // doubts the advice goes to check it.
     await waitFor(() =>
       expect(
         screen.getByText(
           "You reached out 13 days ago and nobody has come back.",
         ),
       ).toBeTruthy(),
-    );
-    await userEvent.click(
-      screen.getByText("You reached out 13 days ago and nobody has come back."),
     );
     // Not "activityactivityactivity": one chip that says how many.
     expect(screen.getByText("3 activities")).toBeTruthy();
@@ -136,9 +107,6 @@ describe("company view — the citations under a finding", () => {
         ),
       ).toBeTruthy(),
     );
-    await userEvent.click(
-      screen.getByText("You reached out 13 days ago and nobody has come back."),
-    );
 
     expect(
       screen.getByRole("button", { name: "Frédéric de Gombert" }),
@@ -163,9 +131,6 @@ describe("company view — the citations under a finding", () => {
           "You reached out 13 days ago and nobody has come back.",
         ),
       ).toBeTruthy(),
-    );
-    await userEvent.click(
-      screen.getByText("You reached out 13 days ago and nobody has come back."),
     );
     expect(screen.getByText("activity")).toBeTruthy();
     expect(screen.queryByText("2 activities")).toBeNull();
@@ -287,65 +252,6 @@ describe("company view — what is waiting on a decision stays off the page", ()
     expect(screen.queryByRole("button", { name: /Review/ })).toBeNull();
   });
 });
-
-describe("company view — an open task can be acted on", () => {
-  const step = {
-    activity_id: "t-1",
-    subject: "Send the retrofit proposal",
-    due_at: "2026-06-10T09:00:00Z",
-    overdue: false,
-    linked_deal_id: null,
-    linked_contact_id: null,
-    assignee_id: null,
-  };
-
-  it("renders the subject as a way to open the task, with the two verbs beside it", async () => {
-    const three60 = view({ next_steps: { data: [step], page: emptyPage } });
-    stub(three60);
-    render(<NextStepsWithVerbs three60={three60} />);
-    await waitFor(() =>
-      expect(
-        screen.getByRole("button", { name: "Send the retrofit proposal" }),
-      ).toBeTruthy(),
-    );
-    expect(screen.getByRole("button", { name: "Done" })).toBeTruthy();
-    expect(
-      screen.getByRole("button", { name: englishCopy["tasks.snooze"] }),
-    ).toBeTruthy();
-  });
-
-  it("offers no snooze for a task with no date to move", async () => {
-    const three60 = view({
-      next_steps: { data: [{ ...step, due_at: null }], page: emptyPage },
-    });
-    stub(three60);
-    render(<NextStepsWithVerbs three60={three60} />);
-    await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Done" })).toBeTruthy(),
-    );
-    expect(
-      screen.queryByRole("button", { name: englishCopy["tasks.snooze"] }),
-    ).toBeNull();
-  });
-
-  it("draws no checkbox when the caller has no write path for it", async () => {
-    const three60 = view({ next_steps: { data: [step], page: emptyPage } });
-    stub(three60);
-    render(<CompanyTaskRows view={three60} />);
-    await waitFor(() =>
-      expect(screen.getByText("Send the retrofit proposal")).toBeTruthy(),
-    );
-    expect(screen.queryByRole("checkbox")).toBeNull();
-  });
-});
-
-// The page said "nobody here is your champion" and gave the reader nowhere to
-// say who is. The roles live on relationship rows written from the deal screen.
-// The warning was true, unactionable and permanent.
-
-// A role belongs to a deal, so the same contact can be champion on one and
-// nobody on another. Rendering the role alone made two clauses that read
-// identically.
 
 describe("company view — Partner is not a permanent tab", () => {
   it("offers the account's own tabs but not Partner on an account with no programme", async () => {

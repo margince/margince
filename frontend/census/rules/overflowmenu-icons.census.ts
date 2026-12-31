@@ -379,6 +379,10 @@ export const WORDS_ONLY = new Map<string, string>([
     "the Not right menu lists reasons to pick, not verbs",
   ],
   [
+    "src/features/companies/tasksnoozemenu.tsx",
+    "the snooze menu lists days to pick, not verbs",
+  ],
+  [
     "src/components/taskreminder.tsx",
     "the reminder chip's lines are times to pick, not verbs",
   ],

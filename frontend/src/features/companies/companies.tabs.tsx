@@ -1,14 +1,8 @@
 import type { OpenReceipt } from "../../components/citations";
-import {
-  TaskCompleteCheck,
-  TaskQuickActions,
-  type useTaskUpdate,
-} from "../../components/taskactions";
-import { Card, EmptyState, Skeleton } from "../../design-system/atoms";
-import { Panel, PanelBody } from "../../design-system/panel";
-import { sectionState } from "../../design-system/surfacestate";
+import type { useTaskUpdate } from "../../components/taskactions";
+import { Card, Skeleton } from "../../design-system/atoms";
+import { Panel } from "../../design-system/panel";
 import { useT } from "../../i18n";
-import { useCanWrite } from "../../lib/capability";
 import type { CompanyTab } from "../../lib/companytab";
 import { HostedTask } from "../../lib/hostedwindows";
 import type { Company, Company360View } from "./companies";
@@ -35,7 +29,6 @@ export function CompanyDealsAndTasksTabs({
   onOpenReceipt,
   onOpenEmail,
   onPrepareMeeting,
-  onDraftTo,
   onPerform,
   taskUpdate,
 }: Readonly<{
@@ -56,7 +49,6 @@ export function CompanyDealsAndTasksTabs({
   // The verbs the Tasks tab's finds perform: the meeting brief, the
   // composer, and a suggestion's own action.
   onPrepareMeeting: (activityId: string) => void;
-  onDraftTo?: (contactId: string) => void;
   onPerform: (action: SuggestionAction) => void;
   taskUpdate: ReturnType<typeof useTaskUpdate>;
 }>) {
@@ -98,20 +90,17 @@ export function CompanyDealsAndTasksTabs({
         </div>
       )}
       {tab === "tasks" && !company.archived_at && (
-        <CompanyTasksTab
-          companyId={company.id}
+        <CompanyTaskList
+          company={company}
           view={view}
           failed={failed}
           onOpenTask={onOpenTask}
           update={taskUpdate}
-          verbs={{
-            onPrepareMeeting,
-            onDraftTo,
-            onOpenRecord,
-            onOpenReceipt,
-            onOpenEmail,
-            onPerform,
-          }}
+          onPrepareMeeting={onPrepareMeeting}
+          onOpenRecord={onOpenRecord}
+          onOpenReceipt={onOpenReceipt}
+          onOpenEmail={onOpenEmail}
+          onPerform={onPerform}
         />
       )}
       {tab === "tasks" && !company.archived_at && (
@@ -160,100 +149,6 @@ function CompanyDealsTab({
         />
       }
       extra={<CompanyLastOffer view={view} />}
-    />
-  );
-}
-
-// A withheld section is caught here first: the list leaves it to its caller,
-// and a blank tab body is what the four-states rule forbids.
-function CompanyTasksTab({
-  companyId,
-  view,
-  failed,
-  onOpenTask,
-  update,
-  verbs,
-}: Readonly<{
-  companyId: string;
-  view?: Company360View;
-  failed: boolean;
-  onOpenTask: (activityId: string) => void;
-  update: ReturnType<typeof useTaskUpdate>;
-  // What the suggestions perform: the meeting brief, the composer, the
-  // citations' drawers and a suggestion's own action.
-  verbs: Pick<
-    Parameters<typeof CompanyTaskList>[0],
-    | "onPrepareMeeting"
-    | "onDraftTo"
-    | "onOpenRecord"
-    | "onOpenReceipt"
-    | "onOpenEmail"
-    | "onPerform"
-  >;
-}>) {
-  const t = useT();
-  // The task's own permission, not the company's: the tick and the snooze
-  // PATCH the activity.
-  const canUpdateTask = useCanWrite("activity", "update");
-  if (!view && !failed) {
-    return (
-      <Card className="co-card">
-        <Skeleton width="100%" height={96} />
-      </Card>
-    );
-  }
-  if (!view) {
-    return <EmptyState>{t("co.partial")}</EmptyState>;
-  }
-  const steps = view.next_steps?.data ?? [];
-  if (
-    sectionState(view, "next_steps", Boolean(view.next_steps), steps.length) ===
-    "withheld"
-  ) {
-    // Same chrome as every other state of this tab. A bare refusal plate names
-    // no section, and the facts strip above says the same sentence about its
-    // own withheld halves. Unheaded, a reader cannot tell which is refused.
-    return (
-      <Panel title={t("co.next.title")}>
-        <PanelBody>
-          <p className="surfacestate-withheld">{t("co.section.restricted")}</p>
-        </PanelBody>
-      </Panel>
-    );
-  }
-  return (
-    <CompanyTaskList
-      companyId={companyId}
-      view={view}
-      onOpenTask={(step) => onOpenTask(step.activity_id)}
-      renderTick={
-        canUpdateTask
-          ? (step) => (
-              <TaskCompleteCheck
-                activityId={step.activity_id}
-                subject={step.subject}
-                version={step.version}
-                update={update}
-              />
-            )
-          : undefined
-      }
-      renderAction={
-        canUpdateTask
-          ? (step) => (
-              <TaskQuickActions
-                activityId={step.activity_id}
-                version={step.version}
-                dueAt={step.due_at}
-                dueHasTime={step.due_has_time}
-                dueIntent={step.due_intent}
-                update={update}
-                showComplete={false}
-              />
-            )
-          : undefined
-      }
-      {...verbs}
     />
   );
 }

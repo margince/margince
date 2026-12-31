@@ -59,7 +59,6 @@ const RECORD_TYPE_NAME_KEYS = [
   "acctCoverage.contact",
   "lead.qualify.contact",
   "approval.field.contact_name",
-  "today.source.contacts",
   "provider.backlogRemaining_one",
   "provider.backlogRemaining_other",
   // The one sentence that names the type rather than labelling it: it tells a

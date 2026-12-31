@@ -6,7 +6,13 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LocaleProvider } from "../i18n";
-import { WORK_GROUP_FOLD, WorkGroup, WorkRow } from "./workrow";
+import { Reply } from "./icons";
+import {
+  WORK_GROUP_FOLD,
+  WorkGroup,
+  WorkRow,
+  type WorkRowProps,
+} from "./workrow";
 
 afterEach(cleanup);
 
@@ -74,6 +80,73 @@ describe("a row with controls of its own", () => {
     rerender(<WorkRow title="Phase 2" />);
     expect(screen.queryByRole("link")).toBeNull();
     expect(screen.queryByRole("button")).toBeNull();
+  });
+});
+
+describe("a row marked by its kind", () => {
+  const mark = { icon: Reply, tone: "danger", label: "Reply" } as const;
+  const time = {
+    text: "16 days late",
+    spoken: "16 days late, due 14 December",
+    tone: "danger",
+  } as const;
+
+  it("draws the icon in its tone, and says the kind in words", () => {
+    const { container } = render(
+      <WorkRow mark={mark} title="Send the case study" time={time} />,
+    );
+    const tile = container.querySelector(".work-row-tile");
+    expect(tile?.getAttribute("data-tone")).toBe("danger");
+    expect(tile?.getAttribute("aria-hidden")).toBe("true");
+    expect(tile?.querySelector("[data-icon='reply']")).not.toBeNull();
+    expect(screen.queryByText("Reply")).not.toBeNull();
+    const shown = screen.getByText("16 days late").parentElement;
+    expect(shown?.getAttribute("data-tone")).toBe("danger");
+    expect(shown?.hasAttribute("data-late")).toBe(false);
+  });
+
+  it("names a row that is one button by the kind first", () => {
+    render(
+      <WorkRow
+        mark={mark}
+        title="Send the case study"
+        time={time}
+        onPress={() => undefined}
+      />,
+    );
+    expect(
+      screen.queryByRole("button", {
+        name: "Reply Send the case study 16 days late, due 14 December",
+      }),
+    ).not.toBeNull();
+  });
+});
+
+describe("a row without a part", () => {
+  const row = (
+    props: Partial<
+      Extract<WorkRowProps, { onPress?: undefined; onOpen?: undefined }>
+    >,
+  ) =>
+    render(
+      <LocaleProvider>
+        <WorkRow title="Find a second contact" {...props} />
+      </LocaleProvider>,
+    );
+
+  it("draws what stands for a missing time, and the time where there is one", () => {
+    row({ untimed: "Set date" });
+    expect(screen.queryByText("Set date")).not.toBeNull();
+    cleanup();
+    row({ untimed: "Set date", time: { text: "3 Jan", spoken: "3 January" } });
+    expect(screen.queryByText("Set date")).toBeNull();
+    expect(screen.queryByText("3 Jan")).not.toBeNull();
+  });
+
+  it("draws no title where its content holds everything", () => {
+    const { container } = row({ title: null, children: "A deal it found" });
+    expect(screen.queryByText("A deal it found")).not.toBeNull();
+    expect(container.querySelector(".work-row-title")).toBeNull();
   });
 });
 

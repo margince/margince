@@ -41,7 +41,6 @@ function TaskTab() {
       onOpenReceipt={() => {}}
       onOpenEmail={() => {}}
       onPrepareMeeting={() => {}}
-      onDraftTo={() => {}}
       onPerform={() => {}}
       taskUpdate={update}
     />
@@ -134,7 +133,6 @@ function DealsTab() {
       onOpenReceipt={() => {}}
       onOpenEmail={() => {}}
       onPrepareMeeting={() => {}}
-      onDraftTo={() => {}}
       onPerform={() => {}}
       taskUpdate={update}
     />

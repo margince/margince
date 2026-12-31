@@ -382,8 +382,60 @@ func (e SignalResolutionOutcome) Valid() bool {
 	}
 }
 
-// SignalResolutionOutcome The status the human set.
+// SignalResolutionOutcome The status the answer set.
 type SignalResolutionOutcome string
+
+// Defines values for SignalTechnicalChangeDirection.
+const (
+	SignalTechnicalChangeDirectionAppeared SignalTechnicalChangeDirection = "appeared"
+	SignalTechnicalChangeDirectionGone     SignalTechnicalChangeDirection = "gone"
+	SignalTechnicalChangeDirectionMoved    SignalTechnicalChangeDirection = "moved"
+)
+
+// Valid indicates whether the value is a known member of the SignalTechnicalChangeDirection enum.
+func (e SignalTechnicalChangeDirection) Valid() bool {
+	switch e {
+	case SignalTechnicalChangeDirectionAppeared:
+		return true
+	case SignalTechnicalChangeDirectionGone:
+		return true
+	case SignalTechnicalChangeDirectionMoved:
+		return true
+	default:
+		return false
+	}
+}
+
+// SignalTechnicalChangeDirection `appeared`: `value` was seen for the first time. `moved`: `value` replaced
+// `previous_value`. `gone`: `value` is no longer seen.
+type SignalTechnicalChangeDirection string
+
+// Defines values for SignalTechnicalChangeField.
+const (
+	SignalTechnicalChangeFieldHostingProvider SignalTechnicalChangeField = "hosting_provider"
+	SignalTechnicalChangeFieldMailProvider    SignalTechnicalChangeField = "mail_provider"
+	SignalTechnicalChangeFieldOperatedService SignalTechnicalChangeField = "operated_service"
+	SignalTechnicalChangeFieldTechnology      SignalTechnicalChangeField = "technology"
+)
+
+// Valid indicates whether the value is a known member of the SignalTechnicalChangeField enum.
+func (e SignalTechnicalChangeField) Valid() bool {
+	switch e {
+	case SignalTechnicalChangeFieldHostingProvider:
+		return true
+	case SignalTechnicalChangeFieldMailProvider:
+		return true
+	case SignalTechnicalChangeFieldOperatedService:
+		return true
+	case SignalTechnicalChangeFieldTechnology:
+		return true
+	default:
+		return false
+	}
+}
+
+// SignalTechnicalChangeField What changed on the company record.
+type SignalTechnicalChangeField string
 
 // Defines values for SignalWarmContactRelationshipKind.
 const (
@@ -716,8 +768,11 @@ type Signal struct {
 	// RawRef Pointer to the raw source payload the resolver works from: an email address/handle, a domain, a URL, or a company mention.
 	RawRef *string `json:"raw_ref,omitempty"`
 
-	// Resolution How a human resolved this signal, and who. Null while `status` is
-	// `open` or `acknowledged`: only a human outcome appends one.
+	// Resolution How this signal was settled, and by whom. Null while `status` is `open`.
+	//
+	// The server resolves a `technical_change` signal itself, with no `resolved_by`,
+	// when a newer reading of the same company contradicts it. If the change is read
+	// again later, the server opens the signal again with a new `detected_at`.
 	//
 	// The latest, not the history: a signal reopened and resolved again
 	// says how it stands now. Every append is kept, and an audit reader
@@ -749,8 +804,13 @@ type Signal struct {
 	// `ghosted_thread`, `project_gone_quiet`) is in the reader's chosen display language, else
 	// the installation's base language. Every other summary, and a summary stored without its
 	// parts, reads as it was written.
-	Summary   string    `json:"summary"`
-	UpdatedAt time.Time `json:"updated_at"`
+	Summary string `json:"summary"`
+
+	// TechnicalChange The parts `summary` was worded from on a `technical_change` signal, so a client can
+	// group changes and choose an icon without reading the sentence. Absent on every other
+	// kind, and on a signal stored without its parts.
+	TechnicalChange *SignalTechnicalChange `json:"technical_change,omitempty"`
+	UpdatedAt       time.Time              `json:"updated_at"`
 
 	// Version Monotonic row version, incremented by the server on every mutation (data-model §1.3a).
 	// Echoed back as the `version` field on every mutable entity. To make a write conditional,
@@ -834,22 +894,38 @@ type SignalProvenance struct {
 	Unit string `json:"unit"`
 }
 
-// SignalResolution A human's answer on one signal. `outcome` is the status they set,
-// `note` is what they wrote, `resolved_by` is who they are.
+// SignalResolution The latest answer on one signal. `outcome` is the status it set, `note`
+// is what a colleague wrote, `resolved_by` is who they are.
 //
-// Written on every human resolution since the table existed and read
-// nowhere until this projection: the note explaining WHY a signal was
-// dismissed was recorded and then invisible to the next reader of it.
+// The server also answers, without `note` or `resolved_by`, when a newer
+// reading of the company contradicts a `technical_change` signal.
 type SignalResolution struct {
 	// Note What they wrote about it, if anything.
 	Note *string `json:"note,omitempty"`
 
-	// Outcome The status the human set.
+	// Outcome The status the answer set.
 	Outcome    SignalResolutionOutcome `json:"outcome"`
 	ResolvedAt time.Time               `json:"resolved_at"`
 
-	// ResolvedBy The colleague who answered; null once their account is deleted.
+	// ResolvedBy The colleague who answered. Null once their account is deleted, and when the server resolved the signal.
 	ResolvedBy *openapi_types.UUID `json:"resolved_by,omitempty"`
+}
+
+// SignalTechnicalChange One change in what a company runs, in parts.
+type SignalTechnicalChange struct {
+	// Direction `appeared`: `value` was seen for the first time. `moved`: `value` replaced
+	// `previous_value`. `gone`: `value` is no longer seen.
+	Direction SignalTechnicalChangeDirection `json:"direction"`
+
+	// Field What changed on the company record.
+	Field SignalTechnicalChangeField `json:"field"`
+
+	// PreviousValue What `value` replaced, named the same way. Present only when `direction` is `moved`.
+	PreviousValue *string `json:"previous_value,omitempty"`
+
+	// Value The product, provider or service, as a name. A name that is a plain word, such as
+	// "Careers page", is in the reader's chosen display language, else as it was stored.
+	Value string `json:"value"`
 }
 
 // SignalWarmContact One contact edge in your company's own graph that makes the signal warm: evidence, with its explainable §4 strength.

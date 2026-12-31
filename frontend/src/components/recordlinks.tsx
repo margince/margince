@@ -24,6 +24,7 @@ import { valueFor } from "../lib/labelfor";
 import { routeHash } from "../lib/router";
 import { EntityRef } from "./entityref";
 import { useEntityName } from "./entityref.queries";
+import "./recordlinks.css";
 
 type ActivityLink = components["schemas"]["ActivityLink"];
 
@@ -56,20 +57,38 @@ export function mostSpecificFirst(
 }
 
 /**
- * The links as a comma-separated line of record names, or null when there are
- * none. Null rather than an empty fragment: a caller deciding whether to draw a
- * label over the line reads an empty element as truthy.
+ * The links as a line of record names, parted by commas, or by each one's face
+ * where they are `marked`. Null when there are none, as an empty element is truthy.
  */
 export function RecordLinks({
   links,
   newTab = false,
-}: Readonly<{ links: readonly ActivityLink[]; newTab?: boolean }>) {
+  marked = false,
+}: Readonly<{
+  links: readonly ActivityLink[];
+  newTab?: boolean;
+  marked?: boolean;
+}>) {
   const disabled = useHiddenCoreFeatures();
   const available = links.filter((link) =>
     recordEnabled(link.entity_type, disabled),
   );
   if (available.length === 0) {
     return null;
+  }
+  if (marked) {
+    return available.map((link) => (
+      <Fragment key={`${link.entity_type}:${link.entity_id}`}>
+        <span className="record-mark">
+          <RecordFace link={link} />
+          <EntityRef
+            kind={link.entity_type}
+            id={link.entity_id}
+            newTab={newTab}
+          />
+        </span>{" "}
+      </Fragment>
+    ));
   }
   return (
     <>
@@ -84,6 +103,23 @@ export function RecordLinks({
         </Fragment>
       ))}
     </>
+  );
+}
+
+// Drawn once the name is known, because the face is made from it.
+function RecordFace({ link }: Readonly<{ link: ActivityLink }>) {
+  const { entity_type: kind, entity_id: id } = link;
+  const { name } = useEntityName(kind, id);
+  const Icon = RECORD_CHIP_ICONS[kind];
+  if (!name) return null;
+  return (
+    <span className="record-mark-face" aria-hidden="true">
+      {Icon ? (
+        <Icon />
+      ) : (
+        <Avatar name={name} identity={id} kind={avatarKindOf(kind)} />
+      )}
+    </span>
   );
 }
 

@@ -159,7 +159,7 @@ export function useCompanyNext({
   const { locale } = useLocale();
   const zone = useViewerZone();
   const companyZone = useCompanyZone();
-  const { deferOf, failure } = useCompanySetAside(view.company.id);
+  const { deferOf } = useCompanySetAside(view.company.id);
   const words = useSetAsideWords(useReadsOnly("company", view.company));
   const fallback = momentFallbackVerb({
     view,
@@ -208,7 +208,7 @@ export function useCompanyNext({
       ],
       about: moment.evidence.flatMap((item) => (item.id ? [item.id] : [])),
       more,
-      failure,
+      failure: defer?.failure,
     };
   }
   const colleagues = colleagueWork(view.moment);
@@ -226,11 +226,10 @@ export function useCompanyNext({
       ],
       about: [],
       more,
-      failure,
     };
   }
   if (!task) {
-    return { steps: [], about: [], more, failure };
+    return { steps: [], about: [], more };
   }
   const due =
     task.due_at &&
@@ -258,7 +257,6 @@ export function useCompanyNext({
     ],
     about: [],
     more,
-    failure,
   };
 }
 

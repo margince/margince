@@ -136,7 +136,7 @@ func (a *assembly) colleagueLine(
 // sources, under the caller's own grants.
 //
 // The card reads its own tasks rather than the next-steps section's rows. The
-// section shows the twenty-five earliest deadlines, while the card asks which
+// section shows a page of the earliest deadlines, while the card asks which
 // promise slipped most recently. On an account owing more than a page of
 // tasks, the row that answers that is the one the page dropped.
 func (s *Service) openPromises(

@@ -42266,6 +42266,17 @@ export interface components {
             /** @description The records the rule fired on: always ones this reader can open. */
             evidence: components["schemas"]["CompanyBriefEvidence"][];
             /**
+             * @description This suggestion as a task, prepared as the exact body `POST /tasks` takes, whatever
+             *     its `action` is. The client sends it unchanged and nothing exists until the reader
+             *     asks for it. On an `add_task` action it is the same body as `action.task`.
+             *
+             *     Absent when this reader may not create a task, when the suggestion has no title,
+             *     and when a `model` finding rests on a message whose words this reader may not open.
+             *     A rule's task about such a message is served without `source_activity_id`. Absent
+             *     on a server that predates this field.
+             */
+            task?: components["schemas"]["CreateTaskRequest"];
+            /**
              * @description What performing this advice means, named by the server rather than inferred by the
              *     client from the evidence order. A rule that cannot name an action
              *     carries null and the card advises without offering a button, which is honest: a
@@ -42449,6 +42460,11 @@ export interface components {
                 data: components["schemas"]["Approval"][];
                 page: components["schemas"]["PageInfo"];
             };
+            /**
+             * @description The account's open tasks this reader may see, in the order `Company360NextStep` states.
+             *     Up to 100 rows. `page.total` counts every matching task over the same filters and row
+             *     scope as the rows, so a client that shows fewer can say how many there are.
+             */
             next_steps?: {
                 data: components["schemas"]["Company360NextStep"][];
                 page: components["schemas"]["PageInfo"];
@@ -53894,6 +53910,12 @@ export interface components {
              *     parts, reads as it was written.
              */
             summary: string;
+            /**
+             * @description The parts `summary` was worded from on a `technical_change` signal, so a client can
+             *     group changes and choose an icon without reading the sentence. Absent on every other
+             *     kind, and on a signal stored without its parts.
+             */
+            readonly technical_change?: components["schemas"]["SignalTechnicalChange"];
             /** @description Per-claim evidence; a claim without evidence is omitted. */
             evidence: components["schemas"]["SignalEvidence"][];
             /**
@@ -53917,8 +53939,11 @@ export interface components {
             /** Format: date-time */
             archived_at?: string | null;
             /**
-             * @description How a human resolved this signal, and who. Null while `status` is
-             *     `open` or `acknowledged`: only a human outcome appends one.
+             * @description How this signal was settled, and by whom. Null while `status` is `open`.
+             *
+             *     The server resolves a `technical_change` signal itself, with no `resolved_by`,
+             *     when a newer reading of the same company contradicts it. If the change is read
+             *     again later, the server opens the signal again with a new `detected_at`.
              *
              *     The latest, not the history: a signal reopened and resolved again
              *     says how it stands now. Every append is kept, and an audit reader
@@ -53926,17 +53951,37 @@ export interface components {
              */
             resolution?: components["schemas"]["SignalResolution"];
         };
+        /** @description One change in what a company runs, in parts. */
+        SignalTechnicalChange: {
+            /**
+             * @description `appeared`: `value` was seen for the first time. `moved`: `value` replaced
+             *     `previous_value`. `gone`: `value` is no longer seen.
+             * @enum {string}
+             */
+            direction: "appeared" | "moved" | "gone";
+            /**
+             * @description What changed on the company record.
+             * @enum {string}
+             */
+            field: "mail_provider" | "operated_service" | "hosting_provider" | "technology";
+            /**
+             * @description The product, provider or service, as a name. A name that is a plain word, such as
+             *     "Careers page", is in the reader's chosen display language, else as it was stored.
+             */
+            value: string;
+            /** @description What `value` replaced, named the same way. Present only when `direction` is `moved`. */
+            previous_value?: string;
+        };
         /**
-         * @description A human's answer on one signal. `outcome` is the status they set,
-         *     `note` is what they wrote, `resolved_by` is who they are.
+         * @description The latest answer on one signal. `outcome` is the status it set, `note`
+         *     is what a colleague wrote, `resolved_by` is who they are.
          *
-         *     Written on every human resolution since the table existed and read
-         *     nowhere until this projection: the note explaining WHY a signal was
-         *     dismissed was recorded and then invisible to the next reader of it.
+         *     The server also answers, without `note` or `resolved_by`, when a newer
+         *     reading of the company contradicts a `technical_change` signal.
          */
         SignalResolution: {
             /**
-             * @description The status the human set.
+             * @description The status the answer set.
              * @enum {string}
              */
             outcome: "resolved" | "dismissed";
@@ -53944,7 +53989,7 @@ export interface components {
             note?: string | null;
             /**
              * Format: uuid
-             * @description The colleague who answered; null once their account is deleted.
+             * @description The colleague who answered. Null once their account is deleted, and when the server resolved the signal.
              */
             resolved_by?: string | null;
             /** Format: date-time */

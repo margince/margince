@@ -1,11 +1,8 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-// The leading card's verb column, split out of companytoday.tsx (the
-// file-length ratchet) rather than folded into it: which verb the card closes
-// with is one question — the server's own wherever it named somewhere to go,
-// the account's own where it did not — and the split keeps that reasoning and
-// the column it draws in one place a reader can hold at once.
+// The leading card's verb column. The card closes with the server's own verb
+// where it named somewhere to go, and with the account's own where it did not.
 
 import type { ReactNode } from "react";
 import type { components } from "../../api/schema";
@@ -29,10 +26,7 @@ import "../../components/record360.css";
 type Company360 = components["schemas"]["Company360"];
 type Company360Contact = NonNullable<Company360["contacts"]>["data"][number];
 
-// The strongest-first ranking every generic "write to them" verb on this page
-// uses — the account's own manual moves row (companytoday.tsx) and this
-// column's own reply verbs — so the two cannot name two different contacts
-// for the same question.
+// Strongest first, with ties broken by id so two verbs name one contact.
 export function byStrengthThenId(
   a: Company360Contact,
   b: Company360Contact,

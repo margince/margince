@@ -152,11 +152,31 @@ const pinnedZones: { file: string; why: string }[] = [
     why: "The brief's prepared-at line says yesterday or a date by the reader's calendar day; the fixture's instants are UTC days, so the reader is pinned to UTC to read the same day on every runner.",
   },
   {
+    file: "components/tasksnooze.test.ts",
+    why: "A snooze turns the day at the zone's midnight and keeps the agreed wall time: Berlin is ahead of UTC and changes its clocks between the two dates.",
+  },
+  {
+    file: "features/companies/companytask.groups.test.ts",
+    why: "A day with no time is the company's and an agreed time is the reader's: readers in Los Angeles, Ho Chi Minh City and UTC against a company in Berlin tell the two apart.",
+  },
+  {
+    file: "features/companies/companytask.testkit.tsx",
+    why: "A task's deadline is stored with the zone it was agreed in: each fixture's instant is the end of its day in Berlin, so the zone it names is Berlin.",
+  },
+  {
+    file: "features/companies/companytasklist.test.tsx",
+    why: "Tasks group by day around one fixed instant: a reader far east of UTC is already in the next day then, so the reader is pinned to the fixtures' Berlin.",
+  },
+  {
+    file: "features/companies/companysuggestedsteps.test.tsx",
+    why: "The meeting row and the put-off read state a clock time in the reader's zone: Berlin makes the expected wall clock exact and differs from UTC.",
+  },
+  {
     file: "features/companies/companyactivity.test.ts",
     why: "A date-only activity must read as its own date for a reader far east of UTC, where its stored noon is already the next day; only a named zone at UTC+14 tells that apart from the instant's day.",
   },
   {
-    file: "features/companies/company360.suggestions.test.tsx",
+    file: "features/companies/evidencesources.test.tsx",
     why: "A date-only activity must read as its own date for a reader far east of UTC, where its stored noon is already the next day; only a named zone at UTC+14 tells that apart from the instant's day.",
   },
   {

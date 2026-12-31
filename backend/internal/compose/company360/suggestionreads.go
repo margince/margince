@@ -188,15 +188,8 @@ func oneLine(text string) string {
 	return strings.Join(strings.Fields(text), " ")
 }
 
-// hasOpenTask answers whether anything at all is scheduled on the account.
-//
-// The rule needs "is there one?", so that is what is asked. Reading the
-// next-steps page instead would answer the same question correctly today —
-// truncation only hides rows past the first 25 — while coupling the rules to a
-// section, which is the coupling the whole file exists to remove.
-//
-// Reachability is activities.CompanyLinkedActivityExists, the same walk
-// nextStepsSection uses.
+// hasOpenTask answers whether anything at all is scheduled on the account. It
+// does not read the next-steps page, so the rules do not depend on a section.
 func hasOpenTask(
 	ctx context.Context, tx pgx.Tx, companyID ids.CompanyID, now time.Time, opts AssembleOptions,
 ) (bool, error) {

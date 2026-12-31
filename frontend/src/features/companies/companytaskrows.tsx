@@ -1,133 +1,248 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import type { components } from "../../api/schema";
 import { MayBeDone } from "../../components/maybedone";
-import { TaskStandingMark } from "../../components/opentaskrow";
-import { RecordLinkChips } from "../../components/recordlinks";
-import { useTaskHolder } from "../../components/taskassignee";
-import { TaskTypeChip } from "../../components/tasktype";
-import { Badge } from "../../design-system/atoms";
-import { CalendarDays, UserRound } from "../../design-system/icons";
-import { PanelBody, PanelRow } from "../../design-system/panel";
-import { Chip } from "../../design-system/readings";
-import { sectionState } from "../../design-system/surfacestate";
-import { formatDueCompact } from "../../format/format.dates";
-import { useLocale, useT } from "../../i18n";
+import { assignedRecord } from "../../components/recordassignments.queries";
+import { RecordLinks } from "../../components/recordlinks";
+import { SeatAvatar } from "../../components/seatavatar";
+import { TaskCompleteCheck } from "../../components/taskactions";
+import { TaskDueDatePick } from "../../components/taskduedatepick";
+import { taskTypeMark } from "../../components/tasktype";
+import type { useTaskUpdate } from "../../components/taskwrite";
+import { TaskWriteFailure } from "../../components/taskwritefailure";
+import { Button } from "../../design-system/atoms";
+import { useFocusHandoff } from "../../design-system/focushandoff";
+import { useTooltip } from "../../design-system/tooltip";
+import { WorkRow } from "../../design-system/workrow";
+import { useT } from "../../i18n";
 import { taskWriteKeys } from "../../lib/activitykeys";
-import { useTaskDueClocks } from "../../lib/companyzone";
+import { useRowWords } from "../../lib/rowwords";
+import { useViewerId } from "../../lib/session";
 import { taskTypeOf } from "../../lib/tasktype";
+import { type OpenStep, taskRowTime } from "./companytask.groups";
+import { TaskHandOver } from "./taskhandover";
+import { TaskRowMenu } from "./taskrowmenu";
+import { TaskSnoozeMenu } from "./tasksnoozemenu";
 import "./companytabs.css";
-import "./taskmeta.css";
 
-type Company360 = components["schemas"]["Company360"];
-type NextStep = NonNullable<Company360["next_steps"]>["data"][number];
 type ActivityLink = components["schemas"]["ActivityLink"];
 
-type RowVerbs = Readonly<{
-  onOpenTask?: (step: NextStep) => void;
-  // The completion tick before the task's name. Absent (a reader who may not
-  // change tasks) draws none: a box that cannot be ticked is worse than no box.
-  renderTick?: (step: NextStep) => ReactNode;
-  renderAction?: (step: NextStep) => ReactNode;
+export type CompanyTaskRowProps = Readonly<{
+  step: OpenStep;
+  companyId: string;
+  asOf: string;
+  onOpenTask: (taskId: string) => void;
+  /** The tab's task write, absent for a reader who may not change tasks. */
+  update?: ReturnType<typeof useTaskUpdate>;
 }>;
 
-// Shaped like a Worklist row, so a task reads alike on both. A withheld
-// section is the caller's to word.
-export function CompanyTaskRows({
-  view,
-  ...verbs
-}: Readonly<{ view: Company360 } & RowVerbs>) {
+/** One open task of a company, with what its reader may do to it. */
+export function CompanyTaskRow(props: CompanyTaskRowProps) {
+  const { step, asOf, onOpenTask, update } = props;
   const t = useT();
-  const steps = view.next_steps?.data ?? [];
-  const state = sectionState(
-    view,
-    "next_steps",
-    Boolean(view.next_steps),
-    steps.length,
+  const words = useRowWords();
+  const [form, setForm] = useState<OpenForm>(null);
+  const actions = useRef<HTMLSpanElement>(null);
+  const snoozeId = useId();
+  const holder = useOtherHolder(step);
+  const { activity_id: id, subject, version } = step;
+  return (
+    <WorkRow
+      rowKey={id}
+      pick={
+        update && (
+          <TaskCompleteCheck
+            activityId={id}
+            subject={subject}
+            version={version}
+            update={update}
+          />
+        )
+      }
+      mark={taskTypeMark(
+        taskTypeOf(step),
+        t,
+        step.overdue ? "danger" : undefined,
+      )}
+      title={subject}
+      onOpen={() => onOpenTask(id)}
+      detail={taskDetail(step)}
+      time={taskRowTime(step, asOf, words)}
+      untimed={update && <SetDate menuId={snoozeId} />}
+      glyphActions
+      actions={
+        (holder || update) && (
+          <>
+            {holder && <HolderFace {...holder} />}
+            {update && (
+              <span className="co-task-verbs" ref={actions}>
+                <TaskSnoozeMenu
+                  triggerId={snoozeId}
+                  task={{ ...step, id, version }}
+                  update={update}
+                  onPick={() => setForm("move")}
+                />
+                <TaskRowMenu
+                  task={{ id, subject, assigneeId: step.assignee_id }}
+                  refresh={taskWriteKeys("company", props.companyId)}
+                  onHandOver={() => setForm("handOver")}
+                  onOpen={() => onOpenTask(id)}
+                />
+              </span>
+            )}
+          </>
+        )
+      }
+    >
+      {update && (step.may_be_done || form || failedOn(update, id)) && (
+        <div className="co-task-open">
+          <RowQuestion step={step} companyId={props.companyId} />
+          <TaskWriteFailure taskId={id} update={update} />
+          {form && (
+            <RowForm
+              key={form}
+              returnTo={() =>
+                actions.current?.querySelector<HTMLElement>(
+                  form === "move" ? FIRST_MENU : LAST_MENU,
+                ) ?? null
+              }
+            >
+              <OpenedForm
+                {...props}
+                update={update}
+                form={form}
+                onClose={() => setForm(null)}
+              />
+            </RowForm>
+          )}
+        </div>
+      )}
+    </WorkRow>
   );
-  if (state === "empty") {
-    return (
-      <PanelBody>
-        <p className="co-tasklist-none">{t("co.next.empty")}</p>
-      </PanelBody>
-    );
-  }
-  if (state === "unavailable") {
-    return (
-      <PanelBody>
-        <p className="surfacestate-withheld">{t("state.unavailable")}</p>
-      </PanelBody>
-    );
-  }
-  return steps.map((step) => (
-    <CompanyTaskRow
-      key={step.activity_id}
-      step={step}
-      companyId={view.company.id}
-      asOf={view.as_of}
-      {...verbs}
-    />
-  ));
 }
 
-function CompanyTaskRow({
+type OpenForm = "move" | "handOver" | null;
+
+const FIRST_MENU = ".overflow-menu:first-child > button";
+const LAST_MENU = ".overflow-menu:last-child > button";
+
+const failedOn = (update: ReturnType<typeof useTaskUpdate>, id: string) =>
+  update.isError && update.variables?.id === id;
+
+function RowQuestion({
   step,
   companyId,
-  asOf,
-  onOpenTask,
-  renderTick,
-  renderAction,
-}: Readonly<{ step: NextStep; companyId: string; asOf: string } & RowVerbs>) {
-  const why = leadParagraph(step.body);
+}: Pick<CompanyTaskRowProps, "step" | "companyId">) {
   return (
-    <PanelRow className="co-taskrow">
-      <span className="co-taskrow-tick">{renderTick?.(step)}</span>
-      <div className="co-taskrow-text">
-        {onOpenTask ? (
-          <button
-            type="button"
-            className="co-taskrow-title"
-            onClick={() => onOpenTask(step)}
-          >
-            {step.subject}
-          </button>
-        ) : (
-          <span className="co-taskrow-title">{step.subject}</span>
-        )}
-        {why && <p className="t-caption co-taskrow-why">{why}</p>}
-        <TaskRowMeta step={step} asOf={asOf} />
-        {/* A list that offers the tick asks the Worklist's question too. */}
-        {renderTick && (
-          <MayBeDone
-            question={step.may_be_done}
-            task={{
-              id: step.activity_id,
-              version: step.version,
-              canComplete: true,
-            }}
-            refresh={[...taskWriteKeys("company", companyId), ["worklist"]]}
-          />
-        )}
-      </div>
-      {renderAction && (
-        <span className="co-taskrow-acts">{renderAction(step)}</span>
-      )}
-    </PanelRow>
+    <MayBeDone
+      question={step.may_be_done}
+      task={{ id: step.activity_id, version: step.version, canComplete: true }}
+      refresh={[...taskWriteKeys("company", companyId), ["worklist"]]}
+    />
   );
 }
 
-// The chip line Home's cards draw: the due day and how it stands, the type,
-// the records, and who holds it.
-function TaskRowMeta({
+// The form opens under the row, so focus goes in with it and back to the menu
+// that opened it.
+function RowForm({
+  returnTo,
+  children,
+}: Readonly<{ returnTo: () => HTMLElement | null; children: ReactNode }>) {
+  const form = useRef<HTMLDivElement>(null);
+  useFocusHandoff(form, returnTo);
+  useEffect(() => {
+    form.current?.querySelector<HTMLElement>("input, button")?.focus();
+  }, []);
+  return <div ref={form}>{children}</div>;
+}
+
+function OpenedForm({
   step,
-  asOf,
-}: Readonly<{ step: NextStep; asOf: string }>) {
-  const { locale } = useLocale();
-  // A date-only task falls on the company's calendar, as the Worklist groups it.
-  const { print } = useTaskDueClocks()(step.due_has_time, step.due_intent);
-  const holder = useTaskHolder(step.assignee_id, step.assignee_name);
+  companyId,
+  update,
+  form,
+  onClose,
+}: Pick<CompanyTaskRowProps, "step" | "companyId"> &
+  Readonly<{
+    update: ReturnType<typeof useTaskUpdate>;
+    form: Exclude<OpenForm, null>;
+    onClose: () => void;
+  }>) {
+  const t = useT();
+  if (form === "handOver") {
+    return (
+      <TaskHandOver
+        task={{
+          id: step.activity_id,
+          version: step.version,
+          assigneeId: step.assignee_id,
+        }}
+        records={[
+          ...assignedRecord("deal", step.linked_deal_id ?? undefined),
+          ...assignedRecord("contact", step.linked_contact_id ?? undefined),
+          ...assignedRecord("company", companyId),
+        ]}
+        onClose={onClose}
+      />
+    );
+  }
+  return (
+    <div className="co-task-move">
+      <TaskDueDatePick
+        activityId={step.activity_id}
+        version={step.version}
+        dueAt={step.due_at}
+        dueHasTime={step.due_has_time}
+        dueIntent={step.due_intent}
+        update={update}
+        onMoved={onClose}
+      />
+      <Button variant="ghost" onClick={onClose}>
+        {t("create.cancel")}
+      </Button>
+    </div>
+  );
+}
+
+type Holder = Readonly<{ id: string; name: string }>;
+
+/** Who holds the task, where that is a colleague the server names. */
+function useOtherHolder(step: OpenStep): Holder | undefined {
+  const reader = useViewerId();
+  const { assignee_id: id, assignee_name: name } = step;
+  return id && name && reader && id !== reader ? { id, name } : undefined;
+}
+
+function HolderFace({ id, name }: Holder) {
+  const { ref, trigger, tip } = useTooltip<HTMLSpanElement>(name);
+  return (
+    <span
+      ref={ref}
+      className="co-task-holder"
+      role="img"
+      aria-label={name}
+      {...trigger}
+    >
+      <SeatAvatar id={id} name={name} />
+      {tip}
+    </span>
+  );
+}
+
+// A label, so the words open the menu and the row keeps one tab stop for it.
+function SetDate({ menuId }: Readonly<{ menuId: string }>) {
+  const t = useT();
+  return (
+    <label className="co-task-set-date" htmlFor={menuId}>
+      {t("tasks.setDate")}
+    </label>
+  );
+}
+
+// Who or what the task is about, then why it is on the list.
+function taskDetail(step: OpenStep): ReactNode {
   const links: ActivityLink[] = [];
   if (step.linked_contact_id) {
     links.push({ entity_type: "contact", entity_id: step.linked_contact_id });
@@ -135,34 +250,20 @@ function TaskRowMeta({
   if (step.linked_deal_id) {
     links.push({ entity_type: "deal", entity_id: step.linked_deal_id });
   }
+  const why = leadParagraph(step.body);
+  if (links.length === 0) return why;
   return (
-    <span className="task-meta">
-      {step.due_at && (
-        <Badge icon={CalendarDays}>
-          {formatDueCompact(
-            step.due_at,
-            step.due_has_time,
-            locale,
-            print,
-            step.due_intent,
-            new Date(asOf),
-          )}
-        </Badge>
-      )}
-      <TaskStandingMark task={step} asOf={asOf} />
-      <TaskTypeChip type={taskTypeOf(step)} />
-      <RecordLinkChips links={links} />
-      {holder !== null && (
-        <Chip dense icon={UserRound}>
-          {holder}
-        </Chip>
-      )}
-    </span>
+    <>
+      <span className="co-task-about">
+        <RecordLinks links={links} marked />
+      </span>
+      {why && <span className="co-task-why">{why}</span>}
+    </>
   );
 }
 
-// The task's own words up to their first blank line: the sentence that says
-// why it is on the list. The rest is the details' to show.
+// The task's own words up to their first blank line. The rest is the task
+// window's to show.
 function leadParagraph(body: string | null | undefined): string {
   return (body ?? "").trim().split(/\n\s*\n/)[0] ?? "";
 }

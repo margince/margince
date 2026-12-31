@@ -273,12 +273,12 @@ func derivedEvidenceRows(in []DerivedEvidence) []map[string]any {
 	return out
 }
 
-// columnStatus and statusOpen are the one spelling of the triage column and
-// the state this transition leaves: the CAS predicate and the audit's
-// before-image must agree, and two literals would drift.
+// One spelling of the triage column and its states, so that the CAS predicate
+// and the audit's before-image agree.
 const (
-	columnStatus = "status"
-	statusOpen   = "open"
+	columnStatus   = "status"
+	statusOpen     = "open"
+	statusResolved = "resolved"
 )
 
 // The deciders AcknowledgeTx records on the outcome row.
@@ -309,7 +309,7 @@ func DismissedTx(ctx context.Context, tx pgx.Tx, fingerprint string) (bool, erro
 
 // AcknowledgeTx shares the consequence's transaction and preserves an earlier human decision.
 func AcknowledgeTx(ctx context.Context, tx pgx.Tx, signalID ids.UUID, source string) (bool, error) {
-	return settleSignalTx(ctx, tx, signalID, source, "acknowledged")
+	return settleSignalTx(ctx, tx, signalID, statusMove{from: statusOpen, to: "acknowledged", source: source})
 }
 
 // DismissTx preserves earlier decisions while settling the authorized signal.
@@ -320,21 +320,42 @@ func DismissTx(ctx context.Context, tx pgx.Tx, signalID ids.UUID, source string)
 	if err := auth.EnsureSignalVisibleLive(ctx, tx, signalID); err != nil {
 		return false, err
 	}
-	return settleSignalTx(ctx, tx, signalID, source, "dismissed")
+	return settleSignalTx(ctx, tx, signalID, statusMove{from: statusOpen, to: "dismissed", source: source})
 }
 
-func settleSignalTx(ctx context.Context, tx pgx.Tx, signalID ids.UUID, source, outcome string) (bool, error) {
+// statusMove is one change of a signal's status by the server.
+type statusMove struct {
+	from, to, source string
+	// restated is set when the move opens a signal again on a newer reading.
+	restated *restatedColumns
+}
+
+type restatedColumns struct{ before, after readColumns }
+
+type readColumns struct {
+	detectedAt time.Time
+	evidence   json.RawMessage
+}
+
+func settleSignalTx(ctx context.Context, tx pgx.Tx, signalID ids.UUID, move statusMove) (bool, error) {
 	actor, err := storekit.Actor(ctx)
 	if err != nil {
 		return false, err
 	}
-	// The status predicate IS the CAS: a signal a human already triaged has
-	// left 'open' behind, the update matches nothing, and the false below says
-	// their judgement stands.
+	// The status predicate is the CAS. A signal a human already triaged has left
+	// move.from behind, so the update matches nothing and their judgement stands.
 	var args []any
 	arg := func(value any) string { args = append(args, value); return fmt.Sprintf("$%d", len(args)) }
 	query := `
- UPDATE signal SET status = ` + arg(outcome) + ` WHERE id = ` + arg(signalID) + ` AND status = 'open' AND archived_at IS NULL`
+ UPDATE signal SET status = ` + arg(move.to)
+	before, after := map[string]any{columnStatus: move.from}, map[string]any{columnStatus: move.to}
+	if read := move.restated; read != nil {
+		query += `, detected_at = ` + arg(read.after.detectedAt) + `, evidence = ` + arg(read.after.evidence)
+		// Evidence stays out: an erasure finds a signal by its current evidence, so
+		// it would miss a replaced quote kept here.
+		before["detected_at"], after["detected_at"] = read.before.detectedAt, read.after.detectedAt
+	}
+	query += ` WHERE id = ` + arg(signalID) + ` AND status = ` + arg(move.from) + ` AND archived_at IS NULL`
 	tag, err := tx.Exec(ctx, query, args...)
 	if err != nil {
 		return false, fmt.Errorf("settle the signal: %w", err)
@@ -342,18 +363,16 @@ func settleSignalTx(ctx context.Context, tx pgx.Tx, signalID ids.UUID, source, o
 	if tag.RowsAffected() == 0 {
 		return false, nil
 	}
-	// The append-only human-outcome row (data-model §12.5), the same one the
-	// triage endpoint writes — the outcome is a human's, whoever's hands the
-	// write passed through.
-	args = nil
-	statement := `INSERT INTO signal_resolution (id, signal_id, outcome, resolved_by, source, captured_by)
- VALUES (` + arg(ids.NewV7()) + `, ` + arg(signalID) + `, ` + arg(outcome) + `, ` + arg(storekit.UUIDOrNil(actor.UserID)) + `, ` + arg(source) + `, ` + arg(actor.ID) + `)`
-	if _, err := tx.Exec(ctx, statement, args...); err != nil {
-		return false, fmt.Errorf("append the signal outcome: %w", err)
+	if move.to != statusOpen {
+		if err := appendOutcome(ctx, tx, signalOutcome{
+			signal: signalID, outcome: move.to, resolvedBy: storekit.UUIDOrNil(actor.UserID),
+			source: move.source, capturedBy: actor.ID,
+		}); err != nil {
+			return false, err
+		}
 	}
-	if _, err := storekit.Audit(ctx, tx, "update", "signal", signalID,
-		map[string]any{columnStatus: statusOpen},
-		map[string]any{columnStatus: outcome}); err != nil {
+	// No event for a technical reading: with no owner and a system actor, signal.updated would name nobody.
+	if _, err := storekit.Audit(ctx, tx, "update", "signal", signalID, before, after); err != nil {
 		return false, fmt.Errorf("audit the signal decision: %w", err)
 	}
 	return true, nil

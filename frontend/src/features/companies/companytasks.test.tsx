@@ -149,7 +149,7 @@ const STRADDLING_DUE_AT = "2026-08-21T21:59:59.000Z";
 const WRITERS_ZONE = "America/Los_Angeles";
 const PICKED_DAY = "Due 21/08/2026";
 const DAY_AFTER = "Due 22/08/2026";
-// The table's Due column names the day and month the detail dates in full.
+// The row names the day and month the detail dates in full.
 const PICKED_ROW_DAY = "21 Aug";
 const ROW_DAY_AFTER = "22 Aug";
 
@@ -226,7 +226,7 @@ describe("CompanyScreen — the Tasks tab", () => {
     );
     expect(screen.queryByRole("checkbox")).toBeNull();
     expect(
-      screen.queryByRole("button", { name: englishCopy["tasks.snooze"] }),
+      screen.queryByRole("button", { name: `Snooze ${openTask.subject}` }),
     ).toBeNull();
   });
 
@@ -292,9 +292,11 @@ describe("CompanyScreen — the Tasks tab", () => {
 
     // The ask is the step, in the words the button writes — not "Set the next
     // step", which hands the reader back the finding as an instruction.
-    await waitFor(() => expect(screen.getByText(RECOMMENDED)).toBeTruthy());
+    const ask = await screen.findByText(RECOMMENDED);
+    const row = ask.closest<HTMLElement>(".work-row");
+    if (!row) throw new Error("the recommended step is not a row of the tab");
     await user.click(
-      screen.getByRole("button", {
+      within(row).getByRole("button", {
         name: englishCopy["co.suggest.act.addTask"],
       }),
     );
@@ -346,7 +348,7 @@ describe("CompanyScreen — the Tasks tab", () => {
         within(tasks).getByText(englishCopy["state.withheld"]),
       ).toBeTruthy(),
     );
-    expect(within(tasks).queryByText(englishCopy["co.next.empty"])).toBeNull();
+    expect(within(tasks).queryByText(englishCopy["tasks.noneOpen"])).toBeNull();
   });
 
   it("opens a link to an archived account's Tasks tab on its Overview", async () => {

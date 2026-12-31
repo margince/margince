@@ -1,0 +1,89 @@
+/* SPDX-License-Identifier: BUSL-1.1
+ * SPDX-FileCopyrightText: 2026 Gradion */
+
+.co-suggest {
+  --workTileGround: var(--ground);
+
+  padding-block: var(--space-1) var(--space-2);
+  border-radius: var(--r-lg);
+  background: var(--aiLight);
+}
+
+.co-suggest-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-2);
+  padding: var(--space-2) var(--space-3) var(--space-1);
+}
+
+/* What the suggestions were read from, at the head's far end while it fits. */
+.co-suggest-read,
+.co-suggest-count {
+  font: var(--fontBodySmall);
+  color: var(--textSecondary);
+}
+
+.co-suggest-read {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin-inline-start: auto;
+}
+
+.co-suggest-pending,
+.co-suggest-notes:not(:empty) {
+  padding: var(--space-2) var(--space-3);
+}
+
+.co-suggest-notes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font: var(--fontBodySmall);
+  color: var(--textSecondary);
+}
+
+.co-suggest-notes > p {
+  margin: 0;
+}
+
+/* The handle for what holds focus as a row leaves; the row lays its verbs out. */
+.co-suggest-verbs {
+  display: contents;
+}
+
+/* The reason and its evidence share a line until the evidence needs its own. */
+.co-suggest-case {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+  margin-block-start: calc(-1 * var(--space-1));
+  font: var(--fontBodySmall);
+  color: var(--textPrimary);
+}
+
+.co-suggest-case > :first-child {
+  max-inline-size: 78ch;
+}
+
+.co-suggest-case > * {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+@container work-group (max-width: 36rem) {
+  .co-suggest
+    .work-row:has(> .work-row-mark > [data-tone="ai"])
+    > .work-row-title {
+    margin-block: 0 var(--space-1); /* ds:ignore a bubble starts level with its tile */
+  }
+}
+
+@media (max-width: 720px) {
+  .co-suggest-read {
+    margin-inline-start: 0;
+  }
+}
