@@ -117,6 +117,8 @@ type Call struct {
 	Degraded        bool
 	ErrorSentinel   string
 	UnbilledRefusal bool `json:"-"`
+	// Undispatched marks a row that explains a failure no provider was called for.
+	Undispatched bool `json:"-"`
 	// FloorServed is the site's declaration (WithFloor) that it answers with its
 	// own result when this call fails. The rail reads it; the trace keeps none.
 	FloorServed bool

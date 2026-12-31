@@ -83,7 +83,7 @@ func (r *Review) reuse(f Fact, d *Decision) bool {
 }
 
 func (r *Review) selectFacts(in Input) ([]Fact, error) {
-	r.dependencies = in.linkedEvidence()
+	r.dependencies = in.LinkedEvidence()
 	r.dealEvidence = in.dealProofs(r.dependencies)
 	prior := r.priorAdvice()
 	r.input.Facts = slices.Clone(in.Facts)

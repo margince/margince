@@ -28,19 +28,20 @@ func TestEveryHomeCaseNamesOnlyFactsTheModelIsSent(t *testing.T) {
 	if err != nil {
 		t.Fatalf("reading the Home corpus: %v", err)
 	}
-	checked := 0
+	lanes := map[bool]bool{}
 	for _, entry := range entries {
 		if !strings.HasSuffix(entry.Name(), ".yaml") {
 			continue
 		}
 		fixture, answer := homeCorpusCase(t, filepath.Join(dir, entry.Name()))
-		if err := homeRulesSent(t, fixture, answer); err != nil {
+		review := prepareHomeScenario(t, fixture, answer)
+		lanes[review.widget] = true
+		if err := homeRulesSent(review); err != nil {
 			t.Errorf("%s: %v", entry.Name(), err)
 		}
-		checked++
 	}
-	if checked == 0 {
-		t.Fatal("the Home corpus holds no case")
+	if !lanes[true] || !lanes[false] {
+		t.Fatal("the Home grade must cover both the widget prompt and the live review")
 	}
 }
 
@@ -54,11 +55,11 @@ func TestAHomeRuleOnALeadPastTheBoundIsNotSent(t *testing.T) {
 			Summary: "A lead that got our first mail; first reply pending false; Home state waiting",
 		})
 	}
-	err := homeRulesSent(t, fixtureJSON(t, fixture), json.RawMessage(`{"first":"timing","forbid":{"calm-25":["act"]}}`))
+	err := homeRulesSent(prepareHomeScenario(t, fixtureJSON(t, fixture), json.RawMessage(`{"first":"timing","forbid":{"calm-25":["act"]}}`)))
 	if err == nil || !strings.Contains(err.Error(), `"calm-25"`) {
 		t.Fatalf("error = %v, want it to name the cut lead", err)
 	}
-	if err := homeRulesSent(t, fixtureJSON(t, fixture), json.RawMessage(`{"first":"timing","forbid":{"calm-24":["act"]}}`)); err != nil {
+	if err := homeRulesSent(prepareHomeScenario(t, fixtureJSON(t, fixture), json.RawMessage(`{"first":"timing","forbid":{"calm-24":["act"]}}`))); err != nil {
 		t.Fatalf("a rule on a lead the review keeps was refused: %v", err)
 	}
 }
@@ -89,18 +90,22 @@ func homeCorpusCase(t *testing.T, path string) (fixture, answer json.RawMessage)
 	return fixture, answer
 }
 
-// homeRulesSent names the first fact the expected answer rules on that the
-// prepared review leaves out of the model's request.
-func homeRulesSent(t *testing.T, fixture, answer json.RawMessage) error {
+func prepareHomeScenario(t *testing.T, fixture, answer json.RawMessage) *homeLoopCase {
 	t.Helper()
 	prepared, err := homeCases{}.Prepare(fixture, answer)
 	if err != nil {
-		return err
+		t.Fatal(err)
 	}
 	loop, ok := prepared.(*homeLoopCase)
 	if !ok {
 		t.Fatalf("Prepare returned %T, want a Home case", prepared)
 	}
+	return loop
+}
+
+// homeRulesSent names the first fact the expected answer rules on that the
+// prepared review leaves out of the model's request.
+func homeRulesSent(loop *homeLoopCase) error {
 	want, sent := loop.home, loop.job.Home.Empty().Labels.Facts
 	named := slices.Concat(want.FirstAny, slices.Concat(want.Once...), slices.Collect(maps.Keys(want.Require)), slices.Collect(maps.Keys(want.Forbid)))
 	if want.First != "" {

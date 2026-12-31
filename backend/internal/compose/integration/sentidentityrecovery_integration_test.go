@@ -99,12 +99,23 @@ type recoveryEnv struct {
 
 func setupRecovery(t *testing.T) recoveryEnv {
 	t.Helper()
+	return setupSendingMailbox(t).stageSend(t)
+}
+
+// setupSendingMailbox is the rep's connected Gmail with a deal to write about.
+func setupSendingMailbox(t *testing.T) *preflightEnv {
+	t.Helper()
 	p := setupPreflight(t)
 	p.connect(t, apptest.GmailReadonlyScope, apptest.GmailSendScope)
 	// The address the grant proved, which is what lets capture record this
 	// mailbox as having delivered the echo.
 	p.inWorkspace(t, `UPDATE capture_connection SET account_label = $2 WHERE user_id = $1`, p.user, sendingMailbox)
 	p.stakeADeal(t)
+	return p
+}
+
+func (p *preflightEnv) stageSend(t *testing.T) recoveryEnv {
+	t.Helper()
 	activity := p.sendExpectingAcceptance(t, "transactional", "Re: Inbound question", "As discussed.")
 	delivery, minted := p.deliveryFor(t, activity)
 	return recoveryEnv{preflightEnv: p, activity: activity, delivery: delivery, minted: minted}
@@ -132,15 +143,20 @@ func (r recoveryEnv) captureOwnEcho(ctx context.Context, t *testing.T, stored []
 // that mailbox's own address, under the provider's message id.
 func (r recoveryEnv) captureSent(ctx context.Context, t *testing.T, mailbox string, stored []byte) {
 	t.Helper()
+	if _, err := compose.NewCaptureSink(r.Pool, compose.CaptureConfig{}).Upsert(ctx, sentRecord(t, mailbox, stored, gmailSentID)); err != nil {
+		t.Fatalf("capturing the provider's own copy: %v", err)
+	}
+}
+
+func sentRecord(t *testing.T, mailbox string, stored []byte, providerID string) connector.NormalizedRecord {
+	t.Helper()
 	msg, err := mailmap.Parse(stored, mailbox)
 	if err != nil {
 		t.Fatalf("the provider's stored copy does not parse:\n%s\n%v", stored, err)
 	}
 	rec := msg.AttestSentByOwner(true).ToRecord("gmail", stored)
-	rec.ProviderMessageID = gmailSentID
-	if _, err := compose.NewCaptureSink(r.Pool, compose.CaptureConfig{}).Upsert(ctx, rec); err != nil {
-		t.Fatalf("capturing the provider's own copy: %v", err)
-	}
+	rec.ProviderMessageID = providerID
+	return rec
 }
 
 func (r recoveryEnv) scalar(t *testing.T, query string, args ...any) string {

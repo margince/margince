@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/modules/agents"
+	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/auth"
@@ -26,6 +27,7 @@ import (
 )
 
 const (
+	homeDealsTool     = "home_deals"
 	homeChangesTool   = "home_changes"
 	homeDiscoveryTool = "home_panels"
 	homePreviewTool   = "home_preview_layout"
@@ -72,8 +74,9 @@ type homeHealthWindow struct {
 	Until time.Time `json:"until"`
 }
 type homeHealth struct {
-	Declared []string           `json:"declared"`
-	Outcomes []ProcessorOutcome `json:"outcomes"`
+	SharedUsage *ai.TraceCost      `json:"shared_usage,omitempty"`
+	Declared    []string           `json:"declared"`
+	Outcomes    []ProcessorOutcome `json:"outcomes"`
 }
 
 // NewHomeEvaluation is a separate catalog. No production transport or scheduled
@@ -92,6 +95,7 @@ func (s *Server) NewHomeEvaluation(layouts HomeLayouts, store *deals.Store, pass
 	}
 	registry := agents.NewRegistry(changes, gate, opts...)
 	reads := []mcp.ToolSpec{
+		agents.GatedSpec[struct{}, homeDealList](homeDealsTool, "Read my Deals panel", "Show deals in the current view, using its saved filters and order."),
 		agents.GatedSpec[homePageRequest, homeChangePage](homeChangesTool, "List my changed deals", "List recent corrections on your own deals. Use since for overnight changes and next to continue. Restart on conflict."),
 		agents.GatedSpec[struct{}, HomeChoices](homeDiscoveryTool, "List available Home panels", "Find panels and presets available to you."),
 		agents.GatedSpec[homePreset, HomeLayout](homePreviewTool, "Preview my Home layout", "Inspect a preset and the revision it would replace."),
@@ -130,7 +134,7 @@ func (e homeEvaluation) live(ctx context.Context, spec mcp.ToolSpec) (context.Co
 	}
 	live := principal.WithActor(ctx, p)
 	switch spec.Name {
-	case homeChangesTool:
+	case homeChangesTool, homeDealsTool:
 		err = auth.Require(live, "deal", principal.ActionRead)
 	case homeHealthTool:
 		err = auth.Require(live, "job_health", principal.ActionRead)
@@ -154,6 +158,8 @@ func (t homeTool) Handle(ctx context.Context, raw json.RawMessage) (json.RawMess
 		return nil, err
 	}
 	switch t.spec.Name {
+	case homeDealsTool:
+		return e.dealView(live, raw)
 	case homeChangesTool:
 		var request homePageRequest
 		if err := datasource.StrictDecode(raw, &request); err != nil {
@@ -173,7 +179,7 @@ func (t homeTool) Handle(ctx context.Context, raw json.RawMessage) (json.RawMess
 		if err != nil {
 			return nil, err
 		}
-		health := homeHealth{Outcomes: operations.Observed}
+		health := homeHealth{Outcomes: operations.Observed, SharedUsage: operations.SharedUsage}
 		for _, component := range operations.Declared {
 			health.Declared = append(health.Declared, component.ID)
 		}

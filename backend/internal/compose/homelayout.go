@@ -28,6 +28,16 @@ const (
 )
 
 func (s HomeLayouts) withChoices(ctx context.Context, fn func(pgx.Tx, ids.UUID, HomeChoices) error) error {
+	return s.withReader(ctx, func(live context.Context, tx pgx.Tx, user ids.UUID) error {
+		choices, err := s.choices(live)
+		if err != nil {
+			return err
+		}
+		return fn(tx, user, choices)
+	})
+}
+
+func (s HomeLayouts) withReader(ctx context.Context, fn func(context.Context, pgx.Tx, ids.UUID) error) error {
 	if err := auth.RequireHuman(ctx); err != nil {
 		return err
 	}
@@ -44,11 +54,7 @@ func (s HomeLayouts) withChoices(ctx context.Context, fn func(pgx.Tx, ids.UUID, 
 		if !ok {
 			return apperrors.ErrPermissionDenied
 		}
-		choices, err := s.choices(live)
-		if err != nil {
-			return err
-		}
-		return fn(tx, user, choices)
+		return fn(live, tx, user)
 	})
 }
 
@@ -90,6 +96,10 @@ func (s HomeLayouts) write(ctx context.Context, layout HomeLayout, reset bool) (
 	return layout, nil
 }
 
+// A settings-only insert reserves a row without consuming the first layout revision.
+// Old binaries also treat its null panels as the default.
+const layoutRevisionSQL = "CASE WHEN panels IS NULL AND preset='preferences' THEN 0 ELSE revision END"
+
 // SQL NULL is a reset. An empty JSON array is the reader's choice to hide every panel.
 func storeHomeLayout(ctx context.Context, tx pgx.Tx, args pgx.NamedArgs) (int64, error) {
 	var revision int64
@@ -98,8 +108,8 @@ func storeHomeLayout(ctx context.Context, tx pgx.Tx, args pgx.NamedArgs) (int64,
  SELECT @reader,1,@schema,@preset,@version,@panels WHERE @expected::bigint=0
  ON CONFLICT (user_id) DO NOTHING RETURNING revision
  ), edit AS (
- UPDATE home_layout SET revision=revision+1,schema_version=@schema,preset=@preset,preset_version=@version,panels=@panels
- WHERE user_id=@reader AND revision=@expected AND schema_version=@schema RETURNING revision
+ UPDATE home_layout SET revision=@expected+1,schema_version=@schema,preset=@preset,preset_version=@version,panels=@panels
+ WHERE user_id=@reader AND `+layoutRevisionSQL+`=@expected AND schema_version=@schema RETURNING revision
  )
  SELECT revision FROM first_save UNION ALL SELECT revision FROM edit`, args).Scan(&revision)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -123,7 +133,7 @@ func recordHomeLayout(ctx context.Context, tx pgx.Tx, user ids.UUID, layout Home
 func readGrid(ctx context.Context, tx pgx.Tx, user ids.UUID, choices HomeChoices) (HomeLayout, error) {
 	var layout HomeLayout
 	var panels []byte
-	err := tx.QueryRow(ctx, `SELECT revision,schema_version,preset,preset_version,panels FROM home_layout WHERE user_id=@reader`, pgx.NamedArgs{homeReaderArg: user}).Scan(&layout.Revision, &layout.Schema, &layout.Preset, &layout.PresetVersion, &panels)
+	err := tx.QueryRow(ctx, `SELECT `+layoutRevisionSQL+`,schema_version,preset,preset_version,panels FROM home_layout WHERE user_id=@reader`, pgx.NamedArgs{homeReaderArg: user}).Scan(&layout.Revision, &layout.Schema, &layout.Preset, &layout.PresetVersion, &panels)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return HomeLayout{}, err
 	}

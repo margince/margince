@@ -62,9 +62,19 @@ func LedgerKeySQL(importAlias, activityAlias string) string {
 // AnySeatHoldsSQL is true while any seat holds the thread of activity alias,
 // or still waits on its verdict. One seat's hold protects the whole thread.
 func AnySeatHoldsSQL(alias string) string {
+	return anySeatVerdictSQL(alias, HoldsMessagesSQL("any_seat.status"))
+}
+
+// AnySeatAwaitsSQL is true while a seat waits on the verdict of alias's thread
+// and no seat holds the thread.
+func AnySeatAwaitsSQL(alias string) string {
+	return `(` + AnySeatHoldsSQL(alias) + ` AND NOT ` + anySeatVerdictSQL(alias, HoldsSQL("any_seat.status")) + `)`
+}
+
+func anySeatVerdictSQL(alias, status string) string {
 	return fmt.Sprintf(`EXISTS (SELECT 1 FROM capture_thread_verdict any_seat
  WHERE any_seat.thread_key = %[1]s.thread_key AND %[1]s.thread_key <> ''
- AND %[2]s)`, alias, HoldsMessagesSQL("any_seat.status"))
+ AND %[2]s)`, alias, status)
 }
 
 // ReasonForKind maps a holding decision onto the activity’s audience reason.

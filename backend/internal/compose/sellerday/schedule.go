@@ -109,6 +109,15 @@ func (s Scheduler) seedReview(ctx context.Context, now time.Time, passport ids.P
 	if trigger == "" && stamp.readable() {
 		return nil
 	}
+	if trigger != "" && day.beforeDaily(stamp) {
+		unchanged, err := s.unchangedBeforeDaily(runCtx, stamp, day)
+		if errors.Is(err, apperrors.ErrConflict) {
+			return nil
+		}
+		if err != nil || unchanged {
+			return err
+		}
+	}
 	restored, err := s.revalidate(runCtx, stamp, day, ref, trigger != "")
 	if errors.Is(err, apperrors.ErrConflict) {
 		return nil
@@ -370,13 +379,15 @@ func (s Scheduler) assess(ctx context.Context, stamp reviewStamp, body []byte, l
 	if err != nil {
 		return err
 	}
+	// A replacement review builds on the reused leads, so only an empty Prior is a fresh start.
+	fresh := candidate.Prior == nil
 	published := false
 	if meter != nil {
 		defer func() {
 			if !published {
 				cost := meter.cost(s.Comparison.now())
-				if !cost.Usage.Known || cost.Usage.Calls > 0 {
-					s.Comparison.observe(input, homereview.Result{}, local, cost, nil, nil)
+				if !cost.Usage.Known || cost.Usage.Calls > 0 || cost.Usage.PricingFailures > 0 || cost.Usage.BudgetRefusals > 0 {
+					s.Comparison.observe(input, fresh, homereview.Result{}, local, cost, nil, nil)
 				}
 			}
 		}()
@@ -393,7 +404,7 @@ func (s Scheduler) assess(ctx context.Context, stamp reviewStamp, body []byte, l
 	}
 	published = true
 	if meter != nil {
-		s.comparePublished(ctx, stamp, input, result, local, meter)
+		s.comparePublished(ctx, stamp, input, fresh, result, local, meter)
 	}
 	return nil
 }
@@ -406,7 +417,7 @@ func (s Scheduler) commitReview(ctx context.Context, stamp reviewStamp, input ho
 			return stamp.confirm(ctx, tx, result, local)
 		})
 	}
-	next := time.Date(local.Year(), local.Month(), local.Day()+1, 0, 0, 0, 0, local.Location())
+	next := reviewDay{local: local}.midnight()
 	if result.Next.After(local) && result.Next.Before(next) {
 		next = result.Next
 	}

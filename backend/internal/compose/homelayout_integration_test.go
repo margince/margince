@@ -6,6 +6,7 @@
 package compose
 
 import (
+	"context"
 	"errors"
 	"slices"
 	"testing"
@@ -143,5 +144,120 @@ func TestHomeLayoutConcurrentDevices(t *testing.T) {
 		if b != nil || !errors.Is(a, apperrors.ErrConflict) {
 			t.Fatalf("competing devices: %v %v", a, b)
 		}
+	}
+}
+
+func TestHomeSettingsKeepExplicitZeroAcrossLayoutReset(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	e.GrantRole(t, e.AdminUser, "admin")
+	s := HomeLayouts{DB: e.DB()}
+	ctx := e.Admin()
+	original, err := s.Read(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	initial, err := s.Settings(ctx)
+	if err != nil || !initial.Revision.IsZero() {
+		t.Fatalf("initial: %+v %v", initial, err)
+	}
+	edit := HomeEdit{Component: "pipeline", Name: "limit", Version: 1, Value: new("0")}
+	preview, err := s.PreviewSetting(ctx, edit)
+	if err != nil || preview.Effective != "0" {
+		t.Fatalf("preview: %+v %v", preview, err)
+	}
+	saved, err := s.SaveSetting(ctx, edit)
+	if err != nil || saved.Revision.IsZero() {
+		t.Fatalf("save: %+v %v", saved, err)
+	}
+	if _, err := s.SaveSetting(ctx, edit); !errors.Is(err, apperrors.ErrConflict) {
+		t.Fatalf("stale: %v", err)
+	}
+	grid, err := s.Read(ctx)
+	if err != nil || grid.Revision != original.Revision || grid.Custom {
+		t.Fatalf("layout %+v %v", grid, err)
+	}
+	if _, err := s.Reset(ctx, original.Revision); err != nil {
+		t.Fatal(err)
+	}
+	got, err := s.Settings(ctx)
+	if err != nil || got.Revision != saved.Revision || got.Fields["pipeline.limit"].Effective != "0" || got.Fields["pipeline.limit"].Override == nil {
+		t.Fatalf("reset changed preferences: %+v %v", got, err)
+	}
+	other, err := s.Settings(e.As(e.Rep1, nil, principal.Permissions{}))
+	if err != nil || !other.Revision.IsZero() || other.Fields["pipeline.limit"].Override != nil {
+		t.Fatalf("leaked: %+v %v", other, err)
+	}
+	edit.Revision = saved.Revision
+	edit.Value = new("01")
+	if _, err := s.SaveSetting(ctx, edit); !errors.Is(err, apperrors.ErrInvalidArgument) {
+		t.Fatalf("noncanonical: %v", err)
+	}
+	edit.Value = nil
+	restored, err := s.SaveSetting(ctx, edit)
+	if err != nil || restored.Revision == saved.Revision || restored.Fields["pipeline.limit"].Override != nil || restored.Fields["pipeline.limit"].Origin != "default" {
+		t.Fatalf("reset: %+v %v", restored, err)
+	}
+}
+
+type departureView struct{ *departures }
+
+func (v departureView) Content(_ context.Context, r extension.HomeReader) ([]extension.HomeRow, error) {
+	settings, ok := r.(extension.HomeSettingReader)
+	if !ok {
+		return nil, extension.ErrNotDeclared
+	}
+	value, ok := settings.Setting("order")
+	if !ok {
+		return nil, extension.ErrNotDeclared
+	}
+	if _, ok := settings.Setting("limit"); ok {
+		return nil, apperrors.ErrPermissionDenied
+	}
+	return []extension.HomeRow{{ID: "display", Title: value}}, nil
+}
+
+func TestHomeSettingsIsolateMatchingComponentKeys(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	e.GrantRole(t, e.AdminUser, "admin")
+	ctx := e.Admin()
+	x := &Extensions{home: homeDirectory{}}
+	x.BindRuntime(e.Pool, nil)
+	for _, name := range []extension.Name{"train", "bus"} {
+		id := "demo." + string(name)
+		spec := extension.HomeDefinition{Name: name, Version: 1, Object: "deal", Scope: "personal", Capabilities: []string{"content", "settings"}}
+		field := extension.HomeSetting{Name: "order", Version: 1, Type: "choice", Unit: "order", Default: "time", Choices: []string{"time", "station"}, LabelKey: "order", HelpKey: "order-help", Scope: "personal", Owner: id, Read: "read", Write: "read", Effect: "display"}
+		x.home[id] = homeEntry{unit: "demo", spec: spec, model: departureView{&departures{spec}}, fields: []extension.HomeSetting{field}}
+	}
+	s := HomeLayouts{DB: e.DB(), Extensions: x}
+	edit := HomeEdit{Component: "demo.train", Name: "order", Version: 1, Value: new("station")}
+	first, err := s.SaveSetting(ctx, edit)
+	if err != nil {
+		t.Fatal(err)
+	}
+	hidden := HomeLayouts{DB: e.DB()}
+	view, err := hidden.Settings(ctx)
+	if err != nil || view.Fields[edit.key()].Override != nil {
+		t.Fatalf("unavailable unit leaked: %v", err)
+	}
+	if _, err := hidden.SaveSetting(ctx, HomeEdit{Component: "pipeline", Name: "limit", Version: 1, Value: new("5"), Revision: first.Revision}); err != nil {
+		t.Fatal(err)
+	}
+	for component, want := range map[string]string{"demo.train": "station", "demo.bus": "time"} {
+		rows, err := x.HomeContent(ctx, component)
+		if err != nil || len(rows) != 1 || rows[0].Title != want {
+			t.Fatalf("%s: %+v %v", component, rows, err)
+		}
+	}
+	x.home["demo.train"].fields[0].Version = 2
+	view, err = s.Settings(ctx)
+	if err != nil || view.Fields[edit.key()].Editable || view.Fields[edit.key()].Locked != "incompatible-version" {
+		t.Fatalf("unsupported version silently accepted: %+v %v", view, err)
+	}
+	edit.Revision, edit.Version, edit.Value = view.Revision, 2, nil
+	reset, err := s.SaveSetting(ctx, edit)
+	if err != nil || reset.Fields[edit.key()].Effective != "time" || !reset.Fields[edit.key()].Editable {
+		t.Fatalf("reset incompatible field: %+v %v", reset, err)
 	}
 }

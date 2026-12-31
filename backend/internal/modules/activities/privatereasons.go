@@ -57,12 +57,16 @@ func reasonsWhere(keep func(privateReason) bool) []string {
 }
 
 // privateForSQL is whether activity alias is private only for one of reasons
-// and its thread's verdict has landed without a hold. A missing reason reads
-// as false, never null, so a negated test still refuses the row.
+// and its thread's verdict has landed without a hold.
 func privateForSQL(alias string, reasons []string) string {
+	return `(` + heldForSQL(alias, reasons) + ` AND ` + threadverdict.SettledUnheldSQL(alias) + `)`
+}
+
+// heldForSQL is privateForSQL before the thread's verdict is asked. A missing
+// reason reads as false, never null, so a negated test still refuses the row.
+func heldForSQL(alias string, reasons []string) string {
 	return `(` + alias + `.audience = '` + audienceParticipants + `'
-   AND coalesce(` + alias + `.audience_reason, '') IN ('` + strings.Join(reasons, "', '") + `')
-   AND ` + threadverdict.SettledUnheldSQL(alias) + `)`
+   AND coalesce(` + alias + `.audience_reason, '') IN ('` + strings.Join(reasons, "', '") + `'))`
 }
 
 // ShareableAudience is whether what activity alias says may reach the whole

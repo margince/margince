@@ -17,6 +17,7 @@ import (
 )
 
 type homeTestFixture struct {
+	Widget    bool              `json:"widget,omitempty"`
 	Clock     string            `json:"clock"`
 	Prior     []string          `json:"prior,omitempty"`
 	Dismissed map[string]string `json:"dismissed,omitempty"`
@@ -305,8 +306,9 @@ func TestOnlyAHomeRunReportsACorrection(t *testing.T) {
 }
 
 func TestComparisonGradesIndependentAnswersAgainstHomeRules(t *testing.T) {
-	factory := homeCases{comparison: true}
-	prepared, err := factory.Prepare(fixtureJSON(t, homeFixture("timing")), fixtureJSON(t, homeWant))
+	fixture := homeFixture("timing")
+	fixture.Widget = true
+	prepared, err := homeCases{}.Prepare(fixtureJSON(t, fixture), fixtureJSON(t, homeWant))
 	if err != nil {
 		t.Fatal(err)
 	}

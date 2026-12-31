@@ -41,7 +41,7 @@ The snapshot sets its plan mode once; task windows share mail identities, and fo
 
 The app requests a read-only Home grant for eligible signed-in members by default. If a member says no or turns it off, the app leaves it off. This does not enable other agents.
 
-The worker has one slot at the start of the reader's local day. A start in working hours takes the first of up to 8 slots at least an hour apart. A failed job consumes its slot. If the facts change while the model works, the worker checks the answer against the new facts once. The worker checks the last 24 hours of attempts before it reads mail and deals. It checks again under lock in case a refresh took the slot.
+The worker checks at the start of the reader's local day or at a [personal review time](home-panels.md) in working hours. A start in working hours takes the first of up to 8 slots at least an hour apart. A failed job consumes its slot. If the facts change while the model works, the worker checks the answer against the new facts once. The worker checks the last 24 hours of attempts before it reads mail and deals. It checks again under lock in case a refresh took the slot.
 
 When Home has no safe advice, the worker can retry after ten minutes with one extra slot per 24 hours. If no slot is free, Home can show the last advice for up to three days after the review. After that it checks access again and can show the old order without the old reasons. If a check on hidden advice fails, that worker waits until the next hour. A change in access, a new review or a free slot ends the wait. Home can show new work beside the last review and its original time.
 

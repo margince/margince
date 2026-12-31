@@ -14,12 +14,16 @@ import (
 	"github.com/margince/margince/backend/internal/modules/agents/runner"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 type reviewDay struct {
+	reader        ids.UUID
+	hours         identity.WorkingHours
+	preferred     string
 	latest        string
 	retry         string
 	recovery      []string
@@ -45,7 +49,7 @@ func reviewDayTx(ctx context.Context, tx pgx.Tx, user ids.UserID, now time.Time)
 	if err != nil {
 		return reviewDay{}, err
 	}
-	return reviewDay{local: local, onShift: active}, nil
+	return reviewDay{reader: user.UUID, hours: hours, local: local, onShift: active}, nil
 }
 
 func (d *reviewDay) keys(key string) {
@@ -67,11 +71,13 @@ func (d *reviewDay) loadSlots(ctx context.Context, tx pgx.Tx, key string) error 
  coalesce((array_agg(trigger_ref ORDER BY due_at DESC,trigger_ref))[1],''),
  max(due_at) FILTER (WHERE trigger_ref=ANY(@extra::text[]) OR trigger_ref=@retry),
  coalesce((array_agg(status='done' AND EXISTS (SELECT FROM agent_run ar WHERE ar.trigger_ref=runner_job.trigger_ref AND ar.status='completed') ORDER BY due_at DESC,trigger_ref))[1],false),
- coalesce(bool_or(`+reviewBusySQL+`),false)
+ coalesce(bool_or(`+reviewBusySQL+`),false),
+ coalesce((SELECT CASE WHEN preferences->(@field::text)->>'version'='1' THEN preferences->(@field::text)->>'value' ELSE 'unavailable' END
+ FROM home_layout WHERE user_id=@reader AND preferences ? @field),'')
  FROM runner_job WHERE agent_spec=@agentSpec AND trigger_ref=ANY(@refs::text[])`, pgx.NamedArgs{
-		"regular": d.triggers, "manual": d.manualHours, "extra": extra, "retry": d.retry, "refs": append(slices.Concat(d.triggers, d.manualHours, extra), d.retry),
+		"field": ReviewTimeKey, adviceReaderArg: d.reader, "regular": d.triggers, "manual": d.manualHours, "extra": extra, "retry": d.retry, "refs": append(slices.Concat(d.triggers, d.manualHours, extra), d.retry),
 		"agentSpec": runner.HomeReviewSpec().Name, "cutoff": d.local.Add(-15 * time.Minute),
-	}).Scan(&d.used, &d.last, &d.requested, &d.latest, &d.lastRequest, &d.lastSucceeded, &d.busy)
+	}).Scan(&d.used, &d.last, &d.requested, &d.latest, &d.lastRequest, &d.lastSucceeded, &d.busy, &d.preferred)
 }
 
 const refreshCooldown = 10 * time.Minute
@@ -87,7 +93,7 @@ func (e *RefreshLimit) Error() string { return apperrors.ErrConflict.Error() }
 func (e *RefreshLimit) Unwrap() error { return apperrors.ErrConflict }
 
 func (d reviewDay) midnight() time.Time {
-	return time.Date(d.local.Year(), d.local.Month(), d.local.Day()+1, 0, 0, 0, 0, d.local.Location())
+	return storekit.StartOfNextDay(d.local, d.local.Location())
 }
 
 // Once the last hourly slot is spent, a hidden review cannot wait for another shift.
@@ -131,6 +137,9 @@ func (d *reviewDay) availableTrigger(ctx context.Context, tx pgx.Tx, stamp revie
 
 func (d reviewDay) automatic(stamp reviewStamp) string {
 	if d.lastRequest != nil && d.local.Sub(*d.lastRequest) < refreshCooldown {
+		return ""
+	}
+	if d.deferDaily(stamp) {
 		return ""
 	}
 	if regular := d.nextTrigger(); regular != "" {

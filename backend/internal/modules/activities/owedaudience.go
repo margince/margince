@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/shared/kernel/threadverdict"
 )
 
 // judgeableAudienceSQL is whether text of activity alias may go to a model.
@@ -22,6 +23,14 @@ func judgeableAudienceSQL(alias string, includePrivate bool) string {
 		audience = `(` + audience + ` OR ` + privateForSQL(alias, reasonsWhere(func(r privateReason) bool { return r.read })) + `)`
 	}
 	return `(` + audience + ` AND ` + alias + `.restricted_at IS NULL AND ` + alias + `.hidden_at IS NULL)`
+}
+
+// awaitsVerdictSQL is whether routinely private activity alias awaits its thread's
+// verdict. With the private-mail setting off, clearing can still share the mail.
+func awaitsVerdictSQL(alias string) string {
+	return `(` + heldForSQL(alias, reasonsWhere(func(r privateReason) bool { return r.read })) + `
+   AND ` + threadverdict.UnheldSQL(alias) + ` AND NOT ` + threadverdict.SettledUnheldSQL(alias) + `
+   AND ` + alias + `.restricted_at IS NULL AND ` + alias + `.hidden_at IS NULL)`
 }
 
 // withheldColumns renders the waiting queue's model-free fallback columns for
