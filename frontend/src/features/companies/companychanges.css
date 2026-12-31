@@ -12,6 +12,7 @@
 
 .co-changes-state:not([data-state="loading"]) {
   padding: var(--space-2) var(--space-3);
+  color: var(--textSecondary);
 }
 
 /* A change is read whole here: its row opens nothing that says the rest. */
@@ -21,6 +22,15 @@
   overflow: visible;
   overflow-wrap: anywhere;
   white-space: normal;
+}
+
+/* The one row that opens: its own changes name every product. */
+.co-changes [data-key="technology"] > .work-row-detail {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
 }
 
 .co-changes-detail {
