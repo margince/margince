@@ -21,6 +21,8 @@ import {
 import { navigate } from "../../lib/router";
 import { useViewerZone } from "../../lib/viewerzone";
 import type { Employment, EmploymentActions } from "./contactemployers";
+import "../../components/railrow.css";
+import "./contact360.css";
 
 // One employment edge: its company, the role there, the dates and a verb menu.
 // The only place a per-company title is corrected; `contact.title` is another.

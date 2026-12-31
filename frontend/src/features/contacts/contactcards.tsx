@@ -20,6 +20,7 @@ import { useNow } from "../../format/now";
 import { type Translator, useLocale, useT } from "../../i18n";
 import { companyTabRoute } from "../../lib/companytab";
 import { useCompanyZone } from "../../lib/companyzone";
+import { omitted } from "../../lib/contact360";
 import { useHiddenCoreFeatures } from "../../lib/corefeatures";
 import { useSourceOpener } from "../../lib/opensource";
 import { navigate } from "../../lib/router";
@@ -28,7 +29,6 @@ import { useViewerZone } from "../../lib/viewerzone";
 import { worklistKey } from "../../lib/workkeys";
 import { AutoKeptLine, LooksKeptLine } from "./claimlookskept";
 import { TakenOverLine, TakeOverPromiseButton } from "./claimtakeover";
-import { omitted } from "./contact360";
 import { ContactClaimsReview, claimsForReview } from "./contactclaimsreview";
 import {
   commitmentRows,
@@ -42,6 +42,7 @@ import {
   lastTaskBeforeCap,
   owedTasks,
 } from "./contactpromises";
+import "./contact360.css";
 
 // Three of the overview's four cards; What was said is contactmemory.tsx.
 // Each reads what the 360 already assembled, so none can show a record the

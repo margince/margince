@@ -13,9 +13,9 @@ import { formatNumber } from "../../format/format";
 import { formatDayMonth } from "../../format/format.dates";
 import { daysPast } from "../../format/lateness";
 import { type Locale, type Translator, translatePlural } from "../../i18n";
+import { omitted } from "../../lib/contact360";
 import { recordsAnotherMeeting } from "../../lib/meetingrecord";
 import { readerOpens } from "../../lib/standingmarks";
-import { omitted } from "./contact360";
 import { contactFirstName } from "./contactfirstname";
 import { owedPromises } from "./contactpromises";
 

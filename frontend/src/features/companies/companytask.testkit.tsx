@@ -4,6 +4,7 @@
 import type { ComponentProps } from "react";
 import { useTaskUpdate } from "../../components/taskwrite";
 import { taskWriteKeys } from "../../lib/activitykeys";
+import type { Company360 } from "../../lib/company360";
 import {
   company,
   company360,
@@ -12,7 +13,6 @@ import {
 } from "../../testing/company.fixtures";
 import { recordNamesRoutes } from "../../testing/recordnames.testkit";
 import { jsonResponse, meRoute } from "../../testing/story-utils";
-import type { Company360 } from "./company360";
 import type { OpenStep } from "./companytask.groups";
 import { CompanyTaskList } from "./companytasklist";
 

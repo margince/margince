@@ -10,6 +10,7 @@ import { cleanup, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { ViewOnly } from "../../components/viewonly";
 import { en } from "../../i18n/en";
+import type { Company360 } from "../../lib/company360";
 import {
   company360,
   companyBackstop,
@@ -21,7 +22,6 @@ import {
   jsonResponse,
   meRoute,
 } from "../../testing/story-utils";
-import type { Company360 } from "./company360";
 import { renderSuggestions } from "./company360.testkit";
 
 afterEach(() => {

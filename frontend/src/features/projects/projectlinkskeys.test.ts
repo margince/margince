@@ -20,7 +20,7 @@ const KEY_OWNERS = [
     invalidates: "project360Key(projectId)",
   },
   {
-    page: "src/features/companies/company360.tsx",
+    page: "src/lib/company360.ts",
     key: '["company360", id]',
     writers: ["src/features/companies/companyprojects.tsx"],
     invalidates: '["company360", companyId]',

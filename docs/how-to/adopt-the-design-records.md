@@ -74,7 +74,7 @@ named sections, and the open tab sits on the right. Update `company360.test.tsx`
 
 ## 4. Contact
 
-Files: `contactpage.tsx`, `contact360.ts`, `contactrail.tsx`, `contacttoday.tsx`, `contactcards.tsx`,
+Files: `contactpage.tsx`, `contactrail.tsx`, `contacttoday.tsx`, `contactcards.tsx`,
 `contactmemory.tsx`, `contactcorrections.tsx`, `contactnetwork/`.
 
 - **Head.** Verbs: **Write email · Call · Add task · more**, all outlined.

@@ -13,13 +13,13 @@ import {
 } from "../../design-system/projectpicker";
 import { useThreadProject } from "../../lib/activityfiling";
 import { addressKey } from "../../lib/addresskey";
+import { useCompany360 } from "../../lib/company360";
 import { relatedContactsQuery } from "../../lib/contact.queries";
+import { useContact360 } from "../../lib/contact360";
 import { useHealthScope } from "../../lib/healthscope";
 import { unwrap } from "../../lib/problem";
+import { useProjectRecord } from "../../lib/projectrecord";
 import { useMe } from "../../lib/session";
-import { useCompany360 } from "../companies/company360";
-import { useContact360 } from "../contacts/contact360";
-import { useProjectRecord } from "../projects/projectrecord";
 import { deadRecipientsAmong } from "./composereachability";
 import { useRecipientSuggestions } from "./composerecipients";
 import type { RelinkKind } from "./composerelink";

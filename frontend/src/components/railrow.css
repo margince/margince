@@ -1,0 +1,25 @@
+/* A row of a record's rail: label left, reading right. The reading holds one
+   line and the label wraps, so a long label never squeezes the reading. */
+.pe-rail-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-3);
+  align-items: baseline;
+  padding: var(--space-2) 0;
+}
+
+.pe-rail-row + .pe-rail-row {
+  border-top: 1px solid var(--borderSubtle);
+}
+
+.pe-rail-label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+/* The proof under a name: its own line, so the two do not run together. */
+.pe-colleague-proof {
+  display: block;
+}

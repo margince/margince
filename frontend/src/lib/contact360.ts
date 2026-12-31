@@ -1,7 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import type { components } from "../../api/schema";
-import { contact360Query } from "../../lib/contact.queries";
-import "./contact360.css";
+import type { components } from "../api/schema";
+import { contact360Query } from "./contact.queries";
 
 export type Contact360 = components["schemas"]["Contact360"];
 

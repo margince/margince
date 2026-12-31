@@ -12,19 +12,19 @@ import { WriteRefused } from "../../design-system/querystates";
 import { Stack } from "../../design-system/stack";
 import { useT } from "../../i18n";
 import { useRecordWriteRefusal } from "../../lib/capability";
-import {
-  profileLabel,
-  profileTone,
-  useProviderConnections,
-} from "../../lib/provider-status";
-import { WRITE_BLOCK_REFUSAL } from "../../lib/writerefusal";
 // What a licensed data provider was PAID to tell us about this contact
 // (ADR-0101), shown BESIDE the canonical record and never folded into it.
 //
 // Every value carries a provenance mark, because a bought value and one a
 // colleague typed are different kinds of fact and a page that renders them
 // alike invites a rep to treat a purchase as a confirmation.
-import { useContact360 } from "./contact360";
+import { useContact360 } from "../../lib/contact360";
+import {
+  profileLabel,
+  profileTone,
+  useProviderConnections,
+} from "../../lib/provider-status";
+import { WRITE_BLOCK_REFUSAL } from "../../lib/writerefusal";
 import { BuyPriced } from "./contactprovider.buy";
 import { LookupRunning } from "./contactprovider.notices";
 import {
@@ -34,6 +34,7 @@ import {
   useEnrichRun,
 } from "./contactprovider.run";
 import { ProviderValues } from "./contactprovider.values";
+import "./contact360.css";
 
 export { keepPolling, POLL_LIMIT } from "./contactprovider.run";
 
