@@ -21,6 +21,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/comms"
 	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -108,14 +109,18 @@ func (s Service) CancelSending(ctx context.Context, id ids.UUID) (activities.Sch
 	}
 	defer release(ctx)
 	leased := current.CurrentDeliveryID
-	err = s.DB.Tx(ctx, func(tx pgx.Tx) error {
-		return s.Sends.WithdrawUndeliveredTx(ctx, tx, draft, func(ctx context.Context, tx pgx.Tx, delivery ids.UUID) error {
-			// "Send again" may have replaced the delivery since the lease was
-			// taken. The lease covers only the one it names.
-			if delivery != leased {
-				return apperrors.ErrVersionSkew
-			}
-			return s.stop(ctx, tx, delivery)
+	// Mail captured from the recipient locks their contact row before this mail,
+	// and archiving the mail locks the two the other way round.
+	err = storekit.RetryLockCycles(ctx, func() error {
+		return s.DB.Tx(ctx, func(tx pgx.Tx) error {
+			return s.Sends.WithdrawUndeliveredTx(ctx, tx, draft, func(ctx context.Context, tx pgx.Tx, delivery ids.UUID) error {
+				// "Send again" may have replaced the delivery since the lease was
+				// taken. The lease covers only the one it names.
+				if delivery != leased {
+					return apperrors.ErrVersionSkew
+				}
+				return s.stop(ctx, tx, delivery)
+			})
 		})
 	})
 	if err != nil {

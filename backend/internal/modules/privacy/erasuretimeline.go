@@ -68,19 +68,9 @@ var subjectTimelineLockSQL = `
 // The same three id sets the destroy and the hold select from, so a row cannot
 // be judged by one spelling and locked by another.
 func lockSubjectTimeline(ctx context.Context, tx pgx.Tx, contactID ids.ContactID, emails []string, channelKeys []string) error {
-	// ORDER BY id is BEST EFFORT against a deadlock between two erasures whose
-	// subjects share activities, and is written down as best effort because it
-	// is not a guarantee: Postgres does not promise that `FOR UPDATE` acquires
-	// in the sort's order, only that the rows come back in it. The plan it
-	// usually chooses locks after sorting, which is why this helps at all.
-	//
-	// When it does not hold, the loser gets 40P01 and EraseContact returns it —
-	// the whole transaction rolls back, so no half-erasure commits and the
-	// request is safe to re-issue. That is the honest cost, and it is small
-	// because the collision needs two erasures overlapping on the same
-	// activities at the same moment. Retrying inside the eraser was considered
-	// and left alone: a retry loop around a transaction this long belongs to
-	// whoever decides the policy for every such write, not to this one.
+	// The order is BEST EFFORT against two erasures that share activities.
+	// Postgres does not promise that `FOR UPDATE` locks in the sort's order.
+	// An erasure that loses a deadlock runs again (withPreparedOriginalErasure).
 	_, err := tx.Exec(ctx, subjectTimelineLockSQL, contactID, emails, channelKeys)
 	return err
 }
