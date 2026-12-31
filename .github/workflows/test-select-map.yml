@@ -78,15 +78,10 @@ jobs:
         with:
           name: ${{ needs.build.outputs.artifact }}
           path: ${{ runner.temp }}
-      - name: Unpack the test binaries
+      - name: Unpack the test binaries and build the migrated template
         run: |
-          mkdir -p "$RUNNER_TEMP/integration-bin"
-          source "$GITHUB_WORKSPACE/scripts/lib-lanebinaries.sh"
-          tar -I "$LANE_BIN_ZSTD" -xf "$RUNNER_TEMP/integration-bin.tar.zst" -C "$RUNNER_TEMP/integration-bin"
-          test -x "$RUNNER_TEMP/integration-bin/migrate"
+          scripts/unpack-lane-binaries.sh "$RUNNER_TEMP/integration-bin"
           echo "MARGINCE_MIGRATE_BIN=$RUNNER_TEMP/integration-bin/migrate" >> "$GITHUB_ENV"
-      - name: Build the migrated template
-        run: make test-db-up
       - name: Run each test file alone, with coverage
         working-directory: .
         env:
