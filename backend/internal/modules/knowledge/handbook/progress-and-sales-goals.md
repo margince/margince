@@ -39,7 +39,7 @@ When an AI model is set up, a **Summary** panel leads that side of the page. It 
 
 **Deals** shows each open deal with its company, stage and planned amount. A label says what it sells: **Product**, **Service** or both. It says **Partly classified** or **Unclassified** when the lines do not place it all. A close date that has passed says **Overdue**. A date in another period says **Outside the period**, and a deal with no date says **No date**.
 
-The next task shows its due date, and the name of the colleague it is for when that is not the deal owner. A deal or lead with no open task says **No next task**.
+The next task shows its due date, and the name of the colleague it is for when that is not the deal owner. A deal or lead with no open task says **No next task**. So does one whose only open task comes from a private or hidden mail.
 
 The months show as a chart of each goal with its sales won inside it, and as a table under it. A month that has not started says **Not started** and has no difference.
 

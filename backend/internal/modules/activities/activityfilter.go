@@ -356,6 +356,9 @@ func activityRowClauses(in ListActivitiesInput, arg func(any) int) []string {
 		where = append(where, sprintf("(a.subject ILIKE $%d ESCAPE '\\' OR a.body ILIKE $%d ESCAPE '\\' OR (%s) ILIKE $%d ESCAPE '\\')", pos, pos, meetingoutcome.ReadNotesSQL("a"), pos))
 	}
 	where = append(where, occurredWindowClauses(in, arg)...)
+	if in.ModelReadable {
+		where = append(where, modelReadableSQL("a", in.privateMail))
+	}
 	if in.OpenStatusOnly {
 		where = append(where, OpenMeetingStatusSQL)
 	}
@@ -393,7 +396,7 @@ func occurredWindowClauses(in ListActivitiesInput, arg func(any) int) []string {
 // with the answer blanked.
 func filtersOnContent(in ListActivitiesInput) bool {
 	return in.ChatProvider != nil || (in.ThreadKey != nil && *in.ThreadKey != "") || (in.Query != nil && *in.Query != "") ||
-		in.WaitingReplyAsOf != nil || in.RequestReviewAsOf != nil || in.RequestCurrentAsOf != nil || in.ReadableOnly || in.ConversationAsOf != nil || in.SourceActivityID != nil || in.WebsiteFormID != nil ||
+		in.WaitingReplyAsOf != nil || in.RequestReviewAsOf != nil || in.RequestCurrentAsOf != nil || in.ReadableOnly || in.ModelReadable || in.ConversationAsOf != nil || in.SourceActivityID != nil || in.WebsiteFormID != nil ||
 		in.OnlySentByReader || in.SentBy != nil || in.ConversationOf != nil || in.RemindersDue || len(in.SourceIDs) > 0 || len(in.CustomFilters) > 0
 }
 

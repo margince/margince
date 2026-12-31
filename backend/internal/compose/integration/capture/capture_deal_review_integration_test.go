@@ -420,6 +420,10 @@ func (q *readingQueue) EnqueueTx(_ context.Context, _ pgx.Tx, args river.JobArgs
 	return nil
 }
 
+func (*readingQueue) RunQueuedNowTx(context.Context, pgx.Tx, string, string, ids.UUID) (bool, error) {
+	return false, nil
+}
+
 // repairRelinkEnvelope is the relink event the repair wrote for mail, read
 // off the outbox as the relay sends it.
 func repairRelinkEnvelope(t *testing.T, e *testworkspace.TwoTeams, mail, deal ids.UUID) kevents.Envelope {

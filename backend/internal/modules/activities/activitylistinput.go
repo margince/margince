@@ -162,6 +162,10 @@ type ListActivitiesInput struct {
 	// caller then discards, so a full page of a colleague's held meetings hides
 	// the reader's own meeting sitting behind them.
 	ReadableOnly bool
+	// ModelReadable keeps the rows a background pass may send to a model
+	// (modelReadableSQL). privateMail is the setting it is judged under.
+	ModelReadable bool
+	privateMail   bool
 	// CollapseSeatCopies shows one row per email that several colleagues'
 	// mailboxes each hold a copy of (seatcopies.go), before the page is cut.
 	CollapseSeatCopies bool

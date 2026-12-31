@@ -10,8 +10,6 @@
 #         owned <path> <feature>   a file in components/, lib/ or format/ that one feature uses
 reach features/ai/aiscope.test.tsx features/companies/companies.tsx
 reach features/ai/aiscope.test.tsx features/companies/company360.tsx
-reach features/automations/agent-token-settings.tsx features/sign-in/installation-settings.tsx
-reach features/automations/agentallowances.tsx features/sign-in/installation-settings.tsx
 reach features/automations/agentusage.tsx features/settings/settings-agents.css
 reach features/automations/connected-agents.tsx features/settings/settings-agents.css
 reach features/automations/extension-access.tsx features/settings/grantmatrix.tsx
@@ -40,15 +38,6 @@ reach features/mail/composefiling.ts features/contacts/contact360.ts
 reach features/mail/composefiling.ts features/projects/projectrecord.ts
 reach features/mail/openemaildrawer.tsx features/capture/emailaccesseditor.tsx
 reach features/mail/signaturetemplate.test.tsx features/settings/settingssignaturerow.tsx
-reach features/onboarding/onboarding-connect-panels.imap.tsx features/capture/imap-connect-form.tsx
-reach features/onboarding/onboarding-conversation/basis-act.tsx features/sign-in/installation-settings.tsx
-reach features/onboarding/onboarding-conversation/company-act.tsx features/sign-in/installation-setup.tsx
-reach features/onboarding/onboarding-conversation/team-act.tsx features/settings/users-invite-form.tsx
-reach features/onboarding/onboarding-conversation/team-act.tsx features/settings/users-password-link.tsx
-reach features/onboarding/onboarding-conversation/use-company-gate.ts features/sign-in/installation-setup.tsx
-reach features/onboarding/onboarding-conversation/voice-act.tsx features/voice-knowledge/voice-insights.tsx
-reach features/onboarding/onboarding-conversation/voice-scenes.result.tsx features/voice-knowledge/voice-insights.tsx
-reach features/onboarding/onboarding.tsx features/companies/company-context.tsx
 reach features/privacy/legalreviews.stories.tsx features/settings/legalreviewsettings.tsx
 reach features/privacy/legalreviews.test.tsx features/settings/legalreviewsettings.tsx
 reach features/records/customfields.table.tsx features/settings/audit.tsx
@@ -57,12 +46,7 @@ reach features/settings/account-settings.tsx features/sign-in/mfacard.tsx
 reach features/settings/account-settings.tsx features/sign-in/passwordcard.tsx
 reach features/settings/acquisitionsources.tsx features/leads/leadvocab.rows.tsx
 reach features/settings/financesource.tsx features/contacts/contactemployers.tsx
-reach features/settings/operationsettings.tsx features/sign-in/installation-settings.tsx
 reach features/settings/settings-passports.tsx features/automations/agentusage.tsx
-reach features/sign-in/installation-setup.ai-step.tsx features/ai/ai-provider-key-hooks.ts
-reach features/sign-in/installation-setup.platform.tsx features/capture/imap-connect-form.tsx
-reach features/sign-in/installation-setup.tsx features/onboarding/onboarding-first-run.css
-reach features/sign-in/installation-setup.tsx features/onboarding/onboarding-ignition.tsx
 reach features/voice-knowledge/activitydrawer.tsx features/records/activityfollowups.tsx
 reach features/worklist/taskdetailmodal.tsx features/voice-knowledge/activitydrawer.tsx
 reach features/worklist/worklist.noticesource.tsx features/voice-knowledge/activitydrawer.tsx

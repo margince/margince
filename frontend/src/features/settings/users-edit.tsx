@@ -6,6 +6,11 @@ import { useId, useState } from "react";
 import { api } from "../../api/client";
 import { useRoster, useRosterPartial } from "../../components/roster";
 import { useUnsavedGuard } from "../../components/unsaved";
+import {
+  memberChecks,
+  memberRefusal,
+} from "../../components/users-invite-form";
+import { MemberTeamsField } from "../../components/users-teams";
 import { Button, Field, Modal, TextInput } from "../../design-system/atoms";
 import { DialogCancel } from "../../design-system/dialogcancel";
 import { ErrorLine } from "../../design-system/errorline";
@@ -17,19 +22,13 @@ import { useToast } from "../../design-system/toast";
 import { useLocale, useT } from "../../i18n";
 import { useHoldsAdminRole } from "../../lib/capability";
 import { LEGAL_ENTITIES_KEY } from "../../lib/legalentities.queries";
+import { useMemberRefresh } from "../../lib/memberrefresh";
 import { isVersionSkewOf, unwrap } from "../../lib/problem";
 import { roleOptions, useAssignableRoles } from "../../lib/roles.queries";
 import { TEXT_LIMITS } from "../../lib/textlimits_gen";
 import { MemberEntityField, useMemberEntityDraft } from "./users-entitycell";
-import { memberChecks, memberRefusal } from "./users-invite-form";
-import {
-  memberMutationKey,
-  offers,
-  type User,
-  useMemberRefresh,
-} from "./users-members";
+import { memberMutationKey, offers, type User } from "./users-members";
 import { useCaptureStopWarning } from "./users-rolecell";
-import { MemberTeamsField } from "./users-teams";
 
 // Ids are compared as ids, in code-point order, so the set check does not depend on a locale.
 const byId = (a: string, b: string) => Number(a > b) - Number(a < b);

@@ -1,3 +1,4 @@
+import { trimCompanyInput } from "../../components/companyprofilefields";
 import {
   Badge,
   Button,
@@ -21,7 +22,6 @@ import type {
   SiteRead,
 } from "./company-context";
 import { ReadWarnings } from "./company-context.notices";
-import { trimCompanyInput } from "./company-context.profile";
 
 export function RefreshReview(
   props: Readonly<{

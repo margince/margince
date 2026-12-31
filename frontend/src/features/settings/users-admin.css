@@ -50,12 +50,6 @@
   white-space: nowrap;
 }
 
-/* The dialog's body has no gap of its own, so the link row keeps a margin from
-   the sentence above and the expiry below. */
-.users-link-row {
-  margin: var(--space-2) 0;
-}
-
 .users-retirement-address {
   overflow-wrap: anywhere;
 }

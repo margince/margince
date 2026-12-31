@@ -1,12 +1,17 @@
 import { useMutation } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { api } from "../../api/client";
+import {
+  PasswordLinkModal,
+  usePasswordLink,
+} from "../../components/users-password-link";
 import { Button, OverflowMenu } from "../../design-system/atoms";
 import { ConfirmModal } from "../../design-system/confirmmodal";
 import { MenuGroup } from "../../design-system/overflowmenu";
 import { undoAction, useToast } from "../../design-system/toast";
 import { useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
+import { useMemberRefresh } from "../../lib/memberrefresh";
 import { problemMessageOf, unwrap } from "../../lib/problem";
 import { EditMember } from "./users-edit";
 import { HandoverModal, HandoverSummary } from "./users-handover";
@@ -17,9 +22,7 @@ import {
   refusalsOf,
   type User,
   useMemberBusy,
-  useMemberRefresh,
 } from "./users-members";
-import { PasswordLinkModal, usePasswordLink } from "./users-password-link";
 import { RetireMember } from "./users-retire";
 
 // Order matters: a service member is also an agent row.

@@ -16,6 +16,7 @@ import { useToast } from "../../design-system/toast";
 import { usePlural, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { labelFor } from "../../lib/labelfor";
+import { useMemberRefresh } from "../../lib/memberrefresh";
 import {
   memberRetirementBlocker,
   memberRetirementConsequence,
@@ -27,7 +28,6 @@ import {
   memberAnchorId,
   memberMutationKey,
   type User,
-  useMemberRefresh,
 } from "./users-members";
 
 export function RetireMember({

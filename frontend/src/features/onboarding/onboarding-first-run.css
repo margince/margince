@@ -3,9 +3,8 @@
  *
  * The room, the Core's column and the type scale belong to
  * `design-system/onboarding-stage.css`, which every onboarding screen stands
- * in, the conversation's own room included. What is left here is what is true of THIS surface only: a card
- * holding a stack of questions, and the price plate attached to the two fields
- * that decide it.
+ * in, the conversation's own room included. This sheet styles one thing more: a
+ * card holding a stack of questions.
  *
  * The sheet carries the `onboarding-` prefix so both onboarding CSS censuses
  * (typography, dead rules) derive it from the tree the day it lands.
@@ -45,20 +44,4 @@
   /* And no inset either, now that there is no edge to sit inside: the board's
      own padding already holds this form off the card. */
   padding: 0;
-}
-
-/* What the binding costs, directly under the two fields that decide it. The
-   plate is `StatStrip`, which is built for a record's readings row; here it
-   holds the two lanes, and the small offset is what attaches it to the fields
-   above rather than letting it float as a third thing. */
-.ai-rate-plate {
-  margin-top: var(--space-2);
-}
-
-/* Where a price came from, when it did not come from the sheet. Indigo carries
-   its one meaning here as everywhere: a machine proposed this and nobody has
-   confirmed it. The recorded price beside it stays unmarked, because a number
-   this installation has agreed to is the ordinary case. */
-.ai-rate-proposed {
-  color: var(--aiText);
 }

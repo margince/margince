@@ -12,6 +12,7 @@ import {
 } from "../../design-system/serviceaccountkeyfield";
 import { useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
+import type { CredentialKind } from "../../lib/ai-provider-key-hooks";
 import { problemMessageOf } from "../../lib/problem";
 
 // How one vendor's credential is typed in and how its state reads. A vendor
@@ -19,7 +20,6 @@ import { problemMessageOf } from "../../lib/problem";
 // says which it holds.
 
 type ProviderStatus = components["schemas"]["AiProviderKeyStatus"];
-export type CredentialKind = ProviderStatus["credential_kind"];
 
 // A server older than the kind field sends none, and every vendor it knows
 // takes an API key.
