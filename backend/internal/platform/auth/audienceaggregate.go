@@ -47,6 +47,17 @@ func AudienceWorkspaceOnly(alias string) string {
 	return " AND " + WorkspaceAudienceSQL(alias) + " AND (" + alias + ".kind <> 'task' OR " + alias + ".source_activity_id IS NULL AND coalesce(" + alias + ".source_system, '') <> '" + provenance.LeadRepliedSource + "' OR EXISTS (SELECT 1 FROM activity follow_up_source WHERE follow_up_source.id = " + provenance.TaskSourceActivitySQL(alias) + " AND " + WorkspaceAudienceSQL("follow_up_source") + " AND follow_up_source.restricted_at IS NULL))"
 }
 
+// TaskWordsWorkspaceOnly filters task alias down to those whose title every
+// member may read. AudienceWorkspaceOnly guards a number. This guards words, so
+// it asks about each message the task can quote, as the content gate does, and
+// leaves out hidden mail.
+func TaskWordsWorkspaceOnly(alias string) string {
+	const quoted = "quoted_message"
+	open := WorkspaceAudienceSQL(quoted) + " AND " + ActivityReadableClause(quoted)
+	return " AND " + WorkspaceAudienceSQL(alias) + " AND " + ActivityReadableClause(alias) +
+		" AND (" + taskFreeSQL(alias) + " OR " + everyTaskEvidenceSQL(alias, quoted, open) + ")"
+}
+
 // PrivateAudienceSQL admits an activity limited to its participants. Only the
 // deal's activity clock and the verdict's dated notice may count such a row.
 // They use its date alone. No reader shows its id, direction, subject or sender.

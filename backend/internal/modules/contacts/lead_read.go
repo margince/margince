@@ -75,7 +75,7 @@ func leadOpenTasksSQL(linked, owner, work, readable string) string {
 // leadTasksSQL is the lead's open tasks. The count is an aggregate marker over
 // all of them and owes the audience nothing.
 func leadTasksSQL(work string) string {
-	return leadOpenTasksSQL("l.lead_id = lead.id", "", work, "true "+auth.AudienceWorkspaceOnly("a"))
+	return leadOpenTasksSQL("l.lead_id = lead.id", "", work, "true"+auth.TaskWordsWorkspaceOnly("a"))
 }
 
 // nextLeadTaskSQL is one column of the next readable row of leadOpenTasksSQL.
