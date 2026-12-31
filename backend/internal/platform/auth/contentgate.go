@@ -73,13 +73,19 @@ func TaskEvidenceSQL(alias string) string {
 }
 
 // taskEvidenceReadable is "the caller may read every message in
-// TaskEvidenceSQL". A captured request is a personal reminder of its source,
-// not a new grant to that correspondence, so archiving the source withholds it
-// too. The messages share one message gate, as Postgres keeps a plan of every
-// copy per connection.
+// TaskEvidenceSQL". The messages share one message gate, as Postgres keeps a
+// plan of every copy per connection.
 func taskEvidenceReadable(p principal.Principal, alias string, arg func(any) int) string {
+	return everyTaskEvidenceSQL(alias, contentGateSource, contentGateSource+".restricted_at IS NULL AND "+messageContentGateFor(p, contentGateSource, arg))
+}
+
+// everyTaskEvidenceSQL is "gate holds for every message in TaskEvidenceSQL",
+// with gate written over the message alias source. A captured request is a personal
+// reminder of its source, not a new grant to that correspondence, so archiving
+// the source withholds it too.
+func everyTaskEvidenceSQL(alias, source, gate string) string {
 	return fmt.Sprintf(`NOT EXISTS (SELECT 1 FROM (%[1]s) needed WHERE NOT EXISTS (SELECT 1 FROM activity %[2]s
-	   WHERE %[2]s.id = needed.id AND %[2]s.restricted_at IS NULL
+	   WHERE %[2]s.id = needed.id
 	     AND (NOT needed.live OR %[2]s.archived_at IS NULL)
-	     AND %[3]s))`, TaskEvidenceSQL(alias), contentGateSource, messageContentGateFor(p, contentGateSource, arg))
+	     AND %[3]s))`, TaskEvidenceSQL(alias), source, gate)
 }
