@@ -7,6 +7,12 @@
 // list_id, so the page is never one request per member (listmembers.tsx).
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  filterSentence,
+  useSentenceWords,
+} from "../../components/filtersentence";
+import { referencedIdsOf } from "../../components/filtersentence.names";
+import { ListKindBadge } from "../../components/listkindbadge";
 import { useArrivalFocus } from "../../design-system/arrivalfocus";
 import { Button, OverflowMenu } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
@@ -34,15 +40,9 @@ import { navigate } from "../../lib/router";
 import { useMe } from "../../lib/session";
 import { FocusedPending, FocusedState } from "./filterhead";
 import { EditFilterAction, mayEditFilter } from "./filterlistedit";
-import { filterSentence, useSentenceWords } from "./filtersentence";
-import { referencedIdsOf } from "./filtersentence.names";
 import { ListChangeSummary } from "./listchanges";
 import { ListHistoryPanel } from "./listhistory";
-import {
-  ListHealthBadge,
-  ListKindBadge,
-  ListRecordsCount,
-} from "./listlibrary";
+import { ListHealthBadge, ListRecordsCount } from "./listlibrary";
 import { useMemberColumns } from "./listmembercolumns";
 import { isMemberSource, MembersPanel, useListExport } from "./listmembers";
 import { ArchiveListAction } from "./listrules";

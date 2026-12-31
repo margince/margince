@@ -6,18 +6,18 @@
 // than in scalars.
 
 import { useLayoutEffect, useRef, useState } from "react";
-import { useEntityName } from "../../components/entityref.queries";
-import { Button } from "../../design-system/atoms";
+import { Button } from "../design-system/atoms";
 import {
   type SearchResult,
   useDebouncedSearch,
-} from "../../design-system/debouncedsearch";
-import { X } from "../../design-system/icons";
-import { SuggestPopup, useSuggestList } from "../../design-system/suggestlist";
-import { useT } from "../../i18n";
-import "./filterbuilder.css";
-import { searchCompanies } from "../../components/filterreference";
-import type { LeafValue } from "../../lib/segmentpredicate";
+} from "../design-system/debouncedsearch";
+import { X } from "../design-system/icons";
+import { SuggestPopup, useSuggestList } from "../design-system/suggestlist";
+import { useT } from "../i18n";
+import { useEntityName } from "./entityref.queries";
+import "./filtervalue.css";
+import type { LeafValue } from "../lib/segmentpredicate";
+import { searchCompanies } from "./filterreference";
 
 /**
  * The ids a list clause already names, and a way to drop one.

@@ -9,6 +9,7 @@ import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { ShortlistVerb } from "../../components/bulkshortlist";
+import { ValueControl } from "../../components/filtervalue";
 import { pickOption } from "../../design-system/select-testing";
 import { en } from "../../i18n/en";
 import type { VocabularyField } from "../../lib/filterdata";
@@ -26,7 +27,6 @@ import {
   StoryProviders,
 } from "../../testing/story-utils";
 import { FilterBuilder } from "./filterbuilder";
-import { ValueControl } from "./filtervalue";
 
 afterEach(cleanup);
 

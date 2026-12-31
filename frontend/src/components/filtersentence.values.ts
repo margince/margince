@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { formatMoney, formatNumber } from "../../format/format";
-import type { Locale, Translator } from "../../i18n";
-import type { RadiusOperand } from "../../lib/segmentpredicate";
+import { formatMoney, formatNumber } from "../format/format";
+import type { Locale, Translator } from "../i18n";
+import type { RadiusOperand } from "../lib/segmentpredicate";
 
 /** A radius as "50 km of Stuttgart", or of its coordinates when no place was named. */
 export function radiusText(

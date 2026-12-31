@@ -5,14 +5,11 @@
 // clauses hold, and the names the catalogues the pickers read give them.
 
 import { useQueries } from "@tanstack/react-query";
-import { entityNameObserverQuery } from "../../components/entityref.queries";
-import {
-  type ReferenceOption,
-  useReferenceOptions,
-} from "../../components/filterreference";
-import type { VocabularyField } from "../../lib/filterdata";
-import { useMemberNames } from "../../lib/membernames";
-import { isGroup, type Node } from "../../lib/segmentpredicate";
+import type { VocabularyField } from "../lib/filterdata";
+import { useMemberNames } from "../lib/membernames";
+import { isGroup, type Node } from "../lib/segmentpredicate";
+import { entityNameObserverQuery } from "./entityref.queries";
+import { type ReferenceOption, useReferenceOptions } from "./filterreference";
 
 type ClauseRef = Readonly<{ field: string; operand: unknown }>;
 

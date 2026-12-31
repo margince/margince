@@ -6,6 +6,7 @@
 // that this reader can see. Every saved view and list shares one table, so a
 // view and a list read alike wherever they sit.
 
+import { ListKindBadge } from "../../components/listkindbadge";
 import { AppLink } from "../../design-system/applink";
 import { Badge, OverflowMenu } from "../../design-system/atoms";
 import { DataTable, type DataTableColumn } from "../../design-system/datatable";
@@ -52,36 +53,6 @@ export const RECORD_TYPE_LABEL: Record<ListRecordType, MessageKey> = {
   lead: "lists.type.lead",
   project: "lists.type.project",
 };
-
-/**
- * What a list is, in the reader's words rather than the wire's. A Live List
- * keeps itself current, so it wears info's tint. `quiet` drops its breathing
- * dot in a row, where nothing else moves, and wraps a long label.
- */
-export function ListKindBadge({
-  list,
-  quiet = false,
-}: Readonly<{ list: Pick<List, "list_type">; quiet?: boolean }>) {
-  const t = useT();
-  if (list.list_type !== "dynamic") {
-    return quiet ? (
-      <Badge job="category" wrap>
-        {t("lists.kind.shortlist")}
-      </Badge>
-    ) : (
-      <Badge>{t("lists.kind.shortlist")}</Badge>
-    );
-  }
-  return quiet ? (
-    <Badge job="category" tone="info" wrap>
-      {t("lists.kind.live")}
-    </Badge>
-  ) : (
-    <Badge tone="info" live>
-      {t("lists.kind.live")}
-    </Badge>
-  );
-}
 
 /** A list that needs somebody, said on the row; a healthy one says nothing. */
 export function ListHealthBadge({
