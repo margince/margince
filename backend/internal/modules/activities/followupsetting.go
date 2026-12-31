@@ -41,11 +41,10 @@ var FollowUpAfterDays = config.DefineStored(config.Spec[int]{
 })
 
 // PrivateMailRequests lets the AI read mail that is private for a routine reason
-// (privateReasons): owed replies, quotation requests, which task a sent mail
-// finishes, a record's status line and a deal's stage evidence. Mail held for any
-// other reason never goes to a model, whatever this says. On by default: with mail
-// sharing off, every new mail is private, and without it no request in it would
-// ever be found.
+// (privateReasons). Its readers are owed replies, quotation requests, the task
+// comparison, the status line and stage evidence. Mail held for any other reason
+// never goes to a model, whatever this says. On by default: with mail sharing off,
+// every new mail is private, and without it no request in it would ever be found.
 var PrivateMailRequests = config.DefineStored(config.Spec[bool]{
 	Key:     "activities.private_mail_requests",
 	Env:     "MARGINCE_ACTIVITIES_PRIVATE_MAIL_REQUESTS",

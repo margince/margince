@@ -71,9 +71,9 @@ func (s *Store) AwaitsThreadVerdict(ctx context.Context, id ids.ActivityID) (awa
 	return awaits, err
 }
 
-// AwaitsThreadVerdictTx is whether a model may read the activity only after a
-// privacy check lands, on its own thread or on that of a mail it quotes. A landed check does not always emit an event,
-// so a pass that skipped the activity asks this to know that it must come back.
+// AwaitsThreadVerdictTx is whether the privacy check of the activity's thread, or
+// of a mail it quotes, has still to land. A landed check does not always emit an
+// event, so a pass that skipped the activity asks this and comes back.
 func AwaitsThreadVerdictTx(ctx context.Context, tx pgx.Tx, id ids.ActivityID) (bool, error) {
 	if err := auth.EnsureActivityVisible(ctx, tx, id.UUID); err != nil {
 		return false, err
