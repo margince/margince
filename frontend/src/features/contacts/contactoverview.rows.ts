@@ -9,11 +9,11 @@ import {
 import { daysPast } from "../../format/lateness";
 import { type Locale, type Translator, translatePlural } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
+import { omitted } from "../../lib/contact360";
 import { labelFor } from "../../lib/labelfor";
 import { dealRoleLabel } from "../../lib/recordlabels";
 import type { AutoKept, LooksKept } from "./claimlookskept";
 import type { TakenOver } from "./claimtakeover";
-import { omitted } from "./contact360";
 import { claimHasRow, listedTaskIds } from "./contactpromises";
 
 type Contact360 = components["schemas"]["Contact360"];

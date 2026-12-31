@@ -1,6 +1,6 @@
 import type { components } from "../../api/schema";
+import { omitted } from "../../lib/contact360";
 import type { ContactTab } from "../../lib/contacttab";
-import { omitted } from "./contact360";
 import { dealCards } from "./contactdeals";
 
 type Contact360 = components["schemas"]["Contact360"];

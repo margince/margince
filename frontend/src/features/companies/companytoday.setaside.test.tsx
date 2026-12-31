@@ -10,12 +10,12 @@ import type { components } from "../../api/schema";
 import { ToastProvider, ToastRegion } from "../../design-system/toast";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
+import { useCompany360 } from "../../lib/company360";
 import {
   installFetchStub,
   jsonResponse,
   meRoute,
 } from "../../testing/story-utils";
-import { useCompany360 } from "./company360";
 import { CompanyFocusCard } from "./companyfocus";
 
 // The account's moment can be snoozed from its Focus card, by the same

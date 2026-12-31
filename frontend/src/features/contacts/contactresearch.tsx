@@ -8,7 +8,7 @@ import { Chapter, ChapterJump, Chapters } from "../../design-system/chapter";
 import { Panel, PanelBody } from "../../design-system/panel";
 import { SurfaceState, sectionState } from "../../design-system/surfacestate";
 import { useT } from "../../i18n";
-import { omitted } from "./contact360";
+import { omitted } from "../../lib/contact360";
 import { ContactBillingRoles } from "./contactbillingroles";
 import { ContactClaimReadings, openClaims } from "./contactcards";
 import { ContactConfirmCallout } from "./contactconfirm";

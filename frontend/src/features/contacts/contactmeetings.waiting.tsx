@@ -27,6 +27,7 @@ import { HostedCompose } from "../../lib/channelreply";
 import { unwrap } from "../../lib/problem";
 import { useViewerZone } from "../../lib/viewerzone";
 import { contactFirstName } from "./contactfirstname";
+import "./contact360.css";
 
 type Proposal = components["schemas"]["MeetingProposal"];
 type Contact = components["schemas"]["Contact360"]["contact"];

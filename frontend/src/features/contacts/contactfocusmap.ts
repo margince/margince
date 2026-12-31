@@ -17,10 +17,10 @@ import { formatDayMonth } from "../../format/format.dates";
 import { daysPast } from "../../format/lateness";
 import { formatMoneyOrWord } from "../../format/moneyword";
 import { translatePlural } from "../../i18n";
+import { omitted } from "../../lib/contact360";
 import { labelFor } from "../../lib/labelfor";
 import { dealRoleLabel } from "../../lib/recordlabels";
 import { readerOpens } from "../../lib/standingmarks";
-import { omitted } from "./contact360";
 import { owedPromises } from "./contactpromises";
 import type { ContactVerdict } from "./contactstanding";
 import {

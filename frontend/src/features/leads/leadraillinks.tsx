@@ -25,8 +25,8 @@ import { useEntityName } from "../../components/entityref";
 import { PhaseBadge } from "../../components/projectbadges";
 import type { Project } from "../../components/projectform";
 import { problemMessageOf } from "../../lib/problem";
+import { useProjectRecord } from "../../lib/projectrecord";
 import { searchProjects } from "../../lib/projectsearch";
-import { useProjectRecord } from "../projects/projectrecord";
 import type { LeadWriter } from "./leads";
 
 // The lead's Deals tab: the deal chosen during qualification once qualified, and the project

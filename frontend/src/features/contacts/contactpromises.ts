@@ -4,9 +4,9 @@
 import type { components } from "../../api/schema";
 import { provenanceOf } from "../../design-system/provenanceof";
 import type { Translator } from "../../i18n";
+import { omitted } from "../../lib/contact360";
 import { dueOnDay } from "../../lib/standingpeeks";
 import { displayedSubject } from "../../lib/systemdisplay";
-import { omitted } from "./contact360";
 
 type Contact360 = components["schemas"]["Contact360"];
 type ConversationClaim = components["schemas"]["ConversationClaim"];

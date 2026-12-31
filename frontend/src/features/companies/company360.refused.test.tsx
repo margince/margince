@@ -11,6 +11,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import { ViewOnly } from "../../components/viewonly";
 import { en } from "../../i18n/en";
+import type { Company360 } from "../../lib/company360";
 import {
   company360,
   companyBackstop,
@@ -25,7 +26,6 @@ import {
 } from "../../testing/story-utils";
 import { CompanyScreen } from "./companies";
 import { render } from "./companies.testkit";
-import type { Company360 } from "./company360";
 import { renderSuggestions } from "./company360.testkit";
 
 afterEach(() => {

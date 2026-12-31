@@ -10,12 +10,12 @@ import type { components } from "../../api/schema";
 import { ToastProvider, ToastRegion } from "../../design-system/toast";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
+import { useContact360 } from "../../lib/contact360";
 import {
   installFetchStub,
   jsonResponse,
   meRoute,
 } from "../../testing/story-utils";
-import { useContact360 } from "./contact360";
 import { ContactFocusCard } from "./contactfocus";
 
 // The contact page's moment can be set aside in place, and the Undo brings it

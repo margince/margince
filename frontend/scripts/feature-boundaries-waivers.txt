@@ -28,16 +28,7 @@ reach features/import/linkedin-reach.stories.tsx features/capture/connection-out
 reach features/import/linkedin-reach.test.tsx features/capture/connection-outcomes.tsx
 reach features/import/merge.test.tsx features/contacts/contactrecordactions.tsx
 reach features/leads/leadraillinks.tsx features/companies/companyrailprojects.css
-reach features/leads/leadraillinks.tsx features/projects/projectrecord.ts
 reach features/leads/leadvocab.rows.tsx features/settings/settingsnav.tsx
-reach features/mail/compose.head.tsx features/projects/projectrecord.ts
-reach features/mail/composeanchor.ts features/companies/company360.tsx
-reach features/mail/composedraftcontext.tsx features/companies/company360.tsx
-reach features/mail/composefiling.ts features/companies/company360.tsx
-reach features/mail/composefiling.ts features/contacts/contact360.ts
-reach features/mail/composefiling.ts features/projects/projectrecord.ts
-reach features/mail/openemaildrawer.tsx features/capture/emailaccesseditor.tsx
-reach features/mail/signaturetemplate.test.tsx features/settings/settingssignaturerow.tsx
 reach features/privacy/legalreviews.stories.tsx features/settings/legalreviewsettings.tsx
 reach features/privacy/legalreviews.test.tsx features/settings/legalreviewsettings.tsx
 reach features/records/customfields.table.tsx features/settings/audit.tsx
@@ -50,6 +41,5 @@ reach features/settings/settings-passports.tsx features/automations/agentusage.t
 reach features/voice-knowledge/activitydrawer.tsx features/records/activityfollowups.tsx
 reach features/worklist/taskdetailmodal.tsx features/voice-knowledge/activitydrawer.tsx
 reach features/worklist/worklist.noticesource.tsx features/voice-knowledge/activitydrawer.tsx
-reach features/worklist/worklist.pane.tsx features/contacts/contact360.ts
 reach features/worklist/worklist.pane.tsx features/privacy/noticeduty.tsx
 reach features/worklist/worklist.return.test.tsx features/contacts/contactpage.tsx

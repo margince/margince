@@ -3,8 +3,8 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { components } from "../../api/schema";
+import type { Company360 } from "../../lib/company360";
 import { StoryProviders } from "../../testing/story-utils";
-import type { Company360 } from "./company360";
 import { DealsCard } from "./company360.deals";
 
 // The account's deals card. Each row's status is the one deal status badge,

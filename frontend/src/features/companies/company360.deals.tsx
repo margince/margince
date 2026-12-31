@@ -17,11 +17,11 @@ import {
 } from "../../format/format";
 import { formatMoneyOrWord } from "../../format/moneyword";
 import { type Locale, useLocale, useT } from "../../i18n";
+import type { Company360 } from "../../lib/company360";
 import { dealsFilteredBy } from "../../lib/dealsaddress";
 import { openValue } from "../../lib/openvalue";
 import { navigate } from "../../lib/router";
 import { useViewerZone } from "../../lib/viewerzone";
-import type { Company360 } from "./company360";
 import "../../components/company360.css";
 
 type Deal360 = components["schemas"]["Company360Deal"];

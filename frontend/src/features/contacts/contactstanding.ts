@@ -11,9 +11,9 @@ import {
   translatePlural,
 } from "../../i18n";
 import { bucketLabel } from "../../lib/bucketlabel";
+import { omitted } from "../../lib/contact360";
 import { valueFor } from "../../lib/labelfor";
 import { dueOnDay } from "../../lib/standingpeeks";
-import { omitted } from "./contact360";
 import { lastTaskBeforeCap, owedPromises } from "./contactpromises";
 import { directionSentence } from "./contactrail";
 import { changeSentence } from "./relationshipchange";

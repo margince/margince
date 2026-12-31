@@ -11,11 +11,10 @@ import { afterEach, expect, it, vi } from "vitest";
 import { useEmployerSummary } from "../components/contactemployersummary";
 import { useEntityName } from "../components/entityref.queries";
 import { CompanyScreen } from "../features/companies/companies";
-import { useCompany360 } from "../features/companies/company360";
 import { LeadScreen } from "../features/leads/leads";
 import { useComposeRecords } from "../features/mail/composefiling";
 import { useProject360 } from "../features/projects/project360.reads";
-import { useProjectRecord } from "../features/projects/projectrecord";
+import { useCompany360 } from "../lib/company360";
 import { connectivityNow } from "../lib/connectivity";
 import {
   contact360Query,
@@ -23,6 +22,7 @@ import {
   relatedContactsQuery,
 } from "../lib/contact.queries";
 import { useDeal } from "../lib/dealread";
+import { useProjectRecord } from "../lib/projectrecord";
 import { cancellationClient, type HeldRead, holdReads } from "./cancellation";
 
 let held: HeldRead[] = [];

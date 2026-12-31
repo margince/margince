@@ -1,11 +1,11 @@
 import type { ReactNode } from "react";
 import { CompanyPeekLink } from "../../components/companypeek";
+import type { Contact360 } from "../../lib/contact360";
 import {
   currentEmployer,
   useEmploymentZone,
 } from "../../lib/employmentcurrency";
 import { BoughtMark, BoughtText, boughtFields } from "./boughtmarks";
-import type { Contact360 } from "./contact360";
 
 // The parts of the line under the name, as the lead's head draws them. The
 // title comes first, then the employer as a link that previews the company.
