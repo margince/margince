@@ -15,14 +15,15 @@ import (
 )
 
 // modelReadableSQL is whether a background pass may send the text of activity
-// alias to a model. The activity must pass, and so must every message a task quotes.
+// alias to a model. The activity must pass, and so must every message a task
+// quotes, archived ones included where archiving withholds the task's text.
 //
 // A restriction on the activity's own contacts is left to the model router. It
 // refuses the request, and the job then waits for the restriction to be lifted.
 func modelReadableSQL(alias string, private bool) string {
 	return `(` + unheldJudgeableSQL(alias, private) + ` AND NOT EXISTS (
- SELECT 1 FROM activity quoted WHERE quoted.id IN (SELECT evidence.id FROM (` + auth.TaskEvidenceSQL(alias) + `) evidence)
-   AND NOT ` + comparableSQL("quoted", private) + `))`
+ SELECT 1 FROM (` + auth.TaskEvidenceSQL(alias) + `) evidence JOIN activity quoted ON quoted.id = evidence.id
+ WHERE (evidence.live AND quoted.archived_at IS NOT NULL) OR NOT ` + comparableSQL("quoted", private) + `))`
 }
 
 // unheldJudgeableSQL is judgeableAudienceSQL that also asks about every seat's

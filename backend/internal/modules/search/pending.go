@@ -274,9 +274,9 @@ func (p pendingSource) pendingIDsSQL(entityType string, scope DriftScope) string
 // is mail a colleague hid as not relevant, until it is restored. A task is
 // embedded only where every message it quotes would be.
 func activityIndexable(alias string) string {
-	return "(" + ownTextIndexable(alias) + " AND (" + alias + ".kind <> 'task' OR NOT EXISTS (SELECT 1 FROM activity quoted" +
-		" WHERE quoted.id IN (SELECT evidence.id FROM (" + auth.TaskEvidenceSQL(alias) + ") evidence)" +
-		" AND NOT (" + ownTextIndexable("quoted") + "))))"
+	return "(" + ownTextIndexable(alias) + " AND (" + alias + ".kind <> 'task' OR NOT EXISTS (SELECT 1 FROM (" +
+		auth.TaskEvidenceSQL(alias) + ") evidence JOIN activity quoted ON quoted.id = evidence.id" +
+		" WHERE (evidence.live AND quoted.archived_at IS NOT NULL) OR NOT (" + ownTextIndexable("quoted") + "))))"
 }
 
 // ownTextIndexable is activityIndexable before the messages a task quotes are asked.

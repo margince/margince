@@ -19,12 +19,14 @@ import (
 func TestATaskIsNotEmbeddedWhenItsMailMayNotBe(t *testing.T) {
 	t.Parallel()
 	for name, tc := range map[string]struct {
-		mail string
-		want int
+		mail    string
+		request bool
+		want    int
 	}{
-		"open mail":   {mail: `INSERT INTO activity (id, kind, body, occurred_at, source, captured_by) VALUES ($1, 'email', $2, now(), 'gmail', 'connector:gmail:x')`, want: 1},
-		"held mail":   {mail: `INSERT INTO activity (id, kind, body, occurred_at, source, captured_by, audience) VALUES ($1, 'email', $2, now(), 'gmail', 'connector:gmail:x', 'participants')`},
-		"hidden mail": {mail: `INSERT INTO activity (id, kind, body, occurred_at, source, captured_by, hidden_at) VALUES ($1, 'email', $2, now(), 'gmail', 'connector:gmail:x', now())`},
+		"open mail":                      {mail: `INSERT INTO activity (id, kind, body, occurred_at, source, captured_by) VALUES ($1, 'email', $2, now(), 'gmail', 'connector:gmail:x')`, want: 1},
+		"held mail":                      {mail: `INSERT INTO activity (id, kind, body, occurred_at, source, captured_by, audience) VALUES ($1, 'email', $2, now(), 'gmail', 'connector:gmail:x', 'participants')`},
+		"hidden mail":                    {mail: `INSERT INTO activity (id, kind, body, occurred_at, source, captured_by, hidden_at) VALUES ($1, 'email', $2, now(), 'gmail', 'connector:gmail:x', now())`},
+		"archived mail behind a request": {request: true, mail: `INSERT INTO activity (id, kind, body, occurred_at, source, captured_by, archived_at) VALUES ($1, 'email', $2, now(), 'gmail', 'connector:gmail:x', now())`},
 	} {
 		t.Run(name, func(t *testing.T) {
 			e := SetupSearch(t)
@@ -32,6 +34,11 @@ func TestATaskIsNotEmbeddedWhenItsMailMayNotBe(t *testing.T) {
 			mail := e.SeedID(t, tc.mail, heldMailBody)
 			task := e.SeedID(t, `INSERT INTO activity (id, kind, subject, body, occurred_at, source, captured_by, source_activity_id)
 				VALUES ($1, 'task', 'Reply', $2, now(), 'manual', 'human:x', $3)`, heldMailBody, mail)
+			if tc.request {
+				if _, err := e.Owner.Exec(ctx, `UPDATE activity SET source_system='email_request', source_id=$2 WHERE id=$1`, task, mail.String()); err != nil {
+					t.Fatal(err)
+				}
+			}
 			gen := search.NewEmbedGen(e.Store, fakeEmbedder(t, ai.NewFakeClient()))
 			if err := gen.HandleEvent(ctx, kevents.Envelope{
 				EventID: ids.NewV7(), Type: "activity.captured", Entity: kevents.EntityRef{Type: "activity", ID: task},

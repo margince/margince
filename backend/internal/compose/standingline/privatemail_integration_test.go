@@ -118,6 +118,11 @@ func TestTheStatusLineLeavesOutMailAModelMayNotRead(t *testing.T) {
 		"open mail is read": {limit: func(*testing.T, *lineScene) {}, mail: true, task: true},
 		"held by hand":      {limit: func(t *testing.T, s *lineScene) { t.Helper(); s.setAudience(t, s.mail, "participants") }},
 		"hidden":            {limit: hide},
+		"archived behind a request": {limit: func(t *testing.T, s *lineScene) {
+			t.Helper()
+			s.WsExec(t, `UPDATE activity SET source_system='email_request', source_id=$2 WHERE id=$1`, s.task, s.mail.String())
+			s.WsExec(t, `UPDATE activity SET archived_at=now() WHERE id=$1`, s.mail)
+		}},
 		"awaiting its privacy check": {limit: func(t *testing.T, s *lineScene) {
 			t.Helper()
 			s.awaitVerdict(t)
