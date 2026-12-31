@@ -116,7 +116,7 @@ function addedFact({ body }: FactWriteCall): CompanyFact {
   });
 }
 
-// A correction makes the fact a person's own; a confirm keeps where it is from.
+// A correction makes the fact a human's own; a confirm keeps where it is from.
 function checkedFact(
   fact: CompanyFact,
   { method, body }: FactWriteCall,
