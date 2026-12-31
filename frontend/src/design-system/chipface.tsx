@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { ReactNode } from "react";
+import "./readings.css";
 
 type ChipLook = "chip-dense" | "chip-lead" | "chip-wrap";
 

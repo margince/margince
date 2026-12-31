@@ -33,7 +33,7 @@ type Receipt = components["schemas"]["ClaimEvidence"];
 const DOSSIER: Dossier = {
   company_id: "o-1",
   generated_at: "2026-08-08T09:00:00Z",
-  generated_by: "deterministic",
+  generated_by: "model",
   sections: [
     {
       kind: "summary",

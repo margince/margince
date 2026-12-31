@@ -1,12 +1,13 @@
 /** @vitest-environment happy-dom */
-import { cleanup, screen, waitFor } from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { en } from "../../i18n/en";
+import { en, type MessageKey } from "../../i18n/en";
 import {
   company,
   company360,
   companyBackstop,
+  emptyRollup,
   emptySection,
   jsonResponse,
 } from "../../testing/company.fixtures";
@@ -273,8 +274,10 @@ describe("CompanyScreen — Ask Margince", () => {
       ).toBeTruthy(),
     );
     // The panel's head has the AI mark, so the answer adds none.
+    const drawn = document.querySelector(".co-railask-answer");
+    expect(drawn).not.toBeNull();
+    expect(drawn?.querySelector(".badge-ai")).toBeNull();
     expect(document.querySelectorAll(".badge-ai")).toHaveLength(1);
-    expect(document.querySelector(".co-ask-answer .badge-ai")).toBeNull();
     // The question is repeated over its answer, so a reader who has scrolled
     // cannot pair the wrong one with it.
     expect(
@@ -335,7 +338,7 @@ describe("CompanyScreen — Ask Margince", () => {
 // then its cards. Every other reading lives on the tab the design
 // gives it, so a layout change is never an availability change.
 describe("CompanyScreen — the Overview and the details beside it", () => {
-  it("puts the account's details beside the work: About, Reach, the team, then More details folded", async () => {
+  it("puts Ask and the details beside the work: About, Reach, the team, then More details folded", async () => {
     stubFetch(companyBackstop, { company360 });
     const { container } = render(<CompanyScreen id="o-1" />);
     await screen.findByRole("heading", { name: company.display_name });
@@ -349,6 +352,7 @@ describe("CompanyScreen — the Overview and the details beside it", () => {
         (title) => title.textContent,
       ),
     ).toEqual([
+      en["co.assistant.title"],
       en["record.details.about"],
       en["record.reach.label"],
       en["record.details.team"],
@@ -392,14 +396,13 @@ describe("CompanyScreen — the Overview and the details beside it", () => {
     stubFetch(companyBackstop, { company360 });
     render(<CompanyScreen id="o-1" />);
     await screen.findByRole("heading", { name: company.display_name });
+    expect(
+      await screen.findByRole("heading", { name: en["co.assistant.title"] }),
+    ).toBeTruthy();
 
     await openTasks();
     expect(
       await screen.findByRole("heading", { name: en["co.changes.title"] }),
-    ).toBeTruthy();
-    await openProfile();
-    expect(
-      await screen.findByRole("heading", { name: en["co.assistant.title"] }),
     ).toBeTruthy();
   });
 
@@ -556,42 +559,48 @@ describe("CompanyScreen — the Overview and the details beside it", () => {
     expect(name.contains(write)).toBe(false);
   });
 
-  // None of the reference cards comes from the 360; each runs its own read.
-  // So they must be on the page before that read lands, and stay if it never does.
-  it("offers the reference cards before the 360 read lands", async () => {
+  // Each reference chapter runs its own read, none of them the 360's. So they
+  // must be on the page before that read lands, and stay if it never does.
+  it("offers the reference chapters before the 360 read lands", async () => {
     let releaseView: (() => void) | undefined;
     const held = new Promise<void>((resolve) => {
       releaseView = resolve;
     });
-    const { fetchMock } = stubFetch(companyBackstop);
+    const { fetchMock } = stubFetch(companyBackstop, {
+      rollup: { ...emptyRollup, aggregated_account_count: 2 },
+    });
     const held360 = vi.fn(async (request: Request) => {
-      if (new URL(request.url).pathname.endsWith("/360")) {
+      const { pathname } = new URL(request.url);
+      if (pathname.endsWith("/360")) {
         await held;
       }
-      return fetchMock(request);
+      return pathname.endsWith("/site-reads/latest")
+        ? new Response(null, { status: 204 })
+        : fetchMock(request);
     });
     vi.stubGlobal("fetch", held360);
 
-    const { container } = render(<CompanyScreen id="o-1" />);
+    render(<CompanyScreen id="o-1" />);
     await screen.findByRole("heading", { name: company.display_name });
     await openProfile();
 
-    // Asserted on the panel headings the tab is built from. These words also
-    // appear in the app's navigation, so a bare text match would pass on a
-    // page that lost every one of these sections.
-    const headings = () =>
-      Array.from(container.querySelectorAll(".panel-head")).map((el) =>
-        el.textContent?.trim(),
-      );
-    // A panel's header band carries its description line and its title.
-    // So these match the title at the start, not the whole band.
-    const opensWith = (title: string) =>
-      headings().some((one) => one?.startsWith(title));
-    await waitFor(() => expect(opensWith(en["co.narrative.title"])).toBe(true));
-    expect(opensWith(en["co.facts.title"])).toBe(true);
-    // The roll-up is one of the panes that runs its own read, so it arrives
-    // on its own clock rather than with the ones above.
-    await waitFor(() => expect(opensWith("Roll-up")).toBe(true));
+    // Each chapter is asserted by what its own read answered, since a chapter's
+    // title stands before any read does.
+    await screen.findByRole("region", { name: en["co.chapter.profile"] });
+    const chapter = (title: MessageKey) =>
+      within(screen.getByRole("region", { name: en[title] }));
+    const profile = chapter("co.chapter.profile");
+    expect(await profile.findByText(en["co.profile.notFilled"])).toBeTruthy();
+    const facts = chapter("co.chapter.facts");
+    expect(await facts.findByText(en["co.facts.empty"])).toBeTruthy();
+    const connections = chapter("co.chapter.connections");
+    expect(
+      await connections.findByRole("heading", {
+        name: en["co.groupTotals.title"],
+      }),
+    ).toBeTruthy();
+    const record = chapter("contact.chapter.recordKeeping");
+    expect(await record.findByText(en["co.record.noTechnology"])).toBeTruthy();
     releaseView?.();
   });
 });

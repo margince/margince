@@ -931,7 +931,6 @@ frontend/src/features/companies/companies.page.tsx 1
 frontend/src/features/companies/companycommercial.tsx 1
 frontend/src/features/companies/companyhealth.test.tsx 1
 frontend/src/features/companies/evidenceverdict.test.tsx 1
-frontend/src/features/companies/evidenceverdict.tsx 1
 frontend/src/features/contacts/contact360.css 1
 frontend/src/features/contacts/contactdrawers.tsx 1
 frontend/src/features/contacts/contactpage.stories.tsx 1

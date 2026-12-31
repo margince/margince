@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { SEARCH_DEBOUNCE_MS } from "../design-system/debouncedsearch";
 import { type Locale, LocaleProvider, translate } from "../i18n";
 import { renderWithQueryClient } from "../testing/queryrender";
+import { recordNamesRoutes } from "../testing/recordnames.testkit";
 import { jsonResponse, stubWithSession } from "../testing/story-utils";
 import { RelationshipsTab } from "./relationshiprows";
 
@@ -267,6 +268,41 @@ describe("a row's reading and a refused removal", () => {
       "This edge is the contact's current primary employment.",
     );
     expect(screen.getByRole("dialog")).toBeTruthy();
+  });
+});
+
+describe("the row's remove", () => {
+  it("is named for the record at the other end, and asks before it removes", async () => {
+    let removed = false;
+    stubWithSession(
+      {
+        ...recordNamesRoutes({ contact: { [CONTACT]: "Mai Trần" } }),
+        "GET /relationships": () =>
+          jsonResponse({
+            data: [seat("champion", "employment")],
+            page: { next_cursor: null },
+          }),
+        "DELETE /relationships/rel-1": () => {
+          removed = true;
+          return new Response(null, { status: 204 });
+        },
+      },
+      { relationship: ["read", "create", "update", "delete"] },
+    );
+    const user = userEvent.setup();
+    renderWithQueryClient(<RelationshipsTab scope={{ company_id: COMPANY }} />);
+
+    const verb = translate("en", "rel.remove");
+    await user.click(
+      await screen.findByRole("button", {
+        name: translate("en", "table.rowVerb", { verb, name: "Mai Trần" }),
+      }),
+    );
+    const dialog = within(await screen.findByRole("dialog"));
+    expect(removed).toBe(false);
+    expect(dialog.getByRole("button", { name: verb }).className).toContain(
+      "btn-danger",
+    );
   });
 });
 

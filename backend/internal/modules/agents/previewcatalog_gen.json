@@ -523,7 +523,7 @@
     "geocode_if_enabled":
      "geocode if enabled",
     "geography":
-     "Geography",
+     "Market",
     "granted":
      "granted",
     "greeting_register":
@@ -9823,7 +9823,7 @@
     "merge_company_fact_field/text/certification":
      "Certification",
     "merge_company_fact_field/text/company_size":
-     "Size",
+     "Customer size",
     "merge_company_fact_field/text/contact_email":
      "Contact email",
     "merge_company_fact_field/text/email_security":
@@ -9833,7 +9833,7 @@
     "merge_company_fact_field/text/founded_year":
      "Founded",
     "merge_company_fact_field/text/geography":
-     "Geography",
+     "Market",
     "merge_company_fact_field/text/hosting_provider":
      "Hosting",
     "merge_company_fact_field/text/language":
@@ -9855,7 +9855,7 @@
     "merge_company_fact_field/text/quantified_outcome":
      "Result",
     "merge_company_fact_field/text/served_industry":
-     "Serves",
+     "Industry served",
     "merge_company_fact_field/text/service":
      "Service",
     "merge_company_fact_field/text/technology":
@@ -9865,7 +9865,7 @@
     "merge_company_fact_field/lifecycle/certification":
      "Certification",
     "merge_company_fact_field/lifecycle/company_size":
-     "Size",
+     "Customer size",
     "merge_company_fact_field/lifecycle/contact_email":
      "Contact email",
     "merge_company_fact_field/lifecycle/email_security":
@@ -9875,7 +9875,7 @@
     "merge_company_fact_field/lifecycle/founded_year":
      "Founded",
     "merge_company_fact_field/lifecycle/geography":
-     "Geography",
+     "Market",
     "merge_company_fact_field/lifecycle/hosting_provider":
      "Hosting",
     "merge_company_fact_field/lifecycle/language":
@@ -9897,7 +9897,7 @@
     "merge_company_fact_field/lifecycle/quantified_outcome":
      "Result",
     "merge_company_fact_field/lifecycle/served_industry":
-     "Serves",
+     "Industry served",
     "merge_company_fact_field/lifecycle/service":
      "Service",
     "merge_company_fact_field/lifecycle/technology":
@@ -10145,7 +10145,7 @@
     "merge_company_profile_field/text/legal_form":
      "Legal form",
     "merge_company_profile_field/text/legal_name":
-     "Registered legal name",
+     "Legal name",
     "merge_company_profile_field/text/offer_summary":
      "Offering",
     "merge_company_profile_field/text/register_court":
@@ -10183,7 +10183,7 @@
     "merge_company_profile_field/lifecycle/legal_form":
      "Legal form",
     "merge_company_profile_field/lifecycle/legal_name":
-     "Registered legal name",
+     "Legal name",
     "merge_company_profile_field/lifecycle/offer_summary":
      "Offering",
     "merge_company_profile_field/lifecycle/register_court":
@@ -11873,7 +11873,7 @@
     "merge_profile_field/text/fx_rate_to_base":
      "FX rate",
     "merge_profile_field/text/geography":
-     "Geography",
+     "Market",
     "merge_profile_field/text/greeting_register":
      "Greeting",
     "merge_profile_field/text/guest_answers_changed":
@@ -12579,7 +12579,7 @@
     "merge_profile_field/lifecycle/fx_rate_to_base":
      "FX rate",
     "merge_profile_field/lifecycle/geography":
-     "Geography",
+     "Market",
     "merge_profile_field/lifecycle/greeting_register":
      "Greeting",
     "merge_profile_field/lifecycle/guest_answers_changed":
@@ -16499,7 +16499,7 @@
     "read_fact_field/text/certification":
      "Certification",
     "read_fact_field/text/company_size":
-     "Size",
+     "Customer size",
     "read_fact_field/text/contact_email":
      "Contact email",
     "read_fact_field/text/email_security":
@@ -16509,7 +16509,7 @@
     "read_fact_field/text/founded_year":
      "Founded",
     "read_fact_field/text/geography":
-     "Geography",
+     "Market",
     "read_fact_field/text/hosting_provider":
      "Hosting",
     "read_fact_field/text/language":
@@ -16531,7 +16531,7 @@
     "read_fact_field/text/quantified_outcome":
      "Result",
     "read_fact_field/text/served_industry":
-     "Serves",
+     "Industry served",
     "read_fact_field/text/service":
      "Service",
     "read_fact_field/text/technology":
@@ -16541,7 +16541,7 @@
     "read_fact_field/lifecycle/certification":
      "Certification",
     "read_fact_field/lifecycle/company_size":
-     "Size",
+     "Customer size",
     "read_fact_field/lifecycle/contact_email":
      "Contact email",
     "read_fact_field/lifecycle/email_security":
@@ -16551,7 +16551,7 @@
     "read_fact_field/lifecycle/founded_year":
      "Founded",
     "read_fact_field/lifecycle/geography":
-     "Geography",
+     "Market",
     "read_fact_field/lifecycle/hosting_provider":
      "Hosting",
     "read_fact_field/lifecycle/language":
@@ -16573,7 +16573,7 @@
     "read_fact_field/lifecycle/quantified_outcome":
      "Result",
     "read_fact_field/lifecycle/served_industry":
-     "Serves",
+     "Industry served",
     "read_fact_field/lifecycle/service":
      "Service",
     "read_fact_field/lifecycle/technology":
@@ -16601,7 +16601,7 @@
     "read_profile_field/text/legal_form":
      "Legal form",
     "read_profile_field/text/legal_name":
-     "Registered legal name",
+     "Legal name",
     "read_profile_field/text/offer_summary":
      "Offering",
     "read_profile_field/text/register_court":
@@ -16639,7 +16639,7 @@
     "read_profile_field/lifecycle/legal_form":
      "Legal form",
     "read_profile_field/lifecycle/legal_name":
-     "Registered legal name",
+     "Legal name",
     "read_profile_field/lifecycle/offer_summary":
      "Offering",
     "read_profile_field/lifecycle/register_court":
@@ -26317,7 +26317,7 @@
     "geocode_if_enabled":
      "geocode if enabled",
     "geography":
-     "Region",
+     "Markt",
     "granted":
      "granted",
     "greeting_register":
@@ -35617,7 +35617,7 @@
     "merge_company_fact_field/text/certification":
      "Zertifizierung",
     "merge_company_fact_field/text/company_size":
-     "Größe",
+     "Kundengröße",
     "merge_company_fact_field/text/contact_email":
      "Kontakt-E-Mail",
     "merge_company_fact_field/text/email_security":
@@ -35627,7 +35627,7 @@
     "merge_company_fact_field/text/founded_year":
      "Gegründet",
     "merge_company_fact_field/text/geography":
-     "Region",
+     "Markt",
     "merge_company_fact_field/text/hosting_provider":
      "Hosting",
     "merge_company_fact_field/text/language":
@@ -35649,7 +35649,7 @@
     "merge_company_fact_field/text/quantified_outcome":
      "Ergebnis",
     "merge_company_fact_field/text/served_industry":
-     "Bedient",
+     "Zielbranche",
     "merge_company_fact_field/text/service":
      "Dienstleistung",
     "merge_company_fact_field/text/technology":
@@ -35659,7 +35659,7 @@
     "merge_company_fact_field/lifecycle/certification":
      "Zertifizierung",
     "merge_company_fact_field/lifecycle/company_size":
-     "Größe",
+     "Kundengröße",
     "merge_company_fact_field/lifecycle/contact_email":
      "Kontakt-E-Mail",
     "merge_company_fact_field/lifecycle/email_security":
@@ -35669,7 +35669,7 @@
     "merge_company_fact_field/lifecycle/founded_year":
      "Gegründet",
     "merge_company_fact_field/lifecycle/geography":
-     "Region",
+     "Markt",
     "merge_company_fact_field/lifecycle/hosting_provider":
      "Hosting",
     "merge_company_fact_field/lifecycle/language":
@@ -35691,7 +35691,7 @@
     "merge_company_fact_field/lifecycle/quantified_outcome":
      "Ergebnis",
     "merge_company_fact_field/lifecycle/served_industry":
-     "Bedient",
+     "Zielbranche",
     "merge_company_fact_field/lifecycle/service":
      "Dienstleistung",
     "merge_company_fact_field/lifecycle/technology":
@@ -35939,7 +35939,7 @@
     "merge_company_profile_field/text/legal_form":
      "Rechtsform",
     "merge_company_profile_field/text/legal_name":
-     "Eingetragener Name",
+     "Rechtlicher Name",
     "merge_company_profile_field/text/offer_summary":
      "Angebot",
     "merge_company_profile_field/text/register_court":
@@ -35977,7 +35977,7 @@
     "merge_company_profile_field/lifecycle/legal_form":
      "Rechtsform",
     "merge_company_profile_field/lifecycle/legal_name":
-     "Eingetragener Name",
+     "Rechtlicher Name",
     "merge_company_profile_field/lifecycle/offer_summary":
      "Angebot",
     "merge_company_profile_field/lifecycle/register_court":
@@ -37671,7 +37671,7 @@
     "merge_profile_field/text/fx_rate_to_base":
      "Wechselkurs",
     "merge_profile_field/text/geography":
-     "Region",
+     "Markt",
     "merge_profile_field/text/greeting_register":
      "Anrede",
     "merge_profile_field/text/guest_answers_changed":
@@ -38381,7 +38381,7 @@
     "merge_profile_field/lifecycle/fx_rate_to_base":
      "Wechselkurs",
     "merge_profile_field/lifecycle/geography":
-     "Region",
+     "Markt",
     "merge_profile_field/lifecycle/greeting_register":
      "Anrede",
     "merge_profile_field/lifecycle/guest_answers_changed":
@@ -42301,7 +42301,7 @@
     "read_fact_field/text/certification":
      "Zertifizierung",
     "read_fact_field/text/company_size":
-     "Größe",
+     "Kundengröße",
     "read_fact_field/text/contact_email":
      "Kontakt-E-Mail",
     "read_fact_field/text/email_security":
@@ -42311,7 +42311,7 @@
     "read_fact_field/text/founded_year":
      "Gegründet",
     "read_fact_field/text/geography":
-     "Region",
+     "Markt",
     "read_fact_field/text/hosting_provider":
      "Hosting",
     "read_fact_field/text/language":
@@ -42333,7 +42333,7 @@
     "read_fact_field/text/quantified_outcome":
      "Ergebnis",
     "read_fact_field/text/served_industry":
-     "Bedient",
+     "Zielbranche",
     "read_fact_field/text/service":
      "Dienstleistung",
     "read_fact_field/text/technology":
@@ -42343,7 +42343,7 @@
     "read_fact_field/lifecycle/certification":
      "Zertifizierung",
     "read_fact_field/lifecycle/company_size":
-     "Größe",
+     "Kundengröße",
     "read_fact_field/lifecycle/contact_email":
      "Kontakt-E-Mail",
     "read_fact_field/lifecycle/email_security":
@@ -42353,7 +42353,7 @@
     "read_fact_field/lifecycle/founded_year":
      "Gegründet",
     "read_fact_field/lifecycle/geography":
-     "Region",
+     "Markt",
     "read_fact_field/lifecycle/hosting_provider":
      "Hosting",
     "read_fact_field/lifecycle/language":
@@ -42375,7 +42375,7 @@
     "read_fact_field/lifecycle/quantified_outcome":
      "Ergebnis",
     "read_fact_field/lifecycle/served_industry":
-     "Bedient",
+     "Zielbranche",
     "read_fact_field/lifecycle/service":
      "Dienstleistung",
     "read_fact_field/lifecycle/technology":
@@ -42403,7 +42403,7 @@
     "read_profile_field/text/legal_form":
      "Rechtsform",
     "read_profile_field/text/legal_name":
-     "Eingetragener Name",
+     "Rechtlicher Name",
     "read_profile_field/text/offer_summary":
      "Angebot",
     "read_profile_field/text/register_court":
@@ -42441,7 +42441,7 @@
     "read_profile_field/lifecycle/legal_form":
      "Rechtsform",
     "read_profile_field/lifecycle/legal_name":
-     "Eingetragener Name",
+     "Rechtlicher Name",
     "read_profile_field/lifecycle/offer_summary":
      "Angebot",
     "read_profile_field/lifecycle/register_court":
@@ -61419,7 +61419,7 @@
     "merge_company_fact_field/text/certification":
      "Chứng nhận",
     "merge_company_fact_field/text/company_size":
-     "Quy mô",
+     "Quy mô khách hàng",
     "merge_company_fact_field/text/contact_email":
      "Email liên hệ",
     "merge_company_fact_field/text/email_security":
@@ -61461,7 +61461,7 @@
     "merge_company_fact_field/lifecycle/certification":
      "Chứng nhận",
     "merge_company_fact_field/lifecycle/company_size":
-     "Quy mô",
+     "Quy mô khách hàng",
     "merge_company_fact_field/lifecycle/contact_email":
      "Email liên hệ",
     "merge_company_fact_field/lifecycle/email_security":
@@ -61741,7 +61741,7 @@
     "merge_company_profile_field/text/legal_form":
      "Loại hình pháp lý",
     "merge_company_profile_field/text/legal_name":
-     "Tên pháp lý đã đăng ký",
+     "Tên pháp lý",
     "merge_company_profile_field/text/offer_summary":
      "Sản phẩm cung cấp",
     "merge_company_profile_field/text/register_court":
@@ -61779,7 +61779,7 @@
     "merge_company_profile_field/lifecycle/legal_form":
      "Loại hình pháp lý",
     "merge_company_profile_field/lifecycle/legal_name":
-     "Tên pháp lý đã đăng ký",
+     "Tên pháp lý",
     "merge_company_profile_field/lifecycle/offer_summary":
      "Sản phẩm cung cấp",
     "merge_company_profile_field/lifecycle/register_court":
@@ -68099,7 +68099,7 @@
     "read_fact_field/text/certification":
      "Chứng nhận",
     "read_fact_field/text/company_size":
-     "Quy mô",
+     "Quy mô khách hàng",
     "read_fact_field/text/contact_email":
      "Email liên hệ",
     "read_fact_field/text/email_security":
@@ -68141,7 +68141,7 @@
     "read_fact_field/lifecycle/certification":
      "Chứng nhận",
     "read_fact_field/lifecycle/company_size":
-     "Quy mô",
+     "Quy mô khách hàng",
     "read_fact_field/lifecycle/contact_email":
      "Email liên hệ",
     "read_fact_field/lifecycle/email_security":
@@ -68201,7 +68201,7 @@
     "read_profile_field/text/legal_form":
      "Loại hình pháp lý",
     "read_profile_field/text/legal_name":
-     "Tên pháp lý đã đăng ký",
+     "Tên pháp lý",
     "read_profile_field/text/offer_summary":
      "Sản phẩm cung cấp",
     "read_profile_field/text/register_court":
@@ -68239,7 +68239,7 @@
     "read_profile_field/lifecycle/legal_form":
      "Loại hình pháp lý",
     "read_profile_field/lifecycle/legal_name":
-     "Tên pháp lý đã đăng ký",
+     "Tên pháp lý",
     "read_profile_field/lifecycle/offer_summary":
      "Sản phẩm cung cấp",
     "read_profile_field/lifecycle/register_court":

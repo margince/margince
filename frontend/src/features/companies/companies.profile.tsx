@@ -1,30 +1,63 @@
-import type { ReactNode } from "react";
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+import { type ReactNode, useState } from "react";
 import type { OpenReceipt } from "../../components/citations";
-import { RelationshipsTab } from "../../components/relationshiprows";
-import { DisclosureGroup } from "../../design-system/disclosure";
-import { Panel } from "../../design-system/panel";
+import { Callout } from "../../design-system/callout";
+import { ChapterJump, Chapters } from "../../design-system/chapter";
+import {
+  Building2,
+  Gauge,
+  ListChecks,
+  Network,
+  ScrollText,
+} from "../../design-system/icons";
+import { formatNumber } from "../../format/format";
+import { useLocale, useT } from "../../i18n";
+import { valueFor } from "../../lib/labelfor";
 import type { Company, Company360View } from "./companies";
-import { HierarchyRollupPanel } from "./companies.hierarchy";
-import { AssistantPanel } from "./companyassistant";
-import { DeepReadPanel } from "./companydeepread";
-import { GrowthFitPanel } from "./companygrowthfit";
-import { CompanyHoldSection } from "./companyhold";
-import { CompanyProfileForm } from "./companyprofiletab";
+import { ConnectionsChapter } from "./companyconnections";
+import { useCompanyFacts } from "./companyfacts.query";
+import { FactsChapter } from "./companyfactspanel";
+import {
+  BAND_LABELS,
+  GrowthFitChapter,
+  useGrowthFit,
+} from "./companygrowthfit";
+import { ProfileChapter } from "./companyprofilechapter";
+import { useNarrative } from "./companyprofiletab";
 import { useCompanyEditGate } from "./companyrail";
-import { TechnicalProfilePanel } from "./companytechnical";
-import { CompanyTriageSection } from "./companytriage";
+import { RecordChapter } from "./companyrecordchapter";
+import { isTechnicalFact } from "./companytechnical";
 import { hasWorkInFlight } from "./companywork";
+import "./companyprofilechapter.css";
 
 export { profileFieldLabel } from "../../format/companyprofilelabels";
 
-// CompanyProfileTab: the account's own reference material, opened when the
-// summary is not enough. It holds the account in its own words and ours, its
-// filed fields, its facts, who it is connected to and the one-off tools.
-//
-// Most cards run their own read, so a failed composite read hides what the
-// 360 answered, never the profile, facts or relationships.
+type TabProps = Readonly<{
+  company: Company;
+  view?: Company360View;
+  onOpenHistory?: () => void;
+  // The page's own read-only sentence, by id, for an archived company's edges.
+  refusedReasonId?: string;
+  nameOf?: (entityType: string, entityId: string) => string | undefined;
+  onOpenRecord?: (entityType: string, entityId: string) => void;
+  onOpenReceipt: OpenReceipt;
+  onOpenEmail?: (activityId: string) => void;
+}>;
+
+/**
+ * The company's reference material as five chapters. Each chapter runs its own
+ * read, so a failed composite read never hides the profile or the facts.
+ */
 export function CompanyProfileTab({
   active,
+  ...props
+}: TabProps & Readonly<{ active: boolean }>): ReactNode {
+  return active ? <ProfileTabBody {...props} /> : null;
+}
+
+function ProfileTabBody({
   company,
   view,
   onOpenHistory,
@@ -33,75 +66,130 @@ export function CompanyProfileTab({
   onOpenRecord,
   onOpenReceipt,
   onOpenEmail,
-}: Readonly<{
-  active: boolean;
-  company: Company;
-  // The 360 the page holds: the growth-fit reading asks whether anything is
-  // in flight, and the ask scopes a question to one of the projects.
-  view?: Company360View;
-  onOpenHistory: () => void;
-  // The page's one read-only sentence, by id. A live account's relationships
-  // never point at it: most hang on a contact, not on the account.
-  refusedReasonId?: string;
-  nameOf?: (entityType: string, entityId: string) => string | undefined;
-  onOpenRecord?: (entityType: string, entityId: string) => void;
-  onOpenReceipt: OpenReceipt;
-  onOpenEmail?: (activityId: string) => void;
-}>): ReactNode {
-  const { canEdit } = useCompanyEditGate(company);
-  if (!active) {
-    return null;
-  }
+}: TabProps) {
+  const { canEdit, reason } = useCompanyEditGate(company);
   const live = !company.archived_at;
+  const judged = live && view !== undefined && !hasWorkInFlight(view);
+  const [editingFit, setEditingFit] = useState(false);
+  const opens = { onOpenRecord, onOpenReceipt, onOpenEmail };
   return (
-    <CompanyProfileForm
+    <Chapters>
+      <div className="co-profile-top">
+        {reason && <Callout tone="info" kind="standing" title={reason} />}
+        {judged ? (
+          <JumpWithFit company={company} />
+        ) : (
+          <ProfileJump company={company} />
+        )}
+      </div>
+      <ProfileChapter company={company} nameOf={nameOf} {...opens} />
+      <FactsChapter
+        company={company}
+        canEdit={canEdit}
+        onOpenHistory={onOpenHistory}
+      />
+      {(judged || editingFit) && (
+        <GrowthFitChapter
+          company={company}
+          onEditing={setEditingFit}
+          {...opens}
+        />
+      )}
+      <ConnectionsChapter
+        company={company}
+        canEdit={canEdit}
+        refusedReasonId={live ? undefined : refusedReasonId}
+      />
+      <RecordChapter company={company} />
+    </Chapters>
+  );
+}
+
+function JumpWithFit({ company }: Readonly<{ company: Company }>) {
+  const t = useT();
+  const partOf = usePartOf();
+  const fit = useGrowthFit(company.id).data;
+  // An abstention shows the count of inputs, as does a band this build lacks.
+  const band =
+    fit && fit.band !== "unknown"
+      ? valueFor(BAND_LABELS, fit.band, undefined)
+      : undefined;
+  const inputs = fit?.data_completeness;
+  return (
+    <ProfileJump
       company={company}
-      onOpenHistory={onOpenHistory}
-      nameOf={nameOf}
-      onOpenRecord={onOpenRecord}
-      onOpenReceipt={onOpenReceipt}
-      onOpenEmail={onOpenEmail}
-      tools={
-        <>
-          {/* Is this an account to sell to at all: the question an account
-              with nothing in flight is asking. */}
-          {live && view && !hasWorkInFlight(view) && (
-            <GrowthFitPanel
-              company={company}
-              onOpenRecord={onOpenRecord}
-              onOpenReceipt={onOpenReceipt}
-              onOpenEmail={onOpenEmail}
-            />
-          )}
-          {live && (
-            <AssistantPanel
-              companyId={company.id}
-              onOpenRecord={onOpenRecord}
-              onOpenReceipt={onOpenReceipt}
-              onOpenEmail={onOpenEmail}
-              projects={view?.projects}
-            />
-          )}
-          <RelationshipsTab
-            scope={{ company_id: company.id }}
-            scopeWritable={canEdit}
-            refusedReasonId={live ? undefined : refusedReasonId}
-          />
-          <HierarchyRollupPanel companyId={company.id} />
-          <DeepReadPanel companyId={company.id} />
-          {/* What the company runs, read from public records it never wrote
-              for us. Under the site read, because that read queues it. */}
-          <TechnicalProfilePanel companyId={company.id} />
-          {/* Both are about the account's mail domain rather than the work
-              on it. */}
-          <Panel>
-            <DisclosureGroup>
-              <CompanyHoldSection company={company} />
-              <CompanyTriageSection companyId={company.id} />
-            </DisclosureGroup>
-          </Panel>
-        </>
-      }
+      fit={{
+        reading: band
+          ? t(band)
+          : inputs && partOf(inputs.present, inputs.expected),
+      }}
     />
   );
+}
+
+function ProfileJump({
+  company,
+  fit,
+}: Readonly<{ company: Company; fit?: Readonly<{ reading?: string }> }>) {
+  const t = useT();
+  const { locale } = useLocale();
+  const partOf = usePartOf();
+  const narrative = useNarrative(company);
+  const facts = useCompanyFacts(company.id).data?.filter(
+    (fact) => !isTechnicalFact(fact),
+  );
+  return (
+    <ChapterJump
+      label={t("contact.chapter.jump")}
+      chapters={[
+        {
+          id: "co-profile",
+          title: t("co.chapter.profile"),
+          icon: <Building2 />,
+          reading: narrative.loaded
+            ? partOf(
+                narrative.filled.length,
+                narrative.filled.length + narrative.missing.length,
+              )
+            : undefined,
+        },
+        {
+          id: "co-facts",
+          title: t("co.chapter.facts"),
+          icon: <ListChecks />,
+          reading: facts && formatNumber(facts.length, locale),
+        },
+        ...(fit
+          ? [
+              {
+                id: "co-fit",
+                title: t("co.growthFit.title"),
+                icon: <Gauge />,
+                reading: fit.reading,
+              },
+            ]
+          : []),
+        {
+          id: "co-connections",
+          title: t("co.chapter.connections"),
+          icon: <Network />,
+        },
+        {
+          id: "co-record",
+          title: t("contact.chapter.recordKeeping"),
+          icon: <ScrollText />,
+        },
+      ]}
+    />
+  );
+}
+
+function usePartOf() {
+  const t = useT();
+  const { locale } = useLocale();
+  return (done: number, total: number) =>
+    t("co.chapter.partOf", {
+      done: formatNumber(done, locale),
+      total: formatNumber(total, locale),
+    });
 }

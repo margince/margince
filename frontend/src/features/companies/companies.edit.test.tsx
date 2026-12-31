@@ -216,11 +216,20 @@ describe("mapCompanyUpdate — domains change detection (P1)", () => {
   });
 });
 
-// The Firmographics & legal card renders the company's confirmed profile
-// fields. A returned field shows with its human label and value. A field the
-// read never grounded shows no value, and the card invents none.
-describe("CompanyScreen — profile fields card (B5)", () => {
-  it("renders a confirmed field's value and draws absent fields as empty rows", async () => {
+// The names of the add verbs in the Profile chapter. Growth fit offers some of
+// the same fields, so a page-wide search would not say which chapter does.
+const addsOffered = () =>
+  within(
+    screen.getByRole("region", { name: englishCopy["co.chapter.profile"] }),
+  )
+    .getAllByRole("button", { name: /^Add / })
+    .map((verb) => verb.getAttribute("aria-label"));
+
+// The Profile chapter renders the company's confirmed profile fields. A
+// returned field shows with its human label and value. A field the read never
+// grounded shows no value, and the chapter invents none.
+describe("CompanyScreen — profile fields (B5)", () => {
+  it("renders a confirmed field's value and offers to add the absent ones", async () => {
     stubFetch(async (url) => {
       // The tab's rows are editable, and an edit affordance needs all three
       // write axes: the grant, a full seat, and the record's own `writable`.
@@ -271,22 +280,23 @@ describe("CompanyScreen — profile fields card (B5)", () => {
     // Scoped to the field's own row: the page's overflow menu is also an
     // aria-expanded button. A page-wide search would pass even when the value
     // lost its evidence mark.
-    const row = valueControl?.closest(".fieldgrid-value");
-    expect(row).toBeTruthy();
-    const receipt = Array.from(row?.querySelectorAll("button") ?? []).find(
+    const text = valueControl.closest("dd");
+    const name = text?.previousElementSibling;
+    expect(name?.textContent).toContain(
+      englishCopy["co.profileField.value_proposition"],
+    );
+    const receipt = Array.from(name?.querySelectorAll("button") ?? []).find(
       (el) => el.getAttribute("aria-expanded") === "false",
     );
     expect(receipt).toBeTruthy();
     expect(screen.queryByText(/^High$|^Medium$|^Low$/)).toBeNull();
-    // A field the read never grounded still draws its row, empty. The tab is a
-    // form, not a list of what a crawl found: a reader can only add what they
-    // can see is missing.
-    expect(
-      screen.getAllByText(englishCopy["co.profileField.icp"]).length,
-    ).toBeGreaterThan(0);
+    // A field the read never grounded is named with the verb that fills it: a
+    // reader can only add what they can see is missing.
+    expect(addsOffered()).toContain("Add Ideal customer profile");
+    expect(addsOffered()).not.toContain("Add Value proposition");
   });
 
-  it("draws every narrative field as an empty row when nothing has been read", async () => {
+  it("offers to add every narrative field when nothing has been read", async () => {
     stubFetch(async (url) => {
       if (url.includes("/profile-fields")) {
         return jsonResponse({ data: [] });
@@ -300,21 +310,30 @@ describe("CompanyScreen — profile fields card (B5)", () => {
     await openProfile();
 
     // An account nobody has read is the case this tab exists for. Every field
-    // is present and blank, so the reader can state what they know. A bare
-    // "Nothing read yet" would give no way to change that.
-    await waitFor(() =>
-      expect(screen.getAllByText("Offering").length).toBeGreaterThan(0),
-    );
-    expect(
-      screen.getAllByText(englishCopy["co.profileField.sales_motion"]).length,
-    ).toBeGreaterThan(0);
+    // is named, so the reader can state what they know. A bare "Nothing read
+    // yet" would give no way to change that.
+    await screen.findByRole("button", { name: "Add Offering" });
+    expect(addsOffered()).toEqual([
+      "Add Description",
+      "Add Offering",
+      "Add Value proposition",
+      "Add Differentiation",
+      "Add Sales motion",
+      "Add History",
+      "Add Ideal customer profile",
+      "Add Buying center",
+      "Add Customer pains",
+      "Add Desired outcomes",
+      "Add Purchase triggers",
+      "Add Common objections",
+    ]);
   });
 });
 
-// The facts card groups site-read facts into the four fixed categories,
-// omits empty categories, and renders each fact's field → value row.
-describe("CompanyScreen — facts card (B6)", () => {
-  it("groups facts by category and omits empty categories", async () => {
+// The Facts chapter groups site-read facts under fixed groups, omits empty
+// ones, and renders each fact's value.
+describe("CompanyScreen — facts (B6)", () => {
+  it("groups facts and omits empty groups", async () => {
     stubFetch(async (url) => {
       if (url.endsWith("/facts")) {
         return jsonResponse({
@@ -357,22 +376,19 @@ describe("CompanyScreen — facts card (B6)", () => {
     render(<CompanyScreen id="o-1" />);
     await openProfile();
 
-    await waitFor(() =>
-      expect(screen.getByText(englishCopy["co.facts.title"])).toBeTruthy(),
+    // Scoped to the Facts chapter: the right rail has a Signals card of its own.
+    // Which groups the site read produced is a question about this chapter.
+    const facts = within(
+      await screen.findByRole("region", {
+        name: englishCopy["co.chapter.facts"],
+      }),
     );
-    // Scoped to the facts card: the right rail has a Signals card of its own.
-    // Which categories the site read produced is a question about this card.
-    const factsCard = screen
-      .getByText(englishCopy["co.facts.title"])
-      .closest("section");
-    if (!factsCard) {
-      throw new Error("the facts card has no section wrapper");
-    }
-    const facts = within(factsCard);
-    expect(facts.getByText("Company")).toBeTruthy();
-    expect(facts.getByText("Offering")).toBeTruthy();
-    expect(facts.getByText("Market")).toBeTruthy();
-    expect(facts.getByText("1998")).toBeTruthy();
+    await facts.findByText("1998");
+    expect(
+      facts
+        .getAllByRole("heading", { level: 3 })
+        .map((heading) => heading.textContent),
+    ).toEqual(["Offering", "Market", "Company"]);
     expect(facts.getByText("Automotive OEMs")).toBeTruthy();
     expect(facts.getByText("Fleet retrofits")).toBeTruthy();
     // No signal fact was returned, so that subsection is absent.

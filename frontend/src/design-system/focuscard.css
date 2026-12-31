@@ -402,7 +402,6 @@
 }
 .clamped-text-toggle {
   align-self: flex-start;
-  margin-inline-start: -4px;
   font: var(--fontBodySmall);
 }
 

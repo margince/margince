@@ -10,11 +10,14 @@ import { api } from "../api/client";
 import { ifMatch, requireVersion } from "../api/version";
 import { ConfirmModal } from "../design-system/confirmmodal";
 import { ErrorLine } from "../design-system/errorline";
+import { IconAction } from "../design-system/iconaction";
 import { useT } from "../i18n";
 import { useCanMutate, useCanWrite } from "../lib/capability";
 import { unwrap } from "../lib/problem";
 import { EditAction } from "./edit";
+import { useEntityName } from "./entityref";
 import {
+  type counterpartyRef,
   invalidateAfterEdge,
   orNull,
   type Relationship,
@@ -103,6 +106,34 @@ export function EditRelationshipAction({
       }}
       invalidate="relationships"
       recordKey="relationship"
+    />
+  );
+}
+
+// A row's glyph says nothing about which row, so its name carries the record.
+export function RemoveRelationshipAction({
+  counterparty,
+  refusedReasonId,
+  onRemove,
+}: Readonly<{
+  counterparty: ReturnType<typeof counterpartyRef>;
+  refusedReasonId?: string;
+  onRemove: () => void;
+}>) {
+  const t = useT();
+  const { name } = useEntityName(
+    counterparty?.kind ?? "company",
+    counterparty?.id,
+  );
+  const verb = t("rel.remove");
+  return (
+    <IconAction
+      action="remove"
+      label={name ? t("table.rowVerb", { verb, name }) : verb}
+      reasonId={refusedReasonId}
+      opensDialog
+      onClick={onRemove}
+      testId="remove-relationship"
     />
   );
 }

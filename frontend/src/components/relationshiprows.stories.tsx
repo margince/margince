@@ -3,6 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
+import { Users } from "../design-system/icons";
 import { en } from "../i18n/en";
 import { type GrantSpec, READS_RECORDS } from "../testing/mefixture";
 import { recordNamesRoutes } from "../testing/recordnames.testkit";
@@ -386,4 +387,29 @@ export const CompanyContactsWithDatesPhoneDark: Story = {
   ...CompanyContactsWithDatesPhone,
   globals: { theme: "dark" },
   tags: ["uat-phone"],
+};
+
+/** The panel under its caller's own name, folded to one quiet line while empty. */
+export const EmptyUnderItsOwnName: Story = {
+  render: () => {
+    stubWithSession(
+      {
+        "GET /relationships": () =>
+          jsonResponse({
+            data: [],
+            page: { next_cursor: null, has_more: false },
+          }),
+      },
+      { ...READS_RECORDS, relationship: ["read", "create"] },
+    );
+    return (
+      <StoryProviders>
+        <RelationshipsTab
+          scope={{ company_id: "o-1" }}
+          title={en["co.connections.relationships"]}
+          emptyGlyph={Users}
+        />
+      </StoryProviders>
+    );
+  },
 };

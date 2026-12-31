@@ -2,25 +2,37 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { SectionSummary } from "./companyrailshared";
+import { StoryProviders } from "../../testing/story-utils";
+import { contactRole } from "./companyrailshared";
 
-// SectionSummary is the collapsible-section heading every rail card but
-// Health draws off: a name, plus a count that is ABSENT (not zero) while the
-// section has not yet answered — the withheld/loading story below is the
-// only place that distinction has anything to render.
+// A contact's role: plain when a human typed it, with a receipt when a data
+// provider sold it.
 
 const meta: Meta = {
-  title: "Records/Company 360/Rail/Section summary",
-  parameters: { layout: "padded" },
+  title: "Records/Company 360/Rail/Contact role",
+  decorators: [
+    (Story) => (
+      <StoryProviders>
+        <Story />
+      </StoryProviders>
+    ),
+  ],
 };
 export default meta;
 
 type Story = StoryObj;
 
-export const Answered: Story = {
-  render: () => <SectionSummary title="Tags" count={3} />,
+export const Typed: Story = {
+  render: () => <p>{contactRole({ title: "Head of Fleet" })}</p>,
 };
 
-export const Withheld: Story = {
-  render: () => <SectionSummary title="Tags" />,
+export const Purchased: Story = {
+  render: () => (
+    <p>
+      {contactRole({
+        provider_title: "Head of Procurement",
+        title_source: "provider",
+      })}
+    </p>
+  ),
 };

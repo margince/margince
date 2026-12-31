@@ -8,15 +8,17 @@ import {
   within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
+import { readFact } from "../../testing/company.fixtures";
 import {
   EvidenceVerdict,
   factClaim,
   profileFieldClaim,
+  useClaimCorrection,
 } from "./evidenceverdict";
 
 // ADR-0085 gave a human two verbs over a machine's claim, and for a while
@@ -30,6 +32,22 @@ afterEach(() => {
 });
 
 const COMPANY = "o-1";
+
+// As its callers draw it: the verdict in place, its correction beside it.
+function Verdict(
+  props: Omit<ComponentProps<typeof EvidenceVerdict>, "onCorrect">,
+) {
+  const correction = useClaimCorrection(
+    { id: props.companyId, is_anchor: props.anchor },
+    props.canEdit,
+  );
+  return (
+    <>
+      <EvidenceVerdict {...props} onCorrect={correction.correct} />
+      {correction.element}
+    </>
+  );
+}
 
 // The version is what both verbs pin. A fixture without it models a row the
 // server does not produce, and every read that offers a verdict now returns
@@ -46,17 +64,13 @@ const field: components["schemas"]["CompanyProfileField"] = {
 
 // A different number from the profile field's, so a verb reaching for the wrong
 // row's version fails here rather than passing on a coincidence.
-const fact: components["schemas"]["CompanyFact"] = {
+const fact = readFact({
   category: "company",
   field: "phone",
   value: "+49 30 1234",
   value_key: "",
-  source: "site_read",
-  captured_by: "agent:deepread",
-  id: "f-1",
-  updated_at: "2026-08-01T09:00:00Z",
   version: 7,
-};
+});
 
 // The calls the component made, so a test can assert the METHOD and the PATH
 // rather than that something happened.
@@ -128,7 +142,7 @@ describe("a human's verdict on a machine's claim", () => {
     const user = userEvent.setup();
     const calls = recordCalls();
     wrap(
-      <EvidenceVerdict
+      <Verdict
         companyId={COMPANY}
         anchor={false}
         claim={profileFieldClaim(COMPANY, field)}
@@ -156,7 +170,7 @@ describe("a human's verdict on a machine's claim", () => {
     const user = userEvent.setup();
     const calls = recordCalls();
     wrap(
-      <EvidenceVerdict
+      <Verdict
         companyId={COMPANY}
         anchor={false}
         claim={profileFieldClaim(COMPANY, field)}
@@ -181,7 +195,7 @@ describe("a human's verdict on a machine's claim", () => {
     const user = userEvent.setup();
     const calls = recordCalls();
     wrap(
-      <EvidenceVerdict
+      <Verdict
         companyId={COMPANY}
         anchor={false}
         claim={profileFieldClaim(COMPANY, field)}
@@ -204,7 +218,7 @@ describe("a human's verdict on a machine's claim", () => {
     const user = userEvent.setup();
     const calls = recordCalls();
     wrap(
-      <EvidenceVerdict
+      <Verdict
         companyId={COMPANY}
         anchor={false}
         claim={factClaim(COMPANY, fact)}
@@ -229,7 +243,7 @@ describe("a human's verdict on a machine's claim", () => {
     const user = userEvent.setup();
     const calls = recordCalls();
     wrap(
-      <EvidenceVerdict
+      <Verdict
         companyId={COMPANY}
         anchor={false}
         claim={factClaim(COMPANY, fact)}
@@ -247,7 +261,7 @@ describe("a human's verdict on a machine's claim", () => {
     const user = userEvent.setup();
     const calls = recordCalls();
     wrap(
-      <EvidenceVerdict
+      <Verdict
         companyId={COMPANY}
         anchor={false}
         claim={factClaim(COMPANY, fact)}
@@ -276,7 +290,7 @@ describe("a human's verdict on a machine's claim", () => {
     const user = userEvent.setup();
     const calls = recordCalls();
     wrap(
-      <EvidenceVerdict
+      <Verdict
         companyId={COMPANY}
         anchor={false}
         claim={factClaim(COMPANY, { ...fact, version: undefined })}
@@ -309,7 +323,7 @@ describe("a human's verdict on a machine's claim", () => {
       detail: "version skew",
     });
     wrap(
-      <EvidenceVerdict
+      <Verdict
         companyId={COMPANY}
         anchor={false}
         claim={factClaim(COMPANY, fact)}
@@ -339,7 +353,7 @@ describe("a human's verdict on a machine's claim", () => {
       code: "permission_denied",
     });
     wrap(
-      <EvidenceVerdict
+      <Verdict
         companyId={COMPANY}
         anchor={false}
         claim={factClaim(COMPANY, fact)}
@@ -365,7 +379,7 @@ describe("a human's verdict on a machine's claim", () => {
       detail: "version skew",
     });
     wrap(
-      <EvidenceVerdict
+      <Verdict
         companyId={COMPANY}
         anchor={false}
         claim={profileFieldClaim(COMPANY, field)}
@@ -384,7 +398,7 @@ describe("a human's verdict on a machine's claim", () => {
     expect(refusal.className).toBe("field-error");
     expect(refusal.parentElement?.contains(input)).toBe(true);
     expect(input.getAttribute("aria-invalid")).toBe("true");
-    expect(input.getAttribute("aria-describedby")).toBe(refusal.id);
+    expect(input.getAttribute("aria-describedby")).toContain(refusal.id);
     expect(screen.getByDisplayValue("Automotive")).toBe(input);
   });
 
@@ -398,7 +412,7 @@ describe("a human's verdict on a machine's claim", () => {
       detail: "version skew",
     });
     wrap(
-      <EvidenceVerdict
+      <Verdict
         companyId={COMPANY}
         anchor={false}
         claim={profileFieldClaim(COMPANY, field)}
@@ -422,7 +436,7 @@ describe("a human's verdict on a machine's claim", () => {
 
   it("offers no verdict to a reader who cannot update the company", () => {
     wrap(
-      <EvidenceVerdict
+      <Verdict
         companyId={COMPANY}
         anchor={false}
         claim={profileFieldClaim(COMPANY, field)}
@@ -435,7 +449,7 @@ describe("a human's verdict on a machine's claim", () => {
 
   it("says who stood behind a value rather than offering to confirm it again", () => {
     wrap(
-      <EvidenceVerdict
+      <Verdict
         companyId={COMPANY}
         anchor={false}
         claim={profileFieldClaim(COMPANY, {
@@ -453,7 +467,7 @@ describe("a human's verdict on a machine's claim", () => {
 
   it("says an agent set a value, and does not offer to confirm it again", () => {
     wrap(
-      <EvidenceVerdict
+      <Verdict
         companyId={COMPANY}
         anchor={false}
         claim={profileFieldClaim(COMPANY, { ...field, source: "agent" })}
@@ -471,28 +485,105 @@ describe("a human's verdict on a machine's claim", () => {
 });
 
 describe("the correction opens in a dialog", () => {
-  it("titles the dialog by the field and closes it once the value is stored", async () => {
+  it("names the field, shows the words it was read from, and closes once stored", async () => {
     const user = userEvent.setup();
     recordCalls();
     wrap(
-      <EvidenceVerdict
+      <Verdict
         companyId={COMPANY}
         anchor={false}
-        claim={profileFieldClaim(COMPANY, field)}
+        claim={profileFieldClaim(COMPANY, {
+          ...field,
+          evidence_snippet: "Wir bauen Fahrzeuge.",
+        })}
         canEdit
       />,
     );
 
     await user.click(screen.getByRole("button", { name: "Correct" }));
     const dialog = screen.getByRole("dialog", {
-      name: en["evidence.correctedValue"],
+      name: en["co.facts.correctTitle"].replace(
+        "{kind}",
+        en["co.profileField.industry"],
+      ),
     });
+    expect(within(dialog).getByText("Wir bauen Fahrzeuge.")).toBeTruthy();
     const input = within(dialog).getByRole("textbox");
     await user.clear(input);
     await user.type(input, "Automotive");
     await user.click(within(dialog).getByRole("button", { name: "Save" }));
 
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+});
+
+describe("a verdict while the claim behind it moves on", () => {
+  const verdictOn = (claim: typeof field) => (
+    <Verdict
+      companyId={COMPANY}
+      anchor={false}
+      claim={profileFieldClaim(COMPANY, claim)}
+      canEdit
+    />
+  );
+
+  function mountMoving(claim: typeof field) {
+    const client = new QueryClient();
+    const tree = (shown: typeof field) => (
+      <QueryClientProvider client={client}>
+        <LocaleProvider initial="en">{verdictOn(shown)}</LocaleProvider>
+      </QueryClientProvider>
+    );
+    const view = render(tree(claim));
+    return (next: typeof field) => view.rerender(tree(next));
+  }
+
+  it("saves a correction against the version it was opened on", async () => {
+    const user = userEvent.setup();
+    const calls = recordCalls();
+    const move = mountMoving(field);
+    await user.click(
+      screen.getByRole("button", { name: en["evidence.correct"] }),
+    );
+    move({ ...field, value: "Automotive", version: 4 });
+    await user.type(screen.getByRole("textbox"), " und Teile");
+    await user.click(screen.getByRole("button", { name: en["record.save"] }));
+
+    await waitFor(() => expect(calls.length).toBe(1));
+    expect(calls[0].ifMatch).toBe("3");
+    expect(calls[0].body).toEqual({ value: "Fahrzeugbau und Teile" });
+  });
+
+  it("keeps focus on the verdict once a confirm has taken its verbs away", async () => {
+    const user = userEvent.setup();
+    recordCalls();
+    const move = mountMoving(field);
+    await user.click(
+      screen.getByRole("button", { name: en["evidence.confirm"] }),
+    );
+    move({ ...field, source: "human", verified_at: "2026-08-02T09:00:00Z" });
+    const standing = await screen.findByText(
+      new RegExp(en["evidence.confirmedAt"].replace("{when}", "")),
+    );
+    await waitFor(() =>
+      expect(document.activeElement).toBe(standing.parentElement),
+    );
+  });
+
+  it("puts a refusal on a line of its own, outside the verbs", async () => {
+    const user = userEvent.setup();
+    refuseWith(409, {
+      title: "Conflict",
+      status: 409,
+      code: "version_skew",
+    });
+    mountMoving(field);
+    const confirm = screen.getByRole("button", {
+      name: en["evidence.confirm"],
+    });
+    await user.click(confirm);
+    const alert = await screen.findByRole("alert");
+    expect(confirm.parentElement?.contains(alert)).toBe(false);
   });
 });
 
@@ -509,7 +600,7 @@ describe("who may correct the installation's own name", () => {
   it("offers a writer who is not an administrator Confirm but not Correct", async () => {
     asRoles(["rep"]);
     wrap(
-      <EvidenceVerdict
+      <Verdict
         companyId={COMPANY}
         anchor
         claim={profileFieldClaim(COMPANY, name)}
@@ -524,7 +615,7 @@ describe("who may correct the installation's own name", () => {
   it("offers an administrator both verbs", async () => {
     asRoles(["admin"]);
     wrap(
-      <EvidenceVerdict
+      <Verdict
         companyId={COMPANY}
         anchor
         claim={profileFieldClaim(COMPANY, name)}
@@ -538,7 +629,7 @@ describe("who may correct the installation's own name", () => {
   it("leaves Correct on a non-anchor company's name to any writer", () => {
     asRoles(["rep"]);
     wrap(
-      <EvidenceVerdict
+      <Verdict
         companyId={COMPANY}
         anchor={false}
         claim={profileFieldClaim(COMPANY, name)}

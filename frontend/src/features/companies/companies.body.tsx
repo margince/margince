@@ -147,9 +147,7 @@ export function CompanyRecordBody({
   // The meeting whose brief is open. "Prepare meeting" opens the brief drawer,
   // not the composer: a reply to a room nobody has sat in yet prepares no one.
   const { preparing, setPreparing, brief, prepare } = usePreparedMeeting(view);
-  // The account's own names for the records the dossier cites, off the same
-  // 360 the overview's own copy of the card reads.
-  const dossierNames = recordNamesIn(view);
+  const citedNames = recordNamesIn(view);
   return (
     <>
       {tab === "partner" && <PartnerTab company={company} />}
@@ -345,7 +343,7 @@ export function CompanyRecordBody({
         view={view}
         onOpenHistory={onOpenHistory}
         refusedReasonId={refusedReasonId}
-        nameOf={dossierNames}
+        nameOf={citedNames}
         onOpenRecord={openCitation}
         onOpenReceipt={receipt.open}
         onOpenEmail={receipt.openEmail}

@@ -20,11 +20,14 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function renderSection(company: Company): unknown[] {
+function renderSection(
+  company: Company,
+  holds: () => Response = () => jsonResponse({ data: [] }),
+): unknown[] {
   const posted: unknown[] = [];
   installFetchStub({
     "GET /me": () => jsonResponse(meFixture()),
-    "GET /capture/counterparty-holds": () => jsonResponse({ data: [] }),
+    "GET /capture/counterparty-holds": holds,
     "POST /capture/counterparty-holds": (body) => {
       posted.push(body);
       return jsonResponse({}, 201);
@@ -48,7 +51,9 @@ it("holds the company's domain and never an invented address", async () => {
   const posted = renderSection({
     website_url: "https://www.example.com",
   } as Company);
-  fireEvent.click(await screen.findByText(englishCopy["hold.sectionTitle"]));
+  fireEvent.click(
+    await screen.findByText(englishCopy["co.record.mailDefault"]),
+  );
   expect(screen.queryByText(/with this address/)).toBeNull();
   fireEvent.click(
     await screen.findByRole("button", { name: /everyone at example\.com/ }),
@@ -77,4 +82,23 @@ it("offers the hold from the primary domain row when website_url is absent", asy
   expect(
     await screen.findByText(englishCopy["hold.sectionTitle"]),
   ).toBeTruthy();
+});
+
+it("says on the closed row that the company's mail is kept private", async () => {
+  renderSection({ website_url: "https://www.example.com" } as Company, () =>
+    jsonResponse({
+      data: [{ id: "h-1", kind: "domain", value: "example.com" }],
+    }),
+  );
+  expect(
+    await screen.findByText(englishCopy["co.record.mailPrivate"]),
+  ).toBeTruthy();
+});
+
+it("claims neither answer when the holds could not be read", async () => {
+  renderSection({ website_url: "https://www.example.com" } as Company, () =>
+    jsonResponse({ title: "no", status: 500 }, 500),
+  );
+  expect(await screen.findByRole("alert")).toBeTruthy();
+  expect(screen.queryByText(englishCopy["co.record.mailDefault"])).toBeNull();
 });

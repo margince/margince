@@ -11,7 +11,7 @@ import {
 } from "../../testing/story-utils";
 import { GrowthFitInputs } from "./companygrowthfitinputs";
 
-// The checklist under the growth fit: each input with its value or its gap.
+// The inputs that do not count toward the fit: missing, or out of date.
 
 const meta: Meta = {
   title: "Records/Company 360/Growth fit inputs",
@@ -35,69 +35,84 @@ const company: Company = {
 };
 
 const completeness: DataCompleteness = {
-  present: 5,
+  present: 2,
   expected: 7,
   needed: 4,
   inputs: [
-    { input: "offer_summary", present: true },
+    { input: "offer_summary", present: false },
     { input: "icp", present: true },
-    { input: "industry", present: true },
+    { input: "industry", present: false },
     { input: "buying_center", present: false },
     { input: "buying_intents", present: true },
     { input: "employee_range", present: false },
-    { input: "technology", present: true },
+    { input: "technology", present: false },
   ],
-  missing: ["buying_center", "employee_range"],
+  missing: [
+    "offer_summary",
+    "industry",
+    "buying_center",
+    "employee_range",
+    "technology",
+  ],
+};
+
+const offering = {
+  field: "offer_summary",
+  value:
+    "Electric delivery vans, fleet charging points and the planning software " +
+    "that routes both, sold to regional logistics firms as one yearly contract " +
+    "with service, spare parts and driver training included in the price.",
+  source: "site_read",
+  version: 1,
+  updated_at: "2026-02-01T09:00:00Z",
+};
+
+const technology = {
+  id: "f-1",
+  category: "signal",
+  field: "technology",
+  value: "SAP S/4HANA",
+  source: "extracted",
+  version: 1,
+  updated_at: "2026-02-01T09:00:00Z",
 };
 
 function Inputs({
-  industry,
+  aged = false,
+  unread = false,
   writable = true,
-}: Readonly<{ industry?: Company["industry"]; writable?: boolean }>) {
+}: Readonly<{ aged?: boolean; unread?: boolean; writable?: boolean }>) {
   installFetchStub({
     "GET /me": meRoute({ company: ["read", "update"] }),
     "GET /companies/o-1/profile-fields": () =>
-      jsonResponse({
-        data: [
-          {
-            field: "offer_summary",
-            value: "Electric delivery vans and fleet charging",
-            source: "human",
-            version: 1,
-            updated_at: "2026-07-01T09:00:00Z",
-          },
-          {
-            field: "industry",
-            value: "Fleet logistics",
-            source: "site_read",
-            version: 1,
-            updated_at: "2026-07-01T09:00:00Z",
-          },
-        ],
-      }),
+      unread
+        ? jsonResponse({ title: "Unavailable", status: 403 }, 403)
+        : jsonResponse({ data: aged ? [offering] : [] }),
+    "GET /companies/o-1/facts": () =>
+      jsonResponse({ data: aged ? [technology] : [] }),
   });
   return (
     <StoryProviders>
-      <GrowthFitInputs
-        company={{ ...company, industry, writable }}
-        completeness={completeness}
-      />
+      <div style={{ containerType: "inline-size" }}>
+        <GrowthFitInputs
+          company={{ ...company, writable }}
+          completeness={completeness}
+        />
+      </div>
     </StoryProviders>
   );
 }
 
-// No industry of its own: the row shows the one the site read, which the fit counts.
-export const IndustryFromTheSite: Story = {
-  render: () => <Inputs />,
-};
+export const Missing: Story = { render: () => <Inputs /> };
 
-// The record's own industry, named from the list.
-export const IndustryOfItsOwn: Story = {
-  render: () => <Inputs industry="automotive" />,
-};
+/** An aged value keeps its text and asks for a verdict. */
+export const OutOfDate: Story = { render: () => <Inputs aged /> };
 
-// A company this reader may not edit: the gaps show, with no editor. The
-// Profile tab says why.
+export const OutOfDatePhone: Story = { ...OutOfDate, tags: ["uat-phone"] };
+
+/** The profile read failed, so its inputs may be missing or out of date. */
+export const Unread: Story = { render: () => <Inputs unread /> };
+
 export const ReadOnly: Story = {
-  render: () => <Inputs industry="automotive" writable={false} />,
+  render: () => <Inputs aged writable={false} />,
 };

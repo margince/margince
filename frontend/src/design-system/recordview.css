@@ -54,9 +54,12 @@
     ) {
     box-shadow: none;
   }
+  /* A chapter's part keeps the line that parts it from the one above. */
   .record-split
     :is(.panel, .card, .lt, .stat-strip[data-density="plate"])
-    :is(.panel, .card, .lt, .stat-card, .record-card, .company-card) {
+    :is(.panel, .card, .lt, .stat-card, .record-card, .company-card):not(
+      :where(.chapter-parts > .panel)
+    ) {
     border-color: transparent;
   }
   /* Room for a focus ring on content that stands on the sheet's edge, and for

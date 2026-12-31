@@ -20,7 +20,7 @@ More than one endpoint serves one screen. Which one owns which part:
         ┌──────────────────────────────────────────────────────────┐
         │  header · state strip · health          suggestions card │
         │  contacts · deals · timeline            connections card │
-        │  work in flight · facts box             Ask Margince     │
+        │  work in flight · Profile tab           Ask              │
         └──────────────────────────────────────────────────────────┘
              ▲                    ▲                    ▲
  GET /companies/{id}/360   GET …/graph        POST …/ask
@@ -43,16 +43,14 @@ out, the reader can retry the summary. `GET /companies/{id}/360` reads all secti
 `database.WithSnapshot`. The response gives the read time in `as_of`. A caller already in a transaction keeps its
 isolation level.
 
-**Authorization is per section.** Reading the company is required, and its refusal is the refusal of the
-whole read (403/404 as usual). Every other section needs its own object grant. A section refused with
-`apperrors.ErrPermissionDenied` is **left out of the payload**, and named in `sections_omitted`. It is
-never sent as an empty array, so the UI can show "hidden from you" in place of an empty list. Empty
-arrays would look like an account with no contacts, no deals and no history, and the rep would take them
-as true.
+**Authorization is per section.** Reading the company is required, and its refusal is the refusal of the whole read
+(403/404 as usual). Every other section needs its own object grant. A section refused with
+`apperrors.ErrPermissionDenied` is **left out of the payload**, and named in `sections_omitted`. It is never sent as an
+empty array, so the UI can show "hidden from you" in place of an empty list. Empty arrays would look like an account
+with no contacts, no deals and no history, and the rep would take them as true.
 
-The section names are spelled once (`company360/assemble.go`). They are both the contract's
-`sections_omitted` enum and the keys the assembly works with, so a rename cannot leave the two sides
-disagreeing:
+The section names are spelled once (`company360/assemble.go`). They are both the contract's `sections_omitted` enum and
+the keys the assembly works with, so a rename cannot leave the two sides disagreeing:
 
 `contacts` · `leads` · `strength` · `deals` · `projects` · `activities` · `last_touch` ·
 `state_strip` · `health` · `next_steps` · `next_meeting` · `tags` ·
@@ -93,7 +91,7 @@ promise they made to us that is still open.
 
 The server adds the reasons (`compose/company360/workattention.go`) in three queries over sets. They are rendered through
 an `i18n` template over typed fields. No model writes anything on the card, so each line can be checked against the record
-it links to. When nothing is in flight, the growth fit panel takes the slot.
+it links to. When nothing is in flight, the Profile tab adds its growth fit part.
 
 A written brief does not hold that place. On an account with more than one item of work under way, a brief mixes them.
 Mail about one project becomes a sentence about another. A figure read out of the mix has no place where it can be
@@ -108,9 +106,8 @@ the same assembly. It lives in `internal/compose/companybrief`. Its cache is a `
 asked, inside the normal gates. The `Assembler` seam is injected, not imported. So the package uses one
 seam, and does not work out the gated reads again itself.
 
-So a brief can only describe records that caller could open themselves. `sections_omitted` goes
-into the input, so the writer is told to stay silent about those subjects, and not to make things up around the
-gap.
+So a brief can only describe records that caller could open themselves. `sections_omitted` goes into the input, so the
+writer is told to stay silent about those subjects, and not to make things up around the gap.
 
 **Why not one shared brief per account?** It has no correct version. One written from what all users
 see together would leak scoped deals and activities to a reader with fewer rights. One written from
@@ -118,12 +115,11 @@ what they all share would tell the owner *less* than the page shows. So the cach
 `(user_id, kind, company_id)`. A reader takes another reader's brief only when both inputs give one
 fingerprint (`generatedsummary.Read`), which means both readers see equal facts.
 
-**Cached on the inputs, not on the record.** The key is a SHA-256 over the prompt version, the routing
-version, and the assembled input encoded as JSON (`companybrief/input.go`). Facts, deals, activities and
-grants all move without touching the `company` row. So a key taken from that row's version would serve a
-brief that describes a pipeline the account no longer has, with no end. Putting the routing version in
-means that pointing the model lane at a new model rewrites the briefs. It does not leave text that names
-a model as the writer when that model no longer writes it.
+**Cached on the inputs, not on the record.** The key is a SHA-256 over the prompt version, the routing version, and the
+assembled input encoded as JSON (`companybrief/input.go`). Facts, deals, activities and grants all move without touching
+the `company` row. So a key taken from that row's version would serve a brief that describes a pipeline the account no
+longer has, with no end. Putting the routing version in means that pointing the model lane at a new model rewrites the
+briefs. It does not leave text that names a model as the writer when that model no longer writes it.
 
 A cached brief whose fingerprint no longer matches is **written again before the request answers**. So a
 brief that the client gets is current. Serving the stale one, and refreshing behind the request, would be faster.
@@ -141,11 +137,10 @@ over the same inputs (`companybrief/deterministic.go`).
 - `generated_by` names which one it was, because a reader who decides how much to trust a sentence needs
   to know.
 
-A floor written because the lane failed is served but not cached, so the next read that reaches the
-model asks it again. A read kept from the lane also serves its floor without caching it. A
-deployment with no model lane caches its floor until the fingerprint changes. A forced rewrite that
-fails keeps the model's brief only when the cached fingerprint matches: the facts, the routing
-version and the language.
+A floor written because the lane failed is served but not cached, so the next read that reaches the model asks it again.
+A read kept from the lane also serves its floor without caching it. A deployment with no model lane caches its floor
+until the fingerprint changes. A forced rewrite that fails keeps the model's brief only when the cached fingerprint
+matches: the facts, the routing version and the language.
 
 The prompt treats every activity subject and body as **untrusted quoted data**, behind a
 nonce fence. That data is quoted between delimiter strings that are made new each time. So text inside it cannot pass as
@@ -179,6 +174,8 @@ shared system prompt is strict about grounding:
 
 Nothing is cached: a question is asked and read once. Ask does not get the company profile, because
 those are approved statements, and none of the three questions is about them.
+
+On the page, Ask sits at the top of the side column (`companyassistant.tsx`), so it is there on every tab. An archived company has none. On a phone it is closed until the reader opens it. Every tab but Overview also folds the whole side column there, behind **All details**, the button beside the name (`recordview.fold.ts`). The panel is keyed by company, so an answer about one account never stays on the page of the next.
 
 ## Suggestions
 
@@ -346,26 +343,29 @@ written to yet. That is every account on the day it is added.
 Then the merged list replaces the rows of the 360. The section head says who wrote them, what was read over how many days
 (`read.window_days`), or when a waiting read resumes. A line below says if the account moved, or why no model wrote them.
 
-A scan that is still running, or that failed, holds no other part of the page. The tabs and links work
-the whole time (`companyscan.test.tsx`).
+A scan that is still running, or that failed, holds no other part of the page. The tabs and links work the whole time (`companyscan.test.tsx`).
 
 ## The dossier and the growth fit: stored or written
 
-The dossier and the growth fit are stored per reader, in the reader's language. Without a model lane the
-dossier's floor also states the company's own fields. Its market comes from `companydossier/deterministic.go`,
-which reads the company column and profile in its input. Its description, lifecycle and visible counts
-come from `companydossier/standing.go`. Its size is read from the company column (`SizeBand`) in `companydossier/input.go`, and `standing.go` renders it. Its stored copy is kept only while those fields and the dossier's other fingerprinted inputs stay the same.
+The dossier and the growth fit are stored per reader, in the reader's language. Without a model lane the dossier's floor also states the company's own fields. Its market comes from `companydossier/deterministic.go`, which reads the company column and profile in its input. Its description, lifecycle and visible counts come from `companydossier/standing.go`. Its size is read from the company column (`SizeBand`) in `companydossier/input.go`, and `standing.go` renders it. Its stored copy is kept only while those fields and the dossier's other fingerprinted inputs stay the same.
 
-A stored reading answers in well under a second, and
-a missing or stale one is written on the request, in several seconds. The answer says which one it
-was in `served_from`: `cache` or `generated`. A refresh that the AI budget refused, answered with the
-stored reading, is `cache`. Count the two apart when you measure these reads, because a model call takes
-far longer than a stored read.
+A stored reading answers in well under a second, and a missing or stale one is written on the request, in several seconds. The answer says which one it was in `served_from`: `cache` or `generated`. A refresh that the AI budget refused, answered with the stored reading, is `cache`. Count the two apart when you measure these reads, because a model call takes far longer than a stored read.
 
-The panel cannot know which one it gets until the answer is there. So it uses the grace that the AI activity rail uses
-(`CACHE_ANSWER_GRACE_MS`, one second). Under it the wait is a plain load. Past it the panel says the
-reading is being written (`companyassembly.tsx`). Once the answer is there, a stored reading shows when it
-was written, and a new one says it was written just now.
+The page cannot know which one it gets until the answer is there. So it uses the grace that the AI activity rail uses (`CACHE_ANSWER_GRACE_MS`, one second). Under it the wait is a plain load. Past it the page says the reading is being written: the growth fit in its card (`companyassembly.tsx`), the dossier on its button. Once the answer is there, a stored reading shows when it was written, and a new one says it was written just now.
+
+## The Profile tab
+
+The tab holds what the company *is*, apart from what is going on with it. `CompanyProfileTab` (`companies.profile.tsx`) draws up to five parts in a fixed order. Each runs its own reads, so a failed 360 never hides the profile or the facts.
+
+| Part | What it holds | File |
+|---|---|---|
+| Profile | the dossier, the key figures, and what the company says about itself | `companyprofilechapter.tsx` |
+| Facts | what was read from its website or added by a colleague, and the button that reads the site | `companyfactspanel.tsx` |
+| Growth fit | the band and the inputs it rests on; there only when the company is not archived, the 360 answered, and it shows no open deal and no live project. A reader who may not see its deals or projects gets no growth fit | `companygrowthfit.tsx` |
+| Connections | the parent company, the relationships, and the group totals when they count two companies or more | `companyconnections.tsx` |
+| Record keeping | registration, technology, private mail, and how the record came to be | `companyrecordchapter.tsx` |
+
+The dossier is there only when a model wrote it, because the text a rule puts together repeats the fields under it. A fact to check always has a reason (`factChecks` in `frontend/src/lib/factview.ts`), and a fact a colleague confirmed or typed is never on that list. Technology is stored as facts too, but `isTechnicalFact` moves it to Record keeping.
 
 ## The state strip and health
 
@@ -606,7 +606,7 @@ long run. See [composition-layer.md](composition-layer.md).
 | The screen | `frontend/src/features/companies/companies.tsx` (`CompanyScreen`) |
 | The Tasks tab: groups, rows, suggestions, changes | `frontend/src/features/companies/{companytasklist,companytaskrows,companysuggestedsteps,companychanges}.tsx` |
 | The scan on the page: `ensure` on open, poll, the pending row | `frontend/src/features/companies/{accountscan,companysuggestedsteps}.tsx` |
-| Data layer + cards in the right rail | `frontend/src/lib/company360.ts` for the read, `frontend/src/features/companies/company360.tsx`, `frontend/src/components/company360.css` |
+| Data layer + the shared cards | `frontend/src/lib/company360.ts` for the read, `frontend/src/features/companies/company360.tsx`, `frontend/src/components/company360.css` |
 | The connections view to compare | `frontend/src/features/companies/companycontacts/coverageexplorer.tsx` on the Contacts tab, with `frontend/src/lib/companygraph.ts` as its read |
 | The verbs for a new deal and a new project | `frontend/src/components/newdealaction.tsx`, `frontend/src/features/companies/companyactions.tsx` |
 

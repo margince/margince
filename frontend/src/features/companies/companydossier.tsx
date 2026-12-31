@@ -1,180 +1,197 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api } from "../../api/client";
+import { useId } from "react";
+import { api, CACHE_ANSWER_GRACE_MS } from "../../api/client";
 import type { components } from "../../api/schema";
 import {
+  type BriefSentence,
   type OpenReceipt,
   SentenceList,
-  WrittenBy,
 } from "../../components/citations";
-import { PlainFacts } from "../../components/meetingbrief/plainfacts";
-import { Badge, Button, EmptyState } from "../../design-system/atoms";
+import { Badge, Button } from "../../design-system/atoms";
+import {
+  ModelWorkError,
+  useConnectAiGate,
+} from "../../design-system/connectai";
 import { ErrorLine } from "../../design-system/errorline";
-import { Panel, PanelBody } from "../../design-system/panel";
+import { PanelBody } from "../../design-system/panel";
+import { useWaitedWhile } from "../../design-system/waited";
 import { useT } from "../../i18n";
-import type { MessageKey } from "../../i18n/en";
+import { useInstallationSetup } from "../../lib/installation-setup-query";
 import { unwrap } from "../../lib/problem";
-import { writtenByRule } from "../../lib/writtenby";
-import { AssemblyStamp, AssemblyWait } from "./companyassembly";
-import "../../components/company360.css";
+import { AssemblyStamp } from "./companyassembly";
+import "./companyprofilechapter.css";
 
 type Dossier = components["schemas"]["CompanyDossier"];
 type SectionKind = Dossier["sections"][number]["kind"];
 
-// Typed against the contract's own enum, so a section kind added upstream fails
-// to compile here rather than rendering as a blank heading.
-const SECTION_LABELS: Record<SectionKind, MessageKey> = {
-  summary: "co.dossier.section.summary",
-  products_services: "co.dossier.section.products_services",
-  markets: "co.dossier.section.markets",
-  buying_center: "co.dossier.section.buying_center",
-  differentiation: "co.dossier.section.differentiation",
-  firmographics: "co.dossier.section.firmographics",
+// A full record, so a kind the contract gains fails to compile here.
+const KNOWN_KINDS: Readonly<Record<SectionKind, true>> = {
+  summary: true,
+  products_services: true,
+  markets: true,
+  buying_center: true,
+  differentiation: true,
+  firmographics: true,
 };
 
+const DOSSIER_KEY = ["company-dossier"] as const;
+
 /**
- * DossierPanel answers what this company IS, from its own recorded facts.
- *
- * It is separate from the account brief on purpose. The brief describes our
- * relationship and ages in hours; the dossier describes the company and ages in
- * weeks. A page mixing "they operate in Germany and Austria" with "the economic
- * buyer has not replied in eighteen days" gives a reader no way to tell which
- * claims are which.
- *
- * Every sentence carries the records it was written from, so the reader can
- * open the evidence rather than take the sentence on trust.
+ * The company's own overview and the verb that writes it again. Only a model's
+ * text is a summary: what a rule puts together repeats the fields below it.
  */
-export function DossierPanel({
-  companyId,
-  onOpenRecord,
-  onOpenReceipt,
-  onOpenEmail,
-  nameOf,
-}: Readonly<{
-  companyId: string;
-  onOpenRecord?: (entityType: string, entityId: string) => void;
-  onOpenReceipt: OpenReceipt;
-  // Opens a cited message in the page's email drawer; see `Citations`.
-  onOpenEmail?: (activityId: string) => void;
-  // The account's own names for the records this prose cites, from the page
-  // that already holds them. The writer names what it had at hand; this is how
-  // "contact" becomes the contact.
-  nameOf?: (entityType: string, entityId: string) => string | undefined;
-}>) {
-  const t = useT();
+export function useDossier(companyId: string) {
   const queryClient = useQueryClient();
-  const dossier = useQuery({
-    queryKey: ["company-dossier", companyId],
-    queryFn: async () => {
-      return unwrap(
+  const query = useQuery({
+    queryKey: [...DOSSIER_KEY, companyId],
+    queryFn: async () =>
+      unwrap(
         await api.GET("/companies/{id}/dossier", {
           params: { path: { id: companyId } },
         }),
-      );
-    },
+      ),
   });
   const rewrite = useMutation({
-    mutationFn: async () => {
-      return unwrap(
+    mutationFn: async (vars: Readonly<{ companyId: string }>) =>
+      unwrap(
         await api.POST("/companies/{id}/dossier", {
-          params: { path: { id: companyId } },
+          params: { path: { id: vars.companyId } },
         }),
-      );
-    },
-    onSuccess: (data) =>
-      queryClient.setQueryData(["company-dossier", companyId], data),
+      ),
+    onSuccess: (data, vars) =>
+      queryClient.setQueryData([...DOSSIER_KEY, vars.companyId], data),
   });
+  const readable = readableDossier(query.data);
+  const summary =
+    readable?.generated_by === "model" &&
+    readable.sections.some((section) => section.sentences.length > 0)
+      ? readable
+      : undefined;
+  return {
+    companyId,
+    pending: query.isPending,
+    failed: query.isError || (query.isSuccess && readable === undefined),
+    summary,
+    rewrite,
+  };
+}
 
-  const written = dossier.data;
-  // A payload this build cannot read is not a company we know nothing about.
-  // Without this the two render identically, and a schema skew would look like
-  // a company nobody has described.
-  // The sections are checked one by one, not just as an array: a section whose
-  // kind this build has no label for would render as an unnamed heading, which
-  // reads as a defect in the dossier rather than in the payload carrying it.
-  const readable =
-    written &&
+type DossierRead = ReturnType<typeof useDossier>;
+
+// Checked section by section, so a payload of another version reads as one
+// that failed to load and not as a company nobody described.
+function readableDossier(written: Dossier | undefined): Dossier | undefined {
+  return written &&
     Array.isArray(written.sections) &&
     typeof written.generated_by === "string" &&
     typeof written.generated_at === "string" &&
     written.sections.every(
       (section) =>
-        section?.kind in SECTION_LABELS && Array.isArray(section.sentences),
+        section?.kind in KNOWN_KINDS && Array.isArray(section.sentences),
     )
-      ? written
-      : undefined;
+    ? written
+    : undefined;
+}
 
-  const ruled = writtenByRule(readable?.generated_by);
-  // One reading, not five labelled ones: the sections order the prose but do
-  // not announce themselves.
-  const said = {
-    sentences: readable?.sections.flatMap((section) => section.sentences) ?? [],
-    onOpenRecord,
-    onOpenReceipt,
-    onOpenEmail,
-    nameOf,
+// The sections order the text; they read as one passage with its sources once
+// underneath, not as a bubble per sentence.
+function asOnePassage(summary: Dossier): BriefSentence {
+  const sentences = summary.sections.flatMap((section) => section.sentences);
+  return {
+    text: sentences.map((sentence) => sentence.text).join(" "),
+    evidence: sentences.flatMap((sentence) => sentence.evidence),
   };
-  const footer = readable && (
-    <div className="co-brief-foot">
-      <span className="co-brief-meta">
-        {/* The model's own text opens with a bubble that says so. */}
-        {ruled && <WrittenBy by={readable.generated_by} />}
-        {readable.needs_refresh && (
-          /* Said out loud BESIDE the content, never instead of it: a stale
-             dossier is more useful than none, and hiding it would leave the
-             reader with nothing rather than with something dated. */
-          <Badge tone="warning">{t("co.dossier.stale")}</Badge>
-        )}
-        <AssemblyStamp
-          at={readable.generated_at}
-          servedFrom={readable.served_from}
-        />
-      </span>
-      <Button
-        // The panel's footnote, not its call to action, so it is quiet.
-        variant="aiQuiet"
-        onClick={() => rewrite.mutate()}
-        pending={rewrite.isPending}
-        busyLabel={t("co.dossier.rewriting")}
-      >
-        {t("co.dossier.rewrite")}
-      </Button>
-    </div>
-  );
-  // A dossier with no sections has nothing to say; its footer and the rewrite
-  // error still show.
-  const hasBody =
-    dossier.isPending ||
-    !readable ||
-    readable.sections.length > 0 ||
-    rewrite.error !== null;
+}
+
+/** Writes the summary, or writes it again. Absent while no AI is connected. */
+export function DossierVerb({ dossier }: Readonly<{ dossier: DossierRead }>) {
+  const t = useT();
+  const setup = useInstallationSetup();
+  const gate = useConnectAiGate(useId());
+  // A stored summary answers inside the grace; past it, the read is writing one.
+  const writing = useWaitedWhile(dossier.pending, CACHE_ANSWER_GRACE_MS);
+  if (setup.isPending || gate.reasonId !== undefined) {
+    return null;
+  }
   return (
-    <Panel
-      title={t("co.dossier.title")}
-      footer={footer}
-      tone={readable?.generated_by === "model" ? "ai" : undefined}
+    <Button
+      variant="aiQuiet"
+      pending={dossier.pending || dossier.rewrite.isPending}
+      busyLabel={
+        writing || dossier.rewrite.isPending
+          ? t("co.profile.writingSummary")
+          : undefined
+      }
+      onClick={() => dossier.rewrite.mutate({ companyId: dossier.companyId })}
     >
-      {hasBody && (
-        <PanelBody className="co-brief-body">
-          {dossier.isPending && (
-            <AssemblyWait writing={t("co.dossier.writing")} lines={3} />
-          )}
-          {!dossier.isPending && !readable && (
-            <EmptyState>{t("co.dossier.unavailable")}</EmptyState>
-          )}
-          {said.sentences.length > 0 &&
-            (ruled ? (
-              <PlainFacts {...said} citations="collected" />
-            ) : (
-              <SentenceList
-                {...said}
-                kind="summary"
-                citations="collected"
-                leadWithJudgement
-              />
-            ))}
-          <ErrorLine error={rewrite.error} />
-        </PanelBody>
+      {t(
+        dossier.summary
+          ? "co.profile.rewriteSummary"
+          : "co.profile.writeSummary",
       )}
-    </Panel>
+    </Button>
+  );
+}
+
+/** The summary a model wrote, with its age and sources. Draws nothing without one. */
+export function DossierSummary({
+  dossier,
+  ...opens
+}: Readonly<{
+  dossier: DossierRead;
+  // The page's own names for the records the text cites.
+  nameOf?: (entityType: string, entityId: string) => string | undefined;
+  onOpenRecord?: (entityType: string, entityId: string) => void;
+  onOpenReceipt: OpenReceipt;
+  onOpenEmail?: (activityId: string) => void;
+}>) {
+  const t = useT();
+  const { summary, rewrite, failed } = dossier;
+  const outcome = rewrite.data;
+  // A press that leaves no summary on screen must not look like nothing happened.
+  const wroteNone = outcome !== undefined && summary === undefined;
+  if (!summary && !rewrite.error && !failed && !wroteNone) {
+    return null;
+  }
+  return (
+    <PanelBody>
+      <div className="co-summary">
+        {summary && (
+          <>
+            <SentenceList
+              {...opens}
+              sentences={[asOnePassage(summary)]}
+              kind="summary"
+              citations="collected"
+            />
+            <div className="co-summary-meta">
+              {summary.needs_refresh && (
+                <Badge tone="warning">{t("co.dossier.stale")}</Badge>
+              )}
+              <AssemblyStamp
+                at={summary.generated_at}
+                servedFrom={summary.served_from}
+              />
+            </div>
+          </>
+        )}
+        {rewrite.error ? (
+          <ModelWorkError error={rewrite.error} />
+        ) : (
+          (failed || wroteNone) && (
+            <ErrorLine>
+              {t(
+                failed
+                  ? "co.dossier.unavailable"
+                  : "co.profile.noSummaryWritten",
+              )}
+            </ErrorLine>
+          )
+        )}
+      </div>
+    </PanelBody>
   );
 }

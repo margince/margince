@@ -1,0 +1,18 @@
+/* SPDX-License-Identifier: BUSL-1.1 */
+/* SPDX-FileCopyrightText: 2026 Gradion */
+
+/* No specificity, so the caller's class can still space the quote. */
+:where(.source-quote) {
+  margin: 0;
+}
+/* The rule is indigo because the quote is what the machine read. A box here
+   would be a card inside a card. */
+.source-quote {
+  border-inline-start: 2px solid var(--aiMed);
+  padding-inline-start: var(--space-2);
+  overflow-wrap: anywhere;
+}
+.source-quote[data-quiet] {
+  padding-inline-start: var(--space-3);
+  color: var(--textSecondary);
+}

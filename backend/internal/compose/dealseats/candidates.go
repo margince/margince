@@ -50,11 +50,11 @@ func readDeal(ctx context.Context, tx pgx.Tx, id ids.UUID) (deal, error) {
 
 // filedOn selects the activities, as a, that a deal's seats are read from.
 // Each is filed on the deal, not judged unrelated to it, and readable by the
-// whole workspace. A private note or mail names nobody here.
+// whole workspace. A private note or a hidden mail names nobody here.
 var filedOn = `a.archived_at IS NULL AND a.restricted_at IS NULL
 		AND EXISTS (SELECT 1 FROM activity_link l WHERE l.activity_id = a.id
 		            AND l.entity_type = 'deal' AND l.deal_id = $1
-		            AND l.deal_relevance IS DISTINCT FROM 'unrelated')` + auth.AudienceWorkspaceOnly("a")
+		            AND l.deal_relevance IS DISTINCT FROM 'unrelated')` + auth.WordsWorkspaceOnly("a")
 
 // readFound reads who the deal names, before anyone already on it is left out.
 func readFound(ctx context.Context, tx pgx.Tx, d deal) (found, error) {

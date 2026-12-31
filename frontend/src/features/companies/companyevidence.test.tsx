@@ -1,6 +1,13 @@
 /** @vitest-environment happy-dom */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -245,15 +252,16 @@ describe("ruling on the claim from the drawer", () => {
     version,
   });
 
-  function json(body: unknown) {
+  function json(body: unknown, status = 200) {
     return new Response(JSON.stringify(body), {
-      status: 200,
+      status,
       headers: { "content-type": "application/json" },
     });
   }
 
   // `listVersion` lets a test serve a list that lags the receipt.
-  function serve(listVersion?: number) {
+  // `refuses` stands for a colleague who saves first, under the reader's edit.
+  function serve(listVersion?: number, refuses = false) {
     const rows = [
       row("p-1", "Load-shifting software", 2),
       row("p-2", "Grid flexibility", 5),
@@ -273,7 +281,9 @@ describe("ruling on the claim from the drawer", () => {
             target.verified_at = "2026-08-06T09:00:00Z";
             target.version += 1;
           }
-          return json({});
+          return refuses
+            ? json({ code: "version_skew", status: 409 }, 409)
+            : json({});
         }
         if (url.pathname.endsWith("/profile-fields")) {
           return json({
@@ -393,6 +403,176 @@ describe("ruling on the claim from the drawer", () => {
     expect(screen.queryByRole("textbox")).toBeNull();
     expect(screen.queryByText("Typed for the first claim")).toBeNull();
     expect(writes).toEqual([]);
+  });
+
+  async function correcting() {
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Correct" }));
+    const box = await screen.findByRole("textbox", {
+      name: englishCopy["evidence.correctedValue"],
+    });
+    await user.clear(box);
+    await user.type(box, "Better wording");
+    const dialog = box.closest<HTMLElement>("[role=dialog]");
+    if (!dialog) throw new Error("the correction is not in a dialog");
+    return { user, box, dialog: within(dialog) };
+  }
+
+  const drawnText = (box: HTMLElement) =>
+    box.isConnected && box instanceof HTMLInputElement ? box.value : undefined;
+
+  it("keeps a refused correction open, and reads the claim again once it closes", async () => {
+    serve(undefined, true);
+    const client = newClient();
+    open(true, client);
+    const { user, box, dialog } = await correcting();
+    await user.click(dialog.getByRole("button", { name: "Save" }));
+    await dialog.findByRole("alert");
+    await waitFor(() => expect(client.isFetching()).toBe(0));
+    expect(drawnText(box)).toBe("Better wording");
+    expect(dialog.getByRole("alert").textContent).toContain(
+      englishCopy["common.versionSkew"],
+    );
+
+    await user.click(dialog.getByRole("button", { name: "Cancel" }));
+    await waitFor(() =>
+      expect(
+        screen.queryByText(englishCopy["co.evidence.extractedUnconfirmed"]),
+      ).toBeNull(),
+    );
+  });
+
+  it("keeps a correction open while a website read changes the claim", async () => {
+    const rows = serve(undefined, true);
+    const client = newClient();
+    open(true, client);
+    const { box } = await correcting();
+    await fetch(
+      new Request("https://test.local/v1/companies/o-1/profile-fields/icp", {
+        method: "PATCH",
+      }),
+    );
+    expect(rows).toHaveLength(1);
+    await act(() => client.invalidateQueries());
+    await waitFor(() => expect(client.isFetching()).toBe(0));
+    expect(drawnText(box)).toBe("Better wording");
+  });
+
+  it("keeps a correction open though the receipt has lost its source", async () => {
+    serve();
+    const client = newClient();
+    open(true, client);
+    const { box } = await correcting();
+    const serving = fetch;
+    vi.stubGlobal("fetch", async (request: Request) =>
+      request.url.includes("/evidence/") ? json({}) : serving(request),
+    );
+    await act(() => client.invalidateQueries());
+    await screen.findByText(englishCopy["co.evidence.unavailable"]);
+    expect(drawnText(box)).toBe("Better wording");
+  });
+
+  it("hands focus to the drawer once a save took its verb away", async () => {
+    serve();
+    open(true);
+    const { user, dialog } = await correcting();
+    await user.click(dialog.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(screen.queryByRole("textbox")).toBeNull());
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole("dialog")),
+    );
+  });
+
+  it("shows a colleague's verdict on the second press of a refused confirm", async () => {
+    const user = userEvent.setup();
+    const writes = serve(undefined, true);
+    open(true);
+    await user.click(await screen.findByRole("button", { name: "Confirm" }));
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      englishCopy["common.versionSkew"],
+    );
+    await user.click(screen.getByRole("button", { name: "Confirm" }));
+    expect(await screen.findAllByText(/^Confirmed by a person/)).toHaveLength(
+      2,
+    );
+    expect(screen.queryByRole("button", { name: "Confirm" })).toBeNull();
+    expect(writes).toHaveLength(1);
+  });
+
+  it("keeps its verbs through a second refusal, though the list answers before the receipt", async () => {
+    const user = userEvent.setup();
+    serve();
+    const serving = fetch;
+    const pinned: (string | null)[] = [];
+    let refuseSecond = () => {};
+    vi.stubGlobal("fetch", async (request: Request) => {
+      const { pathname } = new URL(request.url);
+      if (request.method === "POST") {
+        pinned.push(request.headers.get("If-Match"));
+        if (pinned.length === 2) {
+          await new Promise<void>((resolve) => {
+            refuseSecond = resolve;
+          });
+        }
+        return json({ code: "version_skew", status: 409 }, 409);
+      }
+      if (pinned.length > 0 && pathname.includes("/evidence/")) {
+        return new Promise(() => {});
+      }
+      return pathname.endsWith("/profile-fields")
+        ? json({
+            data: [row("p-1", "Load-shifting software", 2 + pinned.length)],
+          })
+        : serving(request);
+    });
+    open(true);
+    const confirm = await screen.findByRole("button", { name: "Confirm" });
+    await user.click(confirm);
+    await screen.findByRole("alert");
+
+    await user.click(confirm);
+    await waitFor(() => expect(pinned).toEqual(["2", "3"]));
+    expect(confirm.isConnected).toBe(true);
+    expect(confirm.getAttribute("aria-busy")).toBe("true");
+    expect(screen.queryByRole("alert")).toBeNull();
+
+    refuseSecond();
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      englishCopy["common.versionSkew"],
+    );
+    expect(confirm.isConnected).toBe(true);
+  });
+
+  it("drops the error of a failed Correct once Confirm is pressed again", async () => {
+    const user = userEvent.setup();
+    serve();
+    const serving = fetch;
+    let refused = false;
+    let reads: () => Response | Promise<Response> = () =>
+      json({ code: "request_timed_out", status: 503 }, 503);
+    vi.stubGlobal("fetch", async (request: Request) => {
+      if (request.method === "POST") {
+        refused = true;
+        return json({ code: "version_skew", status: 409 }, 409);
+      }
+      return refused && request.url.endsWith("/profile-fields")
+        ? reads()
+        : serving(request);
+    });
+    open(true);
+    const confirm = await screen.findByRole("button", { name: "Confirm" });
+    await user.click(confirm);
+    const refusal = (await screen.findByRole("alert")).textContent;
+
+    await user.click(screen.getByRole("button", { name: "Correct" }));
+    await waitFor(() =>
+      expect(screen.getByRole("alert").textContent).not.toBe(refusal),
+    );
+
+    reads = () => new Promise(() => {});
+    await user.click(confirm);
+    expect(confirm.getAttribute("aria-busy")).toBe("true");
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("refetches the dossier after a correction", async () => {

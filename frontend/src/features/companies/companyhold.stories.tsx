@@ -3,6 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, within } from "storybook/test";
+import { Chapter, Chapters } from "../../design-system/chapter";
 import { en } from "../../i18n/en";
 import { company } from "../../testing/company.fixtures";
 import {
@@ -12,9 +13,6 @@ import {
   StoryProviders,
 } from "../../testing/story-utils";
 import { CompanyHoldSection } from "./companyhold";
-
-// Keeping the account's correspondence private by its own domain. The section
-// stays folded until a reader opens it.
 
 const HELD = {
   id: "hold-1",
@@ -31,9 +29,16 @@ function holdStory(holds: unknown[]) {
     });
     return (
       <StoryProviders>
-        <CompanyHoldSection
-          company={{ ...company, website_url: "https://www.brandt.example" }}
-        />
+        <Chapters>
+          <Chapter id="co-record" title="Record keeping">
+            <CompanyHoldSection
+              company={{
+                ...company,
+                website_url: "https://www.brandt.example",
+              }}
+            />
+          </Chapter>
+        </Chapters>
       </StoryProviders>
     );
   };
@@ -42,7 +47,11 @@ function holdStory(holds: unknown[]) {
 async function open({ canvasElement }: { canvasElement: HTMLElement }) {
   // state: the section opens only on a press of its summary
   await userEvent.click(
-    await within(canvasElement).findByText(en["hold.sectionTitle"]),
+    await within(canvasElement).findByText(
+      (text) =>
+        text === en["co.record.mailDefault"] ||
+        text === en["co.record.mailPrivate"],
+    ),
   );
 }
 

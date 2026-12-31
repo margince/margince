@@ -98,11 +98,10 @@ changes with content, so a rep's hand learns one page.
 
 **The record with no data yet.**
 
-- A company with nothing on file (`nothingOnFile(view)`). The readings row shows each slot that can be read,
-  and states the rest in words (`"Not assessed · 0 of 3 rated"`, `"Nothing billed"`). The deep-read card
-  **leads the column in place of the 360**, and the 360 pane does not draw until a read exists. What needs you
-  holds the one row `"Read their site"`, or nothing. About is the empty dossier line with `"Write it"`;
-  Contacts is `"Add a contact"`; the details panel opens with the fields to fill.
+- A company with nothing on file. The readings row shows each slot that can be read,
+  and states the rest in words (`"Not assessed · 0 of 3 rated"`, `"Nothing billed"`). The Profile
+  tab says that no profile is there and offers the website read. Contacts is `"Add a contact"`; the details panel
+  opens with the fields to fill.
 - A contact with no data yet: the identity and the readings that exist. A strip slot that cannot be read is
   `"Not shown"` with no tone. Then the consent section (on every contact), and the field surface the AI
   filled if it read anything. Then the never-run mark of the Research tab. No 360 word: the moment pane says
@@ -116,8 +115,8 @@ changes with content, so a rep's hand learns one page.
 
 **The record with much.**
 
-- Lists on the overview **stop at three rows with `"N more"`**, which leads into the tab (`RAIL_ROW_LIMIT`
-  holds). The tab carries the full table with pages.
+- Lists on the overview **stop at three rows with `"N more"`**, which leads into the tab.
+  The tab carries the full table with pages.
 - The readings stay five; one more fact is a detail, not a card.
 - The 360 sentence makes at most three claims. The spine has at most six stops plus the marker, and the folded
   thread at most five. The rest is History.

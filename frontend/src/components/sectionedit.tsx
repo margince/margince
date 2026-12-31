@@ -86,12 +86,16 @@ export type SectionEdit = Readonly<{ onEdit: () => void }>;
 
 /**
  * A section's Edit: a dialog of only its fields, or its one flow opened directly.
- * `edit` is undefined when the reader may change nothing there.
+ * `edit` is undefined when the reader may change nothing there. `open` is the dialog's.
  */
 export function useSectionEdit(
   edit: RailEdit,
   section: SectionEditOptions,
-): Readonly<{ edit: SectionEdit | undefined; element: ReactNode }> {
+): Readonly<{
+  edit: SectionEdit | undefined;
+  element: ReactNode;
+  open: boolean;
+}> {
   const t = useT();
   const { locale } = useLocale();
   const fields = sectionFields(edit, section, t, locale);
@@ -104,9 +108,15 @@ export function useSectionEdit(
     fields,
     only !== undefined && !direct,
   );
-  if (!only) return { edit: undefined, element: null };
-  if (direct) return { edit: { onEdit: direct.open }, element: null };
-  return { edit: { onEdit: dialog.start }, element: dialog.element };
+  if (!only) return { edit: undefined, element: null, open: false };
+  if (direct) {
+    return { edit: { onEdit: direct.open }, element: null, open: false };
+  }
+  return {
+    edit: { onEdit: dialog.start },
+    element: dialog.element,
+    open: dialog.open,
+  };
 }
 
 function sectionFields(

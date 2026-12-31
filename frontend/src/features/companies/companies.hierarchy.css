@@ -1,0 +1,16 @@
+/* SPDX-License-Identifier: BUSL-1.1 */
+/* SPDX-FileCopyrightText: 2026 Gradion */
+
+.co-group-period {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.co-group-note {
+  margin: 0;
+  text-wrap: pretty;
+}
+/* The cells inset as a card does. This one's words start at the panel's edge. */
+.co-group-figures {
+  --padCard: var(--padPanel);
+}

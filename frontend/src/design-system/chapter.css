@@ -9,6 +9,12 @@
   gap: var(--space-4);
   scroll-margin-block-start: var(--space-6);
 }
+/* A phone's top bar stays over the page, so a jump stops below it. */
+@media (max-width: 700px) {
+  .chapter {
+    scroll-margin-block-start: calc(var(--controlHeight) + var(--space-8));
+  }
+}
 .chapter:focus {
   outline: none;
 }
@@ -114,6 +120,14 @@
   outline: var(--focus-ring-forced);
   outline-offset: 2px;
   box-shadow: var(--focus-glow);
+}
+.chapter-jump-icon {
+  display: inline-flex;
+  color: var(--textSecondary);
+}
+.chapter-jump-icon svg {
+  inline-size: 14px;
+  block-size: 14px;
 }
 .chapter-jump-title {
   white-space: nowrap;

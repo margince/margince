@@ -1,446 +1,284 @@
-import { useQuery } from "@tanstack/react-query";
-import type { ReactNode } from "react";
-import { api } from "../../api/client";
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+import { type ReactNode, useRef } from "react";
 import type { components } from "../../api/schema";
-import {
-  type BriefSentence,
-  type OpenReceipt,
-  SentenceList,
-  WrittenBy,
-} from "../../components/citations";
 import { AiTag } from "../../design-system/aitag";
-import { Badge, Button, EmptyState } from "../../design-system/atoms";
-import { ErrorLine } from "../../design-system/errorline";
-import { Eyebrow } from "../../design-system/eyebrow";
+import { AppLink } from "../../design-system/applink";
+import { Badge, Button } from "../../design-system/atoms";
+import { Chapter } from "../../design-system/chapter";
+import {
+  ConnectAiFirst,
+  ModelWorkError,
+  useConnectAiGate,
+} from "../../design-system/connectai";
+import { useFocusHandoff } from "../../design-system/focushandoff";
+import { Heading } from "../../design-system/heading";
 import { Panel, PanelBody } from "../../design-system/panel";
+import { QueryStates } from "../../design-system/querystates";
 import { Meter } from "../../design-system/readings";
-import { VoiceBlock } from "../../design-system/voiceblock";
 import { formatNumber } from "../../format/format";
-import { type Translator, useLocale, useT } from "../../i18n";
+import { useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
-import type { Locale } from "../../i18n/locale";
-import { unwrap } from "../../lib/problem";
-import "../../components/company360.css";
-import { listFormat } from "../../format/formatters";
 import { labelFor } from "../../lib/labelfor";
-import { writtenByRule } from "../../lib/writtenby";
+import { routeHash } from "../../lib/router";
+import { settingsHref } from "../../lib/settingsrouting";
 import { AssemblyStamp, AssemblyWait } from "./companyassembly";
+import { useGrowthFit } from "./companygrowthfit.query";
 import { ReassessOutcome, useReassess } from "./companygrowthfit.reassess";
 import { GrowthFitInputs } from "./companygrowthfitinputs";
+import {
+  type FitOpens,
+  GrowthFitReasons,
+  GrowthFitScores,
+} from "./companygrowthfitreasons";
+import "./companygrowthfit.css";
+
+export { useGrowthFit } from "./companygrowthfit.query";
 
 type GrowthFit = components["schemas"]["CompanyGrowthFit"];
 type Company = components["schemas"]["Company"];
 type Band = GrowthFit["band"];
 
-type GrowthFitInput = components["schemas"]["GrowthFitInput"];
-type GrowthFitNextStep = components["schemas"]["GrowthFitNextStep"];
-
-// Typed as full records, so a code the server gains without a wording here
-// fails the type check instead of printing as a raw code.
-const INPUT_LABELS: Record<GrowthFitInput, MessageKey> = {
-  offer_summary: "co.growthFit.input.offerSummary",
-  icp: "co.growthFit.input.icp",
-  industry: "co.growthFit.input.industry",
-  buying_center: "co.growthFit.input.buyingCenter",
-  buying_intents: "co.growthFit.input.buyingIntents",
-  employee_range: "co.growthFit.input.employeeRange",
-  technology: "co.growthFit.input.technology",
-};
-
-const NEXT_STEP_KEYS: Record<GrowthFitNextStep, MessageKey> = {
-  gather_inputs: "co.growthFit.step.gatherInputs",
-  record_profile: "co.growthFit.step.recordProfile",
-  confirm_offering: "co.growthFit.step.confirmOffering",
-  configure_model: "co.growthFit.step.configureModel",
-  retry_later: "co.growthFit.step.retryLater",
-};
-
-// The missing inputs as one phrase in the reader's own list grammar.
-function missingWords(
-  t: Translator,
-  locale: Locale,
-  missing: readonly GrowthFitInput[] | undefined,
-): string {
-  return listFormat(locale, {
-    style: "long",
-    type: "conjunction",
-  }).format((missing ?? []).map((code) => t(labelFor(INPUT_LABELS, code))));
-}
-
-type SubScoreDimension = NonNullable<
-  GrowthFit["sub_scores"]
->[number]["dimension"];
-
-const SUB_SCORE_LABELS: Record<SubScoreDimension, MessageKey> = {
-  industry_fit: "co.growthFit.dim.industryFit",
-  company_size: "co.growthFit.dim.companySize",
-  transformation_need: "co.growthFit.dim.transformationNeed",
-  access: "co.growthFit.dim.access",
-};
-
-const BAND_LABELS: Record<Band, MessageKey> = {
+export const BAND_LABELS: Record<Band, MessageKey> = {
   strong: "co.growthFit.band.strong",
   moderate: "co.growthFit.band.moderate",
   weak: "co.growthFit.band.weak",
-  unknown: "co.growthFit.band.unknown",
+  // An abstention, never a low score.
+  unknown: "co.growthFit.notAssessed",
 };
 
-// `unknown` is deliberately absent from the tones. It is an ABSTENTION, not a
-// low score, and giving it a colour on the same scale as the other three would
-// place it on that scale — which is the single misreading this panel exists to
-// prevent. It renders as prose instead.
 const BAND_TONES: Partial<Record<Band, "success" | "warning">> = {
   strong: "success",
   weak: "warning",
 };
 
-type Opens = Readonly<{
-  onOpenRecord?: (entityType: string, entityId: string) => void;
-  onOpenReceipt: OpenReceipt;
-  // Opens a cited message in the page's email drawer; see `Citations`.
-  onOpenEmail?: (activityId: string) => void;
-}>;
+/** What holds the reading back. It decides the one sentence and the one action. */
+type Cause =
+  | "inputs"
+  | "model"
+  // Enough inputs and an AI, and still no assessment written.
+  | "failed"
+  // Judged against what our company sells before that was confirmed. A
+  // confirmation makes the server judge again, so no verb is offered.
+  | "offering"
+  | "none";
 
-/**
- * GrowthFitPanel answers what this company is worth to US, where the dossier
- * beside it answers what the company IS.
- *
- * The band is never shown alone. A reader who sees "unknown" with nothing
- * beside it cannot tell "we could not judge" from "a poor fit", and those are
- * opposite conclusions — so the completeness figure and the next step are part
- * of the answer rather than a footnote under it.
- *
- * Both completeness counts always render. "4 of 7 inputs" and "4 of 40" are
- * different claims about how much we know, and a bare proportion renders them
- * identically.
- */
-export function GrowthFitPanel({
+function causeOf(fit: GrowthFit, aiMissing: boolean): Cause {
+  if (fit.band !== "unknown") {
+    return fit.next_step === "confirm_offering" ? "offering" : "none";
+  }
+  if (fit.next_step === "gather_inputs" || fit.next_step === "record_profile") {
+    return "inputs";
+  }
+  return aiMissing || fit.next_step === "configure_model" ? "model" : "failed";
+}
+
+const ASSESS_VERBS: Partial<Record<Cause, MessageKey>> = {
+  failed: "co.growthFit.assess",
+  none: "co.growthFit.reassess",
+};
+
+/** How well the company fits what the team sells, and what the answer rests on. */
+export function GrowthFitChapter({
   company,
+  onEditing,
   ...opens
 }: Readonly<{
-  // The record itself, not its id: the inputs checklist edits its fields
-  // under the same write gate the rest of the page uses.
   company: Company;
+  // Hears whether an input's editor is open, so the caller keeps the chapter.
+  onEditing?: (editing: boolean) => void;
 }> &
-  Opens) {
+  FitOpens) {
   const t = useT();
-  const companyId = company.id;
-  const fit = useQuery({
-    queryKey: ["company-growth-fit", companyId],
-    queryFn: async () => {
-      return unwrap(
-        await api.GET("/companies/{id}/growth-fit", {
-          params: { path: { id: companyId } },
-        }),
-      );
-    },
+  const fit = useGrowthFit(company.id);
+  const gate = useConnectAiGate(`growth-fit-ai-${company.id}`);
+  const assess = useReassess(company.id);
+  const cause = fit.data && causeOf(fit.data, gate.reasonId !== undefined);
+  const verb = cause && !gate.reasonId ? ASSESS_VERBS[cause] : undefined;
+  const section = useRef<HTMLElement>(null);
+  // Work that begins takes this chapter away, so the one above it takes the focus.
+  useFocusHandoff(section, () => document.getElementById("co-facts"), {
+    preventScroll: true,
+    afterCommit: true,
   });
-  const { reassess, outcome } = useReassess(companyId);
-
-  const written = fit.data;
-  // A payload this build cannot read is not a company we know nothing about.
-  // Without this check the two would render identically, and a schema skew
-  // would look like a data gap the reader could go and close.
-  // Every field the panel goes on to read is checked here, not just the band:
-  // a half-shaped payload that passes a one-field guard crashes further down,
-  // which is a worse answer than the unavailable state this falls back to.
-  const readable =
-    written &&
-    typeof written.band === "string" &&
-    typeof written.generated_by === "string" &&
-    typeof written.generated_at === "string" &&
-    written.data_completeness &&
-    typeof written.data_completeness.present === "number" &&
-    typeof written.data_completeness.expected === "number"
-      ? written
-      : undefined;
-
-  const ruled = writtenByRule(readable?.generated_by);
-  const byModel = readable?.generated_by === "model";
   return (
-    <Panel
-      className="co-worth"
+    <Chapter
+      ref={section}
+      id="co-fit"
       title={t("co.growthFit.title")}
-      help={t("co.growthFit.help")}
-      tone={byModel ? "ai" : undefined}
-      // The shape the account brief beside it keeps. The "as of" stamp says when
-      // the reading was assembled, so it stands in the header. The footer band is
-      // the sourcing: who wrote it, and the verb to have it written again. The
-      // disclosure closes the band and stands for the model, so the foot names
-      // the writer only when that is a rule.
-      titleAction={
-        <>
-          {readable && (
-            <AssemblyStamp
-              at={readable.generated_at}
-              servedFrom={readable.served_from}
-            />
-          )}
-          {byModel && <AiTag />}
-        </>
-      }
-      footer={
-        readable && (
-          <div className="co-brief-foot">
-            {ruled && <WrittenBy by={readable.generated_by} />}
-            <Button
-              variant="aiQuiet"
-              onClick={() => reassess.mutate()}
-              pending={reassess.isPending}
-              busyLabel={t("co.growthFit.reassessing")}
-            >
-              {t("co.growthFit.reassess")}
-            </Button>
-          </div>
+      answer={t("co.growthFit.answer")}
+      action={
+        verb && (
+          <Button
+            variant="aiQuiet"
+            onClick={assess.reassess}
+            pending={assess.pending}
+            busyLabel={t("co.growthFit.reassessing")}
+          >
+            {t(verb)}
+          </Button>
         )
       }
     >
-      {fit.isPending ? (
-        // A stored assessment answers at once. A first one is written on the
-        // request and says so once the wait outlasts a stored answer.
-        <PanelBody>
-          <AssemblyWait writing={t("co.growthFit.assembling")} lines={4} />
-        </PanelBody>
-      ) : !readable ? (
-        <PanelBody>
-          <EmptyState>{t("co.growthFit.unavailable")}</EmptyState>
-        </PanelBody>
-      ) : (
-        <>
-          <GrowthFitVerdict fit={readable} />
-          <GrowthFitReasons fit={readable} company={company} {...opens} />
-        </>
-      )}
-      {/* Mounted before the answer, so a screen reader announces it when it
-          fills in. A live region inserted with its text is often skipped. */}
-      <div role="status">
-        {outcome && (
+      <Panel className="co-fit">
+        {fit.data && cause ? (
+          <GrowthFitReading
+            fit={fit.data}
+            company={company}
+            cause={cause}
+            onEditing={onEditing}
+            {...opens}
+          />
+        ) : (
           <PanelBody>
-            <ReassessOutcome
-              outcome={outcome}
-              bandLabel={t(labelFor(BAND_LABELS, outcome.band))}
-            />
+            {fit.isPending ? (
+              <AssemblyWait writing={t("co.growthFit.assembling")} lines={2} />
+            ) : (
+              <QueryStates
+                query={fit}
+                pendingLabel={t("co.growthFit.title")}
+                failedLabel={t("co.growthFit.unavailable")}
+              >
+                {null}
+              </QueryStates>
+            )}
           </PanelBody>
         )}
-      </div>
-      {reassess.error && (
-        <PanelBody>
-          <ErrorLine error={reassess.error} />
-        </PanelBody>
-      )}
-    </Panel>
+        {/* Mounted before the answer, so a screen reader announces it when it
+            fills in. A live region inserted with its text is often skipped. */}
+        <div role="status">
+          {assess.outcome && (
+            <PanelBody>
+              <ReassessOutcome
+                outcome={assess.outcome}
+                bandLabel={t(labelFor(BAND_LABELS, assess.outcome.band))}
+              />
+            </PanelBody>
+          )}
+        </div>
+        {assess.error && (
+          <PanelBody>
+            <ModelWorkError error={assess.error} />
+          </PanelBody>
+        )}
+      </Panel>
+    </Chapter>
   );
 }
 
-/**
- * GrowthFitVerdict is the band and everything a reader needs to weigh it: how
- * much of what the assessment wanted was actually there, what is still
- * missing, why the band could not go higher, and what to do next.
- */
-function GrowthFitVerdict({ fit }: Readonly<{ fit: GrowthFit }>) {
+function GrowthFitReading({
+  fit,
+  company,
+  cause,
+  onEditing,
+  ...opens
+}: Readonly<{
+  fit: GrowthFit;
+  company: Company;
+  cause: Cause;
+  onEditing?: (editing: boolean) => void;
+}> &
+  FitOpens) {
+  const judged = fit.band !== "unknown";
+  return (
+    <>
+      <PanelBody className="co-fit-verdict">
+        <GrowthFitHead fit={fit} />
+        <CauseLine fit={fit} cause={cause} />
+      </PanelBody>
+      {judged && <GrowthFitScores fit={fit} />}
+      {judged && <GrowthFitReasons fit={fit} {...opens} />}
+      {/* One place for every band: a new answer must not remount an open editor. */}
+      <PanelBody
+        className={judged ? "co-fit-rest" : "co-fit-rest co-fit-joined"}
+      >
+        <GrowthFitInputs
+          key={company.id}
+          company={company}
+          completeness={fit.data_completeness}
+          onEditing={onEditing}
+        />
+      </PanelBody>
+    </>
+  );
+}
+
+function GrowthFitHead({ fit }: Readonly<{ fit: GrowthFit }>) {
   const t = useT();
   const { locale } = useLocale();
   const { present, expected } = fit.data_completeness;
+  const label = t(labelFor(BAND_LABELS, fit.band));
+  const judged = fit.band !== "unknown";
   return (
-    <>
-      {/* Each part of the reading is a PanelBody, and the hairline between two
-          consecutive parts is panel.css's seam rule — the panel owns where one
-          answer ends and the next begins, so no part draws a border of its
-          own. */}
-      <PanelBody>
-        <p className="co-growth-fit-band">
-          <Badge tone={BAND_TONES[fit.band]}>
-            {t(labelFor(BAND_LABELS, fit.band))}
-          </Badge>{" "}
-          {/* Both counts, always. A proportion without its denominator is not a
-              completeness figure. */}
-          <span>
-            {t("co.growthFit.completeness", {
-              present: formatNumber(present, locale),
-              expected: formatNumber(expected, locale),
-            })}
-          </span>
-        </p>
-        {/* The cap and the next step qualify the BAND, so they stay in its
-            block rather than becoming rows of their own further down. */}
-        {fit.band_capped_reason && (
-          <p className="co-growth-fit-capped">
-            {t("co.growthFit.capped", { reason: fit.band_capped_reason })}
-          </p>
-        )}
-        {fit.next_step && (
-          <p className="co-growth-fit-next">
-            {t(labelFor(NEXT_STEP_KEYS, fit.next_step), {
-              missing: missingWords(t, locale, fit.data_completeness.missing),
-            })}
-          </p>
-        )}
-      </PanelBody>
-      {/* The band, taken apart (DOSS-AC-17). Four named dimensions over the
-          same evidence the band was read from, so a reader who disagrees with
-          the verdict can see which input carried it.
-
-          Absent below the abstention floor, with the claims that justified a
-          judgment the assembly declined to make — never drawn as zeroes, which
-          would be a claim about the company rather than about the reading. */}
-      {fit.sub_scores && fit.sub_scores.length > 0 && (
-        <PanelBody>
-          <ul className="co-growth-fit-scores">
-            {fit.sub_scores.map((sub) => (
-              <li key={sub.dimension} className="co-growth-fit-score">
-                {/* The label and the figure are DRAWN, not only announced:
-                    Meter carries its label to assistive tech as an aria-label
-                    and renders none, so a row of bare bars would say nothing
-                    about which dimension is which. */}
-                <span className="co-growth-fit-score-head">
-                  <span>{t(labelFor(SUB_SCORE_LABELS, sub.dimension))}</span>
-                  <span className="co-growth-fit-score-value">
-                    {formatNumber(sub.score, locale)}
-                  </span>
-                </span>
-                {/* Flat, like the health meters beside it: the gradient's
-                    second colour reads as a warning creeping in at the high
-                    end, and a high dimension score is the GOOD end here. Dense
-                    for the same reason they are — one product, one bar. */}
-                <Meter
-                  value={sub.score}
-                  max={100}
-                  flat
-                  dense
-                  label={t(labelFor(SUB_SCORE_LABELS, sub.dimension))}
-                />
-                {/* The reason travels WITH the bar. A number and no sentence is
-                    the unexplainable score this model replaced. */}
-                <span className="co-row-meta co-growth-fit-score-reason t-caption">
-                  {sub.reason}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </PanelBody>
+    <div className="co-fit-head">
+      <Heading size="small" as="h3">
+        {judged ? <Badge tone={BAND_TONES[fit.band]}>{label}</Badge> : label}
+      </Heading>
+      {fit.generated_by === "model" && <AiTag />}
+      <div className="co-fit-inputs">
+        <div className="co-fit-meter">
+          <Meter
+            value={present}
+            max={expected}
+            flat
+            dense
+            label={t("co.growthFit.meterLabel")}
+          />
+        </div>
+        {/* Both counts: "4 of 7" and "4 of 40" are different claims. */}
+        <span>
+          {t("co.growthFit.completeness", {
+            present: formatNumber(present, locale),
+            expected: formatNumber(expected, locale),
+          })}
+        </span>
+      </div>
+      {judged && (
+        <AssemblyStamp at={fit.generated_at} servedFrom={fit.served_from} />
       )}
-    </>
+    </div>
   );
 }
 
-/**
- * GrowthFitReasons renders the claims behind a band.
- *
- * A group with nothing in it is ABSENT rather than empty. An empty "what
- * argues against them" heading reads as a finding that nothing does, which is
- * a different claim from having looked and found nothing to say.
- */
-function GrowthFitReasons({
-  fit,
-  company,
-  ...opens
-}: Readonly<{ fit: GrowthFit; company: Company }> & Opens) {
+function CauseLine({ fit, cause }: Readonly<{ fit: GrowthFit; cause: Cause }>) {
+  const said = useCauseWords(fit, cause);
+  return said ? <p className="co-fit-cause">{said}</p> : null;
+}
+
+function useCauseWords(fit: GrowthFit, cause: Cause): ReactNode {
   const t = useT();
   const { locale } = useLocale();
-  const missing = fit.data_completeness.missing;
-  // The two sides of the argument are read AGAINST each other, so they sit in
-  // one block as two columns rather than as two stacked sections a reader has
-  // to scroll between to compare.
-  const forAgainst: ReadonlyArray<{
-    key: MessageKey;
-    sentences: BriefSentence[] | undefined;
-  }> = [
-    { key: "co.growthFit.positive", sentences: fit.positive_factors },
-    { key: "co.growthFit.negative", sentences: fit.negative_factors },
-  ];
-  // Everything else is one answer to one question, so it reads as a labelled
-  // row: the label in its own column, the answer beside it.
-  const rows: ReadonlyArray<{
-    key: MessageKey;
-    sentences: BriefSentence[] | undefined;
-  }> = [
-    { key: "co.growthFit.whitespace", sentences: fit.whitespace },
-    { key: "co.growthFit.objections", sentences: fit.objections },
-    {
-      key: "co.growthFit.angle",
-      sentences: fit.recommended_angle ? [fit.recommended_angle] : undefined,
-    },
-  ];
-  const sides = forAgainst.filter(
-    (group) => group.sentences && group.sentences.length > 0,
-  );
+  const { needed, expected } = fit.data_completeness;
+  if (cause === "inputs") {
+    return (
+      needed &&
+      t("co.growthFit.rule", {
+        needed: formatNumber(needed, locale),
+        expected: formatNumber(expected, locale),
+      })
+    );
+  }
+  if (cause === "model") {
+    return <ConnectAiFirst />;
+  }
+  if (cause === "failed") {
+    return t("co.growthFit.notWritten");
+  }
+  if (cause === "offering") {
+    return (
+      <>
+        {fit.band_capped_reason
+          ? t("co.growthFit.capped", { reason: fit.band_capped_reason })
+          : t("co.growthFit.step.confirmOffering")}{" "}
+        <AppLink href={routeHash(settingsHref("company", "profile"))}>
+          {t("health.openCompanyProfile")}
+        </AppLink>
+      </>
+    );
+  }
   return (
-    <>
-      {/* Two columns only when there are two sides to read across. One side
-          alone in a half-width column is a column of empty space claiming the
-          other argument exists and was left blank. */}
-      {sides.length > 0 && (
-        <PanelBody className={sides.length > 1 ? "co-worth-split" : undefined}>
-          {sides.map((group) => (
-            <VoiceBlock
-              key={group.key}
-              label={<Eyebrow as="h3">{t(group.key)}</Eyebrow>}
-            >
-              <GrowthFitSentences
-                sentences={group.sentences ?? []}
-                {...opens}
-              />
-            </VoiceBlock>
-          ))}
-        </PanelBody>
-      )}
-      {rows.map(
-        (group) =>
-          group.sentences &&
-          group.sentences.length > 0 && (
-            <GrowthFitRow key={group.key} label={group.key}>
-              <GrowthFitSentences sentences={group.sentences} {...opens} />
-            </GrowthFitRow>
-          ),
-      )}
-      {/* The checklist whenever an input does not count. An answer from a
-          build that sends no per-input states still names what is missing. */}
-      {Array.isArray(fit.data_completeness.inputs)
-        ? fit.data_completeness.present < fit.data_completeness.expected && (
-            <GrowthFitInputs
-              company={company}
-              completeness={fit.data_completeness}
-            />
-          )
-        : missing &&
-          missing.length > 0 && (
-            <GrowthFitRow label="co.growthFit.missing">
-              <p>{missingWords(t, locale, missing)}</p>
-            </GrowthFitRow>
-          )}
-    </>
-  );
-}
-
-/** The panel's head says Margince wrote it and each label what its lines are,
- *  so no line opens with a chip or a word for its kind. */
-function GrowthFitSentences({
-  sentences,
-  ...opens
-}: Readonly<{ sentences: BriefSentence[] }> & Opens) {
-  return (
-    <SentenceList
-      kind="insight"
-      quiet
-      natures={false}
-      sentences={sentences}
-      {...opens}
-    />
-  );
-}
-
-/** One labelled answer: the label in its own column, the answer beside it. */
-function GrowthFitRow({
-  label,
-  children,
-}: Readonly<{ label: MessageKey; children: ReactNode }>) {
-  const t = useT();
-  return (
-    <PanelBody className="co-worth-row">
-      <Eyebrow as="h3" className="co-worth-row-label">
-        {t(label)}
-      </Eyebrow>
-      <div>{children}</div>
-    </PanelBody>
+    fit.band_capped_reason &&
+    t("co.growthFit.capped", { reason: fit.band_capped_reason })
   );
 }

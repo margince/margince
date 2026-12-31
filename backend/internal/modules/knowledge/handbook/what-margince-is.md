@@ -264,13 +264,15 @@ Also called: help, FAQ, knowledge base, ask Margince.
 When the handbook does not cover a question, Margince asks your company's default document set next and says so. When neither covers it, you get **Not covered by this set** instead of a guess. To ask one set of your choice, choose **Ask your documents** under the search field. Pick a **Document set**, type in **Your question** and choose **Ask**.
 
 ### How do I ask Margince a question about a company?
-To ask about one company, open the company and use its **Ask about this company** panel. **Ask Margince** offers fixed questions (**What is open here?**, **Prepare for a meeting** and **What changed recently?**), answered from the records you can open. It takes no text of your own. For a question in your own words about how Margince works, use **Ask your documents** (⌘K).
+To ask about one company, open the company and use **Ask about this company**, at the top of the details beside its tabs. On a phone, press it to open it. On a tab other than **Overview**, first press **All details**, the arrow beside the name.
+
+It offers fixed questions (**What is open here?**, **Prepare for a meeting** and **What changed recently?**), answered from the records you can open. It takes no text of your own. For a question in your own words about how Margince works, use **Ask your documents** (⌘K).
 Also called: company summary, meeting prep, what's going on with this account.
 
 ### Where is the Ask box?
 The Margince Ask box is the search field **Search or ask Margince** in the top bar: type a question and press Enter. **Ask your documents**, the last row of the command palette (⌘K), opens a dialog where you pick the document set yourself.
 That dialog answers from the one set you pick. It is the **Margince handbook** that comes with every installation, or a set filed under Settings → **Knowledge**.
-On a company page there is a second, separate panel, **Ask about this company**, with its own **Ask Margince** questions about that one company.
+On a company page there is a second, separate panel, **Ask about this company**, with fixed questions about that one company.
 If the dialog says **No document sets**, there is nothing filed to search yet.
 
 ## Home and the Worklist

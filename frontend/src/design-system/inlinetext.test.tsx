@@ -324,21 +324,22 @@ describe("the value at rest", () => {
   });
 
   it("tells a viewer why an empty field is empty, when the field knows", () => {
+    const reason = "The register holds no entry";
     renderText({
       value: "",
       canEdit: false,
-      emptyText: "Not on their website",
+      emptyText: reason,
     });
-    expect(screen.getByText(en["co.narrative.notOnSite"])).toBeInTheDocument();
+    expect(screen.getByText(reason)).toBeInTheDocument();
     expect(screen.queryByText(en["field.unset"])).toBeNull();
     cleanup();
     renderText({
       value: "Banks",
       canEdit: false,
-      emptyText: "Not on their website",
+      emptyText: reason,
     });
     expect(screen.getByText("Banks")).toBeInTheDocument();
-    expect(screen.queryByText(en["co.narrative.notOnSite"])).toBeNull();
+    expect(screen.queryByText(reason)).toBeNull();
   });
 
   it("keeps a linked value's own action, and edits from the bubble", async () => {

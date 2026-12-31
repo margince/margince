@@ -1,0 +1,106 @@
+/* SPDX-License-Identifier: BUSL-1.1 */
+/* SPDX-FileCopyrightText: 2026 Gradion */
+
+.co-record-row {
+  display: grid;
+  grid-template-columns: 14rem minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--space-1) var(--space-4);
+  padding: var(--space-4) var(--padPanel);
+}
+.co-record-head {
+  display: flex;
+  gap: var(--space-4);
+}
+.co-record-name {
+  align-self: baseline;
+  min-inline-size: 0;
+}
+.co-record-icon {
+  display: inline-flex;
+  flex: none;
+  block-size: 1lh;
+  align-items: center;
+  color: var(--textSecondary);
+}
+.co-record-icon svg {
+  inline-size: var(--space-4);
+  block-size: var(--space-4);
+}
+.co-record-value {
+  min-inline-size: 0;
+}
+.co-record-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-2);
+}
+/* Text and pencil on one line of text, so the pencil follows the last word. */
+.co-record-value .editable-value-press {
+  display: inline-block;
+}
+.co-record-value .editable-value-press > .editable-value-face {
+  display: inline;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+/* A word joiner: the pencil never wraps to a line of its own. */
+.co-record-value .editable-value-press > .editable-value-face::after {
+  content: "\2060" / "";
+}
+.co-record-value .editable-value-press > .editable-value-bubble {
+  block-size: 1lh;
+  vertical-align: top;
+}
+/* The row draws the line above it. */
+.co-record-disclosure {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.co-record-fold > div {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+}
+
+.co-tech {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+}
+.co-tech-values {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.co-tech-values > li {
+  overflow-wrap: anywhere;
+}
+.co-tech-values > li:not(:last-child)::after {
+  content: "·" / "";
+  margin-inline-start: var(--space-2);
+  color: var(--textSecondary);
+}
+.co-tech-notes {
+  display: grid;
+  gap: var(--space-2);
+}
+.co-tech + .co-tech-notes {
+  margin-block-start: var(--space-3);
+}
+
+@container (max-width: 640px) {
+  .co-record-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .co-record-value {
+    padding-inline-start: var(--space-8);
+  }
+}

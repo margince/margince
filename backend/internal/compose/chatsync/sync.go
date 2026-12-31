@@ -182,14 +182,14 @@ func sharedActivity(ctx context.Context, tx pgx.Tx, id ids.UUID) (sharedText, er
 }
 
 // sharedRow is the only reader of activity text in the chat engine. It reads
-// the first row that where selects in order, under the workspace-only audience rule.
-// Private, selectively shared, archived and restricted activities read as absent.
+// the first row that where selects in order, under the rule for words every member reads.
+// Private, selectively shared, archived, restricted and hidden activities read as absent.
 // Held by: TestTheChatEngineReadsActivityTextOnlyThroughSharedRow (backend/internal/compose/chatsync/sync_test.go)
 func sharedRow(ctx context.Context, tx pgx.Tx, where, order string, args ...any) (sharedText, error) {
 	var out sharedText
 	err := tx.QueryRow(ctx, `SELECT a.kind, coalesce(a.subject, ''), coalesce(a.body, ''), coalesce(a.source_system, ''), coalesce(a.channel_provider, ''), `+provenance.MailBodyCompleteSQL("a")+`
 		FROM activity a WHERE a.archived_at IS NULL AND a.restricted_at IS NULL AND `+where+
-		auth.AudienceWorkspaceOnly("a")+` ORDER BY `+order+` LIMIT 1`, args...).
+		auth.WordsWorkspaceOnly("a")+` ORDER BY `+order+` LIMIT 1`, args...).
 		Scan(&out.kind, &out.subject, &out.body, &out.sourceSystem, &out.channel, &out.complete)
 	if err == pgx.ErrNoRows {
 		return sharedText{}, nil
