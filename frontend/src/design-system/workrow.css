@@ -101,8 +101,24 @@
   inline-size: 28px;
   block-size: 28px;
   border-radius: var(--r-sm);
-  background: var(--bgChip);
+  background: var(--workTileGround, var(--bgChip));
   color: var(--textSecondary);
+}
+
+/* A section on --aiLight sets --workTileGround, or a tile there would not stand out. */
+.work-row-tile[data-tone="ai"] {
+  background: var(--workTileGround, var(--aiLight));
+  color: var(--aiText);
+}
+
+.work-row-tile[data-tone="danger"] {
+  background: var(--dangerSurface);
+  color: var(--dangerText);
+}
+
+.work-row-tile[data-tone="warning"] {
+  background: var(--warningSurface);
+  color: var(--warningText);
 }
 
 .work-row-tile > svg {
@@ -130,8 +146,13 @@
 }
 
 .work-row-detail[data-tone="warning"],
-.work-row-time[data-late] {
+.work-row-time[data-late],
+.work-row-time[data-tone="warning"] {
   color: var(--warningText);
+}
+
+.work-row-time[data-tone="danger"] {
+  color: var(--dangerText);
 }
 
 .work-row-time {

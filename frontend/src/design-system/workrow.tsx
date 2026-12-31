@@ -10,7 +10,7 @@ import { Avatar } from "./avatar";
 import type { AvatarKind } from "./avatarfallback";
 import { Button } from "./button";
 import { Heading } from "./heading";
-import { CheckSquare } from "./icons";
+import { CheckSquare, type LineIcon } from "./icons";
 import { useTruncationTooltip, useTruncationTooltipAround } from "./tooltip";
 import "./workrow.css";
 
@@ -23,6 +23,15 @@ export type WorkMark = Readonly<{
   logo?: string | null;
 }>;
 
+/** What kind of work or change a row is, drawn as its icon on the quiet tile. */
+export type WorkKindMark = Readonly<{
+  icon: LineIcon;
+  /** `ai` is for what Margince suggests. */
+  tone?: "danger" | "warning" | "ai";
+  /** The kind in words for a screen reader, where the row does not say it. */
+  label?: string;
+}>;
+
 /** When the work is due, or how long somebody has waited. */
 export type WorkTime = Readonly<{
   /** The short form on the row: "4 d late", "14:00", "28 Dec". */
@@ -30,11 +39,13 @@ export type WorkTime = Readonly<{
   /** The same in full, which a screen reader hears in its place. */
   spoken: string;
   late?: boolean;
+  /** For a list that tells late work from work due today. */
+  tone?: "danger" | "warning";
 }>;
 
 type WorkRowFace = Readonly<{
   /** Absent for work with no record, which draws a quiet tile; null draws none. */
-  mark?: WorkMark | null;
+  mark?: WorkMark | WorkKindMark | null;
   /** Words, or what draws them, such as a translated title. */
   title: ReactNode;
   /** One line under the title. Without it the title may take two lines. */
@@ -117,8 +128,19 @@ export function WorkRow(props: WorkRowProps) {
   );
 }
 
-function WorkRowMark({ mark }: Readonly<{ mark?: WorkMark | null }>) {
+function WorkRowMark({ mark }: Pick<WorkRowFace, "mark">) {
   if (mark === null) return null;
+  if (mark && "icon" in mark) {
+    const { icon: Icon, tone, label } = mark;
+    return (
+      <span className="work-row-mark">
+        <span className="work-row-tile" data-tone={tone} aria-hidden="true">
+          <Icon />
+        </span>
+        {label && <span className="sr-only">{label}</span>}
+      </span>
+    );
+  }
   return (
     <span className="work-row-mark" aria-hidden="true">
       {mark ? (
@@ -143,6 +165,7 @@ function WorkRowTime({ time }: Readonly<{ time?: WorkTime }>) {
     <span
       className="work-row-time t-num"
       data-late={time.late ? "" : undefined}
+      data-tone={time.tone}
     >
       <span aria-hidden="true">{time.text}</span>
       <span className="sr-only">{time.spoken}</span>

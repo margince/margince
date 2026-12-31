@@ -2,9 +2,19 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useState } from "react";
+import { type CSSProperties, useState } from "react";
 import { LocaleProvider } from "../i18n";
 import { Button, Checkbox } from "./atoms";
+import {
+  Building2,
+  ClipboardCheck,
+  Euro,
+  FileSignature,
+  Reply,
+  Send,
+  ShieldCheck,
+  Timer,
+} from "./icons";
 import { OverflowMenu } from "./overflowmenu";
 import { WorkGroup, WorkRow, type WorkRowProps } from "./workrow";
 
@@ -183,6 +193,107 @@ export const NoHeading: Story = {
       />
     </WorkGroup>
   ),
+};
+
+const KINDS: readonly Listed[] = [
+  {
+    id: "k1",
+    mark: { icon: Send, tone: "danger", label: "Reach out" },
+    title: "Send the marketplace case study",
+    detail: "Jan asked for a reference of similar size",
+    time: {
+      text: "16 days late",
+      spoken: "16 days late, due Monday 14 December",
+      tone: "danger",
+    },
+  },
+  {
+    id: "k2",
+    mark: { icon: Reply, label: "Reply" },
+    title: "Call Katrin about the framework contract",
+    time: { text: "14:00", spoken: "due today at 14:00", tone: "warning" },
+  },
+  {
+    id: "k3",
+    mark: { icon: ClipboardCheck, label: "Review" },
+    title: "Prepare the pricing page for the board",
+    detail: "Arvato rollout",
+    time: { text: "Sun 3 Jan", spoken: "due Sunday 3 January" },
+  },
+  {
+    id: "k4",
+    mark: { icon: FileSignature, tone: "warning" },
+    title: "Current contract ends on 31 March",
+    detail: "Contract ending",
+    time: { text: "27 Dec", spoken: "27 December" },
+  },
+  {
+    id: "k5",
+    mark: { icon: Building2 },
+    title: "Opens a second office in Hamburg",
+    detail: "Expansion",
+    time: { text: "22 Dec", spoken: "22 December" },
+  },
+];
+
+const SUGGESTED: readonly Listed[] = [
+  {
+    id: "s1",
+    mark: { icon: Reply, tone: "ai" },
+    title: "Answer Katrin on the price for 200 seats",
+    detail: "Katrin asked what 200 seats would cost",
+  },
+  {
+    id: "s2",
+    mark: { icon: ShieldCheck, tone: "ai" },
+    title: "Address the data residency concern",
+    detail: "Jan wrote that hosting outside the EU would end the evaluation",
+  },
+  {
+    id: "s3",
+    mark: { icon: Timer, tone: "ai" },
+    title: "Move the stalled deal",
+    detail: "No activity for 100 days",
+  },
+  {
+    id: "s4",
+    mark: { icon: Euro },
+    title: "Asked for a price",
+    detail: "Buying intent",
+  },
+];
+
+const TINTED: CSSProperties & Readonly<{ "--workTileGround": string }> = {
+  background: "var(--aiLight)",
+  "--workTileGround": "var(--ground)",
+};
+
+/** Rows of one record, marked by kind. On the tint a tile takes the page's ground. */
+export const MarkedByKind: Story = {
+  render: () => {
+    const rows = (listed: readonly Listed[]) =>
+      listed.map(({ id, ...row }) => (
+        <WorkRow
+          key={id}
+          {...row}
+          href="#/home"
+          actions={<Button variant="ghost">Done</Button>}
+        />
+      ));
+    return (
+      <>
+        <WorkGroup heading="By kind">{rows(KINDS)}</WorkGroup>
+        <div style={TINTED}>
+          <WorkGroup heading="Suggested, on the tint">
+            {rows(SUGGESTED)}
+          </WorkGroup>
+        </div>
+        <WorkGroup heading="Suggested, on the page">
+          {rows(SUGGESTED)}
+        </WorkGroup>
+      </>
+    );
+  },
 };
 
 /** What a decision needs stays open under the row's words. */
