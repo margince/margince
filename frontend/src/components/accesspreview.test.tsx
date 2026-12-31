@@ -6,9 +6,9 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { LocaleProvider } from "../../i18n";
-import { en } from "../../i18n/en";
-import { AccessPreviewPanel } from "./users-access";
+import { LocaleProvider } from "../i18n";
+import { en } from "../i18n/en";
+import { AccessPreviewPanel } from "./accesspreview";
 
 // What the User access preview says a role reads and changes, worded from the
 // grants the server evaluated. Row scope says whose records a write reaches; it

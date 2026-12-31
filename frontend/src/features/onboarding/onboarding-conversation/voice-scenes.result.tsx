@@ -1,15 +1,17 @@
 import type { ReactNode } from "react";
+import {
+  DraftShowcase,
+  VoicePortrait,
+  VoiceTraits,
+} from "../../../components/voice-insights";
 import { Voiceprint } from "../../../components/voiceprint";
 import { Button, Card } from "../../../design-system/atoms";
 import { formatNumber } from "../../../format/format";
 import { type Locale, useLocale, useT } from "../../../i18n";
-import type { VoiceInsightsData } from "../../voice-knowledge/voice-insights";
 import {
-  DraftShowcase,
   parseVoiceInsights,
-  VoicePortrait,
-  VoiceTraits,
-} from "../../voice-knowledge/voice-insights";
+  type VoiceInsightsData,
+} from "../../../lib/voiceinsights";
 import type { VoiceProfileVersion } from "./voice-scenes";
 import { WayOnward } from "./way-onward";
 

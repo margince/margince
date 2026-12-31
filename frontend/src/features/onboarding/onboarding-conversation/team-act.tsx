@@ -3,17 +3,17 @@
 
 import type { Dispatch } from "react";
 import { useState } from "react";
-import { ErrorLine } from "../../../design-system/errorline";
-import { useT } from "../../../i18n";
-import { useMe } from "../../../lib/session";
 import {
   type InvitedMember,
   InviteUserForm,
-} from "../../settings/users-invite-form";
+} from "../../../components/users-invite-form";
 import {
   PasswordLinkModal,
   usePasswordLink,
-} from "../../settings/users-password-link";
+} from "../../../components/users-password-link";
+import { ErrorLine } from "../../../design-system/errorline";
+import { useT } from "../../../i18n";
+import { useMe } from "../../../lib/session";
 import { EMPTY_DRAFT } from "../onboarding";
 import type {
   ConversationEvent,

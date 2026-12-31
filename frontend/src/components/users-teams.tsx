@@ -1,17 +1,13 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { isTeam } from "../../components/readerteam";
-import {
-  RosterPartialNote,
-  useRosterPartial,
-  useRosterWalk,
-} from "../../components/roster";
-import { QueryStates } from "../../design-system/querystates";
-import { SetPicker, type SetPickerOption } from "../../design-system/setpicker";
-import { formatNumber } from "../../format/format";
-import { useLocale, usePlural, useT } from "../../i18n";
-import { useCreateTeam } from "./team-dialogs";
+import { QueryStates } from "../design-system/querystates";
+import { SetPicker, type SetPickerOption } from "../design-system/setpicker";
+import { formatNumber } from "../format/format";
+import { useLocale, usePlural, useT } from "../i18n";
+import { useCreateTeam } from "../lib/teamcreate";
+import { isTeam } from "./readerteam";
+import { RosterPartialNote, useRosterPartial, useRosterWalk } from "./roster";
 
 /**
  * The teams a member is on, in the invite and edit dialogs. One field for both,

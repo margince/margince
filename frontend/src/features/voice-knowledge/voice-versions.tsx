@@ -7,6 +7,7 @@ import {
 import { type ReactNode, useId, useRef, useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
+import { VoiceInsights } from "../../components/voice-insights";
 import { Button, Card, Disclosure } from "../../design-system/atoms";
 import { ConfirmModal } from "../../design-system/confirmmodal";
 import { DataTable } from "../../design-system/datatable";
@@ -18,8 +19,8 @@ import { formatNumber, identifierNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
 import { problemMessageOf, unwrap } from "../../lib/problem";
 import { useViewerZone } from "../../lib/viewerzone";
+import { parseVoiceInsights } from "../../lib/voiceinsights";
 import { VOICE_SECTIONS } from "./voice-dna.setup";
-import { parseVoiceInsights, VoiceInsights } from "./voice-insights";
 import { reviewReasonText } from "./voice-review-reason";
 import { changeColumns, versionColumns } from "./voice-versions.tables";
 import "./voice-dna.css";

@@ -7,12 +7,12 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { pickOption } from "../../design-system/select-testing";
-import { LocaleProvider } from "../../i18n";
-import { en } from "../../i18n/en";
-import type { GrantSpec } from "../../testing/mefixture";
-import { meFixture } from "../../testing/mefixture";
-import { installFetchStub, jsonResponse } from "../../testing/story-utils";
+import { pickOption } from "../design-system/select-testing";
+import { LocaleProvider } from "../i18n";
+import { en } from "../i18n/en";
+import type { GrantSpec } from "../testing/mefixture";
+import { meFixture } from "../testing/mefixture";
+import { installFetchStub, jsonResponse } from "../testing/story-utils";
 import { InviteUserForm } from "./users-invite-form";
 
 // The invite form asks which legal entity the member works for once there is

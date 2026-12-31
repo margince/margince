@@ -1,5 +1,6 @@
 import { type ReactNode, useId } from "react";
 import type { components } from "../../api/schema";
+import { VoicePortrait } from "../../components/voice-insights";
 import { Voiceprint } from "../../components/voiceprint";
 import { Button } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
@@ -8,9 +9,9 @@ import { ArrowRight, Check, Plus } from "../../design-system/icons";
 import { Meter } from "../../design-system/readings";
 import { formatNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
+import type { VoiceInsightsData } from "../../lib/voiceinsights";
 import { BuildButton, useVoiceBuild, type VoiceBuild } from "./voice-dna.build";
 import { useVoiceGo, VOICE_SECTIONS } from "./voice-dna.setup";
-import { type VoiceInsightsData, VoicePortrait } from "./voice-insights";
 import { bandLabel } from "./voice-samples";
 import "./voice-dna.css";
 
