@@ -1,30 +1,19 @@
 import { useCallback, useId, useRef, useState } from "react";
-import { api } from "../../api/client";
-import { Button, Modal } from "../../design-system/atoms";
-import { Callout } from "../../design-system/callout";
-import {
-  CopyableRow,
-  useClipboardCopy,
-} from "../../design-system/clipboardcopy";
-import { Heading } from "../../design-system/heading";
-import { formatDateTime } from "../../format/format";
-import { useLocale, useT } from "../../i18n";
-import { problemMessage } from "../../lib/problem";
-import { useViewerZone } from "../../lib/viewerzone";
-import "./users-admin.css";
+import { api } from "../api/client";
+import { Button, Modal } from "../design-system/atoms";
+import { Callout } from "../design-system/callout";
+import { CopyableRow, useClipboardCopy } from "../design-system/clipboardcopy";
+import { Heading } from "../design-system/heading";
+import { formatDateTime } from "../format/format";
+import { useLocale, useT } from "../i18n";
+import { problemMessage } from "../lib/problem";
+import { useViewerZone } from "../lib/viewerzone";
+import "./users-password-link.css";
 
-// The admin-issued set-password link (ADR-0061 Amendment 1). On an installation
-// with no outbound email, an invited member is created active with no password
-// and no way to be told one — this is how the admin gets a link to hand over.
-//
-// The link is a LIVE account-takeover credential, so it lives in state this
-// screen owns and nowhere else: `clear()` drops it with the dialog, and a
-// response that arrives after its dialog closed is discarded rather than
-// written back. That is what a shared query cache could not give it, and why
-// the request belongs to the admin's click rather than to a mount.
-//
-// A dismissed link is not recoverable, and need not be — the roster row mints
-// a fresh one.
+// The set-password link an admin hands over where no outbound email is set up.
+// It is a live credential, so only this screen's state holds it. `clear()`
+// drops it with the dialog, and an answer that comes later is discarded. The
+// member's row mints a new one.
 
 type PasswordLink = Readonly<{ url: string; expiresAt: string }>;
 
@@ -36,19 +25,12 @@ type PasswordLinkState = Readonly<{
 
 const idle: PasswordLinkState = { pending: false, link: null, error: null };
 
-// usePasswordLink mints links and holds at most one at a time. Both entry
-// points — the roster row and the post-invite flow — go through it, so the
-// invite has no privileged shortcut that could drift from what the row does.
+/** Mints links for the member rows and the invite, one held at a time. */
 export function usePasswordLink() {
   const t = useT();
   const [state, setState] = useState<PasswordLinkState>(idle);
-  // Which request the open dialog is waiting for. A response is accepted only
-  // while it is still the latest: close mid-flight, open another member, or
-  // reopen the SAME member, and the earlier credential is dropped on arrival
-  // instead of landing in state nobody is looking at. It counts requests rather
-  // than naming the member, because reopening one member makes two requests
-  // whose member id is identical — the older one would otherwise still look
-  // current and could clear the newer link or report its own stale failure.
+  // Only the latest request may land. It counts requests, not members, since
+  // reopening one member makes two requests with the same member id.
   const latest = useRef(0);
 
   const clear = useCallback(() => {
@@ -81,10 +63,8 @@ export function usePasswordLink() {
               },
         );
       } catch {
-        // An HTTP refusal arrives as `error` above; only a transport failure
-        // rejects. Without this the rejection escapes and the dialog sits on
-        // "Creating the link…" for good — the admin cannot tell a dead network
-        // from a slow server, and has no way to retry.
+        // Only a transport failure rejects. Unhandled, it would leave the
+        // dialog on its pending line with no way to retry.
         if (latest.current === request) {
           setState({
             pending: false,
@@ -123,12 +103,7 @@ export function PasswordLinkModal({
         {t("users.link.title", { name: memberName })}
       </Heading>
       {pending && <p>{t("users.link.pending")}</p>}
-      {/* `danger`: the credential does not exist. The member exists either way
-          — only the link failed, and the retry is the whole point of this
-          branch: without it the admin is left with an account nobody can sign
-          into and no visible way forward. So it belongs to the REFUSAL rather
-          than to the dialog's own row, where the remedy sat two paragraphs
-          from the thing it remedies. */}
+      {/* The member exists either way, so the retry sits inside the refusal. */}
       {error && (
         <Callout
           tone="danger"
@@ -158,9 +133,7 @@ export function PasswordLinkModal({
   );
 }
 
-// Expiry renders the deadline in the viewer's own timezone — an admin reading
-// "expires 12/08/2026, 14:03" needs it in the wall clock they will quote to the
-// member, not a fixed zone.
+// In the reader's own time zone, the clock they will quote to the member.
 function Expiry({ iso }: Readonly<{ iso: string }>) {
   const t = useT();
   const { locale } = useLocale();

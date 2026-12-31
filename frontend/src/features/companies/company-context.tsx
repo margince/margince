@@ -7,6 +7,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
+import { trimCompanyInput } from "../../components/companyprofilefields";
 import { useUnsavedGuard } from "../../components/unsaved";
 import { useT } from "../../i18n";
 import { usePublishSelection } from "../../lib/attention";
@@ -25,14 +26,9 @@ import { useMe } from "../../lib/session";
 import { CompanyFactsCard } from "./companycontextfacts";
 import { CompanyMark } from "./companymark";
 import "./company-context.css";
-import {
-  CompanyProfileDialog,
-  trimCompanyInput,
-} from "./company-context.profile";
+import { CompanyProfileDialog } from "./company-context.profile";
 import { RefreshReview, refreshConfirmation } from "./company-context.refresh";
 import { CompanySourceCard } from "./company-context.source";
-
-export { ManualCompanySetup } from "./company-context.profile";
 
 type CompanyProfile = components["schemas"]["CompanyProfile"];
 

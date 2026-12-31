@@ -26,6 +26,7 @@ import { useLocale, useT } from "../../i18n";
 import type { Locale } from "../../i18n/locale";
 import { ANALYTICS_CONTEXT_KEY } from "../../lib/analyticskeys";
 import { problemMessageOf, unwrap } from "../../lib/problem";
+import { useCreateTeam } from "../../lib/teamcreate";
 import { TEXT_LIMITS } from "../../lib/textlimits_gen";
 import { matchingMembers } from "./users-members";
 import "./users-access.css";
@@ -363,21 +364,6 @@ export function RenameTeamAction({ team }: Readonly<{ team: Team }>) {
       />
     </>
   );
-}
-
-/** Creates a team and refreshes every list that names teams. Shared by the
- *  Teams page and the member dialogs' team picker. */
-export function useCreateTeam(onCreated?: () => void) {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: async (name: string) =>
-      unwrap(await api.POST("/teams", { body: { name } })),
-    onSuccess: async () => {
-      onCreated?.();
-      qc.invalidateQueries({ queryKey: ANALYTICS_CONTEXT_KEY });
-      await qc.invalidateQueries({ queryKey: ["teams"] });
-    },
-  });
 }
 
 // Creating a team is the page's verb, not a row's: it sits in the page head.

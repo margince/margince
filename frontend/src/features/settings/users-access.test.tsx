@@ -9,8 +9,9 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { AccessPreviewPanel } from "../../components/accesspreview";
 import { en } from "../../i18n/en";
-import { AccessPreviewPanel, TeamsCard } from "./users-access";
+import { TeamsCard } from "./users-access";
 import { backend, Providers } from "./users-access.testkit";
 
 // The access preview and the teams roster are one file because they answer the

@@ -10,7 +10,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
-import { ManualCompanySetup } from "./company-context";
+import { ManualCompanySetup } from "./manual-company-setup";
 
 // The company form a new workspace fills in by hand.
 

@@ -5,13 +5,9 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import type { components } from "../../api/schema";
-import { takesPress } from "../../design-system/pressable";
 import { en as englishCopy } from "../../i18n/en";
 import { StoryProviders } from "../../testing/story-utils";
-import {
-  CompanyProfileDialog,
-  ManualCompanySetup,
-} from "./company-context.profile";
+import { CompanyProfileDialog } from "./company-context.profile";
 
 const meta: Meta = {
   title: "Onboarding/Company profile forms",
@@ -21,54 +17,6 @@ export default meta;
 
 type Story = StoryObj;
 type CompanyInput = components["schemas"]["CompanyProfileInput"];
-
-/** The first-run form, empty: Create stays disabled until the minimum is in. */
-export const ManualSetupEmpty: Story = {
-  render: () => (
-    <StoryProviders>
-      <ManualCompanySetup />
-    </StoryProviders>
-  ),
-};
-
-/** The minimum filled in, one press from the save that opens Home. */
-export const ManualSetupReady: Story = {
-  ...ManualSetupEmpty,
-  play: async ({ canvasElement }) => {
-    // state: the form fills from typing, which no prop holds
-    const canvas = within(canvasElement);
-    await userEvent.type(
-      canvas.getByRole("textbox", {
-        name: englishCopy["ob.field.display_name"],
-      }),
-      "Havbris AS",
-    );
-    await userEvent.type(
-      canvas.getByRole("textbox", {
-        name: englishCopy["ob.field.offer_summary"],
-      }),
-      "Coastal ferry maintenance contracts.",
-    );
-    await userEvent.type(
-      canvas.getByRole("textbox", { name: englishCopy["ob.field.icp"] }),
-      "Municipal ferry operators.",
-    );
-    await waitFor(() =>
-      expect(
-        takesPress(
-          canvas.getByRole("button", {
-            name: englishCopy["settings.companyCreateWorkspace"],
-          }),
-        ),
-      ).toBe(true),
-    );
-  },
-};
-
-export const ManualSetupDark: Story = {
-  ...ManualSetupEmpty,
-  globals: { theme: "dark" },
-};
 
 const SAVED_PROFILE: CompanyInput = {
   display_name: "Havbris AS",

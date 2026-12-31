@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useIsMutating, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useIsMutating, useQuery } from "@tanstack/react-query";
 import type { components } from "../../api/schema";
 import { holdsEveryWord, searchWords } from "../../format/collate";
-import { LICENSE_ENTITLEMENT_KEY } from "../../lib/license-posture";
 import { readMemberPage } from "../../lib/memberpages";
+import { MEMBERS_KEY } from "../../lib/memberrefresh";
 
 export type User = components["schemas"]["User"];
 export function matchingMembers<M extends Pick<User, "display_name" | "email">>(
@@ -19,8 +19,6 @@ export function matchingMembers<M extends Pick<User, "display_name" | "email">>(
 }
 
 type MemberAction = NonNullable<User["allowed_actions"]>[number];
-
-const MEMBERS_KEY = ["users-admin", "all"] as const;
 
 // How often the roster is read again while an invitation mail is on its way.
 // The relay answers after the invite does, and its refusal must reach the row.
@@ -89,20 +87,4 @@ export function memberAnchorId(memberId: string): string {
 
 export function useMemberBusy(memberId: string): boolean {
   return useIsMutating({ mutationKey: ["member", memberId] }) > 0;
-}
-
-// Returned to each onSuccess so the mutation stays pending until the new roster
-// lands; settling first would redraw the replaced role from the stale cache.
-export function useMemberRefresh() {
-  const qc = useQueryClient();
-  return () =>
-    Promise.all([
-      qc.invalidateQueries({ queryKey: MEMBERS_KEY }),
-      qc.invalidateQueries({ queryKey: ["users"] }),
-      qc.invalidateQueries({ queryKey: ["teams"] }),
-      qc.invalidateQueries({ queryKey: ["me"] }),
-      // Settings › Seats reads the seat count from its own endpoint.
-      qc.invalidateQueries({ queryKey: ["installation-seat-usage"] }),
-      qc.invalidateQueries({ queryKey: LICENSE_ENTITLEMENT_KEY }),
-    ]);
 }

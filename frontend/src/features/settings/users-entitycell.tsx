@@ -15,6 +15,7 @@ import {
   useAssignLegalEntity,
   useEntityChoice,
   useEntityOfUser,
+  useMayAssignEntity,
 } from "../../lib/legalentities.queries";
 import type { User } from "./users-members";
 
@@ -50,13 +51,6 @@ export function useEntityColumn(
         />
       ),
   };
-}
-
-/** Whether the reader may place a member in an entity: both assignment grants. */
-export function useMayAssignEntity(): boolean {
-  const mayAssignEntity = useCanWrite("legal_entity", "update");
-  const mayChangeMembers = useCanWrite("user_admin", "update");
-  return mayAssignEntity && mayChangeMembers;
 }
 
 /**

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { ENTITY_KINDS, type EntityKind } from "../../lib/entity";
+import { ENTITY_KINDS, type EntityKind } from "./entity";
 
 // What a seat may read and change among the record kinds, from the server's own
 // answer: the object grants and the row scope. Row scope says whose records a

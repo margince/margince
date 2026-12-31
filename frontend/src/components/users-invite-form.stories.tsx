@@ -4,13 +4,13 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { ReactNode } from "react";
 import { userEvent, within } from "storybook/test";
-import { SEEDED_ASSIGNABLE_ROLES } from "../../testing/roles.testkit";
+import { SEEDED_ASSIGNABLE_ROLES } from "../testing/roles.testkit";
 import {
   installFetchStub,
   jsonResponse,
   meRoute,
   StoryProviders,
-} from "../../testing/story-utils";
+} from "../testing/story-utils";
 import { InviteUserForm } from "./users-invite-form";
 
 // An address, a name, a role, the teams the member lands in and the legal

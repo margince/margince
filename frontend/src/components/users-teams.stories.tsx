@@ -3,13 +3,13 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import type { components } from "../../api/schema";
+import type { components } from "../api/schema";
 import {
   installFetchStub,
   jsonResponse,
   meRoute,
   StoryProviders,
-} from "../../testing/story-utils";
+} from "../testing/story-utils";
 import { MemberTeamsField } from "./users-teams";
 
 // The teams a member is on, as the invite and edit dialogs both offer them. A
