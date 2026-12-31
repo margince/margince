@@ -12,7 +12,7 @@ import {
   jsonResponse,
   meRoute,
   StoryProviders,
-} from "../../testing/story-utils";
+} from "../testing/story-utils";
 import { ValueControl } from "./filtervalue";
 
 afterEach(cleanup);

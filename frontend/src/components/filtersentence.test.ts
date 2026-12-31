@@ -2,17 +2,12 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { describe, expect, it } from "vitest";
-import { browserZone } from "../../format/timezone";
-import { type Locale, translate, translatePlural } from "../../i18n";
-import { de } from "../../i18n/de";
-import { en as enCatalog } from "../../i18n/en";
-import type { VocabularyField } from "../../lib/filterdata";
-import {
-  decode,
-  type Node,
-  newGroup,
-  newLeaf,
-} from "../../lib/segmentpredicate";
+import { browserZone } from "../format/timezone";
+import { type Locale, translate, translatePlural } from "../i18n";
+import { de } from "../i18n/de";
+import { en as enCatalog } from "../i18n/en";
+import type { VocabularyField } from "../lib/filterdata";
+import { decode, type Node, newGroup, newLeaf } from "../lib/segmentpredicate";
 import {
   clauseWords,
   filterSentence,

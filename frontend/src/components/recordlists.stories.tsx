@@ -3,8 +3,8 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
-import { ToastProvider, ToastRegion } from "../../design-system/toast";
-import { en as englishCopy } from "../../i18n/en";
+import { ToastProvider, ToastRegion } from "../design-system/toast";
+import { en as englishCopy } from "../i18n/en";
 import {
   LIVE_ID,
   listsMe,
@@ -14,12 +14,12 @@ import {
   notOnLiveWhy,
   SHORTLIST_ID,
   shortlist,
-} from "../../testing/lists.fixtures";
+} from "../testing/lists.fixtures";
 import {
   installFetchStub,
   jsonResponse,
   StoryProviders,
-} from "../../testing/story-utils";
+} from "../testing/story-utils";
 import { RecordListsPanel } from "./recordlists";
 
 // The lists one record is on, and why it is not on a Live List.

@@ -6,32 +6,33 @@
 // — or "hidden" where the reader may not see that value. The value is read the
 // same way in a member table's filter columns, so the two never disagree.
 
-import { Check, CircleHelp, X } from "../../design-system/icons";
-import { isRealCalendarDay } from "../../format/calendarday";
+import { Check, CircleHelp, X } from "../design-system/icons";
+import { isRealCalendarDay } from "../format/calendarday";
 import {
   calendarDaysBetween,
   displayDay,
   formatNumber,
-} from "../../format/format";
-import { INDUSTRY_FIELD, industryWords } from "../../format/industry";
-import { type Locale, useLocale, usePlural, useT } from "../../i18n";
+} from "../format/format";
+import { INDUSTRY_FIELD, industryWords } from "../format/industry";
+import { type Locale, useLocale, usePlural, useT } from "../i18n";
 import {
   type FilterVocabulary,
   useFilterVocabulary,
   type VocabularyField,
-} from "../../lib/filterdata";
+} from "../lib/filterdata";
 import type {
   ListClauseVerdict,
   ListExplanation,
   ListLinkedValue,
   ListRecordType,
-} from "../../lib/lists.queries";
-import { useMemberNames } from "../../lib/membernames";
-import type { FilterOp } from "../../lib/segmentpredicate";
-import { useViewerZone } from "../../lib/viewerzone";
+} from "../lib/lists.queries";
+import { useMemberNames } from "../lib/membernames";
+import type { FilterOp } from "../lib/segmentpredicate";
+import { useViewerZone } from "../lib/viewerzone";
 import { clauseWords, useSentenceWords } from "./filtersentence";
 import { referencedIdsOfClauses } from "./filtersentence.names";
 import { moneyText } from "./filtersentence.values";
+import "./listexplain.css";
 
 /** Whether a Live List selects the record, and each clause's verdict. */
 export function LiveExplanation({
@@ -41,7 +42,7 @@ export function LiveExplanation({
   const t = useT();
   return (
     <div className="lists-why">
-      <p className="lists-note">
+      <p className="lists-why-verdict">
         {why.member
           ? t("lists.why.liveMember")
           : why.eligible === false

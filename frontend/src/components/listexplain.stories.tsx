@@ -9,13 +9,13 @@ import {
   liveWhy,
   MEMBER_ID,
   notOnLiveWhy,
-} from "../../testing/lists.fixtures";
-import { meFixture } from "../../testing/mefixture";
+} from "../testing/lists.fixtures";
+import { meFixture } from "../testing/mefixture";
 import {
   installFetchStub,
   jsonResponse,
   StoryProviders,
-} from "../../testing/story-utils";
+} from "../testing/story-utils";
 import { LiveExplanation } from "./listexplain";
 
 // A Live List's filter judged for one record, clause by clause, with the

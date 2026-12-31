@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useId } from "react";
+import { ValueControl } from "../../components/filtervalue";
 import { ActionRow } from "../../design-system/actionrow";
 import { Button, Field } from "../../design-system/atoms";
 import { IconAction } from "../../design-system/iconaction";
@@ -12,7 +13,6 @@ import { forReader } from "../../format/collate";
 import { formatAnalyticsNumber, ordinalNumber } from "../../format/format";
 import { useLocale, usePlural, useT, type Words } from "../../i18n";
 import type { VocabularyField } from "../../lib/filterdata";
-import { ValueControl } from "../lists/filtervalue";
 import {
   draftProblem,
   type FilterDraft,

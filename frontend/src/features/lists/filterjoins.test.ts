@@ -2,6 +2,10 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { beforeEach, describe, expect, it } from "vitest";
+import {
+  filterSentence,
+  type SentenceWords,
+} from "../../components/filtersentence";
 import { browserZone } from "../../format/timezone";
 import { translate, translatePlural } from "../../i18n";
 import type { VocabularyField } from "../../lib/filterdata";
@@ -22,7 +26,6 @@ import {
   rowOf,
   rowStart,
 } from "./filterjoins";
-import { filterSentence, type SentenceWords } from "./filtersentence";
 
 // A row of conditions with a word between each pair, and the stored tree it
 // means. "and" binds tighter than "or", so "A and B or C" is (A and B) or C.

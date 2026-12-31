@@ -6,9 +6,9 @@ import "@testing-library/jest-dom/vitest";
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { en } from "../../i18n/en";
-import type { LeafValue } from "../../lib/segmentpredicate";
-import { StoryProviders } from "../../testing/story-utils";
+import { en } from "../i18n/en";
+import type { LeafValue } from "../lib/segmentpredicate";
+import { StoryProviders } from "../testing/story-utils";
 import { ValueControl } from "./filtervalue";
 
 afterEach(cleanup);

@@ -16,10 +16,10 @@ import { Select, type SelectOption } from "../../design-system/select";
 import { isTagTone, TAG_TONES } from "../../design-system/tagpill";
 import { useLocale, useT } from "../../i18n";
 import { fieldCheckSentence, refusalSentences } from "../../lib/problem";
+import type { Tag, TagColor } from "../../lib/tagadmin.queries";
+import { useUpdateTag } from "../../lib/tagadmin.queries";
 import { useCreateTag } from "../../lib/tags.queries";
 import { nearMatches } from "./tagadmin.logic";
-import type { Tag, TagColor } from "./tagadmin.queries";
-import { useUpdateTag } from "./tagadmin.queries";
 
 // The dialog that coins a tag or corrects one, from Settings › Data model.
 

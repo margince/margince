@@ -5,12 +5,13 @@
 // the minor units the filter engine compares.
 
 import { useState } from "react";
-import { ErrorLine } from "../../design-system/errorline";
-import { MoneyInput } from "../../design-system/moneyinput";
-import { TokenInput, type TokenParse } from "../../design-system/tokeninput";
-import { typedAmountText, typedMinorUnits } from "../../format/minorunits";
-import { type Locale, useLocale, useT } from "../../i18n";
-import type { FilterOp, LeafValue } from "../../lib/segmentpredicate";
+import { ErrorLine } from "../design-system/errorline";
+import { MoneyInput } from "../design-system/moneyinput";
+import { TokenInput, type TokenParse } from "../design-system/tokeninput";
+import { typedAmountText, typedMinorUnits } from "../format/minorunits";
+import { type Locale, useLocale, useT } from "../i18n";
+import type { FilterOp, LeafValue } from "../lib/segmentpredicate";
+import "./filtervalue.css";
 
 /** A money clause's operand: one amount, or a list of them for `in`. */
 export function MoneyControl({

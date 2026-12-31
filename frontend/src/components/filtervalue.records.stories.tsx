@@ -4,14 +4,14 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { userEvent, within } from "storybook/test";
-import { translate } from "../../i18n";
-import type { LeafValue } from "../../lib/segmentpredicate";
+import { translate } from "../i18n";
+import type { LeafValue } from "../lib/segmentpredicate";
 import {
   installFetchStub,
   jsonResponse,
   meRoute,
   StoryProviders,
-} from "../../testing/story-utils";
+} from "../testing/story-utils";
 import { ChosenRecords, SearchedRecordValue } from "./filtervalue.records";
 
 // The record half of a filter value: a company found by search, and the

@@ -6,15 +6,15 @@ import "@testing-library/jest-dom/vitest";
 
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import type { VocabularyField } from "../../lib/filterdata";
-import { type Node, newGroup, newLeaf } from "../../lib/segmentpredicate";
-import { recordNamesRoutes } from "../../testing/recordnames.testkit";
+import type { VocabularyField } from "../lib/filterdata";
+import { type Node, newGroup, newLeaf } from "../lib/segmentpredicate";
+import { recordNamesRoutes } from "../testing/recordnames.testkit";
 import {
   installFetchStub,
   jsonResponse,
   meRoute,
   StoryProviders,
-} from "../../testing/story-utils";
+} from "../testing/story-utils";
 import { filterSentence, useSentenceWords } from "./filtersentence";
 import { referencedIdsOf } from "./filtersentence.names";
 

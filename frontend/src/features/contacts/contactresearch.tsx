@@ -2,12 +2,12 @@ import { useId } from "react";
 
 import type { components } from "../../api/schema";
 import { ExtensionPanels } from "../../components/extensionpanels";
+import { RecordListsPanel } from "../../components/recordlists";
 import { Button } from "../../design-system/atoms";
 import { Chapter, ChapterJump, Chapters } from "../../design-system/chapter";
 import { Panel, PanelBody } from "../../design-system/panel";
 import { SurfaceState, sectionState } from "../../design-system/surfacestate";
 import { useT } from "../../i18n";
-import { RecordListsPanel } from "../records/recordlists";
 import { omitted } from "./contact360";
 import { ContactBillingRoles } from "./contactbillingroles";
 import { ContactClaimReadings, openClaims } from "./contactcards";

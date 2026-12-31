@@ -14,10 +14,10 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ToastProvider, ToastRegion } from "../../design-system/toast";
-import { LocaleProvider } from "../../i18n";
-import { en } from "../../i18n/en";
-import { recordWriteKeys } from "../../lib/recordwritekeys";
+import { ToastProvider, ToastRegion } from "../design-system/toast";
+import { LocaleProvider } from "../i18n";
+import { en } from "../i18n/en";
+import { recordWriteKeys } from "../lib/recordwritekeys";
 import {
   LIVE_ID,
   listsMe,
@@ -27,13 +27,13 @@ import {
   notOnLiveWhy,
   SHORTLIST_ID,
   shortlist,
-} from "../../testing/lists.fixtures";
-import { ME_ANSWERED, MeAnswered } from "../../testing/sessionprobe";
+} from "../testing/lists.fixtures";
+import { ME_ANSWERED, MeAnswered } from "../testing/sessionprobe";
 import {
   installFetchStub,
   jsonResponse,
   StoryProviders,
-} from "../../testing/story-utils";
+} from "../testing/story-utils";
 import { RecordListsPanel } from "./recordlists";
 
 afterEach(() => {

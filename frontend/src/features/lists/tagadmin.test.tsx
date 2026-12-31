@@ -14,7 +14,7 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-
+import { useSentenceWords } from "../../components/filtersentence";
 import { TAG_TONES } from "../../design-system/tagpill";
 import { ToastProvider, ToastRegion } from "../../design-system/toast";
 import { translate } from "../../i18n";
@@ -26,7 +26,6 @@ import {
   type RouteMap,
   StoryProviders,
 } from "../../testing/story-utils";
-import { useSentenceWords } from "./filtersentence";
 import { TagVocabularyCard } from "./tagadmin";
 
 // Settings › Data model: the one door that coins a word. Every verb but merge
