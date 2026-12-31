@@ -24,19 +24,14 @@ import {
 import { EXTENSION_SCREEN } from "../lib/extensionscreen";
 import { opensAFocusedFiltersPage } from "../lib/filtersaddress";
 import { LIST_PAGE_NAMES } from "../lib/listpagename";
+import type { NavLevelEntry, NavSection } from "../lib/navsection";
 import type { Route, Screen } from "../lib/router";
 import { NO_URL_PARAMS, type UrlParams } from "../lib/urlstate";
 import { drawerOpen } from "../lib/worklistrouting";
 import { CUSTOM_SCREEN, customNavItems } from "./custom";
 import { appItems } from "./navapps";
 import { opensReservedPage } from "./reservedpages";
-import {
-  type NavLevelEntry,
-  type NavSection,
-  type NavTrailLevel,
-  navLevelRoute,
-  navTrail,
-} from "./subnav";
+import { type NavTrailLevel, navLevelRoute, navTrail } from "./subnav";
 
 export {
   CREATE_ID,
@@ -48,13 +43,7 @@ export {
 
 // The level registry lives beside this list and is reached through it: a caller
 // asking where the sidebar can go has one module to import.
-export type {
-  NavCounts,
-  NavLevelEntry,
-  NavLevelGroup,
-  NavSection,
-  NavTrailLevel,
-} from "./subnav";
+export type { NavCounts, NavTrailLevel } from "./subnav";
 export {
   currentClaim,
   entryLabel,

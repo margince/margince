@@ -20,6 +20,11 @@ import { formatNumber } from "../format/format";
 import { useLocale, useT } from "../i18n";
 import { useHiddenCoreFeatures } from "../lib/corefeatures";
 import { appsFor } from "../lib/extensionapps";
+import type {
+  NavLevelEntry,
+  NavLevelGroup,
+  NavSection,
+} from "../lib/navsection";
 import { useReadsTeamProgress } from "../lib/progressreader";
 import { navigate, type Route, routeHash } from "../lib/router";
 import { useMe } from "../lib/session";
@@ -28,9 +33,6 @@ import {
   currentClaim,
   entryLabel,
   type NavCounts,
-  type NavLevelEntry,
-  type NavLevelGroup,
-  type NavSection,
   type NavTrailLevel,
   navEntryHref,
   railTrail,

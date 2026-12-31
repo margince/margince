@@ -17,6 +17,7 @@ import { useT } from "../i18n";
 import { findExtension } from "../lib/extensions";
 import { EXTENSION_SCREEN } from "../lib/extensionscreen";
 import { useFirstScreenSettled } from "../lib/journeymarks";
+import type { NavSection } from "../lib/navsection";
 import { routeIdentity } from "../lib/routeidentity";
 import {
   parseHash,
@@ -38,7 +39,7 @@ import { EconomyBanner } from "./economybanner";
 import { EmbedReindexBanner } from "./embedreindexbanner";
 import { InstallHint } from "./installhint";
 import { LicenseBanner } from "./licensebanner";
-import { type NavCounts, type NavSection, RAIL_LESS_SCREENS } from "./nav";
+import { type NavCounts, RAIL_LESS_SCREENS } from "./nav";
 import { NavWalkProvider, useNavWalk } from "./navlevel";
 import { usePagePath, withoutRecord } from "./pagemeta";
 import { isRecordPage, readingColumn } from "./readingcolumn";

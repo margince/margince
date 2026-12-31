@@ -8,13 +8,12 @@ import { DrawerBody, DrawerHead } from "../design-system/drawerbands";
 import { Heading } from "../design-system/heading";
 import { ChevronDown } from "../design-system/icons";
 import { useLocale, useT } from "../i18n";
-import {
-  entryLabel,
-  type NavLevelEntry,
-  type NavLevelGroup,
-  type NavSection,
-  navEntryHref,
-} from "./nav";
+import type {
+  NavLevelEntry,
+  NavLevelGroup,
+  NavSection,
+} from "../lib/navsection";
+import { entryLabel, navEntryHref } from "./nav";
 
 // One group of the switcher's list, grouped as the sidebar's level is.
 function SectionPickGroup({

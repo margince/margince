@@ -11,8 +11,9 @@ import {
 } from "react";
 import { useHoverIntent } from "../design-system/hoverintent";
 import { opensElsewhere } from "../lib/linkclick";
+import type { NavLevelEntry } from "../lib/navsection";
 import { routeHash } from "../lib/router";
-import { type NavLevelEntry, type NavTrailLevel, navEntryHref } from "./nav";
+import { type NavTrailLevel, navEntryHref } from "./nav";
 import { navigationPrefetch, type PrefetchTarget } from "./navigation-prefetch";
 
 const TARGETS: readonly PrefetchTarget[] = ["contacts", "deals"];

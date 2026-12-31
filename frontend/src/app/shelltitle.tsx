@@ -6,16 +6,11 @@ import { useLocale, useT } from "../i18n";
 import { useOpenableApp } from "../lib/extensionapps";
 import { findExtension } from "../lib/extensions";
 import { EXTENSION_SCREEN } from "../lib/extensionscreen";
+import type { NavSection } from "../lib/navsection";
 import { useReadsTeamProgress } from "../lib/progressreader";
 import type { Route } from "../lib/router";
 import { usePhoneViewport } from "../lib/viewport";
-import {
-  entryLabel,
-  NAV,
-  type NavSection,
-  navLabelKey,
-  recordKindOf,
-} from "./nav";
+import { entryLabel, NAV, navLabelKey, recordKindOf } from "./nav";
 import { useOfferLocation } from "./offerlocation";
 import {
   headsItself,
