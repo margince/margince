@@ -5,7 +5,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { StoryProviders } from "../../testing/story-utils";
 import { contactRole } from "./companyrailshared";
 
-// A contact's role: plain when a person typed it, with a receipt when a data
+// A contact's role: plain when a human typed it, with a receipt when a data
 // provider sold it.
 
 const meta: Meta = {
