@@ -413,9 +413,10 @@ function ClaimVerbs({
         <Button
           pending={confirm.isPending}
           busyLabel={t("evidence.saving")}
-          onClick={() =>
-            confirm.mutate({ company, ruled: claim, refused: confirm.isError })
-          }
+          onClick={() => {
+            correctCurrent.reset();
+            confirm.mutate({ company, ruled: claim, refused: confirm.isError });
+          }}
         >
           {t("evidence.confirm")}
         </Button>

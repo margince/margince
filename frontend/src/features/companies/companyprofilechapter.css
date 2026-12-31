@@ -111,10 +111,10 @@
   color: var(--textSecondary);
   font: var(--fontBodySmall);
 }
-/* A pointer target is 24px high. The mark grows into the gaps around its line. */
+/* A pointer target is 24px high. It grows upwards, clear of the edit press below. */
 .co-narrative-label .evmark-trigger {
-  margin-block: calc(-1 * var(--space-1));
-  padding-block: var(--space-1);
+  margin-block-start: calc(-1 * var(--space-2));
+  padding-block-start: var(--space-2);
 }
 .co-narrative-value {
   margin: 0;

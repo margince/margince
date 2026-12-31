@@ -210,6 +210,17 @@ test.describe("at 390px", () => {
     await settleAnimations(page);
     await expectNoAaViolations(page, "company profile, chapters (390px)");
 
+    // The edit press below the mark must leave it the whole target to tap.
+    const tappable = await chapter
+      .locator("#co-narrative-offer_summary .evmark-trigger")
+      .evaluate((mark) => {
+        const { left, top, width, height } = mark.getBoundingClientRect();
+        return Array.from({ length: Math.round(height) }, (_, line) =>
+          document.elementFromPoint(left + width / 2, top + line),
+        ).filter((hit) => hit === mark).length;
+      });
+    expect(tappable).toBeGreaterThanOrEqual(24);
+
     const field = de["co.profileField.sales_motion"];
     await chapter
       .getByRole("button", {

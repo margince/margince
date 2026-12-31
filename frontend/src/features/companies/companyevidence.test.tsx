@@ -543,6 +543,38 @@ describe("ruling on the claim from the drawer", () => {
     expect(confirm.isConnected).toBe(true);
   });
 
+  it("drops the error of a failed Correct once Confirm is pressed again", async () => {
+    const user = userEvent.setup();
+    serve();
+    const serving = fetch;
+    let refused = false;
+    let reads: () => Response | Promise<Response> = () =>
+      json({ code: "request_timed_out", status: 503 }, 503);
+    vi.stubGlobal("fetch", async (request: Request) => {
+      if (request.method === "POST") {
+        refused = true;
+        return json({ code: "version_skew", status: 409 }, 409);
+      }
+      return refused && request.url.endsWith("/profile-fields")
+        ? reads()
+        : serving(request);
+    });
+    open(true);
+    const confirm = await screen.findByRole("button", { name: "Confirm" });
+    await user.click(confirm);
+    const refusal = (await screen.findByRole("alert")).textContent;
+
+    await user.click(screen.getByRole("button", { name: "Correct" }));
+    await waitFor(() =>
+      expect(screen.getByRole("alert").textContent).not.toBe(refusal),
+    );
+
+    reads = () => new Promise(() => {});
+    await user.click(confirm);
+    expect(confirm.getAttribute("aria-busy")).toBe("true");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
   it("refetches the dossier after a correction", async () => {
     serve();
     const client = newClient();
