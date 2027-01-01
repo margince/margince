@@ -92,6 +92,7 @@ func (p dealVerdictPass) RunWorkspace(ctx context.Context, report *processorRepo
 	}
 	now := p.now()
 	var due []verdictCandidate
+	paused := false
 	night := verdictNight{at: now, lang: identity.BaseLanguageForPrompt(ctx, p.pool)}
 	err := database.WithTx(ctx, p.pool, func(tx pgx.Tx) error {
 		var err error
@@ -106,7 +107,7 @@ func (p dealVerdictPass) RunWorkspace(ctx context.Context, report *processorRepo
 			return err
 		}
 		if !on {
-			report.status = checkDisabled
+			paused = true
 			return nil
 		}
 		due, err = dueVerdictCandidates(ctx, tx, now)
@@ -115,7 +116,9 @@ func (p dealVerdictPass) RunWorkspace(ctx context.Context, report *processorRepo
 	if err != nil {
 		return err
 	}
-	if report.status == checkDisabled {
+	// A commit that failed is a failed pass, so the status waits for it.
+	if paused {
+		report.status = checkDisabled
 		return nil
 	}
 	report.counts = map[string]int{}
