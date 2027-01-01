@@ -665,7 +665,7 @@ func TestAnOvernightStepThatFailsReportsTheDealCheckAsFailed(t *testing.T) {
 				t.Fatal("the job hid its failed step")
 			}
 			if got := v.WsScalar(t, `SELECT count(*) FROM system_log WHERE action='home_processor_attempt'
- AND detail->>'component'=$1 AND detail->>'status'=$2 AND detail->>'retries'='2'`, dealCheckID, processorFailed); got != "1" {
+ AND detail->>'component'=$1 AND detail->>'status'=$2 AND detail ? 'attempt_id' AND detail->>'retries'='2'`, dealCheckID, processorFailed); got != "1" {
 				t.Errorf("failed deal checks = %s, want one", got)
 			}
 		})
