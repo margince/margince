@@ -19,11 +19,11 @@ import {
 import { useFieldFaults } from "../../design-system/savepage";
 import { useLocale, useT } from "../../i18n";
 import { refreshCompanyContacts } from "../../lib/companycontacts.keys";
+import { searchCompanies } from "../../lib/companysearch";
 import { today, useEmploymentZone } from "../../lib/employmentcurrency";
 import { blankRequired, unwrap } from "../../lib/problem";
 import { invalidateRecord } from "../../lib/recordwritekeys";
 import { navigate } from "../../lib/router";
-import { searchCompanyCandidates } from "./contactemployers";
 import {
   type EmploymentStatusChoice,
   EmploymentStatusFields,
@@ -298,7 +298,7 @@ function EmploymentMatchModal({
             <RecordPicker
               id={control.id}
               aria-describedby={control["aria-describedby"]}
-              searchTargets={searchCompanyCandidates}
+              searchTargets={searchCompanies}
               selected={company}
               onPick={(next) => {
                 setCompany(next);

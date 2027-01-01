@@ -25,13 +25,13 @@ import {
   type ProjectLinksAdapter,
   RemoveLinkMenu,
 } from "../../design-system/projectlinks";
-import type { RecordPickerCandidate } from "../../design-system/recordpicker";
 import { useLocale, useT } from "../../i18n";
 import {
   COMPANY_ROLE_LABEL,
   COMPANY_ROLES,
   companyRoleLabel,
 } from "../../lib/companyroles";
+import { searchCompanies } from "../../lib/companysearch";
 import { unwrap } from "../../lib/problem";
 import { project360Key } from "./project360.key";
 
@@ -170,18 +170,4 @@ function ProjectCompanyCard({
       }
     />
   );
-}
-
-async function searchCompanies(
-  query: string,
-): Promise<RecordPickerCandidate[]> {
-  const data = unwrap(
-    await api.GET("/companies", {
-      params: { query: { q: query, limit: 10 } },
-    }),
-  );
-  return (data?.data ?? []).map((company) => ({
-    id: company.id,
-    name: company.display_name,
-  }));
 }

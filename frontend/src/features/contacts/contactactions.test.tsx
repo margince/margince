@@ -66,12 +66,13 @@ function mountHeader(
   contact = reachable.contact,
   verbs = noVerbs,
   writeRefusalId?: string,
+  grants: Parameters<typeof meRoute>[0] = {
+    contact: ["read", "update"],
+    activity: ["create"],
+  },
 ) {
   installFetchStub({
-    "GET /me": meRoute(
-      { contact: ["read", "update"], activity: ["create"] },
-      { seat: "full" },
-    ),
+    "GET /me": meRoute(grants, { seat: "full" }),
     "GET /channel-providers": () => jsonResponse({ data: [] }),
   });
   render(
@@ -147,6 +148,31 @@ it("allows attaching to a readable contact even when its row cannot be edited", 
     false,
   );
 });
+
+// Importing writes activities, so it stands with the verbs that log one.
+it.each([
+  { held: ["read"], offered: false },
+  { held: ["create", "update", "read"], offered: true },
+] as const)(
+  "offers Import activities to a reader who may import: $offered",
+  async ({ held, offered }) => {
+    const user = userEvent.setup();
+    mountHeader(undefined, undefined, undefined, {
+      contact: ["read"],
+      activity: ["create"],
+      import_run: [...held],
+    });
+    await user.click(
+      screen.getByRole("button", { name: en["record.moreActions"] }),
+    );
+    await screen.findByText(en["record.fullHistory"]);
+    await waitFor(() =>
+      expect(
+        screen.queryAllByText(en["contact.action.importActivities"]),
+      ).toHaveLength(offered ? 1 : 0),
+    );
+  },
+);
 
 describe("the record keys", () => {
   const spies = () => ({

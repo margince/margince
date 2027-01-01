@@ -1,12 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import {
-  type QueryClient,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
@@ -20,10 +15,13 @@ import { SurfaceState } from "../../design-system/surfacestate";
 import { formatDayMonth, formatNumber } from "../../format/format";
 import { formatTimeRange } from "../../format/meetingtime";
 import { useLocale, useT } from "../../i18n";
-import { entityTimelineKeys } from "../../lib/activitykeys";
 import { fileListKeys } from "../../lib/attachmentkeys";
 import { proposalEmailBody } from "../../lib/booking-proposal-message";
 import { HostedCompose } from "../../lib/channelreply";
+import {
+  meetingProposalsKey,
+  refreshContactMeetings,
+} from "../../lib/contactmeetings.keys";
 import { unwrap } from "../../lib/problem";
 import { useViewerZone } from "../../lib/viewerzone";
 import { contactFirstName } from "./contactfirstname";
@@ -40,27 +38,6 @@ export type CopiedLink = Readonly<{
   url: string | null;
   onCopied: (url: string) => void;
 }>;
-
-function meetingProposalsKey(contactId: string | undefined) {
-  return ["meeting-proposals", contactId];
-}
-
-/**
- * Reads the contact's Meetings tab again after a write that changed what it
- * lists: a meeting booked, an invitation sent or one withdrawn. The tab reads
- * the contact's timeline and the open proposals, so both are stale.
- */
-export async function refreshContactMeetings(
-  client: QueryClient,
-  contactId: string,
-): Promise<void> {
-  await Promise.all(
-    [
-      meetingProposalsKey(contactId),
-      ...entityTimelineKeys("contact", contactId),
-    ].map((queryKey) => client.invalidateQueries({ queryKey })),
-  );
-}
 
 /** The reader's own open proposals to one contact: the times still unanswered. */
 export function useMeetingProposals(contactId: string | undefined) {

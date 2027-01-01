@@ -26,12 +26,12 @@ import { useToast } from "../../design-system/toast";
 import { formatDateTime } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
 import { useCanWrite } from "../../lib/capability";
+import { searchCompanies } from "../../lib/companysearch";
 import { financeSourceName } from "../../lib/financeprovenance";
 import { valueFor } from "../../lib/labelfor";
 import { problemMessageOf, throwProblem, unwrap } from "../../lib/problem";
 import { useMe } from "../../lib/session";
 import { useViewerZone } from "../../lib/viewerzone";
-import { searchCompanyCandidates } from "../contacts/contactemployers";
 import { MATCHES_KEY, MatchSuggestions } from "./financematches";
 import { PaymentAgeSettings } from "./paymentage";
 
@@ -451,7 +451,7 @@ function LinkCustomerModal({
       <div className="form-stack">
         <RecordPicker
           label={t("financeSource.findCompany")}
-          searchTargets={searchCompanyCandidates}
+          searchTargets={searchCompanies}
           selected={company}
           onPick={setCompany}
           disabled={link.isPending}

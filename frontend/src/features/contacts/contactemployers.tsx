@@ -6,7 +6,6 @@ import { Button } from "../../design-system/atoms";
 import { ConfirmModal } from "../../design-system/confirmmodal";
 import { ErrorLine } from "../../design-system/errorline";
 import { Panel, PanelBody } from "../../design-system/panel";
-import type { RecordPickerCandidate } from "../../design-system/recordpicker";
 import { SurfaceState } from "../../design-system/surfacestate";
 import { stable } from "../../format/collate";
 import { useT } from "../../i18n";
@@ -48,20 +47,6 @@ type CreateRelationshipRequest =
   components["schemas"]["CreateRelationshipRequest"];
 type UpdateRelationshipRequest =
   components["schemas"]["UpdateRelationshipRequest"];
-
-export async function searchCompanyCandidates(
-  q: string,
-): Promise<RecordPickerCandidate[]> {
-  const data = unwrap(
-    await api.GET("/companies", {
-      params: { query: { q, limit: 10 } },
-    }),
-  );
-  return data.data.map((company) => ({
-    id: company.id,
-    name: company.display_name,
-  }));
-}
 
 // Refresh the record, paginated roles and brief together after any employment
 // edit so the saved value and employer summary agree. The companies list

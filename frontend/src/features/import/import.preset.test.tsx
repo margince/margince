@@ -9,8 +9,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { en } from "../../i18n/en";
 import { formatFixture } from "../../testing/import.fixtures";
-import { type GrantSpec, meFixture } from "../../testing/mefixture";
-import { ContactActions } from "../contacts/contactactions";
+import { meFixture } from "../../testing/mefixture";
 import { ImportCard } from "./import";
 import { jsonResponse, render, stubRoutes } from "./import.testkit";
 
@@ -104,48 +103,5 @@ describe("importing activities from a contact's page", () => {
       JSON.stringify(saves),
       "no links column is mapped to a target",
     ).not.toContain('"links"');
-  });
-
-  it("shows Import activities only to a reader who may import", async () => {
-    const user = userEvent.setup();
-    const mount = (allow: GrantSpec) => {
-      stubRoutes({
-        "GET /me": () => jsonResponse(meFixture({ roles: ["rep"], allow })),
-      });
-      return render(
-        <ContactActions
-          view={{ contact: { id: CONTACT, attachable: true } } as never}
-          contactId={CONTACT}
-          onWrite={() => undefined}
-          onResearch={() => undefined}
-          onLogActivity={() => undefined}
-          onAddTask={() => undefined}
-        />,
-      );
-    };
-    const openMenu = async () => {
-      await user.click(
-        await screen.findByRole("button", { name: en["record.moreActions"] }),
-      );
-      await screen.findByText(en["record.fullHistory"]);
-    };
-
-    // Importing writes activities, so it stands with the verbs that log one.
-    mount({ import_run: ["read"], contact: ["read"], activity: ["create"] });
-    await openMenu();
-    expect(
-      screen.queryByText(en["contact.action.importActivities"]),
-    ).toBeNull();
-    cleanup();
-
-    mount({
-      import_run: ["create", "update", "read"],
-      contact: ["read"],
-      activity: ["create"],
-    });
-    await openMenu();
-    expect(
-      await screen.findByText(en["contact.action.importActivities"]),
-    ).toBeVisible();
   });
 });

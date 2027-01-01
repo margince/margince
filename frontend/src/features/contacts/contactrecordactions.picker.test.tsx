@@ -12,7 +12,7 @@ import { ToastProvider } from "../../design-system/toast";
 import { LocaleProvider } from "../../i18n";
 import { jsonResponse } from "../../testing/company.fixtures";
 import { steppedClock } from "../../testing/steppedclock";
-import { ContactRecordActions } from "../contacts/contactrecordactions";
+import { ContactRecordActions } from "./contactrecordactions";
 
 // The merge picker names more than a contact's name, because two contacts may
 // share one and a wrong pick folds two different contacts together.

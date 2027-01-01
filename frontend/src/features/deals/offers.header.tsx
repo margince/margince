@@ -28,26 +28,13 @@ import { useFieldFaults } from "../../design-system/savepage";
 import { Select } from "../../design-system/select";
 import { todayIn } from "../../format/calendarday";
 import { useLocale, useT } from "../../i18n";
+import { searchCompanies } from "../../lib/companysearch";
 import { useCompanyZone } from "../../lib/companyzone";
 import { useHealthScope } from "../../lib/healthscope";
 import { useLegalEntities } from "../../lib/legalentities.queries";
 import { refusalSentences, unwrap } from "../../lib/problem";
 import type { Offer, OfferTemplate } from "./offers";
 import { OfferCurrencyField } from "./offers.currencyfield";
-
-async function searchCompanyCandidates(
-  q: string,
-): Promise<RecordPickerCandidate[]> {
-  const data = unwrap(
-    await api.GET("/companies", {
-      params: { query: { q, limit: 10 } },
-    }),
-  );
-  return data.data.map((company) => ({
-    id: company.id,
-    name: company.display_name,
-  }));
-}
 
 export function useOfferTemplates(enabled = true) {
   const readerScope = useHealthScope();
@@ -255,7 +242,7 @@ export function EditOfferHeaderModal({
           <span className="t-label">{t("offer.buyerCompany")}</span>
           <RecordPicker
             label={t("offer.buyerCompany")}
-            searchTargets={searchCompanyCandidates}
+            searchTargets={searchCompanies}
             selected={buyerCompany}
             onPick={(candidate) => {
               setBuyerCompanyOverride(candidate);

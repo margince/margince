@@ -13,14 +13,11 @@ reach features/ai/aiscope.test.tsx features/companies/company360.tsx
 reach features/automations/agentusage.tsx features/settings/settings-agents.css
 reach features/automations/connected-agents.tsx features/settings/settings-agents.css
 reach features/automations/extension-access.tsx features/settings/grantmatrix.tsx
-reach features/booking/booking-review.tsx features/contacts/contactmeetings.waiting.tsx
 reach features/capture/connection-outcomes.tsx features/import/linkedin-reach.tsx
 reach features/companies/companydocuments.tsx features/voice-knowledge/documentextraction.tsx
 reach features/deals/deals.list.tsx features/privacy/legalreviews.tsx
-reach features/import/import.preset.test.tsx features/contacts/contactactions.tsx
 reach features/import/linkedin-reach.stories.tsx features/capture/connection-outcomes.tsx
 reach features/import/linkedin-reach.test.tsx features/capture/connection-outcomes.tsx
-reach features/import/merge.test.tsx features/contacts/contactrecordactions.tsx
 reach features/leads/leadraillinks.tsx features/companies/companyrailprojects.css
 reach features/leads/leadvocab.rows.tsx features/settings/settingsnav.tsx
 reach features/privacy/legalreviews.stories.tsx features/settings/legalreviewsettings.tsx
@@ -30,10 +27,8 @@ reach features/records/recordroles.tsx features/leads/leadvocab.rows.tsx
 reach features/settings/account-settings.tsx features/sign-in/mfacard.tsx
 reach features/settings/account-settings.tsx features/sign-in/passwordcard.tsx
 reach features/settings/acquisitionsources.tsx features/leads/leadvocab.rows.tsx
-reach features/settings/financesource.tsx features/contacts/contactemployers.tsx
 reach features/settings/settings-passports.tsx features/automations/agentusage.tsx
 reach features/voice-knowledge/activitydrawer.tsx features/records/activityfollowups.tsx
 reach features/worklist/taskdetailmodal.tsx features/voice-knowledge/activitydrawer.tsx
 reach features/worklist/worklist.noticesource.tsx features/voice-knowledge/activitydrawer.tsx
 reach features/worklist/worklist.pane.tsx features/privacy/noticeduty.tsx
-reach features/worklist/worklist.return.test.tsx features/contacts/contactpage.tsx

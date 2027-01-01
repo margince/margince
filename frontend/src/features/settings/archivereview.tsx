@@ -29,6 +29,7 @@ import { startOfDayInZone } from "../../format/timezone";
 import { useLocale, usePlural, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { useCan, useCanWrite } from "../../lib/capability";
+import { searchCompanies } from "../../lib/companysearch";
 import { labelFor } from "../../lib/labelfor";
 import { problemMessageOf, unwrap } from "../../lib/problem";
 import { useViewerZone } from "../../lib/viewerzone";
@@ -63,16 +64,6 @@ type Filters = Readonly<{
 const NO_FILTERS: Filters = { before: "", contact: null, company: null };
 
 import { searchContactCandidates as searchContacts } from "../../lib/relationshipcandidates";
-
-async function searchCompanies(q: string): Promise<RecordPickerCandidate[]> {
-  const data = unwrap(
-    await api.GET("/companies", { params: { query: { q, limit: 10 } } }),
-  );
-  return data.data.map((company) => ({
-    id: company.id,
-    name: company.display_name,
-  }));
-}
 
 /** A request failed after earlier ones were done. done is what the earlier
  * requests deleted and kept; the failed request's records and the rest stay
