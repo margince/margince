@@ -80,8 +80,6 @@ import {
   contactTabForFeatures,
 } from "./contactpage.tabs";
 
-export { runContactMomentAction } from "./contactpage.drawers";
-
 export type Contact360 = components["schemas"]["Contact360"];
 type Contact = components["schemas"]["Contact"];
 type Employment = components["schemas"]["Contact360Employment"];

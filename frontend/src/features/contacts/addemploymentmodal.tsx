@@ -16,17 +16,14 @@ import {
 import { useFieldFaults } from "../../design-system/savepage";
 import { stable } from "../../format/collate";
 import { useLocale, useT } from "../../i18n";
+import { searchCompanies } from "../../lib/companysearch";
 import {
   stillHeld,
   today,
   useEmploymentZone,
 } from "../../lib/employmentcurrency";
 import { fieldCheckSentence } from "../../lib/problem";
-import {
-  type Employment,
-  type EmploymentActions,
-  searchCompanyCandidates,
-} from "./contactemployers";
+import type { Employment, EmploymentActions } from "./contactemployers";
 import { datePatch } from "./employmentpatch";
 import {
   EmploymentStatusFields,
@@ -113,7 +110,7 @@ export function AddEmploymentModal({
   // company, so Former offers every company.
   const searchTargets = useCallback(
     async (q: string) => {
-      const results = await searchCompanyCandidates(q);
+      const results = await searchCompanies(q);
       const offered =
         status === "current"
           ? results.filter(

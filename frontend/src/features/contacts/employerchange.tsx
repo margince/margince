@@ -14,13 +14,13 @@ import {
   type RecordPickerCandidate,
 } from "../../design-system/recordpicker";
 import { useT } from "../../i18n";
+import { searchCompanies } from "../../lib/companysearch";
 import { stillHeld, useEmploymentZone } from "../../lib/employmentcurrency";
 import { unwrap } from "../../lib/problem";
 import { useAddEmployment } from "./addemploymentmodal";
 import {
   type Employment,
   type EmploymentActions,
-  searchCompanyCandidates,
   useCanEditEmployment,
   useEmploymentActions,
 } from "./contactemployers";
@@ -137,7 +137,7 @@ export function ChangeEmployerModal({
             <RecordPicker
               id={control.id}
               aria-describedby={control["aria-describedby"]}
-              searchTargets={searchCompanyCandidates}
+              searchTargets={searchCompanies}
               selected={
                 none
                   ? null
