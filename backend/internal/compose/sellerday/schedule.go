@@ -8,7 +8,6 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -185,7 +184,7 @@ func (s Scheduler) Run(ctx context.Context, trigger string, now time.Time) error
 		ref := func(local time.Time) string { return spec.TriggerRef(calendarDate(local), user) }
 		key := ref(day.local)
 		// The queued retry may belong to a different calendar date after travel.
-		if strings.HasSuffix(trigger, retrySuffix) {
+		if ReviewRetry(trigger) {
 			day.keys(key)
 			window, err := day.window(ctx, tx, ref, stamp)
 			if err != nil {

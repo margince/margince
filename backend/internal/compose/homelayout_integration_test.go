@@ -261,3 +261,48 @@ func TestHomeSettingsIsolateMatchingComponentKeys(t *testing.T) {
 		t.Fatalf("reset incompatible field: %+v %v", reset, err)
 	}
 }
+
+func TestCoreHomeReadersUseRegisteredPanels(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	e.GrantRole(t, e.AdminUser, "admin")
+	x, err := RegisterExtensions(nil, nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	x.BindRuntime(e.Pool, nil)
+	ctx := e.Admin()
+	layouts := HomeLayouts{DB: e.DB(), Extensions: x}
+	choices, err := layouts.Discover(ctx)
+	if err != nil || !slices.Equal(choices.Panels, choices.Default) {
+		t.Fatalf("default panels duplicated: %+v %v", choices, err)
+	}
+	panels, err := x.HomePanels(ctx, extension.HomeSections()...)
+	if err != nil || len(panels) != len(extension.HomeSections()) {
+		t.Fatalf("combined Home read: %v %v", panels, err)
+	}
+	for _, section := range extension.HomeSections() {
+		id := string(section)
+		if _, err := x.HomeContent(ctx, id); err != nil {
+			t.Errorf("%s: %v", id, err)
+		}
+		denied := e.As(e.Rep1, nil, principal.Permissions{})
+		if _, err := x.HomeContent(denied, id); !errors.Is(err, apperrors.ErrPermissionDenied) {
+			t.Errorf("%s leaked to a restricted reader: %v", id, err)
+		}
+	}
+	if _, err := x.HomeContent(ctx, dealCheckID); !errors.Is(err, apperrors.ErrNotFound) {
+		t.Fatalf("rendered a processor: %v", err)
+	}
+	view, err := layouts.Settings(ctx)
+	if err != nil || len(view.Fields) != len(dealFields()) {
+		t.Fatalf("display settings included processor controls: %+v, %v", view, err)
+	}
+	if _, err := layouts.SaveSetting(ctx, HomeEdit{Component: "review", Name: "time", Version: 1, Value: new("09:00")}); !errors.Is(err, apperrors.ErrInvalidArgument) {
+		t.Fatalf("processor control via display settings: %v", err)
+	}
+	after, err := layouts.Settings(ctx)
+	if err != nil || after.Revision != view.Revision {
+		t.Fatalf("rejected control changed preferences: %+v %v", after, err)
+	}
+}

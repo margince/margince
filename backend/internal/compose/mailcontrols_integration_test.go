@@ -67,7 +67,7 @@ func TestMailControlsRespectTheReadersOwnChoice(t *testing.T) {
 		t.Fatal(err)
 	}
 	ops, err := s.Operations(e.Admin(), nil, end.Add(-time.Hour), end)
-	if err != nil || len(ops.Declared) != 2 || len(ops.Observed) == 0 {
+	if err != nil || len(ops.Declared) != len(coreProcessors()) || len(ops.Observed) == 0 {
 		t.Fatalf("declared and observed mail: %+v %v", ops, err)
 	}
 	var decisions int64

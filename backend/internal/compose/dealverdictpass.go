@@ -85,8 +85,9 @@ type verdictCandidate struct {
 
 // RunWorkspace reads the due deals of the installation's workspace. A spent
 // model budget ends the pass cleanly: the deals still differ the next night.
-func (p dealVerdictPass) RunWorkspace(ctx context.Context) error {
+func (p dealVerdictPass) RunWorkspace(ctx context.Context, report *processorReport) error {
 	if p.brain == nil {
+		report.status = checkDisabled
 		return nil
 	}
 	now := p.now()
@@ -100,22 +101,40 @@ func (p dealVerdictPass) RunWorkspace(ctx context.Context) error {
 		if night.mailRead, err = closeMailRead(ctx, tx, now, AssuranceCoverage(ctx, tx, now)); err != nil {
 			return err
 		}
+		on, err := config.StoredApplyTx(ctx, tx, config.Bound(ctx), deals.MaintenanceWritesEnabled)
+		if err != nil {
+			return err
+		}
+		if !on {
+			report.status = checkDisabled
+			return nil
+		}
 		due, err = dueVerdictCandidates(ctx, tx, now)
 		return err
 	})
 	if err != nil {
 		return err
 	}
-	for _, candidate := range due {
+	if report.status == checkDisabled {
+		return nil
+	}
+	report.counts = map[string]int{}
+	for i, candidate := range due {
 		err := p.judge(ctx, candidate, night)
 		if errors.Is(err, ai.ErrBudgetDeferred) || isDeferred(err) {
+			report.counts[checkDeferred] = len(due) - i
+			report.status = checkDeferred
 			p.log.InfoContext(ctx, "the deal verdicts stopped for tonight: the model budget is spent", "error", err)
 			return nil
 		}
 		if err != nil {
+			report.counts[processorFailed]++
 			p.log.WarnContext(ctx, "Margince could not read a deal's evidence", "deal_id", candidate.deal, "error", err)
+		} else {
+			report.counts[processorCompleted]++
 		}
 	}
+	report.status = checkStatus(report.counts[processorCompleted], report.counts[processorFailed])
 	return nil
 }
 
@@ -149,10 +168,6 @@ func installationToday(ctx context.Context, tx pgx.Tx, now time.Time) (time.Time
 // verdict, or its close date passed. A deal nobody can act for waits on the
 // team list for an owner.
 func dueVerdictCandidates(ctx context.Context, tx pgx.Tx, now time.Time) ([]verdictCandidate, error) {
-	on, err := config.StoredApplyTx(ctx, tx, config.Bound(ctx), deals.MaintenanceWritesEnabled)
-	if err != nil || !on {
-		return nil, err
-	}
 	rows, err := tx.Query(ctx, `
         SELECT statement_timestamp(), d.id, d.owner_id, `+dealVerdictChecksumSQL()+`, r.verdict_input_checksum,
 		       r.verdict_basis_digest,

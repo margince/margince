@@ -24,6 +24,7 @@ import (
 )
 
 const (
+	mailStale      = "stale"
 	mailWaiting    = "waiting_for_body"
 	mailIncomplete = "incomplete"
 	mailSpent      = "already_attempted"
@@ -136,7 +137,7 @@ func mailOutcome(stop string, err error) (string, capture.MailDisposition) {
 	case errors.Is(err, errMailPaused), mailAccessDenied(err), errors.Is(err, ai.ErrMailNotAttempted):
 		return mailBlocked, capture.RetryMail
 	case errors.Is(err, apperrors.ErrConflict):
-		return "stale", capture.RetryMail
+		return mailStale, capture.RetryMail
 	case err != nil:
 		return mailFailed, capture.RetryMail
 	}

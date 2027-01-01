@@ -1920,6 +1920,7 @@ homeapprovaldelivery_integration_test.go
 homecomponents.go
 homecomponents_test.go
 homecontent.go
+homecore.go
 homecorrection.go
 homecorrection_integration_test.go
 homedealscolleagues.go

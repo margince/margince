@@ -18,8 +18,11 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-// ReviewTimeKey identifies the daily preference across storage and scheduling.
-const ReviewTimeKey = "review.time"
+// ReviewProcessor identifies the daily check across storage and scheduling.
+const ReviewProcessor = "review"
+
+// ReviewTimeKey names the stored time preference.
+const ReviewTimeKey = ReviewProcessor + ".time"
 
 // ReviewTime distinguishes the requested hour from the next permitted check.
 type ReviewTime struct {

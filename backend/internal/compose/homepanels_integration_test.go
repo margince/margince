@@ -69,4 +69,15 @@ func TestSalesPanelsKeepLiveDealsAndOutboundLeadsWithoutAdvice(t *testing.T) {
 	if err != nil || len(rows.Items) != 1 || ids.UUID(rows.Items[0].Row.Id) != id || !rows.Items[0].QuoteRequested || !rows.Items[0].Unconfirmed || rows.Items[0].Quote != nil {
 		t.Fatalf("missing price: %+v %v", rows, err)
 	}
+	x, err := RegisterExtensions(nil, nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	x.BindRuntime(e.Pool, nil)
+	for key, want := range map[string]string{"pipeline": id.String(), "leads": first.ID.String()} {
+		content, err := x.HomeContent(ctx, key)
+		if err != nil || len(content) != 1 || content[0].ID != want {
+			t.Fatalf("%s returned %+v, want %s: %v", key, content, want, err)
+		}
+	}
 }

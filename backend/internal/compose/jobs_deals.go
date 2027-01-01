@@ -16,6 +16,7 @@ package compose
 
 import (
 	"context"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/riverqueue/river"
@@ -61,8 +62,12 @@ type closeDateSweepWorker struct {
 	verdict dealVerdictPass
 }
 
-func (w *closeDateSweepWorker) Work(ctx context.Context, _ *river.Job[CloseDateSweepArgs]) error {
-	return jobs.FaultContext(ctx, runInstallationPass(ctx, w.pool, w.correctWorkspace))
+func (w *closeDateSweepWorker) Work(ctx context.Context, job *river.Job[CloseDateSweepArgs]) error {
+	retries := 0
+	if job != nil && job.JobRow != nil {
+		retries = max(0, job.Attempt-1)
+	}
+	return jobs.FaultContext(ctx, runInstallationPass(ctx, w.pool, func(ctx context.Context, _ ids.UUID) error { return w.correctWorkspace(ctx, retries) }))
 }
 
 // closeDateWorkspaceWorker runs one workspace's pass.
@@ -75,7 +80,7 @@ func (w *closeDateSweepWorker) Work(ctx context.Context, _ *river.Job[CloseDateS
 // would agree only until one of them moved.
 const closeDateSweepActor = "system:close-date"
 
-func (w *closeDateSweepWorker) correctWorkspace(ctx context.Context, workspace ids.UUID) error {
+func (w *closeDateSweepWorker) correctWorkspace(ctx context.Context, retries int) error {
 	wsCtx := ctx
 	wsCtx = principal.SystemActing(wsCtx, closeDateSweepActor)
 	if err := w.corrector.SweepWorkspace(wsCtx); err != nil {
@@ -84,7 +89,14 @@ func (w *closeDateSweepWorker) correctWorkspace(ctx context.Context, workspace i
 	if _, err := w.closer.CloseWorkspace(wsCtx); err != nil {
 		return jobs.FaultContext(ctx, err)
 	}
-	return jobs.FaultContext(ctx, w.verdict.RunWorkspace(wsCtx))
+	wsCtx = principal.WithCorrelationID(wsCtx, ids.NewV7())
+	report := processorReport{status: processorFailed, retries: retries}
+	start := time.Now()
+	defer func() {
+		recordProcessorAttempt(wsCtx, InstallationDB(w.pool), dealCheckID, CloseDateSweepArgs{}.Kind(), report, 0, start)
+	}()
+	err := w.verdict.RunWorkspace(wsCtx, &report)
+	return jobs.FaultContext(ctx, err)
 }
 
 // followUpReconcileWorker runs the overnight pass for every live workspace.

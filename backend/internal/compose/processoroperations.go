@@ -20,7 +20,6 @@ import (
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
-	"github.com/margince/margince/backend/pkg/extension"
 )
 
 const (
@@ -31,35 +30,6 @@ const (
 )
 
 const sharedLabels = "shared_labels"
-
-func mailProcessors() []HomeDescription {
-	binding := extension.HomeBinding{Kind: homeJobBinding, Name: CaptureClassifyArgs{}.Kind()}
-	labels := extension.HomePort{Name: "labels", Version: 1, Unit: "message"}
-	assessment := extension.HomePort{Name: "assessment", Version: 1, Unit: processorReader}
-	shared := HomeDescription{
-		ID: sharedLabels,
-		Definition: extension.HomeDefinition{
-			Name: sharedLabels, Version: 1, Object: healthReadObject, Scope: "installation",
-			Binding: binding, Capabilities: []string{"processor"}, Outputs: []extension.HomePort{labels},
-		},
-		Activation: extension.HomeActivation{Control: homeJobBinding, Default: "on", Resume: resumeCheckpoint},
-	}
-	private := HomeDescription{
-		ID: string(PrivateAssessment),
-		Definition: extension.HomeDefinition{
-			Name: extension.Name(PrivateAssessment), Version: 1, Object: healthReadObject, Scope: processorReader,
-			Binding: binding, Capabilities: []string{"processor"}, Outputs: []extension.HomePort{assessment},
-			Inputs: []extension.HomeInput{{From: sharedLabels, Port: labels, Optional: true, Fallback: "read_message"}},
-		},
-		Activation: extension.HomeActivation{Control: processorReader, Default: "on", Resume: resumeCheckpoint},
-		Outcomes: []extension.HomeOutcome{
-			{Code: mailAccepted, Port: assessment.Name},
-			{Code: mailLocal, Port: assessment.Name},
-			{Code: mailReuse, Port: assessment.Name},
-		},
-	}
-	return []HomeDescription{shared, private}
-}
 
 // ProcessorOutcome counts attempts separately from reader decisions.
 type ProcessorOutcome struct {
@@ -92,7 +62,7 @@ func (s MailControls) Operations(ctx context.Context, x *Extensions, from, until
 	if !until.After(from) || until.Sub(from) > 31*24*time.Hour {
 		return ProcessorOperations{}, apperrors.ErrInvalidArgument
 	}
-	out := ProcessorOperations{Declared: append(mailProcessors(), x.permittedComponents(ctx)...), SharedJob: CaptureClassifyArgs{}.Kind(), PrivateQueue: capture.MailQueueEnabled(ctx)}
+	out := ProcessorOperations{Declared: x.processorDescriptions(ctx), SharedJob: CaptureClassifyArgs{}.Kind(), PrivateQueue: capture.MailQueueEnabled(ctx)}
 	visible := make([]string, 0, len(out.Declared))
 	for _, component := range out.Declared {
 		visible = append(visible, component.ID)
@@ -168,24 +138,36 @@ func (s MailControls) Corrections(ctx context.Context) (map[string]bool, error) 
 	return switches, nil
 }
 
-// Only closed outcome codes enter Operations. The trace links the diagnostic
-// to usage and effects without copying a message or naming its reader.
+type processorReport struct {
+	status  string
+	retries int
+	counts  map[string]int
+}
+
 func recordMailAttempt(ctx context.Context, db *database.DB, component, status string, revision int64, start time.Time) {
+	recordProcessorAttempt(ctx, db, component, CaptureClassifyArgs{}.Kind(), processorReport{status: status}, revision, start)
+}
+
+func recordProcessorAttempt(ctx context.Context, db *database.DB, component, kind string, report processorReport, revision int64, start time.Time) {
 	trace, ok := principal.CorrelationID(ctx)
 	if !ok {
 		return
+	}
+	if report.counts == nil {
+		report.counts = map[string]int{}
 	}
 	flush, cancel := context.WithTimeout(context.WithoutCancel(ctx), auditFlushBudget)
 	defer cancel()
 	err := db.Tx(flush, func(tx pgx.Tx) error {
 		_, err := storekit.LogSystem(flush, tx, "home_processor_attempt", map[string]any{
-			"attempt_id": trace.String(), "component": component, processorStatus: status,
-			"policy_revision": revision, "elapsed_us": time.Since(start).Microseconds(), homeJobBinding: CaptureClassifyArgs{}.Kind(),
+			"attempt_id": trace.String(), "component": component, processorStatus: report.status,
+			"retries": report.retries, processorVersionKey: coreProcessorVersion, "counts": report.counts,
+			"policy_revision": revision, "elapsed_us": time.Since(start).Microseconds(), homeJobBinding: kind,
 		})
 		return err
 	})
 	if err != nil {
-		slog.ErrorContext(ctx, "mail outcome recording failed", "attempt_id", trace.String(), "error", err)
+		slog.ErrorContext(ctx, "Home outcome recording failed", "attempt_id", trace.String(), "error", err)
 	}
 }
 
@@ -202,6 +184,9 @@ func (ops *ProcessorOperations) processorUsage(ctx context.Context, tx pgx.Tx, r
 			return err
 		}
 
+		if o.Component == string(PrivateAssessment) {
+			o.Status = string(coreName(o.Status))
+		}
 		for _, key := range keys {
 			if key.IsZero() {
 				continue

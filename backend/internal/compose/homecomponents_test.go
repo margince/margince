@@ -8,10 +8,15 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
+	"unicode/utf8"
 
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/pkg/extension"
@@ -226,4 +231,162 @@ func registeredImporter(t *testing.T, unit extension.Extension) *Extensions {
 	}
 
 	return composed
+}
+
+func TestCoreHomeDirectoryCoversSectionsAndWorkers(t *testing.T) {
+	t.Parallel()
+	x, err := RegisterExtensions(nil, nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, section := range extension.HomeSections() {
+		entry, ok := x.home[string(section)]
+		if _, content := entry.model.(extension.ContentProvider); !ok || !content || len(entry.spec.Outputs) == 0 {
+			t.Errorf("section %q has no provider", section)
+		}
+	}
+	// These workers are wired independently in the scheduler and database sweeps.
+	kinds := map[string]int{AgentSchedulerArgs{}.Kind(): 1, CloseDateSweepArgs{}.Kind(): 1, CaptureClassifyArgs{}.Kind(): 2}
+	for id, entry := range x.home {
+		if entry.spec.Binding.Kind == "" {
+			continue
+		}
+		if _, ok := entry.model.(extension.HomeProcessor); !ok || len(entry.outcomes) == 0 || entry.activation.Control == "" {
+			t.Errorf("missing processor policy for %q", id)
+		}
+		kinds[entry.spec.Binding.Name]--
+		for _, field := range entry.fields {
+			if field.Owner != id || !field.Preview {
+				t.Errorf("unbound control %s.%s", id, field.Name)
+			}
+		}
+		for _, input := range entry.spec.Inputs {
+			src, found := x.home[input.From]
+			if !found || !slices.Contains(src.spec.Outputs, input.Port) {
+				t.Errorf("unbound input on %s", id)
+			}
+		}
+	}
+	for kind, left := range kinds {
+		if left != 0 {
+			t.Errorf("unmatched processors on %s: %d", kind, left)
+		}
+	}
+	for id, count := range map[string]int{string(extension.HomeSectionPipeline): len(dealFields()), dealCheckID: len(verdictCorrections), "review": 1, string(PrivateAssessment): 2} {
+		if len(x.home[id].fields) != count {
+			t.Errorf("wrong setting count for %q", id)
+		}
+	}
+}
+
+func TestCoreHomeRejectsBrokenBindings(t *testing.T) {
+	t.Parallel()
+	d := homeDirectory{}
+	p := coreProcessor{coreProcessors()[0]}
+	p.description.Definition.Binding.Name = "unknown-job"
+	if err := d.addCore(p.description.ID, p); err == nil {
+		t.Fatal("unknown job admitted")
+	}
+	if err := d.registerCore(); err != nil {
+		t.Fatal(err)
+	}
+	if err := d.registerCore(); err == nil {
+		t.Fatal("duplicate registration accepted")
+	}
+	delete(d, sharedLabels)
+	if err := d.checkCoreInputs(); err == nil {
+		t.Fatal("missing label provider accepted")
+	}
+}
+
+func TestCoreHomeRowsRespectBoundsAndMasks(t *testing.T) {
+	t.Parallel()
+	rows := make([]extension.HomeRow, homeRowLimit+1)
+	for i := range rows {
+		rows[i].ID = strconv.Itoa(i)
+	}
+	rows[0].Detail = strings.Repeat("đổi", homeRowBytes)
+	rows[1].Title = strings.Repeat("đổi", homeRowBytes)
+	got, err := checkedHomeRows("leads", boundPanelRows(rows))
+	if err != nil || len(got) != homeRowLimit {
+		t.Fatalf("bounded list: %d %v", len(got), err)
+	}
+	if got[0].Title != "—" || !strings.HasSuffix(got[homeRowLimit-1].Detail, "…") {
+		t.Fatal("missing mask or overflow indicator")
+	}
+	for _, s := range []string{got[0].Detail, got[1].Title} {
+		if !utf8.ValidString(s) || !strings.HasSuffix(s, "…") {
+			t.Fatal("text cut across a character")
+		}
+	}
+}
+
+func TestCoreHomeDistinguishesIncompleteAndEmpty(t *testing.T) {
+	t.Parallel()
+	ctx := t.Context()
+	home := briefapi.HomeDeals{Plan: &briefapi.HomePlan{}}
+	day := &panelDay{home: &home}
+	if _, err := readProgressRows(ctx, day); !errors.Is(err, apperrors.ErrNotFound) {
+		t.Fatalf("missing progress: %v", err)
+	}
+	home.Progress = &[]briefapi.HomeMilestone{}
+	if rows, err := readProgressRows(ctx, day); err != nil || len(rows) > 0 {
+		t.Fatalf("empty progress: %v %v", rows, err)
+	}
+	parts := &home.Sections
+	for _, part := range []*briefapi.HomeSectionState{&parts.Meetings, &parts.OtherWork, &parts.Deals, &parts.Leads} {
+		part.State = briefapi.HomeSectionStateStateLoaded
+	}
+	for _, section := range []extension.HomeSection{extension.HomeSectionMeetings, extension.HomeSectionOtherWork, extension.HomeSectionWorkQueue} {
+		if rows, err := readWorkRows(ctx, day, section); err != nil || len(rows) > 0 {
+			t.Fatalf("empty %s: %v %v", section, rows, err)
+		}
+	}
+	for _, state := range []briefapi.HomeSectionStateState{briefapi.HomeSectionStateStatePartial, briefapi.HomeSectionStateStateFailed} {
+		parts.Meetings.State = state
+		parts.OtherWork.State = state
+		for _, section := range []extension.HomeSection{extension.HomeSectionMeetings, extension.HomeSectionOtherWork, extension.HomeSectionWorkQueue} {
+			if _, err := readWorkRows(ctx, day, section); !errors.Is(err, apperrors.ErrNotFound) {
+				t.Errorf("%s %s: %v", section, state, err)
+			}
+		}
+	}
+}
+
+func TestCoreHomeCheckCountsDistinguishFailures(t *testing.T) {
+	t.Parallel()
+	for _, item := range []struct {
+		done, failed int
+		status       string
+	}{{0, 0, "completed"}, {1, 0, "completed"}, {1, 1, "partial"}, {0, 2, "failed"}} {
+		if got := checkStatus(item.done, item.failed); got != item.status {
+			t.Errorf("%+v: %s", item, got)
+		}
+	}
+}
+
+func TestCoreHomeSettingsReachTheirPreviewService(t *testing.T) {
+	t.Parallel()
+	for _, desc := range coreProcessors() {
+		var keys []string
+		switch desc.ID {
+		case "review":
+			keys = []string{"review.time"}
+		case dealCheckID:
+			keys = verdictCorrections
+		case string(PrivateAssessment):
+			keys = []string{string(PrivateAssessment), string(PrivateSuggestions)}
+		}
+		if len(desc.Settings) != len(keys) {
+			t.Fatalf("unmapped fields for %s", desc.ID)
+		}
+		for i, key := range keys {
+			if got, ok := desc.ProcessorSetting(desc.Settings[i].Name); !ok || got != key {
+				t.Errorf("%s field %d: %q, want %q", desc.ID, i, got, key)
+			}
+		}
+		if _, ok := desc.ProcessorSetting("unknown"); ok {
+			t.Fatal("unknown key mapped")
+		}
+	}
 }
