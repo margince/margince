@@ -288,7 +288,7 @@ services:
     # build is the same server under the same `server /data` command. It runs
     # as uid 65532 by default; root keeps an existing volume, written by the
     # old root-run image, readable.
-    image: cgr.dev/chainguard/minio@sha256:b0fc52c15a40ea904b64ee10dbc6a4c2031c7244b3b73c9c4147f05ae712e6f5
+    image: cgr.dev/chainguard/minio@sha256:a1f7191ae87839319e54a7f33964f803c10fe3ebfeadec5215110edd05106678
     user: "0:0"
     environment:
       MINIO_ROOT_USER: minioadmin
