@@ -1,5 +1,6 @@
 /** @vitest-environment happy-dom */
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { components } from "../../api/schema";
 import { type Translator, translate } from "../../i18n";
 import { currentParams } from "../../lib/urlstate";
 import { runContactMomentAction } from "./contactpage.drawers";
@@ -93,4 +94,62 @@ it("opens the contact's meetings for the line about a colleague's meeting", () =
     },
   );
   expect(openMeetings).toHaveBeenCalledTimes(1);
+});
+
+describe("a related record opened from a record that came from the Worklist", () => {
+  const openDeal: components["schemas"]["ContactMomentAction"] = {
+    kind: "open_record",
+    label: "Open the deal",
+    state: "available",
+    destination: { surface: "record", entity_type: "deal", entity_id: "d-1" },
+  };
+  const handlers = {
+    contactId: "c-1",
+    openComposer: vi.fn(),
+    setDrawer: vi.fn(),
+    openBrief: vi.fn(),
+    openTasks: vi.fn(),
+    openMeetings: vi.fn(),
+    nextMeetingId: null,
+  };
+  const t: Translator = (key, params) => translate("en", key, params);
+
+  it("carries the way back onto the deal a contact moment opens", () => {
+    window.location.hash = "#/contacts/c-1?filter=tasks&from=worklist";
+    runContactMomentAction(openDeal, t, handlers);
+
+    expect(window.location.hash).toBe("#/deals/d-1?filter=tasks&from=worklist");
+  });
+
+  it("opens the composer drafting when the moment names the composer", () => {
+    const openComposer = vi.fn();
+    runContactMomentAction(
+      {
+        kind: "draft_reply",
+        label: "Draft a follow-up",
+        state: "available",
+        destination: {
+          surface: "composer",
+          entity_type: "activity",
+          entity_id: "a-1",
+          prefill: { intent: "follow_up" },
+        },
+      },
+      t,
+      { ...handlers, openComposer },
+    );
+
+    expect(openComposer).toHaveBeenCalledWith(
+      translate("en", "contact.composer.intentFollowUp"),
+      true,
+      "a-1",
+    );
+  });
+
+  it("opens the deal bare when the contact came from anywhere else", () => {
+    window.location.hash = "#/contacts/c-1";
+    runContactMomentAction(openDeal, t, handlers);
+
+    expect(window.location.hash).toBe("#/deals/d-1");
+  });
 });
