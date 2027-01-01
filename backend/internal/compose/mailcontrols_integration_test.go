@@ -231,6 +231,42 @@ func TestProcessorCountsSeparateRetriesAndPartialWork(t *testing.T) {
 	}
 }
 
+func TestProcessorReportNeedsTheReadRightOfEachJob(t *testing.T) {
+	t.Parallel()
+	e, _, _, _ := queuedReview(t)
+	var start time.Time
+	if err := e.Pool.QueryRow(e.Admin(), "SELECT statement_timestamp()").Scan(&start); err != nil {
+		t.Fatal(err)
+	}
+	for _, job := range coreProcessors() {
+		recordProcessorAttempt(principal.WithCorrelationID(e.Admin(), ids.NewV7()), e.DB(), job.ID, job.Definition.Binding.Name, processorReport{status: processorCompleted}, 0, start)
+	}
+	for _, missing := range []string{panelActivityObject, panelDealObject} {
+		grants := map[string]principal.ObjectGrant{healthReadObject: {Read: true}, panelActivityObject: {Read: true}, panelDealObject: {Read: true}}
+		delete(grants, missing)
+		want := map[string]bool{}
+		for _, job := range coreProcessors() {
+			if job.Definition.Object != missing {
+				want[job.ID] = true
+			}
+		}
+		ops, err := (MailControls{DB: e.DB()}).Operations(e.As(e.Rep1, nil, principal.Permissions{Objects: grants}), nil, start, start.Add(time.Hour))
+		if err != nil {
+			t.Fatal(err)
+		}
+		declared, observed := map[string]bool{}, map[string]bool{}
+		for _, job := range ops.Declared {
+			declared[job.ID] = true
+		}
+		for _, row := range ops.Observed {
+			observed[row.Component] = true
+		}
+		if !maps.Equal(declared, want) || !maps.Equal(observed, want) {
+			t.Errorf("without %s read: declared %v, observed %v, want %v", missing, declared, observed, want)
+		}
+	}
+}
+
 func TestProcessorCountsOnlyItsOwnProviderAttempts(t *testing.T) {
 	t.Parallel()
 	e, _, _, _ := queuedReview(t)
