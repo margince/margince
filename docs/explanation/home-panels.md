@@ -90,13 +90,18 @@ and Leads panels use the same order as their own lists.
 
 `HomePanels` reads the morning once for the panels in a request.
 `HomeContent` reads one panel. Both check the reader's current rights.
-A failed source returns an error. A blank name stays hidden. A cut
+A failed source returns an error. A blank name shows as `—`. A cut
 ends with `…`.
 
 The daily review and the deal check at night report each pass under
-their own names. The job that reads mail has two parts. The first can
-supply shared labels. The second reads the message for one reader when
-the labels are missing. A shared label gives no right to read the mail.
+their own names. The report on the deal check covers the whole job at
+night. A failure in the close dates or the silent deals counts as a
+failed check.
+
+The job that reads mail has two parts. The first can supply shared
+labels. The second reads each waiting message with the rights of its
+reader, with or without those labels. A shared label gives no right to
+read the mail.
 
 `ProcessorSetting` gives the key for the preview. A change to the
 time, the mail choices or the deal checks still needs
@@ -121,7 +126,8 @@ identifier so the operator can trace repeated deliveries.
 
 A reader with access to AI reports can see which calls share the trace of a
 job attempt. The [report](../../backend/internal/compose/processoroperations.go)
-leaves out cache hits. It counts calls without a price and attempts without
+shows a job only to a reader with the right to read its kind of record.
+It leaves out cache hits. It counts calls without a price and attempts without
 a matching trace separately. A missing trace cannot prove that work was free.
 
 ## Why the comparison stays apart from Home
