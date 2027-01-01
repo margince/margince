@@ -21,9 +21,10 @@ import (
 )
 
 const (
-	processorCompleted = "completed"
-	processorFailed    = "failed"
-	processorStatus    = "status"
+	processorCompleted  = "completed"
+	processorFailed     = "failed"
+	processorVersionKey = "version"
+	processorStatus     = "status"
 )
 
 type homeAttempt struct {
@@ -81,7 +82,7 @@ func (x *Extensions) runHomeHandler(ctx context.Context, rt *callRuntime, bindin
 // A diagnostics failure cannot make a handler repeat its completed effects.
 func (r *callRuntime) recordHomeAttempt(ctx context.Context, log *slog.Logger, status string, attempt int, elapsed time.Duration) {
 	a := r.home
-	detail := map[string]any{"component": a.id, "version": a.entry.spec.Version, "elapsed_us": elapsed.Microseconds(), processorStatus: status, "attempt_id": a.trace.String()}
+	detail := map[string]any{"component": a.id, processorVersionKey: a.entry.spec.Version, "elapsed_us": elapsed.Microseconds(), processorStatus: status, "attempt_id": a.trace.String()}
 	detail["counts"] = a.counts
 	if attempt > 0 {
 		detail["retries"] = attempt - 1

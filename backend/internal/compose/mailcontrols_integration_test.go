@@ -67,7 +67,7 @@ func TestMailControlsRespectTheReadersOwnChoice(t *testing.T) {
 		t.Fatal(err)
 	}
 	ops, err := s.Operations(e.Admin(), nil, end.Add(-time.Hour), end)
-	if err != nil || len(ops.Declared) != 2 || len(ops.Observed) == 0 {
+	if err != nil || len(ops.Declared) != len(coreProcessors()) || len(ops.Observed) == 0 {
 		t.Fatalf("declared and observed mail: %+v %v", ops, err)
 	}
 	var decisions int64
@@ -228,6 +228,42 @@ func TestProcessorCountsSeparateRetriesAndPartialWork(t *testing.T) {
 	if done.Attempts != 1 || done.Retries != 0 || done.Counts["imported"] != 920 || done.Counts["replayed"] != 60 ||
 		partial.Attempts != 1 || partial.Retries != 1 || partial.Counts["imported"] != 920 || partial.Counts["replayed"] != 0 {
 		t.Fatalf("lost outcomes or counted an attempt per outcome: %+v", ops)
+	}
+}
+
+func TestProcessorReportNeedsTheReadRightOfEachJob(t *testing.T) {
+	t.Parallel()
+	e, _, _, _ := queuedReview(t)
+	var start time.Time
+	if err := e.Pool.QueryRow(e.Admin(), "SELECT statement_timestamp()").Scan(&start); err != nil {
+		t.Fatal(err)
+	}
+	for _, job := range coreProcessors() {
+		recordProcessorAttempt(principal.WithCorrelationID(e.Admin(), ids.NewV7()), e.DB(), job.ID, job.Definition.Binding.Name, processorReport{status: processorCompleted}, 0, start)
+	}
+	for _, missing := range []string{panelActivityObject, panelDealObject} {
+		grants := map[string]principal.ObjectGrant{healthReadObject: {Read: true}, panelActivityObject: {Read: true}, panelDealObject: {Read: true}}
+		delete(grants, missing)
+		want := map[string]bool{}
+		for _, job := range coreProcessors() {
+			if job.Definition.Object != missing {
+				want[job.ID] = true
+			}
+		}
+		ops, err := (MailControls{DB: e.DB()}).Operations(e.As(e.Rep1, nil, principal.Permissions{Objects: grants}), nil, start, start.Add(time.Hour))
+		if err != nil {
+			t.Fatal(err)
+		}
+		declared, observed := map[string]bool{}, map[string]bool{}
+		for _, job := range ops.Declared {
+			declared[job.ID] = true
+		}
+		for _, row := range ops.Observed {
+			observed[row.Component] = true
+		}
+		if !maps.Equal(declared, want) || !maps.Equal(observed, want) {
+			t.Errorf("without %s read: declared %v, observed %v, want %v", missing, declared, observed, want)
+		}
 	}
 }
 

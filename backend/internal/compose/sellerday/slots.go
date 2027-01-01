@@ -7,6 +7,7 @@ import (
 	"context"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -411,3 +412,6 @@ func (d reviewDay) current(trigger string) bool {
 	}
 	return d.last.In(d.local.Location()).Format(time.DateOnly) == d.local.Format(time.DateOnly) && (d.used > 1) == d.onShift
 }
+
+// ReviewRetry identifies the follow-up slot after a superseded review.
+func ReviewRetry(trigger string) bool { return strings.HasSuffix(trigger, retrySuffix) }

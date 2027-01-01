@@ -165,6 +165,11 @@ func TestHomeReviewReplacesASupersededLastSlotOnlyOnce(t *testing.T) {
 				}
 			}
 			tick(racing, 0)
+			var superseded int
+			if err := re.Owner.QueryRow(re.wsCtx, `SELECT count(*) FROM system_log WHERE action='home_processor_attempt'
+ AND detail->>'component'=@review AND detail->>'status'='superseded'`, pgx.StrictNamedArgs{"review": sellerday.ReviewProcessor}).Scan(&superseded); err != nil || superseded == 0 {
+				t.Fatalf("unpublished review reported as complete: %d %v", superseded, err)
+			}
 			if travel {
 				setReviewZone(t, re, "Asia/Kolkata")
 			}

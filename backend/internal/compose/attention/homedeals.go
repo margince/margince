@@ -101,6 +101,9 @@ func (s *Service) homeVersion(ctx context.Context) (string, bool) {
 	return `W/"home-` + version + `"`, true
 }
 
+// HomeDayBudget bounds the combined daily work read.
+const HomeDayBudget = 4 * laneBudget
+
 // HomeDeals reads the first paint of Home.
 func (s *Service) HomeDeals(ctx context.Context) (briefapi.HomeDeals, error) {
 	if err := auth.RequireMember(ctx); err != nil {
@@ -245,7 +248,7 @@ func (s *Service) readHomeDay(ctx context.Context, mailCovered bool) (briefapi.W
 		whole.waiting = nil
 	}
 	var day briefapi.Worklist
-	err := s.degradable(ctx, "home_day", 4*laneBudget, func(ctx context.Context) error {
+	err := s.degradable(ctx, "home_day", HomeDayBudget, func(ctx context.Context) error {
 		var err error
 		day, err = whole.worklistIn(ctx, scopeMine, "", ids.UUID{}, worklistMaxPage, "")
 		return err

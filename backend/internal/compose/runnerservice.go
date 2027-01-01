@@ -373,7 +373,7 @@ func (s *RunnerService) executeJob(ctx context.Context, job runner.QueuedJob, no
 	if spec.Name == homeReviewSpec().Name {
 		bounded, cancel := context.WithTimeout(runCtx, RunWallClock)
 		defer cancel()
-		err := s.sellerDay().Run(bounded, job.TriggerRef, now)
+		err := s.runHomeReview(bounded, job.TriggerRef, now)
 		result, failed, err := homeReviewOutcome(err)
 		s.landOutcome(runCtx, runID, job.TriggerRef, result, err)
 		s.finishJob(ctx, job.ID, &runID, failed)

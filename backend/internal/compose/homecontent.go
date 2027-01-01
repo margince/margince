@@ -74,7 +74,7 @@ func (r homeReader) Setting(name extension.Name) (string, bool) {
 //nolint:ireturn // Content providers accept the published reader contract.
 func (x *Extensions) componentReader(ctx context.Context, rt *callRuntime, entry homeEntry) (extension.HomeReader, error) {
 	reader := homeReader{rt: rt}
-	if len(entry.fields) == 0 {
+	if entry.unit == "" || len(entry.fields) == 0 {
 		return reader, nil
 	}
 	if rt.deps.pool == nil {
@@ -134,7 +134,11 @@ func (x *Extensions) HomeContent(ctx context.Context, id string) (rows []extensi
 	if caller.Type != extension.CallerHuman || caller.UserID == "" {
 		return nil, apperrors.ErrPermissionDenied
 	}
-	ctx, cancel := context.WithTimeout(ctx, 2*time.Second)
+	budget := 2 * time.Second
+	if entry.unit == "" {
+		budget = corePanelBudget
+	}
+	ctx, cancel := context.WithTimeout(ctx, budget)
 	defer cancel()
 	rt := runtimeFor(ctx, string(entry.unit), "", "home/"+id, x.binding())
 	defer rt.release()
@@ -158,13 +162,18 @@ func (x *Extensions) HomeContent(ctx context.Context, id string) (rows []extensi
 	return checkedHomeRows(id, rows)
 }
 
+const (
+	homeRowLimit = 100
+	homeRowBytes = 4096
+)
+
 func checkedHomeRows(id string, rows []extension.HomeRow) ([]extension.HomeRow, error) {
-	if len(rows) > 100 {
+	if len(rows) > homeRowLimit {
 		return nil, fmt.Errorf("compose: Home provider %q exceeded the row limit", id)
 	}
 	seen := map[string]bool{}
 	for _, row := range rows {
-		if row.ID == "" || row.Title == "" || seen[row.ID] || len(row.ID)+len(row.Title)+len(row.Detail) > 4096 {
+		if row.ID == "" || row.Title == "" || seen[row.ID] || len(row.ID)+len(row.Title)+len(row.Detail) > homeRowBytes {
 			return nil, fmt.Errorf("compose: Home provider %q returned an invalid row", id)
 		}
 		seen[row.ID] = true

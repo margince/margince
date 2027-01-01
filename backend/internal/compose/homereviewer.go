@@ -124,6 +124,24 @@ func (s *RunnerService) reviewHome(ctx context.Context, now time.Time, input hom
 	return review.Accept(res.Final)
 }
 
+func (s *RunnerService) runHomeReview(ctx context.Context, trigger string, now time.Time) error {
+	report := processorReport{status: processorFailed}
+	if sellerday.ReviewRetry(trigger) {
+		report.retries = 1
+	}
+	start := time.Now()
+	defer func() {
+		recordProcessorAttempt(ctx, InstallationDB(s.pool), sellerday.ReviewProcessor, AgentSchedulerArgs{}.Kind(), report, 0, start)
+	}()
+	err := s.sellerDay().Run(ctx, trigger, now)
+	if err == nil {
+		report.status = processorCompleted
+	} else if errors.Is(err, apperrors.ErrConflict) {
+		report.status = reviewSuperseded
+	}
+	return err
+}
+
 func (s *RunnerService) sellerDay() sellerday.Scheduler {
 	db := InstallationDB(s.pool)
 	waiting := newAttentionWaiting(db)

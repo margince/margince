@@ -76,6 +76,10 @@ func TestHomeComparisonLeavesThePublishedReviewInCharge(t *testing.T) {
 		pgx.StrictNamedArgs{"widget": "trial." + plan.ID.String(), "reader": user.UUID, "deal": deal}).Scan(&stored); err != nil || stored != "Check the offer." {
 		t.Fatalf("widget did not publish its independent judgment: %q %v", stored, err)
 	}
+	var attempts int
+	if err := re.Owner.QueryRow(re.wsCtx, `SELECT count(*) FROM system_log WHERE action='home_processor_attempt' AND detail->>'component'=@component AND detail->>'status'='completed' AND detail->>'job'=@job`, pgx.StrictNamedArgs{"component": sellerday.ReviewProcessor, "job": compose.AgentSchedulerArgs{}.Kind()}).Scan(&attempts); err != nil || attempts != 1 {
+		t.Fatalf("one live review should produce one attempt: %d %v", attempts, err)
+	}
 	report, err := trial.Report(ctx)
 	if err != nil || report.Matched != 1 || report.SpentMicros != 0 || report.CandidateCost.Usage.Calls != 1 || report.Baseline.Usage.Calls != 1 || report.CandidateCost.SQL.Statements == 0 {
 		t.Fatalf("comparison %+v: %v", report, err)

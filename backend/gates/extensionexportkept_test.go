@@ -42,10 +42,6 @@ const companyReaction = "the company reaction doors; no unit in this tree reacts
 // Teams channel's threads to records calls it. No unit in this tree does yet.
 const chatThreadDoor = "the chat thread read door; no unit in this tree lists a channel's threads yet"
 
-// homeDeclaring is the reason for the Home names. A unit that tailors Home
-// names a section or an action. No unit in this tree tailors Home yet.
-const homeDeclaring = "a name a unit uses to tailor Home; no unit in this tree tailors Home yet"
-
 // exportWaivers are the exported pkg/extension names with no caller in this
 // tree, each with why it stays.
 var exportWaivers = gatekit.Waive(map[string]string{
@@ -204,10 +200,6 @@ var exportWaivers = gatekit.Waive(map[string]string{
 	"extension.HomeReporter":                         "the job runtime exposes this optional capability to extensions such as the greeting fixture",
 	"extension.HomeReporter.ReportHome":              "an extension reports business counts through the running job. The greeting fixture records its completed note",
 	"extension.HomeReviewer.Review":                  "a provider can declare review support without running a model when the directory is read",
-	"extension.HomeSectionMeetings":                  homeDeclaring,
-	"extension.HomeSectionWin":                       homeDeclaring,
-	"extension.HomeSectionWorkQueue":                 homeDeclaring,
-	"extension.HomeSectionOtherWork":                 homeDeclaring,
 	"extension.AppGroupIntelligence":                 "an app group a unit may place its app in; the units in this tree use another",
 	"extension.AppGroupRecords":                      "an app group a unit may place its app in; the units in this tree use another",
 	"extension.CompanyTypeNamePattern":               "the source gates/extensionnamegrammar_test.go holds every company-type copy to",

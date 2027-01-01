@@ -12,10 +12,12 @@ import (
 	"strings"
 	"time"
 
+	"github.com/margince/margince/backend/internal/compose/sellerday"
 	"github.com/margince/margince/backend/pkg/extension"
 )
 
 const (
+	timeField        = "time"
 	homeOwnerScope   = "owner"
 	homeJobBinding   = "job"
 	homeCompanyScope = "company"
@@ -66,7 +68,7 @@ func buildHomeDirectory(units []extension.Extension, verbs []extension.Verb, job
 			spec.Capabilities = slices.Clone(spec.Capabilities)
 			entry := homeEntry{unit: unit.Name, model: model, spec: spec}
 			key := homeHandler{unit.Name, spec.Binding}
-			if err := entry.validate(unit, handlers[key]); err != nil {
+			if err := entry.validate(id, unit, handlers[key]); err != nil {
 				return nil, fmt.Errorf("compose: Home %s: %w", id, err)
 			}
 			delete(handlers, key)
@@ -91,7 +93,7 @@ func nilHomeModel(model extension.HomeComponent) bool {
 	}
 }
 
-func (e *homeEntry) validate(unit extension.Extension, admitted bool) error {
+func (e *homeEntry) validate(id string, unit extension.Extension, admitted bool) error {
 	spec := e.spec
 	switch spec.Scope {
 	case "personal", "connection", homeOwnerScope, homeCompanyScope:
@@ -109,7 +111,7 @@ func (e *homeEntry) validate(unit extension.Extension, admitted bool) error {
 	}
 	if settings {
 		e.fields = cloneFields(configurable.SettingsSchema())
-		if err := e.validateSettings(); err != nil {
+		if err := e.validateSettings(id); err != nil {
 			return err
 		}
 	}
@@ -280,11 +282,10 @@ func cloneFields(fields []extension.HomeSetting) []extension.HomeSetting {
 	return out
 }
 
-func (e homeEntry) validateSettings() error {
+func (e homeEntry) validateSettings(owner string) error {
 	if len(e.fields) == 0 || len(e.fields) > 32 {
 		return errors.New("expected 1 to 32 Home settings")
 	}
-	owner := string(e.unit) + "." + string(e.spec.Name)
 	seen := map[extension.Name]bool{}
 	for _, f := range e.fields {
 		if seen[f.Name] || f.Owner != owner || f.Scope != e.spec.Scope || !validHomeField(f) {
@@ -333,6 +334,10 @@ func validFieldBounds(f extension.HomeSetting) bool {
 	if f.Type != integerField && (f.Min != 0 || f.Max != 0) {
 		return false
 	}
+	// An unset review time inherits the reader’s working hours.
+	if f.Type == timeField && f.Default == "" && f.Owner+"."+string(f.Name) == sellerday.ReviewTimeKey {
+		return f.Effect == scheduleEffect
+	}
 	return acceptsHomeValue(f, f.Default)
 }
 
@@ -343,7 +348,7 @@ func acceptsHomeValue(f extension.HomeSetting, value string) bool {
 	case integerField:
 		n, err := strconv.Atoi(value)
 		return err == nil && strconv.Itoa(n) == value && f.Min <= n && n <= f.Max
-	case "time":
+	case timeField:
 		t, err := time.Parse("15:04", value)
 		return err == nil && t.Format("15:04") == value
 	}

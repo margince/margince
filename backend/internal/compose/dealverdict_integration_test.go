@@ -12,6 +12,7 @@ package compose
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"strconv"
@@ -20,11 +21,13 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/compose/attention"
 	"github.com/margince/margince/backend/internal/compose/dealverdict"
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/modules/activities"
+	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/identity"
@@ -60,12 +63,16 @@ type dealVerdictLane struct {
 	quote string
 	// also is a second message the amount and probability changes cite.
 	also   string
+	fault  error
 	calls  int
 	during func()
 }
 
 func (l *dealVerdictLane) Complete(_ context.Context, _ model.Request) (model.Response, error) {
 	l.calls++
+	if l.fault != nil {
+		return model.Response{}, l.fault
+	}
 	if l.during != nil {
 		l.during()
 	}
@@ -162,7 +169,7 @@ func (v *dealVerdictEnv) logBuyerMessage(t *testing.T, body string) string {
 
 func (v *dealVerdictEnv) run(t *testing.T) {
 	t.Helper()
-	if err := v.pass.RunWorkspace(principal.SystemActing(v.Admin(), closeDateSweepActor)); err != nil {
+	if err := v.pass.RunWorkspace(principal.SystemActing(v.Admin(), closeDateSweepActor), &processorReport{}); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -621,5 +628,119 @@ func TestUnchangedOverdueDealReturnsAfterTwoWeeks(t *testing.T) {
 	v.run(t)
 	if v.lane.calls != calls+1 {
 		t.Fatal("unchanged overdue deal not reassessed")
+	}
+}
+
+func TestCoreHomeObservesOvernightDealCheck(t *testing.T) {
+	t.Parallel()
+	v := setupDealVerdict(t)
+	log := slog.New(slog.DiscardHandler)
+	w := closeDateSweepWorker{pool: v.Pool, corrector: NewCloseDateCorrector(v.Pool, log), closer: newSilentDealCloser(v.Pool, log), verdict: v.pass}
+	if err := w.correctWorkspace(v.Admin(), 1); err != nil {
+		t.Fatal(err)
+	}
+	if got := v.WsScalar(t, `SELECT count(*) FROM system_log WHERE action='home_processor_attempt'
+ AND detail->>'component'=$1 AND detail->>'status'=$2 AND detail ? 'attempt_id' AND detail->>'retries'='1' AND detail->>'version'='1'`, dealCheckID, processorCompleted); got != "1" {
+		t.Errorf("completed deal checks = %s, want one", got)
+	}
+}
+
+func TestAnOvernightStepThatFailsReportsTheDealCheckAsFailed(t *testing.T) {
+	t.Parallel()
+	log := slog.New(slog.DiscardHandler)
+	for step, breakStep := range map[string]func(*closeDateSweepWorker, *pgxpool.Pool){
+		"close dates":  func(w *closeDateSweepWorker, down *pgxpool.Pool) { w.corrector = NewCloseDateCorrector(down, log) },
+		"silent deals": func(w *closeDateSweepWorker, down *pgxpool.Pool) { w.closer = newSilentDealCloser(down, log) },
+	} {
+		t.Run(step, func(t *testing.T) {
+			v := setupDealVerdict(t)
+			down, err := testdb.OwnPool(t.Context(), v.Pool.Config().ConnString())
+			if err != nil {
+				t.Fatal(err)
+			}
+			down.Close()
+			w := closeDateSweepWorker{pool: v.Pool, corrector: NewCloseDateCorrector(v.Pool, log), closer: newSilentDealCloser(v.Pool, log), verdict: v.pass}
+			breakStep(&w, down)
+			if err := w.correctWorkspace(v.Admin(), 2); err == nil {
+				t.Fatal("the job hid its failed step")
+			}
+			if got := v.WsScalar(t, `SELECT count(*) FROM system_log WHERE action='home_processor_attempt'
+ AND detail->>'component'=$1 AND detail->>'status'=$2 AND detail->>'retries'='2'`, dealCheckID, processorFailed); got != "1" {
+				t.Errorf("failed deal checks = %s, want one", got)
+			}
+		})
+	}
+}
+
+func TestAPausedDealCheckIsDisabledOnlyOnceItsReadCommits(t *testing.T) {
+	t.Parallel()
+	v := setupDealVerdict(t)
+	v.WsExec(t, `INSERT INTO setting (key,value) VALUES (@key,'false') ON CONFLICT (key) DO UPDATE SET value=excluded.value`,
+		pgx.StrictNamedArgs{"key": deals.MaintenanceWritesEnabled.Key()})
+	ctx := principal.SystemActing(v.Admin(), closeDateSweepActor)
+
+	report := processorReport{status: processorFailed}
+	if err := v.pass.RunWorkspace(ctx, &report); err != nil || report.status != checkDisabled {
+		t.Fatalf("paused check: %+v %v", report, err)
+	}
+
+	pool, broke, err := testdb.OwnPoolBreakingCommit(t.Context(), v.Pool.Config().ConnString(), deals.MaintenanceWritesEnabled.Key(), false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(pool.Close)
+	v.pass.pool = pool
+	report = processorReport{status: processorFailed}
+	if err := v.pass.RunWorkspace(ctx, &report); err == nil || !broke.Load() || report.status != processorFailed {
+		t.Fatalf("failed commit: %+v %v, broke %t", report, err, broke.Load())
+	}
+}
+
+func TestCoreHomeCheckMatchesAutomaticPolicy(t *testing.T) {
+	t.Parallel()
+	v := setupDealVerdict(t)
+	x, err := RegisterExtensions(nil, nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := v.Admin()
+	err = database.WithTx(ctx, v.Pool, func(tx pgx.Tx) error {
+		for i, kind := range verdictCorrections {
+			field := x.home[dealCheckID].fields[i]
+			mode, err := approvals.AutoApplyModeTx(ctx, tx, v.Rep1, deals.VerdictSwitch(kind))
+			if err != nil {
+				return err
+			}
+			if field.Name != coreName(kind) || (field.Default == "on") != (mode == approvals.ModeAuto) {
+				t.Errorf("%s describes %s %s, policy %s", kind, field.Name, field.Default, mode)
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestCoreHomeDealCheckReportsFailuresWithoutRetryingThePass(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		status string
+		fault  error
+	}{{processorFailed, errors.New("provider unavailable")}, {checkDeferred, ai.ErrBudgetDeferred}, {checkDisabled, nil}} {
+		t.Run(tc.status, func(t *testing.T) {
+			v := setupDealVerdict(t)
+			v.lane.fault = tc.fault
+			if tc.status == checkDisabled {
+				v.pass.brain = nil
+			}
+			var report processorReport
+			if err := v.pass.RunWorkspace(principal.SystemActing(v.Admin(), closeDateSweepActor), &report); err != nil {
+				t.Fatal(err)
+			}
+			if report.status != tc.status || (tc.fault != nil && report.counts[tc.status] == 0) {
+				t.Fatalf("got %+v, expected %s", report, tc.status)
+			}
+		})
 	}
 }

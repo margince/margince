@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: backend/pkg/extension/homecomponent.go backend/internal/compose/homecomponents.go backend/internal/compose/homecontent.go backend/internal/compose/homegrid.go backend/internal/compose/homelayout.go backend/internal/compose/homepanels.go backend/internal/compose/owedday.go backend/internal/compose/sellerday/comparison.go backend/internal/compose/sellerday/comparisonexport.go backend/internal/compose/sellerday/comparisonprogress.go backend/internal/compose/sellerday/comparisonwidgets.go backend/internal/compose/sellerday/comparisonreuse.go backend/internal/compose/homepreferences.go backend/internal/compose/homedealview.go backend/internal/compose/homecorrection.go backend/internal/compose/homeschedule.go backend/internal/compose/sellerday/reviewtime.go backend/internal/compose/processoroperations.go -->
+<!-- describes: backend/internal/compose/homecore.go backend/pkg/extension/homecomponent.go backend/internal/compose/homecomponents.go backend/internal/compose/homecontent.go backend/internal/compose/homegrid.go backend/internal/compose/homelayout.go backend/internal/compose/homepanels.go backend/internal/compose/owedday.go backend/internal/compose/sellerday/comparison.go backend/internal/compose/sellerday/comparisonexport.go backend/internal/compose/sellerday/comparisonprogress.go backend/internal/compose/sellerday/comparisonwidgets.go backend/internal/compose/sellerday/comparisonreuse.go backend/internal/compose/homepreferences.go backend/internal/compose/homedealview.go backend/internal/compose/homecorrection.go backend/internal/compose/homeschedule.go backend/internal/compose/sellerday/reviewtime.go backend/internal/compose/processoroperations.go -->
 # How Home panels get their content
 
 A panel can point to a task in the reader's Worklist. Closing the task changes
@@ -82,6 +82,32 @@ A unit can list [Home components](../../backend/pkg/extension/homecomponent.go)
 without drawing a screen. A content provider receives the reader after the host
 checks access. The provider filters its own rows for that reader.
 
+At start, the [core panels](../../backend/internal/compose/homecore.go)
+keep their saved names. Each section needs a provider. A missing
+provider stops the start. The directory lists a panel once even when it
+has settings. A read checks the current rights of the reader. The Deals
+and Leads panels use the same order as their own lists.
+
+`HomePanels` reads the morning once for the panels in a request.
+`HomeContent` reads one panel. Both check the reader's current rights.
+A failed source returns an error. A blank name shows as `—`. A cut
+ends with `…`.
+
+The daily review and the deal check at night report each pass under
+their own names. The report on the deal check covers the whole job at
+night. A failure in the close dates or the silent deals counts as a
+failed check.
+
+The job that reads mail has two parts. The first can supply shared
+labels. The second reads each waiting message with the rights of its
+reader, with or without those labels. A shared label gives no right to
+read the mail.
+
+`ProcessorSetting` gives the key for the preview. A change to the
+time, the mail choices or the deal checks still needs
+the preview and approval of the service that owns it. Hiding a panel
+does not stop the work.
+
 The [directory](../../backend/internal/compose/homecomponents.go) joins a component
 to a job or subscription that the same unit already runs. Each input names a
 producer and matches the scope, version and unit of its output. An optional
@@ -100,7 +126,8 @@ identifier so the operator can trace repeated deliveries.
 
 A reader with access to AI reports can see which calls share the trace of a
 job attempt. The [report](../../backend/internal/compose/processoroperations.go)
-leaves out cache hits. It counts calls without a price and attempts without
+shows a job only to a reader with the right to read its kind of record.
+It leaves out cache hits. It counts calls without a price and attempts without
 a matching trace separately. A missing trace cannot prove that work was free.
 
 ## Why the comparison stays apart from Home

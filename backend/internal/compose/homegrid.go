@@ -81,7 +81,7 @@ func (s HomeLayouts) choices(ctx context.Context) (HomeChoices, error) {
 	out.Default = s.defaultSections(ctx)
 	out.Panels = slices.Clone(out.Default)
 	for _, desc := range s.Extensions.HomeDirectory(ctx) {
-		if slices.Contains(desc.Definition.Capabilities, "content") {
+		if !extension.HomeSection(desc.ID).Valid() && slices.Contains(desc.Definition.Capabilities, "content") {
 			out.Panels = append(out.Panels, desc.ID)
 		}
 	}

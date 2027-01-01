@@ -80,11 +80,13 @@ func (s HomeLayouts) preferences(ctx context.Context, edit *HomeEdit, write bool
 			return err
 		}
 		view = HomePreferences{Revision: rev, Fields: map[string]HomeValue{}}
-		if auth.Allows(live, "deal", principal.ActionRead) {
+		if (s.Extensions == nil || s.Extensions.home[string(extension.HomeSectionPipeline)].model == nil) && auth.Allows(live, "deal", principal.ActionRead) {
 			view.addSettings(live, "deal", dealFields(), saved)
 		}
 		for _, desc := range s.Extensions.HomeDirectory(live) {
-			view.addSettings(live, desc.Definition.Object, desc.Settings, saved)
+			if desc.Definition.Binding.Kind == "" || s.Extensions.home[desc.ID].unit != "" {
+				view.addSettings(live, desc.Definition.Object, desc.Settings, saved)
+			}
 		}
 		if edit == nil {
 			return nil
