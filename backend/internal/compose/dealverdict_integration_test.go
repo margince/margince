@@ -21,6 +21,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/compose/attention"
 	"github.com/margince/margince/backend/internal/compose/dealverdict"
@@ -641,6 +642,57 @@ func TestCoreHomeObservesOvernightDealCheck(t *testing.T) {
 	if got := v.WsScalar(t, `SELECT count(*) FROM system_log WHERE action='home_processor_attempt'
  AND detail->>'component'=$1 AND detail->>'status'=$2 AND detail ? 'attempt_id' AND detail->>'retries'='1' AND detail->>'version'='1'`, dealCheckID, processorCompleted); got != "1" {
 		t.Errorf("completed deal checks = %s, want one", got)
+	}
+}
+
+func TestAnOvernightStepThatFailsReportsTheDealCheckAsFailed(t *testing.T) {
+	t.Parallel()
+	log := slog.New(slog.DiscardHandler)
+	for step, breakStep := range map[string]func(*closeDateSweepWorker, *pgxpool.Pool){
+		"close dates":  func(w *closeDateSweepWorker, down *pgxpool.Pool) { w.corrector = NewCloseDateCorrector(down, log) },
+		"silent deals": func(w *closeDateSweepWorker, down *pgxpool.Pool) { w.closer = newSilentDealCloser(down, log) },
+	} {
+		t.Run(step, func(t *testing.T) {
+			v := setupDealVerdict(t)
+			down, err := testdb.OwnPool(t.Context(), v.Pool.Config().ConnString())
+			if err != nil {
+				t.Fatal(err)
+			}
+			down.Close()
+			w := closeDateSweepWorker{pool: v.Pool, corrector: NewCloseDateCorrector(v.Pool, log), closer: newSilentDealCloser(v.Pool, log), verdict: v.pass}
+			breakStep(&w, down)
+			if err := w.correctWorkspace(v.Admin(), 2); err == nil {
+				t.Fatal("the job hid its failed step")
+			}
+			if got := v.WsScalar(t, `SELECT count(*) FROM system_log WHERE action='home_processor_attempt'
+ AND detail->>'component'=$1 AND detail->>'status'=$2 AND detail ? 'attempt_id' AND detail->>'retries'='2'`, dealCheckID, processorFailed); got != "1" {
+				t.Errorf("failed deal checks = %s, want one", got)
+			}
+		})
+	}
+}
+
+func TestAPausedDealCheckIsDisabledOnlyOnceItsReadCommits(t *testing.T) {
+	t.Parallel()
+	v := setupDealVerdict(t)
+	v.WsExec(t, `INSERT INTO setting (key,value) VALUES (@key,'false') ON CONFLICT (key) DO UPDATE SET value=excluded.value`,
+		pgx.StrictNamedArgs{"key": deals.MaintenanceWritesEnabled.Key()})
+	ctx := principal.SystemActing(v.Admin(), closeDateSweepActor)
+
+	report := processorReport{status: processorFailed}
+	if err := v.pass.RunWorkspace(ctx, &report); err != nil || report.status != checkDisabled {
+		t.Fatalf("paused check: %+v %v", report, err)
+	}
+
+	pool, broke, err := testdb.OwnPoolBreakingCommit(t.Context(), v.Pool.Config().ConnString(), deals.MaintenanceWritesEnabled.Key(), false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(pool.Close)
+	v.pass.pool = pool
+	report = processorReport{status: processorFailed}
+	if err := v.pass.RunWorkspace(ctx, &report); err == nil || !broke.Load() || report.status != processorFailed {
+		t.Fatalf("failed commit: %+v %v, broke %t", report, err, broke.Load())
 	}
 }
 

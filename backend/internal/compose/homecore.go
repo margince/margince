@@ -482,7 +482,12 @@ func (d HomeDescription) ProcessorSetting(name extension.Name) (string, bool) {
 }
 
 func (x *Extensions) processorDescriptions(ctx context.Context) []HomeDescription {
-	out := coreProcessors()
+	var out []HomeDescription
+	for _, desc := range coreProcessors() {
+		if auth.Allows(ctx, desc.Definition.Object, principal.ActionRead) {
+			out = append(out, desc)
+		}
+	}
 	for _, desc := range x.permittedComponents(ctx) {
 		if desc.Definition.Binding.Kind != "" && x.home[desc.ID].unit != "" {
 			out = append(out, desc)

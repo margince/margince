@@ -81,22 +81,21 @@ func (w *closeDateSweepWorker) Work(ctx context.Context, job *river.Job[CloseDat
 const closeDateSweepActor = "system:close-date"
 
 func (w *closeDateSweepWorker) correctWorkspace(ctx context.Context, retries int) error {
-	wsCtx := ctx
-	wsCtx = principal.SystemActing(wsCtx, closeDateSweepActor)
+	wsCtx := principal.SystemActing(ctx, closeDateSweepActor)
+	// An earlier step that fails also stops the deal check, so the attempt opens
+	// before the first one. Every step shares its correlation id.
+	report := processorReport{status: processorFailed, retries: retries}
+	start := time.Now()
+	defer func() {
+		recordProcessorAttempt(wsCtx, InstallationDB(w.pool), dealCheckID, CloseDateSweepArgs{}.Kind(), report, 0, start)
+	}()
 	if err := w.corrector.SweepWorkspace(wsCtx); err != nil {
 		return jobs.FaultContext(ctx, err)
 	}
 	if _, err := w.closer.CloseWorkspace(wsCtx); err != nil {
 		return jobs.FaultContext(ctx, err)
 	}
-	wsCtx = principal.WithCorrelationID(wsCtx, ids.NewV7())
-	report := processorReport{status: processorFailed, retries: retries}
-	start := time.Now()
-	defer func() {
-		recordProcessorAttempt(wsCtx, InstallationDB(w.pool), dealCheckID, CloseDateSweepArgs{}.Kind(), report, 0, start)
-	}()
-	err := w.verdict.RunWorkspace(wsCtx, &report)
-	return jobs.FaultContext(ctx, err)
+	return jobs.FaultContext(ctx, w.verdict.RunWorkspace(wsCtx, &report))
 }
 
 // followUpReconcileWorker runs the overnight pass for every live workspace.
