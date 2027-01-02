@@ -21,8 +21,10 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 // correctionFlagsKey names the hygiene findings inside a correction's
@@ -172,7 +174,7 @@ func (c *CloseDateCorrector) correct(ctx context.Context, cand closeDateCandidat
 			// which tier wrote which sentence, and a tier that omitted the key
 			// would have its reason withheld for the wrong reason.
 			basisOwnerKey: ownerString(cand.ownerID),
-		})
+		}, false)
 		if err != nil {
 			return "", err
 		}
@@ -217,7 +219,11 @@ func (c *CloseDateCorrector) downgradeAndReview(
 	// and quietBasis answers a fallback rather than an error, so reading it
 	// first costs the same and lands the reason on the row that reports the
 	// change.
-	review.Basis = c.quietBasis(ctx, cand.id, now, loc)
+	if hygiene.MissedEstimate {
+		review.Basis = c.said.missedBasis(*cand.expectedClose, now, loc)
+	} else {
+		review.Basis = c.quietBasis(ctx, cand.id, now, loc)
+	}
 	if hygiene.Provisional {
 		review.Basis += " " + c.said.pacedBasis(StagesToGo(cand.remainingOpen), pace)
 	}
@@ -250,11 +256,29 @@ func (c *CloseDateCorrector) downgradeAndReview(
 		if !row.provisional && (row.expectedClose == nil || !dateOnly(*row.expectedClose).Equal(*hygiene.ProposedClose)) {
 			p.Set("close_date_provisional", false, true)
 		}
-	}, extra)
+	}, extra, hygiene.MissedEstimate)
 	if err != nil {
 		return "", err
 	}
 	return closeDateEffect{wrote: wrote}.outcome(), nil
+}
+
+// missedEstimateAsked reports whether the owner was already asked about this
+// missed date. Answered or not, the question is put once.
+func missedEstimateAsked(ctx context.Context, tx pgx.Tx, dealID ids.DealID, missed string) (bool, error) {
+	if err := auth.Require(ctx, "deal", principal.ActionRead); err != nil {
+		return false, err
+	}
+	var asked bool
+	err := tx.QueryRow(ctx, `
+		SELECT EXISTS (SELECT 1 FROM deal_correction
+		                WHERE deal_id = $1 AND correction = $2 AND cardinality(fields) = 0
+		                  AND standing_close_date = $3)`,
+		dealID, string(CloseDateActionDowngradeAndReview), missed).Scan(&asked)
+	if err != nil {
+		return false, fmt.Errorf("deals: reading the questions already asked: %w", err)
+	}
+	return asked, nil
 }
 
 // answeredByAReversal reports whether somebody has already taken back the

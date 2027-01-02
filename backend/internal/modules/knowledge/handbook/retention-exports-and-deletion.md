@@ -17,6 +17,7 @@ To export or download records from Margince (for example all your contacts), ope
 3. Press **Add condition** and fill it.
 4. Press **Export CSV** or **Export JSON** beside the count of **Matching records**. The file downloads.
 The export holds only records you can see, and every export is written to the audit log. Agents cannot export.
+A deals CSV has a **close_date_provisional** column. It reads **true** where the close date is an estimate nobody confirmed.
 Also called: download, get my data out, backup, extract to Excel or spreadsheet.
 
 ### How do I get all of my company's data out of Margince?

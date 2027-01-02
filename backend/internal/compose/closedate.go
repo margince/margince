@@ -160,6 +160,23 @@ func (r quietReviewReader) nameCounterparties(ctx context.Context, tx pgx.Tx, fa
 	return deals.QuietNames(found), nil
 }
 
+// buyerProgressReader answers the deals module's BuyerProgressReader with the
+// forecast check's own reading of the customer moving a deal.
+type buyerProgressReader struct{}
+
+func (buyerProgressReader) CustomerMovedSince(ctx context.Context, tx pgx.Tx, dealID ids.DealID, since, now time.Time) (bool, error) {
+	var moved bool
+	err := tx.QueryRow(ctx, `
+		SELECT EXISTS (SELECT 1 FROM activity a JOIN activity_link al ON al.activity_id = a.id
+		                WHERE al.deal_id = $1 AND a.archived_at IS NULL AND a.occurred_at > $2
+		                  AND `+customerProgressSQL("a", "al.deal_id", "$3")+`)`,
+		dealID, since, now).Scan(&moved)
+	if err != nil {
+		return false, fmt.Errorf("compose: reading whether the customer moved the deal: %w", err)
+	}
+	return moved, nil
+}
+
 // NewCloseDateCorrector assembles the nightly close-date corrector for
 // the worker process role.
 func NewCloseDateCorrector(pool *pgxpool.Pool, log *slog.Logger) *deals.CloseDateCorrector {
@@ -168,7 +185,7 @@ func NewCloseDateCorrector(pool *pgxpool.Pool, log *slog.Logger) *deals.CloseDat
 	return deals.NewCloseDateCorrector(db,
 		closeDatePolicy{owner: owner},
 		quietReviewReader{db: db, owner: owner},
-		log, DealsInstallation()).WithBaseLanguage(installationLanguage(pool))
+		buyerProgressReader{}, log, DealsInstallation()).WithBaseLanguage(installationLanguage(pool))
 }
 
 // closeDateConfirmEffect executes an approved close-date confirmation:

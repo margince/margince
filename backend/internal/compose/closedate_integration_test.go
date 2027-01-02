@@ -91,7 +91,7 @@ func setupCloseDate(t *testing.T) *closeDateEnv {
 	owner := dealOwnerAuthority{db: e.DB(), users: identity.NewServiceFor(e.DB())}
 	e.corrector = deals.NewCloseDateCorrector(e.DB(),
 		closeDatePolicy{owner: owner},
-		quietReviewReader{db: e.DB(), owner: owner}, quiet, installseam.Deals()).
+		quietReviewReader{db: e.DB(), owner: owner}, buyerProgressReader{}, quiet, installseam.Deals()).
 		SetClock(func() time.Time { return e.day }).WithBaseLanguage(installationLanguage(e.Pool))
 	return e
 }

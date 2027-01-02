@@ -6061,7 +6061,7 @@ public.deal_correction.created_at timestamp with time zone NOT NULL gen=- def=no
 public.deal_correction.deal_correction_audit_log_id_fkey FOREIGN KEY (audit_log_id) REFERENCES audit_log(id) ON DELETE CASCADE
 public.deal_correction.deal_correction_audit_once UNIQUE (audit_log_id)
 public.deal_correction.deal_correction_deal_id_fkey FOREIGN KEY (deal_id) REFERENCES deal(id) ON DELETE CASCADE
-public.deal_correction.deal_correction_moves_something CHECK ((cardinality(fields) > 0))
+public.deal_correction.deal_correction_moves_something CHECK (((cardinality(fields) > 0) OR (correction = 'downgrade_and_review'::text)))
 public.deal_correction.deal_correction_note_activity_id_fkey FOREIGN KEY (note_activity_id) REFERENCES activity(id) ON DELETE SET NULL
 public.deal_correction.deal_correction_pkey PRIMARY KEY (id)
 public.deal_correction.deal_correction_reversal_is_whole CHECK (((reversed_at IS NULL) = (reversed_by IS NULL)))

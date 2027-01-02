@@ -51,6 +51,9 @@ const (
 	ContactRef = "contact_ref"
 	// DealRef is the deal that started a project, an edge written on create only.
 	DealRef = "deal_ref"
+	// CloseDateProvisional marks a deal's close date as an estimate nobody
+	// confirmed. No import field reads it.
+	CloseDateProvisional = "close_date_provisional"
 )
 
 // ByteOrderMark is what Excel needs at the start of a file to read it as UTF-8.
@@ -98,13 +101,17 @@ var unrenderable = map[string][]string{
 	objectProject: {DealRef, Tags},
 }
 
-// ExportedTargets is the import fields of an object that a file carries.
+// ExportedTargets is the columns of an object's file: the import fields it
+// carries, what marks a value as unconfirmed, and the id.
 func ExportedTargets(object string, importFields []string) []string {
 	out := make([]string, 0, len(importFields)+1)
 	for _, field := range importFields {
 		if Renders(object, field) {
 			out = append(out, field)
 		}
+	}
+	if object == objectDeal {
+		out = append(out, CloseDateProvisional)
 	}
 	return append(out, ID)
 }

@@ -47,6 +47,9 @@ func correctionReceiptOfKind(c deals.CorrectionReceipt) Receipt {
 		return verdictReceipt(c)
 	}
 	summary := fmt.Sprintf("Updated close-date confidence on %q", c.DealName)
+	if len(c.Fields) == 0 {
+		summary = fmt.Sprintf("Close date missed on %q", c.DealName)
+	}
 	if slices.Contains(c.Fields, "expected_close_date") {
 		summary = fmt.Sprintf("Changed the close date on %q: %s → %s", c.DealName, correctionDate(c.BeforeClose), correctionDate(c.AfterClose))
 	}
