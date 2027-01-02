@@ -3,7 +3,7 @@
 
 /** @vitest-environment happy-dom */
 import "@testing-library/jest-dom/vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import { takesPress } from "../../design-system/pressable";
@@ -359,14 +359,21 @@ it("saves the workspace notes through the workspace endpoint", async () => {
   ).toBeInTheDocument();
 });
 
-it("hides the workspace card from a member without the update grant", async () => {
-  installFetchStub({
-    "GET /me": () =>
-      jsonResponse(meFixture({ allow: { ai_routing: ["read"] } })),
-  });
-  showWorkspace();
-  await new Promise((done) => setTimeout(done, 50));
-  expect(
-    screen.queryByText(en["aiInstructions.workspaceTitle"]),
-  ).not.toBeInTheDocument();
-});
+it.each([["read"], ["update"]])(
+  "hides the workspace card from a member holding only the %s grant",
+  async (grant) => {
+    let asked = false;
+    installFetchStub({
+      "GET /me": () => {
+        asked = true;
+        return jsonResponse(meFixture({ allow: { ai_routing: [grant] } }));
+      },
+    });
+    showWorkspace();
+    await waitFor(() => expect(asked).toBe(true));
+    await act(async () => {});
+    expect(
+      screen.queryByText(en["aiInstructions.workspaceTitle"]),
+    ).not.toBeInTheDocument();
+  },
+);

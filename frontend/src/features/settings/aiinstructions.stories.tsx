@@ -5,7 +5,6 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, within } from "storybook/test";
 import { ToastProvider, useToast } from "../../design-system/toast";
 import { en } from "../../i18n/en";
-import { meFixture } from "../../testing/mefixture";
 import {
   installFetchStub,
   jsonResponse,
@@ -15,7 +14,6 @@ import {
   AiDraftNotesPanel,
   AiInstructionsPanel,
   AiRewriteNotesPanel,
-  AiWorkspaceInstructionsPanel,
 } from "./aiinstructions";
 import { ExampleNotes } from "./aiinstructions.examples";
 
@@ -156,31 +154,6 @@ export const RewriteNotes: Story = {
       <StoryProviders>
         <ToastProvider>
           <RewritePanel />
-        </ToastProvider>
-      </StoryProviders>
-    );
-  },
-};
-
-export const WorkspaceNotes: Story = {
-  render: () => {
-    installFetchStub({
-      "GET /me": () =>
-        jsonResponse(meFixture({ allow: { ai_routing: ["read", "update"] } })),
-      "GET /ai/task-instructions/mail_assessment": () =>
-        jsonResponse({
-          ...untouched,
-          instruction: "Weekly vendor bulletins are not work for us.",
-          count_as_not_business: ["marketing"],
-          configuration: "3f9a1c0d5be2",
-          layers: ["core", "workspace"],
-          updated_at: "2026-12-01T09:30:00Z",
-        }),
-    });
-    return (
-      <StoryProviders>
-        <ToastProvider>
-          <AiWorkspaceInstructionsPanel />
         </ToastProvider>
       </StoryProviders>
     );

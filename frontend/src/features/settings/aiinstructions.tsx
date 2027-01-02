@@ -14,7 +14,7 @@ import { type Toast, useToast } from "../../design-system/toast";
 import { formatDateTime } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
-import { useCanWrite } from "../../lib/capability";
+import { useCan, useCanWrite } from "../../lib/capability";
 import { unwrap } from "../../lib/problem";
 import { useViewerZone } from "../../lib/viewerzone";
 import { ExampleNotes, withExample } from "./aiinstructions.examples";
@@ -333,8 +333,10 @@ export function AiRewriteNotesPanel({ toast }: Readonly<{ toast: Toast }>) {
  *  format or a safety rule. */
 export function AiWorkspaceInstructionsPanel() {
   const toast = useToast();
+  // The card loads with the read grant and saves with the update grant, so it needs both.
+  const canRead = useCan("ai_routing", "read");
   const canEdit = useCanWrite("ai_routing", "update");
-  if (!canEdit) return null;
+  if (!canRead || !canEdit) return null;
   return (
     <InstructionCard
       toast={toast}

@@ -19634,7 +19634,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Thêm quy tắc riêng bên cạnh cách phân loại mặc định của Margince. Quy tắc chỉ áp dụng cho hộp thư của bạn và không làm thay đổi định dạng kết quả, quy tắc an toàn hay quyền đọc email.",
   "aiInstructions.workspaceTitle": "Quy tắc phân loại email của công ty",
   "aiInstructions.workspaceHelp":
-    "Thêm quy tắc của công ty bên cạnh cách phân loại mặc định của Margince. Quy tắc áp dụng cho hộp thư của mọi thành viên, trước quy tắc riêng của từng thành viên, nên quy tắc riêng thắng khi cùng một điểm. Quy tắc không làm thay đổi định dạng kết quả, quy tắc an toàn hay quyền đọc email.",
+    "Quy tắc của công ty cho mọi hộp thư; quy tắc riêng của thành viên thắng khi cùng một điểm.",
   "aiInstructions.workspaceTextLabel": "Quy tắc của công ty",
   "aiInstructions.workspaceHint":
     "Tối đa 600 ký tự. Nếu để trống, các lựa chọn bên dưới vẫn có hiệu lực.",

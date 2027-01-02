@@ -20206,13 +20206,13 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "aiInstructions.workspaceTitle":
     "Anweisungen des Unternehmens für die Mail-Entscheidung",
   "aiInstructions.workspaceHelp":
-    "Ergänze die Standardentscheidung um die Worte deines Unternehmens. Diese gelten für das Postfach jedes Mitglieds und kommen vor dessen eigenen Anweisungen, sodass dessen Worte bei demselben Punkt gewinnen. Diese ändern nie das Antwortformat, eine Sicherheitsregel oder wer eine Mail lesen darf.",
+    "Firmenanweisungen für jedes Postfach; die eigenen eines Mitglieds gelten bei demselben Punkt zuerst.",
   "aiInstructions.workspaceTextLabel": "Anweisungen des Unternehmens",
   "aiInstructions.workspaceHint":
-    "Bis zu 600 Zeichen. Die Mailarten unten gelten auch bei leerem Text.",
+    "Bis zu 600 Zeichen; die E-Mail-Typen unten gelten auch bei leerem Text.",
   "aiInstructions.workspaceChoices":
-    "Wähle, wie jede Art von Mail für dein Unternehmen zählt. Bei „Margince entscheidet“ wird jede Mail einzeln beurteilt.",
-  "aiInstructions.workspaceClear": "Anweisungen des Unternehmens löschen",
+    "Wähle, wie jeder E-Mail-Typ für dein Unternehmen zählt. Bei „Margince entscheidet“ wird jede Mail einzeln beurteilt.",
+  "aiInstructions.workspaceClear": "Firmenanweisungen löschen",
   "aiInstructions.textLabel": "Deine Anweisungen",
   "aiInstructions.textHint":
     "Bis zu 600 Zeichen. Die Mailarten unten gelten auch bei leerem Text.",

@@ -339,7 +339,6 @@ export const SETTINGS_SECTIONS = {
       "privateMailRequests.title",
       "privateMailRequests.switch",
       "privateMailRequests.share",
-      "aiInstructions.workspaceTitle",
     ],
     prices: [
       "settings.part.models.prices",
