@@ -43,8 +43,13 @@ func logoHeldRule() capture.LogoHeldRule {
 		Kind: confidentialityOrdinary, Floor: confidentialityFloor,
 		Admits: func(row capture.PendingThread) bool {
 			_, held := heldWithoutAModel(row)
+			// The question listed each image as a file it could not read.
+			asked := row
+			for _, name := range row.Attachments {
+				asked.Documents = append(asked.Documents, capture.ThreadDocument{Filename: name, Unreadable: true})
+			}
 			return !held && !capture.ExplicitlyConfidential(row.Subject) &&
-				confidentialityRequestBytes(row) <= runner.MinimumPromptWindow
+				confidentialityRequestBytes(asked) <= runner.MinimumPromptWindow
 		},
 	}
 }

@@ -24,11 +24,13 @@ import (
 )
 
 // logoHeldSQL selects the questions worth inspecting: unsure on a confident
-// opening answer, about a classified mailbox's mail that has a small image.
+// opening answer, about a classified mailbox's mail that has a small image. An
+// answer older than its row was copied from another thread's question.
 var logoHeldSQL = `
 	  FROM capture_thread_verdict v
 	 WHERE v.status = @unsure AND v.kind = @opening
 	   AND v.confidence >= @floor::numeric AND v.confidence <= 1
+	   AND v.resolved_at >= v.created_at
 	   AND EXISTS (SELECT 1 FROM capture_connection c
 	                WHERE c.user_id = v.user_id AND c.mail_posture = @classified)
 	   AND EXISTS (SELECT 1 FROM attachment logo
@@ -100,6 +102,8 @@ type logoThreadMessage struct {
 	kind, subject, body, from      string
 	posture                        string
 	barred, restricted, whole, old bool
+	// alwaysHeld mail came through a mailbox no answer may open.
+	alwaysHeld bool
 }
 
 // OpenLogoHeldThreadTx clears one candidate when signature logos were the sole
@@ -152,20 +156,24 @@ func logoThreadMessagesTx(ctx context.Context, tx pgx.Tx, candidate LogoHeldThre
 	rows, err := tx.Query(ctx, `
 		SELECT a.id, a.kind, coalesce(a.subject, ''), coalesce(a.body, ''), coalesce(a.counterparty_email, ''),
 		       coalesce(i.posture_at_import, ''), `+barredMailSQL("a")+`, a.restricted_at IS NOT NULL,
-		       (`+reviewableMailSQL()+` AND length(a.body) <= $4), a.archived_at IS NOT NULL
+		       (`+reviewableMailSQL()+` AND length(a.body) <= $4), a.archived_at IS NOT NULL,
+		       coalesce(i.posture_at_import, '') = $5 OR EXISTS (SELECT 1 FROM capture_connection c
+		          WHERE c.user_id = i.user_id AND c.mail_posture = $5
+		            AND (cardinality(i.delivered_by) = 0 OR EXISTS (SELECT 1 FROM unnest(i.delivered_by) AS d(mark)
+		                  WHERE split_part(d.mark, ':', 1) = `+storekit.MailboxSQL("c")+`)))
 		  FROM activity a
 		  JOIN capture_import i ON i.activity_id = a.id AND i.user_id = $2
 		 WHERE a.thread_key = $1
 		 ORDER BY a.id
 		 LIMIT $3
-		   FOR UPDATE OF a`, candidate.ThreadKey, candidate.UserID, threadSiblingBatch+1, MaxCapturedBodyChars)
+		   FOR UPDATE OF a`, candidate.ThreadKey, candidate.UserID, threadSiblingBatch+1, MaxCapturedBodyChars, PostureHeld)
 	if err != nil {
 		return nil, fmt.Errorf("capture: reading a thread held for a logo: %w", err)
 	}
 	out, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (logoThreadMessage, error) {
 		var m logoThreadMessage
 		err := r.Scan(&m.id, &m.kind, &m.subject, &m.body, &m.from, &m.posture,
-			&m.barred, &m.restricted, &m.whole, &m.old)
+			&m.barred, &m.restricted, &m.whole, &m.old, &m.alwaysHeld)
 		return m, err
 	})
 	if err != nil {
@@ -182,17 +190,23 @@ var judgementKeys = []string{
 }
 
 // changedSinceAskedTx says whether the judged mail or its files changed after
-// the question was written. A write in that same transaction is its capture.
+// it was asked about: after the question, or after the mail itself when the
+// question moved to a later reply. A write in that same transaction is its
+// capture. Times are transaction starts, so a writer that began up to an hour
+// earlier may still have committed after the model read the mail.
 func changedSinceAskedTx(ctx context.Context, tx pgx.Tx, question, judged ids.UUID) (bool, error) {
 	var changed bool
 	err := tx.QueryRow(ctx, `
 		SELECT EXISTS (SELECT 1 FROM audit_log t
-		                WHERE t.entity_type = 'activity' AND t.entity_id = $2 AND t.occurred_at > v.created_at
-		                  AND t.action <> 'activity_relink'
+		                WHERE t.entity_type = 'activity' AND t.entity_id = $2 AND t.action <> 'create'
+		                  AND t.occurred_at > asked.at - interval '1 hour' AND t.occurred_at <> asked.at
+		                  AND (t.action <> 'activity_relink' OR t.evidence ->> 'reason' LIKE 'own\_address\_%')
 		                  AND (coalesce(t.before, '{}') || coalesce(t.after, '{}')) - $3::text[] <> '{}')
 		    OR EXISTS (SELECT 1 FROM attachment at
-		                WHERE at.entity_type = 'activity' AND at.entity_id = $2 AND at.created_at > v.created_at)
-		  FROM capture_thread_verdict v WHERE v.id = $1`, question, judged, judgementKeys).Scan(&changed)
+		                WHERE at.entity_type = 'activity' AND at.entity_id = $2 AND at.created_at > asked.at)
+		  FROM capture_thread_verdict v JOIN activity a ON a.id = $2,
+		       LATERAL (SELECT greatest(v.created_at, a.created_at) AS at) asked
+		 WHERE v.id = $1`, question, judged, judgementKeys).Scan(&changed)
 	if err != nil {
 		return false, fmt.Errorf("capture: asking whether a judged mail changed: %w", err)
 	}
@@ -209,7 +223,7 @@ func onlyLogosHeldTx(
 	}
 	activities := make([]ids.UUID, 0, len(messages))
 	for _, m := range messages {
-		if m.kind != kindEmail || m.barred || m.restricted {
+		if m.kind != kindEmail || m.barred || m.restricted || m.alwaysHeld {
 			return false, nil
 		}
 		activities = append(activities, m.id)
@@ -267,7 +281,8 @@ func threadLogosTx(ctx context.Context, tx pgx.Tx, activities []ids.UUID, judged
 }
 
 // openLogoHeldTx puts the thread back where its answer found it and applies
-// that answer through the same writer a verdict pass uses.
+// that answer to the judged mail. Each reply waits for its own check, because
+// the stored answer does not say whether a reply once got a worse one.
 func (s *ThreadVerdictStore) openLogoHeldTx(
 	ctx context.Context, tx pgx.Tx, rule LogoHeldRule, candidate LogoHeldThread,
 	judged ids.UUID, seen []string, messages []logoThreadMessage,
@@ -289,7 +304,10 @@ func (s *ThreadVerdictStore) openLogoHeldTx(
 		return nil, fmt.Errorf("capture: clearing a thread held for a logo: %w", err)
 	}
 	row := PendingThread{ThreadKey: candidate.ThreadKey, UserID: candidate.UserID, ActivityID: judged}
-	if _, err := s.RecordOutcomeOnRowTx(ctx, tx, row, VerdictCleared, rule.Kind, seen); err != nil {
+	if err := s.RecordOutcomeTx(ctx, tx, row, VerdictCleared, rule.Kind); err != nil {
+		return nil, err
+	}
+	if _, err := s.recordOutcomeOnWholeThreadTx(ctx, tx, row.ThreadKey, row.UserID, VerdictCleared, rule.Kind, seen, true); err != nil {
 		return nil, err
 	}
 	return activities, nil

@@ -101,11 +101,19 @@ func (s *ThreadVerdictStore) RecordOutcomeOnThreadTx(
 	ctx context.Context, tx pgx.Tx, threadKey string, user ids.UUID,
 	status, kind string, seen []string,
 ) (ThreadOutcome, error) {
+	return s.recordOutcomeOnThreadTx(ctx, tx, threadKey, user, status, kind, seen, CheckMailRevisions(ctx))
+}
+
+// recordOutcomeOnThreadTx with separate leaves every other message of an
+// opened thread to a check of its own.
+func (s *ThreadVerdictStore) recordOutcomeOnThreadTx(
+	ctx context.Context, tx pgx.Tx, threadKey string, user ids.UUID,
+	status, kind string, seen []string, separate bool,
+) (ThreadOutcome, error) {
 	if threadKey == "" || user == ids.Nil {
 		return ThreadOutcome{}, nil
 	}
 	taken := siblingStatusesTaken(status)
-	separate := CheckMailRevisions(ctx)
 	if separate && ClosesOpenMessages(status) {
 		taken = []string{VerdictPending, VerdictCleared}
 	}
@@ -151,9 +159,16 @@ func (s *ThreadVerdictStore) RecordOutcomeOnWholeThreadTx(
 	ctx context.Context, tx pgx.Tx, threadKey string, user ids.UUID,
 	status, kind string, seen []string,
 ) (ThreadOutcome, error) {
+	return s.recordOutcomeOnWholeThreadTx(ctx, tx, threadKey, user, status, kind, seen, CheckMailRevisions(ctx))
+}
+
+func (s *ThreadVerdictStore) recordOutcomeOnWholeThreadTx(
+	ctx context.Context, tx pgx.Tx, threadKey string, user ids.UUID,
+	status, kind string, seen []string, separate bool,
+) (ThreadOutcome, error) {
 	var whole ThreadOutcome
 	for {
-		pass, err := s.RecordOutcomeOnThreadTx(ctx, tx, threadKey, user, status, kind, seen)
+		pass, err := s.recordOutcomeOnThreadTx(ctx, tx, threadKey, user, status, kind, seen, separate)
 		if err != nil {
 			return ThreadOutcome{}, err
 		}

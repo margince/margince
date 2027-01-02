@@ -155,9 +155,16 @@ func TestTheLogoTaskOpensThreadsALogoAloneHeldAndRunsOnce(t *testing.T) {
 		"staff costs": {files: logo, before: stored(`UPDATE activity SET body = '` + staffCostBody + `' WHERE id = @mail`)},
 		"staff costs in a reply": {files: logo, after: stored(`UPDATE activity SET body = '` + staffCostBody + `'
 			WHERE id <> @mail AND thread_key = 'staff costs in a reply'`)},
-		"cut mail":                 {files: logo, before: stored(`UPDATE activity SET body_completeness = 'partial' WHERE id = @mail`)},
-		"longer than the preview":  {files: logo, before: stored(`UPDATE activity SET body = repeat('x ', 900) WHERE id = @mail`)},
-		"edited while open":        {files: logo, open: restoredBody},
+		"cut mail":                {files: logo, before: stored(`UPDATE activity SET body_completeness = 'partial' WHERE id = @mail`)},
+		"longer than the preview": {files: logo, before: stored(`UPDATE activity SET body = repeat('x ', 900) WHERE id = @mail`)},
+		"edited while open":       {files: logo, open: restoredBody},
+		"an edit begun before the question": {files: logo, after: stored(`INSERT INTO audit_log
+			(actor_type, actor_id, action, entity_type, entity_id, after, occurred_at)
+			SELECT 'system', 'system:test', 'update', 'activity', @mail, '{"body": "changed"}', created_at - interval '1 minute'
+			  FROM capture_thread_verdict WHERE id = @question`)},
+		"a participant put back": {files: logo, after: stored(`INSERT INTO audit_log
+			(actor_type, actor_id, action, entity_type, entity_id, after, evidence)
+			VALUES ('system', 'system:test', 'activity_relink', 'activity', @mail, '{"entity_type": "contact"}', '{"reason": "own_address_released"}')`)},
 		"edited after the verdict": {files: logo, after: restoredBody},
 		"a file added later":       {files: logo, after: lateLogo},
 		"withheld file":            {files: logo, after: stored(`UPDATE attachment SET bytes_withheld = true, storage_key = '' WHERE activity_id = @mail`)},
@@ -237,18 +244,78 @@ func TestTheLogoTaskLeavesAMailboxThatNowHoldsEverything(t *testing.T) {
 	}
 }
 
-// Without revision checks a verdict covers the replies of a seen sender too.
-func TestTheLogoTaskOpensTheRepliesAVerdictWouldHaveCovered(t *testing.T) {
+// Without revision checks a live verdict covers a seen sender's replies. The
+// task cannot tell whether such a reply once got a worse answer of its own.
+func TestTheLogoTaskLeavesEveryReplyToItsOwnCheck(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
 	blob := blobstore.NewMemory()
 	ctx := principal.SystemActing(withoutRevisionChecks(t), "system:datatask-test")
 	s := seedHeldForALogo(t, e, blob, logoCase{key: "covered", files: []threadFile{mailLogo}, replyFiles: []threadFile{mailLogo}})
 	runMachineAddressTask(ctx, t, e, logoHeldThreadsDataTask(e.Pool))
-	for _, id := range []ids.UUID{s.mail, s.reply} {
-		if got := activityAudience(t, e, id); got != "workspace" {
-			t.Errorf("a message is %q, want workspace", got)
+	if got := activityAudience(t, e, s.mail); got != "workspace" {
+		t.Errorf("the judged mail is %q, want workspace", got)
+	}
+	if got := activityAudience(t, e, s.reply); got != "participants" {
+		t.Errorf("the reply is %q, want participants", got)
+	}
+	if got := threadStatus(t, e, s.question); got != capture.VerdictPending {
+		t.Errorf("the question is %q, want pending at the reply", got)
+	}
+}
+
+// heldMailbox gives the seat a second mailbox that holds everything.
+const heldMailbox = `INSERT INTO capture_connection (user_id, provider, status, credential_ref, mail_posture)
+	VALUES (@user, 'imap', 'connected', 'vault:test', 'held')`
+
+func TestTheLogoTaskLeavesAThreadAnAlwaysHeldMailboxDelivered(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	blob := blobstore.NewMemory()
+	ctx := principal.SystemActing(withoutRevisionChecks(t), "system:datatask-test")
+	logo := []threadFile{mailLogo}
+	cases := map[string]heldForALogo{
+		"reply held at import": seedHeldForALogo(t, e, blob, logoCase{key: "held at import", files: logo,
+			after: stored(`UPDATE capture_import i SET posture_at_import = 'held' FROM activity a
+				WHERE a.id = i.activity_id AND a.thread_key = 'held at import' AND a.id <> @mail`)}),
+	}
+	stored(heldMailbox)(t, e, blob, ids.Nil, ids.Nil)
+	cases["reply from a mailbox that holds now"] = seedHeldForALogo(t, e, blob, logoCase{key: "holds now", files: logo,
+		after: stored(`UPDATE capture_import i SET delivered_by = ARRAY[(SELECT ` + storekit.MailboxMarkSQL("c") + `
+				FROM capture_connection c WHERE c.user_id = @user AND c.mail_posture = 'held')]
+			FROM activity a WHERE a.id = i.activity_id AND a.thread_key = 'holds now' AND a.id <> @mail`)})
+	runMachineAddressTask(ctx, t, e, logoHeldThreadsDataTask(e.Pool))
+	for name, s := range cases {
+		if got := threadStatus(t, e, s.question); got != capture.VerdictUnsure {
+			t.Errorf("%s: the thread is %q, want unsure", name, got)
 		}
+		for _, id := range []ids.UUID{s.mail, s.reply} {
+			if got := activityAudience(t, e, id); got != "participants" {
+				t.Errorf("%s: a message is %q, want participants", name, got)
+			}
+		}
+	}
+}
+
+// A split conversation inherits its answer, which names a mail of the old one.
+func TestTheLogoTaskLeavesAnAnswerCarriedFromAnotherThread(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	blob := blobstore.NewMemory()
+	ctx := principal.SystemActing(revisionContext(t), "system:datatask-test")
+	s := seedHeldForALogo(t, e, blob, logoCase{key: "before the split", files: []threadFile{mailLogo}})
+	if err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
+		if err := capture.CarryThreadVerdictsTx(ctx, tx, "before the split", "after the split"); err != nil {
+			return err
+		}
+		_, err := tx.Exec(ctx, `UPDATE activity SET thread_key = 'after the split' WHERE id = $1`, s.mail)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	runMachineAddressTask(ctx, t, e, logoHeldThreadsDataTask(e.Pool))
+	if got := activityAudience(t, e, s.mail); got != "participants" {
+		t.Fatalf("the mail is %q, want participants", got)
 	}
 }
 
