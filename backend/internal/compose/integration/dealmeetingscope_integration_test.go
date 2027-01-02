@@ -184,6 +184,12 @@ func TestFilingAMeetingUnderTheDealsProjectRefreshesTheClock(t *testing.T) {
 	}
 	w.file(w.e.Admin(), t, id, activities.RelinkActivityInput{EntityType: "project", EntityID: project.UUID})
 	w.wantClock(t, past, "after the meeting was filed under the project")
+	if _, err := w.e.Activities.UndoProjectFiling(w.e.Admin(), ids.From[ids.ActivityKind](id), undoReason); err != nil {
+		t.Fatal(err)
+	}
+	if clock := w.dealClock(t); clock != nil {
+		t.Errorf("deal last_activity_at = %v after the filing was undone, want none", clock)
+	}
 }
 
 // A held event stays met only while its meeting is about the deal.

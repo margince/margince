@@ -61,7 +61,7 @@ func (s *Store) SetDealRelevance(ctx context.Context, id ids.ActivityID, deal id
 		var project ids.UUID
 		if relevance == relstrength.DealRelevant {
 			var err error
-			if project, err = lockDealRelink(ctx, tx, RelinkActivityInput{EntityType: linkEntityDeal, EntityID: deal}); err != nil {
+			if project, err = lockRelinkReach(ctx, tx, RelinkActivityInput{EntityType: linkEntityDeal, EntityID: deal}, id.UUID); err != nil {
 				return err
 			}
 		}
@@ -101,7 +101,7 @@ func lockMarkedLink(ctx context.Context, tx pgx.Tx, id ids.ActivityID, deal ids.
 	return auth.EnsureChangeable(ctx, tx, linkEntityDeal, deal)
 }
 
-// refileDealProject files the activity on the project lockDealRelink resolved
+// refileDealProject files the activity on the project lockRelinkReach resolved
 // for the deal, unless it already has one. It answers whether it did.
 func refileDealProject(ctx context.Context, tx pgx.Tx, id ids.ActivityID, project ids.UUID) (bool, error) {
 	if project.IsZero() {

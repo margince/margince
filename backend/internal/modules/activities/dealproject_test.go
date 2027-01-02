@@ -14,12 +14,13 @@ import (
 // so no attach probe holds it first.
 func TestAnInheritedProjectIsLockedWithItsDeal(t *testing.T) {
 	deal, project := ids.NewV7(), ids.NewV7()
+	links := []ActivityLinkInput{{EntityType: linkEntityDeal, EntityID: deal}}
 
-	got := dealRelinkTargets(deal, project)
+	got := linkLockTargets(links, project)
 	if !slices.Equal(got.Deals, []ids.UUID{deal}) || !slices.Equal(got.Projects, []ids.UUID{project}) {
 		t.Errorf("a relink onto the deal locks %+v, want the deal and its project", got)
 	}
-	if got := dealRelinkTargets(deal, ids.Nil); len(got.Projects) != 0 {
+	if got := linkLockTargets(links, ids.Nil); len(got.Projects) != 0 {
 		t.Errorf("a deal with no project locks projects %v, want none", got.Projects)
 	}
 }
