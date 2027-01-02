@@ -1367,6 +1367,22 @@ type DomainQuestionPage struct {
 	Page commonapi.PageInfo `json:"page"`
 }
 
+// HeldChatRecap defines model for HeldChatRecap.
+type HeldChatRecap struct {
+	HeldAt   time.Time          `json:"held_at"`
+	Id       openapi_types.UUID `json:"id"`
+	RecordId openapi_types.UUID `json:"record_id"`
+
+	// RecordType The kind of record the recap is filed under.
+	RecordType string `json:"record_type"`
+	Title      string `json:"title"`
+}
+
+// HeldChatRecapListResponse defines model for HeldChatRecapListResponse.
+type HeldChatRecapListResponse struct {
+	Data []HeldChatRecap `json:"data"`
+}
+
 // HeldThread One thread your mailbox is withholding, and what is known about why.
 type HeldThread struct {
 	// ActivityId The message that opened this thread, where this caller may read it: what a

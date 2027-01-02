@@ -342,6 +342,7 @@ func fileNote(ctx context.Context, f filing, said talk, reply chatsummary.Reply)
 		Origin:       activities.OriginAgent,
 	}
 	var note commonapi.Activity
+	held := false
 	err := database.WithTx(ctx, f.pool, func(tx pgx.Tx) error {
 		ctx, err := f.store.FilingContextTx(ctx, tx)
 		if err != nil {
@@ -356,11 +357,7 @@ func fileNote(ctx context.Context, f filing, said talk, reply chatsummary.Reply)
 		case err != nil:
 			return err
 		case !filed.IsZero():
-			if f.root != nil {
-				note, err = f.acts.ReviseChatSummaryTx(ctx, tx, ids.ActivityID{UUID: filed}, activities.ChatSummaryRevision{Subject: reply.Title, Body: body, Metadata: raw})
-			} else {
-				note, err = f.acts.GetActivityTx(ctx, tx, ids.ActivityID{UUID: filed}, storekit.IncludeArchived, activities.CustomColumns{})
-			}
+			note, err = f.reuseNote(ctx, tx, filed, reply, body, raw)
 		default:
 			in.Links = links
 			note, created, err = f.acts.LogActivityTx(ctx, tx, in)
@@ -372,12 +369,32 @@ func fileNote(ctx context.Context, f filing, said talk, reply chatsummary.Reply)
 		if err == nil && !created && !writtenHere(note) {
 			return errSummaryKeyTaken
 		}
+		if err == nil {
+			// A replay that rewrote nothing must not hold again what a colleague released.
+			asked := reply.HeldBy
+			if !created && f.root == nil {
+				asked = ""
+			}
+			held, err = holdNote(principal.WithActor(ctx, chatLinksPrincipal), tx, f.acts, note, asked)
+		}
 		return err
 	})
 	if err != nil {
 		return commonapi.Activity{}, fmt.Errorf("chat summary: filing the note for %s: %w", key, err)
 	}
+	if held {
+		return withheldNote(note), nil
+	}
 	return note, nil
+}
+
+// reuseNote revises the filed note for a pull, and reads it back for a replay.
+func (f filing) reuseNote(ctx context.Context, tx pgx.Tx, filed ids.UUID, reply chatsummary.Reply, body string, raw map[string]any) (commonapi.Activity, error) {
+	id := ids.ActivityID{UUID: filed}
+	if f.root != nil {
+		return f.acts.ReviseChatSummaryTx(ctx, tx, id, activities.ChatSummaryRevision{Subject: reply.Title, Body: body, Metadata: raw})
+	}
+	return f.acts.GetActivityTx(principal.WithActor(ctx, chatLinksPrincipal), tx, id, storekit.IncludeArchived, activities.CustomColumns{})
 }
 
 // priorNote finds a note of the talk on the link's own record. It looks under

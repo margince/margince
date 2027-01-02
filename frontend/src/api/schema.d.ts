@@ -16103,6 +16103,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/capture/chat-recap-holds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The chat recaps an extension held, for the member who may release them.
+         * @description An extension's recap hook may hold the recap of a linked channel. A held recap is read by
+         *     nobody: not the channel's participants, not the owner of its record, not its author. This
+         *     list names each one by its title and its record and never shows its text. Needs the right
+         *     to change capture settings.
+         */
+        get: operations["listHeldChatRecaps"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/capture/chat-recap-holds/{id}/release": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open a held chat recap to the readers of its record.
+         * @description Needs the right to change capture settings, and a recent sign-in. The recap then reads as
+         *     any recap does. It is not held again. The audit trail names who released it. A recap that
+         *     is not held answers `404`, so a repeat writes nothing.
+         */
+        post: operations["releaseHeldChatRecap"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/capture/owner-identities": {
         parameters: {
             query?: never;
@@ -35204,6 +35252,20 @@ export interface components {
             /** Format: date-time */
             readonly created_at: string;
         };
+        HeldChatRecapListResponse: {
+            data: components["schemas"]["HeldChatRecap"][];
+        };
+        HeldChatRecap: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            /** @description The kind of record the recap is filed under. */
+            record_type: string;
+            /** Format: uuid */
+            record_id: string;
+            /** Format: date-time */
+            held_at: string;
+        };
         CaptureCounterpartyHoldListResponse: {
             data: components["schemas"]["CaptureCounterpartyHold"][];
         };
@@ -49786,7 +49848,7 @@ export interface components {
             readonly voice?: components["schemas"]["ActivityVoice"] | null;
             /** @description Who may read this activity's CONTENT once the row is discoverable at all. `workspace`: everyone who can discover it (the default); `participants`: the humans on it (the capturing mailbox owner, anyone stamped as a participant by seat); `selected`: the participants plus the users and teams named through PATCH /activities/{id}/audience. Set only through that endpoint, by a human with write authority over the activity. The colleague who sent a mail that only another member's mailbox captured may read that one copy, when their login address is at one of your company's own domains. */
             readonly audience?: components["schemas"]["ActivityAudience"];
-            /** @description Why `audience` is what it is, for a captured message whose audience the system derived rather than a human set: `posture` (a mailbox asked for it), `workspace_floor` (the company turned mail sharing off), `no_record` (the message is filed under no record), `no_counterparty` (the message named nobody a record could be filed under), `pending_verdict` (nothing has judged the message yet), `verdict` (a classifier held the thread), `counterparty` (the importing seat holds mail with one of its parties), `explicitly_confidential` (the subject marks it confidential), `members_only` (every party is a member of your company; no result opens it, the mailbox owner sharing the thread does), `manual` (a human said so). A classifier's own kind, such as `legal`, may stand in for `verdict`. Null on a row nothing derived. WITHHELD with the content: the reason describes what the message is about, so a colleague who may not read a held message does not learn why it is held either; it is absent whenever `content_state` is `withheld`. */
+            /** @description Why `audience` is what it is, for a captured message whose audience the system derived rather than a human set: `posture` (a mailbox asked for it), `workspace_floor` (the company turned mail sharing off), `no_record` (the message is filed under no record), `no_counterparty` (the message named nobody a record could be filed under), `pending_verdict` (nothing has judged the message yet), `verdict` (a classifier held the thread), `counterparty` (the importing seat holds mail with one of its parties), `explicitly_confidential` (the subject marks it confidential), `members_only` (every party is a member of your company; no result opens it, the mailbox owner sharing the thread does), `manual` (a human said so), `recap_held` (an extension held this chat recap: nobody reads it until a member releases it). A classifier's own kind, such as `legal`, may stand in for `verdict`. Null on a row nothing derived. WITHHELD with the content: the reason describes what the message is about, so a colleague who may not read a held message does not learn why it is held either; it is absent whenever `content_state` is `withheld`. */
             readonly audience_reason?: string | null;
             /**
              * @description Whether this response carries the activity's content. `withheld` means the caller may discover the row (a linked record is theirs to read) but is not in its audience: only the safe markers are filled (id, kind, channel_provider, occurred_at, direction, audience, links, is_done/due_at for a task, call_outcome for a call, provenance and timestamps) and subject, body, thread_key, capture_label, source_id and raw are null. An `available` row is complete.
@@ -99976,6 +100038,52 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+        };
+    };
+    listHeldChatRecaps: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The held recaps, newest first. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeldChatRecapListResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    releaseHeldChatRecap: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Released. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     listCaptureOwnerIdentities: {

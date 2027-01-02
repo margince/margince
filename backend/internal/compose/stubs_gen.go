@@ -1113,6 +1113,14 @@ func (stubs) ReopenWithheldDomain(w nethttp.ResponseWriter, r *nethttp.Request, 
 	httperr.NotImplemented(w, r, "ReopenWithheldDomain")
 }
 
+func (stubs) ListHeldChatRecaps(w nethttp.ResponseWriter, r *nethttp.Request) {
+	httperr.NotImplemented(w, r, "ListHeldChatRecaps")
+}
+
+func (stubs) ReleaseHeldChatRecap(w nethttp.ResponseWriter, r *nethttp.Request, id commonapi.Id) {
+	httperr.NotImplemented(w, r, "ReleaseHeldChatRecap")
+}
+
 func (stubs) ListConsumerMailBaseline(w nethttp.ResponseWriter, r *nethttp.Request, params captureapi.ListConsumerMailBaselineParams) {
 	httperr.NotImplemented(w, r, "ListConsumerMailBaseline")
 }

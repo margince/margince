@@ -25216,6 +25216,48 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '422': { $ref: '#/components/responses/ValidationError' }
 
+  /capture/chat-recap-holds:
+    get:
+      tags: [Capture]
+      operationId: listHeldChatRecaps
+      x-agent-access: human-only
+      x-human-only-reason: security
+      security: [{ cookieAuth: [] }]
+      summary: The chat recaps an extension held, for the member who may release them.
+      description: |
+        An extension's recap hook may hold the recap of a linked channel. A held recap is read by
+        nobody: not the channel's participants, not the owner of its record, not its author. This
+        list names each one by its title and its record and never shows its text. Needs the right
+        to change capture settings.
+      responses:
+        '200':
+          description: The held recaps, newest first.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HeldChatRecapListResponse' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /capture/chat-recap-holds/{id}/release:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Capture]
+      operationId: releaseHeldChatRecap
+      x-agent-access: human-only
+      x-human-only-reason: security
+      security: [{ cookieAuth: [] }]
+      summary: Open a held chat recap to the readers of its record.
+      description: |
+        Needs the right to change capture settings, and a recent sign-in. The recap then reads as
+        any recap does. It is not held again. The audit trail names who released it. A recap that
+        is not held answers `404`, so a repeat writes nothing.
+      responses:
+        '204': { description: Released. }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
   /capture/owner-identities:
     get:
       tags: [Capture]
@@ -51875,6 +51917,23 @@ components:
           description: 'A domain hold covers its subdomains, the way the own-domain matcher reads one.'
         value: { type: string, description: 'The folded address or registrable domain.' }
         created_at: { type: string, format: date-time, readOnly: true }
+    HeldChatRecapListResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/HeldChatRecap' }
+    HeldChatRecap:
+      type: object
+      additionalProperties: false
+      required: [id, title, record_type, record_id, held_at]
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string, maxLength: 500 }
+        record_type: { type: string, maxLength: 40, description: The kind of record the recap is filed under. }
+        record_id: { type: string, format: uuid }
+        held_at: { type: string, format: date-time }
     CaptureCounterpartyHoldListResponse:
       type: object
       required: [data]
@@ -69208,7 +69267,7 @@ components:
             thread), `counterparty` (the importing seat holds mail with one of its parties),
             `explicitly_confidential` (the subject marks it confidential), `members_only` (every
             party is a member of your company; no result opens it, the mailbox owner sharing the
-            thread does), `manual` (a human said so). A classifier's own kind, such as `legal`, may
+            thread does), `manual` (a human said so), `recap_held` (an extension held this chat recap: nobody reads it until a member releases it). A classifier's own kind, such as `legal`, may
             stand in for `verdict`. Null on a row nothing derived. WITHHELD with the content: the reason describes what the
             message is about, so a colleague who may not read a held message does not learn why it is
             held either; it is absent whenever `content_state` is `withheld`.

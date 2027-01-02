@@ -121,6 +121,7 @@ type Server struct {
 	captureOwnerIdentityHandlers
 	unroutedmail.Endpoints
 	captureCounterpartyHoldHandlers
+	chatRecapHoldHandlers
 	conversationSuggestionHandlers
 	claimHandlers
 	recordReferenceHandlers

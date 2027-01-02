@@ -106,6 +106,9 @@ type Reply struct {
 	DecisionQuotes []string `json:"decision_quotes,omitempty"`
 	Decisions      []string `json:"decisions"`
 	OpenQuestions  []string `json:"open_questions"`
+	// HeldBy names the extension unit that held the recap, set after the model
+	// answered. Empty means the note is filed open.
+	HeldBy string `json:"-"`
 }
 
 const systemPrompt = `You read one stretch of talk from a team's chat channel. The channel belongs to one company, deal or project in a CRM.

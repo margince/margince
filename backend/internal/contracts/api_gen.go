@@ -859,6 +859,12 @@ type ServerInterface interface {
 	// Ask about an undecided domain again (admin/ops).
 	// (POST /capture/blocked-domains/{domain}/reopen)
 	ReopenWithheldDomain(w http.ResponseWriter, r *http.Request, domain string)
+	// The chat recaps an extension held, for the member who may release them.
+	// (GET /capture/chat-recap-holds)
+	ListHeldChatRecaps(w http.ResponseWriter, r *http.Request)
+	// Open a held chat recap to the readers of its record.
+	// (POST /capture/chat-recap-holds/{id}/release)
+	ReleaseHeldChatRecap(w http.ResponseWriter, r *http.Request, id commonapi.Id)
 	// Search the shipped consumer-mail baseline.
 	// (GET /capture/consumer-mail-baseline)
 	ListConsumerMailBaseline(w http.ResponseWriter, r *http.Request, params captureapi.ListConsumerMailBaselineParams)
@@ -5465,6 +5471,18 @@ func (_ Unimplemented) SetBlockedDomain(w http.ResponseWriter, r *http.Request) 
 // Ask about an undecided domain again (admin/ops).
 // (POST /capture/blocked-domains/{domain}/reopen)
 func (_ Unimplemented) ReopenWithheldDomain(w http.ResponseWriter, r *http.Request, domain string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// The chat recaps an extension held, for the member who may release them.
+// (GET /capture/chat-recap-holds)
+func (_ Unimplemented) ListHeldChatRecaps(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Open a held chat recap to the readers of its record.
+// (POST /capture/chat-recap-holds/{id}/release)
+func (_ Unimplemented) ReleaseHeldChatRecap(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -23389,6 +23407,58 @@ func (siw *ServerInterfaceWrapper) ReopenWithheldDomain(w http.ResponseWriter, r
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ReopenWithheldDomain(w, r, domain)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListHeldChatRecaps operation middleware
+func (siw *ServerInterfaceWrapper) ListHeldChatRecaps(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListHeldChatRecaps(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ReleaseHeldChatRecap operation middleware
+func (siw *ServerInterfaceWrapper) ReleaseHeldChatRecap(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id commonapi.Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ReleaseHeldChatRecap(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -68020,6 +68090,12 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/capture/blocked-domains/{domain}/reopen", wrapper.ReopenWithheldDomain)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/capture/chat-recap-holds", wrapper.ListHeldChatRecaps)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/capture/chat-recap-holds/{id}/release", wrapper.ReleaseHeldChatRecap)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/capture/consumer-mail-baseline", wrapper.ListConsumerMailBaseline)

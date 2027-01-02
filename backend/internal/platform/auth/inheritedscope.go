@@ -279,31 +279,24 @@ func activityAudienceArm(p principal.Principal, alias string, arg func(any) int)
 // Postgres plans and keeps every copy, so the gate states it once.
 func activityAudienceMembership(p principal.Principal, alias string, arg func(any) int) string {
 	me := arg(p.UserID)
-	// captured_by is `human:<uuid>` for a hand-logged row and
-	// `connector:<name>:<uuid>` for a captured one; both end in the user's
-	// id, so one suffix match names the author and the mailbox owner alike.
-	//
-	// It names ONE seat, though, and a message can arrive in several mailboxes
-	// while the row records only whichever sync landed first. capture_import is
-	// the per-mailbox record, so the arm beside it admits every seat whose own
-	// mailbox delivered the message rather than only the first — the colleague
-	// cc'd on a held thread whose own sync ran second used to fall through to
-	// the participant arm alone, which is a different question (were you on the
-	// mail) from this one (was this your mail).
+	// captured_by ends in the author's or mailbox owner's user id, so one suffix
+	// match names either. A message can arrive in several mailboxes while the row
+	// records only the first sync, so capture_import admits every seat that
+	// received it.
 	teams := arg(p.TeamIDs)
 	// The two membership arms are activityMembershipArm's, composed rather than
 	// repeated. Discovery asks the same question of the same two tables, and a
 	// second copy is how one of them gains an arm the other lacks. The
 	// authorship arm outlasts a team. Whoever sent a reply as a business
 	// account keeps reading it after leaving the account's reader team.
-	ordinary := fmt.Sprintf(`(%[6]s
+	ordinary := fmt.Sprintf(`(NOT %[7]s AND (%[6]s
 	   OR %[5]s
 	   OR %[4]s
 	   OR (%[1]s.audience = 'selected' AND EXISTS (
 	      SELECT 1 FROM activity_audience_member am WHERE am.activity_id = %[1]s.id
 	        AND ((am.subject_type = 'user' AND am.subject_id IN (%[2]s))
-	          OR (am.subject_type = 'team' AND am.subject_id = ANY($%[3]d))))))`,
-		alias, memberIdentitySQL(me), teams, activityMembershipArm(p, alias, arg), memberAuthorshipSQL(alias, me, arg), WorkspaceAudienceSQL(alias))
+	          OR (am.subject_type = 'team' AND am.subject_id = ANY($%[3]d)))))))`,
+		alias, memberIdentitySQL(me), teams, activityMembershipArm(p, alias, arg), memberAuthorshipSQL(alias, me, arg), WorkspaceAudienceSQL(alias), RecapHeldSQL(alias))
 	return ordinary
 }
 
