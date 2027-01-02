@@ -17454,8 +17454,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "captureActivity.filing.ext.link_only":
     "{unit} đã yêu cầu chỉ gắn vào liên hệ đã có",
   "captureActivity.filing.ext.held": "{unit} đã yêu cầu giữ lại",
-  "captureActivity.filing.ext.labeled":
-    "{unit} đã thêm nhãn cho người gửi",
+  "captureActivity.filing.ext.labeled": "{unit} đã thêm nhãn cho người gửi",
   "captureActivity.outcome.deferred_capped": "Không vào hàng đợi",
   "captureActivity.outcome.deferred_sent": "Đã gửi đi kiểm tra",
   "captureActivity.resolution.pending": "Vẫn đang chờ",
