@@ -4826,7 +4826,10 @@ type DealMarginceActivity struct {
 	Answerable bool               `json:"answerable"`
 	Id         openapi_types.UUID `json:"id"`
 	OccurredAt time.Time          `json:"occurred_at"`
-	Subject    *string            `json:"subject,omitempty"`
+
+	// OccurredPrecision How much of an activity's time is known. `instant` is a real moment. `day` is a date with no time of day: the stored instant is noon UTC of that date, so its date is the UTC date, whatever the installation's zone. A meeting of this precision never holds its host's calendar slot.
+	OccurredPrecision commonapi.OccurredPrecision `json:"occurred_precision"`
+	Subject           *string                     `json:"subject,omitempty"`
 }
 
 // DealMarginceChanges defines model for DealMarginceChanges.

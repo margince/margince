@@ -31,11 +31,11 @@ import { DealMarginceChangesCard } from "./deal360/dealmarginchanges";
 import { offerRow, otherOpenTaskRows } from "./deal360/dealoverviewrows";
 import { DealProductsCard } from "./deal360/dealproducts";
 import { DealRoomCard } from "./deal360/dealroomcard";
+import { DealStageCheckCard } from "./deal360/dealstagecheck";
 import type { DealStandingInputs } from "./deal360/dealstanding";
 import { DealEditContext } from "./dealedit";
 import type { Deal, Offer } from "./deals";
 import { StartDeliveryPrompt } from "./dealstartdelivery";
-import { DealStageCheckCard } from "./deal360/dealstagecheck";
 import { DealStatusCardPanel, unreadHead } from "./dealstatus";
 import "./deal360/deal360.css";
 

@@ -201,7 +201,7 @@ func questionStands(ctx context.Context, tx pgx.Tx, dealID, id ids.UUID) (open, 
 	return !answered || (relevance == relstrength.DealRelevant && shared), shared, nil
 }
 
-// readableActivity names an activity to a person who may read it now, and is
+// readableActivity names an activity to a human who may read it now, and is
 // nil for anyone else and for an agent.
 func readableActivity(ctx context.Context, tx pgx.Tx, dealID, id ids.UUID) (*dealsapi.DealMarginceActivity, error) {
 	if deals.ReaderOf(ctx).IsZero() {
@@ -214,8 +214,8 @@ func readableActivity(ctx context.Context, tx pgx.Tx, dealID, id ids.UUID) (*dea
 		return nil, ignoreRefusal(err)
 	}
 	out := dealsapi.DealMarginceActivity{Id: openapi_types.UUID(id)}
-	if err := tx.QueryRow(ctx, `SELECT a.subject, a.occurred_at FROM activity a WHERE a.id = $1 AND `+
-		auth.ActivityReadableClause("a"), id).Scan(&out.Subject, &out.OccurredAt); err != nil {
+	if err := tx.QueryRow(ctx, `SELECT a.subject, a.occurred_at, a.occurred_precision FROM activity a WHERE a.id = $1 AND `+
+		auth.ActivityReadableClause("a"), id).Scan(&out.Subject, &out.OccurredAt, &out.OccurredPrecision); err != nil {
 		return nil, fmt.Errorf("compose: reading the activity a deal's review names: %w", err)
 	}
 	answer, err := mayAnswerRelevance(ctx, tx, dealID, id)

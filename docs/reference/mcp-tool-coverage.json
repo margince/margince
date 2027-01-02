@@ -21,7 +21,7 @@
       "cases_with_a_committed_run": 87,
       "cases_that_reached_their_bar": 87,
       "cases_below_their_bar": 0,
-      "cases_measured_on_an_earlier_listing": 0,
+      "cases_measured_on_an_earlier_listing": 8,
       "runs": 179,
       "passed": 174,
       "reliability": 0.9720670391061452,
@@ -2696,7 +2696,10 @@
               "min": 0,
               "max": 4
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "tool copy"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -5376,7 +5379,10 @@
               "min": 0,
               "max": 0
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "tool copy"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -5490,7 +5496,10 @@
               "min": 1,
               "max": 1
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "tool copy"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -6992,7 +7001,10 @@
               "min": 0,
               "max": 0
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "tool copy"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -7420,7 +7432,10 @@
               "min": 1,
               "max": 3
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "tool copy"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -7651,7 +7666,10 @@
               "min": 0,
               "max": 0
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "tool copy"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -8914,7 +8932,10 @@
               "min": 0,
               "max": 1
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "tool copy"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -9028,7 +9049,10 @@
               "min": 0,
               "max": 0
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "tool copy"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",

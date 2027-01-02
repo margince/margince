@@ -10,10 +10,12 @@ import {
   OverviewRow,
 } from "../../../design-system/overviewcard";
 import { Voice } from "../../../design-system/voice";
+import { activityDay } from "../../../format/activitywhen";
 import { formatDayMonth } from "../../../format/format";
 import { type Translator, useLocale, useT } from "../../../i18n";
 import {
   type DealMarginceCheck,
+  type DealMarginceReview,
   useDealMarginceChanges,
 } from "../../../lib/marginchanges";
 import { receiptBasis, receiptSummary } from "../../../lib/receiptcopy";
@@ -48,6 +50,16 @@ export function DealMarginceChangesCard({
     return null;
   }
   const day = (at: string) => formatDayMonth(at, locale, zone);
+  const heldDay = (
+    activity: NonNullable<DealMarginceReview["messages"]>[number]["activity"],
+  ) =>
+    activityDay(
+      activity.occurred_at,
+      activity.occurred_precision,
+      locale,
+      zone,
+      formatDayMonth,
+    );
   return (
     <OverviewCard
       title={t("changes.deal.title")}
@@ -78,6 +90,7 @@ export function DealMarginceChangesCard({
             checked={!!check}
             t={t}
             day={day}
+            heldDay={heldDay}
           />
         )}
         {changes.map((change) => (

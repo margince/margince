@@ -2629,6 +2629,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "systemJob.approval_notify": "Thông báo phê duyệt",
   "systemJob.assign_owner_release": "Gỡ phân công người phụ trách",
   "systemJob.assurance": "Kiểm tra dự báo",
+  "systemJob.assurance_decision": "Quyết định về kiểm tra dự báo",
   "systemJob.audience_rescope": "Cập nhật phạm vi đọc",
   "systemJob.voice_copy_recheck": "Dọn bài viết mẫu giọng văn",
   "systemJob.authz_disagreement": "Xem lại quyền gửi",

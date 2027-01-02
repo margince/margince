@@ -13,13 +13,10 @@ import { Badge, Button } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
 import { ConfirmModal } from "../../design-system/confirmmodal";
 import { formatNumber } from "../../format/format";
-import { useLocale, usePlural, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n";
+import { useLocale, usePlural, useT } from "../../i18n";
 import { problemMessageOf, unwrap } from "../../lib/problem";
-import {
-  BLOCKED_REASON_LABEL,
-  SUGGESTION_LABEL,
-} from "../../lib/stagemoves";
+import { BLOCKED_REASON_LABEL, SUGGESTION_LABEL } from "../../lib/stagemoves";
 import { CRITERION_KIND_LABEL } from "./criterionkinds";
 
 type Stage = components["schemas"]["Stage"];
@@ -68,7 +65,9 @@ export function StageMoveNotice({
       <Callout
         tone="warning"
         kind="standing"
-        title={t(move.ready ? "stage.moves.offTitle" : "stage.moves.blockedTitle")}
+        title={t(
+          move.ready ? "stage.moves.offTitle" : "stage.moves.blockedTitle",
+        )}
         actions={
           canEdit &&
           suggested.length > 0 && (

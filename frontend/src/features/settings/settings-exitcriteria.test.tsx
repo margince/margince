@@ -348,7 +348,10 @@ describe("a stage Margince cannot move deals out of", () => {
       within(dialog).getByRole("button", { name: en["stage.moves.save"] }),
     );
     await waitFor(() => expect(posted).toHaveLength(3));
-    expect(posted[0]).toMatchObject({ kind: "role_identified", required: true });
+    expect(posted[0]).toMatchObject({
+      kind: "role_identified",
+      required: true,
+    });
     expect(deleted).toHaveLength(0);
     expect(screen.getByRole("dialog")).toBeVisible();
   });
@@ -358,9 +361,7 @@ describe("a stage Margince cannot move deals out of", () => {
     const patched: unknown[] = [];
     const { user, dialog } = await openReview(
       criteriaStub({
-        criteria: [
-          { ...CRITERIA[1], label: "Renamed by us", required: false },
-        ],
+        criteria: [{ ...CRITERIA[1], label: "Renamed by us", required: false }],
         onPost: (body) => posted.push(body),
         onPatch: (body) => patched.push(body),
       }),
@@ -382,14 +383,21 @@ describe("a stage Margince cannot move deals out of", () => {
       criteriaStub({ criteria: [], onPost: (body) => posted.push(body) }),
     );
     render(
-      <StageExitCriteria stage={blocked} stageId="s1" stageName="Discovery" canEdit />,
+      <StageExitCriteria
+        stage={blocked}
+        stageId="s1"
+        stageName="Discovery"
+        canEdit
+      />,
     );
     const user = userEvent.setup();
     await user.click(
       await screen.findByRole("button", { name: en["stage.moves.review"] }),
     );
     const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByText("3 deals stand in this stage.")).toBeVisible();
+    expect(
+      within(dialog).getByText("3 deals stand in this stage."),
+    ).toBeVisible();
     expect(posted).toHaveLength(0);
     await user.click(
       within(dialog).getByRole("button", { name: en["stage.moves.save"] }),

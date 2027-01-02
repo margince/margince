@@ -34,9 +34,9 @@ import {
   CriterionCreateDialog,
   StageExitCriteria,
 } from "./settings.exitcriteria";
-import { StageMoveBadge } from "./settings.stagemoves";
 import { useStageOrder } from "./settings.pipelineorder";
 import { useStageChances } from "./settings.stagechances";
+import { StageMoveBadge } from "./settings.stagemoves";
 import {
   ladderOf,
   onlyClosingStages,

@@ -40,6 +40,7 @@ var dealRuleReaders = map[string]string{
 	"internal/compose/dealclosefacts.go:closeFactsRead":                        "kept-open",
 	"internal/compose/dealprivatemail/dealprivatemail.go:ChecksumSQL":          "evidence",
 	"internal/compose/dealprivatemail/dealprivatemail.go:Read":                 "evidence",
+	"internal/compose/dealundecided.go:undecidedFactsFor":                      "progress",
 	"internal/compose/dealverdictinput.go:readVerdictActivities":               "progress evidence",
 	"internal/compose/jobs_dealbackfill.go:offerBack":                          "kept-open",
 	"internal/compose/weekly/weeklyscorecard.go:scoreDeals":                    "progress",

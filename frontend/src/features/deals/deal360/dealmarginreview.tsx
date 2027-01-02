@@ -8,6 +8,7 @@ import type { DealMarginceReview } from "../../../lib/marginchanges";
 
 type Closing = NonNullable<DealMarginceReview["closing"]>;
 type Day = (at: string) => string;
+type HeldDay = (activity: NonNullable<Closing["meeting"]>) => string;
 
 /** The sentences that name a date when the server sends one. */
 const DATED = {
@@ -20,11 +21,16 @@ function isDated(why: Closing["why"]): why is keyof typeof DATED {
   return why in DATED;
 }
 
-function closingLine(closing: Closing, t: Translator, day: Day): string {
+function closingLine(
+  closing: Closing,
+  t: Translator,
+  day: Day,
+  heldDay: HeldDay,
+): string {
   const { why, next_on, meeting } = closing;
   if (meeting) {
     return t("changes.closing.meeting", {
-      date: day(meeting.occurred_at),
+      date: heldDay(meeting),
       subject: meeting.subject || t("changes.review.noSubject"),
     });
   }
@@ -89,12 +95,14 @@ export function DealReviewRows({
   checked,
   t,
   day,
+  heldDay,
 }: Readonly<{
   dealId: string;
   review: DealMarginceReview;
   checked: boolean;
   t: Translator;
   day: Day;
+  heldDay: HeldDay;
 }>) {
   const { closing, messages } = review;
   return (
@@ -107,7 +115,7 @@ export function DealReviewRows({
               ? "changes.closing.dueTitle"
               : "changes.closing.title",
           )}
-          sub={closingLine(closing, t, day)}
+          sub={closingLine(closing, t, day, heldDay)}
           right={
             closing.meeting?.answerable ? (
               <DealRelevanceAnswers
@@ -126,7 +134,7 @@ export function DealReviewRows({
             subject: activity.subject || t("changes.review.noSubject"),
           })}
           sub={[
-            day(activity.occurred_at),
+            heldDay(activity),
             t(`changes.review.unplaced.${why}`),
             shared ? t("changes.review.shared") : "",
           ]

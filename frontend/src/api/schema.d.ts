@@ -71600,6 +71600,7 @@ export interface components {
             subject?: string;
             /** Format: date-time */
             occurred_at: string;
+            occurred_precision: components["schemas"]["OccurredPrecision"];
             /** @description Whether the reader may say if it is about this deal. */
             answerable: boolean;
         };

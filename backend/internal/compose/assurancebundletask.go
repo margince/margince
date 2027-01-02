@@ -90,7 +90,7 @@ func retireDecisionTask(store *activities.Store) assurance.RetireTaskFunc {
 	}
 }
 
-// answeringAssuranceStore is the store a person's answer goes through.
+// answeringAssuranceStore is the store a human's answer goes through.
 func answeringAssuranceStore(pool *pgxpool.Pool) *assurance.Store {
 	return assurance.NewStore(InstallationDB(pool)).WithSignalDecision(DecideAssuranceSignal).
 		WithRetireTask(retireDecisionTask(activities.NewStore(InstallationDB(pool))))

@@ -156,17 +156,17 @@ nightly check names such a deal **Deal needs a decision** and gives one reason.
 When more than one fits, you see the first in this list:
 
 - The customer said no, but later contact or work keeps the deal open.
-- No customer has answered or met, and nothing has progressed for more than 60
-  days.
-- The latest offer expired more than 60 days ago, with no customer progress
+- No customer has answered or had a meeting with you, and nothing has progressed
+  for more than 60 days.
+- The newest offer expired more than 60 days ago, with no customer progress
   since.
 - The customer has said nothing for longer than the limit above, and the owner
   turned automatic closing off.
 
-Your own notes and mail are not customer progress. A pilot, competing suppliers,
+Your own notes and mail are not customer progress. A test run, other suppliers,
 a missing price or a low win probability raise nothing on their own. Margince
 also raises nothing while a wait, a planned meeting, an owed reply or a legal
-hold stands. Incomplete mail raises nothing either.
+hold stands. It raises nothing either when it could not read all the mail.
 
 The check shows the reason, the owner and the review date. It shows the weighted
 value only when a current or later quarter's forecast counts the deal.
@@ -240,7 +240,9 @@ read on time (the mailbox), or empty. Anyone else sees only that the check ran,
 and so does an agent acting for the owner.
 
 ### Why did Margince not close my deal, or not change it?
-The card of an open deal says why Margince does not close it as lost, as things stand now. The owner sees the reason, such as the switch, an unread mailbox, a wait, or a silence that is still too short, with the date when one is known. A meeting that holds the deal open is named to anyone who may see it, and everyone else reads only that a meeting is planned. **Not about this deal** on that row stops the meeting holding the deal. If the latest check did not finish or did not run, the card says so and keeps the last finished one.
+The card of an open deal says why Margince does not close it as lost, as things stand now. The owner sees the reason, with a date when there is one. It may be the switch, an unread mailbox, a wait, or too few days with no word from the customer.
+
+A meeting that holds the deal open is named to anyone who may see it, and everyone else reads only that a meeting is planned. **Not about this deal** on that row stops the meeting holding the deal. If the newest check did not finish or did not run, the card says so and keeps the last finished one.
 Also called: why is my deal still open, overdue deal not closed, check failed.
 
 When Margince cannot tell which deal a message is about, the owner sees the

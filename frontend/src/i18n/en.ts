@@ -2612,6 +2612,7 @@ export const en = {
   "systemJob.approval_notify": "Approval notification",
   "systemJob.assign_owner_release": "Assignee release",
   "systemJob.assurance": "Forecast check",
+  "systemJob.assurance_decision": "Forecast check decision",
   "systemJob.audience_rescope": "Audience update",
   "systemJob.voice_copy_recheck": "Voice sample cleanup",
   "systemJob.authz_disagreement": "Send permission review",

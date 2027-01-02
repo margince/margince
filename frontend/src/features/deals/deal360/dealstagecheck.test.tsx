@@ -20,9 +20,7 @@ function serve(check: Check | undefined, admin = false) {
     vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input instanceof Request ? input.url : input);
       if (url.endsWith("/v1/me")) {
-        return jsonResponse(
-          meFixture({ allow: admin ? PIPELINE_ADMIN : {} }),
-        );
+        return jsonResponse(meFixture({ allow: admin ? PIPELINE_ADMIN : {} }));
       }
       return jsonResponse({ data: [], page: {}, stage_check: check });
     }),
@@ -51,7 +49,13 @@ describe("DealStageCheckCard", () => {
       automatic_move: { enabled: true, ready: true },
       criteria: [
         met,
-        { ...met, criterion_id: "c2", label: "Demo", kind: "event_held", met: false },
+        {
+          ...met,
+          criterion_id: "c2",
+          label: "Demo",
+          kind: "event_held",
+          met: false,
+        },
       ],
     });
     expect(await screen.findByText(en["deal.stageCheck.met"])).toBeVisible();
@@ -96,8 +100,6 @@ describe("DealStageCheckCard", () => {
       },
       true,
     );
-    expect(
-      await screen.findByText(en["deal.stageCheck.setUp"]),
-    ).toBeVisible();
+    expect(await screen.findByText(en["deal.stageCheck.setUp"])).toBeVisible();
   });
 });

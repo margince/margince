@@ -3569,7 +3569,8 @@ Data is delimited by <untrusted-fence> … </untrusted-fence> (the opening marke
                 },
                 "criterion_id": {
                   "enum": [
-                    ""
+                    "",
+                    "c1"
                   ],
                   "type": "string"
                 },
@@ -3612,7 +3613,8 @@ Data is delimited by <untrusted-fence> … </untrusted-fence> (the opening marke
           },
           "stage_id": {
             "enum": [
-              ""
+              "",
+              "s1"
             ],
             "type": "string"
           }

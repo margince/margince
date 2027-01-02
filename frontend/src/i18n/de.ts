@@ -2713,6 +2713,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "systemJob.approval_notify": "Freigabebenachrichtigung",
   "systemJob.assign_owner_release": "Freigabe der Verantwortung",
   "systemJob.assurance": "Prognoseprüfung",
+  "systemJob.assurance_decision": "Entscheidung der Prognoseprüfung",
   "systemJob.audience_rescope": "Aktualisierung der Zielgruppe",
   "systemJob.voice_copy_recheck": "Bereinigung der Schreibproben",
   "systemJob.authz_disagreement": "Prüfung der Versandberechtigung",

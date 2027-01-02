@@ -69,7 +69,9 @@ export function DealStageCheckCard({
       })}
       action={
         needsSetup && canSetUp ? (
-          <AppLink href="#/settings/deals">{t("deal.stageCheck.setUp")}</AppLink>
+          <AppLink href="#/settings/deals">
+            {t("deal.stageCheck.setUp")}
+          </AppLink>
         ) : undefined
       }
       foot={<StandingLine check={check} canSetUp={canSetUp} />}
@@ -80,9 +82,7 @@ export function DealStageCheckCard({
             <OverviewRow
               key={criterion.criterion_id}
               title={criterion.label}
-              sub={
-                criterion.met ? undefined : t(NEXT_ACTION[criterion.kind])
-              }
+              sub={criterion.met ? undefined : t(NEXT_ACTION[criterion.kind])}
               right={<CriterionBadge criterion={criterion} />}
             />
           ))}

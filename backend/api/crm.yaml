@@ -96518,11 +96518,12 @@ components:
     DealMarginceActivity:
       type: object
       description: An activity the reader may read.
-      required: [id, occurred_at, answerable]
+      required: [id, occurred_at, occurred_precision, answerable]
       properties:
         id: { type: string, format: uuid }
         subject: { type: string }
         occurred_at: { type: string, format: date-time }
+        occurred_precision: { $ref: '#/components/schemas/OccurredPrecision' }
         answerable: { type: boolean, description: Whether the reader may say if it is about this deal. }
 
     DealMarginceMessage:

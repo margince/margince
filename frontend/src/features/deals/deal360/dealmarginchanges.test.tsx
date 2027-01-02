@@ -132,6 +132,7 @@ const MEETING = {
   id: "00000000-0000-7000-8000-000000000301",
   subject: "Rollout workshop",
   occurred_at: "2026-11-12T09:00:00Z",
+  occurred_precision: "instant",
   answerable: true,
 };
 
