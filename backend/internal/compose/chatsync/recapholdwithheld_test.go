@@ -15,7 +15,7 @@ func TestAWithheldFilingCarriesNoLinksAndNoContent(t *testing.T) {
 	t.Parallel()
 	text := "the recap"
 	links := []commonapi.ActivityLink{{}}
-	raw := map[string]interface{}{"channel": "private"}
+	raw := map[string]any{"channel": "private"}
 	note := commonapi.Activity{Subject: &text, Body: &text, SourceId: &text, Links: &links, AudienceReason: &text, Raw: &raw}
 	got := withheldNote(note, 3)
 	if got.Links != nil || got.Subject != nil || got.Body != nil || got.SourceId != nil || got.AudienceReason != nil || got.Raw != nil {
