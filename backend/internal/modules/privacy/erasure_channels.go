@@ -256,9 +256,13 @@ func purgeChannelRawCapture(ctx context.Context, tx pgx.Tx, identities []channel
 
 // forgetChoiceNamingTx clears the account and name a held forward keeps while
 // its colleague chooses the contact. The forward is the colleague's and stays.
+// A scoped user ID names another customer on another account, so a forward known
+// to come through another account keeps its choice.
 func forgetChoiceNamingTx(ctx context.Context, tx pgx.Tx, identity channelIdentity) error {
 	if _, err := tx.Exec(ctx, `UPDATE raw_capture r SET ask_choice_user = NULL, ask_choice_name = NULL, ask_choice_contacts = NULL, ask_choice_at = NULL
-		  FROM activity a WHERE a.raw_capture_id = r.id AND r.held_by IS NOT NULL AND a.channel_provider = $1 AND r.ask_choice_user = $2`, identity.Provider, identity.ChannelUserID); err != nil {
+		  FROM activity a WHERE a.raw_capture_id = r.id AND r.held_by IS NOT NULL AND a.channel_provider = $1 AND r.ask_choice_user = $2
+		   AND ($3 = '' OR NOT EXISTS (SELECT 1 FROM channel_connection c WHERE c.id = r.held_connection AND c.account_id <> $3))`,
+		identity.Provider, identity.ChannelUserID, identity.AccountScope); err != nil {
 		return fmt.Errorf("privacy: clearing the account a held forward keeps for its choice: %w", err)
 	}
 	return nil
