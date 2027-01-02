@@ -6,10 +6,10 @@
 package winchance_test
 
 // A deal has one win chance, the number forecasting.ResolveWinChance gives.
-// Ten readers show or weight it. They are the deal read, list, facts list and
-// write reply, the worklist figures, the Home queue, the forecast, the report
-// table, revenue by month and assurance. The probability filter and a saved list select by it. A
-// quiet deal is halved while too few closed deals show what quiet does. After
+// Ten readers show or weight it. Four are the deal read, list, facts list and
+// write reply. The others are the worklist figures, the Home queue, the
+// forecast, the report table, revenue by month and assurance. The probability
+// filter and a saved list select by it. A quiet deal is halved while too few closed deals show what quiet does. After
 // that the learned effect moves it. The accuracy view reads frozen forecasts.
 
 import (
