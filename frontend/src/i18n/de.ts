@@ -5247,7 +5247,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Die monatliche Rundung ändert die Summe um {difference}. Bestätigen speichert diese Summe.",
   "revenue.title": "Umsatz nach Monat",
   "revenue.basis":
-    "Gewonnene Deals zählen voll. Offene Deals werden mit ihrer eigenen Gewinnchance gewichtet, wie auf der Deal-Seite und im Forecast. Zahlungen folgen den Produktpositionen, in der Basiswährung.",
+    "Gewonnene Deals zählen voll. Offene Deals werden mit ihrer eigenen Gewinnchance gewichtet, wie auf der Deal-Seite und in der Prognose. Zahlungen folgen den Produktpositionen, in der Basiswährung.",
   "revenue.from": "Erster Monat",
   "revenue.to": "Letzter Monat",
   "revenue.csv": "CSV herunterladen",
@@ -10789,7 +10789,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "review.decision.refused":
     "Der Kunde hat abgesagt, aber späterer Kontakt oder spätere Arbeit hält den Deal offen.",
   "review.decision.cold":
-    "Noch hat kein Kunde geantwortet oder sich mit uns getroffen. Seit {days} Tagen kein Fortschritt.",
+    "Noch gab es keine Antwort und keinen Termin mit dem Kunden. Seit {days} Tagen kein Fortschritt.",
   "review.decision.expired":
     "Das letzte Angebot ist abgelaufen. Seitdem gab es keinen Fortschritt beim Kunden.",
   "review.decision.silentOff":
@@ -13773,7 +13773,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "stage.moves.ladderTitle":
     "Margince kann Deals aus diesen Phasen nicht weiterschieben: {names}",
   "stage.moves.ladderNote":
-    "Öffnen Sie eine Phase, um den Grund zu sehen und was fehlt.",
+    "Öffne eine Phase, um den Grund zu sehen und was fehlt.",
   "stage.moves.blockedTitle":
     "Margince kann Deals aus dieser Phase nicht weiterschieben",
   "stage.moves.offTitle": "Automatische Phasenwechsel sind ausgeschaltet",
@@ -13792,6 +13792,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "stage.moves.makeRequired": "„{name}“ erforderlich machen",
   "stage.moves.holdLabel":
     "Einrichtung unvollständig: entfernen, sobald die anderen Kriterien stehen",
+  "stage.moves.allRequired":
+    "Alle vorgeschlagenen Kriterien sind schon erforderlich.",
   "stage.moves.noMoveNow":
     "Beim Speichern wird kein Deal verschoben. Eine spätere Prüfung verschiebt ihn nur, wenn Belege alle erforderlichen Kriterien erfüllen.",
   "stage.moves.suggest.buyerNeed": "Kunde hat den Bedarf bestätigt",
@@ -13804,22 +13806,22 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "deal.stageCheck.ready":
     "Margince kann den Deal weiterschieben, sobald alle erforderlichen Punkte erfüllt sind.",
   "deal.stageCheck.off":
-    "Margince schiebt diesen Deal nicht selbst weiter. Schieben Sie den Deal selbst weiter.",
-  "deal.stageCheck.moveYourself": "Sie können den Deal selbst weiterschieben.",
+    "Margince schiebt diesen Deal nicht selbst weiter. Schiebe den Deal selbst weiter.",
+  "deal.stageCheck.moveYourself": "Du kannst den Deal selbst weiterschieben.",
   "deal.stageCheck.askAdmin":
-    "Bitten Sie einen Pipeline-Admin, Kriterien anzulegen, oder schieben Sie den Deal selbst weiter.",
+    "Frage einen Pipeline-Admin nach Kriterien oder schiebe den Deal selbst weiter.",
   "deal.stageCheck.next.buyerConfirmed":
     "Braucht eine Nachricht des Kunden, die das sagt.",
   "deal.stageCheck.next.termsAccepted":
     "Braucht die Zustimmung zu den Bedingungen in einer eigenen Nachricht des Kunden.",
   "deal.stageCheck.next.eventHeld":
-    "Braucht ein stattgefundenes Meeting beim Deal.",
+    "Braucht einen stattgefundenen Termin beim Deal.",
   "deal.stageCheck.next.documentSigned":
     "Braucht das unterschriebene Dokument beim Deal.",
   "deal.stageCheck.next.roleIdentified":
-    "Braucht die Person in dieser Rolle beim Deal.",
+    "Braucht den Kontakt in dieser Rolle beim Deal.",
   "deal.stageCheck.next.custom":
-    "Braucht eine Nachricht, ein Meeting oder eine Notiz beim Deal, die das zeigt.",
+    "Braucht eine Nachricht, einen Termin oder eine Notiz beim Deal als Beleg.",
   "deal.stageCheck.next.legalReviewed":
     "Braucht die Freigabe der Rechtsabteilung.",
   "stage.criteria.title": "Austrittskriterien",
@@ -24837,7 +24839,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "changes.review.unplaced.other_deal":
     "Das scheint zu anderer Arbeit zu gehören, deshalb hat Margince daraus nichts geändert",
   "changes.review.shared":
-    "Sie hängt auch an einem anderen offenen Deal. Markiere dort, dass sie nicht zu jenem Deal gehört",
+    "Diese Nachricht hängt auch an einem anderen offenen Deal. Markiere dort, dass sie nicht zu jenem Deal gehört",
   "changes.closing.title": "Nicht als verloren geschlossen",
   "changes.closing.dueTitle":
     "Wird bei der nächsten Prüfung als verloren geschlossen",

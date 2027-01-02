@@ -348,7 +348,7 @@ export function DealOverviewPane({
             }
             onCreate={canWrite ? onCreateOffer : undefined}
           />
-          {deal.status === "open" && !deal.archived_at && (
+          {deal.status === "open" && !deal.archived_at && deal.stage_id && (
             <DealStageCheckCard dealId={deal.id} stageId={deal.stage_id} />
           )}
           {!deal.archived_at && (

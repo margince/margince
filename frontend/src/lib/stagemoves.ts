@@ -5,7 +5,7 @@
 // setup and the deal page.
 
 import type { components } from "../api/schema";
-import type { MessageKey } from "../i18n";
+import type { MessageKey } from "../i18n/en";
 
 type Move = components["schemas"]["StageAutomaticMove"];
 

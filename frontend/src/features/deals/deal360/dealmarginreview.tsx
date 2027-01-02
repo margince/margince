@@ -4,6 +4,7 @@
 import { DealRelevanceAnswers } from "../../../components/dealdecline";
 import { OverviewRow } from "../../../design-system/overviewcard";
 import type { Translator } from "../../../i18n";
+import type { MessageKey } from "../../../i18n/en";
 import type { DealMarginceReview } from "../../../lib/marginchanges";
 
 type Closing = NonNullable<DealMarginceReview["closing"]>;
@@ -11,15 +12,11 @@ type Day = (at: string) => string;
 type HeldDay = (activity: NonNullable<Closing["meeting"]>) => string;
 
 /** The sentences that name a date when the server sends one. */
-const DATED = {
+const DATED: Partial<Record<Closing["why"], MessageKey>> = {
   customer_waiting: "changes.closing.dated.customer_waiting",
   answered_earlier: "changes.closing.dated.answered_earlier",
   silence_too_short: "changes.closing.dated.silence_too_short",
-} as const;
-
-function isDated(why: Closing["why"]): why is keyof typeof DATED {
-  return why in DATED;
-}
+};
 
 function closingLine(
   closing: Closing,
@@ -34,8 +31,9 @@ function closingLine(
       subject: meeting.subject || t("changes.review.noSubject"),
     });
   }
-  if (next_on && isDated(why)) {
-    return t(DATED[why], { date: day(next_on) });
+  const dated = DATED[why];
+  if (next_on && dated) {
+    return t(dated, { date: day(next_on) });
   }
   return t(`changes.closing.why.${why}`);
 }

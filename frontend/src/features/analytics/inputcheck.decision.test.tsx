@@ -152,7 +152,9 @@ describe("a deal that needs a decision", () => {
     ).toBeInTheDocument();
     expect(screen.getByText(en["review.decision.owner"])).toBeInTheDocument();
     expect(
-      screen.getByRole("radio", { name: /Keep the deal open/ }),
+      screen.getByRole("radio", {
+        name: new RegExp(en["review.decision.keep"]),
+      }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("radio", { name: en["review.decision.later"] }),
@@ -194,7 +196,11 @@ describe("a deal that needs a decision", () => {
   it("keeps the deal open with the reason the owner states", async () => {
     const sent = show(decision("silent_close_off", 130));
     const user = await openSheet();
-    await user.click(screen.getByRole("radio", { name: /Keep the deal open/ }));
+    await user.click(
+      screen.getByRole("radio", {
+        name: new RegExp(en["review.decision.keep"]),
+      }),
+    );
     await user.type(
       screen.getByRole("textbox", { name: new RegExp(en["review.reason"]) }),
       "Budget moves to spring",

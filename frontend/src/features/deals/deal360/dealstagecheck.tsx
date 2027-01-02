@@ -11,8 +11,10 @@ import {
   OverviewList,
   OverviewRow,
 } from "../../../design-system/overviewcard";
-import { type MessageKey, useLocale, useT } from "../../../i18n";
+import { useLocale, useT } from "../../../i18n";
+import type { MessageKey } from "../../../i18n/en";
 import { useCanWrite } from "../../../lib/capability";
+import { labelFor } from "../../../lib/labelfor";
 import { translatedLabel } from "../../../lib/labeltranslation";
 import { unwrap } from "../../../lib/problem";
 import { BLOCKED_REASON_LABEL } from "../../../lib/stagemoves";
@@ -82,7 +84,11 @@ export function DealStageCheckCard({
             <OverviewRow
               key={criterion.criterion_id}
               title={criterion.label}
-              sub={criterion.met ? undefined : t(NEXT_ACTION[criterion.kind])}
+              sub={
+                criterion.met
+                  ? undefined
+                  : t(labelFor(NEXT_ACTION, criterion.kind))
+              }
               right={<CriterionBadge criterion={criterion} />}
             />
           ))}
@@ -95,12 +101,18 @@ export function DealStageCheckCard({
 function CriterionBadge({ criterion }: Readonly<{ criterion: Criterion }>) {
   const t = useT();
   if (criterion.met) {
-    return <Badge tone="success">{t("deal.stageCheck.met")}</Badge>;
+    return (
+      <Badge job="status" tone="success">
+        {t("deal.stageCheck.met")}
+      </Badge>
+    );
   }
   return criterion.required ? (
-    <Badge tone="warning">{t("deal.stageCheck.missing")}</Badge>
+    <Badge job="status" tone="warning">
+      {t("deal.stageCheck.missing")}
+    </Badge>
   ) : (
-    <Badge>{t("deal.stageCheck.optional")}</Badge>
+    <Badge job="category">{t("deal.stageCheck.optional")}</Badge>
   );
 }
 
@@ -116,7 +128,7 @@ function StandingLine({
     const setup = move.blocked_reason !== "manual_only";
     return (
       <>
-        {t(BLOCKED_REASON_LABEL[move.blocked_reason])}{" "}
+        {t(labelFor(BLOCKED_REASON_LABEL, move.blocked_reason))}{" "}
         {t(
           !setup || canSetUp
             ? "deal.stageCheck.moveYourself"

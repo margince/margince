@@ -86,7 +86,7 @@ it("opens a change's Details with the date of the message Margince read", async 
               label: "Buyer confirmation",
             },
             source_occurred_at: "2026-11-01T09:30:00Z",
-            source_occurred_precision: "instant",
+            source_occurred_precision: "instant" as const,
           },
         ],
       }),
@@ -132,7 +132,7 @@ const MEETING = {
   id: "00000000-0000-7000-8000-000000000301",
   subject: "Rollout workshop",
   occurred_at: "2026-11-12T09:00:00Z",
-  occurred_precision: "instant",
+  occurred_precision: "instant" as const,
   answerable: true,
 };
 
@@ -163,7 +163,9 @@ it("keeps the last finished check beside a later one that failed", async () => {
     messages: [],
   });
   expect(
-    await screen.findByText(/The check on .* did not finish/),
+    await screen.findByText(
+      new RegExp(en["changes.review.missed.failed"].replace("{date}", ".*")),
+    ),
   ).toBeTruthy();
   expect(screen.getByText(/The last finished check was on/)).toBeTruthy();
 });

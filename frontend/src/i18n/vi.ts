@@ -13387,6 +13387,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "stage.moves.makeRequired": "Đặt “{name}” thành bắt buộc",
   "stage.moves.holdLabel":
     "Thiết lập chưa xong: xóa mục này khi các điều kiện khác đã đủ",
+  "stage.moves.allRequired": "Mọi điều kiện đề xuất đều đã là bắt buộc.",
   "stage.moves.noMoveNow":
     "Lưu không chuyển deal nào. Lần kiểm tra sau chỉ chuyển khi bằng chứng đáp ứng mọi điều kiện bắt buộc.",
   "stage.moves.suggest.buyerNeed": "Khách hàng đã xác nhận nhu cầu",
@@ -13402,7 +13403,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Margince sẽ không tự chuyển deal này. Bạn hãy tự chuyển deal.",
   "deal.stageCheck.moveYourself": "Bạn có thể tự chuyển deal.",
   "deal.stageCheck.askAdmin":
-    "Hãy nhờ quản trị viên thêm điều kiện, hoặc tự chuyển deal.",
+    "Liên hệ quản trị viên để thêm điều kiện, hoặc tự chuyển deal.",
   "deal.stageCheck.next.buyerConfirmed":
     "Cần tin nhắn của khách hàng nói rõ điều này.",
   "deal.stageCheck.next.termsAccepted":
@@ -13410,7 +13411,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "deal.stageCheck.next.eventHeld": "Cần một cuộc họp đã diễn ra gắn với deal.",
   "deal.stageCheck.next.documentSigned": "Cần tài liệu đã ký gắn với deal.",
   "deal.stageCheck.next.roleIdentified":
-    "Cần ghi người giữ vai trò này vào deal.",
+    "Cần ghi liên hệ giữ vai trò này vào deal.",
   "deal.stageCheck.next.custom":
     "Cần tin nhắn, cuộc họp hoặc ghi chú trên deal cho thấy điều này.",
   "deal.stageCheck.next.legalReviewed": "Cần bộ phận pháp lý phê duyệt.",
@@ -24162,7 +24163,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Nội dung có vẻ nói về việc khác, nên Margince không thay đổi gì từ đó",
   "changes.review.shared":
     "Tin này cũng nằm trên một deal đang mở khác. Hãy đánh dấu ở đó là không thuộc deal ấy",
-  "changes.closing.title": "Chưa đóng deal là thất bại",
+  "changes.closing.title": "Deal vẫn đang mở",
   "changes.closing.dueTitle": "Sẽ đóng là thất bại ở lần kiểm tra tiếp theo",
   "changes.closing.meeting":
     "Cuộc họp ngày {date} đang giữ deal mở: “{subject}”",

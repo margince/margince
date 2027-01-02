@@ -13613,7 +13613,7 @@ export const en = {
   "stage.moves.reason.optionalOnly":
     "Every criterion of this stage is optional. At least one must be required.",
   "stage.moves.reason.manualOnly":
-    "A required criterion needs its own record, so a person moves the deal.",
+    "A required criterion needs its own record, so someone moves the deal by hand.",
   "stage.moves.review": "Review suggested criteria",
   "stage.moves.reviewTitle": "Suggested criteria for {name}",
   "stage.moves.save": "Add as required",
@@ -13622,6 +13622,7 @@ export const en = {
   "stage.moves.makeRequired": "Make “{name}” required",
   "stage.moves.holdLabel":
     "Setup unfinished: remove this once the other criteria are in place",
+  "stage.moves.allRequired": "Every suggested criterion is already required.",
   "stage.moves.noMoveNow":
     "Saving moves no deal. A later check moves one only when its evidence meets every required criterion.",
   "stage.moves.suggest.buyerNeed": "Buyer confirmed the need",
@@ -13646,7 +13647,7 @@ export const en = {
   "deal.stageCheck.next.documentSigned":
     "Needs the signed document on the deal.",
   "deal.stageCheck.next.roleIdentified":
-    "Needs the person in that role named on the deal.",
+    "Needs the contact in that role named on the deal.",
   "deal.stageCheck.next.custom":
     "Needs a message, meeting or note on the deal that shows it.",
   "deal.stageCheck.next.legalReviewed": "Needs approval from legal.",

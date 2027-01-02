@@ -13,8 +13,9 @@ import { Badge, Button } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
 import { ConfirmModal } from "../../design-system/confirmmodal";
 import { formatNumber } from "../../format/format";
-import type { MessageKey } from "../../i18n";
 import { useLocale, usePlural, useT } from "../../i18n";
+import type { MessageKey } from "../../i18n/en";
+import { labelFor } from "../../lib/labelfor";
 import { problemMessageOf, unwrap } from "../../lib/problem";
 import { BLOCKED_REASON_LABEL, SUGGESTION_LABEL } from "../../lib/stagemoves";
 import { CRITERION_KIND_LABEL } from "./criterionkinds";
@@ -34,7 +35,10 @@ export function StageMoveBadge({ stage }: Readonly<{ stage: Stage }>) {
       ? "stage.moves.ready"
       : "stage.moves.off";
   return (
-    <Badge tone={move.ready && move.enabled ? "success" : "warning"}>
+    <Badge
+      job="status"
+      tone={move.ready && move.enabled ? "success" : "warning"}
+    >
       {t(label)}
     </Badge>
   );
@@ -78,7 +82,7 @@ export function StageMoveNotice({
         }
       >
         {move.blocked_reason && (
-          <p>{t(BLOCKED_REASON_LABEL[move.blocked_reason])}</p>
+          <p>{t(labelFor(BLOCKED_REASON_LABEL, move.blocked_reason))}</p>
         )}
         {!move.enabled && <p>{t("stage.moves.offNote")}</p>}
       </Callout>
@@ -103,7 +107,12 @@ function stepsLeft(
   suggested: readonly Suggestion[],
   existing: readonly Criterion[],
 ): Step[] {
-  return suggested.flatMap((suggestion) => {
+  // A suggestion this build cannot name is left out: saving it would store
+  // the placeholder as the criterion's label.
+  const known = suggested.filter((s) =>
+    Object.hasOwn(SUGGESTION_LABEL, s.code),
+  );
+  return known.flatMap((suggestion) => {
     const same = existing.filter((c) => c.kind === suggestion.kind);
     return same.some((c) => c.required)
       ? []
@@ -210,13 +219,15 @@ function SuggestedCriteriaModal({
       }}
       title={t("stage.moves.reviewTitle", { name: stage.name })}
       confirmLabel={t("stage.moves.save")}
-      confirmDisabled={steps.length === 0 && !held}
+      confirmReason={
+        steps.length === 0 && !held ? t("stage.moves.allRequired") : undefined
+      }
       onConfirm={() =>
         mutation.mutate({
           stageId: stage.id,
           steps: steps.map((step) => ({
             ...step,
-            label: t(SUGGESTION_LABEL[step.suggestion.code]),
+            label: t(labelFor(SUGGESTION_LABEL, step.suggestion.code)),
           })),
           holdLabel: t("stage.moves.holdLabel"),
         })
@@ -229,8 +240,8 @@ function SuggestedCriteriaModal({
           <li key={suggestion.code}>
             {optional
               ? t("stage.moves.makeRequired", { name: optional.label })
-              : t(SUGGESTION_LABEL[suggestion.code])}{" "}
-            ({t(CRITERION_KIND_LABEL[suggestion.kind])})
+              : t(labelFor(SUGGESTION_LABEL, suggestion.code))}{" "}
+            ({t(labelFor(CRITERION_KIND_LABEL, suggestion.kind))})
           </li>
         ))}
       </ul>
