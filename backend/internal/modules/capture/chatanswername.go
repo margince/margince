@@ -41,18 +41,24 @@ func customerNamedBy(binding connector.ChatBinding, msg connector.ChatMessage) (
 		if digits == "" {
 			return connector.ChannelIdentity{}, "", false
 		}
-		return connector.ChannelIdentity{Provider: binding.Provider, ChannelUserID: digits}, name, true
+		return customerIdentity(binding, digits), name, true
 	case telegram.Provider, zalo.Provider:
 		if card == nil || card.UserID == "" {
 			return connector.ChannelIdentity{}, "", false
 		}
-		scope := ""
-		if binding.Provider == zalo.Provider {
-			scope = binding.AccountScope
-		}
-		return connector.ChannelIdentity{Provider: binding.Provider, AccountScope: scope, ChannelUserID: card.UserID}, card.DisplayName, true
+		return customerIdentity(binding, card.UserID), card.DisplayName, true
 	}
 	return connector.ChannelIdentity{}, "", false
+}
+
+// customerIdentity is the customer an answer names by account. A Zalo account is
+// scoped to the official account the answer came through.
+func customerIdentity(binding connector.ChatBinding, userID string) connector.ChannelIdentity {
+	scope := ""
+	if binding.Provider == zalo.Provider {
+		scope = binding.AccountScope
+	}
+	return connector.ChannelIdentity{Provider: binding.Provider, AccountScope: scope, ChannelUserID: userID}
 }
 
 // phoneDigits is a number's digits when it has as many as a phone number does.

@@ -2318,7 +2318,7 @@
       "default": "live"
     },
     "public_base_url": {
-      "description": "External scheme and host for the links a buyer sees and for the OAuth callback; required to send mail.",
+      "description": "External scheme and host for the links a buyer sees, the contact links in chat replies to colleagues and the OAuth callback; required to send mail.",
       "type": [
         "string",
         "null"

@@ -8,6 +8,7 @@ package compose
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"maps"
 	"strconv"
 	"testing"
@@ -351,5 +352,28 @@ func TestAnAmountCardNamingTheCurrencyWritesBoth(t *testing.T) {
 	}
 	if got := r.field(t, "amount_minor"); got != "1200" {
 		t.Fatalf("amount %s after approval, want 1200", got)
+	}
+}
+
+func TestAReviewedDealCorrectionRollsBackWithItsDataTaskBatch(t *testing.T) {
+	t.Parallel()
+	r := setupDealReview(t)
+	_, tasks := r.preview(t, r.Rep1)
+	if len(tasks) != 1 || tasks[0].Action != repairCorrectDeal {
+		t.Fatalf("tasks %+v, want one correction", tasks)
+	}
+	failed := errors.New("a later item in the batch failed")
+	err := InstallationDB(r.Pool).Tx(r.operator, func(tx pgx.Tx) error {
+		wrote, err := applyHomeRepairDeal(r.operator, tx, r.Pool, tasks[0], datatask.Activation{RuleVersion: "test"}, ids.NewV7())
+		if err != nil || !wrote {
+			t.Fatalf("wrote=%v err=%v, want the correction written", wrote, err)
+		}
+		return failed
+	})
+	if !errors.Is(err, failed) {
+		t.Fatalf("batch error %v", err)
+	}
+	if got := r.field(t, "expected_close_date") + "/" + r.field(t, "win_probability_override") + "/" + r.field(t, "win_probability_set_by"); got != "//" {
+		t.Fatalf("correction %q survived the batch rollback", got)
 	}
 }

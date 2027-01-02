@@ -317,6 +317,10 @@ func (f *failsOnce) NameFor(context.Context, ids.UUID, ids.UUID) (string, error)
 	return "Anna Weber", nil
 }
 
+func (f *failsOnce) Choices(context.Context, ids.UUID, []ids.UUID) (map[ids.UUID]capturemod.ContactChoice, error) {
+	return map[ids.UUID]capturemod.ContactChoice{}, nil
+}
+
 func TestASecondAnswerIsToldThreeTimesInAnHourThatItsSetWasFiled(t *testing.T) {
 	t.Parallel()
 	eachClarifyNetwork(t, func(t *testing.T, c *clarifyCase) {
