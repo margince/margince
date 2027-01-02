@@ -19,7 +19,7 @@ var companyName = langcopy.Phrase{En: "Company name", De: "Unternehmensname", Vi
 
 var labels = map[string]langcopy.Phrase{
 	"active":                  {En: "Active", De: "Aktiv", Vi: "Hoạt động"},
-	"activity.owner_email":    {En: "Owner (email)", De: "Verantwortlich (E-Mail)", Vi: "Người chịu trách nhiệm (email)"},
+	"activity.owner_email":    {En: "Owner (email)", De: "Verantwortlich (E-Mail)", Vi: "Người phụ trách (email)"},
 	"address.city":            {En: "City", De: "Stadt", Vi: "Thành phố"},
 	"address.country":         {En: "Country", De: "Land", Vi: "Quốc gia"},
 	"address.line1":           {En: "Address line 1", De: "Adresszeile 1", Vi: "Địa chỉ dòng 1"},
@@ -65,7 +65,7 @@ var labels = map[string]langcopy.Phrase{
 	"lost_reason":             {En: "Lost reason", De: "Verlustgrund", Vi: "Lý do thất bại"},
 	"meeting_status":          {En: "Meeting status", De: "Besprechungsstatus", Vi: "Trạng thái cuộc họp"},
 	"occurred_at":             {En: "Date and time", De: "Datum und Uhrzeit", Vi: "Ngày giờ"},
-	"owner_email":             {En: "Owner (email)", De: "Verantwortlich (E-Mail)", Vi: "Người chịu trách nhiệm (email)"},
+	"owner_email":             {En: "Owner (email)", De: "Verantwortlich (E-Mail)", Vi: "Người phụ trách (email)"},
 	"phase":                   {En: "Project phase", De: "Projektphase", Vi: "Giai đoạn dự án"},
 	"phone":                   {En: "Phone", De: "Telefon", Vi: "Điện thoại"},
 	"pipeline":                same("Pipeline"),

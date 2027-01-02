@@ -60,6 +60,7 @@ var companyGate = objectGate{
 // than in the gated set: removing the company condition could only WIDEN the
 // result the caller already sees.
 var predicateCompanyReads = gatekit.Waive(map[string]string{
+	"internal/modules/activities/meetingwith.go:outsideParticipantSQL":                "a predicate inside a meeting read: whether a participant is a guest, neither a seat nor employed at the own company. Dropping the employment test could only turn more participants into guests and so count more meetings. outsidePartyClause bounds it by the reader's own scopes. ColleaguesOnlyMeetingSQL reads it unscoped for the deal check, which takes only the date of a held meeting from it. The cost is that this date weakly reflects that a participant works at the own company",
 	"internal/modules/contacts/companydomain.go:requireOwnDomainAuthority":            "an EXISTS on is_anchor that decides which extra grant a domain write needs; it returns no company value",
 	"internal/modules/contacts/signaturedetails.go:fillEmployerStreetTx":              "the signature pass matches the name a signature states against the signer's current employers to pick the one whose street it may fill. Only that company id leaves the statement, and it reaches the write, never a reader",
 	"internal/modules/contacts/signaturedetails.go:companyShowsSignerStreetTx":        "asks, after holding the company's write authority, whether the company shows the street this contact's signature filled. Only that yes or no leaves the statement",

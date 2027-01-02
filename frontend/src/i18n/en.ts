@@ -5156,7 +5156,7 @@ export const en = {
     "Monthly rounding changes the total by {difference}. Confirming saves this total.",
   "revenue.title": "Revenue by month",
   "revenue.basis":
-    "Won deals count in full. Open deals use their stage probability. Payments follow the product lines, in the base currency.",
+    "Won deals count in full. Open deals use their own win chance, as on the deal page and in the forecast. Payments follow the product lines, in the base currency.",
   "revenue.from": "First month",
   "revenue.to": "Last month",
   "revenue.csv": "Download CSV",
@@ -24261,6 +24261,11 @@ export const en = {
   "changes.check.why.no_rate": "no exchange rate for the currency",
   "changes.check.why.no_owner": "the owner left",
   "changes.check.why.stage_rules": "the stage’s exit criteria do not allow it",
+  "changes.check.why.other_deal": "the buyer’s words are about other work",
+  "changes.check.why.unclear_deal":
+    "the buyer’s words may be about another deal",
+  "changes.check.why.already_weighed": "that message already changed it once",
+  "changes.check.why.newer_message": "a newer message already changed it",
   "changes.check.why.other": "a rule held it back",
   "changes.check.source.mail": "mail",
   "changes.check.source.meetings": "meetings",

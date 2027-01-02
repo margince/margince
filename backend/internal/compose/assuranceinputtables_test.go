@@ -33,8 +33,13 @@ var announcedBy = map[string]struct{ family, why string }{
 	"comms_outbound": {"comms", "a returned send is comms.delivery_bounced; a parked or pending send was written with its activity's own event, read on the next run"},
 	"contact_email": {"", "the address a contact writes from; adding one moves no deal until mail " +
 		"from it arrives, which is an activity event"},
-	"import_run": {"", "tells an imported task edit from a human one; a finished import run does not change"},
-	"setting":    {"", "the installation's time zone, which moves every deal's day at once and only an admin sets"},
+	"app_user": {"", "whether a meeting guest is a colleague; a new seat moves no deal until a meeting is held, " +
+		"which is an activity event"},
+	"company_domain": {"", "the own company's mail domains, which tell a colleague from a guest; they rarely " +
+		"change and the next run reads them"},
+	"workspace_email_domain": {"", "the own mail domains, which tell a colleague from a guest; an admin or a connected mailbox sets them"},
+	"import_run":             {"", "tells an imported task edit from a human one; a finished import run does not change"},
+	"setting":                {"", "the installation's time zone, which moves every deal's day at once and only an admin sets"},
 	"worklist_pin": {"", "a task its assignee pinned counts as a next step; a pin is the assignee's own " +
 		"list and emits no event"},
 	"assurance_exception":      {"forecast", "the check's own findings; an answer is forecast.exception_resolved"},

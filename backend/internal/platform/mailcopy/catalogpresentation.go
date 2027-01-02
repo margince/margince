@@ -35,7 +35,7 @@ func workPresentationLines(line writeLine) {
 	line(func(c *Copy) *string { return &c.MailReply }, "Reply", "Antworten", "Trả lời")
 	line(func(c *Copy) *string { return &c.MailPrepare }, "Prepare for the meeting", "Gespräch vorbereiten", "Chuẩn bị cuộc họp")
 	line(func(c *Copy) *string { return &c.MailTask }, "Complete the next step", "Nächsten Schritt erledigen", "Hoàn thành bước tiếp theo")
-	line(func(c *Copy) *string { return &c.MailOwner }, "Owner", "Verantwortlich", "Người chịu trách nhiệm")
+	line(func(c *Copy) *string { return &c.MailOwner }, "Owner", "Verantwortlich", "Người phụ trách")
 	line(func(c *Copy) *string { return &c.MailDue }, "Due", "Fällig", "Đến hạn")
 	line(func(c *Copy) *string { return &c.MailDomainQuestion }, "Which company does %s work for?", "Für welches Unternehmen arbeitet %s?", "%s làm việc cho công ty nào?")
 	line(func(c *Copy) *string { return &c.MailDomainQuestionDomain }, "Which company does %s belong to?", "Zu welchem Unternehmen gehört %s?", "%s thuộc về công ty nào?")
@@ -61,7 +61,7 @@ func workPresentationLines(line writeLine) {
 	line(func(c *Copy) *string { return &c.MailReasonOnBehalf },
 		"The agent proposed this change on your behalf.",
 		"Der Agent hat diese Änderung in deinem Namen vorgeschlagen.",
-		"Trợ lý AI đã đề xuất thay đổi này thay mặt bạn.")
+		"Agent đã đề xuất thay đổi này thay mặt bạn.")
 	line(func(c *Copy) *string { return &c.MailReasonAuthority },
 		"You have permission to make this change.",
 		"Du darfst diese Änderung vornehmen.",

@@ -5244,7 +5244,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Die monatliche Rundung ändert die Summe um {difference}. Bestätigen speichert diese Summe.",
   "revenue.title": "Umsatz nach Monat",
   "revenue.basis":
-    "Gewonnene Deals zählen voll. Offene Deals werden nach ihrer Phasenwahrscheinlichkeit gewichtet. Zahlungen folgen den Produktpositionen, in der Basiswährung.",
+    "Gewonnene Deals zählen voll. Offene Deals werden mit ihrer eigenen Gewinnchance gewichtet, wie auf der Deal-Seite und in der Prognose. Zahlungen folgen den Produktpositionen, in der Basiswährung.",
   "revenue.from": "Erster Monat",
   "revenue.to": "Letzter Monat",
   "revenue.csv": "CSV herunterladen",
@@ -24733,6 +24733,14 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "changes.check.why.no_owner": "das zuständige Mitglied ist gegangen",
   "changes.check.why.stage_rules":
     "die Ausstiegskriterien der Phase erlauben es nicht",
+  "changes.check.why.other_deal":
+    "die Worte des Kunden betreffen etwas anderes",
+  "changes.check.why.unclear_deal":
+    "die Worte des Kunden könnten einen anderen Deal betreffen",
+  "changes.check.why.already_weighed":
+    "diese Nachricht hat sie schon einmal geändert",
+  "changes.check.why.newer_message":
+    "eine neuere Nachricht hat sie schon geändert",
   "changes.check.why.other": "eine Regel hat es verhindert",
   "changes.check.source.mail": "E-Mails",
   "changes.check.source.meetings": "Termine",

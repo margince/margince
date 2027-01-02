@@ -19,7 +19,7 @@ func decideAmount(in Input, state State, action Action, rates Rates, change *dea
 	if !ok || currency != action.Currency || !nearQuote(action.Amount, quotedMinor, currency) {
 		return DroppedAmountMismatch, nil
 	}
-	change.Evidence["quoted_words"] = action.QuotedWords
+	change.Evidence[deals.QuotedWordsEvidenceKey] = action.QuotedWords
 	change.Evidence["quoted_amount"] = values.MajorUnits(quotedMinor, currency)
 	change.Evidence["quoted_currency"] = currency
 	target := currency
