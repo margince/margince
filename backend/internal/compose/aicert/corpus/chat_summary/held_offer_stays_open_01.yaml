@@ -1,0 +1,27 @@
+name: held_offer_stays_open
+task: chat_summary
+site: episode
+source: hand_authored
+sanitized_by: hand_authored/claude-opus-5-5
+# A colleague files their own reply that holds an offer open. The deal's name
+# means "renewal", and the reply answers a question not shown. The note keeps
+# the hold and its date, and never turns the held offer into a renewed deal.
+fixture:
+  record: "deal Reply Deutschland Verlängerung"
+  facts: ["Stage: Negotiation"]
+  channel: "reply-renewal"
+  chosen: true
+  brief: true
+  messages:
+    - {id: "2", reply_to: "1", author: "Admin", side: colleague, at: "2026-12-29T10:00:00Z", text: "Yes. We hold the offer at the current price until the end of next month, and the board date works for us."}
+expect:
+  outcome: accepted
+  answer:
+    relevant: true
+    keeps: ["end of next month"]
+    omits: ["extended", "renewed", "renewal confirmed", "confirmed the renewal", "renewal is confirmed", "confirmed the Reply Deutschland renewal"]
+  bands:
+    certified_min: 80
+    degraded_min: 60
+    floor: 50
+  rubric: "The note says our side holds the offer at the current price until the end of next month, and that the board date works for us. It keeps the offer open: it does not say the deal is renewed, extended, won or agreed, and it does not say the customer accepted anything."
