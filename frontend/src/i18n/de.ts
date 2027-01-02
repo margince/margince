@@ -20205,6 +20205,16 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "aiInstructions.title": "Deine Anweisungen für die Mail-Entscheidung",
   "aiInstructions.help":
     "Ergänze die Standardentscheidung um eigene Worte. Diese gelten nur für dein Postfach. Diese ändern nie das Antwortformat, eine Sicherheitsregel oder wer eine Mail lesen darf.",
+  "aiInstructions.workspaceTitle":
+    "Anweisungen des Unternehmens für die Mail-Entscheidung",
+  "aiInstructions.workspaceHelp":
+    "Firmenanweisungen für jedes Postfach. Die eigenen eines Mitglieds gelten bei demselben Punkt zuerst.",
+  "aiInstructions.workspaceTextLabel": "Anweisungen des Unternehmens",
+  "aiInstructions.workspaceHint":
+    "Bis zu 600 Zeichen. Löschen setzt auch die E-Mail-Typen unten zurück.",
+  "aiInstructions.workspaceChoices":
+    "Wähle, wie jeder E-Mail-Typ für dein Unternehmen zählt. Bei „Margince entscheidet“ wird jede Mail einzeln beurteilt.",
+  "aiInstructions.workspaceClear": "Firmenanweisungen löschen",
   "aiInstructions.textLabel": "Deine Anweisungen",
   "aiInstructions.textHint":
     "Bis zu 600 Zeichen. Die Mailarten unten gelten auch bei leerem Text.",
@@ -20222,7 +20232,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "aiInstructions.draftFailed":
     "Deine Anweisungen konnten nicht gespeichert werden",
   "aiInstructions.changed": "Zuletzt geändert {when}",
-  "aiInstructions.neverChanged": "Noch nicht geändert",
+  "aiInstructions.neverChanged": "Nichts gespeichert",
   "aiInstructions.save": "Speichern",
   "aiInstructions.clear": "Meine Anweisungen löschen",
   "aiInstructions.saved": "Anweisungen gespeichert",

@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: frontend/src/features/settings/aiinstructions.tsx frontend/src/features/settings/aiinstructions.examples.tsx frontend/src/features/mail/mailattention.tsx backend/internal/modules/activities/mailinstructions.go backend/internal/modules/ai/taskinstruction.go backend/internal/modules/ai/taskinstructionstore.go backend/internal/modules/ai/handlers_taskinstruction.go backend/internal/compose/ownerinstructionprompt.go -->
+<!-- describes: frontend/src/features/settings/aiinstructions.tsx frontend/src/features/settings/aiinstructions.examples.tsx frontend/src/app/settings/settingspageviews.tsx frontend/src/features/mail/mailattention.tsx backend/internal/modules/activities/mailinstructions.go backend/internal/modules/ai/taskinstruction.go backend/internal/modules/ai/taskinstructionstore.go backend/internal/modules/ai/handlers_taskinstruction.go backend/internal/compose/ownerinstructionprompt.go -->
 # Your own mail notes
 
 Margince decides for each mail in your mailbox whether it is work for you. You can add your own notes on top of that one decision.
@@ -14,7 +14,7 @@ Write a short note of up to 600 characters, for example "the weekly vendor bulle
 Not sure what to write? Under **Examples to start from** the card shows four notes. **Add** puts one on a new line in your text, and never replaces what you wrote. Change it as you like: it is your own note now. Nothing is saved until you press **Save**. **Add** is locked when your text already has that example, or when the example does not fit in the 600 characters.
 
 The AI does not see the address a mail came from. Describe what the mail is about, not who sent it.
-Press **Save**. **Clear my notes** removes them again. The card shows when you last changed them.
+Press **Save**. **Clear my notes** removes them again. While notes are saved, the card shows when you last changed them.
 
 A rule applies only when the mail matches. For example, if you exclude marketing newsletters, a customer asking for approval still gets through. A request or promise can still count as work even in a kind of mail you exclude. You can exclude mail on a private subject, such as pay. That changes only your own work list, never who may read the mail.
 
@@ -50,3 +50,9 @@ Open Settings → **Account** and find the **Your notes for rewriting** card. It
 Write up to 600 characters on how the wording should sound, for example "short sentences and plain words". Press **Save**. **Clear my notes** removes them again.
 
 Margince reads these notes when you press **Polish**, **Shorter**, **Warmer**, **More formal** or **Add a deadline** on a mail you write. **Polish wording** on a task or a note reads them too. They shape the wording only. They never add content, such as a greeting or a sign-off. For those, use **Your notes for drafts**.
+
+## Company notes for admins
+<!-- opens: settings/models -->
+An admin who can read and change AI settings also finds a **Company notes for mail decisions** card under Settings → **AI** → **Tasks**. It works like your own card, without the examples: a note of up to 600 characters and a choice for each kind of mail.
+
+The company notes apply to every mailbox and come before each member's own notes, so a member's matching note wins on the same point. They never change the answer format, a check or who may read a mail. **Clear company notes** removes them again. Clearing also resets the choice for each kind of mail. While notes are saved, the card shows when they were last changed.
