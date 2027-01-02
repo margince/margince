@@ -50,7 +50,7 @@ func (r approvalPreviewReader) mergeLinkDetails(ctx context.Context, scope conta
 		}
 	}
 	for _, identity := range scope.ChannelIdentities {
-		details = append(details, mergeIdentityDetail("merge_channel_account", identity.Account, identity.ID), previewDetail("merge_channel_provider", identity.Provider), mergeBooleanDetail("merge_channel_blocked", identity.Blocked))
+		details = append(details, mergeIdentityDetail("merge_channel_account", identity.Account, identity.ID), previewDetail("merge_channel_provider", providerLabel(identity.Provider)), mergeBooleanDetail("merge_channel_blocked", identity.Blocked))
 		if identity.Username != nil {
 			details = append(details, previewDetail("merge_channel_username", *identity.Username))
 		}

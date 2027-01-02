@@ -50073,6 +50073,13 @@ export interface components {
              */
             label: string;
             /**
+             * @description Who supplies the transport: `core` is built in, `unit` comes from an extension.
+             *     A list where a user picks a chat app by hand offers only `core`. A server
+             *     that omits the field does not make this distinction.
+             * @enum {string}
+             */
+            supplied_by?: "core" | "unit";
+            /**
              * @description How a connection to this transport is credentialed: one shared bot for the
              *     installation, or a secret each member deposits. Closed on purpose, unlike the
              *     provider vocabulary: this describes the SHAPE of a credential, which is
