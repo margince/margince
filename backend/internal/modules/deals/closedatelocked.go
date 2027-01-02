@@ -63,9 +63,8 @@ func maintenanceMayWrite(ctx context.Context, tx pgx.Tx) (bool, error) {
 	return on, nil
 }
 
-// evidenceStands reports whether what the assessment rested on is still on
-// record: the same writer of the date, and the customer's progress where a
-// replacement needs it. Either can be withdrawn without touching the deal row.
+// evidenceStands reports whether the date's writer and any customer progress
+// relied on are still on record. Either can go without touching the deal row.
 func (c *CloseDateCorrector) evidenceStands(ctx context.Context, tx pgx.Tx, cand closeDateCandidate) (bool, error) {
 	now, err := readCloseDateStanding(ctx, tx, cand.id)
 	if err != nil || !cand.written.sameWrite(now.written) {

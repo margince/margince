@@ -24,7 +24,7 @@ const (
 	CloseDatePreviewRepair CloseDatePreviewAction = "repair_estimate"
 	// CloseDatePreviewAskOwner: an estimate ran out and the owner is asked.
 	CloseDatePreviewAskOwner CloseDatePreviewAction = "ask_owner"
-	// CloseDatePreviewReview: a person has to look; nothing is written.
+	// CloseDatePreviewReview: a human has to look; nothing is written.
 	CloseDatePreviewReview CloseDatePreviewAction = "review"
 )
 
@@ -140,6 +140,9 @@ func (c *CloseDateCorrector) previewCandidates(
 ) (*time.Location, []closeDateCandidate, error) {
 	var loc *time.Location
 	var out []closeDateCandidate
+	if err := auth.Require(ctx, "deal", principal.ActionRead); err != nil {
+		return nil, nil, err
+	}
 	err := c.db.Tx(ctx, func(tx pgx.Tx) error {
 		zone, err := c.installation.TimezoneApplied(ctx, tx)
 		if err != nil {

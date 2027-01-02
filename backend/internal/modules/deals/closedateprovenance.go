@@ -32,11 +32,11 @@ const (
 
 // The kinds of writer dateWriterSQL names.
 const (
-	dateWriterSweep  = "sweep"
-	dateWriterBuyer  = "buyer"
-	dateWriterPerson = "person"
-	dateWriterUndo   = "undo"
-	dateWriterOther  = "other"
+	dateWriterSweep = "sweep"
+	dateWriterBuyer = "buyer"
+	dateWriterHuman = "human"
+	dateWriterUndo  = "undo"
+	dateWriterOther = "other"
 )
 
 // dateWriter is the newest audit row that wrote a deal's close date or its
@@ -48,15 +48,15 @@ type dateWriter struct {
 	evidence []byte
 }
 
-// dateWriterSQL answers dateWriter for the deal under alias d. An Undo is the
-// person's choice of the restored value, so a repair taken back stays so.
+// dateWriterSQL answers dateWriter for the deal under alias d. An Undo is a
+// human's choice of the restored value, so a repair taken back stays so.
 const dateWriterSQL = `
 	LEFT JOIN LATERAL (
 		SELECT CASE
 		         WHEN a.evidence ? '` + reversesCorrectionEvidenceKey + `' THEN '` + dateWriterUndo + `'
 		         WHEN a.evidence->>'` + CorrectionKindEvidenceKey + `' = '` + VerdictCloseDateCorrection + `' THEN '` + dateWriterBuyer + `'
 		         WHEN a.evidence ? '` + CloseDateCorrectionKind + `' THEN '` + dateWriterSweep + `'
-		         WHEN a.actor_type = 'human' THEN '` + dateWriterPerson + `'
+		         WHEN a.actor_type = 'human' THEN '` + dateWriterHuman + `'
 		         ELSE '` + dateWriterOther + `' END AS kind,
 		       a.occurred_at AS at, a.after->>'` + closeDateField + `' AS date, a.evidence
 		  FROM audit_log a
@@ -109,7 +109,7 @@ func (w dateWriter) sameWrite(other dateWriter) bool {
 }
 
 // closeDateProvenance is the one reading of who a close date comes from. A
-// person's edit clears the mark; an older sweep cleared it on its own guesses.
+// human's edit clears the mark; an older sweep cleared it on its own guesses.
 func closeDateProvenance(provisional bool, expected *time.Time, w dateWriter) DateProvenance {
 	kind := ""
 	if w.kind != nil {

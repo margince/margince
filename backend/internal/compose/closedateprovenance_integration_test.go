@@ -24,6 +24,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/identity"
+	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -91,7 +92,7 @@ func (e *closeDateEnv) ownerReading() context.Context {
 	return e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AdminPerms)
 }
 
-// closeDateHuman is what the reviewed rerun reads as a person's close date.
+// closeDateHuman is what the reviewed rerun reads as a human's close date.
 func (e *closeDateEnv) closeDateHuman(t *testing.T, deal ids.UUID) bool {
 	t.Helper()
 	var facts dealReviewFacts
@@ -166,7 +167,7 @@ func (e *closeDateEnv) buyerNames(t *testing.T, deal ids.UUID, on time.Time) {
 	result, err := e.Deals.ApplyVerdict(e.Admin(), deals.VerdictInput{
 		DealID: ids.From[ids.DealKind](deal), Owner: e.Rep1,
 		Seen:          deals.VerdictValues{CloseDate: now.expectedClose, Provisional: now.provisional, StageID: stage},
-		Changes:       []deals.VerdictChange{{Correction: deals.VerdictCloseDateCorrection, CloseDate: on, NewestCitedAt: time.Now().Add(time.Minute)}},
+		Changes:       []deals.VerdictChange{{Correction: deals.VerdictCloseDateCorrection, CloseDate: on, NewestCitedAt: clocktest.Now(t).Add(time.Minute)}},
 		Allowed:       func(context.Context, pgx.Tx, string) (bool, error) { return true, nil },
 		EvidenceHolds: func(context.Context, pgx.Tx) (bool, error) { return true, nil },
 		Record:        func(context.Context, pgx.Tx, []deals.VerdictChange) (ids.UUID, error) { return ids.Nil, nil },
@@ -202,7 +203,7 @@ func TestAnOldMachineEstimateYearsAheadIsRepairedOnceAndItsUndoStands(t *testing
 	}
 	written := e.corrections(t, id)
 	if e.closeDateHuman(t, id) {
-		t.Error("the sweep's repair reads as a person's date")
+		t.Error("the sweep's repair reads as a human's date")
 	}
 
 	e.nextDay()
@@ -225,22 +226,22 @@ func TestAnOldMachineEstimateYearsAheadIsRepairedOnceAndItsUndoStands(t *testing
 	}
 	e.wantDate(t, id, far, true)
 	if !e.closeDateHuman(t, id) {
-		t.Error("a date a person put back is open to the reviewed rerun")
+		t.Error("a date a human put back is open to the reviewed rerun")
 	}
 	e.mustSweep(t)
 	e.wantDate(t, id, far, true)
 	if _, listed := e.previewOf(t, id); listed {
-		t.Error("a date a person put back is listed again")
+		t.Error("a date a human put back is listed again")
 	}
 }
 
-func TestADateAPersonOrABuyerSetIsNeverShortened(t *testing.T) {
+func TestADateAHumanOrABuyerSetIsNeverShortened(t *testing.T) {
 	t.Parallel()
 	far := today().AddDate(0, 0, 900)
 	for name, set := range map[string]func(*closeDateEnv, *testing.T, ids.UUID){
-		"typed by a person":     func(e *closeDateEnv, t *testing.T, id ids.UUID) { e.setCloseDate(t, id, far) },
-		"confirmed by a person": func(e *closeDateEnv, t *testing.T, id ids.UUID) { e.setCloseDate(t, id, today().AddDate(0, 0, 900)) },
-		"named by the buyer":    func(e *closeDateEnv, t *testing.T, id ids.UUID) { e.buyerNames(t, id, far) },
+		"typed by a human":     func(e *closeDateEnv, t *testing.T, id ids.UUID) { e.setCloseDate(t, id, far) },
+		"confirmed by a human": func(e *closeDateEnv, t *testing.T, id ids.UUID) { e.setCloseDate(t, id, today().AddDate(0, 0, 900)) },
+		"named by the buyer":   func(e *closeDateEnv, t *testing.T, id ids.UUID) { e.buyerNames(t, id, far) },
 		"entered with no audit row": func(e *closeDateEnv, t *testing.T, id ids.UUID) {
 			e.exec(t, `UPDATE deal SET expected_close_date = $2, close_date_provisional = false WHERE id = $1`, id, far)
 		},
@@ -249,7 +250,7 @@ func TestADateAPersonOrABuyerSetIsNeverShortened(t *testing.T) {
 			t.Parallel()
 			e := setupCloseDate(t)
 			var id ids.UUID
-			if name == "confirmed by a person" {
+			if name == "confirmed by a human" {
 				id, _ = e.legacyOutlier(t, name)
 			} else {
 				id = e.seedSweepDeal(t, name, e.early, nil, new(30), 3)

@@ -311,7 +311,7 @@ The 26 tables owned by `deals`, as the migrations build them. [Back to the entit
 **Rules**
 
 - `deal_correction_audit_once`: `UNIQUE (audit_log_id)`
-- `deal_correction_moves_something`: `CHECK ((cardinality(fields) > 0))`
+- `deal_correction_moves_something`: `CHECK (((cardinality(fields) > 0) OR (correction = 'downgrade_and_review')))`
 - `deal_correction_reversal_is_whole`: `CHECK (((reversed_at IS NULL) = (reversed_by IS NULL)))`
 - `deal_correction_tier_check`: `CHECK ((correction = ANY (ARRAY['auto_apply', 'provisional_confirm', 'downgrade_and_review', 'close_lost', 'deal_close_date', 'deal_amount', 'deal_probability', 'stage_move', 'deal_open', 'deal_revive'])))`
 - `deal_correction_version_js_safe`: `CHECK (((version >= '-9007199254740991'::bigint) AND (version <= '9007199254740991'::bigint)))`

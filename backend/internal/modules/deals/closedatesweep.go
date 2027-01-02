@@ -249,10 +249,8 @@ func (c *CloseDateCorrector) settleMember(
 	if err != nil {
 		return "", fmt.Errorf("close-date assessment of %s: %w", cand.id, err)
 	}
-	// The outcome is whatever correct actually DID — see closeDateOutcome. A
-	// tier that decided to act and then wrote nothing (the switch off, or the
-	// deal already holding what it proposed) settles as checked, so the run's
-	// counters never claim a correction that did not reach a deal.
+	// The outcome is what correct did. A tier that wrote nothing settles as
+	// checked, so the run never counts a correction that reached no deal.
 	outcome, err := c.correct(ctx, cand, hygiene, velocity, now, loc, runID)
 	if err != nil {
 		return "", fmt.Errorf("close-date correction on %s: %w", cand.id, err)
@@ -260,7 +258,7 @@ func (c *CloseDateCorrector) settleMember(
 	return outcome, nil
 }
 
-// assess applies §11 to one candidate. The sweep and the preview share it.
+// assess judges one candidate. The sweep and the preview share it.
 func (c *CloseDateCorrector) assess(
 	ctx context.Context, cand closeDateCandidate, pace closeDatePace, bounds closeDateBounds, now time.Time, loc *time.Location,
 ) (CloseDateHygiene, error) {

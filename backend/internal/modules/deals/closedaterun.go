@@ -233,7 +233,7 @@ func (c *CloseDateCorrector) nextMembers(
 	return live, members, rows.Err()
 }
 
-// closeDateCandidateColumns are the facts §11 reads about a deal under alias d
+// closeDateCandidateColumns are the facts the assessment reads about a deal under alias d
 // at stage s, joined with dateWriterSQL. evidence is the SQL for the writer's
 // evidence, so a reader who may not see it can withhold it.
 func closeDateCandidateColumns(evidence string) string {

@@ -24,9 +24,9 @@ func TestOnlyTheSweepsOwnStandingGuessIsAMachineEstimate(t *testing.T) {
 		"the sweep's guess since changed":       {true, by(dateWriterSweep, &other), CloseDateProvenanceUnknown},
 		"an older sweep cleared its own mark":   {false, by(dateWriterSweep, &same), CloseDateProvenanceUnknown},
 		"the buyer named it":                    {false, by(dateWriterBuyer, &same), CloseDateBuyerConfirmed},
-		"a person wrote it":                     {false, by(dateWriterPerson, &same), CloseDateHumanEntered},
-		"a person put a guess back":             {true, by(dateWriterUndo, &same), CloseDateHumanEntered},
-		"a person accepted a proposed date":     {true, by(dateWriterPerson, &same), CloseDateProvenanceUnknown},
+		"a human wrote it":                      {false, by(dateWriterHuman, &same), CloseDateHumanEntered},
+		"a human put a guess back":              {true, by(dateWriterUndo, &same), CloseDateHumanEntered},
+		"a human accepted a proposed date":      {true, by(dateWriterHuman, &same), CloseDateProvenanceUnknown},
 		"nothing recorded, confirmed":           {false, dateWriter{}, CloseDateHumanEntered},
 		"nothing recorded, marked":              {true, dateWriter{}, CloseDateProvenanceUnknown},
 		"another writer left it marked":         {true, by(dateWriterOther, &same), CloseDateProvenanceUnknown},
@@ -77,6 +77,6 @@ func TestAnEstimateIsJudgedByWhoStandsBehindTheDate(t *testing.T) {
 		t.Errorf("after the customer moved = %+v, want a fresh estimate", got)
 	}
 	if got := CloseDateAssessment(deal(CloseDateHumanEntered, -1), now, time.UTC); got.MissedEstimate {
-		t.Errorf("a person's expired date = %+v, want a first estimate", got)
+		t.Errorf("a human's expired date = %+v, want a first estimate", got)
 	}
 }
