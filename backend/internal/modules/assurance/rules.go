@@ -71,6 +71,8 @@ type SubjectViability struct {
 	// Fingerprint is what the assessment read. The freshness check compares it
 	// with the deal's current one to find the deals worth checking again.
 	Fingerprint string
+	// AnsweredUntil is when a colleague's earlier answer stops holding.
+	AnsweredUntil *time.Time
 }
 
 // Finding is what a rule noticed, before it becomes a stored exception.

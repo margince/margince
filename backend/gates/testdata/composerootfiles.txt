@@ -1384,6 +1384,8 @@ deactivationendscapture_integration_test.go
 dealclosefacts.go
 dealcloselost.go
 dealcloselost_integration_test.go
+dealcloserule.go
+dealcloserule_test.go
 dealclosetasks_integration_test.go
 dealcommitments.go
 dealcommitments_integration_test.go
@@ -2300,6 +2302,8 @@ margincechanges_integration_test.go
 margincechangesdisplay_integration_test.go
 margincecheck.go
 margincecheck_test.go
+margincereview.go
+margincereview_integration_test.go
 mcpappviews.go
 mcpclientcheck.go
 mcpclientcheck_test.go

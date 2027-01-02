@@ -13,6 +13,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -59,7 +60,21 @@ type verdictRecord struct {
 	Skipped string           `json:"skipped,omitempty"`
 	Sources []verdictSource  `json:"sources"`
 	Actions []recordedAction `json:"actions"`
+	// Missed is a later attempt that did not finish. The next verdict clears it.
+	Missed *missedCheck `json:"missed,omitempty"`
 }
+
+// missedCheck is one attempt that left no verdict.
+type missedCheck struct {
+	At     time.Time `json:"at"`
+	Result string    `json:"result"`
+}
+
+// What became of a missed attempt.
+const (
+	missedFailed = "failed"
+	missedNotRun = "not_run"
+)
 
 // verdictSource is one source and what the verdict made of it.
 type verdictSource struct {

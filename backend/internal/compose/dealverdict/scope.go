@@ -56,6 +56,7 @@ func SettleScope(state State, decisions []Decision, scopes map[Passage]Scope) []
 			continue
 		}
 		if why != "" {
+			out[i].Unplaced = unplaced(passagesOf(decision), scopes)
 			out[i].Outcome, out[i].Change = why, nil
 		}
 	}
@@ -74,6 +75,17 @@ func scopeDrop(passages []Passage, scopes map[Passage]Scope) string {
 		}
 	}
 	return why
+}
+
+// unplaced lists the activities whose words are not placed on this deal, once each.
+func unplaced(passages []Passage, scopes map[Passage]Scope) []string {
+	var out []string
+	for _, passage := range passages {
+		if scopes[passage] != ScopeThisDeal && !slices.Contains(out, passage.ActivityID) {
+			out = append(out, passage.ActivityID)
+		}
+	}
+	return out
 }
 
 // fixedByOffer is the price of an accepted offer. The offer is the deal's own

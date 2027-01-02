@@ -1,0 +1,157 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package compose
+
+// The rule that closes a silent or refused deal, and the reason it names when
+// it does not.
+
+import (
+	"slices"
+	"time"
+
+	"github.com/margince/margince/backend/internal/modules/assurance"
+	"github.com/margince/margince/backend/internal/modules/deals"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
+	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
+	"github.com/margince/margince/backend/internal/shared/kernel/viability"
+)
+
+// closeReason is what the close rule decided, as the deal card names it.
+type closeReason string
+
+const (
+	closeDue             closeReason = "would_close"
+	closeNoOwner         closeReason = "no_owner"
+	closeLegalHold       closeReason = "legal_hold"
+	closeUpdatesPaused   closeReason = "updates_paused"
+	closeSwitchedOff     closeReason = "switched_off"
+	closeNoLostStage     closeReason = "no_lost_stage"
+	closeMailUnread      closeReason = "mail_not_read"
+	closeCustomerWaiting closeReason = "customer_waiting"
+	closeMeetingAhead    closeReason = "meeting_ahead"
+	closeReplyOwed       closeReason = "reply_owed"
+	closeAnsweredEarlier closeReason = "answered_earlier"
+	closeContactSinceNo  closeReason = "contact_since_no"
+	closeMailStillFiling closeReason = "mail_still_filing"
+	closeSilenceTooShort closeReason = "silence_too_short"
+)
+
+// closeStanding is the reason, with the next date the answer can change on.
+// on is nil when the clock alone changes nothing.
+type closeStanding struct {
+	reason closeReason
+	on     *time.Time
+}
+
+// closeRules is what the rule reads that is the same for every deal. While
+// silenceHeld, the stakeholder mail backfill has not yet filed the mail that
+// decides whether the customer was answering.
+type closeRules struct {
+	threshold   int
+	now         time.Time
+	zone        *time.Location
+	silenceHeld bool
+	paused      bool
+}
+
+// decideClose is the rule. A deal closes when the customer refused, or after
+// threshold days of silence, and nothing closeBlocker names is in the way. A
+// refusal does not rest on silence, so the backfill does not hold it.
+func decideClose(subject assurance.Subject, facts closeFacts, rules closeRules) (closeDecision, closeStanding) {
+	owner, ownerErr := ids.Parse(subject.Owner)
+	deal, dealErr := ids.Parse(subject.DealID)
+	if ownerErr != nil || dealErr != nil {
+		return closeDecision{}, closeStanding{reason: closeNoOwner}
+	}
+	assessed := subject.Viability
+	if blocked := closeBlocker(assessed, facts, rules); blocked.reason != "" {
+		return closeDecision{}, blocked
+	}
+	decision := closeDecision{deal: ids.From[ids.DealKind](deal), owner: owner}
+	keptOpen := facts.keptOpenAt()
+	silentDays := min(assessed.SilentDays, daysSince(facts.anyProgressAt, facts.anyProgressDateOnly, rules.now, rules.zone))
+	keptDays := daysSince(keptOpen, false, rules.now, rules.zone) // keptOpen is a logged row's created_at, an instant
+	switch {
+	case slices.Contains(assessed.Reasons, viability.ReasonCustomerDeclined) &&
+		after(facts.refusalAt, keptOpen) && after(facts.refusalAt, facts.anyProgressAt):
+		decision.code, decision.reason = deals.LossReasonOther, systemtext.Literal("deal.customer_declined")
+		decision.reasonCode, decision.refusal = "deal.customer_declined", facts.refusal
+		return decision, closeStanding{reason: closeDue}
+	case !rules.silenceHeld && silentReason(assessed.Reasons) && silentDays > rules.threshold && keptDays > rules.threshold:
+		decision.code = deals.LossReasonWentSilent
+		hidesDate := silentDays < assessed.SilentDays || after(facts.anyProgressAt, facts.sharedProgressAt)
+		decision.reason = silenceReason(silentDays, hidesDate, rules.threshold)
+		decision.reasonCode, decision.reasonDays = silenceReasonParts(silentDays, hidesDate, rules.threshold)
+		return decision, closeStanding{reason: closeDue}
+	}
+	return closeDecision{}, stillOpen(assessed, rules, min(silentDays, keptDays))
+}
+
+// closeBlocker names what stops any close, or nothing. The first one wins.
+func closeBlocker(assessed *assurance.SubjectViability, facts closeFacts, rules closeRules) closeStanding {
+	switch {
+	case facts.ownerGone:
+		return closeStanding{reason: closeNoOwner}
+	case facts.legalHold:
+		return closeStanding{reason: closeLegalHold}
+	case rules.paused:
+		return closeStanding{reason: closeUpdatesPaused}
+	case !facts.switchedOn:
+		return closeStanding{reason: closeSwitchedOff}
+	case facts.noLostStage:
+		return closeStanding{reason: closeNoLostStage}
+	case !facts.mailRead || assessed == nil || slices.Contains(assessed.Reasons, viability.ReasonCoverageUnknown):
+		return closeStanding{reason: closeMailUnread}
+	case facts.waitUntil != nil && rules.now.Before(*facts.waitUntil):
+		return closeStanding{reason: closeCustomerWaiting, on: facts.waitUntil}
+	case facts.meetingAhead:
+		return closeStanding{reason: closeMeetingAhead, on: facts.meetingAt}
+	case facts.replyOwed:
+		return closeStanding{reason: closeReplyOwed}
+	}
+	return closeStanding{}
+}
+
+// stillOpen says why a deal nothing blocks is not due. quietDays is how long
+// both the customer and the colleagues have been silent.
+func stillOpen(assessed *assurance.SubjectViability, rules closeRules, quietDays int) closeStanding {
+	silent := silentReason(assessed.Reasons)
+	switch {
+	case slices.Contains(assessed.Reasons, viability.ReasonCustomerDeclined):
+		return closeStanding{reason: closeContactSinceNo}
+	case !silent && after(assessed.AnsweredUntil, &rules.now):
+		return closeStanding{reason: closeAnsweredEarlier, on: assessed.AnsweredUntil}
+	}
+	wait := rules.threshold + 1 - quietDays
+	if wait > 0 {
+		y, m, d := rules.now.In(rules.zone).Date()
+		on := time.Date(y, m, d+wait, 12, 0, 0, 0, rules.zone)
+		return closeStanding{reason: closeSilenceTooShort, on: &on}
+	}
+	if rules.silenceHeld && silent {
+		return closeStanding{reason: closeMailStillFiling}
+	}
+	return closeStanding{reason: closeSilenceTooShort}
+}
+
+func silentReason(reasons []viability.Reason) bool {
+	return slices.Contains(reasons, viability.ReasonCustomerSilent) ||
+		slices.Contains(reasons, viability.ReasonNeverContacted)
+}
+
+// after reports whether at is later than since; a missing since is always
+// earlier, and a missing at is never later.
+func after(at, since *time.Time) bool {
+	return at != nil && (since == nil || at.After(*since))
+}
+
+// daysSince counts days from at to now; a missing at is longer ago than any
+// threshold.
+func daysSince(at *time.Time, dateOnly bool, now time.Time, zone *time.Location) int {
+	if at == nil {
+		return int(^uint(0) >> 1)
+	}
+	return occurredday.DaysSince(occurredday.Moment{At: *at, DateOnly: dateOnly}, now, zone)
+}

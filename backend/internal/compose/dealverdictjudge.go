@@ -41,6 +41,8 @@ type recordedAction struct {
 	Confidence float64  `json:"confidence"`
 	Reason     string   `json:"reason"`
 	Cited      []string `json:"cited_activity_ids"`
+	// Unplaced is the messages the owner may place on a deal from the card.
+	Unplaced []string `json:"unplaced_activity_ids,omitempty"`
 }
 
 // judge reads one deal, asks the model, applies what the rules let through
@@ -267,7 +269,7 @@ func (p dealVerdictPass) record(
 	for _, d := range decisions {
 		stored.Actions = append(stored.Actions, recordedAction{
 			Kind: d.Action.Kind, Outcome: d.Outcome, Confidence: float64(d.Action.Confidence),
-			Reason: d.Action.Reason, Cited: d.Action.Cited,
+			Reason: d.Action.Reason, Cited: d.Action.Cited, Unplaced: d.Unplaced,
 		})
 	}
 	encoded, err := json.Marshal(stored)

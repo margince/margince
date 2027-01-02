@@ -303,7 +303,7 @@ func scanAssuranceSubject(
 	assessed := deals.AssessViability(evidence, asOf, zone)
 	out.Viability = &assurance.SubjectViability{
 		Outcome: assessed.Outcome, Reasons: assessed.Reasons, SilentDays: assessed.SilentDays,
-		Fingerprint: fingerprint,
+		Fingerprint: fingerprint, AnsweredUntil: evidence.EarlierAnswerUntil,
 	}
 	return out, nil
 }

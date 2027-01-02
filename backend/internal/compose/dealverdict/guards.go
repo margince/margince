@@ -54,6 +54,8 @@ type Decision struct {
 	Action  Action
 	Outcome string
 	Change  *deals.VerdictChange
+	// Unplaced is the activities whose words could not be placed on this deal.
+	Unplaced []string
 }
 
 // Rates answers what a currency converts to the base currency at.

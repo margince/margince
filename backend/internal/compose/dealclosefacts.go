@@ -41,17 +41,23 @@ type closeFacts struct {
 	// settled, whether or not we replied on its thread.
 	replyOwed bool
 	// waitUntil is the instant the wait ends (deals.PauseEndsSQL); meetingAhead
-	// is a meeting still to come that a customer guest accepted.
+	// is a meeting still to come that a customer guest accepted. meeting and
+	// meetingAt name the soonest one.
 	waitUntil    *time.Time
 	meetingAhead bool
+	meeting      ids.UUID
+	meetingAt    *time.Time
+	legalHold    bool
+	// ownerGone is an owner who left; noLostStage a pipeline that cannot close.
+	ownerGone   bool
+	noLostStage bool
+	// switchedOn is the owner's close switch. mailRead says every mailbox the
+	// deal's mail came through was read on time.
+	switchedOn bool
+	mailRead   bool
 	// mailboxes are the mail connections that delivered the deal's mail, of
 	// every audience (dealMailboxesSQL).
 	mailboxes []string
-}
-
-// deferredAt reports a wait or an accepted meeting still ahead at now.
-func (f closeFacts) deferredAt(now time.Time) bool {
-	return f.meetingAhead || (f.waitUntil != nil && now.Before(*f.waitUntil))
 }
 
 // keptOpenAt is when a colleague last said the deal is alive, after an Undo. Nil
@@ -72,11 +78,9 @@ var closeFactsSQL = `
 	       progress.at, progress.shared_at, progress.precision,
 	       refusal.id, refusal.occurred_at,
 	       ` + deals.PauseEndsSQL("d") + `,
-	       EXISTS (SELECT 1 FROM activity a JOIN activity_link al ON al.activity_id = a.id
-	                WHERE al.deal_id = d.id AND a.archived_at IS NULL AND a.kind = 'meeting' AND %[3]s
-	                  AND EXISTS (SELECT 1 FROM activity_participant p
-	                               WHERE p.activity_id = a.id AND p.contact_id IS NOT NULL
-	                                 AND p.response = 'accepted')),
+	       meeting.id, meeting.occurred_at, d.legal_hold, %[6]s,
+	       NOT EXISTS (SELECT 1 FROM stage st WHERE st.pipeline_id = d.pipeline_id
+	                    AND st.semantic = $6 AND st.archived_at IS NULL),
 	       %[4]s
 	  FROM deal d
 	  LEFT JOIN LATERAL (SELECT max(c.reversed_at) AS undone_at FROM deal_correction c
@@ -84,6 +88,12 @@ var closeFactsSQL = `
 	  LEFT JOIN LATERAL (SELECT a.id, a.occurred_at FROM activity a JOIN activity_link al ON al.activity_id = a.id
 	                      WHERE al.deal_id = d.id AND a.archived_at IS NULL AND %[2]s
 	                      ORDER BY a.occurred_at DESC, a.id DESC LIMIT 1) refusal ON true
+	  LEFT JOIN LATERAL (SELECT a.id, a.occurred_at FROM activity a JOIN activity_link al ON al.activity_id = a.id
+	                      WHERE al.deal_id = d.id AND a.archived_at IS NULL AND a.kind = 'meeting' AND %[3]s
+	                        AND EXISTS (SELECT 1 FROM activity_participant p
+	                                     WHERE p.activity_id = a.id AND p.contact_id IS NOT NULL
+	                                       AND p.response = 'accepted')
+	                      ORDER BY a.occurred_at, a.id LIMIT 1) meeting ON true
 	  CROSS JOIN LATERAL (SELECT max(a.occurred_at) AS at, max(a.occurred_at) FILTER (WHERE %[5]s) AS shared_at,
 	                             ` + occurredday.LatestPrecisionSQL("a", "") + ` AS precision
 	                        FROM activity a JOIN activity_link al ON al.activity_id = a.id
@@ -115,9 +125,10 @@ func closeFactsFor(
 func closeFactsRead(ctx context.Context, tx pgx.Tx, now time.Time, dealIDs []string) (map[string]closeFacts, error) {
 	keptOpen := relstrength.DealKeptOpenSQL("a", "al.deal_id")
 	query := fmt.Sprintf(closeFactsSQL, customerProgressAnyAudienceSQL("a", keptOpen, "$2"), customerRefusalAnyAudienceSQL("a", "al.deal_id", "$2"),
-		dealMeetingAheadSQL("a", keptOpen, "$2"), dealMailboxesSQL("d"), visibleToAllSQL("a"))
+		dealMeetingAheadSQL("a", keptOpen, "$2"), dealMailboxesSQL("d"), visibleToAllSQL("a"),
+		deals.NoLiveOwnerSQL("d"))
 	rows, err := tx.Query(ctx, query, dealIDs, now, deals.CloseLostCorrection,
-		activities.OriginHuman, principal.HumanIDPrefix)
+		activities.OriginHuman, principal.HumanIDPrefix, string(deals.SemanticLost))
 	if err != nil {
 		return nil, fmt.Errorf("compose: reading what keeps a deal open: %w", err)
 	}
@@ -126,14 +137,17 @@ func closeFactsRead(ctx context.Context, tx pgx.Tx, now time.Time, dealIDs []str
 	for rows.Next() {
 		var deal string
 		var f closeFacts
-		var refusal *ids.UUID
+		var refusal, meeting *ids.UUID
 		var progressPrecision *string
 		if err := rows.Scan(&deal, &f.undoneAt, &f.workedAt, &f.anyProgressAt, &f.sharedProgressAt, &progressPrecision, &refusal, &f.refusalAt,
-			&f.waitUntil, &f.meetingAhead, &f.mailboxes); err != nil {
+			&f.waitUntil, &meeting, &f.meetingAt, &f.legalHold, &f.ownerGone, &f.noLostStage, &f.mailboxes); err != nil {
 			return nil, fmt.Errorf("compose: reading what keeps a deal open: %w", err)
 		}
 		if refusal != nil {
 			f.refusal = *refusal
+		}
+		if meeting != nil {
+			f.meeting, f.meetingAhead = *meeting, true
 		}
 		f.anyProgressDateOnly = occurredday.IsStatedDay(progressPrecision)
 		out[deal] = f

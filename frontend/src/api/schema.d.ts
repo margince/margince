@@ -71462,6 +71462,7 @@ export interface components {
             /** @description Where the next page starts; absent on the last page. */
             next_cursor?: string;
             last_check?: components["schemas"]["DealMarginceCheck"];
+            review?: components["schemas"]["DealMarginceReview"];
         };
         /**
          * @description Margince's latest nightly reading of the deal, present on the first page only when that
@@ -71505,6 +71506,58 @@ export interface components {
             source: "mail" | "meetings" | "calls" | "notes" | "offers";
             /** @enum {string} */
             state: "read" | "private" | "unavailable" | "none";
+        };
+        /**
+         * @description Where Margince's review of an open deal stands now, present on the first page only.
+         *     `closing` is judged when read. The owner signed in as themselves reads all of it.
+         *     Anyone else reads the times, and of `closing` only that a meeting is planned, named
+         *     when they may see that meeting.
+         */
+        DealMarginceReview: {
+            /**
+             * Format: date-time
+             * @description The last nightly reading that finished. Absent when none has.
+             */
+            checked_at?: string;
+            missed?: components["schemas"]["DealMarginceMissedCheck"];
+            closing?: components["schemas"]["DealMarginceClosing"];
+            /** @description Messages the last reading could not place on this deal, for the owner to answer. */
+            messages: components["schemas"]["DealMarginceMessage"][];
+        };
+        /** @description An attempt after the last finished reading that left none. */
+        DealMarginceMissedCheck: {
+            /** Format: date-time */
+            at: string;
+            /** @enum {string} */
+            result: "failed" | "not_run";
+        };
+        /** @description Why Margince does not close the deal as lost, or that its next check would. */
+        DealMarginceClosing: {
+            /** @enum {string} */
+            why: "would_close" | "no_owner" | "legal_hold" | "updates_paused" | "switched_off" | "no_lost_stage" | "mail_not_read" | "customer_waiting" | "meeting_ahead" | "reply_owed" | "answered_earlier" | "contact_since_no" | "mail_still_filing" | "silence_too_short";
+            /**
+             * Format: date-time
+             * @description The day the answer can next change. Absent when only news changes it.
+             */
+            next_on?: string;
+            meeting?: components["schemas"]["DealMarginceActivity"];
+        };
+        /** @description An activity the reader may read. */
+        DealMarginceActivity: {
+            /** Format: uuid */
+            id: string;
+            subject?: string;
+            /** Format: date-time */
+            occurred_at: string;
+            /** @description Whether the reader may say if it is about this deal. */
+            answerable: boolean;
+        };
+        DealMarginceMessage: {
+            activity: components["schemas"]["DealMarginceActivity"];
+            /** @description Whether another open deal holds it too. */
+            shared: boolean;
+            /** @enum {string} */
+            why: "unclear_deal" | "other_deal";
         };
         TeamMarginceChanges: {
             /** Format: date-time */

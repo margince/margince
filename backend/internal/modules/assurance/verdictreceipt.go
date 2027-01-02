@@ -60,3 +60,29 @@ func (s *Store) RecordVerdict(ctx context.Context, tx pgx.Tx, v DealVerdict) err
 	}
 	return nil
 }
+
+// RecordVerdictMissed notes an attempt that left no verdict, beside the last
+// one. A verdict stored after the attempt stands without the note.
+func (s *Store) RecordVerdictMissed(
+	ctx context.Context, tx pgx.Tx, dealID ids.UUID, fingerprint string, at time.Time, missed json.RawMessage,
+) error {
+	if err := auth.Require(ctx, "forecast", principal.ActionCreate); err != nil {
+		return err
+	}
+	// A receipt written before the object shape holds the bare list of actions.
+	_, err := tx.Exec(ctx, `
+		INSERT INTO assurance_deal_receipt AS r
+		    (deal_id, run_id, outcome, policy_version, input_fingerprint, verdict_actions)
+		VALUES ($1, NULL, $2, $3, $4, jsonb_build_object('missed', $5::jsonb))
+		ON CONFLICT (deal_id) DO UPDATE
+		SET verdict_actions = (CASE WHEN jsonb_typeof(r.verdict_actions) = 'array'
+		        THEN jsonb_build_object('actions', r.verdict_actions)
+		        ELSE coalesce(r.verdict_actions, '{}'::jsonb) END) || jsonb_build_object('missed', $5::jsonb),
+		    updated_at = now()
+		WHERE r.verdict_assessed_at IS NULL OR r.verdict_assessed_at < $6`,
+		dealID, string(viability.OutcomeUnknown), viability.PolicyVersion, fingerprint, missed, at)
+	if err != nil {
+		return fmt.Errorf("assurance: noting a missed deal verdict: %w", err)
+	}
+	return nil
+}

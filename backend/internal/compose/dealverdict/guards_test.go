@@ -544,6 +544,9 @@ func TestAChangeNobodyPlacedOnTheDealIsDropped(t *testing.T) {
 		ScopeUnclear: DroppedUnclearDeal, ScopeOtherDeal: DroppedOtherDeal, ScopeThisDeal: OutcomeApply,
 	} {
 		settled := SettleScope(state, decisions, map[Passage]Scope{passages[0]: scope})
+		if placed := scope == ScopeThisDeal; placed != (len(settled[0].Unplaced) == 0) {
+			t.Errorf("scope %d leaves %v unplaced", scope, settled[0].Unplaced)
+		}
 		if settled[0].Outcome != want || (settled[0].Change != nil) != (want == OutcomeApply) {
 			t.Errorf("scope %d settles as %q with change %v, want %q", scope, settled[0].Outcome, settled[0].Change, want)
 		}

@@ -96352,6 +96352,7 @@ components:
           description: The deal's changes, newest first.
         next_cursor: { type: string, description: Where the next page starts; absent on the last page. }
         last_check: { $ref: '#/components/schemas/DealMarginceCheck' }
+        review: { $ref: '#/components/schemas/DealMarginceReview' }
 
     DealMarginceCheck:
       type: object
@@ -96404,6 +96405,63 @@ components:
       properties:
         source: { type: string, enum: [mail, meetings, calls, notes, offers], x-extensible-enum: true }
         state: { type: string, enum: [read, private, unavailable, none], x-extensible-enum: true }
+
+    DealMarginceReview:
+      type: object
+      description: |
+        Where Margince's review of an open deal stands now, present on the first page only.
+        `closing` is judged when read. The owner signed in as themselves reads all of it.
+        Anyone else reads the times, and of `closing` only that a meeting is planned, named
+        when they may see that meeting.
+      required: [messages]
+      properties:
+        checked_at: { type: string, format: date-time, description: The last nightly reading that finished. Absent when none has. }
+        missed: { $ref: '#/components/schemas/DealMarginceMissedCheck' }
+        closing: { $ref: '#/components/schemas/DealMarginceClosing' }
+        messages:
+          type: array
+          description: Messages the last reading could not place on this deal, for the owner to answer.
+          items: { $ref: '#/components/schemas/DealMarginceMessage' }
+
+    DealMarginceMissedCheck:
+      type: object
+      description: An attempt after the last finished reading that left none.
+      required: [at, result]
+      properties:
+        at: { type: string, format: date-time }
+        result: { type: string, enum: [failed, not_run], x-extensible-enum: true }
+
+    DealMarginceClosing:
+      type: object
+      description: Why Margince does not close the deal as lost, or that its next check would.
+      required: [why]
+      properties:
+        why:
+          type: string
+          enum: [would_close, no_owner, legal_hold, updates_paused, switched_off, no_lost_stage,
+                 mail_not_read, customer_waiting, meeting_ahead, reply_owed, answered_earlier,
+                 contact_since_no, mail_still_filing, silence_too_short]
+          x-extensible-enum: true
+        next_on: { type: string, format: date-time, description: The day the answer can next change. Absent when only news changes it. }
+        meeting: { $ref: '#/components/schemas/DealMarginceActivity' }
+
+    DealMarginceActivity:
+      type: object
+      description: An activity the reader may read.
+      required: [id, occurred_at, answerable]
+      properties:
+        id: { type: string, format: uuid }
+        subject: { type: string }
+        occurred_at: { type: string, format: date-time }
+        answerable: { type: boolean, description: Whether the reader may say if it is about this deal. }
+
+    DealMarginceMessage:
+      type: object
+      required: [activity, why, shared]
+      properties:
+        activity: { $ref: '#/components/schemas/DealMarginceActivity' }
+        shared: { type: boolean, description: Whether another open deal holds it too. }
+        why: { type: string, enum: [unclear_deal, other_deal], x-extensible-enum: true }
 
     TeamMarginceChanges:
       type: object
