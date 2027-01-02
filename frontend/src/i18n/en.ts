@@ -17754,6 +17754,7 @@ export const en = {
   "captureActivity.filing.ext.link_only":
     "{unit} asked to file it under an existing contact only",
   "captureActivity.filing.ext.held": "{unit} asked to hold it",
+  "captureActivity.filing.ext.labeled": "{unit} tagged its sender",
   "captureActivity.outcome.deferred_capped": "Not queued",
   "captureActivity.outcome.deferred_sent": "Sent for a sender check",
   "captureActivity.resolution.pending": "Still waiting",

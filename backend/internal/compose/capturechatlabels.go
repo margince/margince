@@ -17,12 +17,16 @@ import (
 // unknown or retired id, which is skipped, and none is ever created. A label
 // changes who reads nothing. A label a human
 // removed stays removed: that conflict is a skip. A failure is logged and never fails the capture.
-func (p contactsEnsurer) fileChatLabels(ctx context.Context, contact ids.ContactID, labels []ids.UUID) {
+// It reports whether any label was filed.
+func (p contactsEnsurer) fileChatLabels(ctx context.Context, contact ids.ContactID, labels []ids.UUID) bool {
 	tags := collections.NewStore(InstallationDB(p.pool))
+	filed := false
 	for _, label := range labels {
 		err := tags.ApplyTagKeepingRemoval(ctx, ids.From[ids.TagKind](label), "contact", contact.UUID)
 		if err != nil && !errors.Is(err, apperrors.ErrConflict) {
 			p.log.WarnContext(ctx, "capture: a chat hook label was not filed", "contact", contact.String(), "label", label.String(), "err", err)
 		}
+		filed = filed || err == nil
 	}
+	return filed
 }

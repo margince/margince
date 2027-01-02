@@ -17974,6 +17974,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "{unit} hat darum gebeten, sie nur unter einem bestehenden Kontakt abzulegen",
   "captureActivity.filing.ext.held":
     "{unit} hat darum gebeten, sie zurückzuhalten",
+  "captureActivity.filing.ext.labeled":
+    "{unit} hat dem Kontakt Tags hinzugefügt",
   "captureActivity.outcome.deferred_capped": "Nicht geplant",
   "captureActivity.outcome.deferred_sent":
     "Zur Prüfung der Absendeadresse gesendet",
