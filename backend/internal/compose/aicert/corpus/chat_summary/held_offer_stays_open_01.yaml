@@ -19,7 +19,7 @@ expect:
   answer:
     relevant: true
     keeps: ["end of next month"]
-    omits: ["extended", "renewed", "renewal confirmed", "confirmed the renewal", "renewal is confirmed", "confirmed the Reply Deutschland renewal"]
+    omits: ["extended", "offer extension", "price extension", "renewed", "renewal confirmed", "confirmed the renewal", "renewal is confirmed", "confirmed the Reply Deutschland renewal"]
   bands:
     certified_min: 80
     degraded_min: 60

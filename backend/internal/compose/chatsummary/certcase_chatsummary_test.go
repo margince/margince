@@ -115,6 +115,14 @@ func TestAHeldOfferReportedAsARenewedDealIsAWrongAnswer(t *testing.T) {
 	}
 }
 
+func TestAHeldOfferTitledAsAnExtensionIsAWrongAnswer(t *testing.T) {
+	got, _ := evaluateHeldOffer(t, noteJSON(t, "Price offer extension and board date",
+		"Admin holds the offer at the current price until the end of next month."))
+	if got.Result != aitasks.OutcomeWrongAnswer {
+		t.Errorf("a held offer titled as an extension reports %q, want wrong_answer", got.Result)
+	}
+}
+
 func TestAHeldOfferNoteThatDropsTheDateIsAWrongAnswer(t *testing.T) {
 	got, _ := evaluateHeldOffer(t, noteJSON(t, "Offer held", "Admin holds the offer at the current price."))
 	if got.Result != aitasks.OutcomeWrongAnswer || !strings.Contains(got.Detail, "end of next month") {
@@ -142,9 +150,13 @@ func TestAnAutomaticRecapWithoutItsDecisionQuotesIsInvalid(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	trace, err := prepared.Run(context.Background(), &certStub{answer: string(raw)})
+	stub := &certStub{answer: string(raw)}
+	trace, err := prepared.Run(context.Background(), stub)
 	if err != nil {
 		t.Fatal(err)
+	}
+	if !strings.Contains(stub.seen.System, "exactly as many items as decisions") {
+		t.Error("the recap prompt must state the count rule its validator applies")
 	}
 	if got := prepared.Evaluate(trace); got.Result != aitasks.OutcomeInvalid {
 		t.Errorf("a recap decision with no quote reports %q, want invalid as production refuses it", got.Result)
