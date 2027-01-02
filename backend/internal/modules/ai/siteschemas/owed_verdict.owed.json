@@ -1,0 +1,1 @@
+{"type":"object","additionalProperties":false,"properties":{"results":{"type":"array","items":{"type":"object","additionalProperties":false,"properties":{"ask":{"type":"string"},"confidence":{"type":"number"},"id":{"type":"string"},"verdict":{"type":"string","enum":["asks_us","informs_us"]}},"required":["id","verdict","ask","confidence"]}}},"required":["results"]}

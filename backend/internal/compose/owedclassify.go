@@ -346,6 +346,10 @@ func (c *OwedClassifier) predictOne(ctx context.Context, msg owedCandidate, sink
 	return sink.accept(ctx, msg, solo[0])
 }
 
+// owedSite is the contract site this request is built for. A unit may
+// override its system text, so the request names it.
+const owedSite = "owed"
+
 // owedRequest builds the ONE model call that judges one batch.
 //
 // A pure function of the batch, so the certification lane issues the request
@@ -361,6 +365,7 @@ func (c *OwedClassifier) predictOne(ctx context.Context, msg owedCandidate, sink
 func owedRequest(batch []owedCandidate) model.Request {
 	fence := promptfence.New()
 	return model.Request{
+		Site:           owedSite,
 		System:         owedverdict.SystemFor(fence),
 		Messages:       []model.Message{{Role: chatRoleUser, Content: owedverdict.Prompt(fence, batch)}},
 		MaxTokens:      ai.ReasoningOutputMaxTokens,

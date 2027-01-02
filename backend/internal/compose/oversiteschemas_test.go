@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/modules/ai"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // holdSnapshot checks the stored core answer schema of an overridable site
@@ -39,11 +40,39 @@ func TestTheTagSuggestCoreSchemaSnapshotMatchesTheSchemaTheSiteSends(t *testing.
 	holdSnapshot(t, ai.TaskTagSuggest, tagSuggestSite, tagSuggestSchema(nil, nil))
 }
 
+func TestTheOwedCoreSchemaSnapshotMatchesTheSchemaTheSiteSends(t *testing.T) {
+	holdSnapshot(t, ai.TaskOwedVerdict, owedSite, owedSchema(nil))
+}
+
+func TestTheSettleCoreSchemaSnapshotMatchesTheSchemaTheSiteSends(t *testing.T) {
+	holdSnapshot(t, ai.TaskRequestSettlement, settleSite, settleSchema(nil))
+}
+
+func TestTheStageEvidenceCoreSchemaSnapshotMatchesTheSchemaTheSiteSends(t *testing.T) {
+	holdSnapshot(t, ai.TaskStageEvidenceExtract, stageEvidenceSite, stageEvidenceSchema(nil, nil))
+}
+
+func TestTheTranscriptCoreSchemaSnapshotMatchesTheSchemaTheSiteSends(t *testing.T) {
+	holdSnapshot(t, ai.TaskTranscriptPropose, transcriptSite, transcriptSchema())
+}
+
 func TestTheOverridableRequestsNameTheirSite(t *testing.T) {
 	if got := classifyRequest(nil).Site; got != classifySite {
 		t.Fatalf("classify request names site %q", got)
 	}
 	if got := tagSuggestRequest(nil, nil).Site; got != tagSuggestSite {
 		t.Fatalf("tag suggest request names site %q", got)
+	}
+	if got := owedRequest(nil).Site; got != owedSite {
+		t.Fatalf("owed request names site %q", got)
+	}
+	if got := settleRequest(nil).Site; got != settleSite {
+		t.Fatalf("settle request names site %q", got)
+	}
+	if got := stageEvidenceRequest(nil, nil, "en").Site; got != stageEvidenceSite {
+		t.Fatalf("stage evidence request names site %q", got)
+	}
+	if got := transcriptRequest(ids.UUID{}, nil, "", "en", nil, meetingEvidence{}).Site; got != transcriptSite {
+		t.Fatalf("transcript request names site %q", got)
 	}
 }
