@@ -38,7 +38,9 @@ func (s *Store) ChannelNamesakes(ctx context.Context, identity connector.Channel
 	in := EnsureChannelCounterpartyInput{Identity: identity, DisplayName: name, ReviewNameCollision: true}
 	var found []ids.ContactID
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
-		match, err := DedupeContact(ctx, tx, channelCandidate(in, channelCounterpartyName(name, identity)))
+		candidate := channelCandidate(in, channelCounterpartyName(name, identity))
+		candidate.AllRivals = true
+		match, err := DedupeContact(ctx, tx, candidate)
 		if err != nil || match.Decision == DecisionExactCollision {
 			return err
 		}

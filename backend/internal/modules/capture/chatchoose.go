@@ -11,6 +11,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -100,6 +101,9 @@ type choiceForward struct {
 	customer, name string
 	contacts       []ids.UUID
 	retold, quoted bool
+	// staleQuote says the reply quotes a question of the batch asked before its
+	// list was replaced.
+	staleQuote bool
 }
 
 // consumeChoice takes a member's reply to the question which contact is meant.
@@ -109,20 +113,15 @@ func (s *Sink) consumeChoice(ctx context.Context, binding connector.ChatBinding,
 	if s.choices == nil {
 		return false, nil
 	}
-	var member ids.UUID
-	var waiting []choiceForward
-	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
-		var isMember bool
-		var err error
-		member, isMember, err = s.members.MemberOf(ctx, tx, binding.Provider, binding.AccountScope, msg.Counterparty.UserID)
-		if err != nil || !isMember {
-			return err
-		}
-		waiting, err = waitingChoicesTx(ctx, tx, member, binding, msg)
-		return err
-	})
-	if err != nil || len(waiting) == 0 {
+	in, err := s.readChoiceReply(ctx, binding, msg)
+	if err != nil || len(in.waiting) == 0 {
 		return false, err
+	}
+	member, waiting := in.member, in.waiting
+	// A redelivered reply, or one to a question whose set is filed, answers no
+	// other batch.
+	if in.used || !in.settled.IsZero() {
+		return true, s.useUpSettledReply(ctx, binding, msg, member, in.settled)
 	}
 	// Zalo marks no forwards, so an unquoted message is a submission there and
 	// must reach the hold, never answer the choice.
@@ -131,27 +130,19 @@ func (s *Sink) consumeChoice(ctx context.Context, binding connector.ChatBinding,
 	}
 	batch := chosenBatch(waiting)
 	first := batch[0]
+	// A reply to a question whose list was replaced since reads no number from it.
+	if !first.quoted && first.staleQuote {
+		return true, s.askAgain(ctx, binding, msg, member, batch, first.contacts)
+	}
 	customer := customerIdentity(binding, first.customer)
 	pick, fresh := parseChoice(msg.Body, len(first.contacts))
 	filing := answerFiling{decided: true}
 	if pick > 0 {
-		chosen, bind, err := s.choices.Chosen(ctx, member, first.contacts[pick-1])
-		if err != nil {
-			return false, fmt.Errorf("capture: checking the contact a member chose: %w", err)
-		}
-		if !chosen.IsZero() {
-			err := s.fileAnswered(ctx, binding, msg, member, askedOf(batch), customer, first.name, answerFiling{chosen: chosen, bind: bind, decided: true})
-			if !errors.Is(err, ErrChosenContactGone) {
-				return true, err
-			}
-		}
-		// The pick went away since the question, or while it was filed. With no
-		// namesake left to offer, the answer files as if none had been there.
-		alike, err := s.namesakes(ctx, member, customer, first.name)
-		if err != nil {
-			return false, err
-		}
-		if len(alike) > 0 {
+		filed, alike, err := s.fileOnPick(ctx, binding, msg, member, batch, customer, first.contacts[pick-1])
+		switch {
+		case filed || err != nil:
+			return filed, err
+		case len(alike) > 0:
 			return true, s.askAgain(ctx, binding, msg, member, batch, alike)
 		}
 		fresh, filing = true, answerFiling{}
@@ -162,13 +153,34 @@ func (s *Sink) consumeChoice(ctx context.Context, binding connector.ChatBinding,
 	return true, s.askAgain(ctx, binding, msg, member, batch, nil)
 }
 
+// fileOnPick files the batch on the contact the member picked. When the pick
+// went away before or during the filing, it reports the namesakes left to offer.
+// With none left, the answer files as if none had been there.
+func (s *Sink) fileOnPick(ctx context.Context, binding connector.ChatBinding, msg connector.ChatMessage, member ids.UUID,
+	batch []choiceForward, customer connector.ChannelIdentity, picked ids.UUID,
+) (filed bool, alike []ids.UUID, err error) {
+	chosen, bind, err := s.choices.Chosen(ctx, member, picked)
+	if err != nil {
+		return false, nil, fmt.Errorf("capture: checking the contact a member chose: %w", err)
+	}
+	if !chosen.IsZero() {
+		err = s.fileAnswered(ctx, binding, msg, member, askedOf(batch), customer, batch[0].name, answerFiling{chosen: chosen, bind: bind, decided: true})
+		if !errors.Is(err, ErrChosenContactGone) {
+			return true, nil, err
+		}
+	}
+	alike, err = s.namesakes(ctx, member, customer, batch[0].name)
+	return false, alike, err
+}
+
 // askAgain repeats the choices once, then uses up the reply. A refreshed list
 // replaces a pick that went away, and is always told.
 func (s *Sink) askAgain(ctx context.Context, binding connector.ChatBinding, msg connector.ChatMessage, member ids.UUID,
 	batch []choiceForward, refreshed []ids.UUID,
 ) error {
 	return s.db.Tx(ctx, func(tx pgx.Tx) error {
-		tag, err := tx.Exec(ctx, `UPDATE raw_capture r SET ask_choice_retold_at = now(), ask_choice_contacts = coalesce($2, r.ask_choice_contacts)
+		tag, err := tx.Exec(ctx, `UPDATE raw_capture r SET ask_choice_retold_at = now(), ask_choice_contacts = coalesce($2, r.ask_choice_contacts),
+			       ask_choice_at = CASE WHEN $2::uuid[] IS NULL OR $2 = r.ask_choice_contacts THEN r.ask_choice_at ELSE now() END
 			  FROM activity a WHERE a.raw_capture_id = r.id AND a.id = ANY($1) AND `+pendingforward.Predicate("a")+`
 			   AND (r.ask_choice_retold_at IS NULL OR $2::uuid[] IS NOT NULL)`,
 			activitiesOf(askedOf(batch)), refreshed)
@@ -194,42 +206,41 @@ func waitingChoicesTx(ctx context.Context, tx pgx.Tx, member ids.UUID, binding c
 	rows, err := tx.Query(ctx, `
 		SELECT r.ask_batch_id, a.id, a.captured_by, coalesce(a.source, ''), r.ask_choice_user, coalesce(r.ask_choice_name, ''),
 		       r.ask_choice_contacts, r.ask_choice_retold_at IS NOT NULL,
-		       EXISTS (SELECT 1 FROM capture_chat_notice n JOIN activity told ON told.id = n.activity_id
-		                 JOIN raw_capture told_raw ON told_raw.id = told.raw_capture_id
-		                WHERE told_raw.ask_batch_id = r.ask_batch_id AND n.message_id = @quoted AND n.kind IN ('choose', 'rechoose'))
+		       EXISTS (`+choiceQuestionOfBatchSQL+` AND n.created_at >= r.ask_choice_at),
+		       EXISTS (`+choiceQuestionOfBatchSQL+` AND n.created_at < r.ask_choice_at)
 		  FROM raw_capture r JOIN activity a ON a.raw_capture_id = r.id
 		 WHERE `+pendingforward.Predicate("a")+` AND r.held_by = @member AND r.held_connection IS NOT DISTINCT FROM @connection
 		   AND r.ask_choice_user IS NOT NULL AND starts_with(a.source_id, @chat)
 		 ORDER BY r.ask_choice_at DESC, a.id`, pgx.StrictNamedArgs{
-		"member": member, "connection": nullable(binding.Connection), sqlArgChat: chatSourcePrefix(binding, msg), "quoted": quoted,
+		sqlArgMember: member, sqlArgConnection: nullable(binding.Connection), sqlArgChat: chatSourcePrefix(binding, msg), "quoted": quoted,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("capture: reading the forwards waiting for their contact: %w", err)
 	}
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (f choiceForward, err error) {
-		err = row.Scan(&f.batch, &f.activity, &f.capturedBy, &f.source, &f.customer, &f.name, &f.contacts, &f.retold, &f.quoted)
+		err = row.Scan(&f.batch, &f.activity, &f.capturedBy, &f.source, &f.customer, &f.name, &f.contacts, &f.retold, &f.quoted, &f.staleQuote)
 		f.pending = true
 		return f, err
 	})
 }
 
+// choiceQuestionOfBatchSQL finds the question with the quoted id among the
+// choice questions of raw_capture r's batch.
+const choiceQuestionOfBatchSQL = `SELECT 1 FROM capture_chat_notice n JOIN activity told ON told.id = n.activity_id
+		                 JOIN raw_capture told_raw ON told_raw.id = told.raw_capture_id
+		                WHERE told_raw.ask_batch_id = r.ask_batch_id AND n.message_id = @quoted AND n.kind IN ('choose', 'rechoose')`
+
 func anyQuoted(waiting []choiceForward) bool {
-	for _, f := range waiting {
-		if f.quoted {
-			return true
-		}
-	}
-	return false
+	return slices.ContainsFunc(waiting, func(f choiceForward) bool { return f.quoted || f.staleQuote })
 }
 
 // chosenBatch is the batch whose question the reply quotes, else the newest.
 func chosenBatch(waiting []choiceForward) []choiceForward {
 	batch := waiting[0].batch
-	for _, f := range waiting {
-		if f.quoted {
-			batch = f.batch
-			break
-		}
+	if i := slices.IndexFunc(waiting, func(f choiceForward) bool { return f.quoted }); i >= 0 {
+		batch = waiting[i].batch
+	} else if i := slices.IndexFunc(waiting, func(f choiceForward) bool { return f.staleQuote }); i >= 0 {
+		batch = waiting[i].batch
 	}
 	var out []choiceForward
 	for _, f := range waiting {
@@ -248,10 +259,8 @@ var freshWords = []string{"new", "neu", "mới", "moi"}
 // contacts, or a word for a new one. Anything else is neither.
 func parseChoice(body string, count int) (pick int, fresh bool) {
 	reply := strings.ToLower(strings.TrimRight(strings.TrimSpace(body), ".!"))
-	for _, word := range freshWords {
-		if reply == word {
-			return 0, true
-		}
+	if slices.Contains(freshWords, reply) {
+		return 0, true
 	}
 	if n, err := strconv.Atoi(reply); err == nil && n >= 1 && n <= count {
 		return n, false

@@ -1,0 +1,142 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+//go:build integration
+
+package capture
+
+import (
+	"net/http"
+	"testing"
+	"time"
+
+	"github.com/margince/margince/backend/internal/compose"
+	"github.com/margince/margince/backend/internal/platform/blobstore"
+)
+
+func TestAReplyDeliveredTwiceAnswersOnlyTheQuestionItFirstAnswered(t *testing.T) {
+	t.Parallel()
+	eachClarifyNetwork(t, func(t *testing.T, c *clarifyCase) {
+		c.asColleagueWhoMayReadContacts()
+		known := c.namesake("COO", c.e.Rep1, "workspace", time.Hour)
+		a := c.asked("f1")
+		choose := c.namedBy("r1")
+		c.used("r2", choose, "1", nil)
+		if !c.linkedTo(a, known) {
+			t.Fatal("the pick did not file the set")
+		}
+		c.sweep()
+		wsExec(t, c.e, `DELETE FROM contact_channel_identity WHERE channel_user_id = $1`, c.n.customerID)
+		b := c.asked("f2")
+		c.namedBy("r3")
+		sent := len(c.n.provider2.messages())
+		c.used("r2", choose, "1", nil)
+		c.sweep()
+		if !c.held(b) || len(c.n.provider2.messages()) != sent {
+			t.Fatal("the redelivered reply answered the next question")
+		}
+	}, "whatsapp", "telegram")
+}
+
+func TestAReplyToAQuestionWhoseListWasReplacedIsAskedAgainWithTheCurrentList(t *testing.T) {
+	t.Parallel()
+	eachClarifyNetwork(t, func(t *testing.T, c *clarifyCase) {
+		c.asColleagueWhoMayReadContacts()
+		first := c.namesake("COO", c.e.Rep1, "workspace", time.Hour)
+		left := c.namesake("Buyer", c.e.Rep1, "workspace", 48*time.Hour)
+		third := c.namesake("CFO", c.e.Rep1, "workspace", 72*time.Hour)
+		a := c.asked("f1")
+		choose := c.namedBy("r1")
+		wsExec(t, c.e, `UPDATE contact SET archived_at = now() WHERE id = $1`, first)
+		c.used("r2", choose, "1", nil)
+		c.sweep()
+		rechoose := c.n.askID(len(c.n.provider2.messages()))
+		c.used("r3", choose, "2", nil)
+		if c.linkedTo(a, third) || !c.held(a) {
+			t.Fatal("a number from the replaced list filed the set")
+		}
+		c.sweep()
+		if c.n.askID(len(c.n.provider2.messages())) == rechoose {
+			t.Fatal("the reply to the replaced list was not asked again")
+		}
+		c.used("r4", rechoose, "1", nil)
+		if !c.linkedTo(a, left) {
+			t.Fatal("a pick from the current list did not file the set")
+		}
+	}, "whatsapp", "telegram")
+}
+
+func TestAReplyToASettledQuestionIsToldSoAndLeavesTheNextQuestionWaiting(t *testing.T) {
+	t.Parallel()
+	eachClarifyNetwork(t, func(t *testing.T, c *clarifyCase) {
+		c.asColleagueWhoMayReadContacts()
+		c.namesake("COO", c.e.Rep1, "workspace", time.Hour)
+		c.namesake("Buyer", c.e.Rep1, "workspace", 48*time.Hour)
+		a := c.asked("f1")
+		choose := c.namedBy("r1")
+		c.used("r2", choose, "NEW", nil)
+		if c.held(a) {
+			t.Fatal("NEW did not file the set")
+		}
+		c.sweep()
+		wsExec(t, c.e, `DELETE FROM contact_channel_identity WHERE channel_user_id = $1`, c.n.customerID)
+		b := c.asked("f2")
+		c.namedBy("r3")
+		c.used("r4", choose, "2", nil)
+		if !c.held(b) {
+			t.Fatal("a reply to the settled question filed the next set")
+		}
+		c.sweep()
+		if c.lastSent() == oneAnnaWeber {
+			t.Fatal("the reply to the settled question was not answered")
+		}
+	}, "whatsapp", "telegram")
+}
+
+func TestErasingTheContactThatGotTheAccountClearsItFromAForwardWaitingForAChoice(t *testing.T) {
+	t.Parallel()
+	eachClarifyNetwork(t, func(t *testing.T, c *clarifyCase) {
+		c.asColleagueWhoMayReadContacts()
+		known := c.namesake("COO", c.e.Rep1, "workspace", time.Hour)
+		a := c.asked("f1")
+		c.namedBy("r1")
+		wsExec(t, c.e, `INSERT INTO contact_channel_identity (contact_id, provider, channel_user_id, source, captured_by)
+			VALUES ($1, $2, $3, 'manual', 'human:x')`, known, c.n.provider, c.n.customerID)
+		if err := compose.ComposedEraser(c.e.Pool, blobstore.NewMemory()).EraseContact(erasureCtx(c.e), known, "subject request"); err != nil {
+			t.Fatalf("erasing the contact: %v", err)
+		}
+		if n := wsCount(t, c.e, `SELECT count(*) FROM raw_capture WHERE ask_choice_user IS NOT NULL OR ask_choice_name IS NOT NULL`); n != 0 {
+			t.Fatal("the held forward kept the erased account and name")
+		}
+		if !c.held(a) {
+			t.Fatal("the colleague's forward was erased with the contact")
+		}
+	}, "whatsapp")
+}
+
+func TestAChoiceQuestionTheNetworkRefusedForNowIsSentAgain(t *testing.T) {
+	t.Parallel()
+	eachClarifyNetwork(t, func(t *testing.T, c *clarifyCase) {
+		c.asColleagueWhoMayReadContacts()
+		c.namesake("COO", c.e.Rep1, "workspace", time.Hour)
+		c.asked("f1")
+		refusing := true
+		c.n.provider2.fail = func(int) (int, string) {
+			if refusing {
+				return http.StatusTooManyRequests, `{"error":{"code":130429,"message":"rate limit"}}`
+			}
+			return 0, ""
+		}
+		c.used("r1", c.n.askID(1), "[contacts]", c.n.card)
+		c.sweep()
+		if n := len(c.n.provider2.messages()); n != 1 {
+			t.Fatalf("messages delivered = %d, want only the first question", n)
+		}
+		refusing = false
+		wsExec(t, c.e, `UPDATE capture_chat_notice SET send_next_at = now() - interval '1 second' WHERE send_next_at IS NOT NULL`)
+		c.sweep()
+		if c.lastSent() != oneAnnaWeber {
+			t.Fatalf("after the network recovered = %q, want the choice question", c.lastSent())
+		}
+	}, "whatsapp")
+}

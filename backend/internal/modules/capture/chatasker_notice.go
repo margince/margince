@@ -45,7 +45,7 @@ func (a *ChatAsker) sendNotices(ctx context.Context) error {
 	var due []dueNotice
 	if err := a.DB.Tx(ctx, func(tx pgx.Tx) error {
 		rows, err := tx.Query(ctx, `SELECT id, member_id, connection_id, channel_provider, kind, activity_id, written_at
-			FROM capture_chat_notice WHERE claimed_at IS NULL ORDER BY id LIMIT $1`, noticeScanLimit)
+			FROM capture_chat_notice WHERE claimed_at IS NULL AND (send_next_at IS NULL OR send_next_at <= now()) ORDER BY id LIMIT $1`, noticeScanLimit)
 		if err != nil {
 			return fmt.Errorf("capture: reading the answers owed to members: %w", err)
 		}
@@ -98,6 +98,7 @@ func (a *ChatAsker) answerMember(ctx context.Context, owed []dueNotice) error {
 		return failed
 	}
 	byText := map[string][]ids.UUID{}
+	asks := map[string]bool{}
 	var order []string
 	for _, n := range ready {
 		text := texts[n.id]
@@ -111,9 +112,10 @@ func (a *ChatAsker) answerMember(ctx context.Context, owed []dueNotice) error {
 			order = append(order, text)
 		}
 		byText[text] = append(byText[text], n.id)
+		asks[text] = asks[text] || n.kind == noticeChoose || n.kind == noticeRechoose
 	}
 	for _, text := range order {
-		failed = errors.Join(failed, a.sendNotice(ctx, first, account, text, byText[text]))
+		failed = errors.Join(failed, a.sendNotice(ctx, first, account, text, byText[text], asks[text]))
 	}
 	return failed
 }
@@ -179,10 +181,15 @@ func (a *ChatAsker) claimNotices(ctx context.Context, owed []dueNotice) ([]dueNo
 	return mine, nil
 }
 
-func (a *ChatAsker) sendNotice(ctx context.Context, to dueNotice, account MemberAccount, text string, notices []ids.UUID) error {
+// sendNotice sends one text. A question whose held set waits on its answer is
+// sent again after a refusal the network gave for sure.
+func (a *ChatAsker) sendNotice(ctx context.Context, to dueNotice, account MemberAccount, text string, notices []ids.UUID, asks bool) error {
 	receipt, err := a.send(ctx, to.provider, to.account(), account, text, "notice:"+notices[0].String(), 0)
 	if err != nil {
 		a.Log.WarnContext(ctx, "capture: an answer to a member was not delivered", "err", err)
+		if asks && sendRefusedForNow(err) {
+			return a.releaseNotices(ctx, notices, err)
+		}
 		return nil
 	}
 	if receipt.ProviderMessageID == "" {
@@ -326,4 +333,33 @@ func (a *ChatAsker) sendAck(ctx context.Context, run []heldForward) error {
 		return nil
 	}
 	return a.rememberSent(ctx, raws, last.provider, last.thread, receipt)
+}
+
+// sendRefusedForNow says the network refused a send for certain, for a cause a
+// later try can outlast.
+func sendRefusedForNow(err error) bool {
+	return !errors.Is(err, connector.ErrSendOutcomeUnknown) && !errors.Is(err, connector.ErrOutsideReplyWindow) &&
+		!errors.Is(err, connector.ErrRecipientUnreachable)
+}
+
+// releaseNotices gives refused questions back to a later sweep, after the pause
+// a question about forwards waits, and never past its number of tries.
+func (a *ChatAsker) releaseNotices(ctx context.Context, notices []ids.UUID, sendErr error) error {
+	retryAfter := time.Duration(0)
+	if limited, ok := errors.AsType[*connector.RateLimitedError](sendErr); ok {
+		retryAfter = limited.RetryAfter
+	}
+	return a.DB.Tx(ctx, func(tx pgx.Tx) error {
+		tag, err := tx.Exec(ctx, `UPDATE capture_chat_notice SET claimed_at = NULL, send_attempts = send_attempts + 1,
+			send_next_at = now() + make_interval(secs => greatest($4::float8, least($2::float8, $3::float8 * power(2, send_attempts))))
+			 WHERE id = ANY($1) AND send_attempts + 1 < $5`,
+			notices, clarifyRetryCap.Seconds(), clarifyRetryBase.Seconds(), retryAfter.Seconds(), clarifyMaxAttempts)
+		if err != nil {
+			return fmt.Errorf("capture: giving a refused question back for another try: %w", err)
+		}
+		if tag.RowsAffected() == 0 {
+			a.Log.WarnContext(ctx, "capture: a question about a contact was refused on its last try")
+		}
+		return nil
+	})
 }

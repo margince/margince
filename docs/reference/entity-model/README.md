@@ -31,7 +31,7 @@ module to put a change in, read [modules.md](../modules.md).
 | | |
 |---|--:|
 | Tables | 384 |
-| Columns | 4710 |
+| Columns | 4712 |
 | Foreign keys | 676 |
 | Owning areas | 40 |
 
@@ -211,7 +211,7 @@ erDiagram
 | [`capture_auto_enrich_state`](capture.md#capture_auto_enrich_state) | capture | 6 | 0 |
 | [`capture_backfill`](capture.md#capture_backfill) | capture | 35 | 5 |
 | [`capture_backfill_creation`](capture.md#capture_backfill_creation) | capture | 4 | 0 |
-| [`capture_chat_notice`](capture.md#capture_chat_notice) | capture | 12 | 0 |
+| [`capture_chat_notice`](capture.md#capture_chat_notice) | capture | 14 | 0 |
 | [`capture_connection`](capture.md#capture_connection) | capture | 35 | 6 |
 | [`capture_counterparty_hold`](capture.md#capture_counterparty_hold) | capture | 6 | 0 |
 | [`capture_exclusion`](capture.md#capture_exclusion) | capture | 8 | 0 |

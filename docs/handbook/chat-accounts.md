@@ -65,7 +65,9 @@ For example: "I know 1 contact with this name: Anna Weber, COO at Example Ltd. I
 - Any other reply repeats the choices once. On Zalo, only a reply to the question counts; any other message is a customer message you pass on.
 - If you never answer, the messages wait and are deleted after 7 days, as with any question.
 
-You may see the contact you chose but not change it? Then the messages are filed there without the number or account, and the account says so. A contact merged since the question is followed to the contact it was merged into. A contact archived since is not used, and Margince asks again with the contacts left. Contacts you may not see are never listed. If all of them are hidden from you, Margince creates the contact as before.
+You may see the contact you chose but not change it? Then the messages are filed there without the number or account, and the account says so. Contacts you may not see are never listed. If all of them are hidden from you, Margince creates the contact as before.
+
+A contact merged since the question is followed to the contact it was merged into. A contact archived since is not used, and Margince asks again with the contacts left. Reply to that newer question: a number in reply to the older one is not used, and Margince asks once more. A reply to a question whose set is filed already tells you so and files nothing else.
 
 Send messages from one customer at a time. Wait for that question before sending another customer's messages.
 

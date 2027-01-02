@@ -28,6 +28,8 @@ type contactNames struct {
 }
 
 // NewContactChoices is the sink's reader of the contacts a member chooses between.
+//
+//nolint:ireturn // the sink takes its reader through the capture.ContactChoices port.
 func NewContactChoices(db *database.DB, rbac identity.RbacObjects) capture.ContactChoices {
 	return contactNames{db: db, rbac: rbac}
 }

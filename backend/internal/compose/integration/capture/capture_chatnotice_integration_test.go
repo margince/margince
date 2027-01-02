@@ -318,7 +318,7 @@ func (f *failsOnce) NameFor(context.Context, ids.UUID, ids.UUID) (string, error)
 }
 
 func (f *failsOnce) Choices(context.Context, ids.UUID, []ids.UUID) (map[ids.UUID]capturemod.ContactChoice, error) {
-	return nil, nil
+	return map[ids.UUID]capturemod.ContactChoice{}, nil
 }
 
 func TestASecondAnswerIsToldThreeTimesInAnHourThatItsSetWasFiled(t *testing.T) {

@@ -70,7 +70,7 @@ func reviewContact(ctx context.Context, tx pgx.Tx, c ContactCandidate) (ContactR
 		subject = &c.ExcludeID.UUID
 	}
 	reviews, err := newRivals(ctx, tx, entityContact, subject, reviews,
-		func(r ReviewMatch) ids.UUID { return r.ContactID.UUID })
+		func(r ReviewMatch) ids.UUID { return r.ContactID.UUID }, c.rivalLimit())
 	if err != nil {
 		return ContactResolution{}, err
 	}

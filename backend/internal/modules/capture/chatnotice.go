@@ -83,8 +83,8 @@ func noteNoticeTx(ctx context.Context, tx pgx.Tx, binding connector.ChatBinding,
 		       WHERE told.member_id = @member AND told.connection_id IS NOT DISTINCT FROM @connection AND told.kind = @kind
 		         AND told.created_at > now() - make_interval(secs => @repeat_window))
 		ON CONFLICT (connection_id, event_hash) DO NOTHING`, pgx.StrictNamedArgs{
-		"member": owed.member, sqlArgConnection: nullable(binding.Connection), sqlArgProvider: binding.Provider, auditKeyKind: owed.kind,
-		"forward": nullable(owed.forward), sqlArgChat: hashChatKey(keys.ThreadKey), "event": hashChatKey(binding.Provider + ":" + keys.SourceID),
+		sqlArgMember: owed.member, sqlArgConnection: nullable(binding.Connection), sqlArgProvider: binding.Provider, auditKeyKind: owed.kind,
+		"forward": nullable(owed.forward), sqlArgChat: hashChatKey(keys.ThreadKey), "event": replyEventHash(binding, msg),
 		"written": msg.OccurredAt, "carried": carriedNotices, "repeatable": slices.Contains(repeatableNotices, owed.kind),
 		"repeat_limit": repeatLimit, "repeat_window": repeatWindow.Seconds(),
 	})
@@ -92,6 +92,12 @@ func noteNoticeTx(ctx context.Context, tx pgx.Tx, binding connector.ChatBinding,
 		return false, fmt.Errorf("capture: noting the answer a member is owed: %w", err)
 	}
 	return tag.RowsAffected() > 0, nil
+}
+
+// replyEventHash is the key of the member's message a notice answers. A notice
+// row names its message by it.
+func replyEventHash(binding connector.ChatBinding, msg connector.ChatMessage) []byte {
+	return hashChatKey(binding.Provider + ":" + chatKeys(binding, msg).SourceID)
 }
 
 // hashChatKey stands for a chat or message key where only equality is asked. The

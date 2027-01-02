@@ -10,6 +10,7 @@ import "github.com/margince/margince/backend/internal/shared/gatekit"
 const activityCorrectionMetadata = "system data-task progress counts only a capped primary-key page, never content. Immutable IDs stay in that scan so progress advances across every inspected record; the domain corrections exclude restricted rows before reading their content or writing them"
 
 var restrictedReadersAdmitted = gatekit.Waive(map[string]string{
+	"internal/modules/privacy/erasure_channels.go:forgetChoiceNamingTx":                  "joins the activity only for its network, to clear the erased subject's account from the held forward's raw row. A restricted forward must lose the account too, and nothing of the row is read out",
 	"internal/modules/privacy/rawsubjectsql.go:unheldOriginalSQL":                        "looks for held rows in order to keep their originals. A filter on restricted_at would let an erasure destroy evidence under legal hold, and nothing of the row is read out",
 	"internal/compose/webformlead/handover.go:Announcer.lastHandOver":                    "reads who last changed the owner of one lead or contact, and when, from that record's own audit rows. Its target is never an activity, it runs as the system principal, and only a colleague's id and a time leave it",
 	"internal/shared/kernel/threadverdict/standinfunctions.go:StandInFunctionsSQL":       "renders the migration that defines standin_for and activity_standins. They return only a colleague id, never a row, and the visibility gates that call them already exclude held rows",

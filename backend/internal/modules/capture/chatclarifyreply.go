@@ -319,7 +319,7 @@ func askedMessagesTx(ctx context.Context, tx pgx.Tx, member ids.UUID, binding co
 		   AND starts_with(a.source_id, @chat)
 		   AND coalesce(r.ask_sent_at, r.ask_claimed_at) > now() - make_interval(secs => @window)
 		 ORDER BY coalesce(r.ask_sent_at, r.ask_claimed_at) DESC, a.id`, pgx.StrictNamedArgs{
-		"member": member, "connection": nullable(binding.Connection), sqlArgChat: chatSourcePrefix(binding, msg),
+		sqlArgMember: member, sqlArgConnection: nullable(binding.Connection), sqlArgChat: chatSourcePrefix(binding, msg),
 		"thread": chatKeys(binding, msg).ThreadKey, "window": pendingforward.Window.Seconds(),
 	})
 	if err != nil {

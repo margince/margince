@@ -184,9 +184,13 @@ func (p contactsEnsurer) EnsureChannelCounterparty(ctx context.Context, in captu
 			return p.store.EnsureHeldChannelCounterparty(ctx, in, activities.SeparateForwardTx)
 		}
 	}
-	chooser, err := p.chooserOf(ctx, in)
-	if err != nil {
-		return capture.EnsureOutcome{}, err
+	var chooser *principal.Principal
+	if !in.Chosen.IsZero() {
+		member, err := p.chooserOf(ctx, in.ChosenBy)
+		if err != nil {
+			return capture.EnsureOutcome{}, err
+		}
+		chooser = &member
 	}
 	res, err := ensure(ctx, contacts.EnsureChannelCounterpartyInput{
 		Identity:            in.Identity,
@@ -254,20 +258,17 @@ func (p contactsEnsurer) raiseIdentityConflict(ctx context.Context, conflict con
 
 // chooserOf is the member who picked the contact a filing names, with their own
 // rights. A member who has left picks nothing.
-func (p contactsEnsurer) chooserOf(ctx context.Context, in capture.EnsureChannelRequest) (*principal.Principal, error) {
-	if in.Chosen.IsZero() {
-		return nil, nil
-	}
+func (p contactsEnsurer) chooserOf(ctx context.Context, member ids.UUID) (principal.Principal, error) {
 	var chooser principal.Principal
 	var live bool
 	if err := database.WithTx(ctx, p.pool, func(tx pgx.Tx) (err error) {
-		chooser, live, err = memberPrincipalTx(ctx, tx, in.ChosenBy)
+		chooser, live, err = memberPrincipalTx(ctx, tx, member)
 		return err
 	}); err != nil {
-		return nil, fmt.Errorf("compose: reading the rights of the colleague who chose a contact: %w", err)
+		return principal.Principal{}, fmt.Errorf("compose: reading the rights of the colleague who chose a contact: %w", err)
 	}
 	if !live {
-		return nil, capture.ErrChosenContactGone
+		return principal.Principal{}, capture.ErrChosenContactGone
 	}
-	return &chooser, nil
+	return chooser, nil
 }

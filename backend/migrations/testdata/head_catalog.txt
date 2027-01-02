@@ -2686,6 +2686,8 @@ public.capture_chat_notice.id uuid NOT NULL gen=- def=uuidv7()
 public.capture_chat_notice.kind text NOT NULL gen=- def=-
 public.capture_chat_notice.member_id uuid NOT NULL gen=- def=-
 public.capture_chat_notice.message_id text gen=- def=-
+public.capture_chat_notice.send_attempts smallint NOT NULL gen=- def=0
+public.capture_chat_notice.send_next_at timestamp with time zone gen=- def=-
 public.capture_chat_notice.text_bound_insert CREATE TRIGGER text_bound_insert AFTER INSERT ON public.capture_chat_notice FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL::jsonb, '{"kind": 120, "message_id": 20000, "channel_provider": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"channel_provider":20000,"kind":120,"message_id":20000}')
 public.capture_chat_notice.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE ON public.capture_chat_notice FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"kind": 120, "message_id": 20000, "channel_provider": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"channel_provider":20000,"kind":120,"message_id":20000}')
 public.capture_chat_notice.written_at timestamp with time zone NOT NULL gen=- def=-

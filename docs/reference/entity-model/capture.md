@@ -211,7 +211,7 @@ The 27 tables owned by `capture`, as the migrations build them. [Back to the ent
 
 ## capture_chat_notice
 
-12 columns · primary key `(id)` · referenced by 0 foreign keys
+14 columns · primary key `(id)` · referenced by 0 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
@@ -225,6 +225,8 @@ The 27 tables owned by `capture`, as the migrations build them. [Back to the ent
 | `kind` | `text` | yes | One of `confirmed`, `filed`, `settled`, `guide`, `pick`, `early` and 4 more. |
 | `member_id` | `uuid` | yes | Points at `app_user.id`. |
 | `message_id` | `text` |  |  |
+| `send_attempts` | `smallint`, default `0` | yes |  |
+| `send_next_at` | `timestamp with time zone` |  |  |
 | `written_at` | `timestamp with time zone` | yes |  |
 | `created_at` | `timestamp with time zone`, default `now()` | yes | When the row was created. Set once. |
 
