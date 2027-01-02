@@ -92,6 +92,43 @@ export const FOLDER_PAGE_VIEWS = {
     ({ AiAccessTab }, { route }) => <AiAccessTab subpage={route?.id2} />,
   ),
 
+  // Each AI tab is its own address. The unsaved guard watches addresses, so it
+  // sees a move between them, and each card claims it itself.
+  models: page(
+    () =>
+      Promise.all([
+        import("../../features/ai/ai-routing"),
+        import("../../features/ai/ai-tasks"),
+        import("../../features/settings/followupsettings"),
+        import("../../features/ai/ai-price-sync"),
+        import("../../features/ai/ai-provider-keys"),
+        import("../../features/settings/aiinstructions"),
+      ]),
+    (
+      [
+        { AiRoutingCard },
+        { AiTasksCard, TeamRulesCard },
+        { PrivateMailRequestsCard },
+        { ModelPricesCard },
+        { AiProviderKeysCard },
+        { AiWorkspaceInstructionsPanel },
+      ],
+      { tab },
+    ) =>
+      pick(tab, <AiProviderKeysCard />, {
+        tiers: <AiRoutingCard />,
+        tasks: (
+          <>
+            <AiTasksCard />
+            <PrivateMailRequestsCard />
+            <AiWorkspaceInstructionsPanel />
+          </>
+        ),
+        prices: <ModelPricesCard />,
+        rules: <TeamRulesCard />,
+      }),
+  ),
+
   // ---- members, teams, roles and seats ----
   members: page(
     () => import("../../features/settings/users-admin"),

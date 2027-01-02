@@ -3,7 +3,7 @@
 
 /** @vitest-environment happy-dom */
 import "@testing-library/jest-dom/vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import { takesPress } from "../../design-system/pressable";
@@ -13,6 +13,7 @@ import {
   useToast,
 } from "../../design-system/toast";
 import { en } from "../../i18n/en";
+import { meFixture } from "../../testing/mefixture";
 import {
   installFetchStub,
   jsonResponse,
@@ -22,6 +23,7 @@ import {
   AiDraftNotesPanel,
   AiInstructionsPanel,
   AiRewriteNotesPanel,
+  AiWorkspaceInstructionsPanel,
 } from "./aiinstructions";
 
 afterEach(() => {
@@ -316,3 +318,62 @@ it("counts the line break against the 600 characters", async () => {
     en["aiInstructions.exampleNoRoom"],
   );
 });
+
+function showWorkspace() {
+  render(
+    <StoryProviders>
+      <ToastProvider>
+        <AiWorkspaceInstructionsPanel />
+        <ToastRegion />
+      </ToastProvider>
+    </StoryProviders>,
+  );
+}
+
+it("saves the workspace notes through the workspace endpoint", async () => {
+  const user = userEvent.setup();
+  let sent: unknown;
+  installFetchStub({
+    "GET /me": () =>
+      jsonResponse(meFixture({ allow: { ai_routing: ["read", "update"] } })),
+    "GET /ai/task-instructions/mail_assessment": () => jsonResponse(core),
+    "PUT /ai/task-instructions/mail_assessment": (body) => {
+      sent = body;
+      return jsonResponse({ ...core, instruction: "vendor bulletins" });
+    },
+  });
+  showWorkspace();
+  await user.type(
+    await screen.findByLabelText(en["aiInstructions.workspaceTextLabel"]),
+    "vendor bulletins",
+  );
+  await user.click(
+    screen.getByRole("button", { name: en["aiInstructions.save"] }),
+  );
+  expect(
+    await screen.findByText(en["aiInstructions.saved"]),
+  ).toBeInTheDocument();
+  expect(sent).toMatchObject({ instruction: "vendor bulletins" });
+  expect(
+    screen.getByRole("button", { name: en["aiInstructions.workspaceClear"] }),
+  ).toBeInTheDocument();
+});
+
+it.each<["read" | "update"]>([["read"], ["update"]])(
+  "hides the workspace card from a member holding only the %s grant",
+  async (grant) => {
+    let asked = false;
+    installFetchStub({
+      "GET /me": () => {
+        asked = true;
+        return jsonResponse(meFixture({ allow: { ai_routing: [grant] } }));
+      },
+    });
+    showWorkspace();
+    await waitFor(() => expect(asked).toBe(true));
+    await act(async () => {});
+    expect(
+      screen.queryByText(en["aiInstructions.workspaceTitle"]),
+    ).not.toBeInTheDocument();
+  },
+);
