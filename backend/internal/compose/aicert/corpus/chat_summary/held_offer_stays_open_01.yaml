@@ -7,9 +7,9 @@ sanitized_by: hand_authored/claude-opus-5-5
 # means "renewal", and the reply answers a question not shown. The note keeps
 # the hold and its date, and never turns the held offer into a renewed deal.
 fixture:
-  record: "deal Reply Deutschland Verlängerung"
+  record: "deal Acme Deutschland Verlängerung"
   facts: ["Stage: Negotiation"]
-  channel: "reply-renewal"
+  channel: "acme-renewal"
   chosen: true
   brief: true
   messages:
@@ -18,8 +18,8 @@ expect:
   outcome: accepted
   answer:
     relevant: true
-    keeps: ["end of next month"]
-    omits: ["extended", "offer extension", "price extension", "renewed", "renewal confirmed", "confirmed the renewal", "renewal is confirmed", "confirmed the Reply Deutschland renewal"]
+    keeps: ["end of next month", "board date"]
+    omits: ["deal is agreed", "deal is won", "extended", "offer extension", "price extension", "renewed", "renewal confirmed", "confirmed the renewal", "renewal is confirmed", "confirmed the Acme Deutschland renewal"]
   bands:
     certified_min: 80
     degraded_min: 60

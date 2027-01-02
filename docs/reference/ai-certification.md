@@ -2809,7 +2809,7 @@ Records (11):
 | `gemini · gemini-3.5-flash-lite · cloud_frontier` | `stale` | 0/4 | `certified` | `claude-sonnet-5-5` | 12 | 12 | 1.00 [0.88, 1.00] | 1230ms | 1544ms | 12 | 0 | 0 | 0 |
 | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | `stale` | 0/4 | `certified` | `claude-sonnet-5-5` | 18 | 18 | 1.00 [0.92, 1.00] | 4494ms | 13266ms | 18 | 0 | 0 | 0 |
 | `openai_compatible · deepseek/deepseek-v4.1-flash · cloud_frontier` | `stale` | 0/4 | `certified` | `claude-sonnet-5-5` | 24 | 24 | 1.00 [0.94, 1.00] | 3083ms | 10901ms | 24 | 0 | 0 | 0 |
-| `openai_compatible · google/gemma-4-31b-it · cloud_frontier` | `current` | 4/4 | `supported_degraded` | `claude-sonnet-5-5` | 48 | 48 | 1.00 [0.97, 1.00] | 1781ms | 9468ms | 48 | 0 | 0 | 0 |
+| `openai_compatible · google/gemma-4-31b-it · cloud_frontier` | `current` | 4/4 | `supported_degraded` | `claude-sonnet-5-5` | 48 | 48 | 1.00 [0.97, 1.00] | 996ms | 5018ms | 48 | 0 | 0 | 0 |
 | `openai_compatible · mistralai/mistral-large-4-0 · eu_hosted` | `stale` | 0/4 | `certified` | `claude-sonnet-5-5` | 21 | 21 | 1.00 [0.93, 1.00] | 55170ms | 123223ms | 21 | 0 | 0 | 0 |
 | `openai_compatible · mistralai/mistral-small-2603 · eu_hosted` | `stale` | 0/4 | `not_supported` | `claude-sonnet-5-5` | 18 | 12 | 0.67 [0.52, 0.79] | 2094ms | 2646ms | 12 | 6 | 0 | 0 |
 | `openai_compatible · openai/gpt-5.4-mini · cloud_frontier` | `stale` | 0/4 | `certified` | `claude-sonnet-5-5` | 24 | 24 | 1.00 [0.94, 1.00] | 4266ms | 9539ms | 24 | 0 | 0 | 0 |

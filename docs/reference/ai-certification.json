@@ -21360,8 +21360,8 @@
             "lower": 0.966913,
             "upper": 1
           },
-          "latency_p50_ms": 1781,
-          "latency_p95_ms": 9468,
+          "latency_p50_ms": 996,
+          "latency_p95_ms": 5018,
           "reported": {
             "accepted": 48,
             "wrong_answer": 0,

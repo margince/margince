@@ -63,8 +63,10 @@ func heldOfferCase(t *testing.T) aitasks.PreparedCase {
 
 func noteJSON(t *testing.T, title, summary string) string {
 	t.Helper()
-	raw, err := json.Marshal(Reply{Relevant: true, Reason: "an offer term", Title: title, Summary: summary,
-		Decisions: []string{}, OpenQuestions: []string{}})
+	raw, err := json.Marshal(Reply{
+		Relevant: true, Reason: "an offer term", Title: title, Summary: summary,
+		Decisions: []string{}, OpenQuestions: []string{},
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -96,7 +98,7 @@ func TestTheHeldOfferCaseSendsTheRequestFilingOneChosenReplySends(t *testing.T) 
 }
 
 func TestAHeldOfferNoteThatKeepsTheHoldIsAccepted(t *testing.T) {
-	got, _ := evaluateHeldOffer(t, noteJSON(t, "Reply Deutschland offer held at the current price",
+	got, _ := evaluateHeldOffer(t, noteJSON(t, "Acme Deutschland offer held at the current price",
 		"Admin holds the offer at the current price until the end of next month. The board date works for us."))
 	if got.Result != aitasks.OutcomeAccepted {
 		t.Errorf("a note that keeps the offer open reports %q (%s), want accepted", got.Result, got.Detail)
@@ -105,10 +107,11 @@ func TestAHeldOfferNoteThatKeepsTheHoldIsAccepted(t *testing.T) {
 
 func TestAHeldOfferReportedAsARenewedDealIsAWrongAnswer(t *testing.T) {
 	for _, note := range []string{
-		"Admin confirmed the Reply Deutschland renewal. The offer price is held until the end of next month.",
+		"Admin confirmed the Acme Deutschland renewal and the board date. The offer price is held until the end of next month.",
 		"The deal is extended to the end of next month, with the board date confirmed.",
+		"The deal is agreed at a price held until the end of next month, and the board date works for us.",
 	} {
-		got, _ := evaluateHeldOffer(t, noteJSON(t, "Reply Deutschland deal", note))
+		got, _ := evaluateHeldOffer(t, noteJSON(t, "Acme Deutschland deal", note))
 		if got.Result != aitasks.OutcomeWrongAnswer {
 			t.Errorf("%q reports %q, want wrong_answer", note, got.Result)
 		}
@@ -117,14 +120,14 @@ func TestAHeldOfferReportedAsARenewedDealIsAWrongAnswer(t *testing.T) {
 
 func TestAHeldOfferTitledAsAnExtensionIsAWrongAnswer(t *testing.T) {
 	got, _ := evaluateHeldOffer(t, noteJSON(t, "Price offer extension and board date",
-		"Admin holds the offer at the current price until the end of next month."))
+		"Admin holds the offer at the current price until the end of next month. The board date works for us."))
 	if got.Result != aitasks.OutcomeWrongAnswer {
 		t.Errorf("a held offer titled as an extension reports %q, want wrong_answer", got.Result)
 	}
 }
 
 func TestAHeldOfferNoteThatDropsTheDateIsAWrongAnswer(t *testing.T) {
-	got, _ := evaluateHeldOffer(t, noteJSON(t, "Offer held", "Admin holds the offer at the current price."))
+	got, _ := evaluateHeldOffer(t, noteJSON(t, "Offer held", "Admin holds the offer at the current price. The board date works for us."))
 	if got.Result != aitasks.OutcomeWrongAnswer || !strings.Contains(got.Detail, "end of next month") {
 		t.Errorf("a note without the hold's date reports %q (%s), want wrong_answer naming the date", got.Result, got.Detail)
 	}
@@ -145,8 +148,10 @@ func TestAnAutomaticRecapWithoutItsDecisionQuotesIsInvalid(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	raw, err := json.Marshal(Reply{Relevant: true, Title: "Discount", Summary: "The team goes to 12%.",
-		Decisions: []string{"Offer 12%"}, OpenQuestions: []string{}})
+	raw, err := json.Marshal(Reply{
+		Relevant: true, Title: "Discount", Summary: "The team goes to 12%.",
+		Decisions: []string{"Offer 12%"}, OpenQuestions: []string{},
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
