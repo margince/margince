@@ -149,6 +149,20 @@ func TestLabelsAreAddedWithoutRepeatsUpToTheLimit(t *testing.T) {
 	if want := []string{"a", "b", "c", "d", "e"}; !slices.Equal(out.LabelIDs, want) || len(changes) != 2 || changes[0].Effect != capture.EffectLabeled {
 		t.Fatalf("out = %+v, changes = %+v", out, changes)
 	}
+	if !slices.Equal(changes[0].LabelIDs, []string{"a", "b"}) || !slices.Equal(changes[1].LabelIDs, []string{"c", "d", "e"}) {
+		t.Errorf("each change must name only the labels its own unit added: %+v", changes)
+	}
+}
+
+func TestALabelsOnlyAnswerThatRepeatsTheNameIsNoRename(t *testing.T) {
+	label := func(_ context.Context, _ extension.ChatView, w extension.ChatCounterparty) (extension.ChatCounterparty, error) {
+		w.LabelIDs, w.Reason = labelSlots([]string{"a"}), "declared"
+		return w, nil
+	}
+	_, changes := New(serve(unit(label))).Counterparty(context.Background(), capture.ChatView{}, capture.ChatCounterparty{DisplayName: "Ann"})
+	if len(changes) != 1 || changes[0].Effect != capture.EffectLabeled {
+		t.Fatalf("changes = %+v, want one labeled change", changes)
+	}
 }
 
 func TestLabelsWithoutADeclaredReasonAreIgnored(t *testing.T) {

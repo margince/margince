@@ -12,7 +12,7 @@ This page sets the open-weight model setups beside the closed ones, with Gemini 
 | Google Gemini | closed | 32 | 5 | 2 | 0 | 1 | 19 | $0.0837 (39 of 40 features priced) | 1.0× |
 | Anthropic Claude | closed | 30 | 4 | 3 | 2 | 1 | 23 | $0.2566 (38 of 40 features priced) | 3.9× |
 | OpenAI models, through OpenRouter | closed | 24 | 8 | 5 | 2 | 1 | 23 | $0.0470 (38 of 40 features priced) | 0.7× |
-| Gemma 4 you could run yourself, through OpenRouter | open (Gemma 4) | 21 | 9 | 8 | 1 | 1 | 20 | $0.0295 (38 of 40 features priced) | 0.4× |
+| Gemma 4 you could run yourself, through OpenRouter | open (Gemma 4) | 20 | 10 | 8 | 1 | 1 | 19 | $0.0293 (38 of 40 features priced) | 0.4× |
 | DeepSeek V4.1 Flash, through OpenRouter | open (DeepSeek) | 29 | 5 | 3 | 2 | 1 | 17 | $0.0467 (38 of 40 features priced) | 0.7× |
 | Mistral models in the EU, through OpenRouter | open (Mistral) | 8 | 8 | 20 | 3 | 1 | 22 | $0.0868 (37 of 40 features priced) | 1.4× |
 
@@ -33,7 +33,7 @@ The standard is Google Gemini.
 | Thread confidentiality check | Ready · re-check pending (`gemini-3.1-flash-lite`) | Ready · re-check pending (`google/gemma-4-26b-a4b-it`) | $0.0004 | $0.0003 |
 | First-time sender check | Ready · re-check pending (`gemini-3.1-flash-lite`) | Ready · re-check pending (`google/gemma-4-26b-a4b-it`) | $0.0007 | $0.0004 |
 | Certification judging | Ready (`gemini-3.8-flash`) | Ready (`google/gemma-4-31b-it`) | $0.0006 | $0.0002 |
-| Chat channel summary | Ready · re-check pending (`gemini-3.1-flash-lite`) | Ready · re-check pending (`google/gemma-4-31b-it`) | $0.0007 | $0.0008 |
+| Chat channel summary | Ready · re-check pending (`gemini-3.1-flash-lite`) | Usable with care (`google/gemma-4-31b-it`) | $0.0007 | $0.0005 |
 | Chat and open tasks | Usable with care (`gemini-3.1-flash-lite`) | Ready (`google/gemma-4-26b-a4b-it`) | $0.0003 | $0.0002 |
 | Onboarding read | Usable with care (`gemini-3.1-flash-lite`) | Ready (`google/gemma-4-31b-it`) | $0.0007 | $0.0006 |
 | Document corpus question | Ready (`gemini-3.8-flash`) | Ready (`google/gemma-4-31b-it`) | $0.0019 | $0.0006 |
@@ -78,6 +78,7 @@ Gemini is Ready and this setup is not, on these features that wait for a re-chec
 
 - Agent reasoning loop
 - Message classification
+- Chat channel summary
 - Checking the dates, amount and chances of a deal
 - Document extraction
 - Natural-language search

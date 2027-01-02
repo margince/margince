@@ -32,7 +32,7 @@ import (
 //
 // gatekit:fixture the rules each declaration is expected to ask
 var dealRuleReaders = map[string]string{
-	"internal/compose/assurancemailcoverage.go:dealMailboxesSQL":               "kept-open",
+	"internal/compose/assurancemailcoverage.go:dealMailboxesWhereSQL":          "kept-open",
 	"internal/compose/assurancepair/assurancepair.go:assurancePairSubjectsSQL": "evidence evidence",
 	"internal/compose/assuranceseam.go:assuranceSubjectsQuery":                 "progress",
 	"internal/compose/assuranceseam.go:customerProgressSQL":                    "progress",

@@ -62,6 +62,14 @@ type EnsureChannelRequest struct {
 	// the ensure checks under the activity's lock. The filed forward leaves the
 	// member's chat for a conversation of its own.
 	RequireHeld bool
+	// Chosen is the contact a colleague picked for the customer they named.
+	// BindChosen saves the customer's account on it, and Decided files no review
+	// pair, since a colleague decided.
+	Chosen     ids.UUID
+	BindChosen bool
+	// ChosenBy is the member who picked Chosen.
+	ChosenBy ids.UUID
+	Decided  bool
 }
 
 // WithChannelEnsurer returns a copy wired to the channel auto-create path. A
@@ -285,6 +293,9 @@ func (s *Sink) ensureChannelCounterparty(ctx context.Context, rec connector.Norm
 	}
 	outcome, err := s.channelEnsurer.EnsureChannelCounterparty(ctx, req)
 	applied.named = err == nil && outcome.ContactCreated
+	if err == nil {
+		applied.labels = outcome.LabelsFiled
+	}
 	s.recordChatFiling(ctx, ref.ID, changes, applied)
 	if err != nil {
 		s.logEnsureFault(ctx, rec, err)

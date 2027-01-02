@@ -8,6 +8,7 @@ package compose
 import (
 	"context"
 	"log/slog"
+	"slices"
 	"testing"
 
 	"github.com/jackc/pgx/v5"
@@ -62,11 +63,15 @@ func TestChatLabelsSkipRetiredAndHumanRemovedLabels(t *testing.T) {
 	}
 	p := contactsEnsurer{pool: e.Pool, log: slog.Default()}
 	cid := ids.From[ids.ContactKind](contact)
-	p.fileChatLabels(e.Admin(), cid, []ids.UUID{removed, live})
+	if filed := p.fileChatLabels(e.Admin(), cid, []ids.UUID{removed, retired, live}); !slices.Equal(filed, []ids.UUID{removed, live}) {
+		t.Errorf("labels reported as filed = %v, want %v without the retired one", filed, []ids.UUID{removed, live})
+	}
 	if _, err := collections.NewStore(InstallationDB(e.Pool)).RemoveTag(e.Admin(), ids.From[ids.TagKind](removed), "contact", contact); err != nil {
 		t.Fatalf("a colleague removing the label: %v", err)
 	}
-	p.fileChatLabels(e.Admin(), cid, []ids.UUID{removed, retired, live, ids.NewV7()})
+	if filed := p.fileChatLabels(e.Admin(), cid, []ids.UUID{removed, retired, live, ids.NewV7()}); len(filed) != 0 {
+		t.Errorf("labels reported as filed = %v, want none when the live one is there already", filed)
+	}
 	got := labelsOnContact(t, e, contact)
 	if len(got) != 1 || got[0] != live {
 		t.Errorf("labels on the contact = %v, want only the live one %v", got, live)

@@ -188,12 +188,13 @@ func scopeOf(results []dealTopicResult, deal ids.UUID, facts dealScopeFacts) dea
 		ruledOut = ruledOut && r.Verdict == dealTopicNotAbout && r.Confidence >= dealTopicConfidenceFloor
 	}
 	confident := own.Confidence >= dealTopicConfidenceFloor
+	recordSettles := !other && facts.unsureIsThisDeal()
 	switch {
-	case own.Verdict == dealTopicAbout && confident && (ruledOut || !other && facts.unsureIsThisDeal()):
+	case own.Verdict == dealTopicAbout && confident && (ruledOut || recordSettles):
 		return dealverdict.ScopeThisDeal
 	case own.Verdict == dealTopicNotAbout && confident:
 		return dealverdict.ScopeOtherDeal
-	case own.Verdict == dealTopicUnsure && !other && facts.unsureIsThisDeal():
+	case own.Verdict == dealTopicUnsure && recordSettles:
 		return dealverdict.ScopeThisDeal
 	}
 	return dealverdict.ScopeUnclear
