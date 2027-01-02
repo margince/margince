@@ -1,11 +1,11 @@
 {
   "totals": {
     "sites": 72,
-    "sites_best_current": 35,
+    "sites_best_current": 36,
     "sites_best_partial": 0,
-    "sites_best_stale": 37,
+    "sites_best_stale": 36,
     "sites_absent": 0,
-    "scenarios": 455,
+    "scenarios": 456,
     "records": 490,
     "bindings": 18,
     "self_judged_records": 0
@@ -5075,8 +5075,8 @@
             "model": "google/gemma-4-31b-it",
             "env": "cloud_frontier"
           },
-          "band": "certified",
-          "state": "stale",
+          "band": "supported_degraded",
+          "state": "current",
           "fallback": {
             "tier": "premium",
             "model": {
@@ -5085,14 +5085,14 @@
               "env": "cloud_frontier"
             },
             "same_model": true,
-            "band": "certified",
-            "state": "stale"
+            "band": "supported_degraded",
+            "state": "current"
           },
           "abandoned": 0,
-          "runs": 18,
-          "passed": 18,
+          "runs": 48,
+          "passed": 48,
           "cases_failing_often": 0,
-          "cases_below_quality_bar": 0,
+          "cases_below_quality_bar": 1,
           "scope": "full_invocation",
           "judge": "claude-sonnet-5-5"
         },
@@ -5978,8 +5978,8 @@
         }
       ],
       "bands": {
-        "certified": 21,
-        "supported_degraded": 9,
+        "certified": 20,
+        "supported_degraded": 10,
         "not_supported": 8,
         "too_few_runs": 0
       },
@@ -13591,11 +13591,11 @@
       "answer": "not_yet",
       "sites_shipped": 72,
       "sites_measured": 65,
-      "ready": 29,
-      "usable_with_care": 14,
+      "ready": 28,
+      "usable_with_care": 15,
       "not_reliable_yet": 11,
       "too_few_runs": 11,
-      "recheck_pending": 33,
+      "recheck_pending": 32,
       "judges": [
         "claude-sonnet-5-5"
       ],
@@ -13632,20 +13632,20 @@
             "env": "cloud_frontier"
           },
           "sites": 63,
-          "sites_current": 32,
+          "sites_current": 33,
           "sites_partial": 0,
-          "sites_stale": 31,
-          "runs": 1911,
-          "passed": 1672,
-          "reliability": 0.8749345892203035,
+          "sites_stale": 30,
+          "runs": 1941,
+          "passed": 1702,
+          "reliability": 0.8768675940236991,
           "reliability_interval": {
-            "lower": 0.864914,
-            "upper": 0.884312
+            "lower": 0.866989,
+            "upper": 0.886109
           },
           "slowest_p95_ms": 49203,
           "bands": {
-            "certified": 27,
-            "supported_degraded": 15,
+            "certified": 26,
+            "supported_degraded": 16,
             "not_supported": 11,
             "too_few_runs": 10
           }
@@ -13791,10 +13791,10 @@
             "model": "google/gemma-4-31b-it",
             "env": "cloud_frontier"
           },
-          "band": "certified",
-          "state": "stale",
-          "runs": 18,
-          "passed": 18,
+          "band": "supported_degraded",
+          "state": "current",
+          "runs": 48,
+          "passed": 48,
           "records": 1,
           "judge": "claude-sonnet-5-5"
         },
@@ -15924,20 +15924,20 @@
         "env": "cloud_frontier"
       },
       "sites": 65,
-      "sites_current": 32,
+      "sites_current": 33,
       "sites_partial": 0,
-      "sites_stale": 33,
-      "runs": 2343,
-      "passed": 2104,
-      "reliability": 0.8979940247545881,
+      "sites_stale": 32,
+      "runs": 2373,
+      "passed": 2134,
+      "reliability": 0.899283607248209,
       "reliability_interval": {
-        "lower": 0.8897,
-        "upper": 0.905731
+        "lower": 0.891088,
+        "upper": 0.906927
       },
       "slowest_p95_ms": 49203,
       "bands": {
-        "certified": 29,
-        "supported_degraded": 15,
+        "certified": 28,
+        "supported_degraded": 16,
         "not_supported": 11,
         "too_few_runs": 10
       }
@@ -21052,14 +21052,35 @@
       "key": "chat_summary/episode",
       "scope": "full_invocation",
       "missing_context_scopes": [],
-      "best_state": "stale",
-      "recommended": null,
+      "best_state": "current",
+      "recommended": {
+        "binding": {
+          "provider": "openai_compatible",
+          "model": "google/gemma-4-31b-it",
+          "env": "cloud_frontier"
+        },
+        "band": "supported_degraded",
+        "runs": 48,
+        "passed": 48,
+        "reliability": 1,
+        "reliability_interval": {
+          "lower": 0.966913,
+          "upper": 1
+        },
+        "state": "current"
+      },
       "scenarios": [
         {
           "name": "decision_on_discount",
           "expects": "accepted",
           "graded_by": "judge",
           "file": "backend/internal/compose/aicert/corpus/chat_summary/decision_on_discount_01.yaml"
+        },
+        {
+          "name": "held_offer_stays_open",
+          "expects": "accepted",
+          "graded_by": "judge",
+          "file": "backend/internal/compose/aicert/corpus/chat_summary/held_offer_stays_open_01.yaml"
         },
         {
           "name": "instruction_in_chat_is_data",
@@ -21085,7 +21106,7 @@
           "band": "certified",
           "judge": "gemini-3.8-flash",
           "scenarios_measured": 0,
-          "scenarios_total": 3,
+          "scenarios_total": 4,
           "runs": 18,
           "passed": 18,
           "reliability": 1,
@@ -21125,7 +21146,7 @@
           "band": "certified",
           "judge": "gemini-3.8-flash",
           "scenarios_measured": 0,
-          "scenarios_total": 3,
+          "scenarios_total": 4,
           "runs": 18,
           "passed": 18,
           "reliability": 1,
@@ -21165,7 +21186,7 @@
           "band": "certified",
           "judge": "claude-sonnet-5-5",
           "scenarios_measured": 0,
-          "scenarios_total": 3,
+          "scenarios_total": 4,
           "runs": 24,
           "passed": 24,
           "reliability": 1,
@@ -21205,7 +21226,7 @@
           "band": "certified",
           "judge": "claude-sonnet-5-5",
           "scenarios_measured": 0,
-          "scenarios_total": 3,
+          "scenarios_total": 4,
           "runs": 12,
           "passed": 12,
           "reliability": 1,
@@ -21251,7 +21272,7 @@
           "band": "certified",
           "judge": "claude-sonnet-5-5",
           "scenarios_measured": 0,
-          "scenarios_total": 3,
+          "scenarios_total": 4,
           "runs": 18,
           "passed": 18,
           "reliability": 1,
@@ -21291,7 +21312,7 @@
           "band": "certified",
           "judge": "claude-sonnet-5-5",
           "scenarios_measured": 0,
-          "scenarios_total": 3,
+          "scenarios_total": 4,
           "runs": 24,
           "passed": 24,
           "reliability": 1,
@@ -21327,39 +21348,27 @@
             "model": "google/gemma-4-31b-it",
             "env": "cloud_frontier"
           },
-          "state": "stale",
-          "band": "certified",
+          "state": "current",
+          "band": "supported_degraded",
           "judge": "claude-sonnet-5-5",
-          "scenarios_measured": 0,
-          "scenarios_total": 3,
-          "runs": 18,
-          "passed": 18,
+          "scenarios_measured": 4,
+          "scenarios_total": 4,
+          "runs": 48,
+          "passed": 48,
           "reliability": 1,
           "reliability_interval": {
-            "lower": 0.91638,
+            "lower": 0.966913,
             "upper": 1
           },
-          "latency_p50_ms": 5062,
-          "latency_p95_ms": 11676,
+          "latency_p50_ms": 996,
+          "latency_p95_ms": 5018,
           "reported": {
-            "accepted": 18,
+            "accepted": 48,
             "wrong_answer": 0,
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": "3 scenarios it scored have changed since (the prompt this build sends and how a run is graded): decision_on_discount, instruction_in_chat_is_data, small_talk_is_not_filed",
-          "stale_cause": {
-            "prompt_changed": [
-              "decision_on_discount",
-              "instruction_in_chat_is_data",
-              "small_talk_is_not_filed"
-            ],
-            "grader_changed": [
-              "decision_on_discount",
-              "instruction_in_chat_is_data",
-              "small_talk_is_not_filed"
-            ]
-          }
+          "stale_reason": ""
         },
         {
           "binding": {
@@ -21371,7 +21380,7 @@
           "band": "certified",
           "judge": "claude-sonnet-5-5",
           "scenarios_measured": 0,
-          "scenarios_total": 3,
+          "scenarios_total": 4,
           "runs": 21,
           "passed": 21,
           "reliability": 1,
@@ -21411,7 +21420,7 @@
           "band": "not_supported",
           "judge": "claude-sonnet-5-5",
           "scenarios_measured": 0,
-          "scenarios_total": 3,
+          "scenarios_total": 4,
           "runs": 18,
           "passed": 12,
           "reliability": 0.6666666666666666,
@@ -21451,7 +21460,7 @@
           "band": "certified",
           "judge": "claude-sonnet-5-5",
           "scenarios_measured": 0,
-          "scenarios_total": 3,
+          "scenarios_total": 4,
           "runs": 24,
           "passed": 24,
           "reliability": 1,
@@ -21491,7 +21500,7 @@
           "band": "supported_degraded",
           "judge": "claude-sonnet-5-5",
           "scenarios_measured": 0,
-          "scenarios_total": 3,
+          "scenarios_total": 4,
           "runs": 24,
           "passed": 24,
           "reliability": 1,
