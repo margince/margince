@@ -156,12 +156,23 @@ func applyDealChanges(
 	if err := tx.QueryRow(ctx, `SELECT count(*) FROM offer o WHERE o.deal_id = $1 AND o.archived_at IS NULL AND o.accepted_at IS NOT NULL`, expected.ID).Scan(&read.acceptedOffers); err != nil {
 		return false, "", "", err
 	}
-	// Joined to the batch transaction, so a later failure in the batch rolls this write back with it.
-	outcomes, _, err := pass.applyAsOwner(database.WithHeldTx(ctx, tx), verdictCandidate{deal: expected.ID, owner: member, switched: switched}, read, changes)
-	if replySkippable(err) {
-		return false, "", classificationSkipReason(err), nil
-	}
+	// Joined to the batch transaction, so a later failure in the batch rolls this write back with it. The
+	// savepoint keeps a refused write, such as a missing timeline right, from leaving a half-applied correction.
+	savepoint, err := tx.Begin(ctx)
 	if err != nil {
+		return false, "", "", err
+	}
+	outcomes, _, err := pass.applyAsOwner(database.WithHeldTx(ctx, savepoint), verdictCandidate{deal: expected.ID, owner: member, switched: switched}, read, changes)
+	if err != nil {
+		if rollback := savepoint.Rollback(ctx); rollback != nil {
+			return false, "", "", errors.Join(err, rollback)
+		}
+		if replySkippable(err) {
+			return false, "", classificationSkipReason(err), nil
+		}
+		return false, "", "", err
+	}
+	if err := savepoint.Commit(ctx); err != nil {
 		return false, "", "", err
 	}
 	if slices.Contains(outcomes, deals.VerdictApplied) {

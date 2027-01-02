@@ -373,7 +373,7 @@ func TestAReviewedDealCorrectionRollsBackWithItsDataTaskBatch(t *testing.T) {
 	if !errors.Is(err, failed) {
 		t.Fatalf("batch error %v", err)
 	}
-	if got := r.field(t, "expected_close_date"); got != "" {
-		t.Fatalf("close date %q survived the batch rollback", got)
+	if got := r.field(t, "expected_close_date") + "/" + r.field(t, "win_probability_override") + "/" + r.field(t, "win_probability_set_by"); got != "//" {
+		t.Fatalf("correction %q survived the batch rollback", got)
 	}
 }
