@@ -323,10 +323,13 @@ type ComposedExtensionAiTaskOverride struct {
 
 // ComposedExtensionChatHooks The unit's chat-capture hooks and what of each captured chat message they read. Absent for a unit with no hook. A unit may send what a hook read to its own provider.
 type ComposedExtensionChatHooks struct {
+	// BirthHold True when the unit may hold a chat message that core would store open to the workspace. A hold narrows it to its participants and never opens a message.
+	BirthHold bool `json:"birth_hold"`
+
 	// Counterparty True when the unit may narrow how core files a chat message under its sender.
 	Counterparty bool `json:"counterparty"`
 
-	// Reads What the unit's hooks read: the parts of every captured chat message for the counterparty hook, the provider, channel name and linked record for a recap hook (`recap_record`), and the recap note so far for an output hook (`recap_note`).
+	// Reads What the unit's hooks read: the parts of the chat messages passed to the counterparty or birth hold hook, the provider, channel name and linked record for a recap hook (`recap_record`), and the recap note so far for an output hook (`recap_note`).
 	Reads []ComposedExtensionChatHooksReads `json:"reads"`
 
 	// Reasons The reason keys the unit's answers may give, sorted.
@@ -335,7 +338,7 @@ type ComposedExtensionChatHooks struct {
 	// Recap True when the unit may add facts to a channel recap or adjust the recap note.
 	Recap bool `json:"recap"`
 
-	// TextCharacters How many characters of a chat message's text the counterparty hook reads.
+	// TextCharacters How many characters of a chat message's text the counterparty or birth hold hook reads.
 	TextCharacters int `json:"text_characters"`
 }
 

@@ -78,6 +78,14 @@ type ChatHooks struct {
 	// sender. It runs after the message is stored and before the contact is
 	// ensured, and it cannot stop the capture: the message is filed either way.
 	Counterparty func(ctx context.Context, chat ChatView, who ChatCounterparty) (ChatCounterparty, error)
+	// BirthHold runs while the message is being stored, after its row is inserted
+	// and the rest of its capture work is done. It may only hold the message.
+	// It runs only for a message open to the whole workspace, so a held or
+	// restricted message never reaches it. Only Hold in the answer counts: an
+	// answer that also asks for a name, link-only filing or a label is ignored
+	// whole. The hold is written in the same transaction as the row.
+	// A failure or a call over the limit decides nothing, and capture goes on.
+	BirthHold func(ctx context.Context, chat ChatView, who ChatCounterparty) (ChatCounterparty, error)
 	// RecapInput may add facts to what the chat_summary model reads about a
 	// channel's record, before the model is asked. See RecapFacts.
 	RecapInput func(ctx context.Context, recap RecapView, facts RecapFacts) (RecapFacts, error)
@@ -97,7 +105,7 @@ var chatReasonGrammar = regexp.MustCompile(`^[a-z][a-z0-9_]{0,39}$`)
 // case of at most 40 characters and unique, and a unit with a hook declares at
 // least one.
 func (h ChatHooks) Validate() error {
-	if (h.Counterparty != nil || h.RecapInput != nil || h.RecapOutput != nil) && len(h.Reasons) == 0 {
+	if (h.Counterparty != nil || h.BirthHold != nil || h.RecapInput != nil || h.RecapOutput != nil) && len(h.Reasons) == 0 {
 		return errors.New("a chat hook needs at least one declared reason, or every change it makes is ignored")
 	}
 	if len(h.Reasons) > chatReasonLimit {

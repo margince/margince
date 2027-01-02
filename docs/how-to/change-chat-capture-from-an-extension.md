@@ -2,7 +2,7 @@
 
 An extension can narrow how core files a captured chat message under the contact who sent it, hold the message, and adjust the recap note of a linked channel. This page is for an extension author. The types are in `backend/pkg/extension/chathooks.go` and `backend/pkg/extension/chatrecap.go`.
 
-Core never waits on a unit to save a record. The one narrow exception runs after the save: once a chat message is stored and committed, core asks the hook before it ensures the sender's contact.
+Core never waits on a unit to save a record. Two narrow exceptions exist for a chat message. `BirthHold` runs inside the save, after the row is inserted and before it commits. `Counterparty` runs after the save: once the message is stored and committed, core asks the hook before it ensures the sender's contact.
 
 ## Register the hook
 
@@ -29,6 +29,16 @@ A hook may do four things, and it may only narrow or add a label:
 - Set `Hold`, which files the message held. Only its participants read it, it shows in the owner's held list, and the owner opens it with the same decision as any held chat. A held message also files link-only. A hook cannot clear `Hold`. A message no seat imported has no held list to go to, so core keeps it as it was.
 
 There is no way to drop or delete a message or stop its capture. The message is filed either way.
+
+## Hold a message at birth
+
+`BirthHold` has the same signature as `Counterparty` but runs earlier: while core finishes a new message row, in the same transaction. It can only hold. Core writes the hold in that transaction, as a seat's own hold, so the message is never visible to colleagues first.
+
+- It runs only for a message born open to the whole workspace whose sender is not restricted, and reads the provider, the channel, the sender's name and the start of the text. A held, private or confidential message never reaches it, and neither does a replay.
+- Set `Hold` and a declared `Reason`. An answer that also sets `LinkOnly`, a new `DisplayName` or a label is ignored whole, and so is one with no declared reason.
+- An error, a panic or a call over 250 milliseconds decides nothing, and the message is stored as it would be without the hook. A hold that cannot be written is logged and the message is stored anyway.
+- Core logs each answer with the unit, the hook (`birth_hold`), the reason and the result, before the hold is written, so a logged request does not confirm the hold committed. A failed hold write is a separate warning that names only the message and the error. An answer that holds nothing is not logged. Settings > Capture shows no birth answer yet.
+- A message no seat imported has no held list, so the hold has no effect on it. The hook runs inside the capture transaction, so keep it fast.
 
 ## Adjust a channel recap
 

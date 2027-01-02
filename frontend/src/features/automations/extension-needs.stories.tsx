@@ -15,6 +15,7 @@ function Facts({ recapOnly }: Readonly<{ recapOnly: boolean }>) {
   const chat_hooks = recapOnly
     ? {
         counterparty: false,
+        birth_hold: false,
         recap: true,
         reads: ["recap_record", "recap_note"] as (
           | "recap_record"
@@ -25,6 +26,7 @@ function Facts({ recapOnly }: Readonly<{ recapOnly: boolean }>) {
       }
     : {
         counterparty: true,
+        birth_hold: false,
         recap: false,
         reads: ["provider", "channel", "sender", "text"] as (
           | "provider"

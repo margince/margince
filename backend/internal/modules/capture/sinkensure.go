@@ -123,6 +123,7 @@ type counterpartyDecision struct {
 	// linkOnly files the mail under existing records, and mints a record only
 	// for a shared mailbox's backup owner (acting) when the ladder said create.
 	linkOnly   bool
+	held       bool
 	readerTeam ids.UUID
 	acting     *principal.Principal
 	// subject is the party this decision is ABOUT, which is the message's
