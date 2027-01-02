@@ -39,7 +39,7 @@ var Names = map[commonapi.ReportingMetricID]langcopy.Phrase{
 	"account_progression":             {En: "How far companies got", De: "Wie weit Unternehmen kamen", Vi: "Công ty đã đi đến đâu"},
 	"source_quality":                  {En: "Lead source quality", De: "Qualität der Lead-Quellen", Vi: "Chất lượng nguồn lead"},
 	"bookings_mix":                    {En: "Commercial mix", De: "Umsatzmix", Vi: "Cơ cấu doanh số"},
-	"qualified_opportunities_created": {En: "Qualified opportunities", De: "Qualifizierte Deals", Vi: "Cơ hội đủ điều kiện"},
+	"qualified_opportunities_created": {En: "Qualified opportunities", De: "Qualifizierte Deals", Vi: "Deal đủ điều kiện"},
 	"initiative_pipeline":             {En: "Initiative pipeline by origin", De: "Initiativen-Pipeline nach Herkunft", Vi: "Pipeline sáng kiến theo nguồn gốc"},
 	"introductions_made":              {En: "Introductions made", De: "Vorgenommene Vorstellungen", Vi: "Lời giới thiệu đã thực hiện"},
 	"meetings_booked_for_colleagues":  {En: "Meetings booked for colleagues", De: "Für das Team gebuchte Termine", Vi: "Cuộc họp đã đặt cho đồng nghiệp"},
@@ -331,7 +331,7 @@ var Incomplete = map[commonapi.ReportingMetricID]langcopy.Phrase{
 	"bookings_won": {
 		En: "Only deals you may see are counted; a won deal with no amount, or with no exchange rate into the reporting currency, adds nothing and marks the figure as partial.",
 		De: "Gezählt werden nur Deals, die du sehen darfst; ein gewonnener Deal ohne Betrag oder ohne Wechselkurs in die Berichtswährung fließt nicht in den Wert ein, und die Zahl gilt dann als unvollständig.",
-		Vi: "Chỉ tính các deal bạn được phép xem; deal đã thắng không có giá trị hoặc không có tỷ giá sang đồng tiền báo cáo sẽ không được cộng vào và số liệu được đánh dấu là bao phủ một phần.",
+		Vi: "Chỉ tính các deal bạn được phép xem; deal đã thắng không có giá trị hoặc không có tỷ giá sang đồng tiền báo cáo sẽ không được cộng vào và số liệu được đánh dấu là độ phủ một phần.",
 	},
 	"closed_win_rate": {
 		En: "No rate is shown when fewer than 5 deals closed in the period, or when details of some of them are hidden from you.",
@@ -341,7 +341,7 @@ var Incomplete = map[commonapi.ReportingMetricID]langcopy.Phrase{
 	"open_pipeline": {
 		En: "Only deals you may see are counted; an open deal with no amount, or with no exchange rate into the reporting currency, adds nothing and marks the figure as partial.",
 		De: "Gezählt werden nur Deals, die du sehen darfst; ein offener Deal ohne Betrag oder ohne Wechselkurs in die Berichtswährung fließt nicht in den Wert ein, und die Zahl gilt dann als unvollständig.",
-		Vi: "Chỉ tính các deal bạn được phép xem; deal đang mở không có giá trị hoặc không có tỷ giá sang đồng tiền báo cáo sẽ không được cộng vào và số liệu được đánh dấu là bao phủ một phần.",
+		Vi: "Chỉ tính các deal bạn được phép xem; deal đang mở không có giá trị hoặc không có tỷ giá sang đồng tiền báo cáo sẽ không được cộng vào và số liệu được đánh dấu là độ phủ một phần.",
 	},
 	"stage_age": {
 		En: "A deal with no record of entering its stage is counted from the day it was created, and no figure is shown with fewer than 5 open deals.",
@@ -351,22 +351,22 @@ var Incomplete = map[commonapi.ReportingMetricID]langcopy.Phrase{
 	"qualified_pipeline_created": {
 		En: "There is no figure until qualifying stages are chosen in Reporting setup, and moves made before that, or without a recorded owner, mark the figure as partial.",
 		De: "Ohne qualifizierende Phasen in den Berichtseinstellungen gibt es keine Zahl, und Wechsel aus der Zeit davor oder ohne erfasste verantwortliche Person machen die Zahl unvollständig.",
-		Vi: "Không có số liệu cho đến khi chọn giai đoạn đủ điều kiện trong Thiết lập báo cáo; các lần chuyển trước thời điểm đó hoặc thiếu người phụ trách làm số liệu được đánh dấu là bao phủ một phần.",
+		Vi: "Không có số liệu cho đến khi chọn giai đoạn đủ điều kiện trong Thiết lập báo cáo; các lần chuyển trước thời điểm đó hoặc thiếu người phụ trách làm số liệu được đánh dấu là độ phủ một phần.",
 	},
 	"meetings_held": {
 		En: "Only meetings you may see are counted; older meetings counted for their current host mark the figure as partial, and with a pipeline chosen there is no figure.",
 		De: "Gezählt werden nur Termine, die du sehen darfst; ältere Termine, die für die aktuell leitende Person zählen, machen die Zahl unvollständig, und mit einer gewählten Pipeline gibt es keine Zahl.",
-		Vi: "Chỉ tính các cuộc họp bạn được phép xem; cuộc họp cũ tính cho người chủ trì hiện tại làm số liệu được đánh dấu là bao phủ một phần, và khi chọn một pipeline thì không có số liệu.",
+		Vi: "Chỉ tính các cuộc họp bạn được phép xem; cuộc họp cũ tính cho người chủ trì hiện tại làm số liệu được đánh dấu là độ phủ một phần, và khi chọn một pipeline thì không có số liệu.",
 	},
 	"accepted_opportunities": {
 		En: "Older handoffs with no recorded submitter or deal mark the figure as partial, and with a pipeline chosen there is no figure, because handoffs belong to no pipeline.",
 		De: "Ältere Übergaben ohne erfasste einreichende Person oder ohne Deal machen die Zahl unvollständig, und mit einer gewählten Pipeline gibt es keine Zahl, weil Übergaben zu keiner Pipeline gehören.",
-		Vi: "Bàn giao cũ không ghi nhận người gửi hoặc deal làm số liệu được đánh dấu là bao phủ một phần, và khi chọn một pipeline thì không có số liệu vì bàn giao không thuộc pipeline nào.",
+		Vi: "Bàn giao cũ không ghi nhận người gửi hoặc deal làm số liệu được đánh dấu là độ phủ một phần, và khi chọn một pipeline thì không có số liệu vì bàn giao không thuộc pipeline nào.",
 	},
 	"forecast_landing": {
 		En: "A deal with no amount or exchange rate adds nothing; if the projection basis is the manager's call, a missing call or a chosen pipeline means the committed deals are used instead, and either way the figure is marked partial.",
 		De: "Ein Deal ohne Betrag oder Wechselkurs fließt nicht ein; ist die Einschätzung der Führungskraft die Grundlage der Hochrechnung, zählen bei fehlender Einschätzung oder gewählter Pipeline stattdessen die Commit-Deals, und in beiden Fällen gilt die Zahl als unvollständig.",
-		Vi: "Deal không có giá trị hoặc tỷ giá không được cộng vào; nếu cơ sở tính dự kiến là nhận định của quản lý, khi chưa có nhận định hoặc đã chọn một pipeline thì dùng các deal Commit thay thế, và trong cả hai trường hợp số liệu được đánh dấu là bao phủ một phần.",
+		Vi: "Deal không có giá trị hoặc tỷ giá không được cộng vào; nếu cơ sở tính dự kiến là nhận định của quản lý, khi chưa có nhận định hoặc đã chọn một pipeline thì dùng các deal Commit thay thế, và trong cả hai trường hợp số liệu được đánh dấu là độ phủ một phần.",
 	},
 	"leads_created": {
 		En: "Only leads you may see are counted; merged duplicates and leads archived without being qualified or disqualified do not count, and with a pipeline chosen there is no figure.",
@@ -396,17 +396,17 @@ var Incomplete = map[commonapi.ReportingMetricID]langcopy.Phrase{
 	"partner_pipeline": {
 		En: "Only deals you may see are counted; a deal with no amount or exchange rate adds nothing and marks the figure as partial, and partners you cannot see share one group without a name.",
 		De: "Gezählt werden nur Deals, die du sehen darfst; ein Deal ohne Betrag oder Wechselkurs fließt nicht ein und die Zahl gilt dann als unvollständig, und Partnerunternehmen, die du nicht sehen darfst, stehen ohne Namen in einer gemeinsamen Gruppe.",
-		Vi: "Chỉ tính các deal bạn được phép xem; deal không có giá trị hoặc tỷ giá không được cộng vào và số liệu được đánh dấu là bao phủ một phần, và các đối tác bạn không xem được nằm chung một nhóm không có tên.",
+		Vi: "Chỉ tính các deal bạn được phép xem; deal không có giá trị hoặc tỷ giá không được cộng vào và số liệu được đánh dấu là độ phủ một phần, và các đối tác bạn không xem được nằm chung một nhóm không có tên.",
 	},
 	"partner_won": {
 		En: "Only deals you may see are counted; a deal with no amount or exchange rate adds nothing and marks the figure as partial, and partners you cannot see share one group without a name.",
 		De: "Gezählt werden nur Deals, die du sehen darfst; ein Deal ohne Betrag oder Wechselkurs fließt nicht ein und die Zahl gilt dann als unvollständig, und Partnerunternehmen, die du nicht sehen darfst, stehen ohne Namen in einer gemeinsamen Gruppe.",
-		Vi: "Chỉ tính các deal bạn được phép xem; deal không có giá trị hoặc tỷ giá không được cộng vào và số liệu được đánh dấu là bao phủ một phần, và các đối tác bạn không xem được nằm chung một nhóm không có tên.",
+		Vi: "Chỉ tính các deal bạn được phép xem; deal không có giá trị hoặc tỷ giá không được cộng vào và số liệu được đánh dấu là độ phủ một phần, và các đối tác bạn không xem được nằm chung một nhóm không có tên.",
 	},
 	"partner_commission": {
 		En: "Only entries on deals you may see are counted; an entry in another currency with no stored exchange rate adds nothing and marks the figure as partial, partners you cannot see share one group without a name, and with a pipeline chosen there is no figure.",
 		De: "Gezählt werden nur Einträge zu Deals, die du sehen darfst; ein Eintrag in einer anderen Währung ohne gespeicherten Wechselkurs fließt nicht ein und die Zahl gilt dann als unvollständig, Partnerunternehmen, die du nicht sehen darfst, stehen ohne Namen in einer gemeinsamen Gruppe, und mit einer gewählten Pipeline gibt es keine Zahl.",
-		Vi: "Chỉ tính các mục thuộc deal bạn được phép xem; mục bằng đồng tiền khác không có tỷ giá đã lưu sẽ không được cộng vào và số liệu được đánh dấu là bao phủ một phần, các đối tác bạn không xem được nằm chung một nhóm không có tên, và khi chọn một pipeline thì không có số liệu.",
+		Vi: "Chỉ tính các mục thuộc deal bạn được phép xem; mục bằng đồng tiền khác không có tỷ giá đã lưu sẽ không được cộng vào và số liệu được đánh dấu là độ phủ một phần, các đối tác bạn không xem được nằm chung một nhóm không có tên, và khi chọn một pipeline thì không có số liệu.",
 	},
 	"partner_activity": {
 		En: "Only partners you may see are counted; a partner whose company has no logged activity counts as inactive, and with a pipeline chosen there is no figure.",

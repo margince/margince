@@ -65,12 +65,13 @@ The exceptions are the English page's, and the gate reads them from `copy-style.
 | `ob.conv.` | tôi where the agent acts ("để tôi dựng lại"); a noun phrase where one works ("Nội dung đã đọc") | the onboarding agent speaks in a chat bubble, in short factual sentences |
 | `privacynotice.` | chúng tôi, as little as the sentence allows, never a bare tôi | the data controller speaks, as in law |
 | `prefs.wording.`, `prefs.wordingGeneric`, `directSend.acknowledge`, `book.consentWording` | tôi, chúng tôi, chúng ta; "của mình" instead of a second "của tôi" | a consent statement is the reader's own sentence |
+| `standing.timeline.ours` | Mình gửi | the reader's own side of a thread, as the sales team says it |
 | a value whose English says me, my or mine | tôi | "Giao cho tôi", "Chỉ riêng tôi", "Deal của tôi" name the reader in a control |
 
 A reader's answer on a consent page may speak as the reader: "Không gửi tin cho tôi". Reflexive mình refers
 back to a third party: "chính mình", "tự mình", "một mình". "Của mình", "riêng mình" and "chỉ mình" can mean
 the speaker's own, so only a consent statement says them; elsewhere write "của chính mình". Status lines of
-the trợ lý AI are neutral ("Đang tóm tắt tuần…", never "Tôi đang…"), and "waiting on us" follows the English:
+the agent are neutral ("Đang tóm tắt tuần…", never "Tôi đang…"), and "waiting on us" follows the English:
 "Đang chờ nhóm của bạn". Team voice is the same rule: where a sentence means the reader's team, write "nhóm
 của bạn" or no pronoun, never chúng ta or chúng tôi.
 
@@ -126,7 +127,7 @@ của bạn" or no pronoun, never chúng ta or chúng tôi.
   every Vietnamese letter has a precomposed form. The Go style check holds this as `vi.combining-mark` (variation selectors aside), and
   `backend/gates/stringliteralnfc_test.go` holds every shipped literal to full NFC.
 - **Sentence case**: a capital on the first word and on proper nouns only, never "Cài Đặt Tài Khoản". A named
-  screen keeps its nav capital mid-sentence ("trong Cài đặt"). deal, lead and pipeline are lowercase
+  screen keeps its nav capital mid-sentence ("trong Cài đặt"). deal, lead, pipeline and agent are lowercase
   mid-sentence.
 - **No dashes**: no em dash, en dash, "--" or spaced hyphen. Use a comma, a period, a colon or parentheses.
   A count line's range of figures is "{start}-{end}", an unspaced hyphen and no dash; a sentence or dates say "{start} đến {end}".
@@ -176,11 +177,9 @@ In settings, lead with what changes. Use “email” for a message and “hộp 
 
 ## Which English stays English
 
-- **Loanwords** deal, lead and pipeline take a classifier, never an English plural ("3 deal", "một lead").
+- **Loanwords** deal, lead, pipeline and agent take a classifier, never an English plural ("3 deal", "một lead").
 - **Product nouns** stay: Commit, Best case, passport, token, webhook, endpoint, email, API, CRM, AI, MCP,
-  OAuth, VAT, GDPR, Deal Room, Voice DNA, and skill, the package an AI tool installs. The word agent stays
-  only where the English names an external agent client or a protocol object, such as an agent connection or a
-  passport scope, and in identifiers.
+  OAuth, VAT, GDPR, Deal Room, Voice DNA, and skill, the package an AI tool installs.
 - **Everything else is Vietnamese**, even what an engineer keeps in English:
   máy chủ, tệp, trang web, tải lên, báo cáo, việc cần làm, thẻ, cuộc họp.
 
@@ -207,7 +206,7 @@ one that does stays plain, held by the reviewer in the sense its row gives.
 | A record as a stored thing (contact, company, deal, lead, project) | hồ sơ (Chi tiết hồ sơ, Đang tải hồ sơ…); an audit entry or an import row is mục or dòng | bản ghi for a record (bản ghi DNS keeps it) |
 | The legal entity behind an installation | pháp nhân | `thực thể pháp lý`; tổ chức for the legal entity |
 | A human record | liên hệ; the contact as someone who acts is người liên hệ or người này | `đầu mối`; người for the record, and the retired record nouns in [record-vocabulary.md](record-vocabulary.md) |
-| Sales object | deal | `thương vụ`; giao dịch or cơ hội for a deal (email giao dịch, tên giao dịch and the company lifecycle stage keep theirs) |
+| Sales object | deal | `thương vụ`; giao dịch or cơ hội for a deal (email giao dịch, tên giao dịch, a purchase, business done through a legal entity, the company lifecycle stage and the signal kind keep theirs) |
 | Lead | lead | `khách hàng tiềm năng` or `khách tiềm năng` for a lead (the Prospect lifecycle stage keeps it) |
 | Lead handling (settings) | Quản lý lead | xử lý lead for the settings surface |
 | Ordered stages | pipeline | `phễu`; quy trình bán hàng for the pipeline |
@@ -225,9 +224,12 @@ one that does stays plain, held by the reviewer in the sense its row gives.
 | Approvals surface; approve | Phê duyệt; duyệt, đã duyệt | `chấp thuận` |
 | Review (look again before acting) | xem lại; weekly review tổng kết tuần; outcome review đánh giá; a review by the legal team (the Legal review feature and its records) rà soát pháp lý (rà soát alone once that context is set) | rà soát for any other review (a legal review keeps it) |
 | Snooze | tạm hoãn (Not now / set aside = gác lại, Để sau) | |
+| Coverage | độ phủ | `bao phủ` |
+| Outbound | chủ động tiếp cận | `chủ động tìm kiếm` |
+| The Analytics screen | Phân tích số liệu | `analytics` |
 | A classifier's result | kết quả, lần kiểm tra | `phán quyết`, `verdict` |
 | Capture intake step | kiểm tra đầu vào | `admission check` |
-| The owner of a record; a responsibility role on it | chịu trách nhiệm for the owner (label Người chịu trách nhiệm; Assign owner = Giao người chịu trách nhiệm); phụ trách for a role, and the Responsibilities card is Vai trò trong nhóm | người sở hữu, chủ sở hữu for ownership; phụ trách for the owner |
+| The owner of a record; a responsibility role on it | người phụ trách for the owner (label Người phụ trách; Assign owner = Giao người phụ trách); the Responsibilities card is Vai trò trong nhóm | `chịu trách nhiệm` for owning a record (chịu trách nhiệm gửi keeps it); người sở hữu or chủ sở hữu for a record (a Telegram account or a Claude team keeps chủ sở hữu); Phụ trách alone as the owner label |
 | Tabs of a record | the tab labels themselves | `phần của bản ghi` |
 | A pointer to a Settings page | Cài đặt, mục followed by the tab or group label as the screen shows it | an arrow between Cài đặt and the label; lowercase cài đặt before the label |
 | The running Margince system | bản cài đặt | |
@@ -236,12 +238,12 @@ one that does stays plain, held by the reviewer in the sense its row gives.
 | Member status | đang hoạt động, đã mời, đã vô hiệu hóa (deactivated), đã tạm khóa (suspended) | tạm ngưng for a suspended member |
 | Agent credential | passport | `hộ chiếu`; token or khóa for a passport (khóa API and khóa ký name other credentials) |
 | Mail or calendar link | trình kết nối | `bộ kết nối`, `connector`; kết nối alone or tích hợp for a connector |
-| Buyer-facing deal page | Deal Room; once a page has named it, Deal Room này | `phòng deal`; cổng thông tin or a bare phòng for the Deal Room |
+| Buyer-facing deal page | Deal Room; once a page has named it, Deal Room này | `phòng deal`, `phòng giao dịch`; cổng thông tin or a bare phòng for the Deal Room |
 | A record's timeline | lịch sử, the History tab's own name, on every surface | dòng thời gian |
 | The mail thread of a record | chuỗi thư; a record spine's mixed-channel thread is chuỗi trao đổi; a Deal Room discussion thread is chủ đề | `spine` |
 | Import of mailbox history | nhập lịch sử hộp thư | `backread`; đọc ngược for the import |
 | Full read of a web page | đọc toàn trang | `đọc sâu`, `deep read` |
-| The AI agent | trợ lý AI in a title or tab and wherever an agent is the actor (history, audit, notifications, drafts, the license count); trợ lý once the context is set; agent only where a screen configures an external agent client: MCP connections, passports and their scopes, an approval kind that names a passport | `tác tử`; agent for the product's own assistant or for an actor |
+| The AI agent | agent, lowercase mid-sentence, on every surface; the AI assistants settings tab is Công cụ AI, its own label; bên thực hiện for an actor that may be a colleague or the system | `tác tử`, `tác nhân`, `trợ lý` |
 | Artificial intelligence | AI | `TTNT` |
 | Sign in, sign out | đăng nhập, đăng xuất | `login`, `log in`, `đăng nhập vào trong` |
 | Retry | Thử lại | `thử lần nữa` |
@@ -267,9 +269,9 @@ one that does stays plain, held by the reviewer in the sense its row gives.
 | Retention; legal hold | lưu trữ (thời hạn lưu trữ, quy tắc lưu trữ); lưu trữ pháp lý | `legal hold`, `lưu giữ pháp lý`; nghĩa vụ lưu trữ for the hold (a statutory retention obligation keeps it) |
 | Archive | chuyển vào kho lưu trữ; state trong kho lưu trữ; unarchive khôi phục từ kho lưu trữ (Khôi phục beside the archived item) | bare lưu trữ for archive (it is retention) |
 | Route into a buyer | hướng tiếp cận | |
-| Quiet relationship; drifting deal | im lặng; đang chững lại (going cold = đang nguội dần) | |
+| Quiet relationship; drifting deal | chưa liên lạc (lâu chưa liên lạc where no age follows); đang chững lại (going cold = đang nguội dần) | `im lặng`, `im ắng` |
 | Stalled deal | đình trệ (Deal bị đình trệ in a sentence) | đang chững lại for stalled (that is drifting) |
-| Buying committee, buying center | nhóm quyết định mua | `buying center`, `nhóm mua hàng` |
+| Buying committee, buying center | nhóm quyết định mua | `buying center`, `nhóm mua hàng`, `hội đồng mua hàng` |
 | Audit log | Nhật ký hoạt động | `nhật ký kiểm tra`, `nhật ký kiểm toán`, `audit log`, `audit trail` |
 | Knowledge (settings, sources) | Tài liệu; a knowledge base is kho tài liệu | kiến thức for the settings surface |
 | Follow-up | việc tiếp theo; the verb follow up is liên hệ lại | `follow-up`; theo dõi for a follow-up (it is watch) |
@@ -289,9 +291,8 @@ one that does stays plain, held by the reviewer in the sense its row gives.
 | Remove, delete | gỡ, xóa | |
 | Writing voice, its profile, its corpus; signing secret; champion | giọng văn, hồ sơ giọng văn, kho văn mẫu, a writing sample văn mẫu; khóa ký; người ủng hộ | mẫu văn for a writing sample |
 
-**người** appears only where a human being is meant, and then the key is on the
-Vietnamese human-sense list in `record-noun.fixtures.ts`. Prefer thành viên, quản
-trị viên or ai where they read naturally.
+**người** appears only where a human being is meant, and then the key is on the Vietnamese human-sense list in
+`record-noun.fixtures.ts`. Prefer thành viên, quản trị viên or ai where they read naturally.
 
 ## Worked pairs from the native review
 
@@ -299,7 +300,6 @@ trị viên or ai where they read naturally.
 |---|---|---|
 | Record | Chi tiết bản ghi | Chi tiết hồ sơ |
 | Tenant | Hồ sơ tổ chức | Hồ sơ công ty |
-| AI agent | Agent | Trợ lý AI |
 | Seat | Suất và giấy phép | Tài khoản và giấy phép |
 | Retention | Quyền riêng tư và lưu giữ | Quyền riêng tư và lưu trữ |
 | Audit log | Nhật ký kiểm tra | Nhật ký hoạt động |
@@ -323,18 +323,18 @@ trị viên or ai where they read naturally.
 - **công ty** names the tenant and a company record: the English says company for both, and context
   separates them, as it separates hồ sơ the record from hồ sơ giọng văn.
 - **Kiểu cũ**: the product owner's call. Both styles are correct; mixing is not.
-- **Danh sách công việc**, **Bản tin sáng**, **nhận định**: the loanwords are deal, lead and pipeline only;
+- **Danh sách công việc**, **Bản tin sáng**, **nhận định**: the loanwords are deal, lead, pipeline and agent only;
   đánh giá is a rating, dự báo the forecast.
 - **Commit, Best case, passport, endpoint stay English**: cam kết is the commitment, "tốt nhất" a regulated
   superlative and hộ chiếu a travel document.
-- **trợ lý AI**, **tài khoản**, **Nhật ký hoạt động**: what Vietnamese business software shows. Chỗ ngồi is
-  a chair, and kiểm toán is a financial audit.
-- **trình kết nối**, **việc cần làm**, **thẻ**: Google's and Microsoft's Vietnamese. A UI card is "khung",
-  so thẻ stays unambiguous.
-- **lưu trữ is retention**, so archive takes kho lưu trữ. **nhóm quyết định mua** and **việc tiếp theo**
-  have no settled loanword, and theo dõi is watch, which the product also does.
-- **máy chủ, tệp, trang web**: the reader is a sales team, not engineers; thu thập is the verb of Luật
-  91/2025/QH15 and Nghị định 356/2025/NĐ-CP on personal data protection.
+- **agent**, **pipeline**, **Deal Room**: the product owner's call. **tài khoản**, **Nhật ký hoạt động**: what
+  Vietnamese business software shows. Chỗ ngồi is a chair, and kiểm toán is a financial audit.
+- **trình kết nối**, **việc cần làm**, **thẻ**: Google's and Microsoft's Vietnamese. A UI card is "khung", so thẻ
+  stays unambiguous.
+- **lưu trữ is retention**, so archive takes kho lưu trữ. **nhóm quyết định mua** and **việc tiếp theo** have no
+  settled loanword, and theo dõi is watch, which the product also does.
+- **máy chủ, tệp, trang web**: the reader is a sales team, not engineers; thu thập is the verb of Luật 91/2025/QH15
+  and Nghị định 356/2025/NĐ-CP on personal data protection.
 
 ## Before you write Vietnamese
 
@@ -369,7 +369,7 @@ vocabulary.
 | One plural form | An `_one` value that differs from its `_other`, where the English arms carry the same placeholders |
 | Never tôi | tôi outside `ob.conv.`, the consent statements and a value whose English says me, my or mine |
 | Never chúng tôi | chúng tôi outside `privacynotice.` and the consent statements |
-| Never chúng ta or mình | Either outside the consent statements; chính mình, tự mình and một mình are removed first |
+| Never chúng ta or mình | Either outside the consent statements and `standing.timeline.ours`; chính mình, tự mình and một mình are removed first |
 | Formal address | quý vị, anh/chị, anh chị or kính thưa anywhere; anh chị em (siblings) passes |
 | Outsider address | quý khách or vui lòng outside the outsider families; bạn inside them |
 | Capitals | Bạn or Quý khách capitalised where no sentence opens |

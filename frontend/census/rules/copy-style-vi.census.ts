@@ -201,6 +201,9 @@ function lettersOf(value: string): string {
   ).join(" ");
 }
 
+// The timeline's outgoing side is "Mình gửi", which the style page allows.
+const SAYS_MINH_FOR_OUR_SIDE = "standing.timeline.ours";
+
 /** What the checks read besides the catalogs: who speaks and who reads. */
 export type Voices = Readonly<{
   agentSpeaks: string;
@@ -377,7 +380,8 @@ export function copyFindings(
     }),
     ...matching("never speaks as chúng ta or mình", word("chúng ta|mình"), {
       text: (value) => prose(value).replace(REFLEXIVE, " "),
-      exempt: ([, key]) => spokenByTheReader(key),
+      exempt: ([, key]) =>
+        key === SAYS_MINH_FOR_OUR_SIDE || spokenByTheReader(key),
       wording: true,
     }),
     ...matching(

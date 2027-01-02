@@ -43,8 +43,8 @@ describe("a phrase and its count", () => {
     expect(sayCount("mcpApps.dealCount", 1)).toBe("1 Deal");
     expect(sayCount("mcpApps.dealCount", 2)).toBe("2 Deals");
     speak("vi");
-    expect(sayCount("mcpApps.dealCount", 1)).toBe("1 giao dịch");
-    expect(sayCount("mcpApps.dealCount", 2)).toBe("2 giao dịch");
+    expect(sayCount("mcpApps.dealCount", 1)).toBe("1 deal");
+    expect(sayCount("mcpApps.dealCount", 2)).toBe("2 deal");
   });
 
   it("names a record kind, and falls back to its wire name only in English", () => {

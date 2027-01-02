@@ -76,7 +76,8 @@ const RECORD_NOUN: Record<string, RegExp> = {
 const RETIRED_NOUN: Record<string, RegExp> = {
   en: /\bpeople\b|\bpersons?\b/i,
   de: /\bperson(en)?\b/i,
-  vi: /(?<!\p{L})người(?!\p{L})/iu,
+  // "Người phụ trách" is the owner's label, a colleague.
+  vi: /(?<!\p{L})người(?!\p{L}| (?:đang )?phụ trách)/iu,
 };
 
 const CATALOGS: Record<string, Catalog> = { en, de, vi };

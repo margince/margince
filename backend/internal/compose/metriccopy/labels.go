@@ -18,7 +18,7 @@ var Labels = struct{ OwnerMissing, Unassigned, ForecastContribution, PipelineCon
 	Meeting:              langcopy.Phrase{En: "Meeting", De: "Besprechung", Vi: "Cuộc họp"},
 	Introduction:         langcopy.Phrase{En: "Introduction", De: "Vorstellung", Vi: "Lời giới thiệu"},
 	MetricRetired:        langcopy.Phrase{En: "Metric no longer available", De: "Kennzahl nicht mehr verfügbar", Vi: "Chỉ số không còn khả dụng"},
-	OwnerMissing:         langcopy.Phrase{En: "Owner not recorded", De: "Verantwortliche Person nicht erfasst", Vi: "Chưa ghi nhận người chịu trách nhiệm"},
+	OwnerMissing:         langcopy.Phrase{En: "Owner not recorded", De: "Verantwortliche Person nicht erfasst", Vi: "Chưa ghi nhận người phụ trách"},
 	Unassigned:           langcopy.Phrase{En: "Unassigned", De: "Nicht zugewiesen", Vi: "Chưa phân công"},
 	ForecastContribution: langcopy.Phrase{En: "Forecast contribution", De: "Prognosebeitrag", Vi: "Khoản đóng góp vào dự báo"},
 }

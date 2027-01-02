@@ -204,6 +204,43 @@ describe("the vi copy checks, over planted catalogs", () => {
   });
 });
 
+describe("the words the Vocabulary table retires", () => {
+  const retiredByThePage = (value: string) =>
+    check(
+      copyFindings(
+        [{ source: "vi.ts", catalog: { "book.a": value }, english: {} }],
+        voices,
+      ),
+      "uses no retired word",
+    );
+
+  it.each([
+    "Cập nhật phòng giao dịch",
+    "Người chịu trách nhiệm",
+    "Thành viên chịu trách nhiệm",
+    "Trợ lý AI",
+    "Nhờ trợ lý quyết định",
+    "Chưa ghi nhận tác nhân",
+    "Ai thuộc hội đồng mua hàng",
+    "Độ bao phủ",
+    "Chủ động tìm kiếm",
+    "Im lặng {age}",
+    "Quan hệ đã im ắng",
+    "Quay lại Analytics",
+  ])("refuses %s", (value) => {
+    expect(retiredByThePage(value)).toHaveLength(1);
+  });
+
+  it.each([
+    "Tôi chịu trách nhiệm gửi thư này",
+    "Email giao dịch",
+    "Chủ sở hữu nhóm Claude",
+    "Để sau",
+  ])("passes %s", (value) => {
+    expect(retiredByThePage(value)).toEqual([]);
+  });
+});
+
 describe("the copy-style-vi rule", () => {
   // Voice policies are planted with their real text.
   const real = (path: string) => ({
@@ -213,6 +250,7 @@ describe("the copy-style-vi rule", () => {
   });
 
   it.each([
+    ["standing.timeline.ours", false],
     ["meeting.calledOffBy.us", false],
     ["unrelated.value", true],
   ])("keeps the reader’s company voice scoped to %s", (key, rejected) => {

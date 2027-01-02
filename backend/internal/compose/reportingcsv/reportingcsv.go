@@ -30,7 +30,7 @@ var Labels = map[string]langcopy.Phrase{
 	"gap":                {En: "Gap to goal", De: "Abstand zum Ziel", Vi: "Chênh lệch so với mục tiêu"},
 	"remaining":          {En: "Left to win", De: "Noch zu gewinnen", Vi: "Còn phải thắng"},
 	"open_pipeline":      {En: "Open pipeline", De: "Offene Pipeline", Vi: "Pipeline đang mở"},
-	"coverage":           {En: "Coverage, deals closing this quarter", De: "Abdeckung, Deals mit Abschluss in diesem Quartal", Vi: "Mức bao phủ, deal chốt trong quý này"},
+	"coverage":           {En: "Coverage, deals closing this quarter", De: "Abdeckung, Deals mit Abschluss in diesem Quartal", Vi: "Độ phủ, deal chốt trong quý này"},
 	"measure":            {En: "Forecast measure", De: "Prognosegrundlage", Vi: "Cơ sở dự báo"},
 	"records_projection": {En: "Projection from records", De: "Hochrechnung aus den Datensätzen", Vi: "Dự báo từ dữ liệu"},
 	"manager_call":       {En: "Manager's call", De: "Einschätzung der Führungskraft", Vi: "Nhận định của quản lý"},
