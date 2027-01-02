@@ -61,7 +61,7 @@ func validateHomeRepairDealTx(ctx context.Context, tx pgx.Tx, expected homeRepai
 			return apperrors.ErrInvalidArgument
 		}
 	}
-	facts, err := readDealReviewFactsTx(ctx, tx, expected.ID, dealVerdictRead{checksum: checksum, state: dealverdict.State{Seen: plan.Seen}})
+	facts, err := readDealReviewFactsTx(ctx, tx, expected.ID, member, dealVerdictRead{checksum: checksum, state: dealverdict.State{Seen: plan.Seen}})
 	if err != nil {
 		return err
 	}
