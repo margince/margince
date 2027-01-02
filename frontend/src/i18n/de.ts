@@ -2715,6 +2715,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "systemJob.audience_rescope": "Aktualisierung der Zielgruppe",
   "systemJob.voice_copy_recheck": "Bereinigung der Schreibproben",
   "systemJob.authz_disagreement": "Prüfung der Versandberechtigung",
+  "systemJob.deal_repair_preview": "Vorschau zur Deal-Reparatur",
   "systemJob.auto_apply": "Automatische Freigabe",
   "systemJob.automation": "Automatisierung",
   "systemJob.brief_overnight": "Nächtliche Zusammenfassung",

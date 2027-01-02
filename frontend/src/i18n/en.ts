@@ -2614,6 +2614,7 @@ export const en = {
   "systemJob.audience_rescope": "Audience update",
   "systemJob.voice_copy_recheck": "Voice sample cleanup",
   "systemJob.authz_disagreement": "Send permission review",
+  "systemJob.deal_repair_preview": "Deal repair preview",
   "systemJob.auto_apply": "Automatic approval",
   "systemJob.automation": "Automation",
   "systemJob.brief_overnight": "Overnight summary",

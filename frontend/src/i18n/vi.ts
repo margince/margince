@@ -2631,6 +2631,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "systemJob.audience_rescope": "Cập nhật phạm vi đọc",
   "systemJob.voice_copy_recheck": "Dọn bài viết mẫu giọng văn",
   "systemJob.authz_disagreement": "Xem lại quyền gửi",
+  "systemJob.deal_repair_preview": "Xem trước việc sửa giao dịch",
   "systemJob.auto_apply": "Duyệt tự động",
   "systemJob.automation": "Tự động hóa",
   "systemJob.brief_overnight": "Tóm tắt qua đêm",

@@ -74,7 +74,7 @@ ready before we need it, because the first date comes 24 hours after we learn of
 - [how-to/inventory-home-attention.md](how-to/inventory-home-attention.md): count what old data is in the
   Worklist before a repair. It changes nothing.
 - [how-to/rename-key-named-deals.md](how-to/rename-key-named-deals.md): rename imported deals whose name
-  is the source key. Test with a dry run first.
+  is the source key. Test with a dry run first. [Deal repairs](how-to/preview-deal-repairs.md): find deals to check by hand.
 - [how-to/turn-off-core-features.md](how-to/turn-off-core-features.md): turn off core features in the file.
 - [how-to/operate-reporting.md](how-to/operate-reporting.md): run sales reports and their schedules.
 - [how-to/pre-register-a-forecast-evaluation.md](how-to/pre-register-a-forecast-evaluation.md): set the values
