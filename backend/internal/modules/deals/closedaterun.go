@@ -205,7 +205,7 @@ func (c *CloseDateCorrector) nextMembers(
 	// member is what advances the walk, because settling is what removes it
 	// from this result.
 	rows, err := tx.Query(ctx, `
-		SELECT m.deal_id, `+closeDateCandidateColumns()+`
+		SELECT m.deal_id, `+closeDateCandidateColumns("written.evidence")+`
 		  FROM close_date_run_member m
 		  LEFT JOIN deal d
 		         ON d.id = m.deal_id AND d.status = 'open' AND d.archived_at IS NULL
@@ -234,15 +234,16 @@ func (c *CloseDateCorrector) nextMembers(
 }
 
 // closeDateCandidateColumns are the facts §11 reads about a deal under alias d
-// at stage s, joined with dateWriterSQL.
-func closeDateCandidateColumns() string {
+// at stage s, joined with dateWriterSQL. evidence is the SQL for the writer's
+// evidence, so a reader who may not see it can withhold it.
+func closeDateCandidateColumns(evidence string) string {
 	return `d.id, d.name, d.created_at, d.last_activity_at, ` + PauseEndsSQL("d") + `, ` + MeetingAheadSQL("d") + `, ` + SeatTouchSQL("d", "now()") + `,
 	       d.expected_close_date, d.close_date_provisional, d.win_probability_override, d.win_probability_set_by,
 	       d.pipeline_id, d.owner_id, s.win_probability, d.stage_id,
 	       (SELECT count(*) FROM stage s2
 	         WHERE s2.pipeline_id = d.pipeline_id AND s2.archived_at IS NULL
 	           AND s2.semantic = 'open' AND s2.position >= s.position),
-	       written.kind, written.at, written.date, written.evidence`
+	       written.kind, written.at, written.date, ` + evidence
 }
 
 // scanCloseDateCandidate reads one row of a member's deal id and

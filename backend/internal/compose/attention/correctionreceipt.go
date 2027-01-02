@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"slices"
 
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/deals"
 )
 
@@ -66,9 +67,15 @@ func correctionReceiptOfKind(c deals.CorrectionReceipt) Receipt {
 	if c.Correction == deals.VerdictCloseDateCorrection {
 		kind = c.Correction
 	}
+	// A missed estimate moved nothing, and values that say neither date nor
+	// probability changed would be worded as a confidence change.
+	var values *commonapi.CloseDateChange
+	if len(c.Fields) > 0 {
+		values = CorrectionValues(c)
+	}
 	return Receipt{
 		ID:              c.AuditLogID,
-		CloseDateChange: CorrectionValues(c),
+		CloseDateChange: values,
 		Kind:            kind,
 		Summary:         summary,
 		Headline:        headline,

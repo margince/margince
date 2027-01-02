@@ -6,7 +6,17 @@ package deals
 // Who stands behind a deal's close date, derived from the audit trail and the
 // provisional flag. Nothing stores it: a second record could disagree.
 
-import "time"
+import (
+	"context"
+	"fmt"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+)
 
 // DateProvenance says who a deal's current close date comes from.
 type DateProvenance string
@@ -55,6 +65,49 @@ const dateWriterSQL = `
 		 ORDER BY a.occurred_at DESC, a.id DESC
 		 LIMIT 1) written ON true`
 
+// closeDateStanding is a deal's close date with the writer that stands behind it.
+type closeDateStanding struct {
+	expected    *time.Time
+	provisional bool
+	written     dateWriter
+}
+
+func readCloseDateStanding(ctx context.Context, tx pgx.Tx, id ids.DealID) (closeDateStanding, error) {
+	var s closeDateStanding
+	if err := auth.Require(ctx, "deal", principal.ActionRead); err != nil {
+		return s, err
+	}
+	if err := auth.EnsureVisible(ctx, tx, dealTable, id.UUID); err != nil {
+		return s, err
+	}
+	err := tx.QueryRow(ctx, `
+		SELECT d.expected_close_date, d.close_date_provisional, written.kind, written.at, written.date
+		  FROM deal d`+dateWriterSQL+`
+		 WHERE d.id = $1`, id).Scan(&s.expected, &s.provisional, &s.written.kind, &s.written.at, &s.written.date)
+	if err != nil {
+		return s, fmt.Errorf("deals: reading who set the close date: %w", err)
+	}
+	return s, nil
+}
+
+// ReadCloseDateProvenance says who a deal's close date comes from and whether
+// it is marked provisional.
+func ReadCloseDateProvenance(ctx context.Context, tx pgx.Tx, id ids.DealID) (DateProvenance, bool, error) {
+	s, err := readCloseDateStanding(ctx, tx, id)
+	if err != nil {
+		return CloseDateProvenanceUnknown, false, err
+	}
+	return closeDateProvenance(s.provisional, s.expected, s.written), s.provisional, nil
+}
+
+// sameWrite reports whether two readings found the same audit row.
+func (w dateWriter) sameWrite(other dateWriter) bool {
+	if w.at == nil || other.at == nil {
+		return w.at == nil && other.at == nil
+	}
+	return w.at.Equal(*other.at) && samePtr(w.kind, other.kind)
+}
+
 // closeDateProvenance is the one reading of who a close date comes from. A
 // person's edit clears the mark; an older sweep cleared it on its own guesses.
 func closeDateProvenance(provisional bool, expected *time.Time, w dateWriter) DateProvenance {
@@ -68,8 +121,8 @@ func closeDateProvenance(provisional bool, expected *time.Time, w dateWriter) Da
 	case dateWriterUndo:
 		return CloseDateHumanEntered
 	case dateWriterSweep:
-		moved := w.date != nil && (expected == nil || *w.date != expected.Format(time.DateOnly))
-		if provisional && !moved {
+		// A row that names no date does not show the sweep supplied this one.
+		if provisional && w.date != nil && expected != nil && *w.date == expected.Format(time.DateOnly) {
 			return CloseDateMachineEstimated
 		}
 		return CloseDateProvenanceUnknown

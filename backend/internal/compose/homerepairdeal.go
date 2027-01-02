@@ -377,6 +377,12 @@ func readDealReviewFactsTx(ctx context.Context, tx pgx.Tx, id ids.UUID, read dea
 	if err != nil {
 		return facts, fmt.Errorf("compose: reading what protects a deal's fields: %w", err)
 	}
+	// A marked date is a person's only where they put it back with Undo.
+	who, provisional, err := deals.ReadCloseDateProvenance(ctx, tx, ids.From[ids.DealKind](id))
+	if err != nil {
+		return facts, err
+	}
+	facts.CloseDateHuman = facts.CloseDateHuman || (provisional && who == deals.CloseDateHumanEntered)
 	return facts, nil
 }
 

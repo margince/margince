@@ -20,6 +20,8 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/installseam"
+	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -84,9 +86,49 @@ func (e *closeDateEnv) corrections(t *testing.T, deal ids.UUID) int {
 	return n
 }
 
+// ownerReading is the seeded deals' owner, who may read why a date was set.
+func (e *closeDateEnv) ownerReading() context.Context {
+	return e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AdminPerms)
+}
+
+// closeDateHuman is what the reviewed rerun reads as a person's close date.
+func (e *closeDateEnv) closeDateHuman(t *testing.T, deal ids.UUID) bool {
+	t.Helper()
+	var facts dealReviewFacts
+	if err := e.DB().Tx(e.Admin(), func(tx pgx.Tx) (err error) {
+		facts, err = readDealReviewFactsTx(e.Admin(), tx, deal, dealVerdictRead{})
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	return facts.CloseDateHuman
+}
+
+// newestActivity is the deal's latest message.
+func (e *closeDateEnv) newestActivity(t *testing.T, deal ids.UUID) ids.UUID {
+	t.Helper()
+	var id ids.UUID
+	if err := e.owner.QueryRow(context.Background(), `SELECT a.id FROM activity a JOIN activity_link l ON l.activity_id = a.id
+		WHERE l.deal_id = $1 ORDER BY a.occurred_at DESC LIMIT 1`, deal).Scan(&id); err != nil {
+		t.Fatal(err)
+	}
+	return id
+}
+
+// sweepWithEdit runs the sweep with an edit made after it has decided.
+func (e *closeDateEnv) sweepWithEdit(t *testing.T, edit func()) {
+	t.Helper()
+	owner := dealOwnerAuthority{db: e.DB(), users: identity.NewServiceFor(e.DB())}
+	policy := &editsAfterTheDecision{closeDatePolicy: closeDatePolicy{owner: owner}, edit: edit}
+	e.corrector = deals.NewCloseDateCorrector(e.DB(), policy, quietReviewReader{db: e.DB(), owner: owner},
+		buyerProgressReader{}, slog.New(slog.NewTextHandler(io.Discard, nil)), installseam.Deals()).
+		SetClock(func() time.Time { return e.day }).WithBaseLanguage(installationLanguage(e.Pool))
+	e.mustSweep(t)
+}
+
 func (e *closeDateEnv) previewOf(t *testing.T, deal ids.UUID) (deals.CloseDatePreviewRow, bool) {
 	t.Helper()
-	rows, err := e.corrector.PreviewCloseDates(e.Admin())
+	rows, err := e.corrector.PreviewCloseDates(e.ownerReading())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -159,6 +201,9 @@ func TestAnOldMachineEstimateYearsAheadIsRepairedOnceAndItsUndoStands(t *testing
 		t.Errorf("the repair changed what the forecast counts: %+v then %+v", before.Rows, after.Rows)
 	}
 	written := e.corrections(t, id)
+	if e.closeDateHuman(t, id) {
+		t.Error("the sweep's repair reads as a person's date")
+	}
 
 	e.nextDay()
 	e.mustSweep(t)
@@ -179,6 +224,9 @@ func TestAnOldMachineEstimateYearsAheadIsRepairedOnceAndItsUndoStands(t *testing
 		t.Fatal(err)
 	}
 	e.wantDate(t, id, far, true)
+	if !e.closeDateHuman(t, id) {
+		t.Error("a date a person put back is open to the reviewed rerun")
+	}
 	e.mustSweep(t)
 	e.wantDate(t, id, far, true)
 	if _, listed := e.previewOf(t, id); listed {
@@ -278,6 +326,8 @@ func TestAnEstimateThatRunsOutWithNothingFromTheCustomerAsksOnce(t *testing.T) {
 			}
 			first := e.corrections(t, id)
 
+			e.day = estimate.expectedClose.AddDate(0, 0, 1)
+			e.wantPreview(t, id, deals.CloseDateMachineEstimated, deals.CloseDatePreviewAskOwner)
 			e.expire(t, id)
 			e.wantDate(t, id, *estimate.expectedClose, true)
 			if got := e.corrections(t, id); got != first+1 {
@@ -302,7 +352,7 @@ func TestAnEstimateThatRunsOutWithNothingFromTheCustomerAsksOnce(t *testing.T) {
 			if got := e.corrections(t, id); got != first+1 {
 				t.Fatalf("later nights raised it again: %d corrections", got)
 			}
-			e.wantPreview(t, id, deals.CloseDateMachineEstimated, deals.CloseDatePreviewAskOwner)
+			e.wantPreview(t, id, deals.CloseDateMachineEstimated, deals.CloseDatePreviewReview)
 
 			decided := e.day.AddDate(0, 0, 45)
 			e.buyerNames(t, id, decided)
@@ -319,6 +369,11 @@ func TestCustomerProgressSinceTheEstimateAllowsANewOne(t *testing.T) {
 	e.mustSweep(t)
 	first := e.readSwept(t, id)
 	e.seedDealEmail(t, id, "inbound", "Buyer", 0)
+	e.day = first.expectedClose.AddDate(0, 0, 1)
+	e.wantPreview(t, id, deals.CloseDateMachineEstimated, deals.CloseDatePreviewRepair)
+	if row, _ := e.previewOf(t, id); row.ProposedClose == nil || !row.ProposedClose.After(*first.expectedClose) {
+		t.Fatalf("preview = %+v, want the replacement date", row)
+	}
 
 	e.expire(t, id)
 
@@ -372,13 +427,113 @@ func TestAnEditMadeDuringARepairWins(t *testing.T) {
 	e := setupCloseDate(t)
 	id, _ := e.legacyOutlier(t, "Edited meanwhile")
 	theirs := today().AddDate(0, 0, 400)
-	owner := dealOwnerAuthority{db: e.DB(), users: identity.NewServiceFor(e.DB())}
-	policy := &editsAfterTheDecision{closeDatePolicy: closeDatePolicy{owner: owner}, edit: func() { e.setCloseDate(t, id, theirs) }}
-	e.corrector = deals.NewCloseDateCorrector(e.DB(), policy, quietReviewReader{db: e.DB(), owner: owner},
-		buyerProgressReader{}, slog.New(slog.NewTextHandler(io.Discard, nil)), installseam.Deals()).
-		SetClock(func() time.Time { return e.day }).WithBaseLanguage(installationLanguage(e.Pool))
 
-	e.mustSweep(t)
+	e.sweepWithEdit(t, func() { e.setCloseDate(t, id, theirs) })
 
 	e.wantDate(t, id, theirs, false)
+}
+
+func TestTheClosePreviewWithholdsTheBasisFromAColleague(t *testing.T) {
+	t.Parallel()
+	e := setupCloseDate(t)
+	id, _ := e.legacyOutlier(t, "Someone else's deal")
+	rows, err := e.corrector.PreviewCloseDates(e.Admin())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rows) != 1 || rows[0].DealID.UUID != id || rows[0].EstimateBasis != nil {
+		t.Fatalf("a colleague's preview = %+v, want the deal without its basis", rows)
+	}
+	if row, _ := e.previewOf(t, id); row.EstimateBasis == nil {
+		t.Fatalf("the owner's preview = %+v, want the basis", row)
+	}
+}
+
+func TestThePreviewAnnouncesNoRepairTheSweepWouldNotMake(t *testing.T) {
+	t.Parallel()
+	for name, stop := range map[string]func(*closeDateEnv, *testing.T){
+		"owner switched corrections off": func(e *closeDateEnv, t *testing.T) { e.optOutOfCorrections(t, e.Rep1) },
+		"maintenance writes are off": func(e *closeDateEnv, t *testing.T) {
+			e.exec(t, `INSERT INTO setting (key, value) VALUES ($1, 'false'::jsonb)
+				ON CONFLICT (key) DO UPDATE SET value = excluded.value`, deals.MaintenanceWritesEnabled.Key())
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			e := setupCloseDate(t)
+			id, far := e.legacyOutlier(t, name)
+			stop(e, t)
+			e.wantPreview(t, id, deals.CloseDateMachineEstimated, deals.CloseDatePreviewReview)
+			e.mustSweep(t)
+			e.wantDate(t, id, far, true)
+		})
+	}
+}
+
+func TestARefusalAfterTheCustomersProgressAllowsNoNewEstimate(t *testing.T) {
+	t.Parallel()
+	e := setupCloseDate(t)
+	id := e.seedSweepDeal(t, "Then declined", e.early, nil, new(-12), 3)
+	e.mustSweep(t)
+	first := e.readSwept(t, id)
+	e.seedDealEmail(t, id, "inbound", "Buyer", 0)
+	e.seedDealEmail(t, id, "inbound", "Buyer again", 0)
+	if _, err := activities.NewStore(e.DB()).SetReplyVerdict(e.Admin(), e.newestActivity(t, id),
+		activities.ReplyVerdictNegative, "test"); err != nil {
+		t.Fatal(err)
+	}
+
+	e.expire(t, id)
+
+	e.wantDate(t, id, *first.expectedClose, true)
+}
+
+func TestProgressWithdrawnDuringTheSweepStopsTheNewEstimate(t *testing.T) {
+	t.Parallel()
+	e := setupCloseDate(t)
+	id := e.seedSweepDeal(t, "Withdrawn", e.early, nil, new(-12), 3)
+	e.mustSweep(t)
+	first := e.readSwept(t, id)
+	e.seedDealEmail(t, id, "inbound", "Buyer", 0)
+	email := ids.From[ids.ActivityKind](e.newestActivity(t, id))
+	was := e.corrections(t, id)
+	e.day = first.expectedClose.AddDate(0, 0, 1)
+
+	e.sweepWithEdit(t, func() {
+		archiver := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AdminPerms)
+		if _, err := activities.NewStore(e.DB()).ArchiveActivity(archiver, email, nil); err != nil {
+			t.Fatal(err)
+		}
+	})
+
+	e.wantDate(t, id, *first.expectedClose, true)
+	if got := e.corrections(t, id); got != was {
+		t.Fatalf("corrections = %d, want %d until the next pass judges again", got, was)
+	}
+}
+
+func TestAMissedEstimateWaitsForAnOwnerAndAsksEachOwnerOnce(t *testing.T) {
+	t.Parallel()
+	e := setupCloseDate(t)
+	e.GrantRole(t, e.Rep2, "rep")
+	id := e.seedSweepDeal(t, "Changes hands", e.early, nil, new(-12), 3)
+	e.mustSweep(t)
+	first := e.corrections(t, id)
+	owner := func(who *ids.UUID) { e.exec(t, `UPDATE deal SET owner_id = $2 WHERE id = $1`, id, who) }
+
+	owner(nil)
+	e.expire(t, id)
+	if got := e.corrections(t, id); got != first {
+		t.Fatalf("an unowned deal recorded the question: %d corrections, had %d", got, first)
+	}
+	for asked, who := range []ids.UUID{e.Rep1, e.Rep2} {
+		owner(&who)
+		for range 2 {
+			e.nextDay()
+			e.mustSweep(t)
+		}
+		if got := e.corrections(t, id); got != first+asked+1 {
+			t.Fatalf("after owner %d: %d corrections, want %d", asked+1, got, first+asked+1)
+		}
+	}
 }

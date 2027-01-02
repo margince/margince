@@ -54,3 +54,29 @@ func (c closeDateCandidate) stillAssessed(ctx context.Context, tx pgx.Tx, row lo
 	}
 	return horizon == c.horizonDays, nil
 }
+
+func maintenanceMayWrite(ctx context.Context, tx pgx.Tx) (bool, error) {
+	on, err := config.StoredApplyTx(ctx, tx, config.Bound(ctx), MaintenanceWritesEnabled)
+	if err != nil {
+		return false, fmt.Errorf("read whether deal maintenance may write: %w", err)
+	}
+	return on, nil
+}
+
+// evidenceStands reports whether what the assessment rested on is still on
+// record: the same writer of the date, and the customer's progress where a
+// replacement needs it. Either can be withdrawn without touching the deal row.
+func (c *CloseDateCorrector) evidenceStands(ctx context.Context, tx pgx.Tx, cand closeDateCandidate) (bool, error) {
+	now, err := readCloseDateStanding(ctx, tx, cand.id)
+	if err != nil || !cand.written.sameWrite(now.written) {
+		return false, err
+	}
+	if !cand.restsOnProgress {
+		return true, nil
+	}
+	moved, err := c.progress.CustomerMovedSince(ctx, tx, cand.id, *cand.written.at, c.now().UTC())
+	if err != nil {
+		return false, fmt.Errorf("deals: reading the customer's progress again: %w", err)
+	}
+	return moved, nil
+}

@@ -112,6 +112,8 @@ type closeDateCandidate struct {
 	// at. The write asks the setting again.
 	horizonDays int
 	written     dateWriter
+	// restsOnProgress is CloseDateHygiene.OnCustomerProgress for this write.
+	restsOnProgress bool
 }
 
 // winProbability is the candidate's effective probability and its source.
@@ -386,12 +388,15 @@ func (c *CloseDateCorrector) apply(ctx context.Context, cand closeDateCandidate,
 		if same, err := cand.stillAssessed(ctx, tx, row); err != nil || !same {
 			return err
 		}
+		if stands, err := c.evidenceStands(ctx, tx, cand); err != nil || !stands {
+			return err
+		}
 		// The kill switch is read here rather than once per pass. An operator
 		// who switches maintenance off mid-sweep stops the next deal's write.
 		// A halted write is not a failure; the pass carries on assessing.
-		on, err := config.StoredApplyTx(ctx, tx, config.Bound(ctx), MaintenanceWritesEnabled)
+		on, err := maintenanceMayWrite(ctx, tx)
 		if err != nil {
-			return fmt.Errorf("read whether deal maintenance may write: %w", err)
+			return err
 		}
 		if !on {
 			return nil
@@ -399,7 +404,7 @@ func (c *CloseDateCorrector) apply(ctx context.Context, cand closeDateCandidate,
 		patch := storekit.NewPatch()
 		build(patch, row)
 		if missed {
-			if asked, err := missedEstimateAsked(ctx, tx, cand.id, evidence.StandingCloseDate); err != nil || asked {
+			if asked, err := missedEstimateAsked(ctx, tx, cand.id, evidence.StandingCloseDate, cand.ownerID); err != nil || asked {
 				return err
 			}
 		} else if patch.Empty() {

@@ -6,7 +6,6 @@ package deals
 import (
 	"context"
 	"fmt"
-	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -35,7 +34,8 @@ type CloseDatePreviewRow struct {
 	DealName      string
 	ExpectedClose time.Time
 	Provenance    DateProvenance
-	// EstimateBasis is set where the sweep recorded what the date came from.
+	// EstimateBasis is set where the sweep recorded what the date came from and
+	// the caller may read why.
 	EstimateBasis *CorrectionEstimateBasis
 	Action        CloseDatePreviewAction
 	// ProposedClose is the replacement, for a repair only.
@@ -71,14 +71,46 @@ func (c *CloseDateCorrector) PreviewCloseDates(ctx context.Context) ([]CloseDate
 		if err != nil {
 			return nil, err
 		}
-		if row, affected := previewRow(cand, hygiene, now, loc, bounds.horizonDays); affected {
+		writes := false
+		if closeDateProvenance(cand.provisional, cand.expectedClose, cand.written) == CloseDateMachineEstimated {
+			if writes, err = c.sweepWouldWrite(ctx, cand, hygiene); err != nil {
+				return nil, err
+			}
+		}
+		if row, affected := previewRow(cand, hygiene, writes, now, loc, bounds.horizonDays); affected {
 			out = append(out, row)
 		}
 	}
 	return out, nil
 }
 
-func previewRow(cand closeDateCandidate, hygiene CloseDateHygiene, now time.Time, loc *time.Location, horizonDays int) (CloseDatePreviewRow, bool) {
+// sweepWouldWrite reports whether a pass now would write or ask on this deal:
+// the sweep's own checks, without the write.
+func (c *CloseDateCorrector) sweepWouldWrite(ctx context.Context, cand closeDateCandidate, hygiene CloseDateHygiene) (bool, error) {
+	if nothingProposed(cand, hygiene) {
+		return false, nil
+	}
+	held, err := c.leftAlone(ctx, cand, hygiene, proposalFor(cand, hygiene))
+	if err != nil || held {
+		return false, err
+	}
+	var writes bool
+	err = c.db.Tx(ctx, func(tx pgx.Tx) error {
+		on, err := maintenanceMayWrite(ctx, tx)
+		if err != nil || !on || !hygiene.MissedEstimate {
+			writes = on
+			return err
+		}
+		asked, err := missedEstimateAsked(ctx, tx, cand.id, cand.expectedClose.Format(time.DateOnly), cand.ownerID)
+		writes = !asked
+		return err
+	})
+	return writes, err
+}
+
+func previewRow(
+	cand closeDateCandidate, hygiene CloseDateHygiene, writes bool, now time.Time, loc *time.Location, horizonDays int,
+) (CloseDatePreviewRow, bool) {
 	row := CloseDatePreviewRow{
 		DealID: cand.id, DealName: cand.name, ExpectedClose: *cand.expectedClose,
 		Provenance:    closeDateProvenance(cand.provisional, cand.expectedClose, cand.written),
@@ -86,15 +118,17 @@ func previewRow(cand closeDateCandidate, hygiene CloseDateHygiene, now time.Time
 		Action:        CloseDatePreviewReview,
 	}
 	beyond := dateOnly(*cand.expectedClose).After(dateAt(now, loc).AddDate(0, 0, max(7, horizonDays)))
-	switch {
-	case row.Provenance == CloseDateMachineEstimated && hygiene.MissedEstimate:
-		row.Action = CloseDatePreviewAskOwner
-	case row.Provenance == CloseDateMachineEstimated && beyond:
-		if slices.Contains(hygiene.Flags, CloseDateBeyondHorizon) && hygiene.ProposedClose != nil {
-			row.Action, row.ProposedClose = CloseDatePreviewRepair, hygiene.ProposedClose
-		}
-	case row.Provenance != CloseDateProvenanceUnknown || !beyond:
+	if row.Provenance != CloseDateMachineEstimated {
+		return row, row.Provenance == CloseDateProvenanceUnknown && beyond
+	}
+	if !beyond && !CloseIsOverdue(*cand.expectedClose, now, loc) {
 		return row, false
+	}
+	switch {
+	case writes && hygiene.MissedEstimate:
+		row.Action = CloseDatePreviewAskOwner
+	case writes && hygiene.Provisional:
+		row.Action, row.ProposedClose = CloseDatePreviewRepair, hygiene.ProposedClose
 	}
 	return row, true
 }
@@ -133,8 +167,9 @@ func (c *CloseDateCorrector) previewCandidates(
 		if masked {
 			where += " AND " + shown
 		}
+		readable := BasisReadableSQL("written.evidence->>'"+basisOwnerKey+"'", "d", arg(ReaderOf(ctx)))
 		rows, err := tx.Query(ctx, `
-			SELECT d.id, `+closeDateCandidateColumns()+`
+			SELECT d.id, `+closeDateCandidateColumns("CASE WHEN "+readable+" THEN written.evidence END")+`
 			  FROM deal d JOIN stage s ON s.id = d.stage_id`+dateWriterSQL+`
 			 WHERE `+where+`
 			 ORDER BY d.expected_close_date DESC, d.id`, args...)

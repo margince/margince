@@ -120,6 +120,9 @@ type CloseDateHygiene struct {
 	// MissedEstimate: an estimate ran out with nothing from the customer. No
 	// new date is written, and the owner is asked once.
 	MissedEstimate bool
+	// OnCustomerProgress: an expired estimate is replaced only because the
+	// customer moved the deal, so the write reads that again.
+	OnCustomerProgress bool
 }
 
 // CloseDateAssessment evaluates §11 for one deal at one instant. "Today"
@@ -179,6 +182,8 @@ func CloseDateAssessment(in CloseDateInput, now time.Time, workspaceTZ *time.Loc
 		out.Downgrade, out.MissedEstimate = true, true
 		return out
 	}
+
+	out.OnCustomerProgress = findings.overdue && in.Provenance == CloseDateMachineEstimated
 
 	var proposed time.Time
 	// Quietness changes confidence, not an already recorded future date.

@@ -212,7 +212,7 @@ Also called: push the close date, change closing date, slip a deal.
 ### Why did Margince change or question a close date?
 Each night Margince may estimate a missing or overdue date from how long won deals spent in each stage. An estimate is marked as not confirmed, and it stays out of **Likely** until you press **Save** on a date.
 Margince never shortens a date that you typed or the buyer named, however far ahead it is. It changes only its own estimate, when that estimate lies further ahead than the days a silent deal may stay open (120 unless your company changed it). **Undo** puts the old date back, and Margince does not make that change again.
-When an estimate runs out and the customer has not written, called or met you since, Margince does not estimate a second date. It asks the deal's owner once, naming the date that passed. Set the date the customer agreed to, or close the deal.
+When an estimate runs out and the customer has not written, called or met you since, or has since said no, Margince does not estimate a second date. It asks the deal's owner once, and a new owner once more, naming the date that passed. Set the date the customer agreed to, or close the deal.
 Also called: estimated close date, unconfirmed date, close date in 2029, missed estimate.
 
 ### How do I change a deal's company or project?

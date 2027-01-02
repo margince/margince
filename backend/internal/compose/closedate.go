@@ -161,7 +161,8 @@ func (r quietReviewReader) nameCounterparties(ctx context.Context, tx pgx.Tx, fa
 }
 
 // buyerProgressReader answers the deals module's BuyerProgressReader with the
-// forecast check's own reading of the customer moving a deal.
+// forecast check's own reading of the customer moving a deal. A later refusal
+// cancels what came before it.
 type buyerProgressReader struct{}
 
 func (buyerProgressReader) CustomerMovedSince(ctx context.Context, tx pgx.Tx, dealID ids.DealID, since, now time.Time) (bool, error) {
@@ -169,7 +170,12 @@ func (buyerProgressReader) CustomerMovedSince(ctx context.Context, tx pgx.Tx, de
 	err := tx.QueryRow(ctx, `
 		SELECT EXISTS (SELECT 1 FROM activity a JOIN activity_link al ON al.activity_id = a.id
 		                WHERE al.deal_id = $1 AND a.archived_at IS NULL AND a.occurred_at > $2
-		                  AND `+customerProgressSQL("a", "al.deal_id", "$3")+`)`,
+		                  AND `+customerProgressSQL("a", "al.deal_id", "$3")+`
+		                  AND NOT EXISTS (SELECT 1 FROM activity refusal
+		                                    JOIN activity_link rl ON rl.activity_id = refusal.id
+		                                   WHERE rl.deal_id = al.deal_id AND refusal.archived_at IS NULL
+		                                     AND refusal.occurred_at > a.occurred_at
+		                                     AND `+customerRefusalSQL("refusal", "rl.deal_id", "$3")+`))`,
 		dealID, since, now).Scan(&moved)
 	if err != nil {
 		return false, fmt.Errorf("compose: reading whether the customer moved the deal: %w", err)

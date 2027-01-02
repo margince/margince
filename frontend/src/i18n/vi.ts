@@ -2424,6 +2424,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Ngày chốt theo lời khách hàng: {before} → {after}",
   "home.receipt.verdictDateReverted":
     "Đã hoàn tác: ngày chốt trở lại {before} (trước đó {after})",
+  "home.receipt.dateMissed": "Đã lỡ ngày chốt",
   "home.receipt.confidence": "Đã cập nhật độ tin cậy dự báo",
   "home.receipt.forecast": "Đã đổi xác suất",
   "home.task.yours": "Việc cần làm của bạn: {action}",

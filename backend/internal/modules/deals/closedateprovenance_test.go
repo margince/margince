@@ -20,7 +20,7 @@ func TestOnlyTheSweepsOwnStandingGuessIsAMachineEstimate(t *testing.T) {
 		want        DateProvenance
 	}{
 		"the sweep's guess":                     {true, by(dateWriterSweep, &same), CloseDateMachineEstimated},
-		"the sweep wrote only the mark":         {true, by(dateWriterSweep, nil), CloseDateMachineEstimated},
+		"the sweep wrote only the mark":         {true, by(dateWriterSweep, nil), CloseDateProvenanceUnknown},
 		"the sweep's guess since changed":       {true, by(dateWriterSweep, &other), CloseDateProvenanceUnknown},
 		"an older sweep cleared its own mark":   {false, by(dateWriterSweep, &same), CloseDateProvenanceUnknown},
 		"the buyer named it":                    {false, by(dateWriterBuyer, &same), CloseDateBuyerConfirmed},
@@ -73,7 +73,7 @@ func TestAnEstimateIsJudgedByWhoStandsBehindTheDate(t *testing.T) {
 	}
 	moved := deal(CloseDateMachineEstimated, -1)
 	moved.CustomerMoved = true
-	if got := CloseDateAssessment(moved, now, time.UTC); got.MissedEstimate || !got.Provisional {
+	if got := CloseDateAssessment(moved, now, time.UTC); got.MissedEstimate || !got.Provisional || !got.OnCustomerProgress {
 		t.Errorf("after the customer moved = %+v, want a fresh estimate", got)
 	}
 	if got := CloseDateAssessment(deal(CloseDateHumanEntered, -1), now, time.UTC); got.MissedEstimate {

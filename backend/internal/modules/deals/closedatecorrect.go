@@ -79,6 +79,49 @@ func setCloseDate(p *storekit.Patch, before *time.Time, proposed time.Time) {
 	p.SetDate(closeDateField, before, &proposed)
 }
 
+// nothingProposed reports a deal with nothing to correct. A provisional date the
+// sweep set and nobody has changed since is simply the date this deal has.
+func nothingProposed(cand closeDateCandidate, hygiene CloseDateHygiene) bool {
+	return hygiene.ProposedClose == nil || (!hygiene.Downgrade && cand.expectedClose != nil &&
+		dateOnly(*cand.expectedClose).Equal(*hygiene.ProposedClose))
+}
+
+// proposalFor is the correction a tier would make, before the sentence that
+// explains it. It needs a proposed date.
+func proposalFor(cand closeDateCandidate, hygiene CloseDateHygiene) CloseDateCorrection {
+	return CloseDateCorrection{
+		DealID:              cand.id,
+		ExpectedCloseDate:   hygiene.ProposedClose.Format(time.DateOnly),
+		PreviousCloseDate:   dateString(cand.expectedClose),
+		RemainingOpenStages: StagesRemaining(cand.remainingOpen),
+		Asking:              AskingIsThisDateRight,
+		Flags:               hygiene.Flags,
+	}
+}
+
+// leftAlone reports whether the sweep must not write this deal. The preview
+// asks it too, so it announces no write that will not happen.
+//
+// Whose deal it is comes first, before any correspondence is read: a rep who
+// switched corrections off asked for their deals to be left alone.
+func (c *CloseDateCorrector) leftAlone(
+	ctx context.Context, cand closeDateCandidate, hygiene CloseDateHygiene, proposal CloseDateCorrection,
+) (bool, error) {
+	// A question about a missed date is put once, so it waits for an owner.
+	if hygiene.MissedEstimate && cand.ownerID == nil {
+		return true, nil
+	}
+	var mayCorrect bool
+	if err := c.db.Tx(ctx, func(tx pgx.Tx) error {
+		var err error
+		_, mayCorrect, err = c.ownerAllows(ctx, tx, cand.ownerID)
+		return err
+	}); err != nil || !mayCorrect {
+		return true, err
+	}
+	return c.answeredByAReversal(ctx, cand, hygiene, proposal)
+}
+
 // correct applies one deal's A6 tier and reports WHAT IT DID, not which tier it
 // chose. The write runs in its own audited transaction; the 🟡 staging follows
 // it (Stage opens its own) — if the staging fails the provisional row simply
@@ -92,51 +135,19 @@ func setCloseDate(p *storekit.Patch, before *time.Time, proposed time.Time) {
 // That is the same "machine work that changed nothing" defect the no-op guard
 // exists to stop, one layer up.
 func (c *CloseDateCorrector) correct(ctx context.Context, cand closeDateCandidate, hygiene CloseDateHygiene, pace closeDatePace, now time.Time, loc *time.Location, runID ids.UUID) (string, error) {
-	// Nothing to correct. A provisional date the sweep set and nobody has
-	// changed since is simply the date this deal has — there is no card to keep
-	// alive, because the correction was applied when it was made and the
-	// receipt said so that morning.
-	if hygiene.ProposedClose == nil || (!hygiene.Downgrade && cand.expectedClose != nil &&
-		dateOnly(*cand.expectedClose).Equal(*hygiene.ProposedClose)) {
+	if nothingProposed(cand, hygiene) {
 		return closeDateMemberChecked, nil
 	}
-
-	// Whose deal it is decides whether the sweep may write it.
-	//
-	// Asked BEFORE the reversal check and before any write, because a rep who
-	// switched this off has not asked to be told what the sweep would have
-	// done — they asked for their deals to be left alone, and a run that read
-	// their correspondence to build a reason it would never use would be doing
-	// work they declined.
-	var mayCorrect bool
-	if err := c.db.Tx(ctx, func(tx pgx.Tx) error {
-		var err error
-		_, mayCorrect, err = c.ownerAllows(ctx, tx, cand.ownerID)
-		return err
-	}); err != nil {
-		return "", err
-	}
-	if !mayCorrect {
-		return closeDateMemberChecked, nil
-	}
-
-	proposal := CloseDateCorrection{
-		DealID:              cand.id,
-		ExpectedCloseDate:   hygiene.ProposedClose.Format(time.DateOnly),
-		PreviousCloseDate:   dateString(cand.expectedClose),
-		RemainingOpenStages: StagesRemaining(cand.remainingOpen),
-		Asking:              AskingIsThisDateRight,
-		Flags:               hygiene.Flags,
-		Basis:               c.said.pacedBasis(StagesToGo(cand.remainingOpen), pace),
-	}
-
-	takenBack, err := c.answeredByAReversal(ctx, cand, hygiene, proposal)
+	proposal := proposalFor(cand, hygiene)
+	held, err := c.leftAlone(ctx, cand, hygiene, proposal)
 	if err != nil {
 		return "", err
 	}
-	if takenBack {
+	if held {
 		return closeDateMemberChecked, nil
 	}
+	proposal.Basis = c.said.pacedBasis(StagesToGo(cand.remainingOpen), pace)
+	cand.restsOnProgress = hygiene.OnCustomerProgress
 
 	switch hygiene.Action {
 	// 🟢 and 🟡 write the SAME THING, and sharing the branch is the point.
@@ -263,18 +274,18 @@ func (c *CloseDateCorrector) downgradeAndReview(
 	return closeDateEffect{wrote: wrote}.outcome(), nil
 }
 
-// missedEstimateAsked reports whether the owner was already asked about this
-// missed date. Answered or not, the question is put once.
-func missedEstimateAsked(ctx context.Context, tx pgx.Tx, dealID ids.DealID, missed string) (bool, error) {
+// missedEstimateAsked reports whether this owner was already asked about this
+// missed date. Answered or not, each owner is asked once.
+func missedEstimateAsked(ctx context.Context, tx pgx.Tx, dealID ids.DealID, missed string, owner *ids.UUID) (bool, error) {
 	if err := auth.Require(ctx, "deal", principal.ActionRead); err != nil {
 		return false, err
 	}
 	var asked bool
 	err := tx.QueryRow(ctx, `
-		SELECT EXISTS (SELECT 1 FROM deal_correction
-		                WHERE deal_id = $1 AND correction = $2 AND cardinality(fields) = 0
-		                  AND standing_close_date = $3)`,
-		dealID, string(CloseDateActionDowngradeAndReview), missed).Scan(&asked)
+		SELECT EXISTS (SELECT 1 FROM deal_correction c JOIN audit_log a ON a.id = c.audit_log_id
+		                WHERE c.deal_id = $1 AND c.correction = $2 AND cardinality(c.fields) = 0
+		                  AND c.standing_close_date = $3 AND a.evidence->>'`+basisOwnerKey+`' = $4)`,
+		dealID, string(CloseDateActionDowngradeAndReview), missed, ownerString(owner)).Scan(&asked)
 	if err != nil {
 		return false, fmt.Errorf("deals: reading the questions already asked: %w", err)
 	}
