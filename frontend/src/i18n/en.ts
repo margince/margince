@@ -24293,11 +24293,13 @@ export const en = {
   "changes.closing.dueTitle": "Closes as lost at the next check",
   "changes.closing.meeting": "A meeting on {date} holds it open: “{subject}”",
   "changes.closing.why.would_close": "Nothing holds it open",
+  "changes.closing.why.owner_cannot_edit":
+    "You may not edit deals, so Margince cannot close it for you",
   "changes.closing.why.no_owner": "The deal has no active owner",
   "changes.closing.why.legal_hold": "The deal is on legal hold",
   "changes.closing.why.updates_paused": "An admin has paused automatic updates",
   "changes.closing.why.switched_off":
-    "Your switch “Close silent deals as lost” is off",
+    "“Close silent deals as lost” is switched off",
   "changes.closing.why.no_lost_stage": "The pipeline has no lost stage",
   "changes.closing.why.mail_not_read":
     "Mail was not read on time, so Margince cannot tell whether the customer is silent",
@@ -24305,7 +24307,7 @@ export const en = {
   "changes.closing.why.meeting_ahead": "A meeting is planned",
   "changes.closing.why.reply_owed": "The customer is still waiting for a reply",
   "changes.closing.why.answered_earlier":
-    "Your answer to an earlier check still holds",
+    "An answer to an earlier check still holds",
   "changes.closing.why.contact_since_no":
     "The customer said no, but there was contact or work since",
   "changes.closing.why.mail_still_filing":
@@ -24315,7 +24317,7 @@ export const en = {
   "changes.closing.dated.customer_waiting":
     "The customer asked you to wait until {date}",
   "changes.closing.dated.answered_earlier":
-    "Your answer to an earlier check holds until {date}",
+    "An answer to an earlier check holds until {date}",
   "changes.closing.dated.silence_too_short":
     "The customer has not been silent long enough. The earliest close is on {date}",
   "worklist.handled.truncated": "List truncated. More items exist.",

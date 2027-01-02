@@ -77,7 +77,7 @@ func (c silentDealCloser) CloseWorkspace(ctx context.Context) (int, error) {
 	var due []closeDecision
 	err := database.WithTx(ctx, c.pool, func(tx pgx.Tx) error {
 		var err error
-		due, err = closeDecisions(ctx, tx, now, nil)
+		due, err = closeCandidates(ctx, tx, now, nil)
 		return err
 	})
 	if err != nil {
@@ -172,10 +172,12 @@ type closeAssessment struct {
 	facts    closeFacts
 }
 
-// closeDecisions reads the open deals the check would close now, narrowed to
-// only when it is not nil.
-func closeDecisions(ctx context.Context, tx pgx.Tx, now time.Time, only []ids.UUID) ([]closeDecision, error) {
-	assessed, err := closeAssessments(ctx, tx, now, only)
+// closeCandidates reads the open deals the run tries to close, narrowed to only
+// when it is not nil. It leaves each
+// owner's switch to that deal's own close, so one failed read stops one deal.
+func closeCandidates(ctx context.Context, tx pgx.Tx, now time.Time, only []ids.UUID) ([]closeDecision, error) {
+	assumedOn := func(context.Context, pgx.Tx, ids.UUID) (bool, error) { return true, nil }
+	assessed, err := assessCloses(ctx, tx, now, only, assumedOn)
 	if err != nil {
 		return nil, err
 	}
@@ -188,9 +190,25 @@ func closeDecisions(ctx context.Context, tx pgx.Tx, now time.Time, only []ids.UU
 	return out, nil
 }
 
-// closeAssessments judges each open deal by the close rule. The run, the
-// re-check under the row lock and the deal card all read it.
+// closeAssessments judges the deals in only by the whole close rule. The
+// re-check under the row lock and the deal card both read it.
 func closeAssessments(ctx context.Context, tx pgx.Tx, now time.Time, only []ids.UUID) ([]closeAssessment, error) {
+	return assessCloses(ctx, tx, now, only, ownerClosesSilentDeals)
+}
+
+func ownerClosesSilentDeals(ctx context.Context, tx pgx.Tx, owner ids.UUID) (bool, error) {
+	mode, err := approvals.AutoApplyModeTx(ctx, tx, owner, deals.DealCloseLostKind)
+	if err != nil {
+		return false, fmt.Errorf("compose: reading the owner's close switch: %w", err)
+	}
+	return mode == approvals.ModeAuto, nil
+}
+
+// assessCloses judges each open deal, narrowed to only when it is not nil.
+func assessCloses(
+	ctx context.Context, tx pgx.Tx, now time.Time, only []ids.UUID,
+	switchedOn func(context.Context, pgx.Tx, ids.UUID) (bool, error),
+) ([]closeAssessment, error) {
 	rules, err := closeRulesAt(ctx, tx, now)
 	if err != nil {
 		return nil, err
@@ -208,19 +226,13 @@ func closeAssessments(ctx context.Context, tx pgx.Tx, now time.Time, only []ids.
 	if err != nil {
 		return nil, err
 	}
-	switches := map[ids.UUID]bool{}
 	out := make([]closeAssessment, 0, len(subjects))
 	for _, subject := range subjects {
 		dealFacts := facts[subject.DealID]
 		if owner, err := ids.Parse(subject.Owner); err == nil {
-			on, known := switches[owner]
-			if !known {
-				mode, err := approvals.AutoApplyModeTx(ctx, tx, owner, deals.DealCloseLostKind)
-				if err != nil {
-					return nil, fmt.Errorf("compose: reading the owner's close switch: %w", err)
-				}
-				on = mode == approvals.ModeAuto
-				switches[owner] = on
+			on, err := switchedOn(ctx, tx, owner)
+			if err != nil {
+				return nil, err
 			}
 			dealFacts.switchedOn, dealFacts.mailRead = on, mailRead(&owner, dealFacts.mailboxes)
 		}

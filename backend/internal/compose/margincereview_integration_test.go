@@ -14,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/margince/margince/backend/internal/compose/dealverdict"
 	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
@@ -28,7 +29,7 @@ import (
 
 func (c *closeLostEnv) review(ctx context.Context, t *testing.T, deal ids.UUID) *dealsapi.DealMarginceReview {
 	t.Helper()
-	review, err := marginceReviewOf(ctx, InstallationDB(c.Pool), deal, c.now)
+	review, err := marginceReviewOf(ctx, c.Pool, deal, c.now)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -167,7 +168,7 @@ func unplaced(t *testing.T) (*dealVerdictEnv, ids.UUID) {
 
 func (v *dealVerdictEnv) review(ctx context.Context, t *testing.T) *dealsapi.DealMarginceReview {
 	t.Helper()
-	review, err := marginceReviewOf(ctx, InstallationDB(v.Pool), v.deal, v.now)
+	review, err := marginceReviewOf(ctx, v.Pool, v.deal, v.now)
 	if err != nil || review == nil {
 		t.Fatalf("review = %+v, %v", review, err)
 	}
@@ -291,5 +292,45 @@ func TestAStageThatAsksForNothingSaysWhyItDidNotMove(t *testing.T) {
 	}
 	if got := closingWhy(v.review(v.owner(t), t)); got == "" {
 		t.Error("the card names no closing outcome beside it")
+	}
+}
+
+func TestAnOwnerWhoMayNotEditReadsThatMarginceCannotClose(t *testing.T) {
+	t.Parallel()
+	c := setupCloseLost(t)
+	readOnly := c.As(c.Rep1, []ids.UUID{c.Team1}, principal.Permissions{
+		Objects:  map[string]principal.ObjectGrant{"deal": {Read: true}, "activity": {Read: true}},
+		RowScope: principal.RowScopeAll,
+	})
+	if got := closingWhy(c.review(readOnly, t, c.silent)); got != string(closeOwnerCannotEdit) {
+		t.Fatalf("a read-only owner reads %q, want %q", got, closeOwnerCannotEdit)
+	}
+}
+
+// Confirming a message places the message. A passage in it that names other
+// work still changes nothing here.
+func TestAConfirmedMessageStillKeepsOtherWorksPriceOut(t *testing.T) {
+	t.Parallel()
+	v, _ := unplaced(t)
+	v.placeHere(t)
+	v.pass.topics = &quoteTopic{own: dealTopicNotAbout, rest: dealTopicAbout, confidence: 0.95}
+	v.now = v.now.Add(time.Hour)
+	v.run(t)
+	if got := v.outcomes(t); got != everyOutcome(dealverdict.DroppedOtherDeal) {
+		t.Fatalf("outcomes = %s, want every change dropped as other work", got)
+	}
+}
+
+func TestAnOlderMissDoesNotReplaceANewerOne(t *testing.T) {
+	t.Parallel()
+	v := setupDealVerdict(t)
+	ctx := principal.SystemActing(v.Admin(), closeDateSweepActor)
+	for _, missed := range []missedCheck{{At: v.now, Result: missedFailed}, {At: v.now.Add(-time.Hour), Result: missedNotRun}} {
+		if err := v.pass.recordMissed(ctx, v.deal, missed); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got := v.review(v.owner(t), t).Missed; got == nil || string(got.Result) != missedFailed {
+		t.Fatalf("missed = %+v, want the newer failure", got)
 	}
 }

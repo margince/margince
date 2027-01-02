@@ -982,6 +982,7 @@ const (
 	DealMarginceClosingWhyMeetingAhead    DealMarginceClosingWhy = "meeting_ahead"
 	DealMarginceClosingWhyNoLostStage     DealMarginceClosingWhy = "no_lost_stage"
 	DealMarginceClosingWhyNoOwner         DealMarginceClosingWhy = "no_owner"
+	DealMarginceClosingWhyOwnerCannotEdit DealMarginceClosingWhy = "owner_cannot_edit"
 	DealMarginceClosingWhyReplyOwed       DealMarginceClosingWhy = "reply_owed"
 	DealMarginceClosingWhySilenceTooShort DealMarginceClosingWhy = "silence_too_short"
 	DealMarginceClosingWhySwitchedOff     DealMarginceClosingWhy = "switched_off"
@@ -1009,6 +1010,8 @@ func (e DealMarginceClosingWhy) Valid() bool {
 	case DealMarginceClosingWhyNoLostStage:
 		return true
 	case DealMarginceClosingWhyNoOwner:
+		return true
+	case DealMarginceClosingWhyOwnerCannotEdit:
 		return true
 	case DealMarginceClosingWhyReplyOwed:
 		return true

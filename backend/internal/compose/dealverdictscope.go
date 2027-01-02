@@ -13,7 +13,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"slices"
 
 	"github.com/jackc/pgx/v5"
 
@@ -42,7 +41,6 @@ type dealScopeFacts struct {
 	DealName  string          `json:"deal_name"`
 	Project   string          `json:"project"`
 	Relevance string          `json:"relevance"`
-	Claimed   bool            `json:"claimed"`
 	Others    []competingDeal `json:"others"`
 }
 
@@ -52,11 +50,10 @@ type dealScopeFacts struct {
 func readDealScopeFacts(ctx context.Context, tx pgx.Tx, deal, activity ids.UUID) (dealScopeFacts, error) {
 	var facts dealScopeFacts
 	if err := tx.QueryRow(ctx, `
-		SELECT d.name, coalesce(p.name, ''), coalesce(l.deal_relevance, ''),
-		       coalesce(l.deal_relevance = $3 AND l.relevance_source = $4, false)
+		SELECT d.name, coalesce(p.name, ''), coalesce(l.deal_relevance, '')
 		  FROM deal d JOIN activity_link l ON l.deal_id = d.id LEFT JOIN project p ON p.id = d.project_id
-		 WHERE d.id = $1 AND l.activity_id = $2`, deal, activity, relstrength.DealRelevant, relstrength.RelevanceByHuman).
-		Scan(&facts.DealName, &facts.Project, &facts.Relevance, &facts.Claimed); err != nil {
+		 WHERE d.id = $1 AND l.activity_id = $2`, deal, activity).
+		Scan(&facts.DealName, &facts.Project, &facts.Relevance); err != nil {
 		return facts, fmt.Errorf("compose: reading the deal link a change rests on: %w", err)
 	}
 	rows, err := tx.Query(ctx, `
@@ -104,12 +101,6 @@ func (f dealScopeFacts) unsureIsThisDeal() bool {
 	return f.Relevance == relstrength.DealRelevant
 }
 
-// colleagueSaidThisDeal reports a colleague's answer that the message is about
-// this deal. A message also filed on another open deal is still weighed.
-func (f dealScopeFacts) colleagueSaidThisDeal() bool {
-	return f.Claimed && !slices.ContainsFunc(f.Others, func(o competingDeal) bool { return o.Filed })
-}
-
 // confirmScope drops each change whose words are not about this deal, and
 // answers what each judged activity was weighed against.
 func (p dealVerdictPass) confirmScope(
@@ -151,9 +142,6 @@ func (p dealVerdictPass) passageScope(
 		return dealverdict.ScopeUnclear, "", err
 	}
 	digest, err := facts.digest()
-	if err == nil && facts.colleagueSaidThisDeal() {
-		return dealverdict.ScopeThisDeal, digest, nil
-	}
 	if err != nil || p.topics == nil || len(facts.Others) > dealScopeCompetitors {
 		return dealverdict.ScopeUnclear, digest, err
 	}

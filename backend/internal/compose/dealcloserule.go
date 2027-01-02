@@ -36,6 +36,8 @@ const (
 	closeContactSinceNo  closeReason = "contact_since_no"
 	closeMailStillFiling closeReason = "mail_still_filing"
 	closeSilenceTooShort closeReason = "silence_too_short"
+	// closeOwnerCannotEdit is only said on the card: the write asks it itself.
+	closeOwnerCannotEdit closeReason = "owner_cannot_edit"
 )
 
 // closeStanding is the reason, with the next date the answer can change on.
@@ -73,6 +75,7 @@ func decideClose(subject assurance.Subject, facts closeFacts, rules closeRules) 
 	keptOpen := facts.keptOpenAt()
 	silentDays := min(assessed.SilentDays, daysSince(facts.anyProgressAt, facts.anyProgressDateOnly, rules.now, rules.zone))
 	keptDays := daysSince(keptOpen, false, rules.now, rules.zone) // keptOpen is a logged row's created_at, an instant
+	hidesDate := silentDays < assessed.SilentDays || after(facts.anyProgressAt, facts.sharedProgressAt)
 	switch {
 	case slices.Contains(assessed.Reasons, viability.ReasonCustomerDeclined) &&
 		after(facts.refusalAt, keptOpen) && after(facts.refusalAt, facts.anyProgressAt):
@@ -81,12 +84,12 @@ func decideClose(subject assurance.Subject, facts closeFacts, rules closeRules) 
 		return decision, closeStanding{reason: closeDue}
 	case !rules.silenceHeld && silentReason(assessed.Reasons) && silentDays > rules.threshold && keptDays > rules.threshold:
 		decision.code = deals.LossReasonWentSilent
-		hidesDate := silentDays < assessed.SilentDays || after(facts.anyProgressAt, facts.sharedProgressAt)
 		decision.reason = silenceReason(silentDays, hidesDate, rules.threshold)
 		decision.reasonCode, decision.reasonDays = silenceReasonParts(silentDays, hidesDate, rules.threshold)
 		return decision, closeStanding{reason: closeDue}
 	}
-	return closeDecision{}, stillOpen(assessed, rules, min(silentDays, keptDays))
+	quiet := quietSpell{days: min(silentDays, keptDays), hidden: hidesDate || keptDays < silentDays}
+	return closeDecision{}, stillOpen(assessed, rules, quiet)
 }
 
 // closeBlocker names what stops any close, or nothing. The first one wins.
@@ -114,9 +117,16 @@ func closeBlocker(assessed *assurance.SubjectViability, facts closeFacts, rules 
 	return closeStanding{}
 }
 
-// stillOpen says why a deal nothing blocks is not due. quietDays is how long
-// both the customer and the colleagues have been silent.
-func stillOpen(assessed *assurance.SubjectViability, rules closeRules, quietDays int) closeStanding {
+// quietSpell is how long both the customer and the colleagues have been silent.
+// hidden says an activity not every member may read can have set it, so no
+// date may be counted from it.
+type quietSpell struct {
+	days   int
+	hidden bool
+}
+
+// stillOpen says why a deal nothing blocks is not due.
+func stillOpen(assessed *assurance.SubjectViability, rules closeRules, quiet quietSpell) closeStanding {
 	silent := silentReason(assessed.Reasons)
 	switch {
 	case slices.Contains(assessed.Reasons, viability.ReasonCustomerDeclined):
@@ -124,8 +134,10 @@ func stillOpen(assessed *assurance.SubjectViability, rules closeRules, quietDays
 	case !silent && after(assessed.AnsweredUntil, &rules.now):
 		return closeStanding{reason: closeAnsweredEarlier, on: assessed.AnsweredUntil}
 	}
-	wait := rules.threshold + 1 - quietDays
-	if wait > 0 {
+	if wait := rules.threshold + 1 - quiet.days; wait > 0 {
+		if quiet.hidden {
+			return closeStanding{reason: closeSilenceTooShort}
+		}
 		y, m, d := rules.now.In(rules.zone).Date()
 		on := time.Date(y, m, d+wait, 12, 0, 0, 0, rules.zone)
 		return closeStanding{reason: closeSilenceTooShort, on: &on}

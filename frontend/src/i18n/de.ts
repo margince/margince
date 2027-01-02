@@ -24769,13 +24769,15 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "changes.closing.meeting":
     "Ein Termin am {date} hält den Deal offen: „{subject}“",
   "changes.closing.why.would_close": "Nichts hält den Deal offen",
+  "changes.closing.why.owner_cannot_edit":
+    "Du darfst keine Deals bearbeiten, deshalb kann Margince ihn nicht für dich schließen",
   "changes.closing.why.no_owner":
     "Der Deal hat kein aktives zuständiges Mitglied",
   "changes.closing.why.legal_hold": "Auf dem Deal liegt ein Legal Hold",
   "changes.closing.why.updates_paused":
     "Ein Admin hat die automatischen Änderungen angehalten",
   "changes.closing.why.switched_off":
-    "Dein Schalter „Verstummte Deals als verloren schließen“ ist aus",
+    "„Verstummte Deals als verloren schließen“ ist ausgeschaltet",
   "changes.closing.why.no_lost_stage":
     "Die Pipeline hat keine Phase für verlorene Deals",
   "changes.closing.why.mail_not_read":
@@ -24784,7 +24786,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "changes.closing.why.meeting_ahead": "Ein Termin ist geplant",
   "changes.closing.why.reply_owed": "Der Kunde wartet noch auf eine Antwort",
   "changes.closing.why.answered_earlier":
-    "Deine Antwort auf eine frühere Prüfung gilt noch",
+    "Eine Antwort auf eine frühere Prüfung gilt noch",
   "changes.closing.why.contact_since_no":
     "Der Kunde hat abgesagt, aber seitdem gab es Kontakt oder Arbeit am Deal",
   "changes.closing.why.mail_still_filing":
@@ -24794,7 +24796,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "changes.closing.dated.customer_waiting":
     "Der Kunde hat gebeten, bis {date} zu warten",
   "changes.closing.dated.answered_earlier":
-    "Deine Antwort auf eine frühere Prüfung gilt bis {date}",
+    "Eine Antwort auf eine frühere Prüfung gilt bis {date}",
   "changes.closing.dated.silence_too_short":
     "Der Kunde schweigt noch nicht lange genug. Frühestens am {date} wird geschlossen",
   "worklist.handled.truncated": "Liste gekürzt. Es gibt weitere Einträge.",

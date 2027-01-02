@@ -552,3 +552,12 @@ func TestAChangeNobodyPlacedOnTheDealIsDropped(t *testing.T) {
 		}
 	}
 }
+
+func TestEachUnplacedActivityCarriesItsOwnReason(t *testing.T) {
+	unclear, elsewhere, here := Passage{ActivityID: "a", Quote: "we agree"}, Passage{ActivityID: "b", Quote: "the repaint"}, Passage{ActivityID: "c", Quote: "the rollout"}
+	got := unplaced([]Passage{unclear, elsewhere, here}, map[Passage]Scope{elsewhere: ScopeOtherDeal, here: ScopeThisDeal})
+	want := []Unplaced{{ActivityID: "a", Outcome: DroppedUnclearDeal}, {ActivityID: "b", Outcome: DroppedOtherDeal}}
+	if !slices.Equal(got, want) {
+		t.Fatalf("unplaced = %+v, want %+v", got, want)
+	}
+}

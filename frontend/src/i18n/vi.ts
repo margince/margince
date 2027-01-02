@@ -24096,32 +24096,35 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "changes.closing.meeting":
     "Cuộc họp ngày {date} đang giữ deal mở: “{subject}”",
   "changes.closing.why.would_close": "Không có gì giữ deal mở",
+  "changes.closing.why.owner_cannot_edit":
+    "Bạn không có quyền sửa deal, nên Margince không thể đóng deal thay bạn",
   "changes.closing.why.no_owner":
     "Deal không có người phụ trách đang hoạt động",
   "changes.closing.why.legal_hold": "Deal đang được lưu trữ pháp lý",
   "changes.closing.why.updates_paused":
     "Quản trị viên đã tạm dừng các thay đổi tự động",
   "changes.closing.why.switched_off":
-    "Công tắc “Tự đóng deal là Thất bại khi khách không phản hồi” của bạn đang tắt",
+    "“Tự đóng deal là Thất bại khi khách không phản hồi” đang tắt",
   "changes.closing.why.no_lost_stage": "Pipeline không có giai đoạn thất bại",
   "changes.closing.why.mail_not_read":
-    "Email chưa được đọc kịp thời, nên Margince không biết khách hàng có im lặng hay không",
+    "Email chưa được đọc kịp thời, nên Margince không biết khách hàng có ngừng phản hồi hay không",
   "changes.closing.why.customer_waiting": "Khách hàng đã đề nghị bạn chờ",
   "changes.closing.why.meeting_ahead": "Đã có lịch họp",
   "changes.closing.why.reply_owed": "Khách hàng vẫn đang chờ trả lời",
   "changes.closing.why.answered_earlier":
-    "Câu trả lời của bạn cho lần kiểm tra trước vẫn còn hiệu lực",
+    "Câu trả lời cho lần kiểm tra trước vẫn còn hiệu lực",
   "changes.closing.why.contact_since_no":
     "Khách hàng đã từ chối, nhưng sau đó vẫn có liên hệ hoặc công việc",
   "changes.closing.why.mail_still_filing":
     "Margince vẫn đang gắn email cũ của các liên hệ vào deal",
-  "changes.closing.why.silence_too_short": "Khách hàng chưa im lặng đủ lâu",
+  "changes.closing.why.silence_too_short":
+    "Khách hàng chưa ngừng phản hồi đủ lâu",
   "changes.closing.dated.customer_waiting":
     "Khách hàng đề nghị bạn chờ đến {date}",
   "changes.closing.dated.answered_earlier":
-    "Câu trả lời của bạn cho lần kiểm tra trước có hiệu lực đến {date}",
+    "Câu trả lời cho lần kiểm tra trước có hiệu lực đến {date}",
   "changes.closing.dated.silence_too_short":
-    "Khách hàng chưa im lặng đủ lâu. Sớm nhất là ngày {date} mới đóng",
+    "Khách hàng chưa ngừng phản hồi đủ lâu. Sớm nhất là ngày {date} mới đóng",
   "worklist.handled.truncated": "Danh sách đã bị cắt bớt. Vẫn còn việc khác.",
   "receipt.detail.summary": "Chi tiết",
   "receipt.detail.by": "Người thực hiện",

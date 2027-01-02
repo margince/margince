@@ -62,7 +62,7 @@ func (s *Store) RecordVerdict(ctx context.Context, tx pgx.Tx, v DealVerdict) err
 }
 
 // RecordVerdictMissed notes an attempt that left no verdict, beside the last
-// one. A verdict stored after the attempt stands without the note.
+// one. A verdict or a note stored after the attempt stands as it is.
 func (s *Store) RecordVerdictMissed(
 	ctx context.Context, tx pgx.Tx, dealID ids.UUID, fingerprint string, at time.Time, missed json.RawMessage,
 ) error {
@@ -79,7 +79,8 @@ func (s *Store) RecordVerdictMissed(
 		        THEN jsonb_build_object('actions', r.verdict_actions)
 		        ELSE coalesce(r.verdict_actions, '{}'::jsonb) END) || jsonb_build_object('missed', $5::jsonb),
 		    updated_at = now()
-		WHERE r.verdict_assessed_at IS NULL OR r.verdict_assessed_at < $6`,
+		WHERE (r.verdict_assessed_at IS NULL OR r.verdict_assessed_at < $6)
+		  AND coalesce((r.verdict_actions->'missed'->>'at')::timestamptz < $6, true)`,
 		dealID, string(viability.OutcomeUnknown), viability.PolicyVersion, fingerprint, missed, at)
 	if err != nil {
 		return fmt.Errorf("assurance: noting a missed deal verdict: %w", err)

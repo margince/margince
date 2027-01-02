@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/dealverdict"
@@ -46,7 +47,18 @@ type storedReview struct {
 
 // marginceReviewOf reads where the review of an open deal stands. It is nil for a
 // deal that is not open.
-func marginceReviewOf(ctx context.Context, db *database.DB, dealID ids.UUID, now time.Time) (*dealsapi.DealMarginceReview, error) {
+func marginceReviewOf(
+	ctx context.Context, pool *pgxpool.Pool, dealID ids.UUID, now time.Time,
+) (out *dealsapi.DealMarginceReview, err error) {
+	// One snapshot, so no change of owner or audience lands between a check and what it admits.
+	err = database.WithSnapshot(ctx, pool, func(ctx context.Context) error {
+		out, err = marginceReviewIn(ctx, InstallationDB(pool), dealID, now)
+		return err
+	})
+	return out, err
+}
+
+func marginceReviewIn(ctx context.Context, db *database.DB, dealID ids.UUID, now time.Time) (*dealsapi.DealMarginceReview, error) {
 	if err := auth.Require(ctx, "deal", principal.ActionRead); err != nil {
 		return nil, err
 	}
@@ -114,6 +126,13 @@ func closingNow(
 		if !owners {
 			return nil, nil
 		}
+		if standing.reason == closeDue {
+			if err := auth.Require(ctx, entityTypeDeal, principal.ActionUpdate); errors.Is(err, apperrors.ErrPermissionDenied) {
+				out.Why = dealsapi.DealMarginceClosingWhy(closeOwnerCannotEdit)
+			} else if err != nil {
+				return nil, err
+			}
+		}
 		return out, nil
 	}
 	if out.Meeting, err = readableActivity(ctx, tx, dealID, assessed[0].facts.meeting); err != nil {
@@ -135,13 +154,10 @@ func unplacedMessages(ctx context.Context, tx pgx.Tx, dealID ids.UUID, basis jso
 	}
 	seen := map[ids.UUID]bool{}
 	for _, action := range stored.Actions {
-		why, ok := unplacedWhys[action.Outcome]
-		if !ok {
-			continue
-		}
-		for _, raw := range action.Unplaced {
-			id, err := ids.Parse(raw)
-			if err != nil || seen[id] {
+		for _, unplaced := range action.Unplaced {
+			why, known := unplacedWhys[unplaced.Outcome]
+			id, err := ids.Parse(unplaced.ActivityID)
+			if err != nil || !known || seen[id] {
 				continue
 			}
 			seen[id] = true

@@ -42,7 +42,7 @@ type recordedAction struct {
 	Reason     string   `json:"reason"`
 	Cited      []string `json:"cited_activity_ids"`
 	// Unplaced is the messages the owner may place on a deal from the card.
-	Unplaced []string `json:"unplaced_activity_ids,omitempty"`
+	Unplaced []dealverdict.Unplaced `json:"unplaced,omitempty"`
 }
 
 // judge reads one deal, asks the model, applies what the rules let through

@@ -71534,7 +71534,7 @@ export interface components {
         /** @description Why Margince does not close the deal as lost, or that its next check would. */
         DealMarginceClosing: {
             /** @enum {string} */
-            why: "would_close" | "no_owner" | "legal_hold" | "updates_paused" | "switched_off" | "no_lost_stage" | "mail_not_read" | "customer_waiting" | "meeting_ahead" | "reply_owed" | "answered_earlier" | "contact_since_no" | "mail_still_filing" | "silence_too_short";
+            why: "would_close" | "owner_cannot_edit" | "no_owner" | "legal_hold" | "updates_paused" | "switched_off" | "no_lost_stage" | "mail_not_read" | "customer_waiting" | "meeting_ahead" | "reply_owed" | "answered_earlier" | "contact_since_no" | "mail_still_filing" | "silence_too_short";
             /**
              * Format: date-time
              * @description The day the answer can next change. Absent when only news changes it.

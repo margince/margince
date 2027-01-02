@@ -77,12 +77,23 @@ func scopeDrop(passages []Passage, scopes map[Passage]Scope) string {
 	return why
 }
 
-// unplaced lists the activities whose words are not placed on this deal, once each.
-func unplaced(passages []Passage, scopes map[Passage]Scope) []string {
-	var out []string
+// Unplaced is an activity whose words are not placed on the deal, and the drop
+// its own words call for.
+type Unplaced struct {
+	ActivityID string `json:"activity_id"`
+	Outcome    string `json:"outcome"`
+}
+
+// unplaced lists those activities once each, by all the passages of each.
+func unplaced(passages []Passage, scopes map[Passage]Scope) []Unplaced {
+	var out []Unplaced
 	for _, passage := range passages {
-		if scopes[passage] != ScopeThisDeal && !slices.Contains(out, passage.ActivityID) {
-			out = append(out, passage.ActivityID)
+		if slices.ContainsFunc(out, func(u Unplaced) bool { return u.ActivityID == passage.ActivityID }) {
+			continue
+		}
+		own := slices.DeleteFunc(slices.Clone(passages), func(p Passage) bool { return p.ActivityID != passage.ActivityID })
+		if why := scopeDrop(own, scopes); why != "" {
+			out = append(out, Unplaced{ActivityID: passage.ActivityID, Outcome: why})
 		}
 	}
 	return out

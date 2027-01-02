@@ -81,7 +81,11 @@ func TestTheCloseRuleNamesWhatItDecided(t *testing.T) {
 		{"a colleague worked it after an Undo", func(c *closeRuleCase) {
 			undone, worked := closeRuleNow.AddDate(0, 0, -20), closeRuleNow.AddDate(0, 0, -10)
 			c.facts.undoneAt, c.facts.workedAt = &undone, &worked
-		}, closeSilenceTooShort, "2027-06-29"},
+		}, closeSilenceTooShort, ""},
+		{"a private message set the silence", func(c *closeRuleCase) {
+			wrote := closeRuleNow.AddDate(0, 0, -100)
+			c.facts.anyProgressAt = &wrote
+		}, closeSilenceTooShort, ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
@@ -99,22 +103,5 @@ func TestTheCloseRuleNamesWhatItDecided(t *testing.T) {
 				t.Errorf("decision = %+v for reason %s, want one only for a close", decision, standing.reason)
 			}
 		})
-	}
-}
-
-func TestAColleaguesAnswerPlacesAMessageFiledOnNoOtherDeal(t *testing.T) {
-	t.Parallel()
-	for _, tc := range []struct {
-		name  string
-		facts dealScopeFacts
-		want  bool
-	}{
-		{"nobody answered", dealScopeFacts{Relevance: "relevant", Others: []competingDeal{{}}}, false},
-		{"answered for this deal", dealScopeFacts{Claimed: true, Others: []competingDeal{{}}}, true},
-		{"also filed on another deal", dealScopeFacts{Claimed: true, Others: []competingDeal{{Filed: true}}}, false},
-	} {
-		if got := tc.facts.colleagueSaidThisDeal(); got != tc.want {
-			t.Errorf("%s: placed = %t, want %t", tc.name, got, tc.want)
-		}
 	}
 }
