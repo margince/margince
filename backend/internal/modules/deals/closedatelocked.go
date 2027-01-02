@@ -18,7 +18,6 @@ import (
 // correction's audit before-image comes from it, never from the page.
 type lockedDeal struct {
 	status        string
-	version       int64
 	ownerID       *ids.UUID
 	stageID       ids.UUID
 	expectedClose *time.Time
@@ -30,9 +29,9 @@ type lockedDeal struct {
 func readLockedDeal(ctx context.Context, tx pgx.Tx, id ids.DealID) (lockedDeal, error) {
 	var row lockedDeal
 	err := tx.QueryRow(ctx, `
-		SELECT status, version, owner_id, stage_id, expected_close_date, close_date_provisional,
+		SELECT status, owner_id, stage_id, expected_close_date, close_date_provisional,
 		       win_probability_override, win_probability_set_by
-		  FROM deal WHERE id = $1`, id).Scan(&row.status, &row.version, &row.ownerID, &row.stageID,
+		  FROM deal WHERE id = $1`, id).Scan(&row.status, &row.ownerID, &row.stageID,
 		&row.expectedClose, &row.provisional, &row.override, &row.overrideBy)
 	if err != nil {
 		return lockedDeal{}, fmt.Errorf("deals: reading the deal to correct: %w", err)
