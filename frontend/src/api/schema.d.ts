@@ -50074,7 +50074,7 @@ export interface components {
             label: string;
             /**
              * @description Who supplies the transport: `core` is built in, `unit` comes from an extension.
-             *     A list where a person picks a chat app by hand offers only `core`. A server
+             *     A list where a user picks a chat app by hand offers only `core`. A server
              *     that omits the field does not make this distinction.
              * @enum {string}
              */

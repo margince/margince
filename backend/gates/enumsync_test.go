@@ -239,6 +239,8 @@ var enumBindings = map[string]struct{ pkgDir, typeName string }{
 	"channel_connection.signup_kind":               {"internal/modules/capture", "WhatsAppSignupKind"},
 	"channel_connection.token_renewal_refusal":     {"internal/contracts", "ZaloOAConnectionTokenRenewalRefusal"},
 	"channel_provider.credential_model":            {"pkg/extension", "CredentialModel"},
+	"channel_provider.transport":                   {"internal/contracts", "ChannelProviderEntrySuppliedBy"},
+	"language.source":                              {"internal/compose/languages", "Source"},
 	"commission_entry.attribution_at_accrual":      {"internal/contracts", "CommissionAttribution"},
 	"comms_outbound.bounce_kind":                   {"internal/shared/ports/connector", "BounceKind"},
 	"communication_decision.basis":                 {"internal/shared/ports/commsauthz", "Basis"},

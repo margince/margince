@@ -152,7 +152,7 @@ func publishedChannelProviders(registered []channelProviderFacts, sending map[st
 // channelProviderDirectory adapts the boot snapshot to the agent surface's
 // seam. It reports the entries the HTTP directory serves, through the same
 // shaping function, and drops three fields an agent cannot act on:
-//   - `supplied_by` only narrows a person's picker. log_activity accepts every
+//   - `supplied_by` only narrows a user's picker. log_activity accepts every
 //     listed provider.
 //   - `attachments` bounds files, and the channel send tool carries none.
 //   - `capture_sources` is display text. An id nothing resolves reads as itself.

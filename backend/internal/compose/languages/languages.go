@@ -21,6 +21,14 @@ import (
 	"github.com/margince/margince/backend/pkg/extension"
 )
 
+// Source is who supplies a stored language: the core migration or a unit.
+type Source string
+
+const (
+	SourceCore Source = "core"
+	SourceUnit Source = "unit"
+)
+
 // Preflight refuses a set whose language declarations the table could not hold,
 // before anything is registered. It also refuses a code core already ships. A
 // silent skip would hide a unit that believes it ships that language.
@@ -68,9 +76,9 @@ func Reconcile(ctx context.Context, pool *pgxpool.Pool, exts []extension.Extensi
 	return database.WithInfraTx(ctx, pool, func(tx pgx.Tx) error {
 		for _, language := range declared(exts) {
 			if _, err := tx.Exec(ctx, `
-				INSERT INTO language (code, label, source) VALUES ($1, $2, 'unit')
+				INSERT INTO language (code, label, source) VALUES ($1, $2, $3)
 				ON CONFLICT (code) DO UPDATE SET label = EXCLUDED.label
-				WHERE language.source = 'unit'`, language.Code, language.Label); err != nil {
+				WHERE language.source = $3`, language.Code, language.Label, SourceUnit); err != nil {
 				return fmt.Errorf("compose: registering language %q: %w", language.Code, err)
 			}
 		}
