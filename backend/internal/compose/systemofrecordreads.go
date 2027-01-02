@@ -60,6 +60,7 @@ func (s *Server) wireSystemOfRecordReads(pool *pgxpool.Pool) {
 		recompute: activities.RecomputeAudienceTx,
 		clearHold: activities.ClearCounterpartyHoldTx,
 	}
+	s.chatRecapHoldHandlers = chatRecapHoldHandlers{notes: activities.NewStore(InstallationDB(pool))}
 	s.marginceChangeHandlers = newMarginceChangeHandlers(pool)
 	s.claimHandlers = claimHandlers{contacts: s.contactsStore, deals: deals.NewStore(InstallationDB(pool), DealsInstallation())}
 	s.recordReferenceHandlers = recordreferences.NewHandlers(s.contactsStore, s.claimHandlers.deals, ProjectsStore(pool))

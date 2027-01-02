@@ -129,3 +129,36 @@ func TestRecapHooksRunInUnitNameOrder(t *testing.T) {
 		t.Fatalf("title = %q, want the later unit's answer last", got.Title)
 	}
 }
+
+func holdNote(reason string) noteHook {
+	return func(_ context.Context, _ extension.RecapView, n extension.RecapNote) (extension.RecapNote, error) {
+		n.Hold, n.Reason = true, reason
+		return n, nil
+	}
+}
+
+func TestARecapHookHoldsANoteUnderADeclaredReasonWithoutChangingIt(t *testing.T) {
+	reply := chatsummary.Reply{Title: "Deal", Summary: "Renewal agreed."}
+	got := NewRecap(serve(recapUnit("vetting", nil, holdNote("declared")))).Note(context.Background(), subject, reply)
+	if got.HeldBy != "vetting" || got.Title != "Deal" || got.Summary != "Renewal agreed." {
+		t.Fatalf("reply = %+v, want the same note held by the unit", got)
+	}
+}
+
+func TestARecapHoldNeedsADeclaredReasonAndSurvivesABadTextChange(t *testing.T) {
+	reply := chatsummary.Reply{Title: "Deal", Summary: "Renewal agreed."}
+	if got := NewRecap(serve(recapUnit("a", nil, holdNote("made_up")))).Note(context.Background(), subject, reply); got.HeldBy != "" {
+		t.Errorf("a hold with an undeclared reason held the note for %q", got.HeldBy)
+	}
+	blank := func(_ context.Context, _ extension.RecapView, n extension.RecapNote) (extension.RecapNote, error) {
+		n.Title, n.Hold, n.Reason = " ", true, "declared"
+		return n, nil
+	}
+	if got := NewRecap(serve(recapUnit("a", nil, blank))).Note(context.Background(), subject, reply); got.HeldBy != "a" || got.Title != "Deal" {
+		t.Errorf("a hold beside a blank title = %+v, want the hold kept and the text dropped", got)
+	}
+	units := serve(recapUnit("a", nil, holdNote("declared")), recapUnit("b", nil, retitle("Other", "declared")))
+	if got := NewRecap(units).Note(context.Background(), subject, reply); got.HeldBy != "a" || got.Title != "Other" {
+		t.Errorf("a later hook's answer = %+v, want the note held by a and retitled", got)
+	}
+}

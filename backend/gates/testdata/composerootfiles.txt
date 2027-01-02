@@ -1846,6 +1846,7 @@ handlers_captureowneridentities.go
 handlers_capturesenders.go
 handlers_channelproviders.go
 handlers_channelproviders_test.go
+handlers_chatrecapholds.go
 handlers_claim.go
 handlers_companytypes.go
 handlers_companytypes_test.go

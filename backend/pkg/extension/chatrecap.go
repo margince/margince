@@ -37,8 +37,12 @@ type RecapNote struct {
 	Summary       string
 	Decisions     []string
 	OpenQuestions []string
+	// Hold marks the note as held. Nobody reads it, whatever their access to the
+	// record or the channel, until a colleague who may release it does. A hook
+	// may set it and never clear it. It needs a declared Reason like a change.
+	Hold bool
 	// Reason is one of the unit's declared ChatHooks.Reasons. A hook that
-	// changes the note must name one, or core ignores the change.
+	// changes or holds the note must name one, or core ignores the answer.
 	Reason string
 }
 

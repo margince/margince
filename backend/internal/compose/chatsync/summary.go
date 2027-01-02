@@ -11,7 +11,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -26,6 +25,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/identity"
+	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -342,6 +342,7 @@ func fileNote(ctx context.Context, f filing, said talk, reply chatsummary.Reply)
 		Origin:       activities.OriginAgent,
 	}
 	var note commonapi.Activity
+	held, heldVersion := false, int64(0)
 	err := database.WithTx(ctx, f.pool, func(tx pgx.Tx) error {
 		ctx, err := f.store.FilingContextTx(ctx, tx)
 		if err != nil {
@@ -356,11 +357,7 @@ func fileNote(ctx context.Context, f filing, said talk, reply chatsummary.Reply)
 		case err != nil:
 			return err
 		case !filed.IsZero():
-			if f.root != nil {
-				note, err = f.acts.ReviseChatSummaryTx(ctx, tx, ids.ActivityID{UUID: filed}, activities.ChatSummaryRevision{Subject: reply.Title, Body: body, Metadata: raw})
-			} else {
-				note, err = f.acts.GetActivityTx(ctx, tx, ids.ActivityID{UUID: filed}, storekit.IncludeArchived, activities.CustomColumns{})
-			}
+			note, err = f.reuseNote(ctx, tx, filed, reply, body, raw)
 		default:
 			in.Links = links
 			note, created, err = f.acts.LogActivityTx(ctx, tx, in)
@@ -372,12 +369,42 @@ func fileNote(ctx context.Context, f filing, said talk, reply chatsummary.Reply)
 		if err == nil && !created && !writtenHere(note) {
 			return errSummaryKeyTaken
 		}
+		if err == nil {
+			// A replay that rewrote nothing must not hold again what a colleague released.
+			asked := reply.HeldBy
+			if !created && f.root == nil {
+				asked = ""
+			}
+			held, heldVersion, err = holdNote(principal.WithActor(ctx, chatLinksPrincipal), tx, f.acts, note, asked)
+		}
 		return err
 	})
 	if err != nil {
 		return commonapi.Activity{}, fmt.Errorf("chat summary: filing the note for %s: %w", key, err)
 	}
+	if held {
+		return withheldNote(note, heldVersion), nil
+	}
 	return note, nil
+}
+
+// reuseNote revises the filed note for a pull, and reads it back for a replay.
+func (f filing) reuseNote(ctx context.Context, tx pgx.Tx, filed ids.UUID, reply chatsummary.Reply, body string, raw map[string]any) (commonapi.Activity, error) {
+	id := ids.ActivityID{UUID: filed}
+	if f.root != nil {
+		return f.acts.ReviseChatSummaryTx(ctx, tx, id, activities.ChatSummaryRevision{Subject: reply.Title, Body: body, Metadata: raw})
+	}
+	note, err := f.acts.GetActivityTx(ctx, tx, id, storekit.IncludeArchived, activities.CustomColumns{})
+	if !errors.Is(err, apperrors.ErrNotFound) {
+		return note, err
+	}
+	// The member cannot read it. The engine looks only to learn whether a hook
+	// held it, and anything else stays the member's own refusal.
+	held, engineErr := f.acts.GetActivityTx(principal.WithActor(ctx, chatLinksPrincipal), tx, id, storekit.IncludeArchived, activities.CustomColumns{})
+	if engineErr == nil && held.AudienceReason != nil && *held.AudienceReason == auth.RecapHeldReason {
+		return held, nil
+	}
+	return note, err
 }
 
 // priorNote finds a note of the talk on the link's own record. It looks under
@@ -402,78 +429,4 @@ func priorNote(ctx context.Context, tx pgx.Tx, link chatlinks.Link, talkKey stri
 		return ids.Nil, links, err
 	}
 	return ids.Nil, append(links, activities.ActivityLinkInput{EntityType: chatlinks.RecordProject, EntityID: *link.ProjectID}), nil
-}
-
-// noteHeadings name the lists under a summary, in the language it is written in.
-var noteHeadings = map[textlang.Lang][2]string{
-	textlang.English:    {"Decisions", "Open questions"},
-	textlang.German:     {"Entscheidungen", "Offene Fragen"},
-	textlang.Vietnamese: {"Quyết định", "Câu hỏi còn mở"},
-}
-
-func noteBody(reply chatsummary.Reply) string {
-	headings, ok := noteHeadings[textlang.Detect(reply.Summary)]
-	if !ok {
-		headings = noteHeadings[textlang.English]
-	}
-	summary, lists := recapContent(reply)
-	var body strings.Builder
-	body.WriteString(summary)
-	for i, items := range lists {
-		if len(items) == 0 {
-			continue
-		}
-		if body.Len() > 0 {
-			body.WriteString("\n\n")
-		}
-		body.WriteString(headings[i] + ":")
-		for _, item := range items {
-			body.WriteString("\n- " + item)
-		}
-	}
-	return body.String()
-}
-
-func recapContent(reply chatsummary.Reply) (string, [2][]string) {
-	listed := make(map[string]bool)
-	var lists [2][]string
-	for i, items := range [2][]string{reply.Decisions, reply.OpenQuestions} {
-		seen := make(map[string]bool)
-		for _, item := range items {
-			line := recapLine(item)
-			if !seen[line] {
-				lists[i] = append(lists[i], item)
-				seen[line] = true
-				listed[line] = true
-			}
-		}
-	}
-	var kept []string
-	for line := range strings.SplitSeq(reply.Summary, "\n") {
-		if !listed[recapLine(line)] {
-			kept = append(kept, line)
-		}
-	}
-	return strings.TrimSpace(strings.Join(kept, "\n")), lists
-}
-
-func recapLine(line string) string {
-	return strings.TrimSuffix(strings.TrimSuffix(strings.Join(strings.Fields(line), " "), "."), "。")
-}
-
-func checkSummaryReply(raw string, in chatsummary.Input) error {
-	reply, err := chatsummary.Parse(raw)
-	if err != nil {
-		return err
-	}
-	if err := chatsummary.CheckForInput(reply, in); err != nil {
-		return err
-	}
-	if in.FromCRM && !in.Material && !reply.Relevant {
-		return apperrors.ErrInvalidArgument
-	}
-	if in.Chosen && !reply.Relevant {
-		return errors.New("a colleague chose this talk, so summarise it")
-	}
-	return nil
 }
