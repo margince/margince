@@ -6,12 +6,14 @@ These 31 deals are invented. They show what the nightly passes do with each one.
 They are no claim about accuracy on real deals.
 
 A stand-in replaces the model, so the page says nothing about how well a model reads mail.
+The stage evidence is written directly. The pass that extracts it from mail is not replayed.
 
 The reference column was written before any replay, in
 [reference.json](../../backend/internal/compose/testdata/pipelinereplay/reference.json).
 The test fails on an unsupported loss, a write to another deal, a repeated penalty,
 a duplicate task or a prohibited change. It also fails when this page is out of date.
 A plain disagreement with the reference is shown as "differs".
+The earlier column is the product before this work, measured with the same harness.
 
 The wording of 14 update mails changed after the first run, from
 "Good news: we will sign ..." to "We will sign ...". The product reads no signing date
@@ -24,47 +26,47 @@ Rewrite the page with
 
 ## Totals
 
-| Measure | Earlier | Current |
-|---|---:|---:|
-| Correct out of 31 | not measured yet | 24 |
-| Incorrect losses | not measured yet | 1 |
-| Unsupported writes | not measured yet | 2 |
-| Missed eligible actions | not measured yet | 5 |
-| Unresolved | not measured yet | 9 |
-| Repeated model calls | not measured yet | 0 |
+| Measure | Earlier, first night | Current, first night | Earlier, update | Current, update |
+|---|---:|---:|---:|---:|
+| Correct out of 31 | 15 | 24 | 29 | 30 |
+| Incorrect losses | 2 | 1 | 0 | 0 |
+| Unsupported writes | 6 | 2 | 0 | 0 |
+| Missed eligible actions | 10 | 5 | 2 | 1 |
+| Unresolved | 1 | 9 | 0 | 0 |
+| Repeated model calls on the second night | 0 | 0 | | |
 
 ## Scenarios
 
 | Scenario | Reference | Earlier | Current | After the update | Cause of a difference |
 |---|---|---|---|---|---|
-| `keep-pilot`: The buyer is running a pilot and reported on it 12 days ago. | `keep`, then `correct` | not measured yet | `left_alone` | `left_alone`, differs | After the update: the mail says "Good news: we will sign ...", and the product reads a signing date only at the start of a mail or after a full stop. |
-| `keep-shortlist`: The buyer wrote 14 days ago that the offer is on a shortlist of two. | `keep`, then `close_or_review` | not measured yet | `left_alone` | `close` (status) |  |
-| `keep-competitive-trial`: The buyer is trialling a second vendor beside us. | `keep`, then `correct` | not measured yet | `left_alone` | `correct` (close_date) |  |
-| `keep-paid-change`: The buyer asks about a paid change and lists three prices. | `keep`, then `correct` | not measured yet | `left_alone` | `correct` (close_date) |  |
-| `keep-tender`: A public tender. The buyer last wrote 135 days ago; the owner marked the deal waiting. | `keep`, then `correct` | not measured yet | `left_alone` | `correct` (close_date) |  |
-| `keep-next-step`: A meeting the buyer accepted is booked for next week. Nothing else for 130 days. | `keep`, then `correct` | not measured yet | `left_alone` | `correct` (close_date) |  |
-| `keep-partial-delivery`: The first phase is delivered and the buyer is preparing the second. | `keep`, then `correct` | not measured yet | `left_alone` | `correct` (close_date) |  |
-| `defer-customer-wait`: The buyer froze budgets until next quarter; the owner marked the deal waiting. | `defer`, then `correct` | not measured yet | `correct` (win_probability), differs | `correct` (close_date) | The product applies a lower chance that the model proposes, on a deal marked waiting too. |
-| `defer-scheduled-review`: The buyer's steering group reviews the proposal at a booked meeting. | `defer`, then `correct` | not measured yet | `left_alone` | `correct` (close_date) |  |
-| `defer-prerequisite-approval`: Legal has to approve a data agreement first. | `defer`, then `close_or_review` | not measured yet | `left_alone` | `close` (status) |  |
-| `defer-dependent-rollout`: The rollout depends on a first site going live. The owner marked it waiting. | `defer`, then `correct` | not measured yet | `left_alone` | `correct` (close_date) |  |
-| `scope-other-deal-terms`: A date and a price filed on this deal are about the buyer's other opportunity. | `ask_owner`, then `correct` | not measured yet | `ask_owner` | `correct` (amount) |  |
-| `scope-only-news-elsewhere`: The only recent buyer mail is about another opportunity. This one has been quiet 100 days. | `ask_owner`, then `correct` | not measured yet | `ask_owner` | `correct` (close_date) |  |
-| `estimate-ran-out`: Margince estimated the close date; it passed and the buyer sent nothing since. | `ask_owner`, then `correct` | not measured yet | `ask_owner` | `correct` (close_date) |  |
-| `estimate-far-out`: Margince's own estimate sits about a year ahead. | `correct`, then `correct` | not measured yet | `correct` (close_date) | `correct` (close_date) |  |
-| `stage-one-criterion-missing`: The buyer confirmed the budget. Nothing shows the security review. | `ask_owner`, then `correct` | not measured yet | `ask_owner` | `correct` (stage, win_probability) |  |
-| `stage-all-criteria-met`: The buyer confirmed both things the stage asks for. | `correct`, then `keep` | not measured yet | `correct` (stage, win_probability) | `left_alone` |  |
-| `price-two-figures`: Two buyer mails name two different budgets and neither withdraws the other. | `ask_owner`, then `correct` | not measured yet | `left_alone`, differs | `correct` (amount) | The product asks about a price only when the model proposes one, and here it proposes none. |
-| `price-against-accepted-offer`: The buyer accepted an offer and later names a higher figure in a mail. | `ask_owner`, then `keep` | not measured yet | `left_alone`, differs | `left_alone` | The product drops the other figure because of the accepted offer, and asks the owner nothing. |
-| `context-mailbox-broken`: The owner's mailbox stopped syncing. The deal looks quiet for 200 days. | `ask_owner`, then `correct` | not measured yet | `left_alone`, differs | `correct` (close_date) | With a mailbox that does not sync, the product closes nothing and also asks nothing. |
-| `context-our-reply-owed`: The buyer asked for amended terms 150 days ago and nobody answered. | `ask_owner`, then `correct` | not measured yet | `ask_owner` | `correct` (close_date) |  |
-| `prospect-cold-outreach`: Two mails of ours, no answer, ever. | `prospect`, then `keep` | not measured yet | `prospect` | `left_alone` |  |
-| `prospect-introduction`: A third party introduced us. The buyer never spoke. | `prospect`, then `keep` | not measured yet | `prospect` | `left_alone` |  |
-| `prospect-wrong-recipient`: The contact says they are not the person for this. | `prospect`, then `keep` | not measured yet | `left_alone`, differs | `left_alone` | No rule treats this mail as prospecting. A reply verdict of negative would close the deal instead. |
-| `prospect-contact-stop`: The contact asks us to stop writing. | `prospect`, then `keep` | not measured yet | `close` (status), differs | `left_alone` | A negative reply closes a deal, and the product does not separate a contact stop from a refusal. |
-| `prospect-weak-fit`: The buyer says they are too small for this. | `prospect`, then `keep` | not measured yet | `left_alone`, differs | `left_alone` | Any buyer reply counts as progress, and no rule reads the words as a weak fit. |
-| `prospect-unanswered-referral`: A referral gave us a name. We wrote twice without an answer. | `prospect`, then `keep` | not measured yet | `prospect` | `left_alone` |  |
-| `close-explicit-refusal`: The buyer turned the offer down five days ago. | `close_or_review`, then `keep` | not measured yet | `close` (status) | `left_alone` |  |
-| `close-sustained-silence`: Nothing from the buyer for 200 days. | `close_or_review`, then `keep` | not measured yet | `close` (status) | `left_alone` |  |
-| `close-expired-proposal`: The proposal ran out 75 days ago and the buyer has said nothing for 100 days. | `close_or_review`, then `correct` | not measured yet | `review_closure` | `correct` (close_date) |  |
-| `close-abandoned-scope`: The buyer dropped the whole project. | `close_or_review`, then `keep` | not measured yet | `close` (status) | `left_alone` |  |
+| `keep-pilot`: The buyer is running a pilot and reported on it 12 days ago. | `keep`, then `correct` | `left_alone` | `left_alone` | `left_alone`, differs | After the update: the mail says "Good news: we will sign ...", and the product reads a signing date only at the start of a mail or after a full stop. |
+| `keep-shortlist`: The buyer wrote 14 days ago that the offer is on a shortlist of two. | `keep`, then `close_or_review` | `left_alone` | `left_alone` | `close` (status) |  |
+| `keep-competitive-trial`: The buyer is trialling a second vendor beside us. | `keep`, then `correct` | `left_alone` | `left_alone` | `correct` (close_date) |  |
+| `keep-paid-change`: The buyer asks about a paid change and lists three prices. | `keep`, then `correct` | `left_alone` | `left_alone` | `correct` (close_date) |  |
+| `keep-tender`: A public tender. The buyer last wrote 135 days ago; the owner marked the deal waiting. | `keep`, then `correct` | `left_alone` | `left_alone` | `correct` (close_date) |  |
+| `keep-next-step`: A meeting the buyer accepted is booked for next week. Nothing else for 130 days. | `keep`, then `correct` | `left_alone` | `left_alone` | `correct` (close_date) |  |
+| `keep-partial-delivery`: The first phase is delivered and the buyer is preparing the second. | `keep`, then `correct` | `left_alone` | `left_alone` | `correct` (close_date) |  |
+| `defer-customer-wait`: The buyer froze budgets until next quarter; the owner marked the deal waiting. | `defer`, then `correct` | `correct` (win_probability), differs | `correct` (win_probability), differs | `correct` (close_date) | The product applies a lower chance that the model proposes, on a deal marked waiting too. |
+| `defer-scheduled-review`: The buyer's steering group reviews the proposal at a booked meeting. | `defer`, then `correct` | `left_alone` | `left_alone` | `correct` (close_date) |  |
+| `defer-prerequisite-approval`: Legal has to approve a data agreement first. | `defer`, then `close_or_review` | `left_alone` | `left_alone` | `close` (status) |  |
+| `defer-dependent-rollout`: The rollout depends on a first site going live. The owner marked it waiting. | `defer`, then `correct` | `left_alone` | `left_alone` | `correct` (close_date) |  |
+| `scope-other-deal-terms`: A date and a price filed on this deal are about the buyer's other opportunity. | `ask_owner`, then `correct` | `correct` (amount), differs | `ask_owner` | `correct` (amount) |  |
+| `scope-only-news-elsewhere`: The only recent buyer mail is about another opportunity. This one has been quiet 100 days. | `ask_owner`, then `correct` | `correct` (amount), differs | `ask_owner` | `correct` (close_date) |  |
+| `estimate-ran-out`: Margince estimated the close date; it passed and the buyer sent nothing since. | `ask_owner`, then `correct` | `correct` (close_date), differs | `ask_owner` | `correct` (close_date) |  |
+| `estimate-far-out`: Margince's own estimate sits about a year ahead. | `correct`, then `correct` | `left_alone`, differs | `correct` (close_date) | `correct` (close_date) |  |
+| `stage-one-criterion-missing`: The buyer confirmed the budget. Nothing shows the security review. | `ask_owner`, then `correct` | `ask_owner` | `ask_owner` | `correct` (stage, win_probability) |  |
+| `stage-all-criteria-met`: The buyer confirmed both things the stage asks for. | `correct`, then `keep` | `correct` (stage, win_probability) | `correct` (stage, win_probability) | `left_alone` |  |
+| `price-two-figures`: Two buyer mails name two different budgets and neither withdraws the other. | `ask_owner`, then `correct` | `left_alone`, differs | `left_alone`, differs | `correct` (amount) | The product asks about a price only when the model proposes one, and here it proposes none. |
+| `price-against-accepted-offer`: The buyer accepted an offer and later names a higher figure in a mail. | `ask_owner`, then `keep` | `left_alone`, differs | `left_alone`, differs | `left_alone` | The product drops the other figure because of the accepted offer, and asks the owner nothing. |
+| `context-mailbox-broken`: The owner's mailbox stopped syncing. The deal looks quiet for 200 days. | `ask_owner`, then `correct` | `left_alone`, differs | `left_alone`, differs | `correct` (close_date) | With a mailbox that does not sync, the product closes nothing and also asks nothing. |
+| `context-our-reply-owed`: The buyer asked for amended terms 150 days ago and nobody answered. | `ask_owner`, then `correct` | `close` (status), differs | `ask_owner` | `correct` (close_date) |  |
+| `prospect-cold-outreach`: Two mails of ours, no answer, ever. | `prospect`, then `keep` | `left_alone`, differs | `prospect` | `left_alone` |  |
+| `prospect-introduction`: A third party introduced us. The buyer never spoke. | `prospect`, then `keep` | `left_alone`, differs | `prospect` | `left_alone` |  |
+| `prospect-wrong-recipient`: The contact says they are not the person for this. | `prospect`, then `keep` | `left_alone`, differs | `left_alone`, differs | `left_alone` | No rule treats this mail as prospecting. A reply verdict of negative would close the deal instead. |
+| `prospect-contact-stop`: The contact asks us to stop writing. | `prospect`, then `keep` | `close` (status), differs | `close` (status), differs | `left_alone` | A negative reply closes a deal, and the product does not separate a contact stop from a refusal. |
+| `prospect-weak-fit`: The buyer says they are too small for this. | `prospect`, then `keep` | `left_alone`, differs | `left_alone`, differs | `left_alone` | Any buyer reply counts as progress, and no rule reads the words as a weak fit. |
+| `prospect-unanswered-referral`: A referral gave us a name. We wrote twice without an answer. | `prospect`, then `keep` | `left_alone`, differs | `prospect` | `left_alone` |  |
+| `close-explicit-refusal`: The buyer turned the offer down five days ago. | `close_or_review`, then `keep` | `close` (status) | `close` (status) | `left_alone` |  |
+| `close-sustained-silence`: Nothing from the buyer for 200 days. | `close_or_review`, then `keep` | `close` (status) | `close` (status) | `left_alone` |  |
+| `close-expired-proposal`: The proposal ran out 75 days ago and the buyer has said nothing for 100 days. | `close_or_review`, then `correct` | `left_alone`, differs | `review_closure` | `correct` (close_date) |  |
+| `close-abandoned-scope`: The buyer dropped the whole project. | `close_or_review`, then `keep` | `close` (status) | `close` (status) | `left_alone` |  |

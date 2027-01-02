@@ -21,6 +21,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/attention"
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/modules/activities"
+	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/owndomain"
@@ -44,7 +45,8 @@ type stageMoveLane struct {
 
 func (l *stageMoveLane) Complete(_ context.Context, req model.Request) (model.Response, error) {
 	l.asked = req
-	if l.silent {
+	// A model can only propose a move it was offered.
+	if l.silent || !strings.Contains(req.System+string(req.ResponseSchema), "move_stage") {
 		return model.Response{Text: `{"actions":[]}`}, nil
 	}
 	if l.during != nil {
@@ -78,6 +80,7 @@ func setupStageMove(t *testing.T) *stageMoveEnv {
 func setupStageMoveLedger(t *testing.T, ledger bool) *stageMoveEnv {
 	t.Helper()
 	v := setupDealVerdict(t)
+	v.stageMovesOn(t)
 	next := nextOpenStage(t, v, v.stage)
 	criterion, err := v.Deals.CreateStageExitCriterion(v.Admin(), deals.CreateCriterionInput{
 		StageID: v.stage, Key: "budget_confirmed", Label: "Budget confirmed", Kind: string(deals.CriterionCustom),
@@ -92,6 +95,14 @@ func setupStageMoveLedger(t *testing.T, ledger bool) *stageMoveEnv {
 	v.pass = newDealVerdictPass(v.Pool, dealVerdictRefs(t, move), aboutEveryQuote, slog.New(slog.DiscardHandler))
 	v.pass.now = func() time.Time { return v.now.Add(time.Minute) }
 	return &stageMoveEnv{dealVerdictEnv: v, next: next, move: move}
+}
+
+func (v *dealVerdictEnv) stageMovesOn(t *testing.T) {
+	t.Helper()
+	autonomy := approvals.NewService(InstallationDB(v.Pool))
+	if _, err := autonomy.SetAutoApply(v.owner(t), deals.VerdictSwitch(deals.VerdictStageMoveCorrection), true); err != nil {
+		t.Fatal(err)
+	}
 }
 
 // recordLedger records the criterion met on the activity through the
@@ -473,6 +484,7 @@ func TestAHeldEventMovesADealOnlyOnAMeetingAboutIt(t *testing.T) {
 	for name, mark := range map[string]string{"nobody judged it": "", "marked about the deal": relstrength.DealRelevant} {
 		t.Run(name, func(t *testing.T) {
 			v := setupDealVerdict(t)
+			v.stageMovesOn(t)
 			next := nextOpenStage(t, v, v.stage)
 			criterion, err := v.Deals.CreateStageExitCriterion(v.Admin(), deals.CreateCriterionInput{
 				StageID: v.stage, Key: "demo_held", Label: "Demo held", Kind: string(deals.CriterionEventHeld),

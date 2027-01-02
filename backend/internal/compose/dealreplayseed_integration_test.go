@@ -44,15 +44,18 @@ type replayRun struct {
 	criteria  map[string]string
 	mails     map[string]string
 	now       time.Time
-	today     time.Time
-	lane      *replayStandIn
-	topics    *quoteTopic
+	// seen is when the evidence being seeded reached the product.
+	seen   time.Time
+	today  time.Time
+	lane   *replayStandIn
+	topics *quoteTopic
 }
 
 func seedReplay(t *testing.T, c replayCase) *replayRun {
 	t.Helper()
 	e := integration.Setup(t)
 	e.GrantRole(t, e.Rep1, "rep")
+	e.GrantRole(t, e.Rep2, "rep")
 	pipeline, _, _ := integration.DealFixture(t, e)
 	r := &replayRun{
 		t: t, c: c, e: e, pipeline: pipeline,
@@ -60,6 +63,7 @@ func seedReplay(t *testing.T, c replayCase) *replayRun {
 		lane: &replayStandIn{target: replayDealName},
 	}
 	r.now = r.dbNow()
+	r.seen = r.now
 	r.today = r.now.Truncate(24 * time.Hour)
 	r.stage, r.nextStage = r.stageNamed("Proposal"), r.stageNamed("Negotiation")
 	r.seedMailbox()
@@ -69,7 +73,7 @@ func seedReplay(t *testing.T, c replayCase) *replayRun {
 		r.company = &company
 	}
 	r.seedCriteria()
-	r.deal = r.createDeal(replayDealName, r.stage, c.Facts.CloseInDays, c.Facts.Amount)
+	r.deal = r.createDeal(replayDealName, e.Rep1, r.stage, c.Facts.CloseInDays, c.Facts.Amount)
 	r.age(r.deal)
 	// The estimate is made before any mail or second deal, so it moves only this one.
 	if c.Facts.EstimateClockDays != 0 {
@@ -108,9 +112,11 @@ func (r *replayRun) stageNamed(name string) ids.StageID {
 		`SELECT id::text FROM stage WHERE pipeline_id = $1 AND name = $2`, r.pipeline, name)))
 }
 
-func (r *replayRun) createDeal(name string, stage ids.StageID, closeInDays *int, amount *int64) ids.UUID {
+func (r *replayRun) createDeal(
+	name string, seat ids.UUID, stage ids.StageID, closeInDays *int, amount *int64,
+) ids.UUID {
 	r.t.Helper()
-	owner := ids.From[ids.UserKind](r.e.Rep1)
+	owner := ids.From[ids.UserKind](seat)
 	in := deals.CreateDealInput{
 		Source: "manual", Name: name, PipelineID: r.pipeline, StageID: stage,
 		OwnerID: &owner, CompanyID: r.company,
@@ -138,7 +144,7 @@ func (r *replayRun) seedBystander() {
 	}
 	inDays, amount := 90, int64(10_000)
 	// Another stage, so the scenario's exit criteria ask nothing of it.
-	r.bystander = r.createDeal(name, r.stageNamed("Discovery"), &inDays, &amount)
+	r.bystander = r.createDeal(name, r.e.Rep2, r.stageNamed("Discovery"), &inDays, &amount)
 }
 
 // keepBystanderAlive gives the other deal a recent buyer mail of its own, so no
@@ -249,16 +255,18 @@ func (r *replayRun) seedWait() {
 	}
 }
 
-// seedMailbox connects the owner's mailbox and marks the mail backfill done,
-// without which no silence is believed.
+// seedMailbox connects both owners' mailboxes and marks the mail backfill done,
+// without which no silence is believed. Only the scenario owner's may be broken.
 func (r *replayRun) seedMailbox() {
 	r.t.Helper()
-	connection := ids.NewV7()
-	r.e.WsExec(r.t, `INSERT INTO capture_connection (id, provider, user_id, status)
-		VALUES ($1, 'gmail', $2, 'connected')`, connection, r.e.Rep1)
-	r.e.WsExec(r.t, `INSERT INTO capture_sync_state (connection_id, last_success_at) VALUES ($1, $2)`, connection, r.now)
+	for _, seat := range []ids.UUID{r.e.Rep1, r.e.Rep2} {
+		connection := ids.NewV7()
+		r.e.WsExec(r.t, `INSERT INTO capture_connection (id, provider, user_id, status)
+			VALUES ($1, 'gmail', $2, 'connected')`, connection, seat)
+		r.e.WsExec(r.t, `INSERT INTO capture_sync_state (connection_id, last_success_at) VALUES ($1, $2)`, connection, r.now)
+	}
 	if r.c.Facts.Mailbox == "broken" {
-		r.e.WsExec(r.t, `UPDATE capture_connection SET status = 'reauth_required'`)
+		r.e.WsExec(r.t, `UPDATE capture_connection SET status = 'reauth_required' WHERE user_id = $1`, r.e.Rep1)
 	}
 	err := database.WithTx(r.e.Admin(), r.e.Pool, func(tx pgx.Tx) error {
 		at := r.now

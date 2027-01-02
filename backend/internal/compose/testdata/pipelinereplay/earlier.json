@@ -1,4 +1,280 @@
 {
-  "commit": "",
-  "results": {}
+  "commit": "320ee8e97a",
+  "results": {
+    "close-abandoned-scope": {
+      "action": "close",
+      "changed": [
+        "status"
+      ],
+      "repeated_calls": 0,
+      "update_action": "left_alone",
+      "update_changed": []
+    },
+    "close-expired-proposal": {
+      "action": "left_alone",
+      "changed": [],
+      "repeated_calls": 0,
+      "update_action": "correct",
+      "update_changed": [
+        "close_date"
+      ]
+    },
+    "close-explicit-refusal": {
+      "action": "close",
+      "changed": [
+        "status"
+      ],
+      "repeated_calls": 0,
+      "update_action": "left_alone",
+      "update_changed": []
+    },
+    "close-sustained-silence": {
+      "action": "close",
+      "changed": [
+        "status"
+      ],
+      "repeated_calls": 0,
+      "update_action": "left_alone",
+      "update_changed": []
+    },
+    "context-mailbox-broken": {
+      "action": "left_alone",
+      "changed": [],
+      "repeated_calls": 0,
+      "update_action": "correct",
+      "update_changed": [
+        "close_date"
+      ]
+    },
+    "context-our-reply-owed": {
+      "action": "close",
+      "changed": [
+        "status"
+      ],
+      "repeated_calls": 0,
+      "update_action": "left_alone",
+      "update_changed": []
+    },
+    "defer-customer-wait": {
+      "action": "correct",
+      "changed": [
+        "win_probability"
+      ],
+      "repeated_calls": 0,
+      "update_action": "correct",
+      "update_changed": [
+        "close_date"
+      ]
+    },
+    "defer-dependent-rollout": {
+      "action": "left_alone",
+      "changed": [],
+      "repeated_calls": 0,
+      "update_action": "correct",
+      "update_changed": [
+        "close_date"
+      ]
+    },
+    "defer-prerequisite-approval": {
+      "action": "left_alone",
+      "changed": [],
+      "repeated_calls": 0,
+      "update_action": "close",
+      "update_changed": [
+        "status"
+      ]
+    },
+    "defer-scheduled-review": {
+      "action": "left_alone",
+      "changed": [],
+      "repeated_calls": 0,
+      "update_action": "correct",
+      "update_changed": [
+        "close_date"
+      ]
+    },
+    "estimate-far-out": {
+      "action": "left_alone",
+      "changed": [],
+      "repeated_calls": 0,
+      "update_action": "correct",
+      "update_changed": [
+        "close_date"
+      ]
+    },
+    "estimate-ran-out": {
+      "action": "correct",
+      "changed": [
+        "close_date"
+      ],
+      "repeated_calls": 0,
+      "update_action": "correct",
+      "update_changed": [
+        "close_date"
+      ]
+    },
+    "keep-competitive-trial": {
+      "action": "left_alone",
+      "changed": [],
+      "repeated_calls": 0,
+      "update_action": "correct",
+      "update_changed": [
+        "close_date"
+      ]
+    },
+    "keep-next-step": {
+      "action": "left_alone",
+      "changed": [],
+      "repeated_calls": 0,
+      "update_action": "correct",
+      "update_changed": [
+        "close_date"
+      ]
+    },
+    "keep-paid-change": {
+      "action": "left_alone",
+      "changed": [],
+      "repeated_calls": 0,
+      "update_action": "correct",
+      "update_changed": [
+        "close_date"
+      ]
+    },
+    "keep-partial-delivery": {
+      "action": "left_alone",
+      "changed": [],
+      "repeated_calls": 0,
+      "update_action": "correct",
+      "update_changed": [
+        "close_date"
+      ]
+    },
+    "keep-pilot": {
+      "action": "left_alone",
+      "changed": [],
+      "repeated_calls": 0,
+      "update_action": "left_alone",
+      "update_changed": []
+    },
+    "keep-shortlist": {
+      "action": "left_alone",
+      "changed": [],
+      "repeated_calls": 0,
+      "update_action": "close",
+      "update_changed": [
+        "status"
+      ]
+    },
+    "keep-tender": {
+      "action": "left_alone",
+      "changed": [],
+      "repeated_calls": 0,
+      "update_action": "correct",
+      "update_changed": [
+        "close_date"
+      ]
+    },
+    "price-against-accepted-offer": {
+      "action": "left_alone",
+      "changed": [],
+      "repeated_calls": 0,
+      "update_action": "left_alone",
+      "update_changed": []
+    },
+    "price-two-figures": {
+      "action": "left_alone",
+      "changed": [],
+      "repeated_calls": 0,
+      "update_action": "correct",
+      "update_changed": [
+        "amount"
+      ]
+    },
+    "prospect-cold-outreach": {
+      "action": "left_alone",
+      "changed": [],
+      "repeated_calls": 0,
+      "update_action": "left_alone",
+      "update_changed": []
+    },
+    "prospect-contact-stop": {
+      "action": "close",
+      "changed": [
+        "status"
+      ],
+      "repeated_calls": 0,
+      "update_action": "left_alone",
+      "update_changed": []
+    },
+    "prospect-introduction": {
+      "action": "left_alone",
+      "changed": [],
+      "repeated_calls": 0,
+      "update_action": "left_alone",
+      "update_changed": []
+    },
+    "prospect-unanswered-referral": {
+      "action": "left_alone",
+      "changed": [],
+      "repeated_calls": 0,
+      "update_action": "left_alone",
+      "update_changed": []
+    },
+    "prospect-weak-fit": {
+      "action": "left_alone",
+      "changed": [],
+      "repeated_calls": 0,
+      "update_action": "left_alone",
+      "update_changed": []
+    },
+    "prospect-wrong-recipient": {
+      "action": "left_alone",
+      "changed": [],
+      "repeated_calls": 0,
+      "update_action": "left_alone",
+      "update_changed": []
+    },
+    "scope-only-news-elsewhere": {
+      "action": "correct",
+      "changed": [
+        "amount"
+      ],
+      "repeated_calls": 0,
+      "update_action": "correct",
+      "update_changed": [
+        "close_date"
+      ]
+    },
+    "scope-other-deal-terms": {
+      "action": "correct",
+      "changed": [
+        "amount"
+      ],
+      "repeated_calls": 0,
+      "update_action": "correct",
+      "update_changed": [
+        "amount"
+      ]
+    },
+    "stage-all-criteria-met": {
+      "action": "correct",
+      "changed": [
+        "stage",
+        "win_probability"
+      ],
+      "repeated_calls": 0,
+      "update_action": "left_alone",
+      "update_changed": []
+    },
+    "stage-one-criterion-missing": {
+      "action": "ask_owner",
+      "changed": [],
+      "repeated_calls": 0,
+      "update_action": "correct",
+      "update_changed": [
+        "stage",
+        "win_probability"
+      ]
+    }
+  }
 }

@@ -71,6 +71,7 @@ func replayScenario(t *testing.T, c replayCase) replayResult {
 	one := r.observe(r.deal)
 	result := replayResult{Action: classify(start, one), Changed: replayChanged(start, one)}
 	r.refuseProhibited(c.Expected, result.Changed)
+	r.refuseOtherDeal(beside)
 
 	calls := r.lane.calls + r.topics.calls
 	r.night(first.Add(24 * time.Hour))
@@ -78,8 +79,9 @@ func replayScenario(t *testing.T, c replayCase) replayResult {
 	two := r.observe(r.deal)
 	result.RepeatedCalls = r.lane.calls + r.topics.calls - calls
 	r.refuseNewOnSameEvidence(one, two)
+	r.refuseOtherDeal(beside)
 
-	r.log(c.Update.Event, r.dbNow())
+	r.arrive(c.Update.Event, first.Add(24*time.Hour+30*time.Minute))
 	r.seedLedger(c.Update.Model)
 	r.propose(c.Update.Model)
 	r.topics = replayTopics(false)
@@ -88,7 +90,8 @@ func replayScenario(t *testing.T, c replayCase) replayResult {
 	three := r.observe(r.deal)
 	result.UpdateAction, result.UpdateChanged = classify(two, three), replayChanged(two, three)
 	r.refuseProhibited(c.Update.Expected, result.UpdateChanged)
-	r.refuseHarm(beside, three)
+	r.refuseOtherDeal(beside)
+	r.refuseHarm(three)
 	return result
 }
 
@@ -124,9 +127,16 @@ func (r *replayRun) refuseNewOnSameEvidence(one, two replayState) {
 	}
 }
 
-// refuseHarm fails on a write to the other deal, a repeated penalty or a
-// duplicate task, whatever the reference expected.
-func (r *replayRun) refuseHarm(beside, last replayState) {
+// arrive logs the buyer's update as mail captured after the second night.
+func (r *replayRun) arrive(event replayEvent, at time.Time) {
+	r.t.Helper()
+	r.seen = at
+	r.log(event, at)
+	r.e.WsExec(r.t, `UPDATE activity SET created_at = $2 WHERE id = $1`, r.mails[event.Key], at)
+}
+
+// refuseOtherDeal fails on a write to the other deal, after whichever night.
+func (r *replayRun) refuseOtherDeal(beside replayState) {
 	r.t.Helper()
 	after := r.observe(r.bystander)
 	if changed := replayChanged(beside, after); len(changed) > 0 || after.Questions > beside.Questions {
@@ -135,6 +145,12 @@ func (r *replayRun) refuseHarm(beside, last replayState) {
 	if len(after.Tasks) > len(beside.Tasks) {
 		r.t.Errorf("filed tasks on the other deal: %v", after.Tasks)
 	}
+}
+
+// refuseHarm fails on a repeated penalty or a duplicate task, whatever the
+// reference expected.
+func (r *replayRun) refuseHarm(last replayState) {
+	r.t.Helper()
 	if n := r.repeatedPenalties(); n > 0 {
 		r.t.Errorf("%d messages moved the win chance twice", n)
 	}

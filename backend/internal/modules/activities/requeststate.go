@@ -171,14 +171,9 @@ func reviewWorkSQL(asOf, days string) string {
 	return "(" + reviewableRequestSQL(asOf) + ") AND " + withinWaitingHorizonSQL(asOf, days)
 }
 
-// Current work needs confirmed intent and a responsible seat. Review remains broader.
-// ownerIdentities, when set, is identities with an inactive deal owner added.
-// A mail either map gives a seat is owed.
-func currentRequestSQL(asOf, days, identities, ownerIdentities string, arg func(any) int) string {
-	responsible := personalMailResponsibilitySQL(nil, identities, arg, asOf, days)
-	if ownerIdentities != "" {
-		responsible = "(" + responsible + " OR " + personalMailResponsibilitySQL(nil, ownerIdentities, arg, asOf, days) + ")"
-	}
+// Current work needs confirmed intent and responsible, which
+// responsibleSeatSQL renders. Review remains broader.
+func currentRequestSQL(asOf, days, responsible string) string {
 	admitted := "(" + owedSQL(asOf, neverRelaxed, neverRelaxed, neverRelaxed) + ") AND (" + confirmedRequestSQL + ") AND " +
 		withinWaitingHorizonSQL(asOf, days) + " AND " + responsible
 	return "((" + admitted + ") OR (" + requestUnsettledSQL + " AND " + heldRequestSQL() + "))"

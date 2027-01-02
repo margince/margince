@@ -110,10 +110,14 @@ Margince closes a deal only when all of these hold:
 A message from the customer that only its participants can see also keeps the
 deal open. Margince reads only its date.
 
-A request nobody answered holds the close at any age, while it is the newest
-message from the customer. Once it is older than the waiting period of at most
-30 days, a reply ends the hold. Marking its reminder done or marking the thread as
-not sales also ends it. A clear no from the customer still closes the deal.
+A request nobody answered holds the close at any age, even if it went to two or
+more colleagues. Once it is older than the waiting period of at most 30 days, a
+reply ends the hold. A later message, call or meeting with the customer ends it
+too. So does marking its reminder done or the thread as not sales, or marking
+the message as not about this deal. A clear no still closes the deal.
+
+When only its participants can read the request, Margince keeps the deal open
+without saying that a request exists, and raises no decision about it.
 
 Margince closes no quiet deal until it has checked, once, the mail of the
 deal's stakeholders from the last 120 days (the value of `deals.silent_close_days`).

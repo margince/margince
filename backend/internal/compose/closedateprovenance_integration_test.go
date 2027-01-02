@@ -56,7 +56,8 @@ func (e *closeDateEnv) legacyOutlier(t *testing.T, name string) (ids.UUID, time.
 	e.mustSweep(t)
 	e.exec(t, `DELETE FROM setting WHERE key = $1`, deals.SilentCloseDays.Key())
 	e.pacedAt(t, 14)
-	far := today().AddDate(0, 0, 900)
+	// Two stages of 450 days, rounded up to whole weeks.
+	far := today().AddDate(0, 0, 129*7)
 	e.wantDate(t, id, far, true)
 	return id, far
 }
@@ -164,13 +165,16 @@ func (e *closeDateEnv) buyerNames(t *testing.T, deal ids.UUID, on time.Time) {
 	if err := e.owner.QueryRow(context.Background(), `SELECT stage_id FROM deal WHERE id = $1`, deal).Scan(&stage); err != nil {
 		t.Fatal(err)
 	}
+	note := ids.NewV7()
+	e.exec(t, `INSERT INTO activity (id, kind, subject, occurred_at, source, captured_by)
+		VALUES ($1, 'note', 'Margince changed the deal', now(), 'manual', 'human:x')`, note)
 	result, err := e.Deals.ApplyVerdict(e.Admin(), deals.VerdictInput{
 		DealID: ids.From[ids.DealKind](deal), Owner: e.Rep1,
 		Seen:          deals.VerdictValues{CloseDate: now.expectedClose, Provisional: now.provisional, StageID: stage},
 		Changes:       []deals.VerdictChange{{Correction: deals.VerdictCloseDateCorrection, CloseDate: on, NewestCitedAt: clocktest.Now(t).Add(time.Minute)}},
 		Allowed:       func(context.Context, pgx.Tx, string) (bool, error) { return true, nil },
 		EvidenceHolds: func(context.Context, pgx.Tx) (bool, error) { return true, nil },
-		Record:        func(context.Context, pgx.Tx, []deals.VerdictChange) (ids.UUID, error) { return ids.Nil, nil },
+		Record:        func(context.Context, pgx.Tx, []deals.VerdictChange) (ids.UUID, error) { return note, nil },
 		AsOwner:       agentForTx(identity.NewServiceFor(e.DB()), e.Rep1, marginceActorID),
 	})
 	if err != nil {

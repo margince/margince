@@ -121,13 +121,13 @@ func withUndecided(
 	for i := range subjects {
 		u := decideUndecided(subjects[i], assessed[i], facts[subjects[i].DealID], rules)
 		if u.Reason != "" {
-			u.Currency = baseCurrency
 			weighted, counted, err := forecastWeighted(ctx, tx, rules, subjects[i], facts[subjects[i].DealID].baseMinor)
 			if err != nil {
 				return nil, err
 			}
 			if counted {
-				u.WeightedMinor = &weighted
+				// A finding stores an amount and its currency together or neither.
+				u.WeightedMinor, u.Currency = &weighted, baseCurrency
 			}
 		}
 		subjects[i].Undecided = &u
@@ -239,7 +239,7 @@ func refusedThenContact(facts undecidedFacts, closing closeFacts) bool {
 
 // somethingHolds reports a fact that says to leave the deal alone for now.
 func somethingHolds(assessed *assurance.SubjectViability, facts closeFacts, rules closeRules) bool {
-	return facts.legalHold || facts.meetingAhead || facts.replyOwed ||
+	return facts.legalHold || facts.meetingAhead || facts.replyOwed || facts.unanswered && facts.requestPrivate ||
 		after(facts.waitUntil, &rules.now) || after(assessed.AnsweredUntil, &rules.now)
 }
 

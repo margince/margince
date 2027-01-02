@@ -14,6 +14,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 // lowerChance writes a correction as rows from before one message moved a
@@ -42,7 +43,34 @@ func lowerChance(t *testing.T, e *configEnv, deal ids.DealID, message ids.UUID, 
 	return correction
 }
 
+// asPreviewReader may read deals and activities.
+func (e *configEnv) asPreviewReader() context.Context {
+	return e.withObjects(map[string]principal.ObjectGrant{
+		"deal": {Read: true, Update: true}, "activity": {Read: true},
+	})
+}
+
+// seedBuyerMail is an authenticated mail on the deal from one of its stakeholders.
 func seedBuyerMail(t *testing.T, e *configEnv, deal ids.DealID) ids.UUID {
+	t.Helper()
+	contact := ids.NewV7()
+	e.execOwner(t, `INSERT INTO contact (id, full_name, source, captured_by) VALUES ($1, 'Blake Buyer', 'manual', 'human:x')`, contact)
+	e.execOwner(t, `INSERT INTO relationship (kind, contact_id, deal_id, source, captured_by)
+		VALUES ('deal_stakeholder', $1, $2, 'manual', 'human:x')`, contact, deal)
+	id := seedSupplierMail(t, e, deal)
+	e.execOwner(t, `INSERT INTO activity_participant (activity_id, contact_id, role) VALUES ($1, $2, 'from')`, id, contact)
+	return id
+}
+
+func (e *configEnv) execOwner(t *testing.T, query string, args ...any) {
+	t.Helper()
+	if _, err := e.owner.Exec(context.Background(), query, args...); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// seedSupplierMail is an authenticated mail on the deal from nobody on it.
+func seedSupplierMail(t *testing.T, e *configEnv, deal ids.DealID) ids.UUID {
 	t.Helper()
 	id := ids.NewV7()
 	if _, err := e.owner.Exec(context.Background(), `INSERT INTO activity
@@ -67,7 +95,7 @@ func TestAMessageThatLoweredAChanceTwiceIsListedWithBothValues(t *testing.T) {
 	newer := lowerChance(t, e, deal, message, &first, second)
 	seedBuyerMail(t, e, deal)
 
-	groups, err := e.store.PreviewRepeatedReductions(e.asDealWriter())
+	groups, err := e.store.PreviewRepeatedReductions(e.asPreviewReader())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -97,7 +125,7 @@ func TestOneReductionIsNotListed(t *testing.T) {
 	deal, _, _ := seedOwnedDeal(t, e)
 	lowerChance(t, e, deal, seedBuyerMail(t, e, deal), new(50), 40)
 
-	groups, err := e.store.PreviewRepeatedReductions(e.asDealWriter())
+	groups, err := e.store.PreviewRepeatedReductions(e.asPreviewReader())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -106,5 +134,48 @@ func TestOneReductionIsNotListed(t *testing.T) {
 	}
 	if _, err := e.store.PreviewRepeatedReductions(e.asDealless()); err == nil {
 		t.Error("a caller without the deal grant read the preview")
+	}
+}
+
+func TestTheLaterCountTakesOnlyStakeholderMailThatStandsForTheDeal(t *testing.T) {
+	t.Parallel()
+	e := setupConfigEnv(t)
+	deal, _, _ := seedOwnedDeal(t, e)
+	message := seedBuyerMail(t, e, deal)
+	first := 40
+	lowerChance(t, e, deal, message, new(50), first)
+	lowerChance(t, e, deal, message, &first, 30)
+	seedSupplierMail(t, e, deal)
+	unrelated := seedBuyerMail(t, e, deal)
+	e.execOwner(t, `UPDATE activity_link SET deal_relevance = 'unrelated', relevance_source = 'human' WHERE activity_id = $1`, unrelated)
+
+	groups, err := e.store.PreviewRepeatedReductions(e.asPreviewReader())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(groups) != 1 || groups[0].LaterEvidence != 0 {
+		t.Errorf("groups = %+v, want neither the supplier's mail nor the unrelated one counted", groups)
+	}
+}
+
+func TestAMessageTheCallerMayNotReadIsNotNamed(t *testing.T) {
+	t.Parallel()
+	e := setupConfigEnv(t)
+	deal, _, _ := seedOwnedDeal(t, e)
+	message := seedBuyerMail(t, e, deal)
+	first := 40
+	lowerChance(t, e, deal, message, new(50), first)
+	lowerChance(t, e, deal, message, &first, 30)
+
+	if _, err := e.store.PreviewRepeatedReductions(e.asDealWriter()); err == nil {
+		t.Error("a caller without the activity grant read the later evidence")
+	}
+	e.execOwner(t, `UPDATE activity SET hidden_at = now() WHERE id = $1`, message)
+	groups, err := e.store.PreviewRepeatedReductions(e.asPreviewReader())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(groups) != 1 || len(groups[0].Reductions) != 2 || len(groups[0].MessageIDs) != 0 {
+		t.Errorf("groups = %+v, want the two reductions and no message id", groups)
 	}
 }

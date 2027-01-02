@@ -18,8 +18,10 @@ import (
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/correspondence"
+	"github.com/margince/margince/backend/internal/shared/kernel/dealseat"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+	"github.com/margince/margince/backend/internal/shared/kernel/relstrength"
 )
 
 // ProbabilityReduction is one correction that lowered a deal's win chance.
@@ -37,7 +39,7 @@ type ProbabilityReduction struct {
 }
 
 // RepeatedReduction is the reductions of one deal that rest on the same
-// messages.
+// messages. MessageIDs names only those the caller may discover.
 type RepeatedReduction struct {
 	DealID     ids.DealID
 	DealName   string
@@ -65,6 +67,9 @@ func (s *Store) PreviewRepeatedReductions(ctx context.Context) ([]RepeatedReduct
 		out = repeatedReductions(rows)
 		for i := range out {
 			if err := readLaterEvidence(ctx, tx, &out[i]); err != nil {
+				return err
+			}
+			if err := keepDiscoverable(ctx, tx, &out[i]); err != nil {
 				return err
 			}
 		}
@@ -174,9 +179,32 @@ func repeatedReductions(rows []reductionRow) []RepeatedReduction {
 	return out
 }
 
-// readLaterEvidence counts the buyer's own later messages on the deal, among
-// those the caller may discover.
+// keepDiscoverable drops the source ids the caller may not discover. It runs
+// after the later count, which leaves out every weighed message.
+func keepDiscoverable(ctx context.Context, tx pgx.Tx, group *RepeatedReduction) error {
+	args := []any{}
+	arg := func(v any) int { args = append(args, v); return len(args) }
+	named := arg(group.MessageIDs)
+	visible, err := auth.ActivityDiscoverClause(ctx, "m", arg)
+	if err != nil {
+		return err
+	}
+	rows, err := tx.Query(ctx, storekit.SQLf(`SELECT m.id FROM activity m WHERE m.id = ANY($%[1]d) AND %[2]s`, named, visible), args...)
+	if err != nil {
+		return fmt.Errorf("deals: reading which messages may be named: %w", err)
+	}
+	if group.MessageIDs, err = pgx.CollectRows(rows, pgx.RowTo[ids.UUID]); err != nil {
+		return fmt.Errorf("deals: reading which messages may be named: %w", err)
+	}
+	return nil
+}
+
+// readLaterEvidence counts the later messages a stakeholder of the deal sent,
+// over links that stand, among those the caller may discover.
 func readLaterEvidence(ctx context.Context, tx pgx.Tx, group *RepeatedReduction) error {
+	if err := auth.Require(ctx, "activity", principal.ActionRead); err != nil {
+		return err
+	}
 	args := []any{}
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	deal, since, weighed := arg(group.DealID), arg(group.Reductions[0].AppliedAt), arg(group.MessageIDs)
@@ -186,11 +214,13 @@ func readLaterEvidence(ctx context.Context, tx pgx.Tx, group *RepeatedReduction)
 	}
 	err = tx.QueryRow(ctx, storekit.SQLf(`
 		SELECT count(*), max(m.occurred_at) FROM activity m
-		 WHERE EXISTS (SELECT 1 FROM activity_link l WHERE l.activity_id = m.id AND l.deal_id = $%[1]d)
+		 WHERE EXISTS (SELECT 1 FROM activity_link l WHERE l.activity_id = m.id AND l.deal_id = $%[1]d AND %[6]s)
+		   AND EXISTS (SELECT 1 FROM relationship r WHERE r.deal_id = $%[1]d AND %[8]s AND %[7]s)
 		   AND %[5]s AND m.archived_at IS NULL
 		   AND m.occurred_at > $%[2]d -- occurred_at raw: a message against the correction's own instant
 		   AND NOT (m.id = ANY($%[3]d)) AND %[4]s`,
-		deal, since, weighed, visible, correspondence.AuthenticatedInboundSQL("m")), args...).Scan(&group.LaterEvidence, &group.LatestLaterAt)
+		deal, since, weighed, visible, correspondence.AuthenticatedInboundSQL("m"),
+		relstrength.DealLinkStandsSQL("l"), relstrength.TheyWroteSQL("r.contact_id", "m"), dealseat.CurrentSQL("r")), args...).Scan(&group.LaterEvidence, &group.LatestLaterAt)
 	if err != nil {
 		return fmt.Errorf("deals: reading the evidence after a reduction: %w", err)
 	}

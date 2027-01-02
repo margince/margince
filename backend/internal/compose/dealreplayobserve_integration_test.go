@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -22,9 +23,19 @@ type replayState struct {
 	Tasks                                         []string
 }
 
+// ownerOf is the seeded owner. A finding or question for anyone else never
+// reached them, so it is not read.
+func (r *replayRun) ownerOf(deal ids.UUID) ids.UUID {
+	if deal == r.bystander {
+		return r.e.Rep2
+	}
+	return r.e.Rep1
+}
+
 func (r *replayRun) observe(deal ids.UUID) replayState {
 	r.t.Helper()
 	read := func(query string) string { return r.e.WsScalar(r.t, query, deal) }
+	owned := func(query string) string { return r.e.WsScalar(r.t, query, deal, r.ownerOf(deal)) }
 	column := func(expr string) string {
 		return read(`SELECT coalesce(` + expr + `, '') FROM deal WHERE id = $1`)
 	}
@@ -34,13 +45,13 @@ func (r *replayRun) observe(deal ids.UUID) replayState {
 		Amount:      column(`amount_minor::text || ' ' || currency`),
 		Probability: column(`win_probability_override::text`),
 		Stage:       column(`stage_id::text`),
-		Decision: read(`SELECT coalesce(string_agg(observed ->> 'reason', ',' ORDER BY 1), '') FROM assurance_exception
-			WHERE subject_id = $1 AND type = 'deal_undecided' AND status = 'open'`),
-		Findings: read(`SELECT coalesce(string_agg(type, ',' ORDER BY type), '') FROM assurance_exception
-			WHERE subject_id = $1 AND type <> 'deal_undecided' AND status = 'open'`),
-		Unplaced: read(`SELECT coalesce(string_agg(a ->> 'kind', ',' ORDER BY a ->> 'kind'), '')
+		Decision: owned(`SELECT coalesce(string_agg(observed ->> 'reason', ',' ORDER BY 1), '') FROM assurance_exception
+			WHERE subject_id = $1 AND owner_id = $2 AND type = 'deal_undecided' AND status = 'open'`),
+		Findings: owned(`SELECT coalesce(string_agg(type, ',' ORDER BY type), '') FROM assurance_exception
+			WHERE subject_id = $1 AND owner_id = $2 AND type <> 'deal_undecided' AND status = 'open'`),
+		Unplaced: owned(`SELECT coalesce(string_agg(a ->> 'kind', ',' ORDER BY a ->> 'kind'), '')
 			FROM assurance_deal_receipt rc, jsonb_array_elements(rc.verdict_actions -> 'actions') a
-			WHERE rc.deal_id = $1 AND jsonb_array_length(coalesce(a -> 'unplaced', '[]')) > 0`),
+			WHERE rc.deal_id = $1 AND rc.verdict_actions ->> 'for' = $2::text AND jsonb_array_length(coalesce(a -> 'unplaced', '[]')) > 0`),
 		Questions: r.e.WsCount(r.t, `SELECT count(*) FROM deal_correction WHERE deal_id = $1 AND cardinality(fields) = 0`, deal),
 	}
 	tasks := read(`SELECT coalesce(string_agg(a.subject, E'\n' ORDER BY a.subject), '') FROM activity a
@@ -55,21 +66,24 @@ func (r *replayRun) observe(deal ids.UUID) replayState {
 }
 
 // replayChanged names the fields that moved. A close moves the chance and the
-// stage with it, so a change of status stands alone.
+// stage with it, so those are not named beside a change of status.
 func replayChanged(before, after replayState) []string {
-	if before.Status != after.Status {
-		return []string{"status"}
-	}
+	closed := before.Status != after.Status
 	changed := []string{}
+	if closed {
+		changed = append(changed, "status")
+	}
 	if before.CloseDate != after.CloseDate {
 		changed = append(changed, "close_date")
 	}
 	if before.Amount != after.Amount {
 		changed = append(changed, "amount")
 	}
-	if before.Stage != after.Stage {
+	switch {
+	case closed:
+	case before.Stage != after.Stage:
 		changed = append(changed, "stage", "win_probability")
-	} else if before.Probability != after.Probability {
+	case before.Probability != after.Probability:
 		changed = append(changed, "win_probability")
 	}
 	return changed
@@ -102,14 +116,29 @@ func classify(before, after replayState) string {
 	}
 }
 
-// repeatedPenalties counts messages that lowered or moved the chance twice.
+// repeatedPenalties counts messages two win chance changes rest on, reversed
+// ones included. Each change is read alone through EvidenceWeighed, in a
+// transaction that is rolled back.
 func (r *replayRun) repeatedPenalties() int {
 	r.t.Helper()
-	return r.e.WsCount(r.t, `SELECT count(*) FROM (
-		SELECT quoted FROM deal_correction c JOIN audit_log a ON a.id = c.audit_log_id,
-		  jsonb_array_elements_text(a.evidence -> 'quoted_activity_ids') quoted
-		WHERE c.deal_id = $1 AND c.correction = 'deal_probability' AND c.reversed_at IS NULL
-		GROUP BY quoted HAVING count(*) > 1) repeated`, r.deal)
+	changes := r.e.WsScalar(r.t, `SELECT coalesce(string_agg(id::text, ','), '') FROM deal_correction
+		WHERE deal_id = $1 AND correction = $2`, r.deal, deals.VerdictProbabilityCorrection)
+	if changes == "" {
+		return 0
+	}
+	seen := map[string]int{}
+	for change := range strings.SplitSeq(changes, ",") {
+		for source := range r.weighedBy(change) {
+			seen[source]++
+		}
+	}
+	repeated := 0
+	for _, times := range seen {
+		if times > 1 {
+			repeated++
+		}
+	}
+	return repeated
 }
 
 // trace logs what the product holds for both deals after a night, so a

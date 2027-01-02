@@ -15,6 +15,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/relstrength"
 )
 
 const unanswered = "open unanswered_request 475000"
@@ -99,17 +100,65 @@ func TestARefusalAfterAnUnansweredRequestStillCloses(t *testing.T) {
 	c.wantStatus(t, deals.DealLost)
 }
 
-func TestAPrivateUnansweredRequestHoldsTheCloseWithoutADayCount(t *testing.T) {
+// A request only its participants can read keeps the deal open, and nobody
+// outside them is told that there is one.
+func TestAPrivateRequestHoldsTheCloseAndIsNotSpokenOf(t *testing.T) {
+	t.Parallel()
+	for name, daysAgo := range map[string]int{"past the waiting horizon": 150, "current": 10} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			c := setupCloseLost(t)
+			// To a colleague, so the deal's owner is outside the audience.
+			mail := c.asksUs(t, c.silent, c.Rep2, c.now.AddDate(0, 0, -daysAgo), true)
+			c.WsExec(t, `UPDATE activity SET audience = 'participants' WHERE id = $1`, mail)
+			c.run(t)
+			c.check(t)
+
+			if got := c.status(t, c.silent); got != string(deals.DealOpen) {
+				t.Errorf("deal = %s, want open", got)
+			}
+			card := c.review(c.owner(t), t, c.silent).Closing
+			if card == nil || string(card.Why) != string(closeSilenceTooShort) || card.NextOn != nil || card.Meeting != nil {
+				t.Errorf("the owner's card = %+v, want only that the silence is too short", card)
+			}
+			if got := c.decision(t, c.silent); got != "none" {
+				t.Errorf("decision = %q, want none", got)
+			}
+		})
+	}
+}
+
+func TestARequestSentToTwoColleaguesHoldsTheClose(t *testing.T) {
 	t.Parallel()
 	c := setupCloseLost(t)
-	c.writesPrivately(t, c.now.AddDate(0, 0, -150))
+	request := c.asksLongAgo(t)
+	c.WsExec(t, `INSERT INTO activity_participant (activity_id, address, address_domain_folded, role)
+		SELECT $1, email, split_part(email, '@', 2), 'to' FROM app_user WHERE id = $2`, request, c.Rep2)
+	c.WsExec(t, `UPDATE activity_participant SET role = 'to' WHERE activity_id = $1 AND user_id = $2`, request, c.Rep2)
 
 	c.wantStatus(t, deals.DealOpen)
 	c.check(t)
-	observed := c.WsScalar(t, `SELECT observed::text FROM assurance_exception
-		WHERE type = 'deal_undecided' AND subject_id = $1`, c.silent)
-	if observed != `{"reason": "unanswered_request"}` {
-		t.Errorf("observed = %s, want the reason alone", observed)
+	if got := c.WsScalar(t, `SELECT observed ->> 'reason' FROM assurance_exception
+		WHERE type = 'deal_undecided' AND subject_id = $1`, c.silent); got != "unanswered_request" {
+		t.Errorf("reason = %q, want unanswered_request", got)
+	}
+}
+
+func TestARequestMarkedUnrelatedToTheDealDoesNotHoldIt(t *testing.T) {
+	t.Parallel()
+	c := setupCloseLost(t)
+	request := c.asksLongAgo(t)
+	c.WsExec(t, `INSERT INTO activity_link (activity_id, entity_type, deal_id) VALUES ($1, 'deal', $2)`,
+		request, c.supported)
+	if _, err := activities.NewStore(c.DB()).SetDealRelevance(c.Admin(), ids.From[ids.ActivityKind](request),
+		c.silent, relstrength.DealUnrelated); err != nil {
+		t.Fatal(err)
+	}
+
+	c.wantStatus(t, deals.DealLost)
+	c.check(t)
+	if got := c.decision(t, c.silent); got != "none" {
+		t.Errorf("decision = %q, want none", got)
 	}
 }
 
@@ -119,14 +168,14 @@ func TestTheSameRequestTenDaysOldIsReadAsOwed(t *testing.T) {
 	c := setupCloseLost(t)
 	c.asksUs(t, c.silent, c.Rep1, c.now.AddDate(0, 0, -10), true)
 
-	var owed map[string]bool
+	var owed map[string]buyerRequests
 	if err := InstallationDB(c.Pool).Tx(c.Admin(), func(tx pgx.Tx) (err error) {
 		owed, err = repliesOwed(c.Admin(), tx, c.now, []string{c.silent.String()})
 		return err
 	}); err != nil {
 		t.Fatal(err)
 	}
-	if !owed[c.silent.String()] {
+	if owed[c.silent.String()].newest.IsZero() {
 		t.Errorf("owed = %v, want the ten day old request owed", owed)
 	}
 }

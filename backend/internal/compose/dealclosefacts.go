@@ -43,6 +43,9 @@ type closeFacts struct {
 	// unanswered is a request past the waiting horizon that nobody answered,
 	// with no later word from the customer.
 	unanswered bool
+	// requestPrivate says the request behind either is one not every member may
+	// read, so nothing may say that it exists.
+	requestPrivate bool
 	// waitUntil is the instant the wait ends (deals.PauseEndsSQL); meetingAhead
 	// is a meeting still to come that a customer guest accepted. meeting and
 	// meetingAt name the soonest one.
@@ -123,12 +126,23 @@ func closeFactsFor(
 		return nil, err
 	}
 	for deal, f := range out {
-		f.replyOwed = owed[deal]
-		at, waiting := asked[deal]
-		f.unanswered = !f.replyOwed && waiting && !after(f.anyProgressAt, &at)
-		out[deal] = f
+		out[deal] = f.withRequests(owed[deal], asked[deal])
 	}
 	return out, nil
+}
+
+// withRequests sets what the customer still awaits. An unanswered request holds
+// only while the customer said nothing later.
+func (f closeFacts) withRequests(current, unanswered buyerRequests) closeFacts {
+	f.replyOwed = !current.newest.IsZero()
+	f.unanswered = !f.replyOwed && f.stillLatest(unanswered.newest)
+	f.requestPrivate = f.replyOwed && current.shared.IsZero() || f.unanswered && !f.stillLatest(unanswered.shared)
+	return f
+}
+
+// stillLatest reports a request the customer said nothing after.
+func (f closeFacts) stillLatest(asked time.Time) bool {
+	return !asked.IsZero() && !after(f.anyProgressAt, &asked)
 }
 
 func closeFactsRead(ctx context.Context, tx pgx.Tx, now time.Time, dealIDs []string) (map[string]closeFacts, error) {
@@ -164,51 +178,28 @@ func closeFactsRead(ctx context.Context, tx pgx.Tx, now time.Time, dealIDs []str
 	return out, rows.Err()
 }
 
-// repliesOwed reports, per deal, whether a customer request is still open. It
-// reads the deal card's current requests over mail of every audience: the
-// close reads only that a request is open.
-func repliesOwed(ctx context.Context, tx pgx.Tx, now time.Time, dealIDs []string) (map[string]bool, error) {
-	one := 1
+// buyerRequests is when a deal's newest awaited request arrived: of every
+// audience, and of those every member may read.
+type buyerRequests struct{ newest, shared time.Time }
+
+// repliesOwed is, per deal, the customer requests that are still current.
+func repliesOwed(ctx context.Context, tx pgx.Tx, now time.Time, dealIDs []string) (map[string]buyerRequests, error) {
 	mail := string(commonapi.ActivityKindEmail)
-	current, err := dealRequests(ctx, tx, dealIDs, activities.ListActivitiesInput{
-		Kind: &mail, Limit: &one, RequestCurrentAsOf: &now,
-	})
-	if err != nil {
-		return nil, err
-	}
-	out := make(map[string]bool, len(current))
-	for deal, asked := range current {
-		out[deal] = len(asked) > 0
-	}
-	return out, nil
+	return requestsAwaited(ctx, tx, dealIDs, activities.ListActivitiesInput{Kind: &mail, RequestCurrentAsOf: &now})
 }
 
-// requestsNeverAnswered is, per deal, when the newest unanswered request of any
-// age and channel arrived.
-func requestsNeverAnswered(ctx context.Context, tx pgx.Tx, now time.Time, dealIDs []string) (map[string]time.Time, error) {
-	most := 200
-	unanswered, err := dealRequests(ctx, tx, dealIDs, activities.ListActivitiesInput{
-		Limit: &most, RequestCurrentAsOf: &now, RequestUnansweredAnyAge: true,
-	})
-	if err != nil {
-		return nil, err
-	}
-	out := make(map[string]time.Time, len(unanswered))
-	for deal, asked := range unanswered {
-		for _, request := range asked {
-			if request.OccurredAt.After(out[deal]) {
-				out[deal] = request.OccurredAt
-			}
-		}
-	}
-	return out, nil
+// requestsNeverAnswered is, per deal, the requests of any age and channel that
+// nobody replied to.
+func requestsNeverAnswered(ctx context.Context, tx pgx.Tx, now time.Time, dealIDs []string) (map[string]buyerRequests, error) {
+	return requestsAwaited(ctx, tx, dealIDs, activities.ListActivitiesInput{RequestCurrentAsOf: &now, RequestUnansweredAnyAge: true})
 }
 
-// dealRequests reads as the sweep, not as the caller. The re-check under the row
-// lock runs as the owner's agent, which cannot list a colleague's private thread.
-func dealRequests(
+// requestsAwaited reads as the sweep, not as the caller. The re-check under the
+// row lock runs as the owner's agent, which cannot list a colleague's private
+// thread.
+func requestsAwaited(
 	ctx context.Context, tx pgx.Tx, dealIDs []string, in activities.ListActivitiesInput,
-) (map[string][]commonapi.Activity, error) {
+) (map[string]buyerRequests, error) {
 	parsed := make([]ids.UUID, 0, len(dealIDs))
 	for _, raw := range dealIDs {
 		if id, err := ids.Parse(raw); err == nil {
@@ -216,15 +207,53 @@ func dealRequests(
 		}
 	}
 	if len(parsed) == 0 {
-		return map[string][]commonapi.Activity{}, nil
+		return map[string]buyerRequests{}, nil
 	}
+	most := 200
+	in.Limit, in.RequestOwedToBuyer = &most, true
 	found, err := activities.ListActivitiesByDealTx(principal.SystemActing(ctx, closeDateSweepActor), tx, parsed, in)
 	if err != nil {
 		return nil, fmt.Errorf("compose: reading whether a deal is owed a reply: %w", err)
 	}
-	out := make(map[string][]commonapi.Activity, len(found))
+	shared, err := readByEveryMember(ctx, tx, found)
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[string]buyerRequests, len(found))
 	for deal, list := range found {
-		out[deal.String()] = list.Activities
+		var asked buyerRequests
+		for _, request := range list.Activities {
+			if request.OccurredAt.After(asked.newest) {
+				asked.newest = request.OccurredAt
+			}
+			if shared[ids.UUID(request.Id)] && request.OccurredAt.After(asked.shared) {
+				asked.shared = request.OccurredAt
+			}
+		}
+		out[deal.String()] = asked
+	}
+	return out, nil
+}
+
+// readByEveryMember picks the listed activities every member may read.
+func readByEveryMember(ctx context.Context, tx pgx.Tx, found map[ids.UUID]activities.DealActivityList) (map[ids.UUID]bool, error) {
+	var listed []ids.UUID
+	for _, list := range found {
+		for _, a := range list.Activities {
+			listed = append(listed, ids.UUID(a.Id))
+		}
+	}
+	rows, err := tx.Query(ctx, `SELECT a.id FROM activity a WHERE a.id = ANY($1) AND a.restricted_at IS NULL AND `+visibleToAllSQL("a"), listed)
+	if err != nil {
+		return nil, fmt.Errorf("compose: reading who may read a request: %w", err)
+	}
+	readable, err := pgx.CollectRows(rows, pgx.RowTo[ids.UUID])
+	if err != nil {
+		return nil, fmt.Errorf("compose: reading who may read a request: %w", err)
+	}
+	out := make(map[ids.UUID]bool, len(readable))
+	for _, id := range readable {
+		out[id] = true
 	}
 	return out, nil
 }

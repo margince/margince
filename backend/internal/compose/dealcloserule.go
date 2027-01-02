@@ -83,7 +83,7 @@ func decideClose(subject assurance.Subject, facts closeFacts, rules closeRules) 
 		return decision, closeStanding{reason: closeDue}
 	// Silence never closes on a question of theirs; a refusal above still does.
 	case facts.unanswered:
-		return closeDecision{}, closeStanding{reason: closeUnanswered}
+		return closeDecision{}, facts.requestStanding(closeUnanswered)
 	case !rules.silenceHeld && silentReason(assessed.Reasons) && silentDays > rules.threshold && keptDays > rules.threshold:
 		decision.code = deals.LossReasonWentSilent
 		decision.reason = silenceReason(silentDays, hidesDate, rules.threshold)
@@ -127,9 +127,18 @@ func closeBlocker(assessed *assurance.SubjectViability, facts closeFacts, rules 
 	case facts.meetingAhead:
 		return closeStanding{reason: closeMeetingAhead, on: facts.meetingAt}
 	case facts.replyOwed:
-		return closeStanding{reason: closeReplyOwed}
+		return facts.requestStanding(closeReplyOwed)
 	}
 	return closeStanding{}
+}
+
+// requestStanding names why a request holds the deal. One not every member may
+// read is not named: the card then says only that the silence is too short.
+func (f closeFacts) requestStanding(named closeReason) closeStanding {
+	if f.requestPrivate {
+		return closeStanding{reason: closeSilenceTooShort}
+	}
+	return closeStanding{reason: named}
 }
 
 // quietSpell is how long both the customer and the colleagues have been silent.

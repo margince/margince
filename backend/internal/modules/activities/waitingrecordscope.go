@@ -163,12 +163,7 @@ func appendRequestReviewClause(ctx context.Context, in ListActivitiesInput, arg 
 	if in.RequestCurrentAsOf == nil {
 		request = reviewWorkSQL(instant, storekit.WaitingHorizonSQL(*asOf, arg))
 	} else {
-		identities := fmt.Sprintf("$%d::jsonb", arg(in.mailIdentities))
-		owned := ""
-		if len(in.ownerMailIdentities) > 0 {
-			owned = storekit.WithOwnerMailIdentitiesSQL(identities, fmt.Sprintf("$%d::jsonb", arg(in.ownerMailIdentities)), batchDealOwnerSQL)
-		}
-		request = requestAtAnyAgeOrCurrent(in, instant, identities, owned, arg)
+		request = requestAtAnyAgeOrCurrent(in, instant, arg)
 	}
 	backContent, err := auth.ActivityContentClause(ctx, "back", arg)
 	if err != nil {
@@ -188,9 +183,30 @@ const anyRequestAgeDays = "100000"
 
 // requestAtAnyAgeOrCurrent is currentRequestSQL, or for RequestUnansweredAnyAge
 // the same rule at any age over the requests nobody has replied to.
-func requestAtAnyAgeOrCurrent(in ListActivitiesInput, instant, identities, owned string, arg func(any) int) string {
+func requestAtAnyAgeOrCurrent(in ListActivitiesInput, instant string, arg func(any) int) string {
+	days := anyRequestAgeDays
 	if !in.RequestUnansweredAnyAge {
-		return currentRequestSQL(instant, storekit.WaitingHorizonSQL(*in.RequestCurrentAsOf, arg), identities, owned, arg)
+		days = storekit.WaitingHorizonSQL(*in.RequestCurrentAsOf, arg)
 	}
-	return "(" + currentRequestSQL(instant, anyRequestAgeDays, identities, owned, arg) + ") AND NOT " + storekit.RepliedSQL("a", instant)
+	request := currentRequestSQL(instant, days, responsibleSeatSQL(in, instant, days, arg))
+	if !in.RequestUnansweredAnyAge {
+		return request
+	}
+	return "(" + request + ") AND NOT " + storekit.RepliedSQL("a", instant)
+}
+
+// responsibleSeatSQL keeps the mail one seat answers for, which is who gets the
+// work. What the customer is owed does not depend on it. A mail either the
+// seats' or the inactive owners' map gives a seat is owed.
+func responsibleSeatSQL(in ListActivitiesInput, instant, days string, arg func(any) int) string {
+	if in.RequestOwedToBuyer {
+		return scopeUnbounded
+	}
+	identities := fmt.Sprintf("$%d::jsonb", arg(in.mailIdentities))
+	responsible := personalMailResponsibilitySQL(nil, identities, arg, instant, days)
+	if len(in.ownerMailIdentities) == 0 {
+		return responsible
+	}
+	owned := storekit.WithOwnerMailIdentitiesSQL(identities, fmt.Sprintf("$%d::jsonb", arg(in.ownerMailIdentities)), batchDealOwnerSQL)
+	return "(" + responsible + " OR " + personalMailResponsibilitySQL(nil, owned, arg, instant, days) + ")"
 }

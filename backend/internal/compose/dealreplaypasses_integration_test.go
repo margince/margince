@@ -16,6 +16,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/riverqueue/river"
 
+	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -88,8 +89,30 @@ func (r *replayRun) recordMet(criterion, activity, quote string) {
 		DealID: ids.From[ids.DealKind](r.deal), CriterionID: criterionID,
 		SourceType: deals.SourceActivity, SourceID: ids.MustParse(activity), Snippet: &quote,
 		AuthorSide: deals.AuthorBuyer, Commitment: deals.CommitmentAgreed, Met: true,
-		Confidence: &confidence, ObservedAt: r.now, ExtractedBy: stageEvidenceExtractedBy,
+		Confidence: &confidence, ObservedAt: r.seen, ExtractedBy: stageEvidenceExtractedBy,
 	}); err != nil {
 		r.t.Fatalf("recording stage evidence: %v", err)
 	}
+}
+
+// weighedBy is what one correction rests on, as this version reads it.
+func (r *replayRun) weighedBy(change string) deals.WeighedEvidence {
+	r.t.Helper()
+	tx, err := integration.OwnerConn(r.t).Begin(r.t.Context())
+	if err != nil {
+		r.t.Fatal(err)
+	}
+	defer func() {
+		if err := tx.Rollback(r.t.Context()); err != nil {
+			r.t.Error(err)
+		}
+	}()
+	if _, err := tx.Exec(r.t.Context(), `DELETE FROM deal_correction WHERE deal_id = $1 AND id <> $2`, r.deal, change); err != nil {
+		r.t.Fatal(err)
+	}
+	weighed, err := deals.EvidenceWeighed(r.t.Context(), tx, ids.From[ids.DealKind](r.deal), deals.VerdictProbabilityCorrection)
+	if err != nil {
+		r.t.Fatal(err)
+	}
+	return weighed
 }
