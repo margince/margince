@@ -7096,6 +7096,87 @@ func (e StageSemantic) Valid() bool {
 // StageSemantic defines model for Stage.Semantic.
 type StageSemantic string
 
+// Defines values for StageAutomaticMoveBlockedReason.
+const (
+	StageAutomaticMoveBlockedReasonManualOnly   StageAutomaticMoveBlockedReason = "manual_only"
+	StageAutomaticMoveBlockedReasonNoCriteria   StageAutomaticMoveBlockedReason = "no_criteria"
+	StageAutomaticMoveBlockedReasonOptionalOnly StageAutomaticMoveBlockedReason = "optional_only"
+)
+
+// Valid indicates whether the value is a known member of the StageAutomaticMoveBlockedReason enum.
+func (e StageAutomaticMoveBlockedReason) Valid() bool {
+	switch e {
+	case StageAutomaticMoveBlockedReasonManualOnly:
+		return true
+	case StageAutomaticMoveBlockedReasonNoCriteria:
+		return true
+	case StageAutomaticMoveBlockedReasonOptionalOnly:
+		return true
+	default:
+		return false
+	}
+}
+
+// StageAutomaticMoveBlockedReason Why the stage is not ready. `manual_only` means a required criterion is settled by its own record, such as a signed document, so a person moves the deal.
+type StageAutomaticMoveBlockedReason string
+
+// Defines values for SuggestedExitCriterionCode.
+const (
+	SuggestedExitCriterionCodeBuyerNeed SuggestedExitCriterionCode = "buyer_need"
+	SuggestedExitCriterionCodeNextStep  SuggestedExitCriterionCode = "next_step"
+)
+
+// Valid indicates whether the value is a known member of the SuggestedExitCriterionCode enum.
+func (e SuggestedExitCriterionCode) Valid() bool {
+	switch e {
+	case SuggestedExitCriterionCodeBuyerNeed:
+		return true
+	case SuggestedExitCriterionCodeNextStep:
+		return true
+	default:
+		return false
+	}
+}
+
+// SuggestedExitCriterionCode Names the suggestion
+type SuggestedExitCriterionCode string
+
+// Defines values for SuggestedExitCriterionKind.
+const (
+	SuggestedExitCriterionKindBuyerConfirmed SuggestedExitCriterionKind = "buyer_confirmed"
+	SuggestedExitCriterionKindCustom         SuggestedExitCriterionKind = "custom"
+	SuggestedExitCriterionKindDocumentSigned SuggestedExitCriterionKind = "document_signed"
+	SuggestedExitCriterionKindEventHeld      SuggestedExitCriterionKind = "event_held"
+	SuggestedExitCriterionKindLegalReviewed  SuggestedExitCriterionKind = "legal_reviewed"
+	SuggestedExitCriterionKindRoleIdentified SuggestedExitCriterionKind = "role_identified"
+	SuggestedExitCriterionKindTermsAccepted  SuggestedExitCriterionKind = "terms_accepted"
+)
+
+// Valid indicates whether the value is a known member of the SuggestedExitCriterionKind enum.
+func (e SuggestedExitCriterionKind) Valid() bool {
+	switch e {
+	case SuggestedExitCriterionKindBuyerConfirmed:
+		return true
+	case SuggestedExitCriterionKindCustom:
+		return true
+	case SuggestedExitCriterionKindDocumentSigned:
+		return true
+	case SuggestedExitCriterionKindEventHeld:
+		return true
+	case SuggestedExitCriterionKindLegalReviewed:
+		return true
+	case SuggestedExitCriterionKindRoleIdentified:
+		return true
+	case SuggestedExitCriterionKindTermsAccepted:
+		return true
+	default:
+		return false
+	}
+}
+
+// SuggestedExitCriterionKind defines model for SuggestedExitCriterion.Kind.
+type SuggestedExitCriterionKind string
+
 // Defines values for SystemDisplayGeneratedParts.
 const (
 	SystemDisplayGeneratedPartsBody    SystemDisplayGeneratedParts = "body"
@@ -18998,8 +19079,11 @@ type Stage struct {
 	ArchivedAt *time.Time `json:"archived_at,omitempty"`
 
 	// AsksForBilling This stage asks for any missing work start or billing answers. The answers may be skipped.
-	AsksForBilling *bool      `json:"asks_for_billing,omitempty"`
-	CreatedAt      *time.Time `json:"created_at,omitempty"`
+	AsksForBilling *bool `json:"asks_for_billing,omitempty"`
+
+	// AutomaticMove Whether Margince can move a deal forward out of this stage by itself. Present on an open stage with a later open stage in its pipeline, and absent on every other stage.
+	AutomaticMove *StageAutomaticMove `json:"automatic_move,omitempty"`
+	CreatedAt     *time.Time          `json:"created_at,omitempty"`
 
 	// DealCount Live deals on this stage that the caller may see. Absent when the caller may not read deals, because a zero would claim the stage is empty. `archiveStage` refuses with `stage_occupied` on every live deal, counted whether or not the caller may see it, so a zero here does not guarantee the removal succeeds.
 	DealCount *int `json:"deal_count,omitempty" minimum:"0"`
@@ -19031,6 +19115,21 @@ type Stage struct {
 	WinProbability int `json:"win_probability" maximum:"100" minimum:"0"`
 }
 
+// StageAutomaticMove Whether Margince can move a deal forward out of this stage by itself. Present on an open stage with a later open stage in its pipeline, and absent on every other stage.
+type StageAutomaticMove struct {
+	// BlockedReason Why the stage is not ready. `manual_only` means a required criterion is settled by its own record, such as a signed document, so a person moves the deal.
+	BlockedReason *StageAutomaticMoveBlockedReason `json:"blocked_reason,omitempty"`
+
+	// Enabled The installation switch for automatic stage moves. Each deal owner also has their own switch, which this does not report.
+	Enabled bool `json:"enabled"`
+
+	// Ready The stage asks for something an automatic move can check.
+	Ready bool `json:"ready"`
+
+	// SuggestedCriteria Starting points for a stage that asks for nothing. Nothing is saved until an admin adds one.
+	SuggestedCriteria *[]SuggestedExitCriterion `json:"suggested_criteria,omitempty"`
+}
+
 // StageExitCriteriaCounts The stage's live exit criteria, split by whether each blocks a deal leaving.
 type StageExitCriteriaCounts struct {
 	// Optional Criteria gathered and shown that never block.
@@ -19058,6 +19157,13 @@ type StartHistoryFileRequest struct {
 
 	// FolderIds The folders to read, as the preview lists them. Absent or empty reads the default selection.
 	FolderIds *[]string `json:"folder_ids,omitempty"`
+}
+
+// SuggestedExitCriterion defines model for SuggestedExitCriterion.
+type SuggestedExitCriterion struct {
+	// Code Names the suggestion
+	Code SuggestedExitCriterionCode `json:"code"`
+	Kind SuggestedExitCriterionKind `json:"kind"`
 }
 
 // SystemDisplay defines model for SystemDisplay.

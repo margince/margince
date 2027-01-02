@@ -69,6 +69,14 @@ To add, rename, reorder or remove stages, open the account menu → **Settings**
 7. To delete a stage, open the **…** menu on its row and choose **Remove** → **Remove stage**. Move its deals off it first. While it holds deals you can see, **Remove** cannot be chosen and says how many.
 8. To see what a deal must show to leave a stage, press the arrow at the end of its row. It opens the stage's **Exit criteria** under the row. **Add criterion** adds one, here or in the **…** menu. You name it with a label; Margince makes its internal key. A condition of the kind **Legal approved** holds a deal at the stage until legal approves it; see [Legal review](legal-review.md).
 
+### Why does Margince not move deals forward on its own?
+Margince moves a deal out of an open stage only when that stage has at least one required criterion it can check. **Settings** → **Deals** names the stages that do not, above the stage list. Each row with a later open stage reads **Auto moves ready**, **Auto moves blocked** or **Auto moves off**.
+1. Open the stage's row with the arrow at its end. It says why: no criteria, only optional criteria, or a criterion that needs its own record, such as a signed document.
+2. For a stage with no required criterion, choose **Review suggested criteria**. It lists the suggestions and how many deals stand in the stage.
+3. Choose **Add as required** to save them. You can edit or remove them like any other criterion. Saving moves no deal.
+
+A new installation's first pipeline starts with criteria. A pipeline you already have is never changed for you. On the deal, **To leave {stage}** shows each criterion as **Met**, **Missing** or **Optional**, with what would meet it. Also called: stage autopilot, deals stuck in a stage, automatic stage moves.
+
 A stage whose win probability is lower than the stage above it is marked, but the order is still saved. A role that cannot edit pipelines sees "Read-only settings" at the top of the page. To change what Margince calls the deals it opens, see [Deal names](deal-names.md).
 
 An agent acting for someone who may edit pipelines can do the same. It cannot add a won or lost stage or change what a stage means. While a move runs by itself on the pipeline, it cannot change the stages or **Exit criteria** either. Also called: deal stages, sales process, customise the pipeline, reorder stages.

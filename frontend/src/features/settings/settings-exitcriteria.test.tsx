@@ -290,3 +290,51 @@ describe("StageExitCriteria", () => {
     await waitFor(() => expect(reads).toBe(2));
   });
 });
+
+describe("a stage Margince cannot move deals out of", () => {
+  const blocked = {
+    id: "s1",
+    pipeline_id: "p1",
+    name: "Discovery",
+    position: 2,
+    semantic: "open" as const,
+    win_probability: 25,
+    deal_count: 3,
+    automatic_move: {
+      enabled: true,
+      ready: false,
+      blocked_reason: "no_criteria" as const,
+      suggested_criteria: [
+        { code: "buyer_need" as const, kind: "buyer_confirmed" as const },
+        { code: "next_step" as const, kind: "custom" as const },
+      ],
+    },
+  };
+
+  it("saves the suggestions only after the review, through the create path", async () => {
+    const posted: unknown[] = [];
+    vi.stubGlobal(
+      "fetch",
+      criteriaStub({ criteria: [], onPost: (body) => posted.push(body) }),
+    );
+    render(
+      <StageExitCriteria stage={blocked} stageId="s1" stageName="Discovery" canEdit />,
+    );
+    const user = userEvent.setup();
+    await user.click(
+      await screen.findByRole("button", { name: en["stage.moves.review"] }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("3 deals stand in this stage.")).toBeVisible();
+    expect(posted).toHaveLength(0);
+    await user.click(
+      within(dialog).getByRole("button", { name: en["stage.moves.save"] }),
+    );
+    await waitFor(() => expect(posted).toHaveLength(2));
+    expect(posted[0]).toEqual({
+      label: en["stage.moves.suggest.buyerNeed"],
+      kind: "buyer_confirmed",
+      required: true,
+    });
+  });
+});

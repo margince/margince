@@ -129,11 +129,16 @@ func (s *Store) stageMoveAdmitted(ctx context.Context, tx pgx.Tx, deal ids.DealI
 	if err != nil {
 		return "", fmt.Errorf("deals: rechecking the exit criteria a verdict moves past: %w", err)
 	}
-	asking := map[ids.UUID]bool{}
+	asked := map[ids.UUID][]CriterionKind{}
 	for _, c := range criteria {
-		asking[c.stage] = true
+		asked[c.stage] = append(asked[c.stage], CriterionKind(c.kind))
 	}
-	if len(left) == 0 || len(asking) != len(left) {
+	for _, stage := range left {
+		if BlockOfStage(asked[stage], 0).AsksNothing() {
+			return VerdictDroppedNoCriteria, nil
+		}
+	}
+	if len(left) == 0 {
 		return VerdictDroppedNoCriteria, nil
 	}
 	for _, c := range criteria {
@@ -262,6 +267,8 @@ func (s *Store) activitySettlesCriterion(
 	}
 	kind := criterion.kind
 	switch {
+	case !kind.SettledByActivity():
+		return false, nil
 	case kind == CriterionCustom:
 		return s.ledgerSettles(ctx, tx, deal, criterion)
 	case kind == CriterionEventHeld:
@@ -288,12 +295,16 @@ func (s *Store) ledgerSettles(ctx context.Context, tx pgx.Tx, deal ids.DealID, c
 		if c.CriterionID.UUID != criterion.id {
 			continue
 		}
-		decision := DecideStageMove(StageMoveFacts{
-			Criteria: []CriterionFact{c.CriterionFact}, SingleStep: true, SamePipeline: true,
-		})
-		return decision.Outcome == OutcomePropose, nil
+		return criterionSettled(c.CriterionFact), nil
 	}
 	return false, nil
+}
+
+// criterionSettled reports whether the ledger's record settles one criterion:
+// met, agreed, uncontradicted and at the ledger's own confidence.
+func criterionSettled(fact CriterionFact) bool {
+	decision := DecideStageMove(StageMoveFacts{Criteria: []CriterionFact{fact}, SingleStep: true, SamePipeline: true})
+	return fact.Met && decision.Outcome == OutcomePropose
 }
 
 // holdActivityOnDeal reports whether the cited activity is live and linked to

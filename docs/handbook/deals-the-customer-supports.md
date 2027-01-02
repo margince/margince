@@ -214,8 +214,8 @@ just before it writes.
 ## When the deal reached a later stage
 
 Margince may move an open deal to a later stage. It never moves a deal back,
-and never to won or lost. It moves a deal only across stages that list
-criteria. A message, meeting or note on the deal must show each of the
+and never to won or lost. It moves a deal only across stages that require
+at least one criterion. [The pipeline](the-pipeline.md) says how to set them up. A message, meeting or note on the deal must show each of the
 criteria of each stage the deal leaves. **Undo** moves the deal back, unless someone moved it since. An admin
 can stop all stage moves in the installation settings.
 

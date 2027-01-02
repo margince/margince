@@ -1176,6 +1176,42 @@ func (e DealRoomState) Valid() bool {
 // frees the deal for another room.
 type DealRoomState string
 
+// Defines values for DealStageCriterionKind.
+const (
+	DealStageCriterionKindBuyerConfirmed DealStageCriterionKind = "buyer_confirmed"
+	DealStageCriterionKindCustom         DealStageCriterionKind = "custom"
+	DealStageCriterionKindDocumentSigned DealStageCriterionKind = "document_signed"
+	DealStageCriterionKindEventHeld      DealStageCriterionKind = "event_held"
+	DealStageCriterionKindLegalReviewed  DealStageCriterionKind = "legal_reviewed"
+	DealStageCriterionKindRoleIdentified DealStageCriterionKind = "role_identified"
+	DealStageCriterionKindTermsAccepted  DealStageCriterionKind = "terms_accepted"
+)
+
+// Valid indicates whether the value is a known member of the DealStageCriterionKind enum.
+func (e DealStageCriterionKind) Valid() bool {
+	switch e {
+	case DealStageCriterionKindBuyerConfirmed:
+		return true
+	case DealStageCriterionKindCustom:
+		return true
+	case DealStageCriterionKindDocumentSigned:
+		return true
+	case DealStageCriterionKindEventHeld:
+		return true
+	case DealStageCriterionKindLegalReviewed:
+		return true
+	case DealStageCriterionKindRoleIdentified:
+		return true
+	case DealStageCriterionKindTermsAccepted:
+		return true
+	default:
+		return false
+	}
+}
+
+// DealStageCriterionKind defines model for DealStageCriterion.Kind.
+type DealStageCriterionKind string
+
 // Defines values for DealSuggestionKind.
 const (
 	DealSuggestionKindAdvanceStage DealSuggestionKind = "advance_stage"
@@ -5967,6 +6003,32 @@ type DealRoomThreadListResponse struct {
 	Data []commonapi.DealRoomThread `json:"data"`
 }
 
+// DealStageCheck What the deal's current stage asks for, and which of it the evidence shows.
+type DealStageCheck struct {
+	// AutomaticMove Whether Margince can move a deal forward out of this stage by itself. Present on an open stage with a later open stage in its pipeline, and absent on every other stage.
+	AutomaticMove *commonapi.StageAutomaticMove `json:"automatic_move,omitempty"`
+	Criteria      []DealStageCriterion          `json:"criteria"`
+	StageId       openapi_types.UUID            `json:"stage_id"`
+	StageName     string                        `json:"stage_name"`
+
+	// StageNameTranslations An admin-named label in further UI languages, keyed by language. A reader whose UI
+	// language has an entry sees it; any other reader sees the stored label. On a write the
+	// map replaces the stored one, an empty text drops its language, and a language outside
+	// en, de and vi is 422 `invalid_translation`.
+	StageNameTranslations *commonapi.LabelTranslations `json:"stage_name_translations,omitempty"`
+}
+
+// DealStageCriterion defines model for DealStageCriterion.
+type DealStageCriterion struct {
+	CriterionId openapi_types.UUID     `json:"criterion_id"`
+	Kind        DealStageCriterionKind `json:"kind"`
+	Label       string                 `json:"label"`
+
+	// Met The evidence recorded on this deal settles the criterion.
+	Met      bool `json:"met"`
+	Required bool `json:"required"`
+}
+
 // DealStatusCardMove The one thing to do next, and what performing it means. `action` is one of
 // `draft_email`, `create_task`, `open_task`, `open_meeting_brief`, `none`.
 // `open_task` opens existing work without creating another task. `arguments` is the body or operand the verb takes, ready
@@ -6940,6 +7002,9 @@ type StageEvidence struct {
 type StageEvidenceListResponse struct {
 	Data []StageEvidence    `json:"data"`
 	Page commonapi.PageInfo `json:"page"`
+
+	// StageCheck Present for an open deal, for a caller who may read pipelines.
+	StageCheck *DealStageCheck `json:"stage_check,omitempty"`
 }
 
 // StatedAmount A sum of money a customer's words state, in minor units of `currency`.

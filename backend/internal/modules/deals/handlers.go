@@ -74,11 +74,12 @@ func (h Handlers) SeedWorkspaceDefaults(ctx context.Context) error {
 // SeedWorkspaceDefaultsTx is the atomic-bootstrap variant (C5): it seeds
 // the defaults inside the transaction identity already opened to mint
 // the workspace, so a seed failure rolls the whole tenant back rather
-// than leaving a workspace with no default pipeline. Composed at the
+// than leaving a workspace with no default pipeline. The exit criteria are
+// worded in language, the installation's base language. Composed at the
 // root; the pgx.Tx keeps the module boundary (identity never imports
 // deals).
-func (h Handlers) SeedWorkspaceDefaultsTx(ctx context.Context, tx pgx.Tx) error {
-	return h.store.SeedDefaultsTx(ctx, tx)
+func (h Handlers) SeedWorkspaceDefaultsTx(ctx context.Context, tx pgx.Tx, language string) error {
+	return h.store.SeedDefaultsTx(ctx, tx, language)
 }
 
 // SeedWorkspacePipelineTx is the configured variant (A107/ADR-0061): the

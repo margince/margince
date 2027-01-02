@@ -28,7 +28,7 @@ func decideMoveStage(in Input, action Action, change *deals.VerdictChange) strin
 	if err != nil {
 		return DroppedNotForward
 	}
-	if !everyStageLeftAsks(in, target) {
+	if _, blocked := BlockingStage(in, target.ID); blocked {
 		return DroppedNoExitCriteria
 	}
 	met := make([]deals.CriterionCitation, 0, len(in.ExitCriteria))
@@ -56,22 +56,51 @@ func decideMoveStage(in Input, action Action, change *deals.VerdictChange) strin
 	return ""
 }
 
-// everyStageLeftAsks reports whether the deal's stage and each stage the move
-// skips has at least one required exit criterion.
-func everyStageLeftAsks(in Input, target StageOption) bool {
-	asking := map[int]bool{}
-	for _, criterion := range in.ExitCriteria {
-		asking[criterion.StagePosition] = true
+// BlockingStage is the first stage a move to targetID would leave that has no
+// required exit criterion, and false when each one asks for something.
+func BlockingStage(in Input, targetID string) (string, bool) {
+	target, ok := laterStage(in, targetID)
+	if !ok {
+		return "", false
 	}
-	if !asking[in.StagePosition] {
-		return false
+	if stageBlock(in, in.StagePosition).AsksNothing() {
+		return in.Stage, true
 	}
 	for _, stage := range in.Later {
-		if stage.Position < target.Position && !asking[stage.Position] {
-			return false
+		if stage.Position < target.Position && stageBlock(in, stage.Position).AsksNothing() {
+			return stage.Name, true
 		}
 	}
-	return true
+	return "", false
+}
+
+func stageBlock(in Input, position int) deals.StageBlock {
+	var required []deals.CriterionKind
+	for _, criterion := range in.ExitCriteria {
+		if criterion.StagePosition == position {
+			required = append(required, deals.CriterionKind(criterion.Kind))
+		}
+	}
+	return deals.BlockOfStage(required, 0)
+}
+
+// askable is what the model is asked about: where no forward move is possible
+// the stage move is left out, so no call is spent on it.
+func askable(in Input) Input {
+	if len(in.Later) > 0 && stageBlock(in, in.StagePosition) != "" {
+		in.Later, in.ExitCriteria = nil, nil
+	}
+	return in
+}
+
+// LeftOutMove records a move the question left out because the deal's own
+// stage asks for nothing. It is nil where nothing is to be recorded.
+func LeftOutMove(in Input, state State) *Decision {
+	if len(in.Later) == 0 || !stageBlock(in, in.StagePosition).AsksNothing() ||
+		!state.SwitchedOn[deals.VerdictStageMoveCorrection] {
+		return nil
+	}
+	return &Decision{Action: Action{Kind: KindMoveStage, StageID: in.Later[0].ID}, Outcome: DroppedNoExitCriteria}
 }
 
 func laterStage(in Input, id string) (StageOption, bool) {
@@ -105,12 +134,12 @@ func criterionMet(in Input, criterion ExitCriterion, cite CriterionCite) bool {
 	}
 	kind := deals.CriterionKind(criterion.Kind)
 	switch {
-	case kind == deals.CriterionCustom:
-		return true
+	case !kind.SettledByActivity():
+		return false
 	case kind == deals.CriterionEventHeld:
 		return activity.Kind == "meeting"
 	case kind.BuyerMilestone():
 		return activity.Kind == "email" && activity.Direction != "outbound"
 	}
-	return false
+	return true
 }

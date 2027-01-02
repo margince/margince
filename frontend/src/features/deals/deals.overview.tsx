@@ -35,6 +35,7 @@ import type { DealStandingInputs } from "./deal360/dealstanding";
 import { DealEditContext } from "./dealedit";
 import type { Deal, Offer } from "./deals";
 import { StartDeliveryPrompt } from "./dealstartdelivery";
+import { DealStageCheckCard } from "./deal360/dealstagecheck";
 import { DealStatusCardPanel, unreadHead } from "./dealstatus";
 import "./deal360/deal360.css";
 
@@ -347,6 +348,9 @@ export function DealOverviewPane({
             }
             onCreate={canWrite ? onCreateOffer : undefined}
           />
+          {deal.status === "open" && !deal.archived_at && (
+            <DealStageCheckCard dealId={deal.id} stageId={deal.stage_id} />
+          )}
           {!deal.archived_at && (
             <DealCommitmentsCard dealId={deal.id} onOpenEmail={onOpenEmail} />
           )}

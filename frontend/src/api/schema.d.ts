@@ -6199,7 +6199,8 @@ export interface paths {
         };
         /**
          * What has been observed about this deal against its stage's criteria.
-         * @description The evidence ledger for one deal, newest observation first.
+         * @description The evidence ledger for one deal, newest observation first. `stage_check` adds what the
+         *     deal's current stage asks for, and whether each criterion is met.
          *
          *     Refuted claims are INCLUDED and carry `refuted_at`. A reader asking what
          *     a stage move rested on needs the claim that was withdrawn as much as the
@@ -48731,9 +48732,52 @@ export interface components {
             archived_at?: string | null;
             version?: components["schemas"]["RowVersion"];
             exit_criteria?: components["schemas"]["StageExitCriteriaCounts"];
+            automatic_move?: components["schemas"]["StageAutomaticMove"];
             name_translations?: components["schemas"]["LabelTranslations"];
             /** @description Live deals on this stage that the caller may see. Absent when the caller may not read deals, because a zero would claim the stage is empty. `archiveStage` refuses with `stage_occupied` on every live deal, counted whether or not the caller may see it, so a zero here does not guarantee the removal succeeds. */
             readonly deal_count?: number;
+        };
+        /** @description Whether Margince can move a deal forward out of this stage by itself. Present on an open stage with a later open stage in its pipeline, and absent on every other stage. */
+        StageAutomaticMove: {
+            /** @description The installation switch for automatic stage moves. Each deal owner also has their own switch, which this does not report. */
+            enabled: boolean;
+            /** @description The stage asks for something an automatic move can check. */
+            ready: boolean;
+            /**
+             * @description Why the stage is not ready. `manual_only` means a required criterion is settled by its own record, such as a signed document, so a person moves the deal.
+             * @enum {string}
+             */
+            blocked_reason?: "no_criteria" | "optional_only" | "manual_only";
+            /** @description Starting points for a stage that asks for nothing. Nothing is saved until an admin adds one. */
+            suggested_criteria?: components["schemas"]["SuggestedExitCriterion"][];
+        };
+        SuggestedExitCriterion: {
+            /**
+             * @description Names the suggestion
+             * @enum {string}
+             */
+            code: "buyer_need" | "next_step";
+            /** @enum {string} */
+            kind: "buyer_confirmed" | "event_held" | "document_signed" | "role_identified" | "terms_accepted" | "custom" | "legal_reviewed";
+        };
+        /** @description What the deal's current stage asks for, and which of it the evidence shows. */
+        DealStageCheck: {
+            /** Format: uuid */
+            stage_id: string;
+            stage_name: string;
+            stage_name_translations?: components["schemas"]["LabelTranslations"];
+            automatic_move?: components["schemas"]["StageAutomaticMove"];
+            criteria: components["schemas"]["DealStageCriterion"][];
+        };
+        DealStageCriterion: {
+            /** Format: uuid */
+            criterion_id: string;
+            label: string;
+            /** @enum {string} */
+            kind: "buyer_confirmed" | "event_held" | "document_signed" | "role_identified" | "terms_accepted" | "custom" | "legal_reviewed";
+            required: boolean;
+            /** @description The evidence recorded on this deal settles the criterion. */
+            met: boolean;
         };
         /** @description The stage's live exit criteria, split by whether each blocks a deal leaving. */
         StageExitCriteriaCounts: {
@@ -48874,6 +48918,8 @@ export interface components {
         StageEvidenceListResponse: {
             data: components["schemas"]["StageEvidence"][];
             page: components["schemas"]["PageInfo"];
+            /** @description Present for an open deal, for a caller who may read pipelines. */
+            stage_check?: components["schemas"]["DealStageCheck"];
         };
         DealWinEvidence: {
             /**
