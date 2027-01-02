@@ -14,7 +14,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-// holdNote holds the filed note when a recap hook asked to, and says whether
+// holdNote holds the filed note when a recap hook asked to. It says whether
 // the note is held, with the version the hold left it at. A note already held
 // stays held. A later recap cannot change that.
 func holdNote(engine context.Context, tx pgx.Tx, acts *activities.Store, note commonapi.Activity, heldBy string) (held bool, version int64, err error) {
