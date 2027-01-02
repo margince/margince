@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { finishReindex } from "./reindex.mjs";
 const { chromium, expect } = createRequire(
 	new URL("../../frontend/package.json", import.meta.url),
 )("@playwright/test");
@@ -110,13 +111,18 @@ try {
 				maxRedirects: 0,
 			});
 			assert.ok([200, 501].includes(index.status()), "reindex status");
-			if (index.status() === 200 && (await index.json()).reindex_needed) {
-				const started = await api.post(app + "/v1/embeddings/reindex", {
-					maxRedirects: 0,
-					data: {},
+			if (index.status() === 200)
+				await finishReindex({
+					readStatus: () => read("embeddings/reindex/status"),
+					start: async () => {
+						const started = await api.post(app + "/v1/embeddings/reindex", {
+							maxRedirects: 0,
+							data: {},
+						});
+						assert.ok([202, 409].includes(started.status()), "reindex start");
+					},
+					pause: () => page.waitForTimeout(5000),
 				});
-				assert.ok([202, 409].includes(started.status()), "reindex start");
-			}
 		}
 		if (seat === "admin") {
 			const marks = new Set();

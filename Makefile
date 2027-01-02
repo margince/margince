@@ -260,6 +260,7 @@ CHECK_LANE_LOGS ?= .tmp/check-lanes
 demo-check:
 	@python3 -B scripts/demo/test_edition.py
 	@python3 -B scripts/demo/impact.py
+	@node --test scripts/demo/reindex.test.mjs
 
 demo-seed:
 	@bash scripts/seed-dev.sh --edition

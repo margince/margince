@@ -7,6 +7,7 @@ import unittest
 from collections import Counter
 from datetime import date, timedelta
 from pathlib import Path
+from unittest import mock
 from email import policy
 from email.parser import BytesParser
 from impact import impact
@@ -17,7 +18,7 @@ from export import export
 from guide import guide
 from history import history
 from load import Seed
-from localize import CURRENCY, local_amount, minor_units, text_date
+from localize import CURRENCY, PER_EURO, local_amount, minor_units, text_date
 from mail import addresses, seller_seat, timestamp
 from identities import FAMILIES, FOREIGN, GIVEN, IDENTITIES, PUBLIC_FIGURES, address, ascii_words
 
@@ -404,6 +405,13 @@ class VietnameseEdition(unittest.TestCase):
         for name in foreign:
             self.assertFalse(set(name.split()) & {*FAMILIES, *GIVEN["m"], *GIVEN["f"]})
         self.assertGreater(len(vietnamese), 0.99 * len(self.names))
+
+    def test_the_forecast_labels_follow_the_seeded_deals(self):
+        for rate, first, second in ((25_000, "1.000.000.000", "1.500.000.000"), (20_000, "800.000.000", "1.200.000.000")):
+            with mock.patch.dict(PER_EURO, VND=rate), tempfile.TemporaryDirectory() as directory:
+                export("vi", date(2028, 2, 29), Path(directory))
+                html = (Path(directory) / "index.html").read_text()
+                self.assertIn(f"{first} đồng + {second} đồng", re.sub(r"<[^>]+>", "", html))
 
     def test_money_dates_companies_and_addresses_are_local(self):
         for text in self.texts:

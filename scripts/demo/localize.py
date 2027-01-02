@@ -25,5 +25,11 @@ def text_amount(amount, locale):
     return f"{amount:,}".replace(",", ".") if locale == "vi" else str(amount)
 
 
+def label_amount(minor, currency, locale):
+    """The figure as a heading writes it, with its currency."""
+    amount = major_units(minor, currency)
+    return f"{text_amount(amount, locale)} đồng" if locale == "vi" else f"€{amount:,}"
+
+
 def text_date(day, locale):
     return date.fromisoformat(day).strftime("%d/%m/%Y") if locale == "vi" else day

@@ -85,7 +85,7 @@ STORIES = [
         "expand",
         "Expansion|Erweiterung|Mở rộng",
         "Can we add a second site for {product} by {due}?|Können wir bis {due} einen zweiten Standort für {product} ergänzen?|Bên mình triển khai {product} thêm ở cơ sở thứ hai trước ngày {due} được không?",
-        "Compare the new request with the existing order.|Anfrage und bestehenden Auftrag vergleichen.|So yêu cầu mới với đơn hàng hiện có.",
+        "Compare the new request with the existing order.|Anfrage und bestehenden Auftrag vergleichen.|So sánh yêu cầu mới với đơn hàng hiện có.",
         "Original purchase stays intact.|Der ursprüngliche Auftrag bleibt erhalten.|Đơn hàng ban đầu giữ nguyên.",
     ),
     (

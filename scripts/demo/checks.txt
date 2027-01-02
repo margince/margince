@@ -24,7 +24,7 @@ L08 lead3 Compare similar names using email and company|Ähnliche Namen über Ad
 L09 lead4 Check the existing team reply before drafting|Teamantwort vor neuem Entwurf prüfen|Kiểm tra thư đồng nghiệp đã gửi trước khi soạn
 L10 lead520 Compare untouched imports on either side of expiry|Unberührte Importe vor und nach der Frist vergleichen|So sánh dữ liệu nhập chưa xử lý trước và sau hạn
 L11 lead400 Reopen a rejected inquiry and retain its reason|Abgelehnte Anfrage mit Begründung wieder öffnen|Mở lại yêu cầu bị từ chối và giữ lý do
-L12 lead25 Change owner once and check the recipient’s queue|Zuständigkeit wechseln und Eingang prüfen|Đổi người phụ trách và kiểm tra Danh sách công việc
+L12 lead25 Change owner once and check the recipient’s queue|Zuständigkeit wechseln und Eingang des neuen Zuständigen prüfen|Đổi người phụ trách và kiểm tra Danh sách công việc của người phụ trách mới
 L13 lead26 Correct an invalid qualification without a second contact|Fehlqualifizierung ohne Doppelkontakt berichtigen|Sửa đánh giá sai mà không tạo liên hệ trùng
 L14 lead0 Link only the requested product|Nur das angefragte Produkt verknüpfen|Chỉ liên kết sản phẩm được hỏi
 L15 lead1 Reject incomplete consent without losing the submission|Fehlende Einwilligung anzeigen und Anfrage bewahren|Báo thiếu đồng ý và giữ yêu cầu
