@@ -30,6 +30,7 @@ import (
 type dealTopicFixture struct {
 	Subject string `json:"subject"`
 	Body    string `json:"body"`
+	Quote   string `json:"quote"`
 	Deals   []struct {
 		Name    string   `json:"name"`
 		Project string   `json:"project"`
@@ -69,7 +70,7 @@ func (dealTopicCases) Prepare(fixture, expected json.RawMessage) (aitasks.Prepar
 			return nil, fmt.Errorf("capture_classify/deal_topic: the scenario expects %q for deal %d, which is not about|not_about|unsure", verdict, i+1)
 		}
 	}
-	in := dealTopicInput{Subject: f.Subject, Body: f.Body}
+	in := dealTopicInput{Subject: f.Subject, Body: f.Body, Quote: f.Quote}
 	for _, deal := range f.Deals {
 		in.Deals = append(in.Deals, dealTopicDeal{ID: ids.NewV7(), Name: deal.Name, Project: deal.Project, Recent: deal.Recent})
 	}
