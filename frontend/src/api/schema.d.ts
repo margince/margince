@@ -16114,8 +16114,8 @@ export interface paths {
          * The chat recaps an extension held, for the member who may release them.
          * @description An extension's recap hook may hold the recap of a linked channel. A held recap is read by
          *     nobody: not the channel's participants, not the owner of its record, not its author. This
-         *     list names each one by its title and its record and never shows its text. Needs the right
-         *     to change capture settings.
+         *     list names each one by its channel and the time it was held, and shows neither its title nor its
+         *     text. Needs the right to change capture settings.
          */
         get: operations["listHeldChatRecaps"];
         put?: never;
@@ -16141,7 +16141,7 @@ export interface paths {
         /**
          * Open a held chat recap to the readers of its record.
          * @description Needs the right to change capture settings, and a recent sign-in. The recap then reads as
-         *     any recap does. It is not held again. The audit trail names who released it. A recap that
+         *     any recap does, with the audience it had before the hold. It is not held again. The audit trail names who released it. A recap that
          *     is not held answers `404`, so a repeat writes nothing.
          */
         post: operations["releaseHeldChatRecap"];
@@ -35258,11 +35258,9 @@ export interface components {
         HeldChatRecap: {
             /** Format: uuid */
             id: string;
-            title: string;
-            /** @description The kind of record the recap is filed under. */
-            record_type: string;
-            /** Format: uuid */
-            record_id: string;
+            /** @description The chat provider the recap came from. */
+            provider: string;
+            channel_name: string;
             /** Format: date-time */
             held_at: string;
         };

@@ -32,7 +32,7 @@ func (h chatRecapHoldHandlers) ListHeldChatRecaps(w http.ResponseWriter, r *http
 	out := capturecontract.HeldChatRecapListResponse{Data: make([]capturecontract.HeldChatRecap, 0, len(held))}
 	for _, recap := range held {
 		out.Data = append(out.Data, capturecontract.HeldChatRecap{
-			Id: openapi_types.UUID(recap.ID), Title: recap.Title, RecordType: recap.RecordType, RecordId: openapi_types.UUID(recap.RecordID), HeldAt: recap.HeldAt,
+			Id: openapi_types.UUID(recap.ID), Provider: recap.Provider, ChannelName: recap.ChannelName, HeldAt: recap.HeldAt,
 		})
 	}
 	httperr.WriteJSON(w, http.StatusOK, out)

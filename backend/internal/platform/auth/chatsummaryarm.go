@@ -13,7 +13,7 @@ import (
 
 // RecapHeldReason is the audience_reason of a recap an extension hook held. The
 // note's audience is `selected` with no member, and every gate below refuses it
-// to every person, its author and the owner of its record included.
+// to every reader, its author and the owner of its record included.
 const RecapHeldReason = "recap_held"
 
 // RecapHeldSQL is true for a recap that is held, whoever asks.

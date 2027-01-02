@@ -1369,13 +1369,12 @@ type DomainQuestionPage struct {
 
 // HeldChatRecap defines model for HeldChatRecap.
 type HeldChatRecap struct {
-	HeldAt   time.Time          `json:"held_at"`
-	Id       openapi_types.UUID `json:"id"`
-	RecordId openapi_types.UUID `json:"record_id"`
+	ChannelName string             `json:"channel_name"`
+	HeldAt      time.Time          `json:"held_at"`
+	Id          openapi_types.UUID `json:"id"`
 
-	// RecordType The kind of record the recap is filed under.
-	RecordType string `json:"record_type"`
-	Title      string `json:"title"`
+	// Provider The chat provider the recap came from.
+	Provider string `json:"provider"`
 }
 
 // HeldChatRecapListResponse defines model for HeldChatRecapListResponse.

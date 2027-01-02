@@ -145,7 +145,7 @@ func TestARecapHookHoldsANoteUnderADeclaredReasonWithoutChangingIt(t *testing.T)
 	}
 }
 
-func TestARecapHoldOutsideTheRulesIsIgnoredAndNoHookClearsOne(t *testing.T) {
+func TestARecapHoldNeedsADeclaredReasonAndSurvivesABadTextChange(t *testing.T) {
 	reply := chatsummary.Reply{Title: "Deal", Summary: "Renewal agreed."}
 	if got := NewRecap(serve(recapUnit("a", nil, holdNote("made_up")))).Note(context.Background(), subject, reply); got.HeldBy != "" {
 		t.Errorf("a hold with an undeclared reason held the note for %q", got.HeldBy)
@@ -154,8 +154,8 @@ func TestARecapHoldOutsideTheRulesIsIgnoredAndNoHookClearsOne(t *testing.T) {
 		n.Title, n.Hold, n.Reason = " ", true, "declared"
 		return n, nil
 	}
-	if got := NewRecap(serve(recapUnit("a", nil, blank))).Note(context.Background(), subject, reply); got.HeldBy != "" || got.Title != "Deal" {
-		t.Errorf("a hold beside a blank title = %+v, want the whole answer ignored", got)
+	if got := NewRecap(serve(recapUnit("a", nil, blank))).Note(context.Background(), subject, reply); got.HeldBy != "a" || got.Title != "Deal" {
+		t.Errorf("a hold beside a blank title = %+v, want the hold kept and the text dropped", got)
 	}
 	units := serve(recapUnit("a", nil, holdNote("declared")), recapUnit("b", nil, retitle("Other", "declared")))
 	if got := NewRecap(units).Note(context.Background(), subject, reply); got.HeldBy != "a" || got.Title != "Other" {

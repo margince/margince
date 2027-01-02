@@ -25227,8 +25227,8 @@ paths:
       description: |
         An extension's recap hook may hold the recap of a linked channel. A held recap is read by
         nobody: not the channel's participants, not the owner of its record, not its author. This
-        list names each one by its title and its record and never shows its text. Needs the right
-        to change capture settings.
+        list names each one by its channel and the time it was held, and shows neither its title nor its
+        text. Needs the right to change capture settings.
       responses:
         '200':
           description: The held recaps, newest first.
@@ -25250,7 +25250,7 @@ paths:
       summary: Open a held chat recap to the readers of its record.
       description: |
         Needs the right to change capture settings, and a recent sign-in. The recap then reads as
-        any recap does. It is not held again. The audit trail names who released it. A recap that
+        any recap does, with the audience it had before the hold. It is not held again. The audit trail names who released it. A recap that
         is not held answers `404`, so a repeat writes nothing.
       responses:
         '204': { description: Released. }
@@ -51927,12 +51927,11 @@ components:
     HeldChatRecap:
       type: object
       additionalProperties: false
-      required: [id, title, record_type, record_id, held_at]
+      required: [id, provider, channel_name, held_at]
       properties:
         id: { type: string, format: uuid }
-        title: { type: string, maxLength: 500 }
-        record_type: { type: string, maxLength: 40, description: The kind of record the recap is filed under. }
-        record_id: { type: string, format: uuid }
+        provider: { type: string, maxLength: 40, description: The chat provider the recap came from. }
+        channel_name: { type: string, maxLength: 500 }
         held_at: { type: string, format: date-time }
     CaptureCounterpartyHoldListResponse:
       type: object

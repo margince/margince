@@ -108,7 +108,7 @@ func TestAHeldRecapIsFiledHeldAndNoMemberIsItsReader(t *testing.T) {
 
 // Each reader of a recap note answers for the deal's owner, a colleague who
 // reads the whole deal and the admin. The author of a chosen recap is the
-// system here, so the person who picked the message has no arm of their own.
+// system here, so the member who picked the message has no arm of their own.
 func TestNoReaderOfARecapNoteSeesAHeldOne(t *testing.T) {
 	t.Parallel()
 	e := setupHeld(t)
@@ -219,8 +219,8 @@ func TestReleasingAHeldRecapOpensItToItsRecordsReadersOnceAndIsAudited(t *testin
 	t.Parallel()
 	e := setupHeld(t)
 	held, err := e.store().ListHeldChatSummaries(e.memberIn(t, e.admin))
-	if err != nil || len(held) != 1 || held[0].ID != e.note || held[0].RecordType != chatlinks.RecordDeal || held[0].RecordID != e.deal || held[0].Title != "Two-year discount asked" {
-		t.Fatalf("held list = %+v, %v; want the recap by title and deal", held, err)
+	if err != nil || len(held) != 1 || held[0].ID != e.note || held[0].ChannelName == "" {
+		t.Fatalf("held list = %+v, %v; want the recap by its channel", held, err)
 	}
 	if err := e.release(t, e.admin); err != nil {
 		t.Fatal(err)
@@ -240,5 +240,44 @@ func TestReleasingAHeldRecapOpensItToItsRecordsReadersOnceAndIsAudited(t *testin
 	e.pull(t)
 	if held, _ := e.store().ListHeldChatSummaries(e.memberIn(t, e.admin)); len(held) != 0 {
 		t.Errorf("a replayed pull held the released recap again: %+v", held)
+	}
+}
+
+// A hold and its release put the audience back as it was, and never widen it.
+func TestReleasingAHeldRecapRestoresTheAudienceItHadBeforeTheHold(t *testing.T) {
+	t.Parallel()
+	e := setupHeld(t)
+	ctx := context.Background()
+	e.exec(t, `UPDATE activity SET audience = 'participants', audience_reason = NULL WHERE id = $1`, e.note)
+	err := database.WithTx(ctx, e.pool, func(tx pgx.Tx) error {
+		engine := principal.WithCorrelationID(principal.WithActor(ctx, chatLinksPrincipal), ids.NewV7())
+		return e.store().HoldChatSummaryTx(engine, tx, ids.ActivityID{UUID: e.note}, "vetting-unit")
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := e.release(t, e.admin); err != nil {
+		t.Fatal(err)
+	}
+	var audience string
+	var reason *string
+	if err := e.pullEnv.owner.QueryRow(ctx, `SELECT audience, audience_reason FROM activity WHERE id = $1`, e.note).Scan(&audience, &reason); err != nil {
+		t.Fatal(err)
+	}
+	if audience != "participants" || reason != nil {
+		t.Fatalf("after release audience = %q, reason = %v; want participants with no reason", audience, reason)
+	}
+}
+
+// Filing a message again replays the note already there, and a member who may
+// not read the deal learns nothing of it.
+func TestAReplayedFilingShowsAMemberWhoCannotReadTheNoteNothing(t *testing.T) {
+	t.Parallel()
+	e := setupHeld(t)
+	e.exec(t, `UPDATE activity SET audience = 'workspace', audience_reason = NULL WHERE id = $1`, e.note)
+	outsider := e.outsider(t)
+	note, err := e.filer.FileMessage(e.memberIn(t, outsider), chatlinks.RecordDeal, e.deal, "1", false)
+	if err == nil {
+		t.Fatalf("a member who cannot read the note was given it: %+v", note)
 	}
 }

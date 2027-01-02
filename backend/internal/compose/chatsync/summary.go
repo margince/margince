@@ -26,6 +26,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/identity"
+	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -394,7 +395,17 @@ func (f filing) reuseNote(ctx context.Context, tx pgx.Tx, filed ids.UUID, reply 
 	if f.root != nil {
 		return f.acts.ReviseChatSummaryTx(ctx, tx, id, activities.ChatSummaryRevision{Subject: reply.Title, Body: body, Metadata: raw})
 	}
-	return f.acts.GetActivityTx(principal.WithActor(ctx, chatLinksPrincipal), tx, id, storekit.IncludeArchived, activities.CustomColumns{})
+	note, err := f.acts.GetActivityTx(ctx, tx, id, storekit.IncludeArchived, activities.CustomColumns{})
+	if !errors.Is(err, apperrors.ErrNotFound) {
+		return note, err
+	}
+	// The member cannot read it. The engine looks only to learn whether a hook
+	// held it, and anything else stays the member's own refusal.
+	held, engineErr := f.acts.GetActivityTx(principal.WithActor(ctx, chatLinksPrincipal), tx, id, storekit.IncludeArchived, activities.CustomColumns{})
+	if engineErr == nil && held.AudienceReason != nil && *held.AudienceReason == auth.RecapHeldReason {
+		return held, nil
+	}
+	return note, err
 }
 
 // priorNote finds a note of the talk on the link's own record. It looks under

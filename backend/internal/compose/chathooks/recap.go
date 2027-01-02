@@ -78,13 +78,21 @@ func (u units) recapNote(ctx context.Context, s chatsync.RecapSubject, reply cha
 		})
 		if err != nil {
 			slog.Warn("compose: a recap hook failed, so the recap is written without it", "unit", unit.Name, "hook", hookRecapOutput, "err", err)
-			return reply
+			continue
 		}
 		changed := out.Title != in.Title || out.Summary != in.Summary || !slices.Equal(out.Decisions, in.Decisions) || !slices.Equal(out.OpenQuestions, in.OpenQuestions)
 		if !changed && !out.Hold {
 			continue
 		}
-		if !slices.Contains(unit.ChatHooks.Reasons, out.Reason) || (changed && !noteWithinBounds(out)) {
+		if !slices.Contains(unit.ChatHooks.Reasons, out.Reason) {
+			logRecap(unit, hookRecapOutput, out.Reason, "ignored")
+			continue
+		}
+		// A hold never depends on the text: an out-of-bounds change is dropped alone.
+		if out.Hold && reply.HeldBy == "" {
+			reply.HeldBy = string(unit.Name)
+		}
+		if changed && !noteWithinBounds(out) {
 			logRecap(unit, hookRecapOutput, out.Reason, "ignored")
 			continue
 		}
@@ -95,9 +103,6 @@ func (u units) recapNote(ctx context.Context, s chatsync.RecapSubject, reply cha
 		logRecap(unit, hookRecapOutput, out.Reason, result)
 		if changed {
 			reply.Title, reply.Summary, reply.Decisions, reply.OpenQuestions = strings.TrimSpace(out.Title), strings.TrimSpace(out.Summary), out.Decisions, out.OpenQuestions
-		}
-		if out.Hold && reply.HeldBy == "" {
-			reply.HeldBy = string(unit.Name)
 		}
 	}
 	return reply
