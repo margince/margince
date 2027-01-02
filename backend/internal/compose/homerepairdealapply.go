@@ -17,6 +17,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/dealverdict"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/datatask"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -133,7 +134,7 @@ func applyHomeRepairDeal(ctx context.Context, tx pgx.Tx, pool *pgxpool.Pool, exp
 	case err != nil && !wrote:
 		return false, err
 	case err != nil:
-		// The direct write has committed on its own, so the cards wait for the nightly reading.
+		// The direct write stays in the batch and the failed savepoint is gone, so the cards wait for the nightly reading.
 		slog.WarnContext(ctx, "deal cards were not staged after the direct write", "deal", expected.ID, "error", err)
 		return true, nil
 	case wrote || staged:
@@ -155,7 +156,8 @@ func applyDealChanges(
 	if err := tx.QueryRow(ctx, `SELECT count(*) FROM offer o WHERE o.deal_id = $1 AND o.archived_at IS NULL AND o.accepted_at IS NOT NULL`, expected.ID).Scan(&read.acceptedOffers); err != nil {
 		return false, "", "", err
 	}
-	outcomes, _, err := pass.applyAsOwner(ctx, verdictCandidate{deal: expected.ID, owner: member, switched: switched}, read, changes)
+	// Joined to the batch transaction, so a later failure in the batch rolls this write back with it.
+	outcomes, _, err := pass.applyAsOwner(database.WithHeldTx(ctx, tx), verdictCandidate{deal: expected.ID, owner: member, switched: switched}, read, changes)
 	if replySkippable(err) {
 		return false, "", classificationSkipReason(err), nil
 	}
