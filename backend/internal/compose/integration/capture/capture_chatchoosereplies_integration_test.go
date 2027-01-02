@@ -136,9 +136,17 @@ func TestTwoChoiceQuestionsThatReadTheSameGoOutApartAndAReplyFilesOnlyItsOwnSet(
 		if n := len(c.n.provider2.messages()); n != 4 {
 			t.Fatalf("messages sent = %d, want both questions and one choice question for each set", n)
 		}
-		c.used("r3", c.n.askID(3), "1", nil)
-		if c.held(a) == c.held(b) {
-			t.Fatal("a reply to one choice question did not file exactly its own set")
+		quoted := c.n.askID(3)
+		mine, other := a, b
+		if c.asksAbout(quoted, b) {
+			mine, other = b, a
+		}
+		if !c.asksAbout(quoted, mine) {
+			t.Fatalf("the choice question %s names neither set", quoted)
+		}
+		c.used("r3", quoted, "1", nil)
+		if c.held(mine) || !c.held(other) {
+			t.Fatal("a reply to one choice question did not file exactly the set it asks about")
 		}
 	}, "whatsapp", "telegram")
 }
@@ -187,6 +195,12 @@ func (r choicesErasedMidRead) Namesakes(context.Context, ids.UUID, connector.Cha
 
 func (choicesErasedMidRead) Chosen(_ context.Context, _, contact ids.UUID) (ids.UUID, bool, error) {
 	return contact, true, nil
+}
+
+// asksAbout says the sent notice message asks about forward's set.
+func (c *clarifyCase) asksAbout(message string, forward ids.UUID) bool {
+	c.t.Helper()
+	return wsCount(c.t, c.e, `SELECT count(*) FROM capture_chat_notice WHERE message_id = $1 AND activity_id = $2`, message, forward) == 1
 }
 
 // eraseTheCustomer erases a contact that holds the customer's account, which
