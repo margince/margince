@@ -32,6 +32,8 @@ type Sweep struct {
 	Senders func(db *database.DB) capture.ChatSenders
 	Now     func() time.Time
 	Log     *slog.Logger
+	// PublicBaseURL is the app the replies link a contact in.
+	PublicBaseURL string
 }
 
 // SendersOf is the registry's resolver, the one the comms send path uses, bound
@@ -58,6 +60,6 @@ func (s Sweep) asker(workspace ids.UUID) *capture.ChatAsker {
 	db := database.ForInstallation(s.Pool)
 	return &capture.ChatAsker{
 		DB: db, Members: chatmembers.New(s.Pool, s.Rbac), Names: contactNames{db: db, rbac: s.Rbac},
-		Senders: s.Senders(db), Now: s.Now, Log: s.Log,
+		Senders: s.Senders(db), Now: s.Now, Log: s.Log, PublicBaseURL: s.PublicBaseURL,
 	}
 }

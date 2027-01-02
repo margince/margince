@@ -211,7 +211,7 @@ The 27 tables owned by `capture`, as the migrations build them. [Back to the ent
 
 ## capture_chat_notice
 
-12 columns · primary key `(id)` · referenced by 0 foreign keys
+14 columns · primary key `(id)` · referenced by 0 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
@@ -222,9 +222,11 @@ The 27 tables owned by `capture`, as the migrations build them. [Back to the ent
 | `claimed_at` | `timestamp with time zone` |  |  |
 | `connection_id` | `uuid` |  | Points at `channel_connection.id`. |
 | `event_hash` | `bytea` | yes |  |
-| `kind` | `text` | yes | One of `confirmed`, `filed`, `settled`, `guide`, `pick`, `early` and 1 more. |
+| `kind` | `text` | yes | One of `confirmed`, `filed`, `settled`, `guide`, `pick`, `early` and 4 more. |
 | `member_id` | `uuid` | yes | Points at `app_user.id`. |
 | `message_id` | `text` |  |  |
+| `send_attempts` | `smallint`, default `0` | yes |  |
+| `send_next_at` | `timestamp with time zone` |  |  |
 | `written_at` | `timestamp with time zone` | yes |  |
 | `created_at` | `timestamp with time zone`, default `now()` | yes | When the row was created. Set once. |
 
@@ -241,7 +243,7 @@ The 27 tables owned by `capture`, as the migrations build them. [Back to the ent
 - `capture_chat_notice_chat_hash_check`: `CHECK ((octet_length(chat_hash) = 32))`
 - `capture_chat_notice_connection_id_event_hash_key`: `UNIQUE NULLS NOT DISTINCT (connection_id, event_hash)`
 - `capture_chat_notice_event_hash_check`: `CHECK ((octet_length(event_hash) = 32))`
-- `capture_chat_notice_kind_check`: `CHECK ((kind = ANY (ARRAY['confirmed', 'filed', 'settled', 'guide', 'pick', 'early', 'hint'])))`
+- `capture_chat_notice_kind_check`: `CHECK ((kind = ANY (ARRAY['confirmed', 'filed', 'settled', 'guide', 'pick', 'early', 'hint', 'choose', 'rechoose', 'kept'])))`
 
 **Indexes**
 
@@ -1063,7 +1065,7 @@ The 27 tables owned by `capture`, as the migrations build them. [Back to the ent
 
 ## raw_capture
 
-24 columns · primary key `(id)` · referenced by 2 foreign keys
+29 columns · primary key `(id)` · referenced by 2 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
@@ -1071,6 +1073,11 @@ The 27 tables owned by `capture`, as the migrations build them. [Back to the ent
 | `ask_acked_at` | `timestamp with time zone` |  |  |
 | `ask_attempts` | `smallint`, default `0` | yes |  |
 | `ask_batch_id` | `uuid` |  |  |
+| `ask_choice_at` | `timestamp with time zone` |  |  |
+| `ask_choice_contacts` | `uuid[]` |  |  |
+| `ask_choice_name` | `text` |  |  |
+| `ask_choice_retold_at` | `timestamp with time zone` |  |  |
+| `ask_choice_user` | `text` |  |  |
 | `ask_claimed_at` | `timestamp with time zone` |  |  |
 | `ask_followup_at` | `timestamp with time zone` |  |  |
 | `ask_hint_count` | `smallint`, default `0` | yes |  |

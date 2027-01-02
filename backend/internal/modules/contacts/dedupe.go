@@ -130,6 +130,9 @@ type ContactCandidate struct {
 	// a name and no key. So it is stated by whoever knows what they will do with
 	// the answer.
 	QueueNameCollisions bool
+	// AllRivals names every review match the lanes read, not only the best few.
+	// A caller that narrows them by its own rule keeps a few after that.
+	AllRivals bool
 	// ExcludeID leaves one contact out of the candidate set: the contact being
 	// re-checked after a rename, which would otherwise match itself perfectly
 	// and hide every real twin behind the self-score.
@@ -436,4 +439,12 @@ func mailDomainsOf(addresses []string) []string {
 		}
 	}
 	return domains
+}
+
+// rivalLimit is how many review matches the candidate's check names.
+func (c ContactCandidate) rivalLimit() int {
+	if c.AllRivals {
+		return dedupeCandidateRows
+	}
+	return dedupeRivalLimit
 }

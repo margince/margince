@@ -38,12 +38,12 @@ type Sink struct {
 	ensurer           CounterpartyEnsurer
 	partyAuthority    PartyAuthority
 	channelEnsurer    ChannelCounterpartyEnsurer
+	choices           ContactChoices
 	chatHooks         ChatHooks
 	businessChatWork  businessChatSettler
 	businessReplyEcho BusinessReplyEcho
 	transactional     *TransactionalList
-	// files is the timeline module's attachment writer. Nil is a role that
-	// keeps no files: messages still land, and their attachments do not.
+	// files is the timeline module's attachment writer. Nil keeps no files; messages still land.
 	files        FileKeeper
 	meetingNotes MeetingNotesWriter
 	// now dates the meeting-notes window. Nil is the wall clock.

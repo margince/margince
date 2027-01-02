@@ -19,7 +19,7 @@ import (
 // keeps five dismissed look-alikes from hiding a real duplicate ranked sixth.
 // A create names no subject, so nothing is paired with it yet.
 func newRivals[T any](ctx context.Context, tx pgx.Tx, entityType string, subject *ids.UUID,
-	ranked []T, rivalOf func(T) ids.UUID,
+	ranked []T, rivalOf func(T) ids.UUID, limit int,
 ) ([]T, error) {
 	if subject != nil && len(ranked) > 0 {
 		paired, err := pairedWith(ctx, tx, entityType, *subject, ranked, rivalOf)
@@ -34,7 +34,7 @@ func newRivals[T any](ctx context.Context, tx pgx.Tx, entityType string, subject
 		}
 		ranked = kept
 	}
-	return ranked[:min(len(ranked), dedupeRivalLimit)], nil
+	return ranked[:min(len(ranked), limit)], nil
 }
 
 // heldPairSQL is the condition that dedupe_candidate row d is a pair the queue
@@ -88,7 +88,7 @@ func keepNewRivals(ctx context.Context, tx pgx.Tx, c CompanyCandidate, match Com
 		subject = &c.ExcludeID.UUID
 	}
 	ranked, err := newRivals(ctx, tx, entityCompany, subject, match.Ranked,
-		func(r CompanyCandidateScore) ids.UUID { return r.CompanyID.UUID })
+		func(r CompanyCandidateScore) ids.UUID { return r.CompanyID.UUID }, dedupeRivalLimit)
 	if err != nil {
 		return CompanyMatch{}, err
 	}

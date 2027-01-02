@@ -34,8 +34,7 @@ var ErrChatMessageConsumed = fmt.Errorf("capture: the message answers or echoes 
 // caller skips the forward.
 var ErrHeldForwardGone = errors.New("capture: the forward is no longer held")
 
-// clarificationHandler is implemented by a Sink that can recognise a question's
-// answer or echo.
+// clarificationHandler is a Sink that recognises a question's answer or echo.
 type clarificationHandler interface {
 	HandleClarification(ctx context.Context, binding connector.ChatBinding, msg connector.ChatMessage) (bool, error)
 }
@@ -67,6 +66,11 @@ func (s *Sink) HandleClarification(ctx context.Context, binding connector.ChatBi
 	if identity, name, named := customerNamedBy(binding, msg); named && s.channelEnsurer != nil {
 		if answered, err := s.consumeAnswer(ctx, binding, msg, identity, name); err != nil || answered {
 			return answered, err
+		}
+	}
+	if msg.SharedContact == nil {
+		if chose, err := s.consumeChoice(ctx, binding, msg); err != nil || chose {
+			return chose, err
 		}
 	}
 	if binding.Provider == zalo.Provider && msg.SharedContact == nil {
@@ -253,7 +257,14 @@ func (s *Sink) consumeAnswer(ctx context.Context, binding connector.ChatBinding,
 	if colleague {
 		return true, s.refuseColleagueAnswer(ctx, binding, msg, member)
 	}
-	return true, s.fileAnswered(ctx, binding, msg, member, target, identity, name)
+	alike, err := s.namesakes(ctx, member, identity, name)
+	if err != nil {
+		return false, err
+	}
+	if len(alike) > 0 {
+		return true, s.askWhichContact(ctx, binding, msg, member, target, identity, name, alike)
+	}
+	return true, s.fileAnswered(ctx, binding, msg, member, target, identity, name, answerFiling{})
 }
 
 // consumeLateAnswer uses up an answer to a batch filed already. One that quotes
@@ -308,7 +319,7 @@ func askedMessagesTx(ctx context.Context, tx pgx.Tx, member ids.UUID, binding co
 		   AND starts_with(a.source_id, @chat)
 		   AND coalesce(r.ask_sent_at, r.ask_claimed_at) > now() - make_interval(secs => @window)
 		 ORDER BY coalesce(r.ask_sent_at, r.ask_claimed_at) DESC, a.id`, pgx.StrictNamedArgs{
-		"member": member, "connection": nullable(binding.Connection), sqlArgChat: chatSourcePrefix(binding, msg),
+		sqlArgMember: member, sqlArgConnection: nullable(binding.Connection), sqlArgChat: chatSourcePrefix(binding, msg),
 		"thread": chatKeys(binding, msg).ThreadKey, "window": pendingforward.Window.Seconds(),
 	})
 	if err != nil {
@@ -404,15 +415,16 @@ func (s *Sink) askWhichBatch(ctx context.Context, binding connector.ChatBinding,
 // names, as the member who forwarded them, then uses up the answer. A message
 // that expired or that the member filed by hand since it was read is left alone.
 // An answer with nothing left to file is used up all the same, since the
-// forwards it answers are gone.
+// forwards it answers are gone. filing is what the member chose, if asked.
 func (s *Sink) fileAnswered(ctx context.Context, binding connector.ChatBinding, msg connector.ChatMessage, member ids.UUID, batch []askedMessage,
-	identity connector.ChannelIdentity, name string,
+	identity connector.ChannelIdentity, name string, filing answerFiling,
 ) error {
 	ctx, err := memberActing(ctx, binding, member)
 	if err != nil {
 		return err
 	}
 	var ensured []ids.UUID
+	withheld := false
 	for _, m := range batch {
 		// A held forward may have expired or been filed by hand since it was read.
 		if held, err := s.stillHeld(ctx, m.activity); err != nil || !held {
@@ -421,21 +433,30 @@ func (s *Sink) fileAnswered(ctx context.Context, binding connector.ChatBinding, 
 			}
 			continue
 		}
-		_, err := s.channelEnsurer.EnsureChannelCounterparty(ctx, EnsureChannelRequest{
+		out, err := s.channelEnsurer.EnsureChannelCounterparty(ctx, EnsureChannelRequest{
 			Identity: identity, DisplayName: name, ActivityID: m.activity, Source: m.source, CapturedBy: m.capturedBy, RequireHeld: true,
-			ReviewNameCollision: true,
+			ReviewNameCollision: !filing.decided, Chosen: filing.chosen, BindChosen: filing.bind, Decided: filing.decided, ChosenBy: member,
 		})
 		if errors.Is(err, ErrHeldForwardGone) {
 			continue
+		}
+		if errors.Is(err, ErrChosenContactGone) {
+			return err
 		}
 		if err != nil {
 			return fmt.Errorf("capture: filing a held forward on the customer the member named: %w", err)
 		}
 		ensured = append(ensured, m.activity)
+		withheld = withheld || out.IdentityWithheld
 	}
 	return s.db.Tx(ctx, func(tx pgx.Tx) error {
-		if err := noteAnswerTx(ctx, tx, binding, msg, member, batch, ensured); err != nil {
+		if err := noteAnswerTx(ctx, tx, binding, msg, member, batch, ensured, withheld); err != nil {
 			return err
+		}
+		// The customer a choice was kept for is no longer needed once it is filed.
+		if _, err := tx.Exec(ctx, `UPDATE raw_capture r SET ask_choice_user = NULL, ask_choice_name = NULL, ask_choice_contacts = NULL, ask_choice_at = NULL
+			  FROM activity a WHERE a.raw_capture_id = r.id AND a.id = ANY($1) AND r.ask_choice_user IS NOT NULL`, activitiesOf(batch)); err != nil {
+			return fmt.Errorf("capture: forgetting the customer a choice was kept for: %w", err)
 		}
 		return deleteReply(ctx, tx, msg.StoredOriginal)
 	})
