@@ -250,6 +250,9 @@ func (s *Store) writeDealInTx(ctx context.Context, tx pgx.Tx,
 	if err := s.followPatchedOwner(ctx, tx, id, current, in, p); err != nil {
 		return dealUpdated{}, err
 	}
+	if err := refoldMovedProject(ctx, tx, id, p); err != nil {
+		return dealUpdated{}, err
+	}
 	return dealUpdated{current: current, changed: true}, nil
 }
 

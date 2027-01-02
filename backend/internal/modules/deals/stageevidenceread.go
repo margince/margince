@@ -25,7 +25,7 @@ import (
 // evidenceColumns is the SELECT list both evidence reads build from, in
 // scanEvidence's Scan order. evidenceSelect appends source_missing last.
 const evidenceColumns = `id, deal_id, criterion_id, source_type, source_id,
-	source_lines, snippet, author_side, commitment, met, confidence,
+	source_lines, snippet, author_side, commitment, met AND %s, confidence,
 	observed_at, extracted_by, refuted_at, refuted_by, created_at, updated_at,
 	version`
 
@@ -183,7 +183,7 @@ func (s *Store) evidenceSelect(ctx context.Context, where string, key ids.UUID) 
 		return "", nil, err
 	}
 	return storekit.SQLf(`SELECT %s, %s FROM deal_stage_evidence ev WHERE %s`,
-		evidenceColumns, missing, where), args, nil
+		fmt.Sprintf(evidenceColumns, MeetingEvidenceStandsSQL("ev")), missing, where), args, nil
 }
 
 // readEvidence answers one row by id.

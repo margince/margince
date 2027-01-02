@@ -489,8 +489,8 @@ func TestARefusalWithAnAcceptedMeetingAheadIsNotClosed(t *testing.T) {
 	}
 }
 
-// A calendar meeting nothing ties to the deal ends no silence, yet it holds the
-// automatic loss back until somebody says it is about something else.
+// A calendar meeting nothing ties to the deal ends no silence. It still holds
+// the automatic loss back until somebody says it is about something else.
 func TestAnUnjudgedMeetingEndsNoSilenceButStillHoldsTheClose(t *testing.T) {
 	t.Parallel()
 	c := setupCloseLost(t)

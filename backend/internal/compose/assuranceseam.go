@@ -120,7 +120,7 @@ var assuranceSubjectsSQL = `
 		               AND e.deal_id = d.id
 		               AND e.met
 		               AND e.refuted_at IS NULL
-		               AND %[5]s)) AS unmet_exit_criteria,
+		               AND %[5]s AND %[14]s)) AS unmet_exit_criteria,
 		       %[11]s AS mail_boxes
 		FROM deal d
 		LEFT JOIN stage s ON s.id = d.stage_id
@@ -396,7 +396,7 @@ func assuranceSubjectsQuery(now time.Time, identities string, only []ids.UUID, a
 		earlierAnswerSQL("d", "$2", arg), onlyDealSQL(only, arg),
 		// A date an import moved is the source system's history, not a push.
 		storekit.AuditNotFromAnImport("au"), dealMailboxesSQL("d"), dealseat.CurrentSQL("r"),
-		dealrole.RecordedSQL("r.role"))
+		dealrole.RecordedSQL("r.role"), deals.MeetingEvidenceStandsSQL("e"))
 }
 
 // onlyDealSQL narrows the read to the deals in only, or not at all when only is

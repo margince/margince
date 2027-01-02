@@ -258,9 +258,9 @@ type ActivityAuthorship struct {
 }
 
 // ReadActivityAuthorship answers what the evidence rules need to know about
-// one activity — which deal it reaches, when it happened, whether it carries a
-// transcript, who was on it and which side wrote it — or ErrNotFound when it
-// reaches no deal.
+// one activity: its deal, time, transcript, participants and author side. It
+// answers ErrNotFound when the activity reaches no deal. A meeting reaches only a deal it may show moving
+// (relstrength.DealProgressSQL). Of several deals the lowest id answers.
 //
 // It takes the own-domain reader rather than leaving the caller to judge the
 // sides, because both judgements it makes need the same list and reading it
@@ -308,8 +308,10 @@ func ReadActivityAuthorship(
 		       END
 		  FROM activity a
 		  JOIN activity_link l ON l.activity_id = a.id AND l.deal_id IS NOT NULL
-		 WHERE a.id = $%[1]d AND a.archived_at IS NULL%[3]s`,
-		idPos, markerPos, scope), args...).Scan(&out.DealID, &direction,
+		 WHERE a.id = $%[1]d AND a.archived_at IS NULL%[3]s
+		   AND (a.kind <> 'meeting' OR %[4]s)
+		 ORDER BY l.deal_id LIMIT 1`,
+		idPos, markerPos, scope, relstrength.DealProgressSQL("a", "l.deal_id")), args...).Scan(&out.DealID, &direction,
 		&out.OccurredAt, &out.DateOnly, &meetingStatus, &out.Kind, &out.HasTranscript,
 		&out.TranscriptLines)
 	if errors.Is(err, pgx.ErrNoRows) {

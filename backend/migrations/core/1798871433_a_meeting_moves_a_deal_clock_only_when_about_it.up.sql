@@ -5,14 +5,15 @@
 -- meeting_about_deal. Nobody judging the link is not enough. Its choice and
 -- inherited-project tests are provenance.HumanChoseDealSQL and
 -- InheritedProjectLinkSQL, held there by
--- backend/gates/dealevidencereaders_test.go. A relink writes its audit row
--- after its link, so that row refreshes the clock again. The
+-- backend/gates/dealevidencereaders_test.go. The
 -- unscoped_meetings_leave_the_deal_clock data task refolds stored clocks.
 SET LOCAL lock_timeout = '3s';
 
 CREATE FUNCTION meeting_about_deal(aid uuid, did uuid) RETURNS boolean
 LANGUAGE sql STABLE AS $$
-  SELECT EXISTS (SELECT 1 FROM activity a WHERE a.id = aid AND a.captured_by NOT LIKE 'connector:%')
+  SELECT EXISTS (SELECT 1 FROM activity a WHERE a.id = aid AND (a.captured_by LIKE 'human:%' OR a.captured_by LIKE 'agent:%')
+    AND (EXISTS (SELECT 1 FROM activity_link own WHERE own.activity_id = aid AND own.deal_id = did)
+      OR NOT EXISTS (SELECT 1 FROM activity_link own WHERE own.activity_id = aid AND own.deal_id IS NOT NULL)))
   OR EXISTS (SELECT 1 FROM activity_link r WHERE r.activity_id = aid AND r.deal_id = did AND r.deal_relevance = 'relevant')
   OR (EXISTS (SELECT 1 FROM audit_log h WHERE h.entity_type = 'activity' AND h.entity_id = aid AND h.action = 'activity_relink'
 	   AND (h.after->>'entity_type' = 'deal' OR h.before->>'entity_type' = 'deal')
@@ -20,7 +21,10 @@ LANGUAGE sql STABLE AS $$
 	   AND NOT coalesce((h.after->>'declined')::boolean, false) AND NOT EXISTS (SELECT 1 FROM audit_log n WHERE n.entity_type = 'activity' AND n.entity_id = aid AND n.action = 'activity_relink'
 	   AND (n.after->>'entity_type' = 'deal' OR n.before->>'entity_type' = 'deal')
 	   AND n.actor_type IN ('human', 'agent')
-	   AND coalesce(n.after->>'entity_id', n.before->>'entity_id') = coalesce(h.after->>'entity_id', h.before->>'entity_id') AND n.id > h.id))
+	   AND coalesce(n.after->>'entity_id', n.before->>'entity_id') = coalesce(h.after->>'entity_id', h.before->>'entity_id') AND n.id > h.id) AND NOT EXISTS (SELECT 1 FROM audit_log moved WHERE moved.entity_type = 'activity' AND moved.entity_id = aid AND moved.action = 'activity_relink'
+	   AND (moved.after->>'entity_type' = 'deal' OR moved.before->>'entity_type' = 'deal')
+	   AND moved.actor_type IN ('human', 'agent')
+	   AND moved.before->'entity_ids' ? (did)::text AND moved.id > h.id))
 	 OR EXISTS (SELECT 1 FROM activity_link marked WHERE marked.activity_id = aid
 	   AND marked.entity_type = 'deal' AND marked.deal_id = did AND marked.relevance_source = 'human'))
   OR EXISTS (SELECT 1 FROM activity_link pl JOIN deal d ON d.project_id = pl.project_id
@@ -63,19 +67,3 @@ LANGUAGE sql STABLE AS $$SELECT max(a.occurred_at)
      AND (a.kind IN ('email','message','meeting','call','note') AND ((a.kind <> 'meeting' OR ((a.meeting_status IS NULL OR a.meeting_status IN ('booked','held')) AND (a.occurred_at <= greatest(now(), ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC')) AND (a.occurred_precision = 'day' AND a.occurred_at < ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC') OR a.occurred_precision = 'instant' AND a.occurred_at <= now())))) AND (a.kind <> 'call' OR (a.call_outcome IS NULL OR a.call_outcome IN ('reached','put_through')))) AND NOT (a.kind = 'note' AND (a.origin = 'agent' OR starts_with(coalesce(a.captured_by, ''), 'agent:'))) AND NOT (a.kind = 'email' AND a.bulk_mail_attested) AND ((a.kind = 'meeting' AND (a.occurred_at <= greatest(now(), ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC')) AND (a.occurred_precision = 'day' AND a.occurred_at < ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC') OR a.occurred_precision = 'instant' AND a.occurred_at <= now()))) OR (a.kind <> 'meeting' AND (a.occurred_at <= greatest(now(), ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC')) AND (a.occurred_precision = 'day' OR a.occurred_at <= now())))))
    WHERE l.activity_id = aid AND l.deal_id = did
 $$;
-
-CREATE FUNCTION trg_relink_deal_clock() RETURNS trigger
-LANGUAGE plpgsql AS $$
-BEGIN
-  PERFORM refresh_last_activity_for_links(NULL, ARRAY(
-    SELECT l.deal_id FROM activity_link l JOIN activity a ON a.id = l.activity_id AND a.kind = 'meeting'
-     WHERE l.activity_id = NEW.entity_id AND l.deal_id IS NOT NULL ORDER BY l.deal_id), NULL);
-  RETURN NULL;
-END;
-$$;
-
-CREATE TRIGGER audit_relink_deal_clock
-	AFTER INSERT ON audit_log
-	FOR EACH ROW
-	WHEN (new.action = 'activity_relink' AND new.entity_type = 'activity')
-	EXECUTE FUNCTION trg_relink_deal_clock();

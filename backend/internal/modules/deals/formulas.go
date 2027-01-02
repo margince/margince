@@ -57,8 +57,8 @@ func SeatTouchSQL(alias, instant string) string {
 
 // seatTouchesSQL is the `FROM` and `WHERE` of the exchanges with the deal's seats
 // that count at instant. An exchange judged unrelated or uncertain for this
-// deal, a personal one and one no human wrote do not count, nor does a meeting
-// nothing says is about the deal.
+// deal does not count, nor does a personal one or one no human wrote. Neither
+// does a meeting nothing says is about the deal.
 func seatTouchesSQL(alias, instant string) string {
 	deal := dealTable
 	if alias != "" {

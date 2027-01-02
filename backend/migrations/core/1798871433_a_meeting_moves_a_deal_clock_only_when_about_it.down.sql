@@ -3,9 +3,6 @@
 
 SET LOCAL lock_timeout = '3s';
 
-DROP TRIGGER audit_relink_deal_clock ON audit_log;
-DROP FUNCTION trg_relink_deal_clock();
-
 CREATE OR REPLACE FUNCTION last_activity_of_deal(did uuid) RETURNS timestamptz
     LANGUAGE sql STABLE
     AS $$

@@ -18,6 +18,8 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/margince/margince/backend/internal/shared/kernel/relstrength"
+
 	"github.com/margince/margince/backend/internal/platform/owndomain"
 	"github.com/margince/margince/backend/internal/shared/kernel/meetingoutcome"
 )
@@ -268,6 +270,16 @@ func SettlesBuyerMilestone(kind CriterionKind, side AuthorSide) bool {
 var allCriterionKinds = []CriterionKind{
 	CriterionBuyerConfirmed, CriterionEventHeld, CriterionDocumentSigned,
 	CriterionRoleIdentified, CriterionTermsAccepted, CriterionCustom, CriterionLegalReviewed,
+}
+
+// MeetingEvidenceStandsSQL holds unless the evidence alias rests a held-event
+// claim on a meeting that no longer shows its deal moving. Every reader of
+// standing evidence asks it, so a meeting that loses its scope settles nothing.
+func MeetingEvidenceStandsSQL(evidence string) string {
+	return "NOT EXISTS (SELECT 1 FROM stage_exit_criterion held_kind JOIN activity held_meeting ON held_meeting.id = " +
+		evidence + ".source_id AND held_meeting.kind = 'meeting' WHERE held_kind.id = " + evidence + ".criterion_id AND held_kind.kind = '" +
+		string(CriterionEventHeld) + "' AND " + evidence + ".source_type = '" + SourceActivity + "' AND NOT " +
+		relstrength.DealProgressSQL("held_meeting", evidence+".deal_id") + ")"
 }
 
 // SettlingEvidenceSQL is SettlesBuyerMilestone as a condition over a criterion

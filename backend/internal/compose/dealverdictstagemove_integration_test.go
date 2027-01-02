@@ -20,10 +20,14 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/attention"
 	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/owndomain"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/relstrength"
+	"github.com/margince/margince/backend/internal/shared/ports/connector"
+	"github.com/margince/margince/backend/internal/shared/ports/datasource"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
 
@@ -445,6 +449,50 @@ func TestAStageChangeBetweenTheReadAndTheWriteStopsTheMove(t *testing.T) {
 			v.run(t)
 			if got := v.field(t, "stage_id"); got == v.next.String() {
 				t.Fatalf("the deal moved although %s while the model read (outcomes %s)", name, v.outcomes(t))
+			}
+		})
+	}
+}
+
+// A held event moves the deal only on a meeting that is about the deal.
+func TestAHeldEventMovesADealOnlyOnAMeetingAboutIt(t *testing.T) {
+	t.Parallel()
+	for name, mark := range map[string]string{"nobody judged it": "", "marked about the deal": relstrength.DealRelevant} {
+		t.Run(name, func(t *testing.T) {
+			v := setupDealVerdict(t)
+			next := nextOpenStage(t, v, v.stage)
+			criterion, err := v.Deals.CreateStageExitCriterion(v.Admin(), deals.CreateCriterionInput{
+				StageID: v.stage, Key: "demo_held", Label: "Demo held", Kind: string(deals.CriterionEventHeld),
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			meeting := integration.CalendarMeeting{
+				Event: "demo-" + ids.NewV7().String(), At: v.now,
+				Links:   []datasource.EntityRef{{Type: datasource.EntityDeal, ID: v.deal}},
+				Parties: []connector.MessageParticipant{{Email: "ada@buyer.test", Role: "attendee", Response: connector.ResponseAccepted}},
+			}.Capture(t, v.Env)
+			body, held := "The demo went well.", "held"
+			if _, err := v.Activities.UpdateActivity(v.Admin(), ids.From[ids.ActivityKind](meeting),
+				activities.UpdateActivityInput{Body: &body, MeetingStatus: &held}); err != nil {
+				t.Fatalf("recording the demo: %v", err)
+			}
+			if mark != "" {
+				if _, err := v.Activities.SetDealRelevance(v.Admin(), ids.From[ids.ActivityKind](meeting), v.deal, mark); err != nil {
+					t.Fatalf("marking the demo: %v", err)
+				}
+			}
+			move := &stageMoveLane{note: meeting.String(), to: next.String(), criterion: criterion.Id.String(), quote: "The demo went well"}
+			v.pass = newDealVerdictPass(v.Pool, dealVerdictRefs(t, move), aboutEveryQuote, slog.New(slog.DiscardHandler))
+			v.pass.now = func() time.Time { return v.now.Add(time.Minute) }
+			v.run(t)
+
+			want := v.stage
+			if mark != "" {
+				want = next
+			}
+			if got := v.field(t, "stage_id"); got != want.String() {
+				t.Errorf("stage = %s, want %s (outcomes %s)", got, want, v.outcomes(t))
 			}
 		})
 	}

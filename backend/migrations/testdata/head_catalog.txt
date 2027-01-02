@@ -2130,7 +2130,6 @@ public.audit_log.audit_log_actor_type_check CHECK ((actor_type = ANY (ARRAY['hum
 public.audit_log.audit_log_images_are_absent_or_present CHECK (((before <> 'null'::jsonb) AND (after <> 'null'::jsonb)))
 public.audit_log.audit_log_on_behalf_of_fkey FOREIGN KEY (on_behalf_of) REFERENCES app_user(id) ON DELETE SET NULL (on_behalf_of)
 public.audit_log.audit_log_pkey PRIMARY KEY (id)
-public.audit_log.audit_relink_deal_clock CREATE TRIGGER audit_relink_deal_clock AFTER INSERT ON public.audit_log FOR EACH ROW WHEN (((new.action = 'activity_relink'::text) AND (new.entity_type = 'activity'::text))) EXECUTE FUNCTION trg_relink_deal_clock()
 public.audit_log.authorization_rule text gen=- def=-
 public.audit_log.batch_id uuid gen=- def=-
 public.audit_log.before jsonb gen=- def=-
@@ -9661,7 +9660,9 @@ public.maskable_field.text_bound_insert CREATE TRIGGER text_bound_insert AFTER I
 public.maskable_field.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE ON public.maskable_field FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"field": 20000, "object": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"field":20000,"object":20000}')
 public.maskable_field_pkey CREATE UNIQUE INDEX maskable_field_pkey ON public.maskable_field USING btree (object, field)
 public.meeting_about_deal(aid uuid, did uuid) secdef=false cfg=- acl=- 
-  SELECT EXISTS (SELECT 1 FROM activity a WHERE a.id = aid AND a.captured_by NOT LIKE 'connector:%')
+  SELECT EXISTS (SELECT 1 FROM activity a WHERE a.id = aid AND (a.captured_by LIKE 'human:%' OR a.captured_by LIKE 'agent:%')
+    AND (EXISTS (SELECT 1 FROM activity_link own WHERE own.activity_id = aid AND own.deal_id = did)
+      OR NOT EXISTS (SELECT 1 FROM activity_link own WHERE own.activity_id = aid AND own.deal_id IS NOT NULL)))
   OR EXISTS (SELECT 1 FROM activity_link r WHERE r.activity_id = aid AND r.deal_id = did AND r.deal_relevance = 'relevant')
   OR (EXISTS (SELECT 1 FROM audit_log h WHERE h.entity_type = 'activity' AND h.entity_id = aid AND h.action = 'activity_relink'
 	   AND (h.after->>'entity_type' = 'deal' OR h.before->>'entity_type' = 'deal')
@@ -9669,7 +9670,10 @@ public.meeting_about_deal(aid uuid, did uuid) secdef=false cfg=- acl=-
 	   AND NOT coalesce((h.after->>'declined')::boolean, false) AND NOT EXISTS (SELECT 1 FROM audit_log n WHERE n.entity_type = 'activity' AND n.entity_id = aid AND n.action = 'activity_relink'
 	   AND (n.after->>'entity_type' = 'deal' OR n.before->>'entity_type' = 'deal')
 	   AND n.actor_type IN ('human', 'agent')
-	   AND coalesce(n.after->>'entity_id', n.before->>'entity_id') = coalesce(h.after->>'entity_id', h.before->>'entity_id') AND n.id > h.id))
+	   AND coalesce(n.after->>'entity_id', n.before->>'entity_id') = coalesce(h.after->>'entity_id', h.before->>'entity_id') AND n.id > h.id) AND NOT EXISTS (SELECT 1 FROM audit_log moved WHERE moved.entity_type = 'activity' AND moved.entity_id = aid AND moved.action = 'activity_relink'
+	   AND (moved.after->>'entity_type' = 'deal' OR moved.before->>'entity_type' = 'deal')
+	   AND moved.actor_type IN ('human', 'agent')
+	   AND moved.before->'entity_ids' ? (did)::text AND moved.id > h.id))
 	 OR EXISTS (SELECT 1 FROM activity_link marked WHERE marked.activity_id = aid
 	   AND marked.entity_type = 'deal' AND marked.deal_id = did AND marked.relevance_source = 'human'))
   OR EXISTS (SELECT 1 FROM activity_link pl JOIN deal d ON d.project_id = pl.project_id
@@ -13581,14 +13585,6 @@ BEGIN
   IF TG_OP IN ('INSERT', 'UPDATE') AND NEW.kind = 'employment' THEN
     PERFORM move_last_activity('company', NEW.company_id);
   END IF;
-  RETURN NULL;
-END;
-
-public.trg_relink_deal_clock() secdef=false cfg=- acl=- 
-BEGIN
-  PERFORM refresh_last_activity_for_links(NULL, ARRAY(
-    SELECT l.deal_id FROM activity_link l JOIN activity a ON a.id = l.activity_id AND a.kind = 'meeting'
-     WHERE l.activity_id = NEW.entity_id AND l.deal_id IS NOT NULL ORDER BY l.deal_id), NULL);
   RETURN NULL;
 END;
 
