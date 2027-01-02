@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -35,8 +36,9 @@ type logoCase struct {
 	confidence   float64
 	files        []threadFile
 	replyFiles   []threadFile
-	// after changes the stored state the way a later act would.
-	after string
+	// before and open change the mail before and while its question stands,
+	// after once it is resolved.
+	before, open, after func(t *testing.T, e *integration.Env, blob blobstore.Store, mail, question ids.UUID)
 }
 
 func seedHeldForALogo(t *testing.T, e *integration.Env, blob blobstore.Store, c logoCase) heldForALogo {
@@ -49,7 +51,13 @@ func seedHeldForALogo(t *testing.T, e *integration.Env, blob blobstore.Store, c 
 	for _, f := range c.files {
 		e.CaptureMailFile(t, blob, out.mail, f.name, f.mime, f.body)
 	}
+	if c.before != nil {
+		c.before(t, e, blob, out.mail, ids.Nil)
+	}
 	out.question = seedThreadQuestion(t, e, c.key, out.mail)
+	if c.open != nil {
+		c.open(t, e, blob, out.mail, out.question)
+	}
 	out.reply = seedHeldThreadMail(t, e, c.key, "client@example.test", "Re: "+subject)
 	for _, f := range c.replyFiles {
 		e.CaptureMailFile(t, blob, out.reply, f.name, f.mime, f.body)
@@ -70,16 +78,56 @@ func seedHeldForALogo(t *testing.T, e *integration.Env, blob blobstore.Store, c 
 	if err := engine.apply(ctx, claimed[0], capture.VerdictUnsure, kind, confidence); err != nil {
 		t.Fatalf("resolving %s: %v", c.key, err)
 	}
-	if c.after != "" {
-		if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
-			_, err := tx.Exec(context.Background(), c.after, pgx.NamedArgs{"mail": out.mail, "question": out.question, "user": e.Rep1})
-			return err
-		}); err != nil {
-			t.Fatalf("changing %s: %v", c.key, err)
-		}
+	if c.after != nil {
+		c.after(t, e, blob, out.mail, out.question)
 	}
 	return out
 }
+
+type logoChange = func(t *testing.T, e *integration.Env, blob blobstore.Store, mail, question ids.UUID)
+
+// stored writes state no writer of the product can reach from a test.
+func stored(query string) logoChange {
+	return func(t *testing.T, e *integration.Env, _ blobstore.Store, mail, question ids.UUID) {
+		t.Helper()
+		if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+			_, err := tx.Exec(context.Background(), query,
+				pgx.NamedArgs{"mail": mail, "question": question, "user": e.Rep1})
+			return err
+		}); err != nil {
+			t.Fatalf("changing the stored state: %v", err)
+		}
+	}
+}
+
+// restoredBody rewrites the mail through the body restore's own writer.
+func restoredBody(t *testing.T, e *integration.Env, _ blobstore.Store, mail, _ ids.UUID) {
+	t.Helper()
+	ctx := principal.SystemActing(principal.WithCorrelationID(context.Background(), ids.NewV7()), "system:datatask-test")
+	if err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
+		r := activities.MailBodyRestoration{Activity: mail, Body: "a text nobody judged", Completeness: "complete"}
+		if err := tx.QueryRow(ctx, `SELECT version, body FROM activity WHERE id = $1`, mail).
+			Scan(&r.Version, &r.StoredBody); err != nil {
+			return err
+		}
+		restored, _, err := activities.RestoreMailBodyTx(ctx, tx, r)
+		if err == nil && !restored {
+			t.Error("the body was not restored")
+		}
+		return err
+	}); err != nil {
+		t.Fatalf("restoring the body: %v", err)
+	}
+}
+
+func lateLogo(t *testing.T, e *integration.Env, blob blobstore.Store, mail, _ ids.UUID) {
+	t.Helper()
+	e.CaptureMailFile(t, blob, mail, "late.png", "image/png", pngOfSize(800))
+}
+
+const staffCostBody = `Minh Tran | Senior developer | 2450
+Lan Pham | Developer | 1980
+Duc Le | Tester | 1500`
 
 func estimateLogoHeld(ctx context.Context, t *testing.T, e *integration.Env) int64 {
 	t.Helper()
@@ -102,13 +150,19 @@ func TestTheLogoTaskOpensThreadsALogoAloneHeldAndRunsOnce(t *testing.T) {
 		"sensitive":            {files: logo, kind: confidentialityPersonnel},
 		"below the floor":      {files: logo, confidence: .5},
 		"marked confidential":  {files: logo, subject: "Confidential: review"},
-		"signing link": {files: logo, after: `UPDATE activity
-			SET body = 'https://app.hellosign.com/t/0a1b2c3d4e5f' WHERE id = @mail`},
-		"cut mail":      {files: logo, after: `UPDATE activity SET body_completeness = 'partial' WHERE id = @mail`},
-		"long mail":     {files: logo, after: `UPDATE activity SET body = repeat('x ', 12000) WHERE id = @mail`},
-		"withheld file": {files: logo, after: `UPDATE attachment SET bytes_withheld = true, storage_key = '' WHERE activity_id = @mail`},
-		"owner kept it": {files: logo, after: `UPDATE capture_thread_verdict SET status = 'held_by_owner' WHERE id = @question`},
-		"owner shared":  {files: logo, after: `UPDATE capture_thread_verdict SET status = 'shared_by_owner' WHERE id = @question`},
+		"signing link": {files: logo, before: stored(`UPDATE activity
+			SET body = 'https://app.hellosign.com/t/0a1b2c3d4e5f' WHERE id = @mail`)},
+		"staff costs": {files: logo, before: stored(`UPDATE activity SET body = '` + staffCostBody + `' WHERE id = @mail`)},
+		"staff costs in a reply": {files: logo, after: stored(`UPDATE activity SET body = '` + staffCostBody + `'
+			WHERE id <> @mail AND thread_key = 'staff costs in a reply'`)},
+		"cut mail":                 {files: logo, before: stored(`UPDATE activity SET body_completeness = 'partial' WHERE id = @mail`)},
+		"longer than the preview":  {files: logo, before: stored(`UPDATE activity SET body = repeat('x ', 900) WHERE id = @mail`)},
+		"edited while open":        {files: logo, open: restoredBody},
+		"edited after the verdict": {files: logo, after: restoredBody},
+		"a file added later":       {files: logo, after: lateLogo},
+		"withheld file":            {files: logo, after: stored(`UPDATE attachment SET bytes_withheld = true, storage_key = '' WHERE activity_id = @mail`)},
+		"owner kept it":            {files: logo, after: stored(`UPDATE capture_thread_verdict SET status = 'held_by_owner' WHERE id = @question`)},
+		"owner shared":             {files: logo, after: stored(`UPDATE capture_thread_verdict SET status = 'shared_by_owner' WHERE id = @question`)},
 	}
 	seeded := map[string]heldForALogo{}
 	for name, c := range held {
@@ -172,7 +226,7 @@ func TestTheLogoTaskLeavesAMailboxThatNowHoldsEverything(t *testing.T) {
 	ctx := principal.SystemActing(e.Admin(), "system:datatask-test")
 	s := seedHeldForALogo(t, e, blob, logoCase{
 		key: "posture", files: []threadFile{mailLogo},
-		after: `UPDATE capture_connection SET mail_posture = 'held' WHERE user_id = @user`,
+		after: stored(`UPDATE capture_connection SET mail_posture = 'held' WHERE user_id = @user`),
 	})
 	if got := estimateLogoHeld(ctx, t, e); got != 0 {
 		t.Fatalf("estimate = %d, want 0", got)
@@ -227,5 +281,23 @@ func TestTheLogoTaskRollsBackWhollyAndRefusesABadCursor(t *testing.T) {
 		return err
 	}); err == nil {
 		t.Fatal("a malformed cursor was accepted")
+	}
+}
+
+// A reply from a sender the verdict never saw is read by its own check.
+func TestTheLogoTaskLeavesAReplyFromAnUnseenSender(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	blob := blobstore.NewMemory()
+	ctx := principal.SystemActing(withoutRevisionChecks(t), "system:datatask-test")
+	s := seedHeldForALogo(t, e, blob, logoCase{key: "unseen", files: []threadFile{mailLogo}})
+	stored(`UPDATE activity SET counterparty_email = 'counsel@example.test'
+		WHERE thread_key = 'unseen' AND id <> @mail`)(t, e, blob, s.mail, s.question)
+	runMachineAddressTask(ctx, t, e, logoHeldThreadsDataTask(e.Pool))
+	if got := activityAudience(t, e, s.mail); got != "workspace" {
+		t.Errorf("the judged mail is %q, want workspace", got)
+	}
+	if got := activityAudience(t, e, s.reply); got != "participants" {
+		t.Errorf("the unseen sender's reply is %q, want participants", got)
 	}
 }

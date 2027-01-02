@@ -39,8 +39,8 @@ var logoHeldSQL = `
 type LogoHeldRule struct {
 	Kind  string
 	Floor float64
-	// Fits says whether the model can have read the whole of this mail.
-	Fits func(context.Context, PendingThread) bool
+	// Admits runs the verdict path's guards that ask no model.
+	Admits func(PendingThread) bool
 }
 
 func (r LogoHeldRule) args() pgx.NamedArgs {
@@ -96,10 +96,10 @@ func LogoHeldThreadsTx(
 
 // logoThreadMessage is one of the seat's messages on a candidate thread.
 type logoThreadMessage struct {
-	id                                  ids.UUID
-	kind, subject, body                 string
-	posture                             string
-	barred, restricted, reviewable, old bool
+	id                             ids.UUID
+	kind, subject, body, from      string
+	posture                        string
+	barred, restricted, whole, old bool
 }
 
 // OpenLogoHeldThreadTx clears one candidate when signature logos were the sole
@@ -130,7 +130,15 @@ func (s *ThreadVerdictStore) OpenLogoHeldThreadTx(
 	if err != nil || len(messages) > threadSiblingBatch {
 		return nil, err
 	}
-	sole, err := onlyLogosHeldTx(ctx, tx, rule, judged, messages)
+	at := slices.IndexFunc(messages, func(m logoThreadMessage) bool { return m.id == judged })
+	if at < 0 || !addressWasSeen(messages[at].from, seen) {
+		return nil, nil
+	}
+	changed, err := changedSinceAskedTx(ctx, tx, candidate.ID, judged)
+	if err != nil || changed {
+		return nil, err
+	}
+	sole, err := onlyLogosHeldTx(ctx, tx, rule, messages[at], messages)
 	if err != nil || !sole {
 		return nil, err
 	}
@@ -140,22 +148,24 @@ func (s *ThreadVerdictStore) OpenLogoHeldThreadTx(
 // logoThreadMessagesTx reads and locks the seat's messages on the thread. The
 // row lock also holds off new files through their activity foreign key.
 func logoThreadMessagesTx(ctx context.Context, tx pgx.Tx, candidate LogoHeldThread) ([]logoThreadMessage, error) {
+	// whole: the claim's preview was all the text, whichever review policy it read under.
 	rows, err := tx.Query(ctx, `
-		SELECT a.id, a.kind, coalesce(a.subject, ''), coalesce(a.body, ''), coalesce(i.posture_at_import, ''),
-		       `+barredMailSQL("a")+`, a.restricted_at IS NOT NULL, (`+reviewableMailSQL()+`), a.archived_at IS NOT NULL
+		SELECT a.id, a.kind, coalesce(a.subject, ''), coalesce(a.body, ''), coalesce(a.counterparty_email, ''),
+		       coalesce(i.posture_at_import, ''), `+barredMailSQL("a")+`, a.restricted_at IS NOT NULL,
+		       (`+reviewableMailSQL()+` AND length(a.body) <= $4), a.archived_at IS NOT NULL
 		  FROM activity a
 		  JOIN capture_import i ON i.activity_id = a.id AND i.user_id = $2
 		 WHERE a.thread_key = $1
 		 ORDER BY a.id
 		 LIMIT $3
-		   FOR UPDATE OF a`, candidate.ThreadKey, candidate.UserID, threadSiblingBatch+1)
+		   FOR UPDATE OF a`, candidate.ThreadKey, candidate.UserID, threadSiblingBatch+1, MaxCapturedBodyChars)
 	if err != nil {
 		return nil, fmt.Errorf("capture: reading a thread held for a logo: %w", err)
 	}
 	out, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (logoThreadMessage, error) {
 		var m logoThreadMessage
-		err := r.Scan(&m.id, &m.kind, &m.subject, &m.body, &m.posture,
-			&m.barred, &m.restricted, &m.reviewable, &m.old)
+		err := r.Scan(&m.id, &m.kind, &m.subject, &m.body, &m.from, &m.posture,
+			&m.barred, &m.restricted, &m.whole, &m.old)
 		return m, err
 	})
 	if err != nil {
@@ -164,34 +174,60 @@ func logoThreadMessagesTx(ctx context.Context, tx pgx.Tx, candidate LogoHeldThre
 	return out, nil
 }
 
+// judgementKeys are the audited fields no verdict reads as text. Any other
+// audited change to the judged mail may have changed what was read.
+var judgementKeys = []string{
+	"audience", "audience_reason", "owed_ask", "owed_verdict", "owed_verdict_at", "owed_verdict_ruleset",
+	"reply_verdict", "reply_verdict_by",
+}
+
+// changedSinceAskedTx says whether the judged mail or its files changed after
+// the question was written. A write in that same transaction is its capture.
+func changedSinceAskedTx(ctx context.Context, tx pgx.Tx, question, judged ids.UUID) (bool, error) {
+	var changed bool
+	err := tx.QueryRow(ctx, `
+		SELECT EXISTS (SELECT 1 FROM audit_log t
+		                WHERE t.entity_type = 'activity' AND t.entity_id = $2 AND t.occurred_at > v.created_at
+		                  AND t.action <> 'activity_relink'
+		                  AND (coalesce(t.before, '{}') || coalesce(t.after, '{}')) - $3::text[] <> '{}')
+		    OR EXISTS (SELECT 1 FROM attachment at
+		                WHERE at.entity_type = 'activity' AND at.entity_id = $2 AND at.created_at > v.created_at)
+		  FROM capture_thread_verdict v WHERE v.id = $1`, question, judged, judgementKeys).Scan(&changed)
+	if err != nil {
+		return false, fmt.Errorf("capture: asking whether a judged mail changed: %w", err)
+	}
+	return changed, nil
+}
+
 // onlyLogosHeldTx says whether nothing but signature logos can have kept the
 // judged mail closed, over every message of the thread.
 func onlyLogosHeldTx(
-	ctx context.Context, tx pgx.Tx, rule LogoHeldRule, judged ids.UUID, messages []logoThreadMessage,
+	ctx context.Context, tx pgx.Tx, rule LogoHeldRule, judged logoThreadMessage, messages []logoThreadMessage,
 ) (bool, error) {
-	at := slices.IndexFunc(messages, func(m logoThreadMessage) bool { return m.id == judged })
-	if at < 0 {
-		return false, nil
-	}
-	first := messages[at]
-	if first.old || first.posture != PostureClassified || CheckMailRevisions(ctx) && !first.reviewable {
+	if judged.old || judged.posture != PostureClassified || !judged.whole {
 		return false, nil
 	}
 	activities := make([]ids.UUID, 0, len(messages))
 	for _, m := range messages {
-		if m.kind != kindEmail || m.barred || m.restricted ||
-			ExplicitlyConfidential(m.subject) || containsSigningLink(m.subject, m.body) {
+		if m.kind != kindEmail || m.barred || m.restricted {
 			return false, nil
 		}
 		activities = append(activities, m.id)
 	}
-	names, logos, err := threadLogosTx(ctx, tx, activities, judged)
+	names, logos, err := threadLogosTx(ctx, tx, activities, judged.id)
 	if err != nil || !logos {
 		return false, err
 	}
-	return rule.Fits(ctx, PendingThread{
-		ActivityID: judged, Subject: first.subject, Body: first.body, Attachments: names,
-	}), nil
+	for _, m := range messages {
+		read := PendingThread{ActivityID: m.id, Subject: m.subject, Body: m.body}
+		if m.id == judged.id {
+			read.Attachments = names
+		}
+		if !rule.Admits(read) {
+			return false, nil
+		}
+	}
+	return true, nil
 }
 
 // threadLogosTx answers whether every file of the messages is a stored, live

@@ -37,12 +37,14 @@ func logoHeldThreadsDataTask(pool *pgxpool.Pool) datatask.Task {
 }
 
 // logoHeldRule is the verdict engine's own opening rule. No lane is asked here,
-// so the mail must fit the smallest window a supported lane declares.
+// so a mail must fit the smallest window a supported lane declares.
 func logoHeldRule() capture.LogoHeldRule {
 	return capture.LogoHeldRule{
 		Kind: confidentialityOrdinary, Floor: confidentialityFloor,
-		Fits: func(ctx context.Context, row capture.PendingThread) bool {
-			return !capture.CheckMailRevisions(ctx) || confidentialityRequestBytes(row) <= runner.MinimumPromptWindow
+		Admits: func(row capture.PendingThread) bool {
+			_, held := heldWithoutAModel(row)
+			return !held && !capture.ExplicitlyConfidential(row.Subject) &&
+				confidentialityRequestBytes(row) <= runner.MinimumPromptWindow
 		},
 	}
 }
