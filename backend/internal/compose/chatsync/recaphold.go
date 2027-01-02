@@ -36,6 +36,8 @@ func withheldNote(note commonapi.Activity, version int64) commonapi.Activity {
 	note.CanShareInternal, note.Language, note.ThreadKey, note.CaptureLabel = nil, nil, nil, nil
 	note.AiAssisted, note.ChatEpisode, note.SystemDisplay, note.ColleagueIds = nil, nil, nil, nil
 	note.AudienceReason = nil
+	// Links were read as the system, so they may name records the caller cannot read.
+	note.Links = nil
 	withheld := commonapi.ActivityContentStateWithheld
 	note.ContentState = &withheld
 	if version > 0 {
