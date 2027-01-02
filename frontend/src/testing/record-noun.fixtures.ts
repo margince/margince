@@ -345,6 +345,8 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     // "Người phụ trách" is the person responsible for a record, and "mọi
     // người" is everyone: both are human beings.
     "approvalPreferences.explain",
+    "review.decision.owner",
+    "review.decision.silentOff",
     "companyReach.none",
     "analytics.overview.targetWho",
     "hold.holdDomain",

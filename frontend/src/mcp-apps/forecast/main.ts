@@ -332,6 +332,7 @@ const FINDING_TYPE: Readonly<Record<string, WordKey>> = {
   stage_exit_unmet: "review.stageExitUnmet",
   forecast_call_moved: "review.forecastCallMoved",
   duplicate_motion: "review.duplicateMotion",
+  deal_undecided: "review.dealUndecided",
 };
 const SEVERITY: Readonly<Record<string, WordKey>> = {
   low: "review.severityLow",

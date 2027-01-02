@@ -10781,6 +10781,23 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "review.duplicateSwap": "Stattdessen den anderen Deal behalten",
   "review.duplicateSeparate": "Das sind getrennte Deals",
   "review.unknownCheck": "Unbenannte Prüfung",
+  "review.dealUndecided": "Deal braucht eine Entscheidung",
+  "review.decision.why": "Warum",
+  "review.decision.refused":
+    "Der Kunde hat abgesagt, aber späterer Kontakt oder spätere Arbeit hält den Deal offen.",
+  "review.decision.cold":
+    "Noch hat kein Kunde geantwortet oder sich mit uns getroffen. Seit {days} Tagen kein Fortschritt.",
+  "review.decision.expired":
+    "Das letzte Angebot ist vor {days} Tagen abgelaufen. Seitdem gab es keinen Fortschritt beim Kunden.",
+  "review.decision.silentOff":
+    "Seit {days} Tagen keine Nachricht vom Kunden. Bei diesem Deal ist das automatische Schließen ausgeschaltet.",
+  "review.decision.keep": "Deal offen halten",
+  "review.decision.later": "Später entscheiden",
+  "review.decision.moveBack": "Zurück zu {stage} verschieben",
+  "review.decision.weighted": "Gewichteter Wert in der Prognose",
+  "review.decision.owner": "Verantwortlich",
+  "review.decision.reviewDate": "Prüftermin",
+  "review.decision.reviewOn": "Prüfen am {date}",
   "review.sheetTitle": "Prüfung beantworten",
   "review.notSaved": "Antwort nicht gespeichert",
   "review.outcomeLegend": "Antworttyp",

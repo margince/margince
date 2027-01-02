@@ -43,6 +43,11 @@ export type ReviewActions = Readonly<{
     deal: components["schemas"]["Deal"];
     initialTarget: { id: string; name: string; writable: boolean };
   }>;
+  DealDecisionActions: ComponentType<{
+    dealId: string;
+    canReturn: boolean;
+    onDone: () => void;
+  }>;
   OpenActivityDrawer: ComponentType<{
     activityId: string | null;
     zone: string;

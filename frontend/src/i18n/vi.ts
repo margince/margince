@@ -10461,6 +10461,23 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "review.duplicateSwap": "Giữ deal kia thay vào đó",
   "review.duplicateSeparate": "Hai deal này tách biệt",
   "review.unknownCheck": "Kiểm tra chưa đặt tên",
+  "review.dealUndecided": "Deal cần quyết định",
+  "review.decision.why": "Vì sao",
+  "review.decision.refused":
+    "Khách hàng đã từ chối, nhưng liên hệ hoặc công việc sau đó khiến deal vẫn mở.",
+  "review.decision.cold":
+    "Chưa khách hàng nào phản hồi hoặc gặp mặt. Không có tiến triển trong {days} ngày.",
+  "review.decision.expired":
+    "Báo giá mới nhất đã hết hạn {days} ngày trước, và từ đó khách hàng chưa có tiến triển nào.",
+  "review.decision.silentOff":
+    "Khách hàng chưa phản hồi trong {days} ngày. Người phụ trách đã tắt tự động đóng deal.",
+  "review.decision.keep": "Giữ deal mở",
+  "review.decision.later": "Quyết định sau",
+  "review.decision.moveBack": "Chuyển về {stage}",
+  "review.decision.weighted": "Giá trị có trọng số trong dự báo",
+  "review.decision.owner": "Người phụ trách",
+  "review.decision.reviewDate": "Ngày xem lại",
+  "review.decision.reviewOn": "Xem lại ngày {date}",
   "review.sheetTitle": "Trả lời kiểm tra",
   "review.notSaved": "Không thể lưu câu trả lời",
   "review.outcomeLegend": "Loại câu trả lời",

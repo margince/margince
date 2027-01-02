@@ -10650,6 +10650,23 @@ export const en = {
   "review.duplicateSwap": "Keep the other deal instead",
   "review.duplicateSeparate": "These are separate",
   "review.unknownCheck": "Unnamed check",
+  "review.dealUndecided": "Deal needs a decision",
+  "review.decision.why": "Why",
+  "review.decision.refused":
+    "The customer said no, but later contact or work keeps the deal open.",
+  "review.decision.cold":
+    "No customer has answered or met yet. No progress for {days} days.",
+  "review.decision.expired":
+    "The latest offer expired {days} days ago, with no customer progress since.",
+  "review.decision.silentOff":
+    "No word from the customer for {days} days. Automatic closing is off for this owner.",
+  "review.decision.keep": "Keep the deal open",
+  "review.decision.later": "Decide later",
+  "review.decision.moveBack": "Move back to {stage}",
+  "review.decision.weighted": "Weighted value in forecast",
+  "review.decision.owner": "Owner",
+  "review.decision.reviewDate": "Review date",
+  "review.decision.reviewOn": "Review on {date}",
   "review.sheetTitle": "Answer check",
   "review.notSaved": "Answer not saved",
   "review.outcomeLegend": "Answer type",
