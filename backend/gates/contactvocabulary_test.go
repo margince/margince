@@ -331,6 +331,9 @@ var retired = gatekit.Waive(map[string]string{
 	"docs/reference/ui-copy-style-de.md": "it states the German human-sense rule that " +
 		"record-noun.test.ts holds, which it cannot do without the German word for a human being",
 
+	"backend/internal/compose/testdata/pipelinereplay/reference.json": "invented mail and a judgment " +
+		"stated before any run, where the word means a human and never the record",
+
 	"backend/gates/contactvocabulary_test.go": "this file names the word in order to refuse it",
 
 	// Surfe serves POST /v2/people/enrich and reads its subjects from a

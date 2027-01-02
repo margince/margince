@@ -219,7 +219,7 @@ ready before we need it, because the first date comes 24 hours after we learn of
   forecasts, and the values to set before a new model is tested.
 - [benchmark.md](reference/benchmark.md): the daily-use speed test, in short form, for a user
   with no time to read the scores. Generated.
-- [supply-chain.md](reference/supply-chain.md): what goes into a build, and how we sign it.
+- [supply-chain.md](reference/supply-chain.md): what goes into a build, and how we sign it. [deal-scenario-replay.md](reference/deal-scenario-replay.md): 31 test deals.
 - [ci-jobs.md](reference/ci-jobs.md): what each job of the merge check checks.
 - [ci-workflows.md](reference/ci-workflows.md): the GitHub workflows that run next to the merge check.
 - [platform-toolkit.md](reference/platform-toolkit.md): shared code for every module.
