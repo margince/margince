@@ -131,6 +131,7 @@ var predicateDealReads = gatekit.Waive(map[string]string{
 // gate would admit them anyway and the entry records why asking was never the
 // point.
 var lifecycleDealReads = gatekit.Waive(map[string]string{
+	"internal/compose/dealverdictscope.go:readDealScopeFacts":                          "the open deals one cited message could also be about, for the nightly verdict under the close-date pass's system principal, and again under the deal row lock inside ApplyVerdict. Names and projects reach the topic check only; a hash of them is what the write compares, and no deal or seat reaches a reader",
 	"internal/modules/dealrooms/updates.go:SellerReaders":                              "The system gathers the owner and deal name for notices. Each candidate must still pass CanReadDealRoom.",
 	"internal/modules/activities/signatures.go:fileSignature":                          "System capture locks the unique open deal to serialize receipt across mailboxes before the attachment writer checks its parent.",
 	"internal/modules/activities/signatures.go:matchSignature":                         "The system checks every open deal so that a second match always stops the filing.",

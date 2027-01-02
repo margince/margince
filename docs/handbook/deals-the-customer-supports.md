@@ -9,6 +9,11 @@ and a task do not count. A reply that turns the deal down does not count either.
 Mail on a thread Margince holds as personal does not count either, and does
 not keep the deal open. A meeting marked private in your calendar still counts.
 
+Customer mail that only its participants can read counts by its date alone. A
+colleague can see that the customer replied three days ago, but not who wrote or
+what. Hidden mail does not count. A meeting recorded as held on the deal
+counts even with no contact on it. One where only colleagues took part does not.
+
 Margince asks nobody to review such a deal. It closes the deal itself, as
 below, and you can undo that.
 
@@ -163,6 +168,11 @@ Margince leaves a value alone in these cases:
 - The price is not in the words of the message, or the words state another
   price.
 - The price is in another currency and no exchange rate is stored for it.
+- The customer's words are about other work. If the customer has more than one
+  open deal and the words do not say which one they mean, nothing changes.
+- The same message already moved the win probability once. Only new words from
+  the customer move it again.
+- A newer message from the customer already changed the value.
 - Something on the deal changed while Margince was reading it. The deal is
   read again the next night.
 

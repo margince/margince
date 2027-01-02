@@ -305,6 +305,15 @@ func (s *Store) applyVerdictChange(
 			return VerdictDroppedStale, ids.Nil, nil
 		}
 	}
+	if change.Correction == VerdictProbabilityCorrection {
+		weighed, err := EvidenceWeighed(ctx, tx, in.DealID, VerdictProbabilityCorrection)
+		if err != nil {
+			return "", ids.Nil, err
+		}
+		if weighed.Covers(change.QuotedIn()) {
+			return VerdictDroppedWeighed, ids.Nil, nil
+		}
+	}
 	patch := storekit.NewPatch()
 	if !verdictPatch(patch, change, current) {
 		return VerdictDroppedStale, ids.Nil, nil

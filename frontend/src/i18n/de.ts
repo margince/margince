@@ -5244,7 +5244,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Die monatliche Rundung ändert die Summe um {difference}. Bestätigen speichert diese Summe.",
   "revenue.title": "Umsatz nach Monat",
   "revenue.basis":
-    "Gewonnene Deals zählen voll. Offene Deals werden nach ihrer Phasenwahrscheinlichkeit gewichtet. Zahlungen folgen den Produktpositionen, in der Basiswährung.",
+    "Gewonnene Deals zählen voll. Offene Deals werden mit ihrer eigenen Gewinnchance gewichtet, wie auf der Deal-Seite und im Forecast. Zahlungen folgen den Produktpositionen, in der Basiswährung.",
   "revenue.from": "Erster Monat",
   "revenue.to": "Letzter Monat",
   "revenue.csv": "CSV herunterladen",
@@ -13750,22 +13750,30 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "stage.moves.ready": "Automatik bereit",
   "stage.moves.blocked": "Automatik blockiert",
   "stage.moves.off": "Automatik aus",
-  "stage.moves.ladderTitle": "Margince kann Deals aus diesen Phasen nicht weiterschieben: {names}",
-  "stage.moves.ladderNote": "Öffnen Sie eine Phase, um den Grund zu sehen und was fehlt.",
-  "stage.moves.blockedTitle": "Margince kann Deals aus dieser Phase nicht weiterschieben",
+  "stage.moves.ladderTitle":
+    "Margince kann Deals aus diesen Phasen nicht weiterschieben: {names}",
+  "stage.moves.ladderNote":
+    "Öffnen Sie eine Phase, um den Grund zu sehen und was fehlt.",
+  "stage.moves.blockedTitle":
+    "Margince kann Deals aus dieser Phase nicht weiterschieben",
   "stage.moves.offTitle": "Automatische Phasenwechsel sind ausgeschaltet",
-  "stage.moves.offNote": "Automatische Phasenwechsel sind für diese Installation ausgeschaltet.",
+  "stage.moves.offNote":
+    "Automatische Phasenwechsel sind für diese Installation ausgeschaltet.",
   "stage.moves.reason.noCriteria": "Diese Phase hat keine Austrittskriterien.",
-  "stage.moves.reason.optionalOnly": "Alle Kriterien dieser Phase sind optional. Mindestens eines muss erforderlich sein.",
-  "stage.moves.reason.manualOnly": "Ein erforderliches Kriterium braucht einen eigenen Nachweis. Deshalb schiebt ein Mensch den Deal weiter.",
+  "stage.moves.reason.optionalOnly":
+    "Alle Kriterien dieser Phase sind optional. Mindestens eines muss erforderlich sein.",
+  "stage.moves.reason.manualOnly":
+    "Ein erforderliches Kriterium braucht einen eigenen Nachweis. Deshalb schiebt ein Mensch den Deal weiter.",
   "stage.moves.review": "Vorgeschlagene Kriterien prüfen",
   "stage.moves.reviewTitle": "Vorschläge für {name}",
   "stage.moves.save": "Als erforderlich hinzufügen",
   "stage.moves.impact_one": "{count} Deal steht in dieser Phase.",
   "stage.moves.impact_other": "{count} Deals stehen in dieser Phase.",
   "stage.moves.makeRequired": "„{name}“ erforderlich machen",
-  "stage.moves.holdLabel": "Einrichtung unvollständig: entfernen, sobald die anderen Kriterien stehen",
-  "stage.moves.noMoveNow": "Beim Speichern wird kein Deal verschoben. Eine spätere Prüfung verschiebt ihn nur, wenn Belege alle erforderlichen Kriterien erfüllen.",
+  "stage.moves.holdLabel":
+    "Einrichtung unvollständig: entfernen, sobald die anderen Kriterien stehen",
+  "stage.moves.noMoveNow":
+    "Beim Speichern wird kein Deal verschoben. Eine spätere Prüfung verschiebt ihn nur, wenn Belege alle erforderlichen Kriterien erfüllen.",
   "stage.moves.suggest.buyerNeed": "Kunde hat den Bedarf bestätigt",
   "stage.moves.suggest.nextStep": "Nächster Schritt vereinbart",
   "deal.stageCheck.title": "Für den Wechsel aus {name}",
@@ -13773,17 +13781,27 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "deal.stageCheck.missing": "Fehlt",
   "deal.stageCheck.optional": "Optional",
   "deal.stageCheck.setUp": "Kriterien einrichten",
-  "deal.stageCheck.ready": "Margince kann den Deal weiterschieben, sobald alle erforderlichen Punkte erfüllt sind.",
-  "deal.stageCheck.off": "Margince schiebt diesen Deal nicht selbst weiter. Schieben Sie den Deal selbst weiter.",
+  "deal.stageCheck.ready":
+    "Margince kann den Deal weiterschieben, sobald alle erforderlichen Punkte erfüllt sind.",
+  "deal.stageCheck.off":
+    "Margince schiebt diesen Deal nicht selbst weiter. Schieben Sie den Deal selbst weiter.",
   "deal.stageCheck.moveYourself": "Sie können den Deal selbst weiterschieben.",
-  "deal.stageCheck.askAdmin": "Bitten Sie einen Pipeline-Admin, Kriterien anzulegen, oder schieben Sie den Deal selbst weiter.",
-  "deal.stageCheck.next.buyerConfirmed": "Braucht eine Nachricht des Kunden, die das sagt.",
-  "deal.stageCheck.next.termsAccepted": "Braucht die Zustimmung zu den Bedingungen in einer eigenen Nachricht des Kunden.",
-  "deal.stageCheck.next.eventHeld": "Braucht ein stattgefundenes Meeting beim Deal.",
-  "deal.stageCheck.next.documentSigned": "Braucht das unterschriebene Dokument beim Deal.",
-  "deal.stageCheck.next.roleIdentified": "Braucht die Person in dieser Rolle beim Deal.",
-  "deal.stageCheck.next.custom": "Braucht eine Nachricht, ein Meeting oder eine Notiz beim Deal, die das zeigt.",
-  "deal.stageCheck.next.legalReviewed": "Braucht die Freigabe der Rechtsabteilung.",
+  "deal.stageCheck.askAdmin":
+    "Bitten Sie einen Pipeline-Admin, Kriterien anzulegen, oder schieben Sie den Deal selbst weiter.",
+  "deal.stageCheck.next.buyerConfirmed":
+    "Braucht eine Nachricht des Kunden, die das sagt.",
+  "deal.stageCheck.next.termsAccepted":
+    "Braucht die Zustimmung zu den Bedingungen in einer eigenen Nachricht des Kunden.",
+  "deal.stageCheck.next.eventHeld":
+    "Braucht ein stattgefundenes Meeting beim Deal.",
+  "deal.stageCheck.next.documentSigned":
+    "Braucht das unterschriebene Dokument beim Deal.",
+  "deal.stageCheck.next.roleIdentified":
+    "Braucht die Person in dieser Rolle beim Deal.",
+  "deal.stageCheck.next.custom":
+    "Braucht eine Nachricht, ein Meeting oder eine Notiz beim Deal, die das zeigt.",
+  "deal.stageCheck.next.legalReviewed":
+    "Braucht die Freigabe der Rechtsabteilung.",
   "stage.criteria.title": "Austrittskriterien",
   "stage.criteria.buyerCalloutTitle":
     "Belege müssen von der Käuferseite kommen",
@@ -24768,6 +24786,14 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "changes.check.why.no_owner": "das zuständige Mitglied ist gegangen",
   "changes.check.why.stage_rules":
     "die Ausstiegskriterien der Phase erlauben es nicht",
+  "changes.check.why.other_deal":
+    "die Worte des Kunden betreffen etwas anderes",
+  "changes.check.why.unclear_deal":
+    "die Worte des Kunden könnten einen anderen Deal betreffen",
+  "changes.check.why.already_weighed":
+    "diese Nachricht hat sie schon einmal geändert",
+  "changes.check.why.newer_message":
+    "eine neuere Nachricht hat sie schon geändert",
   "changes.check.why.other": "eine Regel hat es verhindert",
   "changes.check.source.mail": "E-Mails",
   "changes.check.source.meetings": "Termine",

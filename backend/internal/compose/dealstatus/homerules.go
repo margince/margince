@@ -26,7 +26,7 @@ var homeWords = struct {
 	Meeting, Check, Readiness, Exchange, Waiting, WaitingSince, Held, Scheduled, ActNowNone langcopy.Phrase
 	WindowPassed, Pending, Paused, PastForecast                                             langcopy.Phrase
 }{
-	PastForecast:   langcopy.Phrase{En: "The expected close date of %s has passed.", De: "Das erwartete Abschlussdatum %s ist verstrichen.", Vi: "Đã qua ngày dự kiến chốt giao dịch %s."},
+	PastForecast:   langcopy.Phrase{En: "The expected close date of %s has passed.", De: "Das erwartete Abschlussdatum %s ist verstrichen.", Vi: "Đã qua ngày dự kiến chốt deal %s."},
 	Pending:        langcopy.Phrase{En: "Not assessed yet.", De: "Noch nicht eingeschätzt.", Vi: "Chưa đánh giá."},
 	Paused:         langcopy.Phrase{En: "Follow-up resumes %s.", De: "Nachfassen geht %s weiter.", Vi: "Tiếp tục liên hệ %s."},
 	Request:        langcopy.Phrase{En: "The buyer's request is due %s.", De: "Die Anfrage der Käuferseite ist %s fällig.", Vi: "Yêu cầu của bên mua đến hạn %s."},
@@ -39,7 +39,7 @@ var homeWords = struct {
 	Exchange:       langcopy.Phrase{En: "Review the message.", De: "Prüfe die Nachricht.", Vi: "Xem lại tin nhắn."},
 	Waiting:        langcopy.Phrase{En: "No next step recorded.", De: "Kein nächster Schritt eingetragen.", Vi: "Chưa ghi nhận bước tiếp theo."},
 	WaitingSince:   langcopy.Phrase{En: "The last exchange was %s.", De: "Der letzte Austausch war %s.", Vi: "Trao đổi gần nhất là %s."},
-	Held:           langcopy.Phrase{En: "Some activity on this deal is unavailable.", De: "Einige Aktivitäten zu diesem Deal sind nicht verfügbar.", Vi: "Một số hoạt động của giao dịch này không hiển thị."},
+	Held:           langcopy.Phrase{En: "Some activity on this deal is unavailable.", De: "Einige Aktivitäten zu diesem Deal sind nicht verfügbar.", Vi: "Một số hoạt động của deal này không hiển thị."},
 	Scheduled:      langcopy.Phrase{En: "Next date: %s.", De: "Nächster Termin: %s.", Vi: "Mốc tiếp theo: %s."},
 	WindowPassed:   langcopy.Phrase{En: "The buyer's window has passed. Offer a new time.", De: "Das Zeitfenster der Käuferseite ist vorbei. Biete einen neuen Termin an.", Vi: "Khung giờ bên mua đã qua. Hãy đề xuất một thời điểm mới."},
 	ActNowNone:     langcopy.Phrase{En: "This deal needs you today.", De: "Dieser Deal braucht dich heute.", Vi: "Deal này cần bạn hôm nay."},

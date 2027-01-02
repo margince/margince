@@ -83,6 +83,9 @@ func providerLabel(provider string) string {
 // IngressSource.System's grammar). A provider id cannot contain `-` at all, so
 // the second break is inert on that path.
 //
+// A word that is a core brand keeps its spelling, so a unit's `linkedin_chat`
+// reads "LinkedIn Chat".
+//
 // An EMPTY segment stays a segment, which is the whole reason this is a Split
 // and not a Fields: `initcap(replace(provider,'_',' '))` is the label migration
 // 0247 seeds a fresh installation with, and it renders `deal__room` as
@@ -98,11 +101,25 @@ func titleCasedID(id string) string {
 		if w == "" {
 			continue
 		}
+		if brand, ok := coreBrand(w); ok {
+			words[i] = brand
+			continue
+		}
 		r := []rune(w)
 		r[0] = unicode.ToUpper(r[0])
 		words[i] = string(r)
 	}
 	return strings.Join(words, " ")
+}
+
+// coreBrand finds a one-word core label that spells this word.
+func coreBrand(word string) (string, bool) {
+	for _, label := range coreProviderLabels {
+		if strings.EqualFold(label, word) {
+			return label, true
+		}
+	}
+	return "", false
 }
 
 // channelProviderFactsFor describes every provider the registry knows, marking

@@ -136,8 +136,7 @@ func (c dealTopicChecker) Check(ctx context.Context, mail ids.ActivityID, deals 
 	if current, err := dealTopicDigest(in); err != nil || !readable || current != digest {
 		return capture.DealTopic{}, errors.Join(capture.ErrTopicAbstained, err)
 	}
-	about := ai.WithSubject(ctx, mail.Ref(), in.Subject)
-	resp, err := ai.Ask(about, c.brain, dealTopicRequest(in, model.AboutActivities(mail.UUID)), dealTopicShapeValid(in))
+	results, err := c.ask(ctx, mail, in)
 	if declinedByTheModels(err) {
 		return capture.DealTopic{}, nil
 	}
@@ -151,11 +150,42 @@ func (c dealTopicChecker) Check(ctx context.Context, mail ids.ActivityID, deals 
 	if err != nil {
 		return capture.DealTopic{}, err
 	}
+	return dealTopicOf(results)
+}
+
+// ask puts the question and answers one result per deal.
+func (c dealTopicChecker) ask(ctx context.Context, mail ids.ActivityID, in dealTopicInput) ([]dealTopicResult, error) {
+	about := ai.WithSubject(ctx, mail.Ref(), in.Subject)
+	resp, err := ai.Ask(about, c.brain, dealTopicRequest(in, model.AboutActivities(mail.UUID)), dealTopicShapeValid(in))
+	if err != nil {
+		return nil, err
+	}
 	var payload dealTopicPayload
 	if err := json.Unmarshal([]byte(ai.Unfence(resp.Text)), &payload); err != nil {
-		return capture.DealTopic{}, fmt.Errorf("deal topic: unparseable model output: %w", err)
+		return nil, fmt.Errorf("deal topic: unparseable model output: %w", err)
 	}
-	return dealTopicOf(resolveBatchRefs(payload.Results, dealtopicprompt.Refs(in)))
+	return resolveBatchRefs(payload.Results, dealtopicprompt.Refs(in)), nil
+}
+
+// judgeQuote asks which of deals the quoted words of a mail are about. A mail
+// or a deal the caller cannot read, and a question every model declines,
+// answer nothing.
+func (c dealTopicChecker) judgeQuote(ctx context.Context, mail ids.ActivityID, deals []ids.UUID, quote string) ([]dealTopicResult, error) {
+	var in dealTopicInput
+	var readable bool
+	if err := c.db.Tx(ctx, func(tx pgx.Tx) error {
+		var err error
+		in, readable, err = readDealTopicInput(ctx, tx, mail, deals)
+		return err
+	}); err != nil || !readable {
+		return nil, err
+	}
+	in.Quote = quote
+	results, err := c.ask(ctx, mail, in)
+	if declinedByTheModels(err) || errors.Is(err, ai.ErrSubjectRestricted) {
+		return nil, nil
+	}
+	return results, err
 }
 
 // dealTopicOf decides an answer. A deal judged about at or above the floor is

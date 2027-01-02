@@ -86,10 +86,11 @@ func (p dealVerdictPass) judge(ctx context.Context, c verdictCandidate, night ve
 	if err != nil {
 		return fmt.Errorf("compose: the deal verdict answer: %w", err)
 	}
-	decisions, err := p.decide(ctx, read, payload, night.at)
+	decisions, judged, err := p.decide(ctx, c.deal, read, payload, night.at)
 	if err != nil {
 		return err
 	}
+	read.scopes = judged
 	assessed, err := p.apply(ctx, c, read, decisions)
 	if err != nil {
 		return err
@@ -117,9 +118,11 @@ func (r txRates) For(currency string) (deals.FXRate, bool, error) {
 	return r.rates.For(r.ctx, r.tx, currency)
 }
 
+// decide runs the rules over the model's answer, then asks which deal the words
+// of each surviving change are about. It answers what those were weighed against.
 func (p dealVerdictPass) decide(
-	ctx context.Context, read dealVerdictRead, payload dealverdict.Payload, at time.Time,
-) ([]dealverdict.Decision, error) {
+	ctx context.Context, deal ids.UUID, read dealVerdictRead, payload dealverdict.Payload, at time.Time,
+) ([]dealverdict.Decision, map[string]string, error) {
 	var decisions []dealverdict.Decision
 	err := database.WithTx(ctx, p.pool, func(tx pgx.Tx) error {
 		base, err := identity.BaseCurrencyOf(ctx, tx)
@@ -130,10 +133,13 @@ func (p dealVerdictPass) decide(
 			txRates{ctx: ctx, tx: tx, rates: deals.NewFXRates(base, at)})
 		return err
 	})
+	if err != nil {
+		return nil, nil, err
+	}
 	if left := dealverdict.LeftOutMove(read.in, read.state); left != nil {
 		decisions = append(decisions, *left)
 	}
-	return decisions, err
+	return p.confirmScope(ctx, deal, read.state, decisions)
 }
 
 // apply writes the changes the rules let through, as the owner's agent, and
@@ -305,7 +311,8 @@ func (p dealVerdictPass) record(
 			case deals.VerdictDroppedPaused, droppedNoOwner:
 				// Candidate selection excludes these deals until the block lifts.
 				verdict.NextDueAt = &read.in.Today
-			case deals.VerdictDroppedOwnerCannotEdit:
+			case deals.VerdictDroppedOwnerCannotEdit, deals.VerdictDroppedMoved:
+				// What moved may be another deal, which this deal's checksum leaves out.
 				next := read.in.Today.AddDate(0, 0, 1)
 				verdict.NextDueAt = &next
 			}

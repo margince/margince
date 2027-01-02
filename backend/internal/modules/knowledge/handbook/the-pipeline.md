@@ -74,6 +74,7 @@ Margince moves a deal out of an open stage only when that stage has at least one
 1. Open the stage's row with the arrow at its end. It says why: no criteria, only optional criteria, or a criterion that needs its own record, such as a signed document.
 2. For a stage with no required criterion, choose **Review suggested criteria**. It lists the suggestions and how many deals stand in the stage.
 3. Choose **Add as required** to save them. You can edit or remove them like any other criterion. Saving moves no deal.
+4. If you change the label or kind of a criterion, evidence recorded before the change no longer counts for it.
 
 A new installation's first pipeline starts with criteria. A pipeline you already have is never changed for you. On the deal, **To leave {stage}** shows each criterion as **Met**, **Missing** or **Optional**, with what would meet it. Also called: stage autopilot, deals stuck in a stage, automatic stage moves.
 
@@ -272,7 +273,7 @@ passed, which is a different thing and stays in view.
 
 The **Going cold** mark on the deal page shows after 30 days with no activity. A wait until date still to come, or a meeting booked for later, hides it as it hides the stalled mark. The overnight list of deals at risk leaves such a deal out too, unless something else is wrong with it.
 
-Mail with a contact on the deal also keeps the deal off stalled, quiet and going cold. So does a call that reached them or a meeting that took place. This holds even when it sits on that contact but on no deal, as when they are on two open deals. Mail limited to its participants does not count here. Nor does a row marked **Not about this deal**, or one the AI check was not sure belongs to this deal. When the row sits only on the contact, the deal's own last activity date stays where it was.
+Mail with a contact on the deal also keeps the deal off stalled, quiet and going cold. So does a call that reached them or a meeting that took place. This holds even when it sits on that contact but on no deal, as when they are on two open deals. Mail limited to its participants counts only when it is filed on the deal, and only by its date. A row marked **Not about this deal** does not count, nor does one the AI check was not sure belongs to this deal. When the row sits only on the contact, the deal's own last activity date stays where it was.
 
 There is a second, shorter time: **19 days** with no activity makes a deal
 *quiet*. The morning screens notice that well before the deal reaches the 60

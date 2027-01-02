@@ -7138,7 +7138,7 @@ func (e SuggestedExitCriterionCode) Valid() bool {
 	}
 }
 
-// SuggestedExitCriterionCode Names the suggestion
+// SuggestedExitCriterionCode Names the suggestion, for a client to word.
 type SuggestedExitCriterionCode string
 
 // Defines values for SuggestedExitCriterionKind.
@@ -19120,7 +19120,7 @@ type StageAutomaticMove struct {
 	// BlockedReason Why the stage is not ready. `manual_only` means a required criterion is settled by its own record, such as a signed document, so a person moves the deal.
 	BlockedReason *StageAutomaticMoveBlockedReason `json:"blocked_reason,omitempty"`
 
-	// Enabled The installation switch for automatic stage moves. Each deal owner also has their own switch, which this does not report.
+	// Enabled The installation switch for automatic stage moves. Each deal owner also has their own switch: a pipeline read does not report it, and a deal's stage check answers false when the owner has switched moves off or the deal has no live owner.
 	Enabled bool `json:"enabled"`
 
 	// Ready The stage asks for something an automatic move can check.
@@ -19161,7 +19161,7 @@ type StartHistoryFileRequest struct {
 
 // SuggestedExitCriterion defines model for SuggestedExitCriterion.
 type SuggestedExitCriterion struct {
-	// Code Names the suggestion
+	// Code Names the suggestion, for a client to word.
 	Code SuggestedExitCriterionCode `json:"code"`
 	Kind SuggestedExitCriterionKind `json:"kind"`
 }

@@ -48739,7 +48739,7 @@ export interface components {
         };
         /** @description Whether Margince can move a deal forward out of this stage by itself. Present on an open stage with a later open stage in its pipeline, and absent on every other stage. */
         StageAutomaticMove: {
-            /** @description The installation switch for automatic stage moves. Each deal owner also has their own switch, which this does not report. */
+            /** @description The installation switch for automatic stage moves. Each deal owner also has their own switch: a pipeline read does not report it, and a deal's stage check answers false when the owner has switched moves off or the deal has no live owner. */
             enabled: boolean;
             /** @description The stage asks for something an automatic move can check. */
             ready: boolean;
@@ -48753,7 +48753,7 @@ export interface components {
         };
         SuggestedExitCriterion: {
             /**
-             * @description Names the suggestion
+             * @description Names the suggestion, for a client to word.
              * @enum {string}
              */
             code: "buyer_need" | "next_step";
@@ -50118,6 +50118,13 @@ export interface components {
              *     rather than a display one.
              */
             label: string;
+            /**
+             * @description Who supplies the transport: `core` is built in, `unit` comes from an extension.
+             *     A list where a user picks a chat app by hand offers only `core`. A server
+             *     that omits the field does not make this distinction.
+             * @enum {string}
+             */
+            supplied_by?: "core" | "unit";
             /**
              * @description How a connection to this transport is credentialed: one shared bot for the
              *     installation, or a secret each member deposits. Closed on purpose, unlike the
@@ -71532,7 +71539,7 @@ export interface components {
             /** @enum {string} */
             kind: "close_date" | "amount" | "probability" | "stage";
             /** @enum {string} */
-            why: "switched_off" | "kept_your_edit" | "not_sure" | "outside_limits" | "changed_while_checking" | "undo_hold" | "already_right" | "accepted_offer" | "priced_by_products" | "no_rate" | "no_owner" | "owner_cannot_edit" | "stage_rules" | "other";
+            why: "switched_off" | "kept_your_edit" | "not_sure" | "outside_limits" | "changed_while_checking" | "undo_hold" | "already_right" | "accepted_offer" | "priced_by_products" | "no_rate" | "no_owner" | "owner_cannot_edit" | "stage_rules" | "other_deal" | "unclear_deal" | "already_weighed" | "newer_message" | "other";
         };
         /**
          * @description One source and what the reading made of it. `private` is a source whose only items on

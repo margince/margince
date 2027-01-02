@@ -525,7 +525,7 @@ it("answers a Vietnamese data question with no question mark from the data reade
   await clock.keyboard("{Enter}");
   expect(await screen.findByText("1.234")).toBeVisible();
   expect(
-    screen.getByRole("button", { name: "Mở trong Phân tích" }),
+    screen.getByRole("button", { name: "Mở trong Phân tích số liệu" }),
   ).toBeVisible();
   expect(asked).toEqual([`data:${question}`]);
 });

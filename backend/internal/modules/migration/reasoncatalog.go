@@ -161,7 +161,7 @@ var reasonCatalog = withWillDropReasons(withCellReasons(withRecordIDReasons(with
 	ReasonContactHoldsLead: {params: nil, text: map[textlang.Lang]string{
 		textlang.English:    "Somebody with this address is already a contact, so the row does not create a lead. The contact’s owner is told; new business with a contact is a deal.",
 		textlang.German:     "Mit dieser Adresse gibt es bereits einen Kontakt, daher erstellt die Zeile keinen Lead. Wer für den Kontakt verantwortlich ist, wird informiert; ein neues Geschäft mit einem Kontakt ist ein Deal.",
-		textlang.Vietnamese: "Địa chỉ này đã thuộc về một liên hệ nên hàng không tạo lead. Chủ sở hữu liên hệ được báo; việc kinh doanh mới với một liên hệ là một deal.",
+		textlang.Vietnamese: "Địa chỉ này đã thuộc về một liên hệ nên hàng không tạo lead. Người phụ trách liên hệ được báo; việc kinh doanh mới với một liên hệ là một deal.",
 	}},
 	ReasonAddressErased: {params: nil, text: map[textlang.Lang]string{
 		textlang.English:    "Whoever owns this email address asked to be erased and not to be stored again, so the row was not imported.",
@@ -211,12 +211,12 @@ var reasonCatalog = withWillDropReasons(withCellReasons(withRecordIDReasons(with
 	ReasonOwnerRefused: {params: nil, text: map[textlang.Lang]string{
 		textlang.English:    "You cannot make this user an owner, so you become the owner of their rows.",
 		textlang.German:     "Du darfst dieses Mitglied nicht als verantwortlich eintragen, daher bist du für seine Zeilen verantwortlich.",
-		textlang.Vietnamese: "Bạn không thể đặt thành viên này làm người chịu trách nhiệm nên bạn trở thành người chịu trách nhiệm các hàng của họ.",
+		textlang.Vietnamese: "Bạn không thể đặt thành viên này làm người phụ trách nên bạn trở thành người phụ trách các hàng của họ.",
 	}},
 	ReasonOwnerUnknown: {params: []string{"rows"}, text: map[textlang.Lang]string{
 		textlang.English:    "No user has this email, so you become the owner; a lead stays unassigned. Rows naming it: {rows}.",
 		textlang.German:     "Kein Mitglied hat diese E-Mail-Adresse, daher bist du verantwortlich; ein Lead bleibt nicht zugewiesen. Betroffene Zeilen: {rows}.",
-		textlang.Vietnamese: "Không có thành viên nào có email này nên bạn trở thành người chịu trách nhiệm; lead vẫn chưa giao. Số hàng nêu email này: {rows}.",
+		textlang.Vietnamese: "Không có thành viên nào có email này nên bạn trở thành người phụ trách; lead vẫn chưa giao. Số hàng nêu email này: {rows}.",
 	}},
 	ReasonTagNew: {params: nil, text: map[textlang.Lang]string{
 		textlang.English:    "New tag will be created",

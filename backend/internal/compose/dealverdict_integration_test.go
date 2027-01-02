@@ -139,7 +139,7 @@ func setupVerdictWithForecast(t *testing.T, forecast *time.Time) *dealVerdictEnv
 		t.Fatal(err)
 	}
 	v.lane = &dealVerdictLane{cite: &v.note, date: signing, probability: stagePct - 10}
-	v.pass = newDealVerdictPass(e.Pool, dealVerdictRefs(t, v.lane), slog.New(slog.DiscardHandler))
+	v.pass = newDealVerdictPass(e.Pool, dealVerdictRefs(t, v.lane), aboutEveryQuote, slog.New(slog.DiscardHandler))
 	v.pass.now = func() time.Time { return v.now.Add(time.Minute) }
 	return v
 }

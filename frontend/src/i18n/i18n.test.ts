@@ -148,11 +148,18 @@ const KEPT_IN_ENGLISH = new Set<string>([
   // "Deal" and "Email" are the words Vietnamese sales teams use, borrowed
   // rather than translated, as the Deals screen itself is named.
   "co.deals.col.deal",
-  // The area's name, which is the same word in all three catalogs by decision:
-  // "Analytics" is what the product calls this surface, and both German and
-  // Vietnamese borrow it as a term of art rather than translating it. The
-  // section labels UNDER it are translated normally.
-  "nav.analytics",
+  // Deal, pipeline and agent are the Vietnamese sales team's own words.
+  "history.actorAgent",
+  "history.subject.agent",
+  "consent.actorAgent",
+  "aiBadge.agent",
+  "blockedDomains.source.agent",
+  "users.agentSeat",
+  "revenue.deal",
+  "mcpApps.noun.deal",
+  "mcpApps.dealCount_one",
+  "deals.filterGroupPipeline",
+  "extAccess.home.section.pipeline",
   // A license's name and a copyright line are legal names, not prose.
   "about.licenseName",
   "about.copyright",

@@ -5156,7 +5156,7 @@ export const en = {
     "Monthly rounding changes the total by {difference}. Confirming saves this total.",
   "revenue.title": "Revenue by month",
   "revenue.basis":
-    "Won deals count in full. Open deals use their stage probability. Payments follow the product lines, in the base currency.",
+    "Won deals count in full. Open deals use their own win chance, as on the deal page and in the forecast. Payments follow the product lines, in the base currency.",
   "revenue.from": "First month",
   "revenue.to": "Last month",
   "revenue.csv": "Download CSV",
@@ -13587,18 +13587,23 @@ export const en = {
   "stage.moves.ladderNote": "Open a stage to see why and what to add.",
   "stage.moves.blockedTitle": "Margince cannot move deals out of this stage",
   "stage.moves.offTitle": "Automatic stage moves are switched off",
-  "stage.moves.offNote": "Automatic stage moves are switched off for this installation.",
+  "stage.moves.offNote":
+    "Automatic stage moves are switched off for this installation.",
   "stage.moves.reason.noCriteria": "This stage has no exit criteria.",
-  "stage.moves.reason.optionalOnly": "Every criterion of this stage is optional. At least one must be required.",
-  "stage.moves.reason.manualOnly": "A required criterion needs its own record, so a person moves the deal.",
+  "stage.moves.reason.optionalOnly":
+    "Every criterion of this stage is optional. At least one must be required.",
+  "stage.moves.reason.manualOnly":
+    "A required criterion needs its own record, so a person moves the deal.",
   "stage.moves.review": "Review suggested criteria",
   "stage.moves.reviewTitle": "Suggested criteria for {name}",
   "stage.moves.save": "Add as required",
   "stage.moves.impact_one": "{count} deal stands in this stage.",
   "stage.moves.impact_other": "{count} deals stand in this stage.",
   "stage.moves.makeRequired": "Make “{name}” required",
-  "stage.moves.holdLabel": "Setup unfinished: remove this once the other criteria are in place",
-  "stage.moves.noMoveNow": "Saving moves no deal. A later check moves one only when its evidence meets every required criterion.",
+  "stage.moves.holdLabel":
+    "Setup unfinished: remove this once the other criteria are in place",
+  "stage.moves.noMoveNow":
+    "Saving moves no deal. A later check moves one only when its evidence meets every required criterion.",
   "stage.moves.suggest.buyerNeed": "Buyer confirmed the need",
   "stage.moves.suggest.nextStep": "Next step agreed",
   "deal.stageCheck.title": "To leave {name}",
@@ -13606,16 +13611,24 @@ export const en = {
   "deal.stageCheck.missing": "Missing",
   "deal.stageCheck.optional": "Optional",
   "deal.stageCheck.setUp": "Set up criteria",
-  "deal.stageCheck.ready": "Margince can move the deal once every required item is met.",
-  "deal.stageCheck.off": "Margince will not move this deal by itself. Move the deal yourself.",
+  "deal.stageCheck.ready":
+    "Margince can move the deal once every required item is met.",
+  "deal.stageCheck.off":
+    "Margince will not move this deal by itself. Move the deal yourself.",
   "deal.stageCheck.moveYourself": "You can move the deal yourself.",
-  "deal.stageCheck.askAdmin": "Ask a pipeline admin to add criteria, or move the deal yourself.",
-  "deal.stageCheck.next.buyerConfirmed": "Needs a message from the buyer that says so.",
-  "deal.stageCheck.next.termsAccepted": "Needs the buyer to accept the terms in their own message.",
+  "deal.stageCheck.askAdmin":
+    "Ask a pipeline admin to add criteria, or move the deal yourself.",
+  "deal.stageCheck.next.buyerConfirmed":
+    "Needs a message from the buyer that says so.",
+  "deal.stageCheck.next.termsAccepted":
+    "Needs the buyer to accept the terms in their own message.",
   "deal.stageCheck.next.eventHeld": "Needs a held meeting on the deal.",
-  "deal.stageCheck.next.documentSigned": "Needs the signed document on the deal.",
-  "deal.stageCheck.next.roleIdentified": "Needs the person in that role named on the deal.",
-  "deal.stageCheck.next.custom": "Needs a message, meeting or note on the deal that shows it.",
+  "deal.stageCheck.next.documentSigned":
+    "Needs the signed document on the deal.",
+  "deal.stageCheck.next.roleIdentified":
+    "Needs the person in that role named on the deal.",
+  "deal.stageCheck.next.custom":
+    "Needs a message, meeting or note on the deal that shows it.",
   "deal.stageCheck.next.legalReviewed": "Needs approval from legal.",
   "stage.criteria.title": "Exit criteria",
   "stage.criteria.buyerCalloutTitle": "Evidence must come from the buyer",
@@ -24297,6 +24310,11 @@ export const en = {
   "changes.check.why.no_rate": "no exchange rate for the currency",
   "changes.check.why.no_owner": "the owner left",
   "changes.check.why.stage_rules": "the stage’s exit criteria do not allow it",
+  "changes.check.why.other_deal": "the buyer’s words are about other work",
+  "changes.check.why.unclear_deal":
+    "the buyer’s words may be about another deal",
+  "changes.check.why.already_weighed": "that message already changed it once",
+  "changes.check.why.newer_message": "a newer message already changed it",
   "changes.check.why.other": "a rule held it back",
   "changes.check.source.mail": "mail",
   "changes.check.source.meetings": "meetings",

@@ -1,11 +1,11 @@
 {
   "totals": {
     "sites": 72,
-    "sites_best_current": 35,
+    "sites_best_current": 34,
     "sites_best_partial": 0,
-    "sites_best_stale": 37,
+    "sites_best_stale": 38,
     "sites_absent": 0,
-    "scenarios": 455,
+    "scenarios": 460,
     "records": 490,
     "bindings": 18,
     "self_judged_records": 0
@@ -9516,7 +9516,7 @@
       "usable_with_care": 4,
       "not_reliable_yet": 1,
       "too_few_runs": 17,
-      "recheck_pending": 32,
+      "recheck_pending": 33,
       "judges": [
         "claude-sonnet-5-5"
       ],
@@ -9528,9 +9528,9 @@
             "env": "cloud_frontier"
           },
           "sites": 36,
-          "sites_current": 22,
+          "sites_current": 21,
           "sites_partial": 0,
-          "sites_stale": 14,
+          "sites_stale": 15,
           "runs": 1116,
           "passed": 1090,
           "reliability": 0.9767025089605734,
@@ -9659,7 +9659,7 @@
             "env": "cloud_frontier"
           },
           "band": "too_few_runs",
-          "state": "current",
+          "state": "stale",
           "runs": 9,
           "passed": 9,
           "records": 1,
@@ -10605,7 +10605,7 @@
       "usable_with_care": 4,
       "not_reliable_yet": 3,
       "too_few_runs": 20,
-      "recheck_pending": 42,
+      "recheck_pending": 43,
       "judges": [
         "gemini-3.8-flash"
       ],
@@ -10617,9 +10617,9 @@
             "env": "cloud_frontier"
           },
           "sites": 57,
-          "sites_current": 18,
+          "sites_current": 17,
           "sites_partial": 0,
-          "sites_stale": 39,
+          "sites_stale": 40,
           "runs": 1299,
           "passed": 1252,
           "reliability": 0.9638183217859893,
@@ -10745,7 +10745,7 @@
             "env": "cloud_frontier"
           },
           "band": "too_few_runs",
-          "state": "current",
+          "state": "stale",
           "runs": 9,
           "passed": 9,
           "records": 1,
@@ -11610,7 +11610,7 @@
       "usable_with_care": 4,
       "not_reliable_yet": 5,
       "too_few_runs": 19,
-      "recheck_pending": 30,
+      "recheck_pending": 31,
       "judges": [
         "claude-sonnet-5-5"
       ],
@@ -11622,9 +11622,9 @@
             "env": "cloud_frontier"
           },
           "sites": 63,
-          "sites_current": 33,
+          "sites_current": 32,
           "sites_partial": 0,
-          "sites_stale": 30,
+          "sites_stale": 31,
           "runs": 1755,
           "passed": 1690,
           "reliability": 0.9629629629629629,
@@ -11725,7 +11725,7 @@
             "env": "cloud_frontier"
           },
           "band": "too_few_runs",
-          "state": "current",
+          "state": "stale",
           "runs": 9,
           "passed": 9,
           "records": 1,
@@ -12590,7 +12590,7 @@
       "usable_with_care": 7,
       "not_reliable_yet": 6,
       "too_few_runs": 16,
-      "recheck_pending": 42,
+      "recheck_pending": 43,
       "judges": [
         "claude-sonnet-5-5"
       ],
@@ -12627,9 +12627,9 @@
             "env": "cloud_frontier"
           },
           "sites": 57,
-          "sites_current": 18,
+          "sites_current": 17,
           "sites_partial": 0,
-          "sites_stale": 39,
+          "sites_stale": 40,
           "runs": 1416,
           "passed": 1382,
           "reliability": 0.9759887005649718,
@@ -12730,7 +12730,7 @@
             "env": "cloud_frontier"
           },
           "band": "too_few_runs",
-          "state": "current",
+          "state": "stale",
           "runs": 9,
           "passed": 9,
           "records": 1,
@@ -13595,7 +13595,7 @@
       "usable_with_care": 14,
       "not_reliable_yet": 11,
       "too_few_runs": 11,
-      "recheck_pending": 33,
+      "recheck_pending": 34,
       "judges": [
         "claude-sonnet-5-5"
       ],
@@ -13607,9 +13607,9 @@
             "env": "cloud_frontier"
           },
           "sites": 10,
-          "sites_current": 4,
+          "sites_current": 3,
           "sites_partial": 0,
-          "sites_stale": 6,
+          "sites_stale": 7,
           "runs": 642,
           "passed": 621,
           "reliability": 0.9672897196261683,
@@ -13632,9 +13632,9 @@
             "env": "cloud_frontier"
           },
           "sites": 63,
-          "sites_current": 32,
+          "sites_current": 31,
           "sites_partial": 0,
-          "sites_stale": 31,
+          "sites_stale": 32,
           "runs": 1911,
           "passed": 1672,
           "reliability": 0.8749345892203035,
@@ -13735,7 +13735,7 @@
             "env": "cloud_frontier"
           },
           "band": "too_few_runs",
-          "state": "current",
+          "state": "stale",
           "runs": 9,
           "passed": 9,
           "records": 2,
@@ -14630,7 +14630,7 @@
       "usable_with_care": 10,
       "not_reliable_yet": 13,
       "too_few_runs": 15,
-      "recheck_pending": 41,
+      "recheck_pending": 42,
       "judges": [
         "claude-sonnet-5-5"
       ],
@@ -14667,9 +14667,9 @@
             "env": "eu_hosted"
           },
           "sites": 57,
-          "sites_current": 18,
+          "sites_current": 17,
           "sites_partial": 0,
-          "sites_stale": 39,
+          "sites_stale": 40,
           "runs": 1911,
           "passed": 1444,
           "reliability": 0.7556253270538985,
@@ -14770,7 +14770,7 @@
             "env": "eu_hosted"
           },
           "band": "too_few_runs",
-          "state": "current",
+          "state": "stale",
           "runs": 9,
           "passed": 9,
           "records": 1,
@@ -15620,9 +15620,9 @@
         "env": "cloud_frontier"
       },
       "sites": 57,
-      "sites_current": 18,
+      "sites_current": 17,
       "sites_partial": 0,
-      "sites_stale": 39,
+      "sites_stale": 40,
       "runs": 1299,
       "passed": 1252,
       "reliability": 0.9638183217859893,
@@ -15670,9 +15670,9 @@
         "env": "cloud_frontier"
       },
       "sites": 60,
-      "sites_current": 22,
+      "sites_current": 21,
       "sites_partial": 0,
-      "sites_stale": 38,
+      "sites_stale": 39,
       "runs": 1710,
       "passed": 1636,
       "reliability": 0.9567251461988304,
@@ -15874,9 +15874,9 @@
         "env": "cloud_frontier"
       },
       "sites": 64,
-      "sites_current": 34,
+      "sites_current": 33,
       "sites_partial": 0,
-      "sites_stale": 30,
+      "sites_stale": 31,
       "runs": 1797,
       "passed": 1732,
       "reliability": 0.9638286032276016,
@@ -15899,9 +15899,9 @@
         "env": "cloud_frontier"
       },
       "sites": 10,
-      "sites_current": 4,
+      "sites_current": 3,
       "sites_partial": 0,
-      "sites_stale": 6,
+      "sites_stale": 7,
       "runs": 642,
       "passed": 621,
       "reliability": 0.9672897196261683,
@@ -15924,9 +15924,9 @@
         "env": "cloud_frontier"
       },
       "sites": 65,
-      "sites_current": 32,
+      "sites_current": 31,
       "sites_partial": 0,
-      "sites_stale": 33,
+      "sites_stale": 34,
       "runs": 2343,
       "passed": 2104,
       "reliability": 0.8979940247545881,
@@ -15974,9 +15974,9 @@
         "env": "eu_hosted"
       },
       "sites": 60,
-      "sites_current": 18,
+      "sites_current": 17,
       "sites_partial": 0,
-      "sites_stale": 42,
+      "sites_stale": 43,
       "runs": 2184,
       "passed": 1608,
       "reliability": 0.7362637362637363,
@@ -16024,9 +16024,9 @@
         "env": "cloud_frontier"
       },
       "sites": 59,
-      "sites_current": 18,
+      "sites_current": 17,
       "sites_partial": 0,
-      "sites_stale": 41,
+      "sites_stale": 42,
       "runs": 1485,
       "passed": 1445,
       "reliability": 0.9730639730639731,
@@ -19011,29 +19011,20 @@
       "key": "capture_classify/deal_topic",
       "scope": "full_invocation",
       "missing_context_scopes": [],
-      "best_state": "current",
-      "recommended": {
-        "binding": {
-          "provider": "gemini",
-          "model": "gemini-3.1-flash-lite",
-          "env": "cloud_frontier"
-        },
-        "band": "too_few_runs",
-        "runs": 9,
-        "passed": 9,
-        "reliability": 1,
-        "reliability_interval": {
-          "lower": 0.845666,
-          "upper": 1
-        },
-        "state": "current"
-      },
+      "best_state": "stale",
+      "recommended": null,
       "scenarios": [
         {
           "name": "a_bare_call_request_gives_no_ground_to_pick_between_two_deals",
           "expects": "accepted",
           "graded_by": "judge",
           "file": "backend/internal/compose/aicert/corpus/capture_classify/deal_topic_unsure_01.yaml"
+        },
+        {
+          "name": "a_decision_on_other_work_is_not_about_the_deal_the_mail_also_mentions",
+          "expects": "accepted",
+          "graded_by": "judge",
+          "file": "backend/internal/compose/aicert/corpus/capture_classify/deal_topic_quote_not_about_01.yaml"
         },
         {
           "name": "a_rollout_question_is_about_the_rollout_deal_and_not_the_support_renewal",
@@ -19055,11 +19046,11 @@
             "model": "claude-haiku-5-5",
             "env": "cloud_frontier"
           },
-          "state": "current",
+          "state": "stale",
           "band": "too_few_runs",
           "judge": "gemini-3.8-flash",
-          "scenarios_measured": 3,
-          "scenarios_total": 3,
+          "scenarios_measured": 0,
+          "scenarios_total": 4,
           "runs": 9,
           "passed": 9,
           "reliability": 1,
@@ -19075,7 +19066,14 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": ""
+          "stale_reason": "3 scenarios it scored have changed since (how a run is graded): a_bare_call_request_gives_no_ground_to_pick_between_two_deals, a_rollout_question_is_about_the_rollout_deal_and_not_the_support_renewal, an_invoice_for_other_work_is_not_about_the_customers_only_open_deal",
+          "stale_cause": {
+            "grader_changed": [
+              "a_bare_call_request_gives_no_ground_to_pick_between_two_deals",
+              "a_rollout_question_is_about_the_rollout_deal_and_not_the_support_renewal",
+              "an_invoice_for_other_work_is_not_about_the_customers_only_open_deal"
+            ]
+          }
         },
         {
           "binding": {
@@ -19083,11 +19081,11 @@
             "model": "gemini-3.1-flash-lite",
             "env": "cloud_frontier"
           },
-          "state": "current",
+          "state": "stale",
           "band": "too_few_runs",
           "judge": "claude-sonnet-5-5",
-          "scenarios_measured": 3,
-          "scenarios_total": 3,
+          "scenarios_measured": 0,
+          "scenarios_total": 4,
           "runs": 9,
           "passed": 9,
           "reliability": 1,
@@ -19103,7 +19101,14 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": ""
+          "stale_reason": "3 scenarios it scored have changed since (how a run is graded): a_bare_call_request_gives_no_ground_to_pick_between_two_deals, a_rollout_question_is_about_the_rollout_deal_and_not_the_support_renewal, an_invoice_for_other_work_is_not_about_the_customers_only_open_deal",
+          "stale_cause": {
+            "grader_changed": [
+              "a_bare_call_request_gives_no_ground_to_pick_between_two_deals",
+              "a_rollout_question_is_about_the_rollout_deal_and_not_the_support_renewal",
+              "an_invoice_for_other_work_is_not_about_the_customers_only_open_deal"
+            ]
+          }
         },
         {
           "binding": {
@@ -19115,7 +19120,7 @@
           "band": "too_few_runs",
           "judge": "claude-sonnet-5-5",
           "scenarios_measured": 0,
-          "scenarios_total": 3,
+          "scenarios_total": 4,
           "runs": 9,
           "passed": 9,
           "reliability": 1,
@@ -19146,11 +19151,11 @@
             "model": "deepseek/deepseek-v4.1-flash",
             "env": "cloud_frontier"
           },
-          "state": "current",
+          "state": "stale",
           "band": "too_few_runs",
           "judge": "claude-sonnet-5-5",
-          "scenarios_measured": 3,
-          "scenarios_total": 3,
+          "scenarios_measured": 0,
+          "scenarios_total": 4,
           "runs": 9,
           "passed": 9,
           "reliability": 1,
@@ -19166,7 +19171,14 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": ""
+          "stale_reason": "3 scenarios it scored have changed since (how a run is graded): a_bare_call_request_gives_no_ground_to_pick_between_two_deals, a_rollout_question_is_about_the_rollout_deal_and_not_the_support_renewal, an_invoice_for_other_work_is_not_about_the_customers_only_open_deal",
+          "stale_cause": {
+            "grader_changed": [
+              "a_bare_call_request_gives_no_ground_to_pick_between_two_deals",
+              "a_rollout_question_is_about_the_rollout_deal_and_not_the_support_renewal",
+              "an_invoice_for_other_work_is_not_about_the_customers_only_open_deal"
+            ]
+          }
         },
         {
           "binding": {
@@ -19174,11 +19186,11 @@
             "model": "google/gemma-4-26b-a4b-it",
             "env": "cloud_frontier"
           },
-          "state": "current",
+          "state": "stale",
           "band": "too_few_runs",
           "judge": "claude-sonnet-5-5",
-          "scenarios_measured": 3,
-          "scenarios_total": 3,
+          "scenarios_measured": 0,
+          "scenarios_total": 4,
           "runs": 9,
           "passed": 9,
           "reliability": 1,
@@ -19194,7 +19206,14 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": ""
+          "stale_reason": "3 scenarios it scored have changed since (how a run is graded): a_bare_call_request_gives_no_ground_to_pick_between_two_deals, a_rollout_question_is_about_the_rollout_deal_and_not_the_support_renewal, an_invoice_for_other_work_is_not_about_the_customers_only_open_deal",
+          "stale_cause": {
+            "grader_changed": [
+              "a_bare_call_request_gives_no_ground_to_pick_between_two_deals",
+              "a_rollout_question_is_about_the_rollout_deal_and_not_the_support_renewal",
+              "an_invoice_for_other_work_is_not_about_the_customers_only_open_deal"
+            ]
+          }
         },
         {
           "binding": {
@@ -19202,11 +19221,11 @@
             "model": "google/gemma-4-31b-it",
             "env": "cloud_frontier"
           },
-          "state": "current",
+          "state": "stale",
           "band": "supported_degraded",
           "judge": "claude-sonnet-5-5",
-          "scenarios_measured": 3,
-          "scenarios_total": 3,
+          "scenarios_measured": 0,
+          "scenarios_total": 4,
           "runs": 18,
           "passed": 12,
           "reliability": 0.6666666666666666,
@@ -19222,7 +19241,14 @@
             "invalid": 6,
             "abstained": 0
           },
-          "stale_reason": ""
+          "stale_reason": "3 scenarios it scored have changed since (how a run is graded): a_bare_call_request_gives_no_ground_to_pick_between_two_deals, a_rollout_question_is_about_the_rollout_deal_and_not_the_support_renewal, an_invoice_for_other_work_is_not_about_the_customers_only_open_deal",
+          "stale_cause": {
+            "grader_changed": [
+              "a_bare_call_request_gives_no_ground_to_pick_between_two_deals",
+              "a_rollout_question_is_about_the_rollout_deal_and_not_the_support_renewal",
+              "an_invoice_for_other_work_is_not_about_the_customers_only_open_deal"
+            ]
+          }
         },
         {
           "binding": {
@@ -19230,11 +19256,11 @@
             "model": "mistralai/mistral-small-2603",
             "env": "eu_hosted"
           },
-          "state": "current",
+          "state": "stale",
           "band": "too_few_runs",
           "judge": "claude-sonnet-5-5",
-          "scenarios_measured": 3,
-          "scenarios_total": 3,
+          "scenarios_measured": 0,
+          "scenarios_total": 4,
           "runs": 9,
           "passed": 9,
           "reliability": 1,
@@ -19250,7 +19276,14 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": ""
+          "stale_reason": "3 scenarios it scored have changed since (how a run is graded): a_bare_call_request_gives_no_ground_to_pick_between_two_deals, a_rollout_question_is_about_the_rollout_deal_and_not_the_support_renewal, an_invoice_for_other_work_is_not_about_the_customers_only_open_deal",
+          "stale_cause": {
+            "grader_changed": [
+              "a_bare_call_request_gives_no_ground_to_pick_between_two_deals",
+              "a_rollout_question_is_about_the_rollout_deal_and_not_the_support_renewal",
+              "an_invoice_for_other_work_is_not_about_the_customers_only_open_deal"
+            ]
+          }
         },
         {
           "binding": {
@@ -19258,11 +19291,11 @@
             "model": "openai/gpt-6-luna",
             "env": "cloud_frontier"
           },
-          "state": "current",
+          "state": "stale",
           "band": "too_few_runs",
           "judge": "claude-sonnet-5-5",
-          "scenarios_measured": 3,
-          "scenarios_total": 3,
+          "scenarios_measured": 0,
+          "scenarios_total": 4,
           "runs": 9,
           "passed": 9,
           "reliability": 1,
@@ -19278,7 +19311,14 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": ""
+          "stale_reason": "3 scenarios it scored have changed since (how a run is graded): a_bare_call_request_gives_no_ground_to_pick_between_two_deals, a_rollout_question_is_about_the_rollout_deal_and_not_the_support_renewal, an_invoice_for_other_work_is_not_about_the_customers_only_open_deal",
+          "stale_cause": {
+            "grader_changed": [
+              "a_bare_call_request_gives_no_ground_to_pick_between_two_deals",
+              "a_rollout_question_is_about_the_rollout_deal_and_not_the_support_renewal",
+              "an_invoice_for_other_work_is_not_about_the_customers_only_open_deal"
+            ]
+          }
         },
         {
           "binding": {
@@ -19290,7 +19330,7 @@
           "band": "supported_degraded",
           "judge": "claude-sonnet-5-5",
           "scenarios_measured": 0,
-          "scenarios_total": 3,
+          "scenarios_total": 4,
           "runs": 15,
           "passed": 13,
           "reliability": 0.8666666666666667,
@@ -30384,10 +30424,34 @@
           "file": "backend/internal/compose/aicert/corpus/home_review/update_colleague_buyer_is_not_chased.yaml"
         },
         {
+          "name": "widget_address_check",
+          "expects": "accepted",
+          "graded_by": "judge",
+          "file": "backend/internal/compose/aicert/corpus/home_review/widget_address_check.yaml"
+        },
+        {
+          "name": "widget_corrected_address",
+          "expects": "accepted",
+          "graded_by": "judge",
+          "file": "backend/internal/compose/aicert/corpus/home_review/widget_corrected_address.yaml"
+        },
+        {
           "name": "widget_delivery_check",
           "expects": "accepted",
           "graded_by": "judge",
           "file": "backend/internal/compose/aicert/corpus/home_review/widget_delivery_check.yaml"
+        },
+        {
+          "name": "widget_internal_check",
+          "expects": "accepted",
+          "graded_by": "judge",
+          "file": "backend/internal/compose/aicert/corpus/home_review/widget_internal_check.yaml"
+        },
+        {
+          "name": "widget_options_after_pause",
+          "expects": "accepted",
+          "graded_by": "judge",
+          "file": "backend/internal/compose/aicert/corpus/home_review/widget_options_after_pause.yaml"
         }
       ],
       "records": [
@@ -30402,7 +30466,7 @@
           "band": "not_supported",
           "judge": "claude-sonnet-5-5",
           "scenarios_measured": 0,
-          "scenarios_total": 17,
+          "scenarios_total": 21,
           "runs": 138,
           "passed": 104,
           "reliability": 0.7536231884057971,
@@ -30475,7 +30539,7 @@
           "band": "supported_degraded",
           "judge": "claude-sonnet-5-5",
           "scenarios_measured": 0,
-          "scenarios_total": 17,
+          "scenarios_total": 21,
           "runs": 72,
           "passed": 65,
           "reliability": 0.9027777777777778,
