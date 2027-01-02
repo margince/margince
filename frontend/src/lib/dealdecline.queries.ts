@@ -101,6 +101,10 @@ export function useDealRelevance(
         queryClient.invalidateQueries({
           queryKey: ["activity", input.activityId],
         }),
+        // The card that asked about the message reads its answer here.
+        queryClient.invalidateQueries({
+          queryKey: ["deals", input.dealId, "margince-changes"],
+        }),
         ...recordWriteKeys("deal", input.dealId).map((queryKey) =>
           queryClient.invalidateQueries({ queryKey }),
         ),

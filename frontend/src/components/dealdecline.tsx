@@ -85,6 +85,42 @@ export function DealRelevanceAction({
 }
 
 /**
+ * The answers to whether one message or meeting is about the deal, for a card
+ * that names it by id. The caller offers them only where the server says this
+ * reader may answer.
+ */
+export function DealRelevanceAnswers({
+  activityId,
+  dealId,
+  answers,
+}: Readonly<{
+  activityId: string;
+  dealId: string;
+  answers: readonly Relevance[];
+}>) {
+  const t = useT();
+  const mark = useDealMark();
+  return (
+    <>
+      {answers.map((relevance) => (
+        <Button
+          key={relevance}
+          action={relevance === "relevant" ? "aboutDeal" : "notAboutDeal"}
+          onClick={() => mark.send({ activityId, dealId, relevance })}
+          pending={mark.pending}
+        >
+          {t(
+            relevance === "relevant"
+              ? "dealRelevance.about"
+              : "dealDecline.action",
+          )}
+        </Button>
+      ))}
+    </>
+  );
+}
+
+/**
  * Which extension filed the row on this deal and why, while the filing holds.
  * Its Undo marks the row "Not about this deal", so no automatic pass files it
  * there again. A reader who may not change the row gets the badge alone.

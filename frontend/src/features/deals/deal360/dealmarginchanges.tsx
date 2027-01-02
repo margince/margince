@@ -18,13 +18,15 @@ import {
 } from "../../../lib/marginchanges";
 import { receiptBasis, receiptSummary } from "../../../lib/receiptcopy";
 import { useViewerZone } from "../../../lib/viewerzone";
+import { DealReviewRows } from "./dealmarginreview";
 
 /**
  * Every change Margince made to this deal, newest first, with its reason and
  * an Undo while it is not undone. Its Details read as they do on Home. It
  * stays when the change leaves Home, so an owner who dismissed it there can
  * still take it back here. A latest check
- * that changed nothing leads the list.
+ * that changed nothing leads the list. An open deal also says where its
+ * review stands.
  */
 export function DealMarginceChangesCard({
   dealId,
@@ -41,7 +43,8 @@ export function DealMarginceChangesCard({
   const read = useDealMarginceChanges(dealId);
   const changes = read.data?.pages.flatMap((page) => page.changes ?? []) ?? [];
   const check = read.data?.pages[0]?.last_check;
-  if (!read.isSuccess || (changes.length === 0 && !check)) {
+  const review = read.data?.pages[0]?.review;
+  if (!read.isSuccess || (changes.length === 0 && !check && !review)) {
     return null;
   }
   const day = (at: string) => formatDayMonth(at, locale, zone);
@@ -66,6 +69,15 @@ export function DealMarginceChangesCard({
           <OverviewRow
             title={t("changes.check.title", { date: day(check.checked_at) })}
             sub={checkLines(check, t, day).join(" · ")}
+          />
+        )}
+        {review && (
+          <DealReviewRows
+            dealId={dealId}
+            review={review}
+            checked={!!check}
+            t={t}
+            day={day}
           />
         )}
         {changes.map((change) => (

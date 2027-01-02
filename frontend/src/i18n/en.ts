@@ -24275,6 +24275,49 @@ export const en = {
   "changes.check.state.private": "{source} private, left out",
   "changes.check.state.unavailable": "{source} not read on time",
   "changes.check.state.none": "no {source}",
+  "changes.review.missed.failed": "The check on {date} did not finish",
+  "changes.review.missed.not_run": "The check on {date} did not run",
+  "changes.review.lastGood": "The last finished check was on {date}",
+  "changes.review.noneYet": "No check has finished yet",
+  "changes.review.checked": "Margince checked this deal on {date}",
+  "changes.review.notYet": "Margince has not checked this deal yet",
+  "changes.review.question": "Is “{subject}” about this deal?",
+  "changes.review.noSubject": "no subject",
+  "changes.review.unplaced.unclear_deal":
+    "It may be about another deal, so Margince changed nothing from it",
+  "changes.review.unplaced.other_deal":
+    "It seems to be about other work, so Margince changed nothing from it",
+  "changes.review.shared":
+    "It is also on another open deal. Mark it there as not about that deal",
+  "changes.closing.title": "Not closed as lost",
+  "changes.closing.dueTitle": "Closes as lost at the next check",
+  "changes.closing.meeting": "A meeting on {date} holds it open: “{subject}”",
+  "changes.closing.why.would_close": "Nothing holds it open",
+  "changes.closing.why.no_owner": "The deal has no active owner",
+  "changes.closing.why.legal_hold": "The deal is on legal hold",
+  "changes.closing.why.updates_paused": "An admin has paused automatic updates",
+  "changes.closing.why.switched_off":
+    "Your switch “Close silent deals as lost” is off",
+  "changes.closing.why.no_lost_stage": "The pipeline has no lost stage",
+  "changes.closing.why.mail_not_read":
+    "Mail was not read on time, so Margince cannot tell whether the customer is silent",
+  "changes.closing.why.customer_waiting": "The customer asked you to wait",
+  "changes.closing.why.meeting_ahead": "A meeting is planned",
+  "changes.closing.why.reply_owed": "The customer is still waiting for a reply",
+  "changes.closing.why.answered_earlier":
+    "Your answer to an earlier check still holds",
+  "changes.closing.why.contact_since_no":
+    "The customer said no, but there was contact or work since",
+  "changes.closing.why.mail_still_filing":
+    "Margince is still filing older mail from the deal’s contacts",
+  "changes.closing.why.silence_too_short":
+    "The customer has not been silent long enough",
+  "changes.closing.dated.customer_waiting":
+    "The customer asked you to wait until {date}",
+  "changes.closing.dated.answered_earlier":
+    "Your answer to an earlier check holds until {date}",
+  "changes.closing.dated.silence_too_short":
+    "The customer has not been silent long enough. The earliest close is on {date}",
   "worklist.handled.truncated": "List truncated. More items exist.",
   "receipt.detail.summary": "Details",
   "receipt.detail.by": "Done by",

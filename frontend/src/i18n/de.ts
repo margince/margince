@@ -24749,6 +24749,54 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "changes.check.state.private": "{source} privat, ausgelassen",
   "changes.check.state.unavailable": "{source} nicht rechtzeitig gelesen",
   "changes.check.state.none": "keine {source}",
+  "changes.review.missed.failed": "Die Prüfung am {date} wurde nicht fertig",
+  "changes.review.missed.not_run": "Die Prüfung am {date} ist nicht gelaufen",
+  "changes.review.lastGood": "Die letzte fertige Prüfung war am {date}",
+  "changes.review.noneYet": "Noch keine Prüfung ist fertig geworden",
+  "changes.review.checked": "Margince hat diesen Deal am {date} geprüft",
+  "changes.review.notYet": "Margince hat diesen Deal noch nicht geprüft",
+  "changes.review.question": "Gehört „{subject}“ zu diesem Deal?",
+  "changes.review.noSubject": "ohne Betreff",
+  "changes.review.unplaced.unclear_deal":
+    "Das kann zu einem anderen Deal gehören, deshalb hat Margince daraus nichts geändert",
+  "changes.review.unplaced.other_deal":
+    "Das scheint zu anderer Arbeit zu gehören, deshalb hat Margince daraus nichts geändert",
+  "changes.review.shared":
+    "Sie hängt auch an einem anderen offenen Deal. Markiere dort, dass sie nicht zu jenem Deal gehört",
+  "changes.closing.title": "Nicht als verloren geschlossen",
+  "changes.closing.dueTitle":
+    "Wird bei der nächsten Prüfung als verloren geschlossen",
+  "changes.closing.meeting":
+    "Ein Termin am {date} hält den Deal offen: „{subject}“",
+  "changes.closing.why.would_close": "Nichts hält den Deal offen",
+  "changes.closing.why.no_owner":
+    "Der Deal hat kein aktives zuständiges Mitglied",
+  "changes.closing.why.legal_hold": "Auf dem Deal liegt ein Legal Hold",
+  "changes.closing.why.updates_paused":
+    "Ein Admin hat die automatischen Änderungen angehalten",
+  "changes.closing.why.switched_off":
+    "Dein Schalter „Verstummte Deals als verloren schließen“ ist aus",
+  "changes.closing.why.no_lost_stage":
+    "Die Pipeline hat keine Phase für verlorene Deals",
+  "changes.closing.why.mail_not_read":
+    "E-Mails wurden nicht rechtzeitig gelesen, deshalb weiß Margince nicht, ob der Kunde schweigt",
+  "changes.closing.why.customer_waiting": "Der Kunde hat um Geduld gebeten",
+  "changes.closing.why.meeting_ahead": "Ein Termin ist geplant",
+  "changes.closing.why.reply_owed": "Der Kunde wartet noch auf eine Antwort",
+  "changes.closing.why.answered_earlier":
+    "Deine Antwort auf eine frühere Prüfung gilt noch",
+  "changes.closing.why.contact_since_no":
+    "Der Kunde hat abgesagt, aber seitdem gab es Kontakt oder Arbeit am Deal",
+  "changes.closing.why.mail_still_filing":
+    "Margince ordnet noch ältere E-Mails der Kontakte zu",
+  "changes.closing.why.silence_too_short":
+    "Der Kunde schweigt noch nicht lange genug",
+  "changes.closing.dated.customer_waiting":
+    "Der Kunde hat gebeten, bis {date} zu warten",
+  "changes.closing.dated.answered_earlier":
+    "Deine Antwort auf eine frühere Prüfung gilt bis {date}",
+  "changes.closing.dated.silence_too_short":
+    "Der Kunde schweigt noch nicht lange genug. Frühestens am {date} wird geschlossen",
   "worklist.handled.truncated": "Liste gekürzt. Es gibt weitere Einträge.",
   "receipt.detail.summary": "Details",
   "receipt.detail.by": "Ausgeführt von",

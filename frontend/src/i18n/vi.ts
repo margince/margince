@@ -24077,6 +24077,51 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "changes.check.state.private": "{source} riêng tư, đã bỏ qua",
   "changes.check.state.unavailable": "{source} chưa được đọc kịp thời",
   "changes.check.state.none": "không có {source}",
+  "changes.review.missed.failed": "Lần kiểm tra ngày {date} chưa hoàn tất",
+  "changes.review.missed.not_run": "Lần kiểm tra ngày {date} đã không chạy",
+  "changes.review.lastGood": "Lần kiểm tra hoàn tất gần nhất là ngày {date}",
+  "changes.review.noneYet": "Chưa có lần kiểm tra nào hoàn tất",
+  "changes.review.checked": "Margince đã kiểm tra deal này ngày {date}",
+  "changes.review.notYet": "Margince chưa kiểm tra deal này",
+  "changes.review.question": "“{subject}” có thuộc deal này không?",
+  "changes.review.noSubject": "không có tiêu đề",
+  "changes.review.unplaced.unclear_deal":
+    "Nội dung có thể nói về deal khác, nên Margince không thay đổi gì từ đó",
+  "changes.review.unplaced.other_deal":
+    "Nội dung có vẻ nói về việc khác, nên Margince không thay đổi gì từ đó",
+  "changes.review.shared":
+    "Tin này cũng nằm trên một deal đang mở khác. Hãy đánh dấu ở đó là không thuộc deal ấy",
+  "changes.closing.title": "Chưa đóng deal là thất bại",
+  "changes.closing.dueTitle": "Sẽ đóng là thất bại ở lần kiểm tra tiếp theo",
+  "changes.closing.meeting":
+    "Cuộc họp ngày {date} đang giữ deal mở: “{subject}”",
+  "changes.closing.why.would_close": "Không có gì giữ deal mở",
+  "changes.closing.why.no_owner":
+    "Deal không có người phụ trách đang hoạt động",
+  "changes.closing.why.legal_hold": "Deal đang được lưu trữ pháp lý",
+  "changes.closing.why.updates_paused":
+    "Quản trị viên đã tạm dừng các thay đổi tự động",
+  "changes.closing.why.switched_off":
+    "Công tắc “Tự đóng deal là Thất bại khi khách không phản hồi” của bạn đang tắt",
+  "changes.closing.why.no_lost_stage": "Pipeline không có giai đoạn thất bại",
+  "changes.closing.why.mail_not_read":
+    "Email chưa được đọc kịp thời, nên Margince không biết khách hàng có im lặng hay không",
+  "changes.closing.why.customer_waiting": "Khách hàng đã đề nghị bạn chờ",
+  "changes.closing.why.meeting_ahead": "Đã có lịch họp",
+  "changes.closing.why.reply_owed": "Khách hàng vẫn đang chờ trả lời",
+  "changes.closing.why.answered_earlier":
+    "Câu trả lời của bạn cho lần kiểm tra trước vẫn còn hiệu lực",
+  "changes.closing.why.contact_since_no":
+    "Khách hàng đã từ chối, nhưng sau đó vẫn có liên hệ hoặc công việc",
+  "changes.closing.why.mail_still_filing":
+    "Margince vẫn đang gắn email cũ của các liên hệ vào deal",
+  "changes.closing.why.silence_too_short": "Khách hàng chưa im lặng đủ lâu",
+  "changes.closing.dated.customer_waiting":
+    "Khách hàng đề nghị bạn chờ đến {date}",
+  "changes.closing.dated.answered_earlier":
+    "Câu trả lời của bạn cho lần kiểm tra trước có hiệu lực đến {date}",
+  "changes.closing.dated.silence_too_short":
+    "Khách hàng chưa im lặng đủ lâu. Sớm nhất là ngày {date} mới đóng",
   "worklist.handled.truncated": "Danh sách đã bị cắt bớt. Vẫn còn việc khác.",
   "receipt.detail.summary": "Chi tiết",
   "receipt.detail.by": "Người thực hiện",

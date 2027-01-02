@@ -56,3 +56,46 @@ export const Changes: Story = {
     );
   },
 };
+
+const REVIEW: Changes = {
+  changes: [],
+  review: {
+    checked_at: "2026-11-19T02:00:00Z",
+    missed: { at: "2026-11-20T02:00:00Z", result: "failed" },
+    closing: {
+      why: "meeting_ahead",
+      meeting: {
+        id: "01a03000-0000-7000-8000-0000000000b1",
+        subject: "Rollout workshop",
+        occurred_at: "2026-11-27T09:00:00Z",
+        answerable: true,
+      },
+    },
+    messages: [
+      {
+        activity: {
+          id: "01a03000-0000-7000-8000-0000000000b2",
+          subject: "Price for the new depot",
+          occurred_at: "2026-11-18T09:00:00Z",
+          answerable: true,
+        },
+        why: "unclear_deal",
+        shared: false,
+      },
+    ],
+  },
+};
+
+export const Review: Story = {
+  render: () => {
+    installFetchStub({
+      "GET /me": meRoute({ deal: ["read", "update"] }),
+      [`GET /deals/${DEAL_ID}/margince-changes`]: () => jsonResponse(REVIEW),
+    });
+    return (
+      <StoryProviders>
+        <DealMarginceChangesCard dealId={DEAL_ID} canWrite />
+      </StoryProviders>
+    );
+  },
+};
