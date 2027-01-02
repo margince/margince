@@ -48,6 +48,9 @@ type ChatCounterparty struct {
 type ChatHooks struct {
 	Active       func() bool
 	Counterparty func(context.Context, ChatView, ChatCounterparty) (ChatCounterparty, []HookChange)
+	// BirthActive and BirthHold are the birth-time hook, which may only hold.
+	BirthActive func() bool
+	BirthHold   func(context.Context, ChatView) (hold bool, changes []HookChange)
 }
 
 // WithChatHooks returns a copy wired to the chat hook.

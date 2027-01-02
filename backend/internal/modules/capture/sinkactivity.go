@@ -79,6 +79,7 @@ func (s *Sink) captureActivity(ctx context.Context, tx pgx.Tx, rec connector.Nor
 	if err != nil {
 		return datasource.EntityRef{}, false, counterpartyDecision{}, err
 	}
+	holdAtBirth := s.birthChatHold(ctx, tx, rec, fields, birth)
 	// The identity the OTHER door may have filed this message under. Asked
 	// before the insert, because a row already holding it is the row this
 	// capture is about — and asked after decideBirthTx, so a take-over below
@@ -127,6 +128,10 @@ func (s *Sink) captureActivity(ctx context.Context, tx pgx.Tx, rec connector.Nor
 	decision, err := s.finishNewActivity(ctx, tx, id, rec, fields, birth, memberBound)
 	if err != nil {
 		return datasource.EntityRef{}, false, counterpartyDecision{}, err
+	}
+	if holdAtBirth {
+		// The import row exists now, so the hold files as a seat's own does.
+		holdBornChatTx(ctx, tx, id)
 	}
 	if err := s.foldReplacedSeries(ctx, tx, id, rec); err != nil {
 		return datasource.EntityRef{}, false, counterpartyDecision{}, err

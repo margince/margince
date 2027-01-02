@@ -30,6 +30,16 @@ A hook may do four things, and it may only narrow or add a label:
 
 There is no way to drop or delete a message or stop its capture. The message is filed either way.
 
+## Hold a message at birth
+
+`BirthHold` has the same signature as `Counterparty` but runs earlier: while core stores the message, before its row exists. It can only hold. Core writes the hold in the same transaction as the row, as a seat's own hold, so the message is never visible to colleagues first.
+
+- It reads the provider, the channel, the sender's name and, only when the message would be born open to the whole workspace and its sender is not restricted, the start of the text. A held, private or confidential message gives an empty `Text`.
+- Set `Hold` and a declared `Reason`. An answer that also sets `LinkOnly`, a new `DisplayName` or a label is ignored whole, and so is one with no declared reason.
+- An error, a panic or a call over 250 milliseconds decides nothing, and the message is stored as it would be without the hook. A hold that cannot be written is logged and the message is stored anyway.
+- Core logs each answer with the unit, the hook (`birth_hold`), the reason and the result. Settings > Capture shows no birth answer yet.
+- A message no seat imported has no held list, so the hold has no effect on it. The hook runs inside the capture transaction, so keep it fast.
+
 ## Adjust a channel recap
 
 `RecapInput` runs before the `chat_summary` model reads a stretch of talk. It sees a `RecapView` (provider, channel name and record) and may return `RecapFacts.Add`, up to `extension.RecapFactLines` lines of at most `extension.RecapFactCharacters` characters each. Core appends them to the facts the model reads.

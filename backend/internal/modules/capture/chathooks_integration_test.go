@@ -307,3 +307,40 @@ func TestTheSinkHoldsAChatMessageAndSettlesItsFilingPastACancelledContext(t *tes
 		t.Error("reading the seats on a spent context must fail")
 	}
 }
+
+// A hold written at birth joins the row's own transaction, so the message is
+// held the moment the row is visible.
+func TestABirthHoldIsWrittenInTheRowsTransaction(t *testing.T) {
+	t.Parallel()
+	ctx, pool := meetingTenureEnv(t)
+	if err := database.WithTx(ctx, pool, func(tx pgx.Tx) error {
+		seat, chat := ids.NewV7(), ids.NewV7()
+		if _, err := tx.Exec(ctx, `INSERT INTO app_user (id, email, display_name, status)
+			VALUES ($1, $2, 'Seat', 'active')`, seat, seat.String()+"@seat.example"); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `
+			INSERT INTO activity (id, kind, subject, body, direction, source_system, source_id, source, captured_by, thread_key, channel_provider)
+			VALUES ($1, 'message', 's', 'hello', 'inbound', 'telegram', $2, 'telegram:'||$2, 'connector:telegram', 'telegram:scope:room', 'telegram')`,
+			chat, "birth-"+chat.String()); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `INSERT INTO capture_import (activity_id, user_id) VALUES ($1, $2)`, chat, seat); err != nil {
+			return err
+		}
+		holdBornChatTx(ctx, tx, ids.ActivityID{UUID: chat})
+		var audience string
+		if err := tx.QueryRow(ctx, `SELECT audience FROM activity WHERE id = $1`, chat).Scan(&audience); err != nil {
+			return err
+		}
+		if audience != audienceParticipants {
+			t.Errorf("audience = %q, want participants", audience)
+		}
+		// A fault rolls back the hold alone: the transaction stays usable.
+		holdBornChatTx(ctx, tx, ids.ActivityID{UUID: ids.NewV7()})
+		_, err := tx.Exec(ctx, `SELECT 1`)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+}
