@@ -10654,6 +10654,8 @@ export const en = {
   "review.unknownCheck": "Unnamed check",
   "review.dealUndecided": "Deal needs a decision",
   "review.decision.why": "Why",
+  "review.decision.unanswered":
+    "The customer asked for something and nobody has answered. Margince will not close this deal for silence.",
   "review.decision.refused":
     "The customer said no, but later contact or work keeps the deal open.",
   "review.decision.cold":
@@ -24375,6 +24377,8 @@ export const en = {
   "changes.closing.why.customer_waiting": "The customer asked you to wait",
   "changes.closing.why.meeting_ahead": "A meeting is planned",
   "changes.closing.why.reply_owed": "The customer is still waiting for a reply",
+  "changes.closing.why.unanswered_request":
+    "A request from the customer has no answer yet",
   "changes.closing.why.answered_earlier":
     "An answer to an earlier check still holds",
   "changes.closing.why.contact_since_no":

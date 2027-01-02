@@ -179,6 +179,9 @@ func decideUndecided(
 	out := assurance.Undecided{ProgressAt: facts.affirmedAt}
 	silentDays, keptDays, hidesDate := closing.silences(assessed, rules)
 	switch {
+	case closing.unanswered && min(silentDays, keptDays) > rules.threshold:
+		// No day count: the request may be in a thread only some may read.
+		out.Reason = assurance.UndecidedUnansweredRequest
 	case refusedThenContact(facts, closing):
 		out.Reason = assurance.UndecidedRefusedThenContact
 	case coldOutreach(closing, min(silentDays, keptDays)):
@@ -207,7 +210,7 @@ func unjudged(assessed *assurance.SubjectViability, closing closeFacts, rules cl
 
 // coldOutreach reports a deal no customer ever answered, quiet past the stall window.
 func coldOutreach(closing closeFacts, quietDays int) bool {
-	return closing.anyProgressAt == nil && closing.refusalAt == nil && quietDays > deals.StalledThresholdDays
+	return !closing.unanswered && closing.anyProgressAt == nil && closing.refusalAt == nil && quietDays > deals.StalledThresholdDays
 }
 
 // onlyTheOwnersSwitch asks the close rule whether the owner's switch alone keeps

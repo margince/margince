@@ -132,7 +132,7 @@ func subjectsFor(t *testing.T, e *integration.Env) []assurance.Subject {
 	var out []assurance.Subject
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		var err error
-		out, err = AssuranceSubjects(context.Background(), tx, asOf, []assurance.SourceCoverage{
+		out, err = AssuranceSubjects(e.Admin(), tx, asOf, []assurance.SourceCoverage{
 			{Source: sourceMail, State: assurance.CoverageChecked, CheckedThrough: &asOf},
 		})
 		return err

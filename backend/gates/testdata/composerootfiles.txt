@@ -2740,6 +2740,7 @@ replydraftmodel.go
 replydraftvoice.go
 replygreetingregister_integration_test.go
 replylanguage_integration_test.go
+replyowedclose_integration_test.go
 replythreadcorrespondent_integration_test.go
 report.go
 report_activitypopulation_integration_test.go

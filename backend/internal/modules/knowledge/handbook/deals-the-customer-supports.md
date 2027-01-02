@@ -110,6 +110,11 @@ Margince closes a deal only when all of these hold:
 A message from the customer that only its participants can see also keeps the
 deal open. Margince reads only its date.
 
+A request nobody answered holds the close at any age, while it is the
+customer's latest word. Once it is older than the waiting period of at most 30
+days, a reply ends the hold. Marking its reminder done or marking the thread as
+not sales also ends it. A clear no from the customer still closes the deal.
+
 Margince closes no quiet deal until it has checked, once, the mail of the
 deal's stakeholders from the last 120 days (the value of `deals.silent_close_days`).
 That mail may never have reached the deal, for example because the contact
@@ -155,6 +160,8 @@ Some open deals keep counting in the forecast, and no rule will settle them. The
 nightly check names such a deal **Deal needs a decision** and gives one reason.
 When more than one fits, you see the first in this list:
 
+- The customer asked for something and nobody answered, and they have been
+  quiet for longer than the limit above.
 - The customer said no, but later contact or work keeps the deal open.
 - No customer has answered or met, and nothing has progressed for more than 60
   days.

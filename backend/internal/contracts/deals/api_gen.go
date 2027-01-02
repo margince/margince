@@ -973,21 +973,22 @@ type DealMarginceCheckSourceState string
 
 // Defines values for DealMarginceClosingWhy.
 const (
-	DealMarginceClosingWhyAnsweredEarlier DealMarginceClosingWhy = "answered_earlier"
-	DealMarginceClosingWhyContactSinceNo  DealMarginceClosingWhy = "contact_since_no"
-	DealMarginceClosingWhyCustomerWaiting DealMarginceClosingWhy = "customer_waiting"
-	DealMarginceClosingWhyLegalHold       DealMarginceClosingWhy = "legal_hold"
-	DealMarginceClosingWhyMailNotRead     DealMarginceClosingWhy = "mail_not_read"
-	DealMarginceClosingWhyMailStillFiling DealMarginceClosingWhy = "mail_still_filing"
-	DealMarginceClosingWhyMeetingAhead    DealMarginceClosingWhy = "meeting_ahead"
-	DealMarginceClosingWhyNoLostStage     DealMarginceClosingWhy = "no_lost_stage"
-	DealMarginceClosingWhyNoOwner         DealMarginceClosingWhy = "no_owner"
-	DealMarginceClosingWhyOwnerCannotEdit DealMarginceClosingWhy = "owner_cannot_edit"
-	DealMarginceClosingWhyReplyOwed       DealMarginceClosingWhy = "reply_owed"
-	DealMarginceClosingWhySilenceTooShort DealMarginceClosingWhy = "silence_too_short"
-	DealMarginceClosingWhySwitchedOff     DealMarginceClosingWhy = "switched_off"
-	DealMarginceClosingWhyUpdatesPaused   DealMarginceClosingWhy = "updates_paused"
-	DealMarginceClosingWhyWouldClose      DealMarginceClosingWhy = "would_close"
+	DealMarginceClosingWhyAnsweredEarlier   DealMarginceClosingWhy = "answered_earlier"
+	DealMarginceClosingWhyContactSinceNo    DealMarginceClosingWhy = "contact_since_no"
+	DealMarginceClosingWhyCustomerWaiting   DealMarginceClosingWhy = "customer_waiting"
+	DealMarginceClosingWhyLegalHold         DealMarginceClosingWhy = "legal_hold"
+	DealMarginceClosingWhyMailNotRead       DealMarginceClosingWhy = "mail_not_read"
+	DealMarginceClosingWhyMailStillFiling   DealMarginceClosingWhy = "mail_still_filing"
+	DealMarginceClosingWhyMeetingAhead      DealMarginceClosingWhy = "meeting_ahead"
+	DealMarginceClosingWhyNoLostStage       DealMarginceClosingWhy = "no_lost_stage"
+	DealMarginceClosingWhyNoOwner           DealMarginceClosingWhy = "no_owner"
+	DealMarginceClosingWhyOwnerCannotEdit   DealMarginceClosingWhy = "owner_cannot_edit"
+	DealMarginceClosingWhyReplyOwed         DealMarginceClosingWhy = "reply_owed"
+	DealMarginceClosingWhySilenceTooShort   DealMarginceClosingWhy = "silence_too_short"
+	DealMarginceClosingWhySwitchedOff       DealMarginceClosingWhy = "switched_off"
+	DealMarginceClosingWhyUnansweredRequest DealMarginceClosingWhy = "unanswered_request"
+	DealMarginceClosingWhyUpdatesPaused     DealMarginceClosingWhy = "updates_paused"
+	DealMarginceClosingWhyWouldClose        DealMarginceClosingWhy = "would_close"
 )
 
 // Valid indicates whether the value is a known member of the DealMarginceClosingWhy enum.
@@ -1018,6 +1019,8 @@ func (e DealMarginceClosingWhy) Valid() bool {
 	case DealMarginceClosingWhySilenceTooShort:
 		return true
 	case DealMarginceClosingWhySwitchedOff:
+		return true
+	case DealMarginceClosingWhyUnansweredRequest:
 		return true
 	case DealMarginceClosingWhyUpdatesPaused:
 		return true
