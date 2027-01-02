@@ -166,6 +166,33 @@ func TestAReviewedDealRerunKeepsWhatAMemberSetOrCleared(t *testing.T) {
 	}
 }
 
+func TestAReviewedDealRerunKeepsAProbabilityAnotherOwnersAgentWrote(t *testing.T) {
+	t.Parallel()
+	r := setupDealReview(t)
+	r.run(t)
+	if got := r.field(t, "win_probability_set_by"); got != "margince" {
+		t.Fatalf("probability set by %q, want the nightly reading's value", got)
+	}
+	protected := func(member ids.UUID) bool {
+		var facts dealReviewFacts
+		err := database.WithTx(r.Admin(), r.Pool, func(tx pgx.Tx) error {
+			var err error
+			facts, err = readDealReviewFactsTx(r.Admin(), tx, r.deal, member, dealVerdictRead{})
+			return err
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return facts.ProbabilityHuman
+	}
+	if protected(r.Rep1) {
+		t.Error("the owner's own agent value was protected from the owner")
+	}
+	if !protected(r.Rep2) {
+		t.Error("a value another owner's agent wrote was open to a different owner")
+	}
+}
+
 func TestAReviewedDealRerunReadsOnlyTheMembersOwnDeals(t *testing.T) {
 	t.Parallel()
 	r := setupDealReview(t)
