@@ -87,7 +87,7 @@ func seedHeldForALogo(t *testing.T, e *integration.Env, blob blobstore.Store, c 
 type logoChange = func(t *testing.T, e *integration.Env, blob blobstore.Store, mail, question ids.UUID)
 
 // stored writes state no writer of the product can reach from a test.
-func stored(query string) logoChange {
+func storedChange(query string) logoChange {
 	return func(t *testing.T, e *integration.Env, _ blobstore.Store, mail, question ids.UUID) {
 		t.Helper()
 		if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
@@ -150,26 +150,26 @@ func TestTheLogoTaskOpensThreadsALogoAloneHeldAndRunsOnce(t *testing.T) {
 		"sensitive":            {files: logo, kind: confidentialityPersonnel},
 		"below the floor":      {files: logo, confidence: .5},
 		"marked confidential":  {files: logo, subject: "Confidential: review"},
-		"signing link": {files: logo, before: stored(`UPDATE activity
+		"signing link": {files: logo, before: storedChange(`UPDATE activity
 			SET body = 'https://app.hellosign.com/t/0a1b2c3d4e5f' WHERE id = @mail`)},
-		"staff costs": {files: logo, before: stored(`UPDATE activity SET body = '` + staffCostBody + `' WHERE id = @mail`)},
-		"staff costs in a reply": {files: logo, after: stored(`UPDATE activity SET body = '` + staffCostBody + `'
+		"staff costs": {files: logo, before: storedChange(`UPDATE activity SET body = '` + staffCostBody + `' WHERE id = @mail`)},
+		"staff costs in a reply": {files: logo, after: storedChange(`UPDATE activity SET body = '` + staffCostBody + `'
 			WHERE id <> @mail AND thread_key = 'staff costs in a reply'`)},
-		"cut mail":                {files: logo, before: stored(`UPDATE activity SET body_completeness = 'partial' WHERE id = @mail`)},
-		"longer than the preview": {files: logo, before: stored(`UPDATE activity SET body = repeat('x ', 900) WHERE id = @mail`)},
+		"cut mail":                {files: logo, before: storedChange(`UPDATE activity SET body_completeness = 'partial' WHERE id = @mail`)},
+		"longer than the preview": {files: logo, before: storedChange(`UPDATE activity SET body = repeat('x ', 900) WHERE id = @mail`)},
 		"edited while open":       {files: logo, open: restoredBody},
-		"an edit begun before the question": {files: logo, after: stored(`INSERT INTO audit_log
+		"an edit begun before the question": {files: logo, after: storedChange(`INSERT INTO audit_log
 			(actor_type, actor_id, action, entity_type, entity_id, after, occurred_at)
 			SELECT 'system', 'system:test', 'update', 'activity', @mail, '{"body": "changed"}', created_at - interval '1 minute'
 			  FROM capture_thread_verdict WHERE id = @question`)},
-		"a participant put back": {files: logo, after: stored(`INSERT INTO audit_log
+		"a participant put back": {files: logo, after: storedChange(`INSERT INTO audit_log
 			(actor_type, actor_id, action, entity_type, entity_id, after, evidence)
 			VALUES ('system', 'system:test', 'activity_relink', 'activity', @mail, '{"entity_type": "contact"}', '{"reason": "own_address_released"}')`)},
 		"edited after the verdict": {files: logo, after: restoredBody},
 		"a file added later":       {files: logo, after: lateLogo},
-		"withheld file":            {files: logo, after: stored(`UPDATE attachment SET bytes_withheld = true, storage_key = '' WHERE activity_id = @mail`)},
-		"owner kept it":            {files: logo, after: stored(`UPDATE capture_thread_verdict SET status = 'held_by_owner' WHERE id = @question`)},
-		"owner shared":             {files: logo, after: stored(`UPDATE capture_thread_verdict SET status = 'shared_by_owner' WHERE id = @question`)},
+		"withheld file":            {files: logo, after: storedChange(`UPDATE attachment SET bytes_withheld = true, storage_key = '' WHERE activity_id = @mail`)},
+		"owner kept it":            {files: logo, after: storedChange(`UPDATE capture_thread_verdict SET status = 'held_by_owner' WHERE id = @question`)},
+		"owner shared":             {files: logo, after: storedChange(`UPDATE capture_thread_verdict SET status = 'shared_by_owner' WHERE id = @question`)},
 	}
 	seeded := map[string]heldForALogo{}
 	for name, c := range held {
@@ -233,7 +233,7 @@ func TestTheLogoTaskLeavesAMailboxThatNowHoldsEverything(t *testing.T) {
 	ctx := principal.SystemActing(e.Admin(), "system:datatask-test")
 	s := seedHeldForALogo(t, e, blob, logoCase{
 		key: "posture", files: []threadFile{mailLogo},
-		after: stored(`UPDATE capture_connection SET mail_posture = 'held' WHERE user_id = @user`),
+		after: storedChange(`UPDATE capture_connection SET mail_posture = 'held' WHERE user_id = @user`),
 	})
 	if got := estimateLogoHeld(ctx, t, e); got != 0 {
 		t.Fatalf("estimate = %d, want 0", got)
@@ -276,12 +276,12 @@ func TestTheLogoTaskLeavesAThreadAnAlwaysHeldMailboxDelivered(t *testing.T) {
 	logo := []threadFile{mailLogo}
 	cases := map[string]heldForALogo{
 		"reply held at import": seedHeldForALogo(t, e, blob, logoCase{key: "held at import", files: logo,
-			after: stored(`UPDATE capture_import i SET posture_at_import = 'held' FROM activity a
+			after: storedChange(`UPDATE capture_import i SET posture_at_import = 'held' FROM activity a
 				WHERE a.id = i.activity_id AND a.thread_key = 'held at import' AND a.id <> @mail`)}),
 	}
-	stored(heldMailbox)(t, e, blob, ids.Nil, ids.Nil)
+	storedChange(heldMailbox)(t, e, blob, ids.Nil, ids.Nil)
 	cases["reply from a mailbox that holds now"] = seedHeldForALogo(t, e, blob, logoCase{key: "holds now", files: logo,
-		after: stored(`UPDATE capture_import i SET delivered_by = ARRAY[(SELECT ` + storekit.MailboxMarkSQL("c") + `
+		after: storedChange(`UPDATE capture_import i SET delivered_by = ARRAY[(SELECT ` + storekit.MailboxMarkSQL("c") + `
 				FROM capture_connection c WHERE c.user_id = @user AND c.mail_posture = 'held')]
 			FROM activity a WHERE a.id = i.activity_id AND a.thread_key = 'holds now' AND a.id <> @mail`)})
 	runMachineAddressTask(ctx, t, e, logoHeldThreadsDataTask(e.Pool))
@@ -358,7 +358,7 @@ func TestTheLogoTaskLeavesAReplyFromAnUnseenSender(t *testing.T) {
 	blob := blobstore.NewMemory()
 	ctx := principal.SystemActing(withoutRevisionChecks(t), "system:datatask-test")
 	s := seedHeldForALogo(t, e, blob, logoCase{key: "unseen", files: []threadFile{mailLogo}})
-	stored(`UPDATE activity SET counterparty_email = 'counsel@example.test'
+	storedChange(`UPDATE activity SET counterparty_email = 'counsel@example.test'
 		WHERE thread_key = 'unseen' AND id <> @mail`)(t, e, blob, s.mail, s.question)
 	runMachineAddressTask(ctx, t, e, logoHeldThreadsDataTask(e.Pool))
 	if got := activityAudience(t, e, s.mail); got != "workspace" {

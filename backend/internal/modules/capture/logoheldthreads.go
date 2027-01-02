@@ -35,7 +35,7 @@ var logoHeldSQL = `
 	                WHERE c.user_id = v.user_id AND c.mail_posture = @classified)
 	   AND EXISTS (SELECT 1 FROM attachment logo
 	                WHERE logo.entity_type = 'activity' AND logo.entity_id = v.first_activity_id
-	                  AND logo.content_type LIKE 'image/%' AND logo.byte_size > 0 AND logo.byte_size < @ceiling)`
+	                  AND logo.byte_size > 0 AND ` + storekit.SmallImageSQL("logo") + `)`
 
 // LogoHeldRule is the classifier's opening answer, which the caller owns.
 type LogoHeldRule struct {
@@ -48,7 +48,7 @@ type LogoHeldRule struct {
 func (r LogoHeldRule) args() pgx.NamedArgs {
 	return pgx.NamedArgs{
 		"unsure": VerdictUnsure, "opening": r.Kind, "floor": r.Floor,
-		"classified": PostureClassified, "ceiling": storekit.InlineMailImageCeiling,
+		"classified": PostureClassified,
 	}
 }
 
@@ -190,8 +190,8 @@ var judgementKeys = []string{
 }
 
 // changedSinceAskedTx says whether the judged mail or its files changed after
-// it was asked about: after the question, or after the mail itself when the
-// question moved to a later reply. A write in that same transaction is its
+// it was asked about. That is after the question, or after the mail itself when
+// the question moved to a later reply. A write in that same transaction is its
 // capture. Times are transaction starts, so a writer that began up to an hour
 // earlier may still have committed after the model read the mail.
 func changedSinceAskedTx(ctx context.Context, tx pgx.Tx, question, judged ids.UUID) (bool, error) {
@@ -297,11 +297,15 @@ func (s *ThreadVerdictStore) openLogoHeldTx(
 		candidate.UserID, activities, VerdictPending, VerdictUnsure); err != nil {
 		return nil, fmt.Errorf("capture: reopening the messages held for a logo: %w", err)
 	}
-	if _, err := tx.Exec(ctx, `
+	cleared, err := tx.Exec(ctx, `
 		UPDATE capture_thread_verdict
 		   SET status = $2, resolved_at = now(), reader_refreshed_at = NULL, updated_at = now()
-		 WHERE id = $1`, candidate.ID, threadverdict.Cleared); err != nil {
+		 WHERE id = $1 AND status = $3`, candidate.ID, threadverdict.Cleared, VerdictUnsure)
+	if err != nil {
 		return nil, fmt.Errorf("capture: clearing a thread held for a logo: %w", err)
+	}
+	if cleared.RowsAffected() != 1 {
+		return nil, fmt.Errorf("capture: thread question %s was answered while its row was locked", candidate.ID)
 	}
 	row := PendingThread{ThreadKey: candidate.ThreadKey, UserID: candidate.UserID, ActivityID: judged}
 	if err := s.RecordOutcomeTx(ctx, tx, row, VerdictCleared, rule.Kind); err != nil {
