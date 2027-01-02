@@ -76,7 +76,8 @@ export function mergeValueLabel(
   if (field === "merge_profile_field") return historyFieldLabel(value, t);
   if (field === "merge_provider")
     return providerBrandName(value) ?? providerName(value, t);
-  if (field === "merge_channel_provider") return providerName(value, t);
+  // The server names the channel, an extension's included.
+  if (field === "merge_channel_provider") return value;
   const catalog = CATALOGS[field];
   if (!catalog) return undefined;
   const label = catalog[value];

@@ -5,7 +5,7 @@
     "sites_best_partial": 0,
     "sites_best_stale": 37,
     "sites_absent": 0,
-    "scenarios": 455,
+    "scenarios": 459,
     "records": 490,
     "bindings": 18,
     "self_judged_records": 0
@@ -30384,10 +30384,34 @@
           "file": "backend/internal/compose/aicert/corpus/home_review/update_colleague_buyer_is_not_chased.yaml"
         },
         {
+          "name": "widget_address_check",
+          "expects": "accepted",
+          "graded_by": "judge",
+          "file": "backend/internal/compose/aicert/corpus/home_review/widget_address_check.yaml"
+        },
+        {
+          "name": "widget_corrected_address",
+          "expects": "accepted",
+          "graded_by": "judge",
+          "file": "backend/internal/compose/aicert/corpus/home_review/widget_corrected_address.yaml"
+        },
+        {
           "name": "widget_delivery_check",
           "expects": "accepted",
           "graded_by": "judge",
           "file": "backend/internal/compose/aicert/corpus/home_review/widget_delivery_check.yaml"
+        },
+        {
+          "name": "widget_internal_check",
+          "expects": "accepted",
+          "graded_by": "judge",
+          "file": "backend/internal/compose/aicert/corpus/home_review/widget_internal_check.yaml"
+        },
+        {
+          "name": "widget_options_after_pause",
+          "expects": "accepted",
+          "graded_by": "judge",
+          "file": "backend/internal/compose/aicert/corpus/home_review/widget_options_after_pause.yaml"
         }
       ],
       "records": [
@@ -30402,7 +30426,7 @@
           "band": "not_supported",
           "judge": "claude-sonnet-5-5",
           "scenarios_measured": 0,
-          "scenarios_total": 17,
+          "scenarios_total": 21,
           "runs": 138,
           "passed": 104,
           "reliability": 0.7536231884057971,
@@ -30475,7 +30499,7 @@
           "band": "supported_degraded",
           "judge": "claude-sonnet-5-5",
           "scenarios_measured": 0,
-          "scenarios_total": 17,
+          "scenarios_total": 21,
           "runs": 72,
           "passed": 65,
           "reliability": 0.9027777777777778,

@@ -992,7 +992,7 @@ well the others do.
 | Tries per test case | 3 at first (`RUNS=` changes it for one run); a borderline case gets 3 more at a time, up to 12 |
 | Quality opinions per try | 1; a 2nd when it is within 10 points of a bar or under the lowest, a 3rd when the two are more than 5 apart; the middle one counts |
 | How sure every bound is | one-sided 90% (z = 1.2816 for a pass rate, Student's t for an average score, whose spread is taken as at least 5 points) |
-| Quality bar 70 / 50 / 40: 221 test cases | ✅ Ready needs scores averaging at least 70, allowing for doubt, no case whose best-case average is under 70, and no single try under 40; ⚠️ Usable with care needs at least 50, and no case whose best-case average is under 40 |
+| Quality bar 70 / 50 / 40: 225 test cases | ✅ Ready needs scores averaging at least 70, allowing for doubt, no case whose best-case average is under 70, and no single try under 40; ⚠️ Usable with care needs at least 50, and no case whose best-case average is under 40 |
 | Quality bar 80 / 60 / 50: 40 test cases | ✅ Ready needs scores averaging at least 80, allowing for doubt, no case whose best-case average is under 80, and no single try under 50; ⚠️ Usable with care needs at least 60, and no case whose best-case average is under 50 |
 | Quality bar 75 / 55 / 45: 2 test cases | ✅ Ready needs scores averaging at least 75, allowing for doubt, no case whose best-case average is under 75, and no single try under 45; ⚠️ Usable with care needs at least 55, and no case whose best-case average is under 45 |
 
@@ -1549,7 +1549,7 @@ under [Certification by provider and model](#certification-by-provider-and-model
 | … best state `partial` | 0 |
 | … best state `stale` | 37 |
 | … `absent` on every binding | 0 |
-| Scenarios in the corpus | 455 |
+| Scenarios in the corpus | 459 |
 | Committed records | 490 |
 | Bindings measured | 18 |
 
@@ -1648,7 +1648,7 @@ Which model to run each site on, and what that choice rests on.
 | [`draft_reply/reply`](#draft_replyreply) | - | - | - | `stale` | 7 | 15 |
 | [`enrich/signature`](#enrichsignature) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | `certified` | 1.00 [0.88, 1.00] | `current` | 4 | 9 |
 | [`growth_fit/growth_fit`](#growth_fitgrowth_fit) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | `certified` | 1.00 [0.88, 1.00] | `current` | 2 | 14 |
-| [`home_review/home_review`](#home_reviewhome_review) | - | - | - | `stale` | 17 | 2 |
+| [`home_review/home_review`](#home_reviewhome_review) | - | - | - | `stale` | 21 | 2 |
 | [`mail_assessment/action_check`](#mail_assessmentaction_check) | - | - | - | `stale` | 7 | 2 |
 | [`mail_assessment/classification`](#mail_assessmentclassification) | - | - | - | `stale` | 21 | 2 |
 | [`mail_assessment/context_check`](#mail_assessmentcontext_check) | - | - | - | `stale` | 5 | 2 |
@@ -3462,13 +3462,13 @@ Records (14):
 #### `home_review`
 
 <details>
-<summary><code>home_review/home_review</code>: 17 scenario(s), 2 record(s), best state stale</summary>
+<summary><code>home_review/home_review</code>: 21 scenario(s), 2 record(s), best state stale</summary>
 
 ##### `home_review/home_review`
 
 Scope a run of it can claim: `full_invocation`.
 
-Scenarios (17):
+Scenarios (21):
 
 | Scenario | Expects | Quality | Case |
 |---|---|---|---|
@@ -3488,14 +3488,18 @@ Scenarios (17):
 | `partner_check_update` | `accepted` | judge | [partner_check_update.yaml](../../backend/internal/compose/aicert/corpus/home_review/partner_check_update.yaml) |
 | `quiet_day_pushes_nothing` | `accepted` | checked mechanically | [quiet_day_pushes_nothing.yaml](../../backend/internal/compose/aicert/corpus/home_review/quiet_day_pushes_nothing.yaml) |
 | `update_colleague_buyer_is_not_chased` | `accepted` | judge | [update_colleague_buyer_is_not_chased.yaml](../../backend/internal/compose/aicert/corpus/home_review/update_colleague_buyer_is_not_chased.yaml) |
+| `widget_address_check` | `accepted` | judge | [widget_address_check.yaml](../../backend/internal/compose/aicert/corpus/home_review/widget_address_check.yaml) |
+| `widget_corrected_address` | `accepted` | judge | [widget_corrected_address.yaml](../../backend/internal/compose/aicert/corpus/home_review/widget_corrected_address.yaml) |
 | `widget_delivery_check` | `accepted` | judge | [widget_delivery_check.yaml](../../backend/internal/compose/aicert/corpus/home_review/widget_delivery_check.yaml) |
+| `widget_internal_check` | `accepted` | judge | [widget_internal_check.yaml](../../backend/internal/compose/aicert/corpus/home_review/widget_internal_check.yaml) |
+| `widget_options_after_pause` | `accepted` | judge | [widget_options_after_pause.yaml](../../backend/internal/compose/aicert/corpus/home_review/widget_options_after_pause.yaml) |
 
 Records (2):
 
 | Binding | State | Scenarios | Band | Judge | Runs | Passed | Reliability | Record p50 | Record p95 | `accepted` | `wrong_answer` | `invalid` | `abstained` |
 |---|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | `stale` | 0/17 | `not_supported` | `claude-sonnet-5-5` | 138 | 104 | 0.75 [0.70, 0.80] | 8741ms | 49448ms | 105 | 32 | 1 | 0 |
-| `gemini · gemini-4-hydrogen · cloud_frontier · thinking low` | `stale` | 0/17 | `supported_degraded` | `claude-sonnet-5-5` | 72 | 65 | 0.90 [0.85, 0.94] | 30773ms | 56804ms | 65 | 7 | 0 | 0 |
+| `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | `stale` | 0/21 | `not_supported` | `claude-sonnet-5-5` | 138 | 104 | 0.75 [0.70, 0.80] | 8741ms | 49448ms | 105 | 32 | 1 | 0 |
+| `gemini · gemini-4-hydrogen · cloud_frontier · thinking low` | `stale` | 0/21 | `supported_degraded` | `claude-sonnet-5-5` | 72 | 65 | 0.90 [0.85, 0.94] | 30773ms | 56804ms | 65 | 7 | 0 | 0 |
 
 </details>
 

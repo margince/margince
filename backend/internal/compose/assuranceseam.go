@@ -27,6 +27,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/dealrole"
 	"github.com/margince/margince/backend/internal/shared/kernel/dealseat"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/meetingoutcome"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 	"github.com/margince/margince/backend/internal/shared/kernel/relstrength"
 )
@@ -40,18 +41,8 @@ var assuranceSubjectsSQL = `
 		       COALESCE((SELECT max(h.changed_at) FROM deal_stage_history h
 		                  WHERE h.deal_id = d.id AND h.to_stage_id = d.stage_id), d.created_at),
 		       d.created_at, ` + deals.PauseEndsSQL("d") + `,
-		       (SELECT max(a.occurred_at)
-		          FROM activity a
-		          JOIN activity_link al ON al.activity_id = a.id
-		         WHERE al.deal_id = d.id
-		           AND a.archived_at IS NULL
-		           AND %[2]s) AS last_customer_progress_at,
-		       (SELECT ` + occurredday.LatestPrecisionSQL("a", "") + `
-		          FROM activity a
-		          JOIN activity_link al ON al.activity_id = a.id
-		         WHERE al.deal_id = d.id
-		           AND a.archived_at IS NULL
-		           AND %[2]s) AS last_customer_progress_precision,
+		       progress.at AS last_customer_progress_at,
+		       progress.precision AS last_customer_progress_precision,
 		       (SELECT max(a.occurred_at)
 		          FROM activity a
 		          JOIN activity_link al ON al.activity_id = a.id
@@ -133,6 +124,13 @@ var assuranceSubjectsSQL = `
 		       %[11]s AS mail_boxes
 		FROM deal d
 		LEFT JOIN stage s ON s.id = d.stage_id
+		CROSS JOIN LATERAL (
+		       SELECT max(a.occurred_at) AS at, ` + occurredday.LatestPrecisionSQL("a", "") + ` AS precision
+		          FROM activity a
+		          JOIN activity_link al ON al.activity_id = a.id
+		         WHERE al.deal_id = d.id
+		           AND a.archived_at IS NULL
+		           AND %[2]s) progress
 		WHERE d.archived_at IS NULL AND d.status = 'open'%[9]s
 		ORDER BY d.id`
 
@@ -314,22 +312,30 @@ func scanAssuranceSubject(
 // a message a contact on it wrote, or a call or meeting with them that kept us
 // in touch (relstrength.HadContactSQL). A past meeting counts with no outcome.
 // Our own mail, a task, a field edit and a machine's mail never count. Nor do a
-// message not every member may read, or a refusal. An unjudged message counts,
-// because every message from before the verdict existed is unjudged.
+// refusal and a hidden or restricted message. An unjudged message counts, because
+// every message from before the verdict existed is unjudged. Mail only its
+// participants may read counts too, so only the date may leave this read.
 func customerProgressSQL(alias, deal, asOf string) string {
-	return "(" + visibleToAllSQL(alias) + " AND " + customerProgressAnyAudienceSQL(alias, relstrength.DealEvidenceSQL(alias, deal), asOf) + ")"
+	return "(" + auth.ActivityReadableClause(alias) + " AND " + customerProgressAnyAudienceSQL(alias, relstrength.DealEvidenceSQL(alias, deal), asOf) + ")"
 }
 
-// customerProgressAnyAudienceSQL is customerProgressSQL over every message,
-// those only their participants may read included, under the evidence clause
-// given. Only its date may be used.
+// customerProgressAnyAudienceSQL is customerProgressSQL under the evidence clause
+// given, hidden messages included: a close errs towards keeping the deal. Only its date may be used.
 func customerProgressAnyAudienceSQL(alias, evidence, asOf string) string {
 	return "(" + evidence + " AND " + relstrength.DirectionClockSQL(alias, asOf) +
 		" AND ((" + customerWroteSQL(alias) + " AND " +
 		alias + ".reply_verdict IS DISTINCT FROM '" + activities.ReplyVerdictNegative + "' AND " +
 		occurredday.BegunSQL(alias, asOf) + ") OR (" + alias + ".kind IN ('meeting', 'call') AND " +
 		relstrength.HadContactSQL(alias, asOf) + " AND " +
-		activities.CustomerMeetingSQL(alias) + " AND " + occurredday.MeetingTookPlaceSQL(alias, asOf) + ")))"
+		customerOrDealMeetingSQL(alias) + " AND " + occurredday.MeetingTookPlaceSQL(alias, asOf) + ")))"
+}
+
+// customerOrDealMeetingSQL is a meeting or call with a customer, or a meeting
+// recorded as held that names no customer. A meeting only colleagues attended is
+// neither, whatever record it is filed on. The caller has read it off the deal.
+func customerOrDealMeetingSQL(alias string) string {
+	return "((" + activities.CustomerMeetingSQL(alias) + " OR (" + alias + ".kind = 'meeting' AND " + meetingoutcome.HeldSQL(alias) + "))" +
+		" AND (" + alias + ".kind <> 'meeting' OR NOT " + activities.ColleaguesOnlyMeetingSQL(alias) + "))"
 }
 
 // dealMeetingAheadSQL is a meeting still to come that may defer or carry the

@@ -32,6 +32,7 @@ func (f *fixture) dealToday(today time.Time) ids.DealID {
 	f.t.Helper()
 	f.at = today
 	deal := f.deal(f.env.Rep1, 1_000_000, &today)
+	f.bill(deal)
 	f.at = today
 	return deal
 }
@@ -125,7 +126,7 @@ func TestStageOutcomesOfEnoughColleaguesStillMoveTheChanceWhileTheSwitchIsOff(t 
 
 	f.showIndividualPerformance(false)
 	withheld := f.chances(deal, today)
-	if len(shown) != 9 || !maps.Equal(shown, withheld) || shown["deal read"] <= 20 {
+	if len(shown) != chanceSurfaces || !maps.Equal(shown, withheld) || shown["deal read"] <= 20 {
 		t.Errorf("with the switch off the surfaces read %v, want %v as with it on, above the typed 20%%", withheld, shown)
 	}
 	if n := f.firstStageEvidence(); n != 21 {

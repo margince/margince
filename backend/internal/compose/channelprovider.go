@@ -140,7 +140,7 @@ func reconcileComposedProviders(ctx context.Context, pool *pgxpool.Pool, provide
 				return err
 			}
 		}
-		return nil
+		return relabelUnitProviders(ctx, tx)
 	}); err != nil {
 		return err
 	}
@@ -227,6 +227,29 @@ func upsertChannelProvider(ctx context.Context, tx pgx.Tx, facts channelProvider
 	if tag.RowsAffected() == 0 {
 		return fmt.Errorf("compose: the transport %q is already registered by a different supplier than %q — a registered transport does not change hands, because every message and every identity binding already filed on it would start resolving a different credential",
 			facts.provider, facts.transport)
+	}
+	return nil
+}
+
+// relabelUnitProviders derives every unit's stored label again. The upsert
+// reaches only composed units, and a removed one is still named on old messages.
+func relabelUnitProviders(ctx context.Context, tx pgx.Tx) error {
+	rows, err := tx.Query(ctx, `SELECT provider, label FROM channel_provider WHERE transport = $1`, transportUnit)
+	if err != nil {
+		return err
+	}
+	stored, err := pgx.CollectRows(rows, pgx.RowToStructByPos[struct{ Provider, Label string }])
+	if err != nil {
+		return err
+	}
+	for _, row := range stored {
+		label := providerLabel(row.Provider)
+		if row.Label == label {
+			continue
+		}
+		if _, err := tx.Exec(ctx, `UPDATE channel_provider SET label = $2 WHERE provider = $1`, row.Provider, label); err != nil {
+			return err
+		}
 	}
 	return nil
 }

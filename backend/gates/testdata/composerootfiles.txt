@@ -1414,6 +1414,7 @@ dealscoutrevive.go
 dealscoutrevive_integration_test.go
 dealscoutrevivehold_integration_test.go
 dealscouttime_integration_test.go
+dealsilenceevidence_integration_test.go
 dealstatusseam.go
 dealsuggestion_evidence_time_integration_test.go
 dealsuggestion_integration_test.go

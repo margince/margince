@@ -5087,7 +5087,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Làm tròn hàng tháng thay đổi tổng tiền {difference}. Xác nhận sẽ lưu tổng tiền này.",
   "revenue.title": "Doanh thu theo tháng",
   "revenue.basis":
-    "Deal đã chốt được tính đầy đủ. Deal đang mở dùng xác suất của giai đoạn. Thanh toán theo các dòng sản phẩm, bằng tiền tệ cơ sở.",
+    "Deal đã chốt được tính đầy đủ. Deal đang mở dùng khả năng chốt của chính deal đó, như trên trang deal và trong dự báo. Thanh toán theo các dòng sản phẩm, bằng tiền tệ cơ sở.",
   "revenue.from": "Tháng đầu",
   "revenue.to": "Tháng cuối",
   "revenue.csv": "Tải CSV",

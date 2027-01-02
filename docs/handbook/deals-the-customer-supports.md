@@ -9,6 +9,11 @@ and a task do not count. A reply that turns the deal down does not count either.
 Mail on a thread Margince holds as personal does not count either, and does
 not keep the deal open. A meeting marked private in your calendar still counts.
 
+Customer mail that only its participants can read counts by its date alone. A
+colleague can see that the customer replied three days ago, but not who wrote or
+what. Hidden mail does not count. A meeting recorded as held on the deal
+counts even with no contact on it. One where only colleagues took part does not.
+
 Margince asks nobody to review such a deal. It closes the deal itself, as
 below, and you can undo that.
 
