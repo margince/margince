@@ -296,15 +296,18 @@ func TestErasingTheContactThatGotTheAccountClearsItFromAForwardWaitingForAChoice
 	}, "whatsapp")
 }
 
-func TestErasingAZaloCustomerClearsOnlyTheChoicesOfTheirOwnAccount(t *testing.T) {
+func TestErasingACustomerClearsOnlyTheChoicesOfTheirOwnAccount(t *testing.T) {
 	t.Parallel()
 	for name, tc := range map[string]struct {
-		scope string
-		kept  int
+		network, scope string
+		kept           int
 	}{
-		"the same official account": {"88", 0},
-		"another official account":  {"99", 1},
-		"an account with no scope":  {"", 0},
+		"the same official account":      {"zalo", "88", 0},
+		"another official account":       {"zalo", "99", 1},
+		"a Zalo ID with no scope":        {"zalo", "", 0},
+		"the same business account":      {"whatsapp", "waba-1", 0},
+		"another business account":       {"whatsapp", "waba-2", 1},
+		"a WhatsApp phone with no scope": {"whatsapp", "", 0},
 	} {
 		t.Run(name, func(t *testing.T) {
 			eachClarifyNetwork(t, func(t *testing.T, c *clarifyCase) {
@@ -321,7 +324,7 @@ func TestErasingAZaloCustomerClearsOnlyTheChoicesOfTheirOwnAccount(t *testing.T)
 				if n := wsCount(t, c.e, `SELECT count(*) FROM raw_capture WHERE ask_choice_user IS NOT NULL`); n != tc.kept {
 					t.Fatalf("forwards still waiting for their contact = %d, want %d", n, tc.kept)
 				}
-			}, "zalo")
+			}, tc.network)
 		})
 	}
 }

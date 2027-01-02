@@ -16,6 +16,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/mailhooks"
 	"github.com/margince/margince/backend/internal/modules/capture"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/pkg/extension"
 )
 
@@ -110,10 +111,14 @@ func labelSlots(chosen []string) (slots [extension.ChatLabelLimit]string) {
 }
 
 // addLabels keeps what is already chosen and adds the new ids, without repeats
-// and without empty slots, up to extension.ChatLabelLimit.
+// and without empty slots, up to extension.ChatLabelLimit. One id in two
+// spellings is a repeat, because the filing compares parsed ids.
 func addLabels(have []string, add [extension.ChatLabelLimit]string) []string {
 	out := slices.Clone(have)
 	for _, id := range add {
+		if parsed, err := ids.Parse(id); err == nil {
+			id = parsed.String()
+		}
 		if id != "" && len(out) < extension.ChatLabelLimit && !slices.Contains(out, id) {
 			out = append(out, id)
 		}
