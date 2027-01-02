@@ -20,7 +20,7 @@ func (r *recordingEnsurer) EnsureChannelCounterparty(_ context.Context, req Ensu
 }
 
 // A message held at birth from an unknown sender is filed link-only, so it
-// creates no contact, and it files no label even when a later hook asks for one.
+// creates no contact. It also files no label, even when a later hook asks.
 func TestABirthHeldMessageIsFiledLinkOnlyWithoutLabels(t *testing.T) {
 	t.Parallel()
 	ensurer := &recordingEnsurer{}
