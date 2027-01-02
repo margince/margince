@@ -12,12 +12,12 @@ import (
 	"context"
 	"errors"
 	"log/slog"
-	"strings"
 
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/textcut"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 	"github.com/margince/margince/backend/pkg/extension"
 )
@@ -38,7 +38,7 @@ func (s *Sink) birthChatHold(ctx context.Context, tx pgx.Tx, rec connector.Norma
 	sender := rec.Counterparty.ChannelIdentity
 	view := ChatView{Provider: sender.Provider, Channel: rec.ThreadKey, Sender: rec.Counterparty.DisplayName}
 	if s.openAtBirth(ctx, tx, fields, sender, birth) {
-		view.Text = truncateChars(fields.Body, extension.ChatTextCharacters)
+		view.Text = textcut.Runes(fields.Body, extension.ChatTextCharacters)
 	}
 	hold, changes := h.BirthHold(ctx, view)
 	for _, c := range changes {
@@ -73,13 +73,6 @@ func (s *Sink) openAtBirth(ctx context.Context, tx pgx.Tx, fields ActivityFields
 		     AND `+auth.ContactRestrictedSQL("sender.contact_id")+`)`,
 		sender.Provider, sender.ChannelUserID, alias.Provider, alias.ChannelUserID).Scan(&restricted)
 	return err == nil && !restricted
-}
-
-func truncateChars(s string, n int) string {
-	if r := []rune(s); len(r) > n {
-		return strings.TrimSpace(string(r[:n]))
-	}
-	return s
 }
 
 // birthRowExists is whether the message's natural key already has a row. A
