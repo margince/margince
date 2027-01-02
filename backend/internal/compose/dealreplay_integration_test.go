@@ -67,20 +67,24 @@ func replayScenario(t *testing.T, c replayCase) replayResult {
 	r.topics = replayTopics(c.Facts.AboutOther)
 	start, beside := r.observe(r.deal), r.observe(r.bystander)
 	r.night(first)
+	r.trace("night1")
 	one := r.observe(r.deal)
 	result := replayResult{Action: classify(start, one), Changed: replayChanged(start, one)}
 	r.refuseProhibited(c.Expected, result.Changed)
 
 	calls := r.lane.calls + r.topics.calls
 	r.night(first.Add(24 * time.Hour))
+	r.trace("night2")
 	two := r.observe(r.deal)
 	result.RepeatedCalls = r.lane.calls + r.topics.calls - calls
 	r.refuseNewOnSameEvidence(one, two)
 
 	r.log(c.Update.Event, r.dbNow())
+	r.seedLedger(c.Update.Model)
 	r.propose(c.Update.Model)
 	r.topics = replayTopics(false)
 	r.night(first.Add(25 * time.Hour))
+	r.trace("night3")
 	three := r.observe(r.deal)
 	result.UpdateAction, result.UpdateChanged = classify(two, three), replayChanged(two, three)
 	r.refuseProhibited(c.Update.Expected, result.UpdateChanged)

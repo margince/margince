@@ -334,6 +334,8 @@ var retired = gatekit.Waive(map[string]string{
 	"backend/internal/compose/testdata/pipelinereplay/reference.json": "invented mail and a judgment " +
 		"stated before any run, where the word means a human and never the record",
 
+	"docs/reference/deal-scenario-replay.md": "generated from reference.json, and carries its words",
+
 	"backend/gates/contactvocabulary_test.go": "this file names the word in order to refuse it",
 
 	// Surfe serves POST /v2/people/enrich and reads its subjects from a

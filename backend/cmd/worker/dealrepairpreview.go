@@ -59,7 +59,7 @@ func runDealRepairPreview(ctx context.Context, pool *pgxpool.Pool, args []string
 	return writeRepairPreview(stdout, reductions, dates)
 }
 
-// writeRepairPreview renders both tables. Every row is a question for a person:
+// writeRepairPreview renders both tables. Every row is a question for a human:
 // neither list says that a value is wrong.
 func writeRepairPreview(stdout io.Writer, reductions []deals.RepeatedReduction, dates []deals.CloseDatePreviewRow) error {
 	w := tabwriter.NewWriter(stdout, 0, 0, 2, ' ', 0)

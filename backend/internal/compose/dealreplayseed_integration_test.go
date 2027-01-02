@@ -69,7 +69,7 @@ func seedReplay(t *testing.T, c replayCase) *replayRun {
 		r.company = &company
 	}
 	r.seedCriteria()
-	r.deal = r.createDeal(replayDealName, c.Facts.CloseInDays, c.Facts.Amount)
+	r.deal = r.createDeal(replayDealName, r.stage, c.Facts.CloseInDays, c.Facts.Amount)
 	r.age(r.deal)
 	// The estimate is made before any mail or second deal, so it moves only this one.
 	if c.Facts.EstimateClockDays != 0 {
@@ -78,9 +78,11 @@ func seedReplay(t *testing.T, c replayCase) *replayRun {
 	}
 	r.seedBystander()
 	r.age(r.bystander)
+	r.keepBystanderAlive()
 	r.seedOffer()
 	r.seedWait()
 	r.seedEvents()
+	r.seedLedger(c.Model)
 	return r
 }
 
@@ -106,11 +108,11 @@ func (r *replayRun) stageNamed(name string) ids.StageID {
 		`SELECT id::text FROM stage WHERE pipeline_id = $1 AND name = $2`, r.pipeline, name)))
 }
 
-func (r *replayRun) createDeal(name string, closeInDays *int, amount *int64) ids.UUID {
+func (r *replayRun) createDeal(name string, stage ids.StageID, closeInDays *int, amount *int64) ids.UUID {
 	r.t.Helper()
 	owner := ids.From[ids.UserKind](r.e.Rep1)
 	in := deals.CreateDealInput{
-		Source: "manual", Name: name, PipelineID: r.pipeline, StageID: r.stage,
+		Source: "manual", Name: name, PipelineID: r.pipeline, StageID: stage,
 		OwnerID: &owner, CompanyID: r.company,
 	}
 	if closeInDays != nil {
@@ -135,7 +137,35 @@ func (r *replayRun) seedBystander() {
 		name = "Bystander deal"
 	}
 	inDays, amount := 90, int64(10_000)
-	r.bystander = r.createDeal(name, &inDays, &amount)
+	// Another stage, so the scenario's exit criteria ask nothing of it.
+	r.bystander = r.createDeal(name, r.stageNamed("Discovery"), &inDays, &amount)
+}
+
+// keepBystanderAlive gives the other deal a recent buyer mail of its own, so no
+// rule has a reason to move it. A change there then comes from this scenario.
+func (r *replayRun) keepBystanderAlive() {
+	r.t.Helper()
+	contact := r.e.SeedContact(r.t, "Casey Other", nil)
+	at, body, subject, inbound := r.now.AddDate(0, 0, -3), "Thanks, all is on track on our side.", "On track", "inbound"
+	logged, _, err := r.e.Activities.LogActivity(r.e.Admin(), activities.LogActivityInput{
+		Kind: "email", Direction: &inbound, Subject: &subject, Body: &body, OccurredAt: &at, Source: "manual",
+		Links: []activities.ActivityLinkInput{
+			{EntityType: "deal", EntityID: r.bystander}, {EntityType: "contact", EntityID: contact},
+		},
+	})
+	if err != nil {
+		r.t.Fatalf("logging the other deal's mail: %v", err)
+	}
+	r.markInbound(ids.UUID(logged.Id), contact)
+}
+
+// markInbound marks a mail as captured from an authenticated sender.
+func (r *replayRun) markInbound(id, sender ids.UUID) {
+	r.t.Helper()
+	r.e.WsExec(r.t, `UPDATE activity SET captured_by = 'connector:gmail',
+		inbound_sender_authenticated = true WHERE id = $1`, id)
+	r.e.WsExec(r.t, `UPDATE activity_participant SET role = 'from'
+		WHERE activity_id = $1 AND contact_id = $2`, id, sender)
 }
 
 func (r *replayRun) seedCriteria() {
@@ -307,10 +337,7 @@ func (r *replayRun) markCaptured(event replayEvent, id ids.UUID) {
 	case "our_mail":
 		r.e.WsExec(r.t, `UPDATE activity SET captured_by = 'connector:gmail' WHERE id = $1`, id)
 	default:
-		r.e.WsExec(r.t, `UPDATE activity SET captured_by = 'connector:gmail',
-			inbound_sender_authenticated = true WHERE id = $1`, id)
-		r.e.WsExec(r.t, `UPDATE activity_participant SET role = 'from'
-			WHERE activity_id = $1 AND contact_id = $2`, id, r.buyer)
+		r.markInbound(id, r.buyer)
 	}
 }
 

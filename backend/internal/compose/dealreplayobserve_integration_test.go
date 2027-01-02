@@ -111,3 +111,16 @@ func (r *replayRun) repeatedPenalties() int {
 		WHERE c.deal_id = $1 AND c.correction = 'deal_probability' AND c.reversed_at IS NULL
 		GROUP BY quoted HAVING count(*) > 1) repeated`, r.deal)
 }
+
+// trace logs what the product holds for both deals after a night, so a
+// surprising row can be explained from the log alone.
+func (r *replayRun) trace(label string) {
+	r.t.Helper()
+	for name, deal := range map[string]ids.UUID{"deal": r.deal, "other": r.bystander} {
+		receipt := r.e.WsScalar(r.t, `SELECT coalesce(max(concat_ws(' ', 'assessed=' || verdict_assessed_at::time(0),
+			'actions=' || (verdict_actions -> 'actions')::text, 'missed=' || (verdict_actions -> 'missed')::text)), '')
+			FROM assurance_deal_receipt WHERE deal_id = $1`, deal)
+		lost := r.e.WsScalar(r.t, `SELECT coalesce(lost_reason_code || ': ' || coalesce(lost_reason, ''), '') FROM deal WHERE id = $1`, deal)
+		r.t.Logf("%s %s %+v lost=%q calls=%d/%d %s", label, name, r.observe(deal), lost, r.lane.calls, r.topics.calls, receipt)
+	}
+}

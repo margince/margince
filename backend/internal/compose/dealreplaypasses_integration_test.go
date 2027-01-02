@@ -17,6 +17,8 @@ import (
 	"github.com/riverqueue/river"
 
 	"github.com/margince/margince/backend/internal/modules/activities"
+	"github.com/margince/margince/backend/internal/modules/deals"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -61,5 +63,33 @@ func (r *replayRun) assure(pool *pgxpool.Pool, clock func() time.Time) {
 	job := &river.Job[AssuranceRunArgs]{Args: AssuranceRunArgs{RequestedBy: r.e.Rep1.String()}}
 	if err := worker.Work(boundBackground(r.t), job); err != nil {
 		r.t.Fatalf("assurance check: %v", err)
+	}
+}
+
+// seedLedger records the criteria the buyer's mail meets, standing in for the
+// evidence pass that reads mail before the verdict does.
+func (r *replayRun) seedLedger(proposals []replayProposal) {
+	r.t.Helper()
+	for _, proposal := range proposals {
+		for label, quote := range proposal.Criteria {
+			r.recordMet(r.criteria[label], r.mails[proposal.Cite], replayDated(quote, r.today))
+		}
+	}
+}
+
+func (r *replayRun) recordMet(criterion, activity, quote string) {
+	r.t.Helper()
+	criterionID, err := ids.ParseAs[ids.ExitCriterionKind](criterion)
+	if err != nil {
+		r.t.Fatal(err)
+	}
+	confidence := 0.9
+	if _, err := r.e.Deals.RecordStageEvidence(r.e.Admin(), deals.EvidenceInput{
+		DealID: ids.From[ids.DealKind](r.deal), CriterionID: criterionID,
+		SourceType: deals.SourceActivity, SourceID: ids.MustParse(activity), Snippet: &quote,
+		AuthorSide: deals.AuthorBuyer, Commitment: deals.CommitmentAgreed, Met: true,
+		Confidence: &confidence, ObservedAt: r.now, ExtractedBy: stageEvidenceExtractedBy,
+	}); err != nil {
+		r.t.Fatalf("recording stage evidence: %v", err)
 	}
 }

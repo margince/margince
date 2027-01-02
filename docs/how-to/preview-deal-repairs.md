@@ -27,10 +27,10 @@ Each group is one deal whose win chance the same message lowered more than once.
 | --- | --- |
 | `Messages` | The ids of the messages that the reductions rest on. |
 | `Later buyer messages` | Authenticated messages from the buyer after the first reduction, other than those listed. |
-| `BEFORE`, `AFTER` | The win chance around that change. `(stage today)` means the change kept no earlier value. |
+| `BEFORE`, `AFTER` | The win chance before and after the reduction. `(stage today)` means the change kept no earlier value. |
 | `Undo available` | Nothing has changed these fields since. |
 | `changed since` | A later write changed these fields, so Undo refuses. |
-| `undone` | Someone took this change back already. |
+| `undone` | Someone took it back already. |
 
 ## Read the close date list
 
