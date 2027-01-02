@@ -18,6 +18,7 @@ const (
 func refInput() Input {
 	in := guardInput()
 	in.Activities[0].ID = activityID
+	in.StagePosition = 1
 	in.Later = []StageOption{{ID: stageID, Name: "Negotiation", Position: 2, Probability: 75}}
 	in.ExitCriteria = []ExitCriterion{{ID: criterionID, StagePosition: 1, Stage: "Proposal", Label: "Budget", Kind: "custom"}}
 	return in

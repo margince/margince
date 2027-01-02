@@ -344,7 +344,11 @@ func seedLegalReview(ctx context.Context, tx pgx.Tx, seeds deployconfig.Seeds) e
 
 func seedPipeline(ctx context.Context, tx pgx.Tx, p *deployconfig.PipelineSeed, dealsH dealsHandlers) error {
 	if p == nil {
-		return dealsH.SeedWorkspaceDefaultsTx(ctx, tx)
+		language, err := identity.BaseLanguageOf(ctx, tx)
+		if err != nil {
+			return err
+		}
+		return dealsH.SeedWorkspaceDefaultsTx(ctx, tx, language)
 	}
 	open := make([]deals.StageSeed, len(p.Stages))
 	for i, st := range p.Stages {

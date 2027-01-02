@@ -4,6 +4,8 @@
 package dealverdict
 
 import (
+	"time"
+
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -28,10 +30,11 @@ func decideMoveStage(in Input, action Action, change *deals.VerdictChange) strin
 	if err != nil {
 		return DroppedNotForward
 	}
-	if !everyStageLeftAsks(in, target) {
+	if _, blocked := BlockingStage(in, target.ID); blocked {
 		return DroppedNoExitCriteria
 	}
 	met := make([]deals.CriterionCitation, 0, len(in.ExitCriteria))
+	var oldestProof time.Time
 	for _, criterion := range in.ExitCriteria {
 		if criterion.StagePosition >= target.Position {
 			continue
@@ -48,30 +51,68 @@ func decideMoveStage(in Input, action Action, change *deals.VerdictChange) strin
 		if err != nil {
 			return DroppedCriterionUnmet
 		}
-		met = append(met, deals.CriterionCitation{CriterionID: criterionID, ActivityID: activityID})
+		met = append(met, deals.CriterionCitation{
+			CriterionID: criterionID, ActivityID: activityID,
+			Asked: deals.CriterionWording{Label: criterion.Label, Kind: criterion.Kind, Hint: criterion.Hint},
+		})
+		if at := in.activityByID()[cite.ActivityID].provenAt(); oldestProof.IsZero() || at.Before(oldestProof) {
+			oldestProof = at
+		}
 	}
+	// A move is only as fresh as its oldest proof: a colleague's later stage
+	// choice outranks it, whatever else the model cited.
+	change.NewestCitedAt = oldestProof
 	change.ToStageID = toStage
 	change.CriteriaMet = met
 	change.Evidence["to_stage"] = target.Name
 	return ""
 }
 
-// everyStageLeftAsks reports whether the deal's stage and each stage the move
-// skips has at least one required exit criterion.
-func everyStageLeftAsks(in Input, target StageOption) bool {
-	asking := map[int]bool{}
-	for _, criterion := range in.ExitCriteria {
-		asking[criterion.StagePosition] = true
+// BlockingStage is the first stage a move to targetID would leave that has no
+// required exit criterion, and false when each one asks for something.
+func BlockingStage(in Input, targetID string) (string, bool) {
+	target, ok := laterStage(in, targetID)
+	if !ok {
+		return "", false
 	}
-	if !asking[in.StagePosition] {
-		return false
+	if stageBlock(in, in.StagePosition).AsksNothing() {
+		return in.Stage, true
 	}
 	for _, stage := range in.Later {
-		if stage.Position < target.Position && !asking[stage.Position] {
-			return false
+		if stage.Position < target.Position && stageBlock(in, stage.Position).AsksNothing() {
+			return stage.Name, true
 		}
 	}
-	return true
+	return "", false
+}
+
+func stageBlock(in Input, position int) deals.StageBlock {
+	var required []deals.CriterionKind
+	for _, criterion := range in.ExitCriteria {
+		if criterion.StagePosition == position {
+			required = append(required, deals.CriterionKind(criterion.Kind))
+		}
+	}
+	return deals.BlockOfStage(required, 0)
+}
+
+// askable is what the model is asked about. Where no forward move is possible,
+// the stage move is left out, so no call is spent on it.
+func askable(in Input) Input {
+	if len(in.Later) > 0 && stageBlock(in, in.StagePosition) != "" {
+		in.Later, in.ExitCriteria = nil, nil
+	}
+	return in
+}
+
+// LeftOutMove records a move the question left out because the deal's own
+// stage asks for nothing. It is nil where nothing is to be recorded.
+func LeftOutMove(in Input, state State) *Decision {
+	if len(in.Later) == 0 || !stageBlock(in, in.StagePosition).AsksNothing() ||
+		!state.SwitchedOn[deals.VerdictStageMoveCorrection] {
+		return nil
+	}
+	return &Decision{Action: Action{Kind: KindMoveStage, StageID: in.Later[0].ID}, Outcome: DroppedNoExitCriteria}
 }
 
 func laterStage(in Input, id string) (StageOption, bool) {
@@ -105,12 +146,12 @@ func criterionMet(in Input, criterion ExitCriterion, cite CriterionCite) bool {
 	}
 	kind := deals.CriterionKind(criterion.Kind)
 	switch {
-	case kind == deals.CriterionCustom:
-		return true
+	case !kind.SettledByActivity():
+		return false
 	case kind == deals.CriterionEventHeld:
 		return activity.Kind == "meeting" && activity.ShowsProgress
 	case kind.BuyerMilestone():
 		return activity.Kind == "email" && activity.Direction != "outbound"
 	}
-	return false
+	return true
 }

@@ -118,6 +118,12 @@ func ensureLegalReviewed(
 	if !moving || !gated {
 		return nil
 	}
+	return ensureApprovalOfCurrentTerms(ctx, tx, dealID)
+}
+
+// ensureApprovalOfCurrentTerms answers a LegalReviewRequiredError unless the
+// newest review approved the amount and offer the deal carries now.
+func ensureApprovalOfCurrentTerms(ctx context.Context, tx pgx.Tx, dealID ids.DealID) error {
 	newest, err := newestReview(ctx, tx, dealID)
 	if err != nil {
 		return err

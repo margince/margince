@@ -49,8 +49,16 @@ func dealVerdictChecksumSQL() string {
 		d.win_probability_override, d.win_probability_set_by, d.stage_id,
 		(SELECT concat_ws('|', count(*), max(vo.updated_at)) FROM offer vo WHERE vo.deal_id = d.id),
 		(SELECT concat_ws('|', count(*), max(vh.changed_at)) FROM deal_stage_history vh WHERE vh.deal_id = d.id),
+		` + verdictCriteriaSQL + `,
 		` + dealverdictsum.LedgerSQL + `, ` + dealverdictsum.OwnSideSQL() + `, ` + dealprivatemail.ChecksumSQL(dealVerdictActivities) + `))`
 }
+
+// verdictCriteriaSQL is what the deal's stage and the later ones ask for, so a
+// change of criteria makes the deal due.
+const verdictCriteriaSQL = `(SELECT string_agg(vc.id::text || ':' || vc.version, ',' ORDER BY vc.id)
+		  FROM stage vcur JOIN stage vs ON vs.pipeline_id = vcur.pipeline_id AND vs.position >= vcur.position
+		  JOIN stage_exit_criterion vc ON vc.stage_id = vs.id AND vc.archived_at IS NULL
+		 WHERE vcur.id = d.stage_id)`
 
 // dealVerdictRead is one deal's input and the state the rules check.
 type dealVerdictRead struct {

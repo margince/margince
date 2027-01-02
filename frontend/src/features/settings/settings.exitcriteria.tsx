@@ -27,6 +27,7 @@ import {
   type CriterionKind,
   criterionKindOf,
 } from "./criterionkinds";
+import { StageMoveNotice } from "./settings.stagemoves";
 import "./settings.pipelines.css";
 
 type Criterion = components["schemas"]["StageExitCriterion"];
@@ -46,12 +47,16 @@ export function StageExitCriteria({
   stageId,
   stageName,
   canEdit,
+  stage,
 }: Readonly<{
   stageId: string;
   stageName: string;
   canEdit: boolean;
+  // Given, the stage also says whether Margince can move deals out of it.
+  stage?: components["schemas"]["Stage"];
 }>) {
   const t = useT();
+  const queryClient = useQueryClient();
   const query = useQuery({
     queryKey: criteriaKey(stageId),
     queryFn: async () => {
@@ -72,6 +77,14 @@ export function StageExitCriteria({
   const settled = !query.isPending && !query.isError;
   return (
     <div className="stage-criteria">
+      {stage && settled && (
+        <StageMoveNotice
+          stage={stage}
+          canEdit={canEdit}
+          existing={criteria}
+          onSaved={() => refreshCriteria(queryClient, stageId)}
+        />
+      )}
       {criteria.some((c) => BUYER_KINDS.includes(c.kind)) && (
         <Callout
           tone="info"

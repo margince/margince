@@ -67,6 +67,7 @@ func New(pool *pgxpool.Pool, log *slog.Logger, exts *Extensions, opts ...Option)
 		WithFieldCatalog(customfields.NewService(pool, nil)).
 		WithSuggestionEffects(dealSuggestionEffects{}).
 		WithSettings(StoredConfig(pool)).
+		WithStageMoveOwnerSwitch(ownerMovesStages).
 		WithLocks(loadedLocks).
 		WithLegalReviewDocuments(legalReviewDocuments{store: activities.NewStore(InstallationDB(pool))}).
 		WithLegalReviewDesk(legalreviewdesk.Desk{Approvals: NewApprovalsService(InstallationDB(pool)), Notices: notices.NewStore(InstallationDB(pool))}).

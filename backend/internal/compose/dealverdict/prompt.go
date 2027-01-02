@@ -20,32 +20,42 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
 
-// verdictSystem states the limits the guards in guards.go hold, from the
-// same constants, so the model is told no limit the code does not keep.
-var verdictSystem = fmt.Sprintf(`You read one open sales deal: its fields, its offers, its stage moves and the activities logged on it, oldest first.
+// moveStageRule is sent only where a forward move is possible.
+const moveStageRule = `"move_stage": the evidence shows the deal has reached a later stage, judged by the stage's name and what a sale at that point looks like. "stage_id" is one of the later stages listed; it may skip stages, up to the furthest stage whose every criterion below is met and no further. The deal leaves its own stage and every stage it skips, so each exit criterion listed for those stages needs an entry in "criteria": its "criterion_id", the cited "activity_id" that meets it, and "quoted_words" copied verbatim from that activity. If one is not met, do not move. Never move a deal back, and never to won or lost.`
+
+var verdictSystemFormat = `You read one open sales deal: its fields, its offers, its stage moves and the activities logged on it, oldest first.
 Say whether the evidence shows that the deal's expected close date, its amount, its win probability or its stage should change.
 
 You may propose at most one of each:
 "set_close_date": cite one current inbound customer email explicitly stating the day, month and year they will decide or sign this deal. Use that exact day as YYYY-MM-DD, after today and at most %d months after today. Never infer it from a proposal deadline, meeting, contract expiry, start, delivery or go-live. If the old date is impossible but the new decision day is unknown, leave it alone.
 "set_amount": the customer states a price for this deal in their own current inbound email, outside quoted history. "amount" is that price in whole units of "currency", and "quoted_words" copies the words that state it verbatim from one cited activity.
 "set_probability": the evidence clearly moves the chance of winning, such as a verbal yes, a budget freeze or a competitor chosen, in the customer's own words. Our side's feeling or guess, in a note or anywhere else, moves nothing. "probability" is a whole number from 0 to 100. Any change requires "quoted_words" copied from the customer's own current inbound email, outside quoted history. A raise sets it to at most the "Highest probability a raise may set" listed, a ceiling and not the size of a step. When that equals the deal's win probability, propose no raise.
-"move_stage": the evidence shows the deal has reached a later stage, judged by the stage's name and what a sale at that point looks like. "stage_id" is one of the later stages listed; it may skip stages, up to the furthest stage whose every criterion below is met and no further. The deal leaves its own stage and every stage it skips, so each exit criterion listed for those stages needs an entry in "criteria": its "criterion_id", the cited "activity_id" that meets it, and "quoted_words" copied verbatim from that activity. If one is not met, do not move. Never move a deal back, and never to won or lost.
-
+%s
 Propose nothing when the evidence does not say it. An empty "actions" list is the usual answer.
 Never propose a value the deal already holds. Never close or reopen the deal; that is not yours.
 Each action cites the activity ids it rests on and gives a one-line "reason" that names what the customer or we said, and when.
-"confidence" is how sure the cited words make you, from 0 to 1.`, maxMonthsAhead)
+"confidence" is how sure the cited words make you, from 0 to 1.`
+
+// verdictSystem states the limits the guards in guards.go hold, from the
+// same constants, so the model is told no limit the code does not keep.
+func verdictSystem(movable bool) string {
+	rule := ""
+	if movable {
+		rule = moveStageRule + "\n"
+	}
+	return fmt.Sprintf(verdictSystemFormat, maxMonthsAhead, rule)
+}
 
 // SystemFor is the instruction with the installation's language rule. The
 // reason line is filed on the deal, and the whole team reads it.
-func SystemFor(fence promptfence.Fence, languageRule string) string {
-	return verdictSystem + "\n" + languageRule + "\n" + fence.Rule("activity")
+func SystemFor(fence promptfence.Fence, languageRule string, movable bool) string {
+	return verdictSystem(movable) + "\n" + languageRule + "\n" + fence.Rule("activity")
 }
 
 // PromptVersion changes whenever the prompt's wording does, so a deal read
 // under an older prompt is read again.
 var PromptVersion = ai.PromptDigest(func(fence promptfence.Fence) string {
-	return SystemFor(fence, promptlang.Rule("en")) + "\n" + Prompt(fence, sampleInput())
+	return SystemFor(fence, promptlang.Rule("en"), true) + "\n" + Prompt(fence, sampleInput())
 })
 
 // Prompt is the user turn: the deal's facts, then every activity fenced by

@@ -179,6 +179,32 @@ func TestAStageThatNeedsLegalIsPassedOnlyAfterLegalApproves(t *testing.T) {
 	}
 }
 
+// The checklist and the gate read one approval: once the terms change, neither
+// counts it.
+func TestTheChecklistDropsAnApprovalOfEarlierTerms(t *testing.T) {
+	t.Parallel()
+	e := setupReviewEnv(t)
+	dealID, _, _ := gatedDeal(t, e)
+	met := func(want bool) {
+		t.Helper()
+		check, err := e.store.DealStageCheck(e.asRequester(), dealID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if check == nil || len(check.Criteria) != 1 || check.Criteria[0].Met != want {
+			t.Fatalf("stage check = %+v, want the legal criterion met=%t", check, want)
+		}
+	}
+	met(false)
+	e.answer(t, e.request(t, dealID, nil), ReviewApproved)
+	met(true)
+	amount, currency := int64(123_00), "EUR"
+	if _, err := e.store.UpdateDeal(e.asRequester(), dealID, UpdateDealInput{AmountMinor: &amount, Currency: &currency}); err != nil {
+		t.Fatal(err)
+	}
+	met(false)
+}
+
 // Asking again sets the earlier approval aside: legal answers the new request
 // before the gated stage opens.
 func TestANewRequestSetsTheEarlierApprovalAside(t *testing.T) {

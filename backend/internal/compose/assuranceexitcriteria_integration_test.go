@@ -36,12 +36,14 @@ func TestACriterionCountsAsMetOnlyOnUnrefutedEvidenceSayingSo(t *testing.T) {
 		// evidence is the row attached to the criterion, or none when empty.
 		met       bool
 		refuted   bool
+		proposed  bool
 		attach    bool
 		wantUnmet int
 	}{
 		{name: "no evidence at all", attach: false, wantUnmet: 1},
 		{name: "evidence saying not met", attach: true, met: false, wantUnmet: 1},
 		{name: "evidence saying met", attach: true, met: true, wantUnmet: 0},
+		{name: "a claim the buyer only proposed", attach: true, met: true, proposed: true, wantUnmet: 1},
 		{name: "evidence saying met, since refuted", attach: true, met: true, refuted: true, wantUnmet: 1},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -57,10 +59,11 @@ func TestACriterionCountsAsMetOnlyOnUnrefutedEvidenceSayingSo(t *testing.T) {
 					INSERT INTO deal_stage_evidence (deal_id, criterion_id, source_type, source_id,
 					                                 author_side, commitment, met, observed_at,
 					                                 extracted_by, refuted_at, refuted_by)
-					VALUES ($1, $2, 'activity', $3, 'buyer', 'agreed', $4, now(), 'test',
+					VALUES ($1, $2, 'activity', $3, 'buyer',
+					        CASE WHEN $7 THEN 'proposed' ELSE 'agreed' END, $4, now(), 'test',
 					        CASE WHEN $5 THEN now() ELSE NULL END,
 					        CASE WHEN $5 THEN $6::uuid ELSE NULL END)`,
-					deal, criterion, ids.NewV7(), tc.met, tc.refuted, e.Rep1); err != nil {
+					deal, criterion, ids.NewV7(), tc.met, tc.refuted, e.Rep1, tc.proposed); err != nil {
 					t.Fatalf("seeding evidence: %v", err)
 				}
 			}

@@ -294,14 +294,17 @@ func (s *Store) SeedDefaults(ctx context.Context) error {
 // the workspace/admin/role inserts, so the tenant and its defaults are all
 // committed or all rolled back. The caller must have bound the workspace
 // GUC and a system actor on ctx.
-func (s *Store) SeedDefaultsTx(ctx context.Context, tx pgx.Tx) error {
+func (s *Store) SeedDefaultsTx(ctx context.Context, tx pgx.Tx, language string) error {
 	if err := auth.RequireSystem(ctx); err != nil {
 		return err
 	}
-	_, err := createPipelineTx(ctx, tx, CreatePipelineInput{
+	pipeline, err := createPipelineTx(ctx, tx, CreatePipelineInput{
 		Name: "Sales", IsDefault: true, Position: 0, Stages: defaultStages,
 	})
-	return err
+	if err != nil {
+		return err
+	}
+	return seedExitCriteria(ctx, tx, pipeline, language)
 }
 
 // StageSeed is one configured open stage of the bootstrap pipeline

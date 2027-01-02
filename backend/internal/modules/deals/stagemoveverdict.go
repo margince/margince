@@ -112,7 +112,7 @@ func (s *Store) stageMoveAdmitted(ctx context.Context, tx pgx.Tx, deal ids.DealI
 		return VerdictDroppedStageRefused, err
 	}
 	rows, err := tx.Query(ctx, `
-		SELECT c.id, c.stage_id, c.kind FROM stage_exit_criterion c
+		SELECT c.id, c.stage_id, c.kind, c.label, coalesce(c.hint, '') FROM stage_exit_criterion c
 		 WHERE c.stage_id = ANY($1) AND c.archived_at IS NULL AND c.required
 		 ORDER BY c.id`, left)
 	if err != nil {
@@ -120,28 +120,34 @@ func (s *Store) stageMoveAdmitted(ctx context.Context, tx pgx.Tx, deal ids.DealI
 	}
 	type required struct {
 		id, stage ids.UUID
-		kind      string
+		now       CriterionWording
 	}
 	criteria, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (required, error) {
 		var r required
-		return r, row.Scan(&r.id, &r.stage, &r.kind)
+		return r, row.Scan(&r.id, &r.stage, &r.now.Kind, &r.now.Label, &r.now.Hint)
 	})
 	if err != nil {
 		return "", fmt.Errorf("deals: rechecking the exit criteria a verdict moves past: %w", err)
 	}
-	asking := map[ids.UUID]bool{}
+	asked := map[ids.UUID][]CriterionKind{}
 	for _, c := range criteria {
-		asking[c.stage] = true
+		asked[c.stage] = append(asked[c.stage], CriterionKind(c.now.Kind))
 	}
-	if len(left) == 0 || len(asking) != len(left) {
+	for _, stage := range left {
+		if BlockOfStage(asked[stage], 0).AsksNothing() {
+			return VerdictDroppedNoCriteria, nil
+		}
+	}
+	if len(left) == 0 {
 		return VerdictDroppedNoCriteria, nil
 	}
 	for _, c := range criteria {
-		activity, ok := citedFor(change.CriteriaMet, c.id)
-		if !ok {
+		cite, ok := citedFor(change.CriteriaMet, c.id)
+		// A criterion reworded since the model read it was not judged.
+		if !ok || cite.Asked != c.now {
 			return VerdictDroppedStageRefused, nil
 		}
-		settled, err := s.activitySettlesCriterion(ctx, tx, deal, criterionAt{stage: c.stage, id: c.id, kind: CriterionKind(c.kind)}, activity)
+		settled, err := s.activitySettlesCriterion(ctx, tx, deal, criterionAt{stage: c.stage, id: c.id, kind: CriterionKind(c.now.Kind)}, cite.ActivityID)
 		if err != nil || !settled {
 			return VerdictDroppedStageRefused, err
 		}
@@ -227,19 +233,26 @@ func stagesLeft(stages []heldStage, from ids.UUID, to ids.StageID) ([]ids.UUID, 
 	return left, true
 }
 
-func citedFor(met []CriterionCitation, criterion ids.UUID) (ids.UUID, bool) {
+func citedFor(met []CriterionCitation, criterion ids.UUID) (CriterionCitation, bool) {
 	for _, cite := range met {
 		if cite.CriterionID == criterion {
-			return cite.ActivityID, true
+			return cite, true
 		}
 	}
-	return ids.Nil, false
+	return CriterionCitation{}, false
 }
 
 // CriterionCitation is the activity a stage move says meets one criterion.
 type CriterionCitation struct {
 	CriterionID ids.UUID
 	ActivityID  ids.UUID
+	// Asked is the criterion as the evidence was judged against it.
+	Asked CriterionWording
+}
+
+// CriterionWording is what a criterion asks, in the words it was asked in.
+type CriterionWording struct {
+	Label, Kind, Hint string
 }
 
 // criterionAt is one required criterion of a stage the deal leaves.
@@ -266,6 +279,8 @@ func (s *Store) activitySettlesCriterion(
 		return false, err
 	}
 	switch {
+	case !kind.SettledByActivity():
+		return false, nil
 	case kind == CriterionCustom:
 		return s.ledgerSettles(ctx, tx, deal, criterion)
 	case kind == CriterionEventHeld:
@@ -292,12 +307,16 @@ func (s *Store) ledgerSettles(ctx context.Context, tx pgx.Tx, deal ids.DealID, c
 		if c.CriterionID.UUID != criterion.id {
 			continue
 		}
-		decision := DecideStageMove(StageMoveFacts{
-			Criteria: []CriterionFact{c.CriterionFact}, SingleStep: true, SamePipeline: true,
-		})
-		return decision.Outcome == OutcomePropose, nil
+		return criterionSettled(c.CriterionFact), nil
 	}
 	return false, nil
+}
+
+// criterionSettled reports whether the ledger's record settles one criterion:
+// met, agreed, uncontradicted and at the ledger's own confidence.
+func criterionSettled(fact CriterionFact) bool {
+	decision := DecideStageMove(StageMoveFacts{Criteria: []CriterionFact{fact}, SingleStep: true, SamePipeline: true})
+	return fact.Met && decision.Outcome == OutcomePropose
 }
 
 // holdActivityOnDeal reports whether the cited activity is live, linked to the

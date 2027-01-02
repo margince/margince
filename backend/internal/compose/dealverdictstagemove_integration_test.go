@@ -37,9 +37,16 @@ type stageMoveLane struct {
 	note, to, criterion string
 	quote               string
 	during              func()
+	// silent answers no action; asked keeps the last request.
+	silent bool
+	asked  model.Request
 }
 
-func (l *stageMoveLane) Complete(_ context.Context, _ model.Request) (model.Response, error) {
+func (l *stageMoveLane) Complete(_ context.Context, req model.Request) (model.Response, error) {
+	l.asked = req
+	if l.silent {
+		return model.Response{Text: `{"actions":[]}`}, nil
+	}
 	if l.during != nil {
 		l.during()
 	}
@@ -397,10 +404,16 @@ func TestAStageThatAsksForNothingGetsNoMove(t *testing.T) {
 	t.Parallel()
 	v := setupStageMove(t)
 	v.WsExec(t, `UPDATE stage_exit_criterion SET archived_at = now() WHERE stage_id = $1`, v.stage)
-	v.move.criterion = ""
+	v.move.silent = true
 	v.run(t)
+	if strings.Contains(v.move.asked.System+string(v.move.asked.ResponseSchema), "move_stage") {
+		t.Fatal("the model was asked for a move no stage rule could admit")
+	}
 	if got := v.outcomes(t); got != "move_stage="+deals.VerdictDroppedNoCriteria {
 		t.Fatalf("outcomes = %s, want the move refused for a stage with no exit criteria", got)
+	}
+	if got := v.blockedStage(t); got != v.stageName(t, v.stage) {
+		t.Fatalf("blocked stage = %q, want the deal's own stage named", got)
 	}
 }
 

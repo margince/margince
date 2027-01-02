@@ -73,6 +73,8 @@ type Store struct {
 	// ownDomains, when bound, lets the stage-move check judge activity
 	// evidence against the current own domains (WithOwnDomains).
 	ownDomains OwnDomainReader
+	// ownerMovesStages is the deal owner's stage-move switch, for the checklist.
+	ownerMovesStages StageMoveOwnerSwitch
 
 	// suggestionEffects are an accepted suggestion's writes outside this module.
 	suggestionEffects SuggestionEffects
