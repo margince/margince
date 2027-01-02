@@ -125,6 +125,9 @@ type choiceForward struct {
 	// staleQuote says the reply quotes a question of the batch asked before its
 	// list was replaced.
 	staleQuote bool
+	// ownQuote says the reply quotes any message sent about the batch, such as
+	// its first question.
+	ownQuote bool
 }
 
 // consumeChoice takes a member's reply to the question which contact is meant.
@@ -145,8 +148,8 @@ func (s *Sink) consumeChoice(ctx context.Context, binding connector.ChatBinding,
 		return true, s.useUpSettledReply(ctx, binding, msg, member, in.settled)
 	}
 	// Zalo marks no forwards, so an unquoted message is a submission there and
-	// must reach the hold, never answer the choice.
-	if binding.Provider == zalo.Provider && !anyQuoted(waiting) {
+	// must reach the hold. A reply quoting another set's message answers that set.
+	if (binding.Provider == zalo.Provider || msg.ReplyToID != "") && !anyQuoted(waiting) {
 		return false, nil
 	}
 	// Unquoted, a number could answer any of several waiting sets, so the member
@@ -237,31 +240,36 @@ func waitingChoicesTx(ctx context.Context, tx pgx.Tx, member ids.UUID, binding c
 		SELECT r.ask_batch_id, a.id, a.captured_by, coalesce(a.source, ''), r.ask_choice_user, coalesce(r.ask_choice_name, ''),
 		       r.ask_choice_contacts, r.ask_choice_retold_at IS NOT NULL,
 		       EXISTS (`+choiceQuestionOfBatchSQL+` AND n.created_at >= r.ask_choice_at),
-		       EXISTS (`+choiceQuestionOfBatchSQL+` AND n.created_at < r.ask_choice_at)
+		       EXISTS (`+choiceQuestionOfBatchSQL+` AND n.created_at < r.ask_choice_at),
+		       @quoted <> '' AND (@question = ANY(r.ask_message_ids) OR @legacy = ANY(r.ask_message_ids) OR EXISTS (`+noticeOfBatchSQL+`))
 		  FROM raw_capture r JOIN activity a ON a.raw_capture_id = r.id
 		 WHERE `+pendingforward.Predicate("a")+` AND r.held_by = @member AND r.held_connection IS NOT DISTINCT FROM @connection
 		   AND r.ask_choice_user IS NOT NULL AND starts_with(a.source_id, @chat)
 		 ORDER BY r.ask_choice_at DESC, a.id`, pgx.StrictNamedArgs{
 		sqlArgMember: member, sqlArgConnection: nullable(binding.Connection), sqlArgChat: chatSourcePrefix(binding, msg), "quoted": quoted,
+		"question": clarifyMessageKey(binding.Provider, chatKeys(binding, msg).ThreadKey, msg.ReplyToID), "legacy": msg.ReplyToID,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("capture: reading the forwards waiting for their contact: %w", err)
 	}
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (f choiceForward, err error) {
-		err = row.Scan(&f.batch, &f.activity, &f.capturedBy, &f.source, &f.customer, &f.name, &f.contacts, &f.retold, &f.quoted, &f.staleQuote)
+		err = row.Scan(&f.batch, &f.activity, &f.capturedBy, &f.source, &f.customer, &f.name, &f.contacts, &f.retold, &f.quoted, &f.staleQuote, &f.ownQuote)
 		f.pending = true
 		return f, err
 	})
 }
 
-// choiceQuestionOfBatchSQL finds the question with the quoted id among the
-// choice questions of raw_capture r's batch.
-const choiceQuestionOfBatchSQL = `SELECT 1 FROM capture_chat_notice n JOIN activity told ON told.id = n.activity_id
+// noticeOfBatchSQL finds the notice with the quoted id among those sent about
+// raw_capture r's batch.
+const noticeOfBatchSQL = `SELECT 1 FROM capture_chat_notice n JOIN activity told ON told.id = n.activity_id
 		                 JOIN raw_capture told_raw ON told_raw.id = told.raw_capture_id
-		                WHERE told_raw.ask_batch_id = r.ask_batch_id AND n.message_id = @quoted AND n.kind IN ('choose', 'rechoose')`
+		                WHERE told_raw.ask_batch_id = r.ask_batch_id AND n.message_id = @quoted`
+
+// choiceQuestionOfBatchSQL narrows noticeOfBatchSQL to the batch's choice questions.
+const choiceQuestionOfBatchSQL = noticeOfBatchSQL + ` AND n.kind IN ('choose', 'rechoose')`
 
 func anyQuoted(waiting []choiceForward) bool {
-	return slices.ContainsFunc(waiting, func(f choiceForward) bool { return f.quoted || f.staleQuote })
+	return slices.ContainsFunc(waiting, func(f choiceForward) bool { return f.quoted || f.staleQuote || f.ownQuote })
 }
 
 func severalBatches(waiting []choiceForward) bool {
@@ -274,6 +282,8 @@ func chosenBatch(waiting []choiceForward) []choiceForward {
 	if i := slices.IndexFunc(waiting, func(f choiceForward) bool { return f.quoted }); i >= 0 {
 		batch = waiting[i].batch
 	} else if i := slices.IndexFunc(waiting, func(f choiceForward) bool { return f.staleQuote }); i >= 0 {
+		batch = waiting[i].batch
+	} else if i := slices.IndexFunc(waiting, func(f choiceForward) bool { return f.ownQuote }); i >= 0 {
 		batch = waiting[i].batch
 	}
 	var out []choiceForward

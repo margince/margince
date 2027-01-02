@@ -7,6 +7,7 @@ package capture
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"strings"
 	"testing"
@@ -147,6 +148,43 @@ func TestTwoChoiceQuestionsThatReadTheSameGoOutApartAndAReplyFilesOnlyItsOwnSet(
 		c.used("r3", quoted, "1", nil)
 		if c.held(mine) || !c.held(other) {
 			t.Fatal("a reply to one choice question did not file exactly the set it asks about")
+		}
+	}, "whatsapp", "telegram")
+}
+
+func TestANumberQuotingAnotherSetsQuestionLeavesTheWaitingChoiceAlone(t *testing.T) {
+	t.Parallel()
+	eachClarifyNetwork(t, func(t *testing.T, c *clarifyCase) {
+		c.asColleagueWhoMayReadContacts()
+		c.namesake("COO", c.e.Rep1, "workspace", time.Hour)
+		a := c.asked("f1")
+		b := c.asked("f2")
+		c.used("r1", c.n.askID(1), "[contacts]", c.n.card)
+		c.sweep()
+		if err := c.reply("r2", c.n.askID(2), "1", nil); err != nil && !errors.Is(err, capturemod.ErrChatMessageConsumed) {
+			t.Fatalf("a number quoting the second set's question = %v", err)
+		}
+		if !c.held(a) || !c.held(b) {
+			t.Fatal("a number quoting one set's question filed a set")
+		}
+		if n := wsCount(t, c.e, `SELECT count(*) FROM raw_capture r JOIN activity x ON x.raw_capture_id = r.id
+			WHERE x.id = $1 AND r.ask_choice_user IS NOT NULL AND r.ask_choice_retold_at IS NULL`, a); n != 1 {
+			t.Fatal("a number quoting another set's question used up the waiting choice")
+		}
+	}, "whatsapp", "telegram")
+}
+
+func TestANumberQuotingTheSetsFirstQuestionAnswersItsChoice(t *testing.T) {
+	t.Parallel()
+	eachClarifyNetwork(t, func(t *testing.T, c *clarifyCase) {
+		c.asColleagueWhoMayReadContacts()
+		known := c.namesake("COO", c.e.Rep1, "workspace", time.Hour)
+		a := c.asked("f1")
+		c.used("r1", c.n.askID(1), "[contacts]", c.n.card)
+		c.sweep()
+		c.used("r2", c.n.askID(1), "1", nil)
+		if !c.linkedTo(a, known) {
+			t.Fatal("a number quoting the set's first question did not answer its choice")
 		}
 	}, "whatsapp", "telegram")
 }
