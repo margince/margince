@@ -15,20 +15,32 @@ import (
 )
 
 // holdNote holds the filed note when a recap hook asked to, and says whether
-// the note is held. A note already held stays held whatever a later recap asks.
-func holdNote(engine context.Context, tx pgx.Tx, acts *activities.Store, note commonapi.Activity, heldBy string) (bool, error) {
+// the note is held, with the version the hold left it at. A note already held
+// stays held whatever a later recap asks.
+func holdNote(engine context.Context, tx pgx.Tx, acts *activities.Store, note commonapi.Activity, heldBy string) (held bool, version int64, err error) {
 	if note.AudienceReason != nil && *note.AudienceReason == auth.RecapHeldReason {
-		return true, nil
+		return true, 0, nil
 	}
 	if heldBy == "" {
-		return false, nil
+		return false, 0, nil
 	}
-	return true, acts.HoldChatSummaryTx(engine, tx, ids.ActivityID{UUID: ids.UUID(note.Id)}, heldBy)
+	version, err = acts.HoldChatSummaryTx(engine, tx, ids.ActivityID{UUID: ids.UUID(note.Id)}, heldBy)
+	return true, version, err
 }
 
 // withheldNote is the answer for a held note: who asked for the filing may
-// learn it was filed, never what it says.
-func withheldNote(note commonapi.Activity) commonapi.Activity {
-	note.Subject, note.Body, note.Raw = nil, nil, nil
+// learn it was filed, never what it says. It reads as any withheld row does:
+// the safe markers stay and everything drawn from the content goes.
+func withheldNote(note commonapi.Activity, version int64) commonapi.Activity {
+	note.Subject, note.Body, note.Raw, note.SourceId, note.MeetingNotes = nil, nil, nil, nil, nil
+	note.CanShareInternal, note.Language, note.ThreadKey, note.CaptureLabel = nil, nil, nil, nil
+	note.AiAssisted, note.ChatEpisode, note.SystemDisplay, note.ColleagueIds = nil, nil, nil, nil
+	note.AudienceReason = nil
+	withheld := commonapi.ActivityContentStateWithheld
+	note.ContentState = &withheld
+	if version > 0 {
+		selected := commonapi.ActivityAudienceSelected
+		note.Audience, note.Version = &selected, &version
+	}
 	return note
 }

@@ -264,7 +264,8 @@ func ActivityAudienceArm(ctx context.Context, alias string, arg func(any) int) (
 
 // activityAudienceArm renders the audience membership test for one human (or
 // the human behind an agent). The participant arms hold for every audience:
-// a contact on a conversation always reads it, limited or not.
+// a contact on a conversation always reads it, limited or not. A held recap
+// is the one exception: no arm opens it until a member releases it.
 //
 // Its existential twin — does ANYBODY match, which is the question an audience
 // write owes before it narrows a row — is ActivityHasAReaderTx in

@@ -37,7 +37,7 @@ type RecapNote struct {
 	Summary       string
 	Decisions     []string
 	OpenQuestions []string
-	// Hold files the note held: nobody reads it, whatever their access to the
+	// Hold marks the note as held: nobody reads it, whatever their access to the
 	// record or the channel, until a colleague who may release it does. A hook
 	// may set it and never clear it. It needs a declared Reason like a change.
 	Hold bool

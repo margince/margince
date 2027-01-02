@@ -5,6 +5,7 @@ package activities
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -25,10 +26,11 @@ import (
 // stay, so a release restores exactly what was there.
 
 // HoldChatSummaryTx holds the recap a hook asked to hold. It does nothing for a
-// recap already held. The unit that asked is named in the audit row.
-func (s *Store) HoldChatSummaryTx(ctx context.Context, tx pgx.Tx, id ids.ActivityID, unit string) error {
+// recap already held, and answers the version it then has, 0 when it wrote
+// nothing. The unit that asked is named in the audit row.
+func (s *Store) HoldChatSummaryTx(ctx context.Context, tx pgx.Tx, id ids.ActivityID, unit string) (int64, error) {
 	if err := auth.RequireSystem(ctx); err != nil {
-		return err
+		return 0, err
 	}
 	var stored, storedReason string
 	var version int64
@@ -38,24 +40,25 @@ func (s *Store) HoldChatSummaryTx(ctx context.Context, tx pgx.Tx, id ids.Activit
 		   AND a.audience_reason IS DISTINCT FROM $2 AND a.archived_at IS NULL AND a.restricted_at IS NULL FOR NO KEY UPDATE`,
 		id, auth.RecapHeldReason).Scan(&stored, &storedReason, &version)
 	if err == pgx.ErrNoRows {
-		return nil
+		return 0, nil
 	}
 	if err != nil {
-		return fmt.Errorf("activities: reading the recap to hold: %w", err)
+		return 0, fmt.Errorf("activities: reading the recap to hold: %w", err)
 	}
 	before := map[string]any{auditFieldAudience: stored, auditFieldAudienceReason: storedReason}
 	after := map[string]any{auditFieldAudience: audienceSelected, auditFieldAudienceReason: auth.RecapHeldReason}
-	if err := moveRecapAudienceTx(ctx, tx, id, version, after); err != nil {
-		return err
+	held, err := moveRecapAudienceTx(ctx, tx, id, version, after)
+	if err != nil {
+		return 0, err
 	}
 	changedBefore, changedAfter := storekit.ChangedColumns(before, after)
 	auditID, err := storekit.AuditWithEvidence(ctx, tx, "hold", "activity", id.UUID, changedBefore, changedAfter, map[string]any{
 		"held_by_extension": unit, "prior_audience": stored, "prior_audience_reason": storedReason,
 	})
 	if err != nil {
-		return err
+		return 0, err
 	}
-	return emitRecapAudienceEventTx(ctx, tx, auditID, id, "selected")
+	return held, emitRecapAudienceEventTx(ctx, tx, auditID, id, audienceSelected)
 }
 
 // ReleaseHeldChatSummary opens a held recap to the audience it had before the
@@ -85,9 +88,9 @@ func (s *Store) ReleaseHeldChatSummary(ctx context.Context, id ids.ActivityID) e
 		if err != nil {
 			return err
 		}
-		before := map[string]any{"audience": stored, "audience_reason": auth.RecapHeldReason}
-		after := map[string]any{"audience": prior, "audience_reason": priorReason}
-		if err := moveRecapAudienceTx(ctx, tx, id, version, after); err != nil {
+		before := map[string]any{auditFieldAudience: stored, auditFieldAudienceReason: auth.RecapHeldReason}
+		after := map[string]any{auditFieldAudience: prior, auditFieldAudienceReason: priorReason}
+		if _, err := moveRecapAudienceTx(ctx, tx, id, version, after); err != nil {
 			return err
 		}
 		changedBefore, changedAfter := storekit.ChangedColumns(before, after)
@@ -106,25 +109,30 @@ func priorRecapAudienceTx(ctx context.Context, tx pgx.Tx, id ids.ActivityID) (au
 		SELECT coalesce(evidence->>'prior_audience', ''), coalesce(evidence->>'prior_audience_reason', '')
 		  FROM audit_log WHERE entity_type = 'activity' AND entity_id = $1 AND action = 'hold'
 		 ORDER BY occurred_at DESC, id DESC LIMIT 1`, id.UUID).Scan(&audience, &reason)
-	if err != nil || audience == "" || (audience == "selected" && reason == auth.RecapHeldReason) {
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return "", "", fmt.Errorf("activities: reading the audience before the hold: %w", err)
+	}
+	if err != nil || audience == "" || (audience == audienceSelected && reason == auth.RecapHeldReason) {
 		return "", "", fmt.Errorf("the held recap %s has no record of the audience it had before its hold: %w", id.UUID, apperrors.ErrConflict)
 	}
 	return audience, reason, nil
 }
 
 // moveRecapAudienceTx writes the audience and reason of a recap the caller has
-// locked and read at version.
-func moveRecapAudienceTx(ctx context.Context, tx pgx.Tx, id ids.ActivityID, version int64, after map[string]any) error {
-	tag, err := tx.Exec(ctx, `
+// locked and read at version, and answers the version it then has.
+func moveRecapAudienceTx(ctx context.Context, tx pgx.Tx, id ids.ActivityID, version int64, after map[string]any) (int64, error) {
+	var now int64
+	err := tx.QueryRow(ctx, `
 		UPDATE activity SET audience = $2, audience_reason = NULLIF($3, '')
-		 WHERE id = $1 AND version = $4 AND archived_at IS NULL`, id, after["audience"], after["audience_reason"], version)
+		 WHERE id = $1 AND version = $4 AND archived_at IS NULL RETURNING version`,
+		id, after[auditFieldAudience], after[auditFieldAudienceReason], version).Scan(&now)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return 0, apperrors.ErrConflict
+	}
 	if err != nil {
-		return fmt.Errorf("activities: moving a recap to %v: %w", after["audience"], err)
+		return 0, fmt.Errorf("activities: moving a recap to %v: %w", after[auditFieldAudience], err)
 	}
-	if tag.RowsAffected() != 1 {
-		return apperrors.ErrConflict
-	}
-	return nil
+	return now, nil
 }
 
 func emitRecapAudienceEventTx(ctx context.Context, tx pgx.Tx, auditID ids.UUID, id ids.ActivityID, to string) error {
@@ -135,7 +143,7 @@ func emitRecapAudienceEventTx(ctx context.Context, tx pgx.Tx, auditID ids.UUID, 
 }
 
 // HeldChatSummary is what the release list says of a held recap: the channel it
-// came from and when it was held, never its title or text.
+// came from and when its latest hold was written, never its title or text.
 type HeldChatSummary struct {
 	ID          ids.UUID
 	Provider    string
@@ -155,10 +163,13 @@ func (s *Store) ListHeldChatSummaries(ctx context.Context) ([]HeldChatSummary, e
 	var out []HeldChatSummary
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		rows, err := tx.Query(ctx, `
-			SELECT a.id, coalesce(a.raw->>'provider', ''), coalesce(a.raw->>'channel_name', ''), a.updated_at
+			SELECT a.id, coalesce(a.raw->>'provider', ''), coalesce(a.raw->>'channel_name', ''), coalesce(h.occurred_at, a.updated_at)
 			  FROM activity a
+			  LEFT JOIN LATERAL (SELECT occurred_at FROM audit_log
+			        WHERE entity_type = 'activity' AND entity_id = a.id AND action = 'hold'
+			        ORDER BY occurred_at DESC, id DESC LIMIT 1) h ON true
 			 WHERE a.audience = 'selected' AND a.audience_reason = $1 AND a.archived_at IS NULL AND a.restricted_at IS NULL
-			 ORDER BY a.updated_at DESC, a.id DESC LIMIT 200`, auth.RecapHeldReason)
+			 ORDER BY coalesce(h.occurred_at, a.updated_at) DESC, a.id DESC`, auth.RecapHeldReason)
 		if err != nil {
 			return fmt.Errorf("activities: listing held recaps: %w", err)
 		}

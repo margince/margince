@@ -342,7 +342,7 @@ func fileNote(ctx context.Context, f filing, said talk, reply chatsummary.Reply)
 		Origin:       activities.OriginAgent,
 	}
 	var note commonapi.Activity
-	held := false
+	held, heldVersion := false, int64(0)
 	err := database.WithTx(ctx, f.pool, func(tx pgx.Tx) error {
 		ctx, err := f.store.FilingContextTx(ctx, tx)
 		if err != nil {
@@ -375,7 +375,7 @@ func fileNote(ctx context.Context, f filing, said talk, reply chatsummary.Reply)
 			if !created && f.root == nil {
 				asked = ""
 			}
-			held, err = holdNote(principal.WithActor(ctx, chatLinksPrincipal), tx, f.acts, note, asked)
+			held, heldVersion, err = holdNote(principal.WithActor(ctx, chatLinksPrincipal), tx, f.acts, note, asked)
 		}
 		return err
 	})
@@ -383,7 +383,7 @@ func fileNote(ctx context.Context, f filing, said talk, reply chatsummary.Reply)
 		return commonapi.Activity{}, fmt.Errorf("chat summary: filing the note for %s: %w", key, err)
 	}
 	if held {
-		return withheldNote(note), nil
+		return withheldNote(note, heldVersion), nil
 	}
 	return note, nil
 }

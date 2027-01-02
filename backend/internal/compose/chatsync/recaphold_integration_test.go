@@ -253,7 +253,8 @@ func TestReleasingAHeldRecapRestoresTheAudienceItHadBeforeTheHold(t *testing.T) 
 	e.exec(t, `UPDATE activity SET audience = 'participants', audience_reason = NULL WHERE id = $1`, e.note)
 	err := database.WithTx(ctx, e.pool, func(tx pgx.Tx) error {
 		engine := principal.WithCorrelationID(principal.WithActor(ctx, chatLinksPrincipal), ids.NewV7())
-		return e.store().HoldChatSummaryTx(engine, tx, ids.ActivityID{UUID: e.note}, "vetting-unit")
+		_, err := e.store().HoldChatSummaryTx(engine, tx, ids.ActivityID{UUID: e.note}, "vetting-unit")
+		return err
 	})
 	if err != nil {
 		t.Fatal(err)
