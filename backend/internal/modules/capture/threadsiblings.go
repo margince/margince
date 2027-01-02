@@ -101,12 +101,12 @@ func (s *ThreadVerdictStore) RecordOutcomeOnThreadTx(
 	ctx context.Context, tx pgx.Tx, threadKey string, user ids.UUID,
 	status, kind string, seen []string,
 ) (ThreadOutcome, error) {
-	return s.recordOutcomeOnThreadTx(ctx, tx, threadKey, user, status, kind, seen, CheckMailRevisions(ctx))
+	return s.settleThreadTx(ctx, tx, threadKey, user, status, kind, seen, CheckMailRevisions(ctx))
 }
 
-// recordOutcomeOnThreadTx with separate leaves every other message of an
+// settleThreadTx with separate leaves every other message of an
 // opened thread to a check of its own.
-func (s *ThreadVerdictStore) recordOutcomeOnThreadTx(
+func (s *ThreadVerdictStore) settleThreadTx(
 	ctx context.Context, tx pgx.Tx, threadKey string, user ids.UUID,
 	status, kind string, seen []string, separate bool,
 ) (ThreadOutcome, error) {
@@ -121,22 +121,7 @@ func (s *ThreadVerdictStore) recordOutcomeOnThreadTx(
 	if err != nil {
 		return ThreadOutcome{}, err
 	}
-	var out ThreadOutcome
-	for _, sib := range undecided {
-		// A holding verdict takes every message: "this conversation is
-		// private" is true of the whole conversation whoever wrote which part.
-		// An opening one takes only what the verdict actually read, and it never
-		// read the documents on a message other than the one it judged. Hidden
-		// mail is never read, so it waits for its own check.
-		if ClosesOpenMessages(status) ||
-			(!separate && !sib.hidden && addressWasSeen(sib.from, seen) && !sib.carriesDocument) {
-			out.Stamped = append(out.Stamped, sib.id)
-			continue
-		}
-		if out.Reopened == ids.Nil {
-			out.Reopened, out.onlyBarredLeft = sib.id, sib.barred
-		}
-	}
+	out := sortSiblings(undecided, status, seen, separate)
 	if len(out.Stamped) > 0 {
 		if err := stampSiblingsTx(ctx, tx, user, out.Stamped, status, kind, taken); err != nil {
 			return ThreadOutcome{}, err
@@ -150,6 +135,25 @@ func (s *ThreadVerdictStore) recordOutcomeOnThreadTx(
 	return out, nil
 }
 
+// sortSiblings picks the messages the verdict takes, and the first one left for
+// a check of its own. A holding verdict is true of the whole conversation, so
+// it takes every message. An opening one takes only what it read, which is
+// never another message's document nor hidden mail.
+func sortSiblings(undecided []sibling, status string, seen []string, separate bool) ThreadOutcome {
+	var out ThreadOutcome
+	for _, sib := range undecided {
+		if ClosesOpenMessages(status) ||
+			(!separate && !sib.hidden && addressWasSeen(sib.from, seen) && !sib.carriesDocument) {
+			out.Stamped = append(out.Stamped, sib.id)
+			continue
+		}
+		if out.Reopened == ids.Nil {
+			out.Reopened, out.onlyBarredLeft = sib.id, sib.barred
+		}
+	}
+	return out
+}
+
 // RecordOutcomeOnWholeThreadTx repeats RecordOutcomeOnThreadTx in this
 // transaction until a pass stamps less than a full batch. The live verdict
 // path calls it, so a thread over one batch long ends with every message
@@ -159,16 +163,16 @@ func (s *ThreadVerdictStore) RecordOutcomeOnWholeThreadTx(
 	ctx context.Context, tx pgx.Tx, threadKey string, user ids.UUID,
 	status, kind string, seen []string,
 ) (ThreadOutcome, error) {
-	return s.recordOutcomeOnWholeThreadTx(ctx, tx, threadKey, user, status, kind, seen, CheckMailRevisions(ctx))
+	return s.settleWholeThreadTx(ctx, tx, threadKey, user, status, kind, seen, CheckMailRevisions(ctx))
 }
 
-func (s *ThreadVerdictStore) recordOutcomeOnWholeThreadTx(
+func (s *ThreadVerdictStore) settleWholeThreadTx(
 	ctx context.Context, tx pgx.Tx, threadKey string, user ids.UUID,
 	status, kind string, seen []string, separate bool,
 ) (ThreadOutcome, error) {
 	var whole ThreadOutcome
 	for {
-		pass, err := s.recordOutcomeOnThreadTx(ctx, tx, threadKey, user, status, kind, seen, separate)
+		pass, err := s.settleThreadTx(ctx, tx, threadKey, user, status, kind, seen, separate)
 		if err != nil {
 			return ThreadOutcome{}, err
 		}

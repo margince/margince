@@ -182,10 +182,16 @@ func logoThreadMessagesTx(ctx context.Context, tx pgx.Tx, candidate LogoHeldThre
 	return out, nil
 }
 
+// The keys an audit row files a change of audience under.
+const (
+	auditedAudience       = "audience"
+	auditedAudienceReason = "audience_reason"
+)
+
 // judgementKeys are the audited fields no verdict reads as text. Any other
 // audited change to the judged mail may have changed what was read.
 var judgementKeys = []string{
-	"audience", "audience_reason", "owed_ask", "owed_verdict", "owed_verdict_at", "owed_verdict_ruleset",
+	auditedAudience, auditedAudienceReason, "owed_ask", "owed_verdict", "owed_verdict_at", "owed_verdict_ruleset",
 	"reply_verdict", "reply_verdict_by",
 }
 
@@ -311,7 +317,7 @@ func (s *ThreadVerdictStore) openLogoHeldTx(
 	if err := s.RecordOutcomeTx(ctx, tx, row, VerdictCleared, rule.Kind); err != nil {
 		return nil, err
 	}
-	if _, err := s.recordOutcomeOnWholeThreadTx(ctx, tx, row.ThreadKey, row.UserID, VerdictCleared, rule.Kind, seen, true); err != nil {
+	if _, err := s.settleWholeThreadTx(ctx, tx, row.ThreadKey, row.UserID, VerdictCleared, rule.Kind, seen, true); err != nil {
 		return nil, err
 	}
 	return activities, nil
