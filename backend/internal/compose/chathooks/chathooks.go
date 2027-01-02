@@ -31,14 +31,17 @@ type units struct {
 // New is the chat hook of the units that served lists.
 func New(served func() []extension.Extension) capture.ChatHooks {
 	u := units{served: served}
-	return capture.ChatHooks{Active: func() bool { return len(u.withHook()) > 0 }, Counterparty: u.run}
+	return capture.ChatHooks{
+		Active: func() bool { return len(u.withHook()) > 0 }, Counterparty: u.run,
+		BirthActive: func() bool { return len(u.withBirth()) > 0 }, BirthHold: u.runBirth,
+	}
 }
 
 // withHooks are the units that set any chat hook, in unit-name order.
 func (u units) withHooks() []extension.Extension {
 	found := slices.DeleteFunc(slices.Clone(u.served()), func(unit extension.Extension) bool {
 		h := unit.ChatHooks
-		return h.Counterparty == nil && h.RecapInput == nil && h.RecapOutput == nil
+		return h.Counterparty == nil && h.BirthHold == nil && h.RecapInput == nil && h.RecapOutput == nil
 	})
 	slices.SortFunc(found, func(a, b extension.Extension) int { return cmp.Compare(a.Name, b.Name) })
 	return found
