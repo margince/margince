@@ -34,7 +34,7 @@ func (s *Store) EnsureHeldChannelCounterparty(ctx context.Context, in EnsureChan
 	var res EnsureChannelCounterpartyResult
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
 		// The subject first, as the eraser takes it, and again inside the ensure.
-		if err := storekit.LockSubjectKeys(ctx, tx, channelKeysOf(in.Identity), correspondingEmails(in.CorroboratingEmail)); err != nil {
+		if err := storekit.LockSubjectKeys(ctx, tx, storekit.ChannelSubjectKeys(in.Identity), correspondingEmails(in.CorroboratingEmail)); err != nil {
 			return err
 		}
 		if err := stampHeldChannelAuthor(ctx, tx, in); err != nil {

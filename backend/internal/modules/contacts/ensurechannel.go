@@ -121,7 +121,7 @@ func (s *Store) ensureChannelCounterpartyTx(ctx context.Context, tx pgx.Tx, in E
 	// The subject lock keeps a new binding out of an erasure between the
 	// suppression probe and the write. A partial identity index cannot do that.
 	if err := storekit.LockSubjectKeys(ctx, tx,
-		channelKeysOf(in.Identity),
+		storekit.ChannelSubjectKeys(in.Identity),
 		// The address is locked too, and it is the half that covers the subject
 		// this path can otherwise reach mid-erasure: a human known only from
 		// mail holds no channel account, so an eraser locking accounts alone

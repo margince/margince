@@ -18,6 +18,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/modules/capture/zalo"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/pendingforward"
 	"github.com/margince/margince/backend/internal/shared/kernel/textcut"
@@ -80,6 +81,12 @@ func (s *Sink) askWhichContact(ctx context.Context, binding connector.ChatBindin
 	batch []askedMessage, customer connector.ChannelIdentity, name string, alike []ids.UUID,
 ) error {
 	return s.db.Tx(ctx, func(tx pgx.Tx) error {
+		// Under the erasure's own lock, a customer erased since the namesakes were
+		// read is never kept. The reply is used up, and the set expires unfiled.
+		erased, err := customerErasedTx(ctx, tx, customer)
+		if err != nil || erased {
+			return errors.Join(err, deleteReply(ctx, tx, msg.StoredOriginal))
+		}
 		noted, err := noteNoticeTx(ctx, tx, binding, msg, owedNotice{member: member, kind: noticeChoose, forward: batch[0].activity})
 		if err != nil {
 			return err
@@ -93,6 +100,20 @@ func (s *Sink) askWhichContact(ctx context.Context, binding connector.ChatBindin
 		}
 		return deleteReply(ctx, tx, msg.StoredOriginal)
 	})
+}
+
+// customerErasedTx locks the customer's accounts against an erasure and says
+// whether one already suppressed them.
+func customerErasedTx(ctx context.Context, tx pgx.Tx, customer connector.ChannelIdentity) (bool, error) {
+	keys := storekit.ChannelSubjectKeys(customer)
+	if err := storekit.LockSubjectKeys(ctx, tx, keys, nil); err != nil {
+		return false, fmt.Errorf("capture: locking the customer against an erasure: %w", err)
+	}
+	erased, err := storekit.ChannelSubjectSuppressed(ctx, tx, keys)
+	if err != nil {
+		return false, fmt.Errorf("capture: checking the customer was not erased: %w", err)
+	}
+	return erased, nil
 }
 
 // choiceForward is one held forward of a batch waiting for its contact.

@@ -6,13 +6,17 @@
 package capture
 
 import (
+	"context"
 	"net/http"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose"
+	capturemod "github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
 func TestAReplyDeliveredTwiceAnswersOnlyTheQuestionItFirstAnswered(t *testing.T) {
@@ -144,22 +148,67 @@ func TestAnErasedCustomerIsNeverKeptOnAForwardAsTheOneToChooseFor(t *testing.T) 
 	eachClarifyNetwork(t, func(t *testing.T, c *clarifyCase) {
 		c.asColleagueWhoMayReadContacts()
 		c.namesake("COO", c.e.Rep1, "workspace", time.Hour)
-		gone := c.e.SeedID(c.t, `INSERT INTO contact (id, full_name, source, captured_by) VALUES ($1, 'Former Customer', 'manual', 'human:x')`)
-		wsExec(t, c.e, `INSERT INTO contact_channel_identity (contact_id, provider, channel_user_id, source, captured_by)
-			VALUES ($1, $2, $3, 'manual', 'human:x')`, gone, c.n.provider, c.n.customerID)
-		if err := compose.ComposedEraser(c.e.Pool, blobstore.NewMemory()).EraseContact(erasureCtx(c.e), gone, "subject request"); err != nil {
-			t.Fatalf("erasing the contact: %v", err)
-		}
+		c.eraseTheCustomer()
 		c.asked("f1")
 		c.used("r1", c.n.askID(1), "[contacts]", c.n.card)
 		c.sweep()
-		if n := wsCount(t, c.e, `SELECT count(*) FROM raw_capture WHERE ask_choice_user IS NOT NULL OR ask_choice_name IS NOT NULL`); n != 0 {
-			t.Fatal("a forward kept the erased customer's account and name for a choice")
-		}
-		if c.lastSent() == oneAnnaWeber {
-			t.Fatal("the colleague was asked to choose a contact for an erased customer")
-		}
+		c.assertNoErasedChoiceKept()
 	}, "whatsapp")
+}
+
+func TestACustomerErasedWhileTheNamesakesAreReadIsNeverKeptForAChoice(t *testing.T) {
+	t.Parallel()
+	eachClarifyNetwork(t, func(t *testing.T, c *clarifyCase) {
+		c.asColleagueWhoMayReadContacts()
+		alike := c.namesake("COO", c.e.Rep1, "workspace", time.Hour)
+		c.asked("f1")
+		sink, ok := c.sink.(*capturemod.Sink)
+		if !ok {
+			t.Fatalf("the clarify case's sink is %T, want the capture sink", c.sink)
+		}
+		c.sink = sink.WithContactChoices(choicesErasedMidRead{c: c, alike: alike})
+		c.used("r1", c.n.askID(1), "[contacts]", c.n.card)
+		c.sweep()
+		c.assertNoErasedChoiceKept()
+	}, "whatsapp")
+}
+
+// choicesErasedMidRead erases the customer after reading their namesakes, as an
+// erasure that commits between the read and the write of the choice.
+type choicesErasedMidRead struct {
+	c     *clarifyCase
+	alike ids.UUID
+}
+
+func (r choicesErasedMidRead) Namesakes(context.Context, ids.UUID, connector.ChannelIdentity, string, int) ([]ids.UUID, error) {
+	r.c.eraseTheCustomer()
+	return []ids.UUID{r.alike}, nil
+}
+
+func (choicesErasedMidRead) Chosen(_ context.Context, _, contact ids.UUID) (ids.UUID, bool, error) {
+	return contact, true, nil
+}
+
+// eraseTheCustomer erases a contact that holds the customer's account, which
+// suppresses the account.
+func (c *clarifyCase) eraseTheCustomer() {
+	c.t.Helper()
+	gone := c.e.SeedID(c.t, `INSERT INTO contact (id, full_name, source, captured_by) VALUES ($1, 'Former Customer', 'manual', 'human:x')`)
+	wsExec(c.t, c.e, `INSERT INTO contact_channel_identity (contact_id, provider, channel_user_id, source, captured_by)
+		VALUES ($1, $2, $3, 'manual', 'human:x')`, gone, c.n.provider, c.n.customerID)
+	if err := compose.ComposedEraser(c.e.Pool, blobstore.NewMemory()).EraseContact(erasureCtx(c.e), gone, "subject request"); err != nil {
+		c.t.Fatalf("erasing the contact: %v", err)
+	}
+}
+
+func (c *clarifyCase) assertNoErasedChoiceKept() {
+	c.t.Helper()
+	if n := wsCount(c.t, c.e, `SELECT count(*) FROM raw_capture WHERE ask_choice_user IS NOT NULL OR ask_choice_name IS NOT NULL`); n != 0 {
+		c.t.Fatal("a forward kept the erased customer's account and name for a choice")
+	}
+	if c.lastSent() == oneAnnaWeber {
+		c.t.Fatal("the colleague was asked to choose a contact for an erased customer")
+	}
 }
 
 func TestErasingTheContactThatGotTheAccountClearsItFromAForwardWaitingForAChoice(t *testing.T) {
