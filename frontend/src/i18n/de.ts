@@ -5244,7 +5244,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Die monatliche Rundung ändert die Summe um {difference}. Bestätigen speichert diese Summe.",
   "revenue.title": "Umsatz nach Monat",
   "revenue.basis":
-    "Gewonnene Deals zählen voll. Offene Deals werden mit ihrer eigenen Gewinnchance gewichtet, wie auf der Deal-Seite und im Forecast. Zahlungen folgen den Produktpositionen, in der Basiswährung.",
+    "Gewonnene Deals zählen voll. Offene Deals werden mit ihrer eigenen Gewinnchance gewichtet, wie auf der Deal-Seite und in der Prognose. Zahlungen folgen den Produktpositionen, in der Basiswährung.",
   "revenue.from": "Erster Monat",
   "revenue.to": "Letzter Monat",
   "revenue.csv": "CSV herunterladen",
