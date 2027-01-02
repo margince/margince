@@ -72,6 +72,8 @@ func TestTheCloseRuleNamesWhatItDecided(t *testing.T) {
 		{"a wait", func(c *closeRuleCase) { c.facts.waitUntil = &later }, closeCustomerWaiting, "2027-03-17"},
 		{"a meeting ahead", func(c *closeRuleCase) { c.facts.meetingAhead, c.facts.meetingAt = true, &later }, closeMeetingAhead, "2027-03-17"},
 		{"a reply we owe", func(c *closeRuleCase) { c.facts.replyOwed = true }, closeReplyOwed, ""},
+		{"a request never answered", func(c *closeRuleCase) { c.facts.unanswered = true }, closeUnanswered, ""},
+		{"a refusal after an unanswered request", func(c *closeRuleCase) { c.quiet(3); c.refused(1); c.facts.unanswered = true }, closeDue, ""},
 		{"contact since the refusal", func(c *closeRuleCase) { c.quiet(3); c.refused(20) }, closeContactSinceNo, ""},
 		{"an earlier answer still holds", func(c *closeRuleCase) {
 			c.subject.Viability.Reasons, c.subject.Viability.AnsweredUntil = nil, &later

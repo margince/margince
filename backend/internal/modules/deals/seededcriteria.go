@@ -16,6 +16,13 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
+// The seeded stages the starting criteria sit on, by their English names.
+const (
+	seededStageQualified = "Qualified"
+	seededStageDiscovery = "Discovery"
+	seededStageProposal  = "Proposal"
+)
+
 type seededCriterion struct {
 	stage, key string
 	kind       CriterionKind
@@ -25,19 +32,19 @@ type seededCriterion struct {
 // The last open stage asks for nothing: no open stage follows it.
 var seededCriteria = []seededCriterion{
 	{
-		stage: "Qualified", key: SuggestBuyerNeed, kind: CriterionBuyerConfirmed,
+		stage: seededStageQualified, key: SuggestBuyerNeed, kind: CriterionBuyerConfirmed,
 		en: "Buyer confirmed the need", de: "Kunde hat den Bedarf bestätigt", vi: "Khách hàng đã xác nhận nhu cầu",
 	},
 	{
-		stage: "Qualified", key: SuggestNextStep, kind: CriterionCustom,
+		stage: seededStageQualified, key: SuggestNextStep, kind: CriterionCustom,
 		en: "Next step agreed", de: "Nächster Schritt vereinbart", vi: "Đã thống nhất bước tiếp theo",
 	},
 	{
-		stage: "Discovery", key: "discovery_meeting", kind: CriterionEventHeld,
+		stage: seededStageDiscovery, key: "discovery_meeting", kind: CriterionEventHeld,
 		en: "Discovery meeting held", de: "Gespräch zur Bedarfsanalyse hat stattgefunden", vi: "Buổi khám phá đã diễn ra",
 	},
 	{
-		stage: "Proposal", key: "proposal_confirmed", kind: CriterionBuyerConfirmed,
+		stage: seededStageProposal, key: "proposal_confirmed", kind: CriterionBuyerConfirmed,
 		en: "Buyer confirmed the proposal", de: "Kunde hat das Angebot bestätigt", vi: "Khách hàng đã xác nhận đề xuất",
 	},
 }

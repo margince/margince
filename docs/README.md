@@ -74,7 +74,7 @@ ready before we need it, because the first date comes 24 hours after we learn of
 - [how-to/inventory-home-attention.md](how-to/inventory-home-attention.md): count what old data is in the
   Worklist before a repair. It changes nothing.
 - [how-to/rename-key-named-deals.md](how-to/rename-key-named-deals.md): rename imported deals whose name
-  is the source key. Test with a dry run first.
+  is the source key. Test with a dry run first. [Deal repairs](how-to/preview-deal-repairs.md): find deals to check by hand.
 - [how-to/turn-off-core-features.md](how-to/turn-off-core-features.md): turn off core features in the file.
 - [how-to/operate-reporting.md](how-to/operate-reporting.md): run sales reports and their schedules.
 - [how-to/pre-register-a-forecast-evaluation.md](how-to/pre-register-a-forecast-evaluation.md): set the values
@@ -219,7 +219,7 @@ ready before we need it, because the first date comes 24 hours after we learn of
   forecasts, and the values to set before a new model is tested.
 - [benchmark.md](reference/benchmark.md): the daily-use speed test, in short form, for a user
   with no time to read the scores. Generated.
-- [supply-chain.md](reference/supply-chain.md): what goes into a build, and how we sign it.
+- [supply-chain.md](reference/supply-chain.md): what goes into a build, and how we sign it. [deal-scenario-replay.md](reference/deal-scenario-replay.md): 31 test deals.
 - [ci-jobs.md](reference/ci-jobs.md): what each job of the merge check checks.
 - [ci-workflows.md](reference/ci-workflows.md): the GitHub workflows that run next to the merge check.
 - [platform-toolkit.md](reference/platform-toolkit.md): shared code for every module.

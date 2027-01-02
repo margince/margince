@@ -2717,6 +2717,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "systemJob.audience_rescope": "Aktualisierung der Zielgruppe",
   "systemJob.voice_copy_recheck": "Bereinigung der Schreibproben",
   "systemJob.authz_disagreement": "Prüfung der Versandberechtigung",
+  "systemJob.deal_repair_preview": "Vorschau zur Deal-Reparatur",
   "systemJob.auto_apply": "Automatische Freigabe",
   "systemJob.automation": "Automatisierung",
   "systemJob.brief_overnight": "Nächtliche Zusammenfassung",
@@ -10786,6 +10787,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "review.unknownCheck": "Unbenannte Prüfung",
   "review.dealUndecided": "Deal braucht eine Entscheidung",
   "review.decision.why": "Warum",
+  "review.decision.unanswered":
+    "Der Kunde hat um etwas gebeten, und niemand hat geantwortet. Margince schließt diesen Deal nicht wegen fehlender Rückmeldung.",
   "review.decision.refused":
     "Der Kunde hat abgesagt, aber späterer Kontakt oder spätere Arbeit hält den Deal offen.",
   "review.decision.cold":
@@ -24862,6 +24865,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "changes.closing.why.customer_waiting": "Der Kunde hat um Geduld gebeten",
   "changes.closing.why.meeting_ahead": "Ein Termin ist geplant",
   "changes.closing.why.reply_owed": "Der Kunde wartet noch auf eine Antwort",
+  "changes.closing.why.unanswered_request":
+    "Eine Anfrage des Kunden ist noch unbeantwortet",
   "changes.closing.why.answered_earlier":
     "Eine Antwort auf eine frühere Prüfung gilt noch",
   "changes.closing.why.contact_since_no":

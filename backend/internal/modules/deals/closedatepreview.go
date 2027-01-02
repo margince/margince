@@ -20,11 +20,11 @@ import (
 type CloseDatePreviewAction string
 
 const (
-	// CloseDatePreviewRepair: the machine estimate is replaced by today's.
+	// CloseDatePreviewRepair replaces the machine estimate with today's.
 	CloseDatePreviewRepair CloseDatePreviewAction = "repair_estimate"
-	// CloseDatePreviewAskOwner: an estimate ran out and the owner is asked.
+	// CloseDatePreviewAskOwner asks the owner about an estimate that ran out.
 	CloseDatePreviewAskOwner CloseDatePreviewAction = "ask_owner"
-	// CloseDatePreviewReview: a human has to look; nothing is written.
+	// CloseDatePreviewReview leaves the deal to a human and writes nothing.
 	CloseDatePreviewReview CloseDatePreviewAction = "review"
 )
 

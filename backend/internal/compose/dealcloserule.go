@@ -32,6 +32,7 @@ const (
 	closeCustomerWaiting closeReason = "customer_waiting"
 	closeMeetingAhead    closeReason = "meeting_ahead"
 	closeReplyOwed       closeReason = "reply_owed"
+	closeUnanswered      closeReason = "unanswered_request"
 	closeAnsweredEarlier closeReason = "answered_earlier"
 	closeContactSinceNo  closeReason = "contact_since_no"
 	closeMailStillFiling closeReason = "mail_still_filing"
@@ -80,6 +81,9 @@ func decideClose(subject assurance.Subject, facts closeFacts, rules closeRules) 
 		decision.code, decision.reason = deals.LossReasonOther, systemtext.Literal("deal.customer_declined")
 		decision.reasonCode, decision.refusal = "deal.customer_declined", facts.refusal
 		return decision, closeStanding{reason: closeDue}
+	// Silence never closes on a question of theirs; a refusal above still does.
+	case facts.unanswered:
+		return closeDecision{}, closeStanding{reason: closeUnanswered}
 	case !rules.silenceHeld && silentReason(assessed.Reasons) && silentDays > rules.threshold && keptDays > rules.threshold:
 		decision.code = deals.LossReasonWentSilent
 		decision.reason = silenceReason(silentDays, hidesDate, rules.threshold)

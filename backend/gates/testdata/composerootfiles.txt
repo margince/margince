@@ -1403,6 +1403,13 @@ dealprobabilitysetter_integration_test.go
 dealrefile_integration_test.go
 dealrefilerecovery_integration_test.go
 dealrefiletrigger.go
+dealreplay_integration_test.go
+dealreplaycases_integration_test.go
+dealreplaymodel_integration_test.go
+dealreplayobserve_integration_test.go
+dealreplaypage_integration_test.go
+dealreplaypasses_integration_test.go
+dealreplayseed_integration_test.go
 dealrequestbasis_integration_test.go
 dealroomtimeline.go
 dealroomtimeline_test.go
@@ -2733,6 +2740,7 @@ replydraftmodel.go
 replydraftvoice.go
 replygreetingregister_integration_test.go
 replylanguage_integration_test.go
+replyowedclose_integration_test.go
 replythreadcorrespondent_integration_test.go
 report.go
 report_activitypopulation_integration_test.go

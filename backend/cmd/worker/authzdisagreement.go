@@ -112,10 +112,11 @@ type databaseCommand func(
 // databaseCommands are dispatched by name. The boot reads the same names to keep
 // a command and its flags away from the worker's flag parse.
 var databaseCommands = map[string]databaseCommand{
-	"authz-disagreement": poolOnly(runAuthzDisagreement),
-	"deal-key-names":     poolOnly(runDealKeyNames),
-	"replay-erasures":    runReplayErasures,
-	"reopen-parked":      poolOnly(runReopenParked),
+	"authz-disagreement":  poolOnly(runAuthzDisagreement),
+	"deal-key-names":      poolOnly(runDealKeyNames),
+	"deal-repair-preview": poolOnly(runDealRepairPreview),
+	"replay-erasures":     runReplayErasures,
+	"reopen-parked":       poolOnly(runReopenParked),
 }
 
 // poolOnly adapts a command that needs only the pool.

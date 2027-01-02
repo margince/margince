@@ -122,9 +122,12 @@ func withUndecided(
 		u := decideUndecided(subjects[i], assessed[i], facts[subjects[i].DealID], rules)
 		if u.Reason != "" {
 			u.Currency = baseCurrency
-			u.WeightedMinor, err = forecastWeighted(ctx, tx, rules, subjects[i], facts[subjects[i].DealID].baseMinor)
+			weighted, counted, err := forecastWeighted(ctx, tx, rules, subjects[i], facts[subjects[i].DealID].baseMinor)
 			if err != nil {
 				return nil, err
+			}
+			if counted {
+				u.WeightedMinor = &weighted
 			}
 		}
 		subjects[i].Undecided = &u
@@ -136,31 +139,31 @@ func withUndecided(
 // forecast computes it. A past quarter, no close date or no rate counts nothing.
 func forecastWeighted(
 	ctx context.Context, tx pgx.Tx, rules closeRules, subject assurance.Subject, baseMinor *int64,
-) (*int64, error) {
+) (weighted int64, counted bool, err error) {
 	if subject.ExpectedClose == nil || baseMinor == nil {
-		return nil, nil
+		return 0, false, nil
 	}
 	// Noon keeps the calendar day in every zone.
 	period, _, err := ForecastPeriodAt(ctx, tx, forecasting.PeriodQuarter, subject.ExpectedClose.Add(12*time.Hour))
 	if err != nil {
-		return nil, err
+		return 0, false, err
 	}
 	if period.EndDate.Format(time.DateOnly) < rules.now.In(rules.zone).Format(time.DateOnly) {
-		return nil, nil
+		return 0, false, nil
 	}
 	readings, err := forecasting.Compute(period, []forecasting.Deal{{
 		ID: subject.DealID, AmountMinor: subject.AmountMinor, BaseMinor: baseMinor, Currency: subject.Currency,
 		ExpectedCloseDate: subject.ExpectedClose, StageProbability: subject.WinProbability,
 	}}, forecasting.Rules{})
 	if err != nil {
-		return nil, fmt.Errorf("compose: weighting an undecided deal: %w", err)
+		return 0, false, fmt.Errorf("compose: weighting an undecided deal: %w", err)
 	}
 	for _, c := range readings.Contributions {
 		if c.InOpen {
-			return &c.WeightedMinor, nil
+			return c.WeightedMinor, true, nil
 		}
 	}
-	return nil, nil
+	return 0, false, nil
 }
 
 // decideUndecided names the one reason no rule will settle a deal, or none.
@@ -179,24 +182,30 @@ func decideUndecided(
 	out := assurance.Undecided{ProgressAt: facts.affirmedAt}
 	silentDays, keptDays, hidesDate := closing.silences(assessed, rules)
 	switch {
+	case closing.unanswered && min(silentDays, keptDays) > rules.threshold:
+		// No day count: the request may be in a thread only some may read.
+		out.Reason = assurance.UndecidedUnansweredRequest
 	case refusedThenContact(facts, closing):
 		out.Reason = assurance.UndecidedRefusedThenContact
 	case coldOutreach(closing, min(silentDays, keptDays)):
-		out.Reason, out.Days = assurance.UndecidedColdOutreach, min(silentDays, keptDays)
-		// A date only some readers may see is not counted out to all of them.
-		if hidesDate || keptDays < silentDays {
-			out.Days = deals.StalledThresholdDays
-		}
+		out.Reason = assurance.UndecidedColdOutreach
+		out.Days = shownDays(min(silentDays, keptDays), hidesDate || keptDays < silentDays, deals.StalledThresholdDays)
 	case offerRanOut(facts, closing, rules) && keptDays > deals.StalledThresholdDays:
 		// No day count: it would tell the offer's date to a reader without offers.
 		out.Reason = assurance.UndecidedExpiredOffer
 	case min(silentDays, keptDays) > rules.threshold && onlyTheOwnersSwitch(subject, closing, rules):
-		out.Reason, out.Days = assurance.UndecidedSilentCloseOff, silentDays
-		if hidesDate {
-			out.Days = rules.threshold
-		}
+		out.Reason, out.Days = assurance.UndecidedSilentCloseOff, shownDays(silentDays, hidesDate, rules.threshold)
 	}
 	return out
+}
+
+// shownDays is the day count every reader gets. A count that would give away a
+// date only some of them may see is replaced by the threshold that passed.
+func shownDays(days int, hidden bool, threshold int) int {
+	if hidden {
+		return threshold
+	}
+	return days
 }
 
 // unjudged reports a deal whose mail was not read far enough to say anything.
@@ -207,7 +216,7 @@ func unjudged(assessed *assurance.SubjectViability, closing closeFacts, rules cl
 
 // coldOutreach reports a deal no customer ever answered, quiet past the stall window.
 func coldOutreach(closing closeFacts, quietDays int) bool {
-	return closing.anyProgressAt == nil && closing.refusalAt == nil && quietDays > deals.StalledThresholdDays
+	return !closing.unanswered && closing.anyProgressAt == nil && closing.refusalAt == nil && quietDays > deals.StalledThresholdDays
 }
 
 // onlyTheOwnersSwitch asks the close rule whether the owner's switch alone keeps

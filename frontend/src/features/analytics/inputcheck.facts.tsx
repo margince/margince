@@ -57,6 +57,7 @@ export function checkLabel(
 }
 
 const DECISION_REASONS = {
+  unanswered_request: "review.decision.unanswered",
   refused_then_contact: "review.decision.refused",
   cold_outreach: "review.decision.cold",
   expired_offer: "review.decision.expired",

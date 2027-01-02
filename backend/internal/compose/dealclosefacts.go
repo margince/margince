@@ -40,6 +40,9 @@ type closeFacts struct {
 	// replyOwed is a current customer request on the deal that nobody has
 	// settled, whether or not we replied on its thread.
 	replyOwed bool
+	// unanswered is a request past the waiting horizon that nobody answered,
+	// with no later word from the customer.
+	unanswered bool
 	// waitUntil is the instant the wait ends (deals.PauseEndsSQL); meetingAhead
 	// is a meeting still to come that a customer guest accepted. meeting and
 	// meetingAt name the soonest one.
@@ -115,8 +118,14 @@ func closeFactsFor(
 	if err != nil {
 		return nil, err
 	}
+	asked, err := requestsNeverAnswered(ctx, tx, now, dealIDs)
+	if err != nil {
+		return nil, err
+	}
 	for deal, f := range out {
 		f.replyOwed = owed[deal]
+		at, waiting := asked[deal]
+		f.unanswered = !f.replyOwed && waiting && !after(f.anyProgressAt, &at)
 		out[deal] = f
 	}
 	return out, nil
@@ -158,10 +167,48 @@ func closeFactsRead(ctx context.Context, tx pgx.Tx, now time.Time, dealIDs []str
 // repliesOwed reports, per deal, whether a customer request is still open. It
 // reads the deal card's current requests over mail of every audience: the
 // close reads only that a request is open.
-//
-// It reads as the sweep, not as the caller. The re-check under the row lock
-// runs as the owner's agent, which cannot list a colleague's private thread.
 func repliesOwed(ctx context.Context, tx pgx.Tx, now time.Time, dealIDs []string) (map[string]bool, error) {
+	one := 1
+	mail := string(commonapi.ActivityKindEmail)
+	current, err := dealRequests(ctx, tx, dealIDs, activities.ListActivitiesInput{
+		Kind: &mail, Limit: &one, RequestCurrentAsOf: &now,
+	})
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[string]bool, len(current))
+	for deal, asked := range current {
+		out[deal] = len(asked) > 0
+	}
+	return out, nil
+}
+
+// requestsNeverAnswered is, per deal, when the newest unanswered request of any
+// age and channel arrived.
+func requestsNeverAnswered(ctx context.Context, tx pgx.Tx, now time.Time, dealIDs []string) (map[string]time.Time, error) {
+	most := 200
+	unanswered, err := dealRequests(ctx, tx, dealIDs, activities.ListActivitiesInput{
+		Limit: &most, RequestCurrentAsOf: &now, RequestUnansweredAnyAge: true,
+	})
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[string]time.Time, len(unanswered))
+	for deal, asked := range unanswered {
+		for _, request := range asked {
+			if request.OccurredAt.After(out[deal]) {
+				out[deal] = request.OccurredAt
+			}
+		}
+	}
+	return out, nil
+}
+
+// dealRequests reads as the sweep, not as the caller. The re-check under the row
+// lock runs as the owner's agent, which cannot list a colleague's private thread.
+func dealRequests(
+	ctx context.Context, tx pgx.Tx, dealIDs []string, in activities.ListActivitiesInput,
+) (map[string][]commonapi.Activity, error) {
 	parsed := make([]ids.UUID, 0, len(dealIDs))
 	for _, raw := range dealIDs {
 		if id, err := ids.Parse(raw); err == nil {
@@ -169,20 +216,15 @@ func repliesOwed(ctx context.Context, tx pgx.Tx, now time.Time, dealIDs []string
 		}
 	}
 	if len(parsed) == 0 {
-		return map[string]bool{}, nil
+		return map[string][]commonapi.Activity{}, nil
 	}
-	one := 1
-	mail := string(commonapi.ActivityKindEmail)
-	sweep := principal.SystemActing(ctx, closeDateSweepActor)
-	current, err := activities.ListActivitiesByDealTx(sweep, tx, parsed, activities.ListActivitiesInput{
-		Kind: &mail, Limit: &one, RequestCurrentAsOf: &now,
-	})
+	found, err := activities.ListActivitiesByDealTx(principal.SystemActing(ctx, closeDateSweepActor), tx, parsed, in)
 	if err != nil {
 		return nil, fmt.Errorf("compose: reading whether a deal is owed a reply: %w", err)
 	}
-	out := make(map[string]bool, len(current))
-	for deal, list := range current {
-		out[deal.String()] = len(list.Activities) > 0
+	out := make(map[string][]commonapi.Activity, len(found))
+	for deal, list := range found {
+		out[deal.String()] = list.Activities
 	}
 	return out, nil
 }

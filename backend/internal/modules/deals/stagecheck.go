@@ -29,7 +29,7 @@ func (s *Store) DealStageCheck(ctx context.Context, dealID ids.DealID) (*dealsap
 		return nil, err
 	}
 	if err := auth.Require(ctx, "pipeline", principal.ActionRead); errors.Is(err, apperrors.ErrPermissionDenied) {
-		return nil, nil
+		return nil, nil //nolint:nilnil // nil is the absence of a check, as the comment above says
 	} else if err != nil {
 		return nil, err
 	}

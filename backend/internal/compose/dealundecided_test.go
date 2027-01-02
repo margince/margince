@@ -63,6 +63,7 @@ func TestTheInputCheckNamesWhyNoRuleSettlesADeal(t *testing.T) {
 		cold    = assurance.UndecidedColdOutreach
 		expired = assurance.UndecidedExpiredOffer
 		off     = assurance.UndecidedSilentCloseOff
+		asked   = assurance.UndecidedUnansweredRequest
 	)
 	for _, tc := range []struct {
 		name   string
@@ -105,6 +106,9 @@ func TestTheInputCheckNamesWhyNoRuleSettlesADeal(t *testing.T) {
 		{"a wait", func(c *undecidedCase) { c.facts.switchedOn = false; c.facts.waitUntil = &later }, none, 0},
 		{"a meeting ahead", func(c *undecidedCase) { c.neverAnswered(90); c.facts.meetingAhead = true }, none, 0},
 		{"a reply we owe", func(c *undecidedCase) { c.neverAnswered(90); c.facts.replyOwed = true }, none, 0},
+		{"a request never answered", func(c *undecidedCase) { c.facts.unanswered = true }, asked, 0},
+		{"a request never answered under the limit", func(c *undecidedCase) { c.facts.unanswered = true; c.quiet(90) }, none, 0},
+		{"a request never answered with the switch off", func(c *undecidedCase) { c.facts.switchedOn, c.facts.unanswered = false, true }, asked, 0},
 		{"an earlier answer holds", func(c *undecidedCase) { c.neverAnswered(90); c.subject.Viability.AnsweredUntil = &later }, none, 0},
 		{"nothing but a low win chance", func(c *undecidedCase) { c.quiet(30); c.subject.WinProbability = 1 }, none, 0},
 	} {

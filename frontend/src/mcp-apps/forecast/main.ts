@@ -335,6 +335,7 @@ const FINDING_TYPE: Readonly<Record<string, WordKey>> = {
   deal_undecided: "review.dealUndecided",
 };
 const DECISION_REASON: Readonly<Record<string, WordKey>> = {
+  unanswered_request: "review.decision.unanswered",
   refused_then_contact: "review.decision.refused",
   cold_outreach: "review.decision.cold",
   expired_offer: "review.decision.expired",

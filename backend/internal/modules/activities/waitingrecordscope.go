@@ -159,15 +159,16 @@ func appendRequestReviewClause(ctx context.Context, in ListActivitiesInput, arg 
 	}
 	instant := fmt.Sprintf("$%d::timestamptz", arg(*asOf))
 	ownDomains := fmt.Sprintf("$%d", arg(in.ownDomains))
-	horizon := storekit.WaitingHorizonSQL(*asOf, arg)
-	request := reviewWorkSQL(instant, horizon)
-	if in.RequestCurrentAsOf != nil {
+	var request string
+	if in.RequestCurrentAsOf == nil {
+		request = reviewWorkSQL(instant, storekit.WaitingHorizonSQL(*asOf, arg))
+	} else {
 		identities := fmt.Sprintf("$%d::jsonb", arg(in.mailIdentities))
 		owned := ""
 		if len(in.ownerMailIdentities) > 0 {
 			owned = storekit.WithOwnerMailIdentitiesSQL(identities, fmt.Sprintf("$%d::jsonb", arg(in.ownerMailIdentities)), batchDealOwnerSQL)
 		}
-		request = currentRequestSQL(instant, horizon, identities, owned, arg)
+		request = requestAtAnyAgeOrCurrent(in, instant, identities, owned, arg)
 	}
 	backContent, err := auth.ActivityContentClause(ctx, "back", arg)
 	if err != nil {
@@ -180,4 +181,16 @@ func appendRequestReviewClause(ctx context.Context, in ListActivitiesInput, arg 
 	// unless a human took it on as a request.
 	colleague := "(" + acceptedRequestSQL + " OR NOT " + ownDomainSenderAtSQL("a", ownDomains) + ")"
 	return append(where, "("+request+")", occurredday.BegunSQL("a", instant), disposition, colleague), nil
+}
+
+// anyRequestAgeDays is a horizon no stored request is older than.
+const anyRequestAgeDays = "100000"
+
+// requestAtAnyAgeOrCurrent is currentRequestSQL, or for RequestUnansweredAnyAge
+// the same rule at any age over the requests nobody has replied to.
+func requestAtAnyAgeOrCurrent(in ListActivitiesInput, instant, identities, owned string, arg func(any) int) string {
+	if !in.RequestUnansweredAnyAge {
+		return currentRequestSQL(instant, storekit.WaitingHorizonSQL(*in.RequestCurrentAsOf, arg), identities, owned, arg)
+	}
+	return "(" + currentRequestSQL(instant, anyRequestAgeDays, identities, owned, arg) + ") AND NOT " + storekit.RepliedSQL("a", instant)
 }

@@ -96509,7 +96509,8 @@ components:
         why:
           type: string
           enum: [would_close, owner_cannot_edit, no_owner, legal_hold, updates_paused, switched_off, no_lost_stage,
-                 mail_not_read, customer_waiting, meeting_ahead, reply_owed, answered_earlier,
+                 mail_not_read, customer_waiting, meeting_ahead, reply_owed, unanswered_request,
+                 answered_earlier,
                  contact_since_no, mail_still_filing, silence_too_short]
           x-extensible-enum: true
         next_on: { type: string, format: date-time, description: The day the answer can next change. Absent when only news changes it. }

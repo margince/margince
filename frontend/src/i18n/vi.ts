@@ -2633,6 +2633,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "systemJob.audience_rescope": "Cập nhật phạm vi đọc",
   "systemJob.voice_copy_recheck": "Dọn bài viết mẫu giọng văn",
   "systemJob.authz_disagreement": "Xem lại quyền gửi",
+  "systemJob.deal_repair_preview": "Xem trước việc sửa giao dịch",
   "systemJob.auto_apply": "Duyệt tự động",
   "systemJob.automation": "Tự động hóa",
   "systemJob.brief_overnight": "Tóm tắt qua đêm",
@@ -10466,6 +10467,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "review.unknownCheck": "Kiểm tra chưa đặt tên",
   "review.dealUndecided": "Deal cần quyết định",
   "review.decision.why": "Vì sao",
+  "review.decision.unanswered":
+    "Khách hàng đã đưa ra yêu cầu và chưa ai trả lời. Margince sẽ không đóng deal này vì thiếu phản hồi từ khách hàng.",
   "review.decision.refused":
     "Khách hàng đã từ chối, nhưng liên hệ hoặc công việc sau đó khiến deal vẫn mở.",
   "review.decision.cold":
@@ -24183,6 +24186,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "changes.closing.why.customer_waiting": "Khách hàng đã đề nghị bạn chờ",
   "changes.closing.why.meeting_ahead": "Đã có lịch họp",
   "changes.closing.why.reply_owed": "Khách hàng vẫn đang chờ trả lời",
+  "changes.closing.why.unanswered_request":
+    "Yêu cầu của khách hàng chưa được trả lời",
   "changes.closing.why.answered_earlier":
     "Câu trả lời cho lần kiểm tra trước vẫn còn hiệu lực",
   "changes.closing.why.contact_since_no":

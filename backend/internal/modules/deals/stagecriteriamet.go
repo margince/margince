@@ -23,9 +23,8 @@ func criterionMetOnDeal(ctx context.Context, tx pgx.Tx, deal ids.DealID, fact Cr
 	if fact.Kind != CriterionLegalReviewed || !legalOn {
 		return criterionSettled(fact), nil
 	}
-	var refused *LegalReviewRequiredError
 	err := ensureApprovalOfCurrentTerms(ctx, tx, deal)
-	if errors.As(err, &refused) {
+	if _, refused := errors.AsType[*LegalReviewRequiredError](err); refused {
 		return false, nil
 	}
 	return err == nil, err

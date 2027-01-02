@@ -303,9 +303,12 @@ func TestClosingAnUndecidedDealAsLostEndsTheDecision(t *testing.T) {
 func TestReturningAColdDealAndUndoingIt(t *testing.T) {
 	t.Parallel()
 	c := setupUndecided(t)
-	pipeline, first, _ := integration.DealFixture(t, c.Env)
-	second := ids.From[ids.StageKind](ids.MustParse(c.WsScalar(t, `SELECT id::text FROM stage
-		WHERE pipeline_id = $1 AND semantic = 'open' AND archived_at IS NULL ORDER BY position OFFSET 1 LIMIT 1`, pipeline)))
+	pipeline := ids.From[ids.PipelineKind](ids.MustParse(c.WsScalar(t, `SELECT pipeline_id::text FROM deal WHERE id = $1`, c.silent)))
+	stage := func(offset int) ids.StageID {
+		return ids.From[ids.StageKind](ids.MustParse(c.WsScalar(t, `SELECT id::text FROM stage
+			WHERE pipeline_id = $1 AND semantic = 'open' AND archived_at IS NULL ORDER BY position OFFSET $2 LIMIT 1`, pipeline, offset)))
+	}
+	first, second := stage(0), stage(1)
 	owner, amount, currency := ids.From[ids.UserKind](c.Rep1), int64(200_000), "EUR"
 	created, err := c.Deals.CreateDeal(c.Admin(), deals.CreateDealInput{
 		Source: "manual", Name: "Cold outreach", PipelineID: pipeline, StageID: second, OwnerID: &owner,

@@ -245,6 +245,9 @@ type ListActivitiesInput struct {
 	WaitingReply bool
 	// RequestCurrentAsOf admits confirmed current requests before the page limit.
 	RequestCurrentAsOf *time.Time
+	// RequestUnansweredAnyAge, with RequestCurrentAsOf, drops the waiting horizon
+	// and keeps only the requests nobody has replied to.
+	RequestUnansweredAnyAge bool
 	// RequestReviewAsOf reads request evidence independently of current-work admission.
 	RequestReviewAsOf *time.Time
 	// InactiveDealOwners, in a per-deal RequestCurrentAsOf read, are deal owners

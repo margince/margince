@@ -393,24 +393,19 @@ func (c *CloseDateCorrector) apply(ctx context.Context, cand closeDateCandidate,
 		// who switches maintenance off mid-sweep stops the next deal's write.
 		// A halted write is not a failure; the pass carries on assessing.
 		on, err := maintenanceMayWrite(ctx, tx)
-		if err != nil {
+		if err != nil || !on {
 			return err
-		}
-		if !on {
-			return nil
 		}
 		patch := storekit.NewPatch()
 		build(patch, row)
+		// A tier can fire on a deal that already holds everything it proposes.
+		// That is no write, so it raises no audit row and no event.
+		settled := patch.Empty()
 		if missed {
-			if asked, err := missedEstimateAsked(ctx, tx, cand.id, evidence.StandingCloseDate, cand.ownerID); err != nil || asked {
-				return err
-			}
-		} else if patch.Empty() {
-			// The tier fired but the deal already holds everything it proposes —
-			// a quiet deal re-flagged on a night its velocity date has not moved.
-			// There is no write to make, and no audit row or event to raise about
-			// one.
-			return nil
+			settled, err = missedEstimateAsked(ctx, tx, cand.id, evidence.StandingCloseDate, cand.ownerID)
+		}
+		if err != nil || settled {
+			return err
 		}
 		auditEvidence := map[string]any{CloseDateCorrectionKind: correction}
 		maps.Copy(auditEvidence, extra)

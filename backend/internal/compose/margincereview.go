@@ -122,17 +122,19 @@ func closingNow(
 	}
 	standing := assessed[0].standing
 	out := &dealsapi.DealMarginceClosing{Why: dealsapi.DealMarginceClosingWhy(standing.reason), NextOn: standing.on}
+	if standing.reason != closeMeetingAhead && !owners {
+		return nil, nil //nolint:nilnil // the card shows a non-owner no closing line
+	}
+	if standing.reason == closeDue {
+		err := auth.Require(ctx, entityTypeDeal, principal.ActionUpdate)
+		if errors.Is(err, apperrors.ErrPermissionDenied) {
+			out.Why, err = dealsapi.DealMarginceClosingWhy(closeOwnerCannotEdit), nil
+		}
+		if err != nil {
+			return nil, err
+		}
+	}
 	if standing.reason != closeMeetingAhead {
-		if !owners {
-			return nil, nil
-		}
-		if standing.reason == closeDue {
-			if err := auth.Require(ctx, entityTypeDeal, principal.ActionUpdate); errors.Is(err, apperrors.ErrPermissionDenied) {
-				out.Why = dealsapi.DealMarginceClosingWhy(closeOwnerCannotEdit)
-			} else if err != nil {
-				return nil, err
-			}
-		}
 		return out, nil
 	}
 	if out.Meeting, err = readableActivity(ctx, tx, dealID, assessed[0].facts.meeting); err != nil {
@@ -205,7 +207,7 @@ func questionStands(ctx context.Context, tx pgx.Tx, dealID, id ids.UUID) (open, 
 // nil for anyone else and for an agent.
 func readableActivity(ctx context.Context, tx pgx.Tx, dealID, id ids.UUID) (*dealsapi.DealMarginceActivity, error) {
 	if deals.ReaderOf(ctx).IsZero() {
-		return nil, nil
+		return nil, nil //nolint:nilnil // nil names nothing, as the comment above says
 	}
 	if err := auth.Require(ctx, "activity", principal.ActionRead); err != nil {
 		return nil, ignoreRefusal(err)

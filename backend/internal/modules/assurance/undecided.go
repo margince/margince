@@ -10,6 +10,7 @@ type UndecidedReason string
 
 // The reasons, in the order they are asked.
 const (
+	UndecidedUnansweredRequest  UndecidedReason = "unanswered_request"
 	UndecidedRefusedThenContact UndecidedReason = "refused_then_contact"
 	UndecidedColdOutreach       UndecidedReason = "cold_outreach"
 	UndecidedExpiredOffer       UndecidedReason = "expired_offer"
