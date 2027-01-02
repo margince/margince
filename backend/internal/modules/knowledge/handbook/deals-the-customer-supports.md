@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: backend/internal/modules/deals/viability.go backend/internal/modules/assurance/rules.go backend/internal/compose/assurancebundle.go backend/internal/compose/viabilitytasks/viabilitytasks.go backend/internal/compose/dealcloselost.go frontend/src/features/deals/deal360/dealmarginceline.tsx backend/internal/compose/dealclosefacts.go backend/internal/compose/captureclassify.go backend/internal/modules/deals/closelost.go backend/internal/compose/dealverdictpass.go backend/internal/compose/dealverdict/guards.go backend/internal/modules/deals/verdictapply.go backend/internal/modules/deals/dealrevive.go backend/internal/compose/dealscoutrevive.go backend/internal/compose/margincecheck.go backend/internal/modules/deals/ownerless.go backend/internal/modules/deals/changemoves.go backend/internal/compose/dealstatus/ourreply.go frontend/src/features/deals/deal360/dealverdict.ts backend/internal/modules/activities/dealrelevance.go frontend/src/components/dealdecline.tsx backend/internal/modules/deals/closereoffer.go backend/internal/compose/jobs_dealbackfill.go backend/internal/modules/deals/proposalstage.go backend/internal/modules/assurance/duplicatemotion.go -->
+<!-- describes: backend/internal/modules/deals/viability.go backend/internal/modules/assurance/rules.go backend/internal/compose/assurancebundle.go backend/internal/compose/viabilitytasks/viabilitytasks.go backend/internal/compose/dealcloselost.go backend/internal/compose/dealcloserule.go backend/internal/compose/margincereview.go frontend/src/features/deals/deal360/dealmarginceline.tsx backend/internal/compose/dealclosefacts.go backend/internal/compose/captureclassify.go backend/internal/modules/deals/closelost.go backend/internal/compose/dealverdictpass.go backend/internal/compose/dealverdict/guards.go backend/internal/modules/deals/verdictapply.go backend/internal/modules/deals/dealrevive.go backend/internal/compose/dealscoutrevive.go backend/internal/compose/margincecheck.go backend/internal/modules/deals/ownerless.go backend/internal/modules/deals/changemoves.go backend/internal/compose/dealstatus/ourreply.go frontend/src/features/deals/deal360/dealverdict.ts backend/internal/modules/activities/dealrelevance.go frontend/src/components/dealdecline.tsx backend/internal/modules/deals/closereoffer.go backend/internal/compose/jobs_dealbackfill.go backend/internal/modules/deals/proposalstage.go backend/internal/modules/assurance/duplicatemotion.go -->
 # Deals the customer still supports
 
 The nightly check asks one more thing of every open deal: has the customer said
@@ -204,6 +204,16 @@ and what came of each source: mail, meetings, calls, notes and offers. A source
 is read, private (only items not everyone may read, so they were left out), not
 read on time (the mailbox), or empty. Anyone else sees only that the check ran,
 and so does an agent acting for the owner.
+
+### Why did Margince not close my deal, or not change it?
+The card of an open deal says why Margince does not close it as lost, as things stand now. The owner sees the reason, such as the switch, an unread mailbox, a wait, or a silence that is still too short, with the date when one is known. A meeting that holds the deal open is named to anyone who may see it, and everyone else reads only that a meeting is planned. **Not about this deal** on that row stops the meeting holding the deal. If the latest check did not finish or did not run, the card says so and keeps the last finished one.
+Also called: why is my deal still open, overdue deal not closed, check failed.
+
+When Margince cannot tell which deal a message is about, the owner sees the
+message on the card, if they may read it. Choose **About this deal** or **Not
+about this deal**, and the next check reads the message that way. A message that
+is also on another open deal stays open until you mark it **Not about this deal**
+there. Margince never copies a value to another deal.
 
 Margince does not read a deal with no owner, or one whose owner is not an
 active member: they left, are invited, suspended or archived. Team leads see
