@@ -23,6 +23,7 @@ const EXT_RESULTS = [
   "renamed",
   "link_only",
   "held",
+  "labeled",
 ] as const;
 
 const CORE_BASES = [

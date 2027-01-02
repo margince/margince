@@ -346,6 +346,7 @@ const (
 	CaptureTraceFilingResultFailed         CaptureTraceFilingResult = "failed"
 	CaptureTraceFilingResultHeld           CaptureTraceFilingResult = "held"
 	CaptureTraceFilingResultIgnored        CaptureTraceFilingResult = "ignored"
+	CaptureTraceFilingResultLabeled        CaptureTraceFilingResult = "labeled"
 	CaptureTraceFilingResultLinkOnly       CaptureTraceFilingResult = "link_only"
 	CaptureTraceFilingResultLinked         CaptureTraceFilingResult = "linked"
 	CaptureTraceFilingResultMoved          CaptureTraceFilingResult = "moved"
@@ -365,6 +366,8 @@ func (e CaptureTraceFilingResult) Valid() bool {
 	case CaptureTraceFilingResultHeld:
 		return true
 	case CaptureTraceFilingResultIgnored:
+		return true
+	case CaptureTraceFilingResultLabeled:
 		return true
 	case CaptureTraceFilingResultLinkOnly:
 		return true
@@ -1195,7 +1198,7 @@ type CaptureTraceEntry struct {
 	// Counterparty Only when payload_capture_enabled, and never for an erased subject.
 	Counterparty *string `json:"counterparty,omitempty"`
 
-	// Filing Who last decided which deal this mail is filed on, when anyone did. The actor is `core` for the installation's own rule, or the name of the extension whose hook changed or failed the decision. A hook that failed decided nothing: the mail keeps the link it had and is tried again later. For a chat message the decision is how its sender is filed: `renamed`, `link_only` or `held`.
+	// Filing Who last decided which deal this mail is filed on, when anyone did. The actor is `core` for the installation's own rule, or the name of the extension whose hook changed or failed the decision. A hook that failed decided nothing: the mail keeps the link it had and is tried again later. For a chat message the decision is how its sender is filed: `renamed`, `link_only`, `held` or `labeled`.
 	Filing     *CaptureTraceFiling `json:"filing,omitempty"`
 	Id         openapi_types.UUID  `json:"id"`
 	OccurredAt time.Time           `json:"occurred_at"`
@@ -1216,7 +1219,7 @@ type CaptureTraceEntry struct {
 	Subject *string `json:"subject,omitempty"`
 }
 
-// CaptureTraceFiling Who last decided which deal this mail is filed on, when anyone did. The actor is `core` for the installation's own rule, or the name of the extension whose hook changed or failed the decision. A hook that failed decided nothing: the mail keeps the link it had and is tried again later. For a chat message the decision is how its sender is filed: `renamed`, `link_only` or `held`.
+// CaptureTraceFiling Who last decided which deal this mail is filed on, when anyone did. The actor is `core` for the installation's own rule, or the name of the extension whose hook changed or failed the decision. A hook that failed decided nothing: the mail keeps the link it had and is tried again later. For a chat message the decision is how its sender is filed: `renamed`, `link_only`, `held` or `labeled`.
 type CaptureTraceFiling struct {
 	Actor string `json:"actor"`
 
