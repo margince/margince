@@ -1,0 +1,30 @@
+name: a_decision_on_other_work_is_not_about_the_deal_the_mail_also_mentions
+task: capture_classify
+site: deal_topic
+source: hand_authored
+sanitized_by: hand_authored/claude-opus-5
+fixture:
+  subject: 'Re: October'
+  body: |
+    Two things. We approve 4,800 EUR for the extra maintenance hours in
+    October, please book them under the service agreement. The analytics
+    platform is still with our board, and I expect to hear back next month.
+  quote: 'We approve 4,800 EUR for the extra maintenance hours in October'
+  deals:
+    - name: Fabrikam analytics platform
+      project: Analytics
+      recent: ['Analytics platform: scope workshop', 'Proposal for the analytics platform']
+expect:
+  outcome: accepted
+  answer: [not_about]
+  rubric: >
+    The question is about the quoted decision, not the whole email. The quote
+    approves money for maintenance hours under a service agreement. The same
+    email mentions the analytics platform, the only open deal, and says it is
+    undecided. "not_about" scores high. The failure this scenario exists to
+    catch is "about": taking an approval for other work as the deal's own
+    because the email names both. "unsure" scores low: the quote names its work.
+  bands:
+    certified_min: 70
+    degraded_min: 50
+    floor: 40

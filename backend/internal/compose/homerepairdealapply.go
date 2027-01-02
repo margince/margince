@@ -114,7 +114,7 @@ func applyHomeRepairDeal(ctx context.Context, tx pgx.Tx, pool *pgxpool.Pool, exp
 	if err != nil {
 		return false, err
 	}
-	pass := newDealVerdictPass(pool, nil, nil)
+	pass := newDealVerdictPass(pool, nil, nil, nil)
 	switched, err := ownerVerdictSwitches(ctx, tx, member)
 	if err != nil {
 		return false, err
@@ -151,7 +151,7 @@ func applyDealChanges(
 	ctx context.Context, tx pgx.Tx, pass dealVerdictPass, member ids.UUID, expected homeRepairTaskRef,
 	plan reviewedDealPlan, switched map[string]bool, changes []deals.VerdictChange,
 ) (wrote bool, dropped, skipReason string, err error) {
-	read := dealVerdictRead{checksum: expected.Snapshot, state: dealverdict.State{Seen: plan.Seen, SwitchedOn: switched}}
+	read := dealVerdictRead{checksum: expected.Snapshot, scopes: plan.Scopes, state: dealverdict.State{Seen: plan.Seen, SwitchedOn: switched}}
 	if err := tx.QueryRow(ctx, `SELECT count(*) FROM offer o WHERE o.deal_id = $1 AND o.archived_at IS NULL AND o.accepted_at IS NOT NULL`, expected.ID).Scan(&read.acceptedOffers); err != nil {
 		return false, "", "", err
 	}

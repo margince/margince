@@ -66,6 +66,8 @@ type dealVerdictRead struct {
 	// arrived. An Undo holds until something arrives after it.
 	newestEvidenceAt time.Time
 	sources          []verdictSource
+	// scopes names, per judged activity, the deals its words were weighed against.
+	scopes map[string]string
 }
 
 // readDealVerdict reads one deal's input in the caller's transaction.
@@ -91,6 +93,9 @@ func readDealVerdict(
 	}
 	for _, action := range earlier.Actions {
 		read.in.Prior = append(read.in.Prior, dealverdict.PriorAction{Kind: action.Kind, Outcome: action.Outcome})
+	}
+	if read.state.Weighed, err = deals.ProbabilityEvidenceWeighed(ctx, tx, ids.From[ids.DealKind](deal)); err != nil {
+		return read, err
 	}
 	read.state.Held = dealverdict.Holds(read.undone, read.newestEvidenceAt)
 	return read, nil

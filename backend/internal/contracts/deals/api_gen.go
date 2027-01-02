@@ -849,17 +849,20 @@ type DealMarginceCheckOutcomeKind string
 const (
 	DealMarginceCheckOutcomeWhyAcceptedOffer        DealMarginceCheckOutcomeWhy = "accepted_offer"
 	DealMarginceCheckOutcomeWhyAlreadyRight         DealMarginceCheckOutcomeWhy = "already_right"
+	DealMarginceCheckOutcomeWhyAlreadyWeighed       DealMarginceCheckOutcomeWhy = "already_weighed"
 	DealMarginceCheckOutcomeWhyChangedWhileChecking DealMarginceCheckOutcomeWhy = "changed_while_checking"
 	DealMarginceCheckOutcomeWhyKeptYourEdit         DealMarginceCheckOutcomeWhy = "kept_your_edit"
 	DealMarginceCheckOutcomeWhyNoOwner              DealMarginceCheckOutcomeWhy = "no_owner"
 	DealMarginceCheckOutcomeWhyNoRate               DealMarginceCheckOutcomeWhy = "no_rate"
 	DealMarginceCheckOutcomeWhyNotSure              DealMarginceCheckOutcomeWhy = "not_sure"
 	DealMarginceCheckOutcomeWhyOther                DealMarginceCheckOutcomeWhy = "other"
+	DealMarginceCheckOutcomeWhyOtherDeal            DealMarginceCheckOutcomeWhy = "other_deal"
 	DealMarginceCheckOutcomeWhyOutsideLimits        DealMarginceCheckOutcomeWhy = "outside_limits"
 	DealMarginceCheckOutcomeWhyOwnerCannotEdit      DealMarginceCheckOutcomeWhy = "owner_cannot_edit"
 	DealMarginceCheckOutcomeWhyPricedByProducts     DealMarginceCheckOutcomeWhy = "priced_by_products"
 	DealMarginceCheckOutcomeWhyStageRules           DealMarginceCheckOutcomeWhy = "stage_rules"
 	DealMarginceCheckOutcomeWhySwitchedOff          DealMarginceCheckOutcomeWhy = "switched_off"
+	DealMarginceCheckOutcomeWhyUnclearDeal          DealMarginceCheckOutcomeWhy = "unclear_deal"
 	DealMarginceCheckOutcomeWhyUndoHold             DealMarginceCheckOutcomeWhy = "undo_hold"
 )
 
@@ -869,6 +872,8 @@ func (e DealMarginceCheckOutcomeWhy) Valid() bool {
 	case DealMarginceCheckOutcomeWhyAcceptedOffer:
 		return true
 	case DealMarginceCheckOutcomeWhyAlreadyRight:
+		return true
+	case DealMarginceCheckOutcomeWhyAlreadyWeighed:
 		return true
 	case DealMarginceCheckOutcomeWhyChangedWhileChecking:
 		return true
@@ -882,6 +887,8 @@ func (e DealMarginceCheckOutcomeWhy) Valid() bool {
 		return true
 	case DealMarginceCheckOutcomeWhyOther:
 		return true
+	case DealMarginceCheckOutcomeWhyOtherDeal:
+		return true
 	case DealMarginceCheckOutcomeWhyOutsideLimits:
 		return true
 	case DealMarginceCheckOutcomeWhyOwnerCannotEdit:
@@ -891,6 +898,8 @@ func (e DealMarginceCheckOutcomeWhy) Valid() bool {
 	case DealMarginceCheckOutcomeWhyStageRules:
 		return true
 	case DealMarginceCheckOutcomeWhySwitchedOff:
+		return true
+	case DealMarginceCheckOutcomeWhyUnclearDeal:
 		return true
 	case DealMarginceCheckOutcomeWhyUndoHold:
 		return true

@@ -5,6 +5,7 @@ package dealverdict
 
 import (
 	"math/big"
+	"slices"
 	"testing"
 	"time"
 
@@ -439,6 +440,56 @@ func TestAQuoteOfAUnitPriceOrTwoBudgetsSetsNoAmount(t *testing.T) {
 		}
 		if got[0].Outcome != DroppedAmountMismatch {
 			t.Errorf("amount from %q = %q, want %q", quote, got[0].Outcome, DroppedAmountMismatch)
+		}
+	}
+}
+
+// Each night carries the value and the evidence of the one before, as a read
+// of the deal does.
+func TestTheSameMessageLowersTheProbabilityOnce(t *testing.T) {
+	in, state := guardInput(), guardState()
+	in.Activities[0].Body = "We are evaluating another supplier."
+	source := string(deals.SourceMargince)
+	outcomes := make([]string, 0, 3)
+	for _, pct := range []int{32, 23, 14} {
+		action := probabilityAction(pct)
+		action.QuotedWords = "evaluating another supplier"
+		decisions, err := Decide(in, state, Payload{Actions: []Action{action}}, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		outcomes = append(outcomes, decisions[0].Outcome)
+		if change := decisions[0].Change; change != nil {
+			in.Probability, state.Seen.Probability, state.Seen.ProbabilitySource = pct, &pct, &source
+			state.Weighed = deals.WeighedEvidence{}
+			for _, id := range change.QuotedIn() {
+				state.Weighed[id] = true
+			}
+		}
+	}
+	if want := []string{OutcomeApply, deals.VerdictDroppedWeighed, deals.VerdictDroppedWeighed}; !slices.Equal(outcomes, want) {
+		t.Fatalf("outcomes = %v, want %v", outcomes, want)
+	}
+}
+
+func TestAChangeNobodyPlacedOnTheDealIsDropped(t *testing.T) {
+	in, state := guardInput(), guardState()
+	in.DealName = "Warehouse redesign"
+	in.Activities[0].Body = "We approve 8300 EUR for the cafeteria repaint."
+	decisions, err := Decide(in, state, Payload{Actions: []Action{amountAction(8300, "EUR", in.Activities[0].Body)}}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	passages := Passages(state, decisions)
+	if len(passages) != 1 {
+		t.Fatalf("passages to place = %v, want the quoted approval", passages)
+	}
+	for scope, want := range map[Scope]string{
+		ScopeUnclear: DroppedUnclearDeal, ScopeOtherDeal: DroppedOtherDeal, ScopeThisDeal: OutcomeApply,
+	} {
+		settled := SettleScope(state, decisions, map[Passage]Scope{passages[0]: scope})
+		if settled[0].Outcome != want || (settled[0].Change != nil) != (want == OutcomeApply) {
+			t.Errorf("scope %d settles as %q with change %v, want %q", scope, settled[0].Outcome, settled[0].Change, want)
 		}
 	}
 }

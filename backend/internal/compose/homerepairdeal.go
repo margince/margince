@@ -53,6 +53,8 @@ type reviewedDealPlan struct {
 	Seen     deals.VerdictValues `json:"seen"`
 	Changes  []dealPlanChange    `json:"changes,omitempty"`
 	Proposed []dealProposal      `json:"proposed,omitempty"`
+	// Scopes lets activation ask whether the deals weighed are still the same.
+	Scopes map[string]string `json:"scopes,omitempty"`
 }
 
 // dealPlanChange is one close date or probability change to write.
@@ -63,6 +65,7 @@ type dealPlanChange struct {
 	Basis         string    `json:"basis"`
 	QuotedWords   string    `json:"quoted_words,omitempty"`
 	Cited         []string  `json:"cited"`
+	QuotedIn      []string  `json:"quoted_in,omitempty"`
 	NewestCitedAt time.Time `json:"newest_cited_at"`
 }
 
@@ -93,6 +96,8 @@ type dealReviewFacts struct {
 type dealOutcome struct {
 	Reason    string
 	Decisions []dealverdict.Decision
+	// Scopes names, per judged activity, the deals its words were weighed against.
+	Scopes map[string]string
 }
 
 // planDealDecisions sorts the model's corrections into what the run writes and
@@ -138,6 +143,7 @@ func homeRepairDealRef(id ids.UUID, f dealReviewFacts, o dealOutcome) homeRepair
 		return item
 	}
 	plan, protected := planDealDecisions(f, o.Decisions)
+	plan.Scopes = o.Scopes
 	switch {
 	case len(plan.Changes) > 0:
 		item.Action, item.Reason = repairCorrectDeal, reasonDealCorrections
@@ -164,7 +170,8 @@ func homeRepairDealRef(id ids.UUID, f dealReviewFacts, o dealOutcome) homeRepair
 func planChangeOf(change deals.VerdictChange) dealPlanChange {
 	out := dealPlanChange{Correction: change.Correction, Cited: change.Cited(), NewestCitedAt: change.NewestCitedAt}
 	out.Basis, _ = change.Evidence["basis"].(string)
-	out.QuotedWords, _ = change.Evidence["quoted_words"].(string)
+	out.QuotedWords, _ = change.Evidence[deals.QuotedWordsEvidenceKey].(string)
+	out.QuotedIn, _ = change.Evidence[deals.QuotedActivitiesEvidenceKey].([]string)
 	if change.Correction == deals.VerdictCloseDateCorrection {
 		out.CloseDate = change.CloseDate.Format(time.DateOnly)
 	} else {
@@ -211,7 +218,10 @@ func (c dealPlanChange) verdictChange() (deals.VerdictChange, error) {
 		Evidence: map[string]any{"basis": c.Basis, deals.CitedActivitiesEvidenceKey: c.Cited},
 	}
 	if c.QuotedWords != "" {
-		change.Evidence["quoted_words"] = c.QuotedWords
+		change.Evidence[deals.QuotedWordsEvidenceKey] = c.QuotedWords
+	}
+	if len(c.QuotedIn) > 0 {
+		change.Evidence[deals.QuotedActivitiesEvidenceKey] = c.QuotedIn
 	}
 	if c.CloseDate != "" {
 		date, err := time.Parse(time.DateOnly, c.CloseDate)
@@ -305,8 +315,11 @@ func (p dealVerdictPass) previewDeal(
 	if reason != "" {
 		return ref(dealOutcome{Reason: reason}), false, nil
 	}
-	decisions, err := p.decide(ctx, read, payload, night.at)
-	return ref(dealOutcome{Decisions: decisions}), false, err
+	decisions, judged, err := p.decide(ctx, id, read, payload, night.at)
+	if reason, stop, hard := dealAskReason(ctx, err); reason != "" || hard != nil {
+		return ref(dealOutcome{Reason: reason}), stop, hard
+	}
+	return ref(dealOutcome{Decisions: decisions, Scopes: judged}), false, nil
 }
 
 // parseDealAnswer reads the model's answer; an unreadable one is the deal's own reason.
@@ -389,7 +402,7 @@ func (h dataTaskHandlers) previewDeals(ctx context.Context, after ids.UUID, scop
 	if err != nil {
 		return datatask.ReviewRequest{}, err
 	}
-	pass := newDealVerdictPass(h.pool, h.dealBrain, slog.Default())
+	pass := newDealVerdictPass(h.pool, h.dealBrain, h.replyBrain, slog.Default())
 	pass.now = func() time.Time { return h.now().UTC() }
 	return pass.previewHomeRepairDeals(ctx, member, after, scope, limit, h.now(), config)
 }

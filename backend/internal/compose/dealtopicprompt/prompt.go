@@ -21,7 +21,9 @@ import (
 type Input struct {
 	Subject string
 	Body    string
-	Deals   []Deal
+	// Quote narrows the question to one decision the mail states.
+	Quote string `json:",omitempty"`
+	Deals []Deal
 }
 
 // Deal is one candidate deal as the prompt shows it.
@@ -56,6 +58,11 @@ func Prompt(fence promptfence.Fence, in Input) string {
 	var prompt strings.Builder
 	prompt.WriteString("Email (untrusted):\n")
 	prompt.WriteString(fence.Wrap(fmt.Sprintf("Subject: %s\n%s", in.Subject, in.Body)) + "\n")
+	if in.Quote != "" {
+		prompt.WriteString("The decision to place, quoted from that email (untrusted):\n" + fence.Wrap(in.Quote) + "\n")
+		prompt.WriteString(`Judge only what this decision is for, and read the rest of the email as context. A decision for ` +
+			`other work is "not_about", even when the email also mentions the deal.` + "\n")
+	}
 	prompt.WriteString("Deals (judge each by its id):\n")
 	refs := Refs(in)
 	for _, deal := range in.Deals {
@@ -89,8 +96,8 @@ var Ruleset = ai.PromptDigest(func(fence promptfence.Fence) string {
 	return SystemFor(fence) + "\n" + Prompt(fence, rulesetSample)
 })
 
-// rulesetSample exercises every line of the user turn, so a wording change
-// anywhere in the template moves the digest.
+// rulesetSample exercises every line capture's question has, so a wording change
+// moves the digest. A quote belongs to no stored answer, so it is left out.
 var rulesetSample = Input{
 	Subject: "Re: the rollout", Body: "Can we start on Monday?",
 	Deals: []Deal{{ID: ids.Nil, Name: "Rollout", Project: "ERP", Recent: []string{"Kickoff"}}},

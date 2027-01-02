@@ -129,6 +129,8 @@ type State struct {
 	Held map[string]bool
 	// HumanEditedAt is when a colleague last wrote each correction's field.
 	HumanEditedAt map[string]time.Time
+	// Weighed is the evidence that already moved the probability.
+	Weighed deals.WeighedEvidence
 	// AcceptedOffer is the newest accepted offer, which fixes the amount.
 	AcceptedOffer *Offer
 }
