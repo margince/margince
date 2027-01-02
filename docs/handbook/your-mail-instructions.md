@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: frontend/src/features/settings/aiinstructions.tsx frontend/src/features/settings/aiinstructions.examples.tsx frontend/src/features/mail/mailattention.tsx backend/internal/modules/activities/mailinstructions.go backend/internal/modules/ai/taskinstruction.go backend/internal/modules/ai/taskinstructionstore.go backend/internal/modules/ai/handlers_taskinstruction.go backend/internal/compose/ownerinstructionprompt.go -->
+<!-- describes: frontend/src/features/settings/aiinstructions.tsx frontend/src/features/settings/aiinstructions.examples.tsx frontend/src/app/settings/settings.tsx frontend/src/features/mail/mailattention.tsx backend/internal/modules/activities/mailinstructions.go backend/internal/modules/ai/taskinstruction.go backend/internal/modules/ai/taskinstructionstore.go backend/internal/modules/ai/handlers_taskinstruction.go backend/internal/compose/ownerinstructionprompt.go -->
 # Your own mail notes
 
 Margince decides for each mail in your mailbox whether it is work for you. You can add your own notes on top of that one decision.
@@ -50,3 +50,9 @@ Open Settings → **Account** and find the **Your notes for rewriting** card. It
 Write up to 600 characters on how the wording should sound, for example "short sentences and plain words". Press **Save**. **Clear my notes** removes them again.
 
 Margince reads these notes when you press **Polish**, **Shorter**, **Warmer**, **More formal** or **Add a deadline** on a mail you write. **Polish wording** on a task or a note reads them too. They shape the wording only. They never add content, such as a greeting or a sign-off. For those, use **Your notes for drafts**.
+
+## Company notes for admins
+<!-- opens: settings/models/tasks -->
+An admin with the right to change AI settings also finds a **Company notes for mail decisions** card under Settings → **AI** → **Tasks**. It works like your own card, without the examples: a note of up to 600 characters and a choice for each kind of mail.
+
+The company notes apply to every mailbox and come before each member's own notes, so a member's matching note wins on the same point. They never change the answer format, a safety rule or who may read a mail. **Clear company notes** removes them again. The card shows when they were last changed.

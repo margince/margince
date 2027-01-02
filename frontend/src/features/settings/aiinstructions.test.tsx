@@ -13,6 +13,7 @@ import {
   useToast,
 } from "../../design-system/toast";
 import { en } from "../../i18n/en";
+import { meFixture } from "../../testing/mefixture";
 import {
   installFetchStub,
   jsonResponse,
@@ -22,6 +23,7 @@ import {
   AiDraftNotesPanel,
   AiInstructionsPanel,
   AiRewriteNotesPanel,
+  AiWorkspaceInstructionsPanel,
 } from "./aiinstructions";
 
 afterEach(() => {
@@ -315,4 +317,56 @@ it("counts the line break against the 600 characters", async () => {
   expect(addButton(invoices)).toHaveAccessibleDescription(
     en["aiInstructions.exampleNoRoom"],
   );
+});
+
+function showWorkspace() {
+  render(
+    <StoryProviders>
+      <ToastProvider>
+        <AiWorkspaceInstructionsPanel />
+        <ToastRegion />
+      </ToastProvider>
+    </StoryProviders>,
+  );
+}
+
+it("saves the workspace notes through the workspace endpoint", async () => {
+  const user = userEvent.setup();
+  let sent: unknown;
+  installFetchStub({
+    "GET /me": () =>
+      jsonResponse(meFixture({ allow: { ai_routing: ["read", "update"] } })),
+    "GET /ai/task-instructions/mail_assessment": () => jsonResponse(core),
+    "PUT /ai/task-instructions/mail_assessment": (body) => {
+      sent = body;
+      return jsonResponse({ ...core, instruction: "vendor bulletins" });
+    },
+  });
+  showWorkspace();
+  await user.type(
+    await screen.findByLabelText(en["aiInstructions.workspaceTextLabel"]),
+    "vendor bulletins",
+  );
+  await user.click(
+    screen.getByRole("button", { name: en["aiInstructions.save"] }),
+  );
+  expect(
+    await screen.findByText(en["aiInstructions.saved"]),
+  ).toBeInTheDocument();
+  expect(sent).toMatchObject({ instruction: "vendor bulletins" });
+  expect(
+    screen.getByRole("button", { name: en["aiInstructions.workspaceClear"] }),
+  ).toBeInTheDocument();
+});
+
+it("hides the workspace card from a member without the update grant", async () => {
+  installFetchStub({
+    "GET /me": () =>
+      jsonResponse(meFixture({ allow: { ai_routing: ["read"] } })),
+  });
+  showWorkspace();
+  await new Promise((done) => setTimeout(done, 50));
+  expect(
+    screen.queryByText(en["aiInstructions.workspaceTitle"]),
+  ).not.toBeInTheDocument();
 });

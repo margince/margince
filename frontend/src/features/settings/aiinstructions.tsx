@@ -10,10 +10,11 @@ import { Field, Textarea } from "../../design-system/field";
 import { Panel, PanelBody, PanelIntro } from "../../design-system/panel";
 import { QueryStates, WriteRefused } from "../../design-system/querystates";
 import { Select } from "../../design-system/select";
-import type { Toast } from "../../design-system/toast";
+import { type Toast, useToast } from "../../design-system/toast";
 import { formatDateTime } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
+import { useCanWrite } from "../../lib/capability";
 import { unwrap } from "../../lib/problem";
 import { useViewerZone } from "../../lib/viewerzone";
 import { ExampleNotes, withExample } from "./aiinstructions.examples";
@@ -24,7 +25,14 @@ const MAIL_TASK = "mail_assessment";
 const DRAFT_TASK = "draft_reply";
 const REWRITE_TASK = "rewrite";
 const MAX_LENGTH = 600;
-const queryKey = (task: string) => ["me", "ai-task-instructions", task];
+
+/** Whose words the form edits: the member's own, or the workspace layer an admin sets. */
+type Scope = "member" | "workspace";
+const queryKey = (scope: Scope, task: string) => [
+  scope === "member" ? "me" : "workspace",
+  "ai-task-instructions",
+  task,
+];
 
 // The kinds a member may count as business or not, in the order the assessment names them.
 const KINDS: readonly { kind: string; label: MessageKey }[] = [
@@ -44,7 +52,7 @@ const KINDS: readonly { kind: string; label: MessageKey }[] = [
   { kind: "other", label: "aiInstructions.kind.other" },
 ];
 
-function useSave(toast: Toast, task: string) {
+function useSave(toast: Toast, scope: Scope, task: string) {
   const t = useT();
   const client = useQueryClient();
   return useMutation({
@@ -52,10 +60,15 @@ function useSave(toast: Toast, task: string) {
       body: components["schemas"]["SaveMyAiTaskInstructionRequest"],
     ) =>
       unwrap(
-        await api.PUT("/me/ai-task-instructions/{task}", {
-          params: { path: { task } },
-          body,
-        }),
+        scope === "member"
+          ? await api.PUT("/me/ai-task-instructions/{task}", {
+              params: { path: { task } },
+              body,
+            })
+          : await api.PUT("/ai/task-instructions/{task}", {
+              params: { path: { task } },
+              body,
+            }),
       ),
     onSuccess: async (saved) => {
       toast.show(
@@ -72,7 +85,7 @@ function useSave(toast: Toast, task: string) {
               : "aiInstructions.saved",
         ),
       );
-      await client.invalidateQueries({ queryKey: queryKey(task) });
+      await client.invalidateQueries({ queryKey: queryKey(scope, task) });
     },
   });
 }
@@ -84,19 +97,22 @@ function toggled(list: string[], kind: string, on: boolean): string[] {
 function InstructionForm({
   saved,
   toast,
+  scope,
   task,
   hintKey,
 }: Readonly<{
   saved: Saved;
   toast: Toast;
+  scope: Scope;
   task: string;
   hintKey: MessageKey;
 }>) {
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
-  const save = useSave(toast, task);
+  const save = useSave(toast, scope, task);
   const withKinds = task === MAIL_TASK;
+  const shared = scope === "workspace";
   const [text, setText] = useState(saved.instruction);
   const [business, setBusiness] = useState(saved.count_as_business);
   const [notBusiness, setNotBusiness] = useState(saved.count_as_not_business);
@@ -104,9 +120,11 @@ function InstructionForm({
     <form className="form-stack" onSubmit={(e) => e.preventDefault()}>
       <Field
         label={t(
-          withKinds
-            ? "aiInstructions.textLabel"
-            : "aiInstructions.draftTextLabel",
+          shared
+            ? "aiInstructions.workspaceTextLabel"
+            : withKinds
+              ? "aiInstructions.textLabel"
+              : "aiInstructions.draftTextLabel",
         )}
         hint={t(hintKey)}
       >
@@ -121,15 +139,23 @@ function InstructionForm({
       </Field>
       {withKinds && (
         <>
-          <ExampleNotes
-            text={text}
-            maxLength={MAX_LENGTH}
-            onAdd={(example) =>
-              setText((current) => withExample(current, example))
-            }
-          />
+          {!shared && (
+            <ExampleNotes
+              text={text}
+              maxLength={MAX_LENGTH}
+              onAdd={(example) =>
+                setText((current) => withExample(current, example))
+              }
+            />
+          )}
           <p>{t("aiInstructions.sender")}</p>
-          <p>{t("aiInstructions.choices")}</p>
+          <p>
+            {t(
+              shared
+                ? "aiInstructions.workspaceChoices"
+                : "aiInstructions.choices",
+            )}
+          </p>
           {KINDS.map(({ kind, label }) => (
             <Field key={kind} label={t(label)}>
               {(control) => (
@@ -189,12 +215,20 @@ function InstructionForm({
           pending={save.isPending}
           onClick={() => save.mutate({ instruction: "" })}
         >
-          {t(withKinds ? "aiInstructions.clear" : "aiInstructions.draftClear")}
+          {t(
+            shared
+              ? "aiInstructions.workspaceClear"
+              : withKinds
+                ? "aiInstructions.clear"
+                : "aiInstructions.draftClear",
+          )}
         </Button>
       </div>
       <WriteRefused
         titleKey={
-          withKinds ? "aiInstructions.failed" : "aiInstructions.draftFailed"
+          withKinds || shared
+            ? "aiInstructions.failed"
+            : "aiInstructions.draftFailed"
         }
         error={save.error}
       />
@@ -204,12 +238,14 @@ function InstructionForm({
 
 function InstructionCard({
   toast,
+  scope = "member",
   task,
   titleKey,
   helpKey,
   hintKey,
 }: Readonly<{
   toast: Toast;
+  scope?: Scope;
   task: string;
   titleKey: MessageKey;
   helpKey: MessageKey;
@@ -217,12 +253,16 @@ function InstructionCard({
 }>) {
   const t = useT();
   const query = useQuery({
-    queryKey: queryKey(task),
+    queryKey: queryKey(scope, task),
     queryFn: async () =>
       unwrap(
-        await api.GET("/me/ai-task-instructions/{task}", {
-          params: { path: { task } },
-        }),
+        scope === "member"
+          ? await api.GET("/me/ai-task-instructions/{task}", {
+              params: { path: { task } },
+            })
+          : await api.GET("/ai/task-instructions/{task}", {
+              params: { path: { task } },
+            }),
       ),
   });
   return (
@@ -235,6 +275,7 @@ function InstructionCard({
               key={`${query.data.configuration}${query.data.updated_at ?? ""}`}
               saved={query.data}
               toast={toast}
+              scope={scope}
               task={task}
               hintKey={hintKey}
             />
@@ -283,6 +324,25 @@ export function AiRewriteNotesPanel({ toast }: Readonly<{ toast: Toast }>) {
       titleKey="aiInstructions.rewriteTitle"
       helpKey="aiInstructions.rewriteHelp"
       hintKey="aiInstructions.rewriteHint"
+    />
+  );
+}
+
+/** Settings > AI card for admins: the workspace's own words on the mail decision. They apply
+ *  to every member's mailbox, before the member's own notes, and never change the answer
+ *  format or a safety rule. */
+export function AiWorkspaceInstructionsPanel() {
+  const toast = useToast();
+  const canEdit = useCanWrite("ai_routing", "update");
+  if (!canEdit) return null;
+  return (
+    <InstructionCard
+      toast={toast}
+      scope="workspace"
+      task={MAIL_TASK}
+      titleKey="aiInstructions.workspaceTitle"
+      helpKey="aiInstructions.workspaceHelp"
+      hintKey="aiInstructions.workspaceHint"
     />
   );
 }

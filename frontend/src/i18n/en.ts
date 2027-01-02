@@ -19906,6 +19906,15 @@ export const en = {
   "aiInstructions.title": "Your notes for mail decisions",
   "aiInstructions.help":
     "Add your own notes on top of the standard mail decision. They apply to your mailbox only. They never change the answer format, a safety rule or who may read a mail.",
+  "aiInstructions.workspaceTitle": "Company notes for mail decisions",
+  "aiInstructions.workspaceHelp":
+    "Add your company’s own notes on top of the standard mail decision. They apply to every member’s mailbox, before the member’s own notes, so a member’s words win on the same point. They never change the answer format, a safety rule or who may read a mail.",
+  "aiInstructions.workspaceTextLabel": "Company notes",
+  "aiInstructions.workspaceHint":
+    "Up to 600 characters. The kinds below still apply when this is empty.",
+  "aiInstructions.workspaceChoices":
+    "Choose how each kind of mail counts for your company. With “Margince decides”, each mail is judged on its own.",
+  "aiInstructions.workspaceClear": "Clear company notes",
   "aiInstructions.textLabel": "Your notes",
   "aiInstructions.textHint":
     "Up to 600 characters. The kinds below still apply when this is empty.",

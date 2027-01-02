@@ -362,6 +362,7 @@ export const SETTINGS_PAGE_VIEWS = {
         import("../../features/settings/followupsettings"),
         import("../../features/ai/ai-price-sync"),
         import("../../features/ai/ai-provider-keys"),
+        import("../../features/settings/aiinstructions"),
       ]),
     (
       [
@@ -370,6 +371,7 @@ export const SETTINGS_PAGE_VIEWS = {
         { PrivateMailRequestsCard },
         { ModelPricesCard },
         { AiProviderKeysCard },
+        { AiWorkspaceInstructionsPanel },
       ],
       { tab },
     ) =>
@@ -379,6 +381,7 @@ export const SETTINGS_PAGE_VIEWS = {
           <>
             <AiTasksCard />
             <PrivateMailRequestsCard />
+            <AiWorkspaceInstructionsPanel />
           </>
         ),
         prices: <ModelPricesCard />,
