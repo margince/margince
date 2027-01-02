@@ -16,7 +16,14 @@ from edition import LOCALES, build
 from export import export
 from guide import guide
 from history import history
+from load import Seed
+from localize import CURRENCY, local_amount, minor_units, text_date
 from mail import addresses, seller_seat, timestamp
+from people import FAMILIES, FOREIGN, GIVEN, PEOPLE, PUBLIC_FIGURES, address, ascii_words
+
+
+def money(euros, locale):
+    return minor_units(local_amount(euros, locale), CURRENCY[locale])
 
 
 class Editions(unittest.TestCase):
@@ -26,8 +33,8 @@ class Editions(unittest.TestCase):
                 with self.subTest(locale=locale, day=day):
                     events = {f"{e['kind']}{e['index']}": e for e in history(build(locale, day))}
                     self.assertEqual(events["task711"]["day"], "2028-03-06")
-                    self.assertIn(events["task711"]["day"], events["email7"]["body"])
-                    self.assertIn(events["meeting8"]["day"], events["task2"]["body"])
+                    self.assertIn(text_date(events["task711"]["day"], locale), events["email7"]["body"])
+                    self.assertIn(text_date(events["meeting8"]["day"], locale), events["task2"]["body"])
                     for task, mail in ((710, 0), (712, 1128), (2, 1129), (705, 1130), (706, 1131)):
                         request = events[f"email{mail}"]
                         self.assertFalse(request["outbound"])
@@ -46,7 +53,7 @@ class Editions(unittest.TestCase):
                 data = json.loads((folder / "edition.json").read_text())
                 self.assertEqual(40, len(set(s["id"] for s in data["stories"])))
                 self.assertEqual(40, len(set(c["email"] for c in data["cards"])))
-                self.assertTrue(all("2028-03-08" in c["transcript"] for c in data["cards"]))
+                self.assertTrue(all(text_date("2028-03-08", locale) in c["transcript"] for c in data["cards"]))
                 with self.assertRaisesRegex(ValueError, "H01 lacks email0"):
                     guide(data, folder, 8081, {})
 
@@ -175,10 +182,12 @@ class Editions(unittest.TestCase):
                 Counter(d["stage"] for d in data["deals"]),
             )
             self.assertEqual(
-                [4000000, 6000000], [d["amount_minor"] for d in data["deals"] if d["owner"] == 10]
+                [money(40000, locale), money(60000, locale)],
+                [d["amount_minor"] for d in data["deals"] if d["owner"] == 10],
             )
             price = [p["unit_price_minor"] for p in data["products"]]
-            self.assertEqual(4000000, 2 * price[0] + price[16])
+            self.assertEqual(money(40000, locale), 2 * price[0] + price[16])
+            self.assertEqual({CURRENCY[locale]}, {r["currency"] for r in data["deals"] + data["products"]})
             rows = list(history(data))
             self.assertEqual(
                 Counter(email=6000, message=800, meeting=450, call=250, task=716, note=600),
@@ -195,7 +204,7 @@ class Editions(unittest.TestCase):
             data = build(locale, date(2027, 1, 1))
             deals = [d for d in data["deals"] if d["owner"] == "admin"]
             self.assertEqual(4, len(deals))
-            self.assertEqual(5450000, sum(d["amount_minor"] for d in deals))
+            self.assertEqual(money(54500, locale), sum(d["amount_minor"] for d in deals))
             self.assertEqual(6, sum(l["owner"] == "admin" for l in data["leads"]))
             tasks = [e for e in history(data) if e.get("assignee") == "admin"]
             self.assertEqual(13, len({e["subject"] for e in tasks}))
@@ -231,7 +240,7 @@ class Editions(unittest.TestCase):
                         m["kind"] == "email"
                         and m["links"] == meeting["links"]
                         and not m["outbound"]
-                        and meeting["day"] in m["body"]
+                        and text_date(meeting["day"], locale) in m["body"]
                         for m in events
                     )
                 )
@@ -240,7 +249,9 @@ class Editions(unittest.TestCase):
             ):
                 self.assertTrue(
                     any(
-                        m["kind"] == "meeting" and m["links"] == chat["links"] and m["day"] in chat["body"]
+                        m["kind"] == "meeting"
+                        and m["links"] == chat["links"]
+                        and text_date(m["day"], locale) in chat["body"]
                         for m in events
                     )
                 )
@@ -250,7 +261,9 @@ class Editions(unittest.TestCase):
             data = build(locale, date(2028, 2, 27))
             identities = data["contacts"] + data["leads"]
             names = [p["full_name"] for p in identities] + [s["display_name"] for s in data["seats"]]
-            self.assertEqual(len(names), len({name.split()[-1].casefold() for name in names}))
+            # Vietnamese people share family and given names, so the full name identifies them.
+            parts = (name if locale == "vi" else name.split()[-1] for name in names)
+            self.assertEqual(len(names), len({part.casefold() for part in parts}))
             for p in identities:
                 self.assertEqual(data["accounts"][p["account"]]["domain"], p["email"].split("@")[1])
                 self.assertTrue(p["title"])
@@ -304,9 +317,10 @@ class Editions(unittest.TestCase):
         for day, due in ((date(2028, 2, 28), "2028-02-29"), (date(2028, 3, 3), "2028-03-06")):
             for locale in LOCALES:
                 data = build(locale, day)
-                self.assertIn(due, data["inbox"][7])
+                self.assertIn(text_date(due, locale), data["inbox"][7])
                 self.assertIn(
-                    due, next(e["body"] for e in history(data) if e["kind"] == "email" and e["index"] == 7)
+                    text_date(due, locale),
+                    next(e["body"] for e in history(data) if e["kind"] == "email" and e["index"] == 7),
                 )
 
     def test_anchor(self):
@@ -319,6 +333,177 @@ class Editions(unittest.TestCase):
             self.assertTrue(
                 all(a["day"] <= data["day"] for a in history(data) if a["kind"] not in ("meeting", "task"))
             )
+
+
+# Wire values the screen renders in its own words.
+API_FIELDS = {"day", "close", "created", "origin"}
+STYLE_PAGE = Path(__file__).parents[2] / "docs/reference/ui-copy-style-vi.md"
+
+
+def strings(value):
+    if isinstance(value, str):
+        yield value
+    elif isinstance(value, list):
+        for item in value:
+            yield from strings(item)
+    elif isinstance(value, dict):
+        for key, item in value.items():
+            if key not in API_FIELDS:
+                yield from strings(item)
+
+
+def retired_words():
+    vocabulary = STYLE_PAGE.read_text().split("\n## Vocabulary\n")[1].split("\n## ")[0]
+    never = (line.split("|")[-2] for line in vocabulary.splitlines() if line.startswith("|"))
+    listed = {word for cell in never for word in re.findall(r"`([^`]+)`", cell)}
+    # "suất" is retired only as a licensed seat; "xác suất" keeps it.
+    return listed - {"suất"} | {"cơ hội", "trợ lý", "tác nhân", "phòng giao dịch"}
+
+
+def first_person(text):
+    forms = set()
+    rest = text.casefold()
+    if "chúng tôi" in rest:
+        forms.add("chúng tôi")
+        rest = rest.replace("chúng tôi", "")
+    forms.update(form for form in ("tôi", "mình", "em") if re.search(rf"\b{form}\b", rest))
+    return forms
+
+
+class VietnameseEdition(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        day = date(2028, 2, 29)
+        cls.data = build("vi", day)
+        cls.rows = list(history(cls.data))
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp)
+            export("vi", day, folder)
+            kit = json.loads((folder / "edition.json").read_text())
+            cls.cards = kit["cards"]
+            shown = [(folder / "index.html").read_text().replace(f"<h1>", "\n<h1>")]
+            shown += strings(json.loads((folder / "checks.json").read_text()))
+            for path in folder.glob("*.eml"):
+                message = BytesParser(policy=policy.default).parsebytes(path.read_bytes())
+                shown += [str(message["Subject"]), message.get_body(("plain",)).get_content()]
+        content = [{k: r[k] for k in ("subject", "body")} for r in cls.rows]
+        cls.texts = list(strings(cls.data)) + list(strings(cls.cards)) + list(strings(content)) + shown
+        cls.people = [p["full_name"] for p in cls.data["contacts"] + cls.data["leads"]] + [c["name"] for c in cls.cards]
+        cls.people += [s["display_name"] for s in cls.data["seats"]]
+
+    def test_names_are_wholly_vietnamese_or_wholly_foreign(self):
+        foreign = {f"{given} {family}" for given, family, _ in FOREIGN.values()}
+        vietnamese = [name for name in self.people if name not in foreign]
+        for name in vietnamese:
+            family, middle, given = name.split()
+            self.assertIn(family, FAMILIES)
+            self.assertIn(given, GIVEN[PEOPLE[name]["gender"]] + [PEOPLE[name]["given"]])
+            self.assertNotIn(name, PUBLIC_FIGURES)
+        for name in foreign:
+            self.assertFalse(set(name.split()) & {*FAMILIES, *GIVEN["m"], *GIVEN["f"]})
+        self.assertGreater(len(vietnamese), 0.99 * len(self.people))
+
+    def test_money_dates_companies_and_addresses_are_local(self):
+        for text in self.texts:
+            self.assertNotRegex(text, r"€|\bEUR\b|Co\., Ltd")
+            # Record ids, file names and reserved addresses are not prose.
+            self.assertNotRegex(re.sub(r'<h1>[^<]*·|href="[^"]*"', "", text), r"\b\d{4}-\d{2}-\d{2}\b")
+            for domain in re.findall(r"@([A-Za-z0-9.-]+[a-z])", text):
+                self.assertRegex(domain, r"(\.example|\.test)$")
+        streets = {a["address"]["line1"].split(" ", 1)[1] for a in self.data["accounts"]}
+        self.assertGreater(len(streets), 30)
+        for company in self.data["accounts"]:
+            self.assertEqual("Công ty TNHH " + company["display_name"], company["legal_name"])
+            self.assertTrue(company["domain"].endswith(".example"))
+
+    def test_wording(self):
+        words = retired_words()
+        self.assertGreater(len(words), 40)
+        pattern = re.compile("|".join(rf"(?<![\w.]){re.escape(w)}(?![\w.])" for w in sorted(words)), re.I)
+        for text in self.texts:
+            self.assertNotRegex(re.sub(r"<[^>]*>|\S+@\S+|\S+\.(example|eml|pdf|txt|jpg)\b", "", text), pattern)
+        written = "\n".join(self.texts)
+        for sentence in (
+            "Hai kỹ sư bên em cần đăng ký ra vào văn phòng.",
+            "hồ sơ thẩm định mà không cần tên khách hàng được không?",
+            "Dự kiến làm trong hai dịp cuối tuần.",
+            "Chi phí hỗ trợ nằm ở dòng cuối của báo giá.",
+        ):
+            self.assertIn(sentence, written)
+
+    def test_mail_greets_by_form_of_address_and_keeps_one_voice(self):
+        greeted = 0
+        for mail in (r for r in self.rows if r["kind"] == "email"):
+            text = mail["body"]
+            self.assertLessEqual(len(first_person(text)), 1, text)
+            if not mail["outbound"]:
+                continue
+            kind = "lead" if "lead" in mail["links"] else "contact"
+            name = self.data[kind + "s"][mail["links"][kind]]["full_name"]
+            self.assertTrue(text.startswith(f"Chào {address('vi', name)},\n"), text)
+            greeted += 1
+        self.assertGreater(greeted, 2000)
+
+    def test_tasks_and_chats_name_the_buyer_they_are_about(self):
+        named = 0
+        for row in (r for r in self.rows if r["kind"] in ("task", "message")):
+            kind = next(k for k in ("lead", "contact") if k in row["links"])
+            buyer = address("vi", self.data[kind + "s"][row["links"][kind]]["full_name"])
+            text = row["body"] if row["kind"] == "message" else row["subject"] + " " + row["body"]
+            for form in re.findall(r"\b(?:anh|chị) [A-ZĐ]\w+", text):
+                self.assertEqual(buyer, form, text)
+                named += 1
+        self.assertGreater(named, 300)
+
+    def test_repeated_questions_are_asked_in_several_ways(self):
+        openings = Counter(
+            r["body"].split("\n")[0]
+            for r in self.rows
+            if r["kind"] == "email" and not r["outbound"] and "contact" in r["links"]
+        )
+        access = [text for text in openings if re.search("đăng ký|vào|chuẩn bị|thẻ|bảo hộ|lắp đặt", text)]
+        self.assertGreaterEqual(len(access), 6)
+        self.assertGreater(len(openings), 100)
+
+    def test_job_titles_are_positions(self):
+        self.assertEqual(
+            {"Trưởng dự án", "Trưởng phòng Thu mua", "Kỹ sư", "Giám đốc"},
+            {c["title"] for c in self.data["contacts"]},
+        )
+
+    def test_mailboxes_are_plain_and_distinct(self):
+        identities = self.data["contacts"] + self.data["leads"]
+        for person in identities:
+            self.assertRegex(person["email"], r"^[a-z]+\.[a-z]+@[a-z]+\.example$")
+        self.assertEqual(["vu", "duc"], ascii_words("Vũ Đức"))
+
+
+class Settings(unittest.TestCase):
+    def test_language_and_currency_are_set_before_any_record(self):
+        expected = dict(
+            en=dict(base_language="en"),
+            de=dict(base_language="de"),
+            vi=dict(base_language="vi", base_currency="VND"),
+        )
+
+        class Written(Exception):
+            pass
+
+        for locale in LOCALES:
+            calls = []
+            seed = Seed.__new__(Seed)
+            seed.keys = {}
+            seed.save = seed.keys.__setitem__
+
+            def request(path, body=None, method=None, calls=calls):
+                calls.append((method, path, body))
+                if path != "installation/settings":
+                    raise Written
+
+            seed.request = request
+            with self.assertRaises(Written):
+                seed.load(build(locale, date(2028, 2, 29)), "")
+            self.assertEqual(("PATCH", "installation/settings", expected[locale]), calls[0])
 
 
 if __name__ == "__main__":

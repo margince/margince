@@ -12,17 +12,17 @@ from history import history
 
 TOPICS = {
     "H": "Home|Startseite|Trang chủ",
-    "L": "Leads|Leads|Khách hàng tiềm năng",
+    "L": "Leads|Leads|Lead",
     "R": "Research|Recherche|Nghiên cứu",
     "E": "Email|E-Mail|Email",
     "M": "Meetings|Termine|Cuộc họp",
-    "D": "Deals|Deals|Thương vụ",
-    "P": "Pipeline|Pipeline|Quy trình bán hàng",
+    "D": "Deals|Deals|Deal",
+    "P": "Pipeline|Pipeline|Pipeline",
     "O": "Offers|Angebote|Báo giá",
     "F": "Delivery and billing|Projekte und Abrechnung|Dự án và thanh toán",
     "Q": "Forecast|Prognose|Dự báo",
     "X": "Find records|Datensätze finden|Tìm hồ sơ",
-    "A": "Assistant and MCP|Assistent und MCP|Trợ lý và MCP",
+    "A": "Assistant and MCP|Assistent und MCP|Agent và MCP",
     "T": "Automation and access|Automatisierung und Zugriff|Tự động hóa và quyền truy cập",
 }
 
@@ -102,7 +102,7 @@ def guide(data, folder, port=None, records=None):
         '<section id="checks"><h2>' + tr("Rehearsal checks|Prüfpunkte|Các bước kiểm tra") + "</h2>",
         "<p>"
         + tr(
-            "These are expected outcomes. Some require additional actions, permissions or integrations. A link only identifies the starting record.|Dies sind Sollwerte. Einige Prüfungen erfordern weitere Schritte, Rechte oder Integrationen. Links zeigen nur den Ausgangsdatensatz.|Đây là kết quả mong đợi. Một số cần thao tác, quyền hoặc tích hợp bổ sung. Liên kết chỉ dẫn đến bản ghi ban đầu."
+            "These are expected outcomes. Some require additional actions, permissions or integrations. A link only identifies the starting record.|Dies sind Sollwerte. Einige Prüfungen erfordern weitere Schritte, Rechte oder Integrationen. Links zeigen nur den Ausgangsdatensatz.|Đây là kết quả mong đợi. Một số bước cần thêm thao tác, quyền hoặc tích hợp. Liên kết chỉ dẫn đến hồ sơ ban đầu."
         )
         + "</p>",
     ]

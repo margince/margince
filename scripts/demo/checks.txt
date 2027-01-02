@@ -17,7 +17,7 @@ L01 lead0 Answer the incoming request once and keep its source|Anfrage einmal be
 L02 lead130 Separate cold outreach from website requests|Kaltakquise von Webanfragen trennen|Tách tiếp cận chủ động khỏi yêu cầu trên web
 L03 lead0 Trace each score increase to buyer evidence|Jeden Punktzuwachs am Kundenbeleg prüfen|Đối chiếu từng lần tăng điểm với bằng chứng
 L04 lead600 Add a real reply and verify reactivation|Echte Antwort ergänzen und Reaktivierung prüfen|Thêm phản hồi thật và kiểm tra kích hoạt lại
-L05 lead250 Check the conversion links to one buyer and one deal|Umwandlung mit genau einem Kontakt und Deal prüfen|Kiểm tra liên kết sau chuyển đổi với một liên hệ và một cơ hội
+L05 lead250 Check the conversion links to one buyer and one deal|Umwandlung mit genau einem Kontakt und Deal prüfen|Kiểm tra liên kết sau chuyển đổi với một liên hệ và một deal
 L06 lead1 Test the country rule and its fallback|Länderregel und Auffangregel testen|Thử quy tắc quốc gia và phương án dự phòng
 L07 lead2 Replay the request then submit a different question|Anfrage wiederholen und danach neue Frage stellen|Gửi lại yêu cầu rồi đặt câu hỏi khác
 L08 lead3 Compare similar names using email and company|Ähnliche Namen über Adresse und Firma unterscheiden|Phân biệt tên giống nhau bằng email và công ty
@@ -49,7 +49,7 @@ R16 account40 Compare customer needs with seller capabilities|Bedarf und eigene 
 R17 account45 Work the company’s overdue task first, then give the later one a new date|Zuerst die überfällige Aufgabe der Firma erledigen, dann die spätere verschieben|Xử lý việc quá hạn của công ty trước, rồi đổi hạn việc còn lại
 E01 email0 Draft in the buyer’s thread with the correct recipient|Im Kundenverlauf an den richtigen Empfänger schreiben|Soạn đúng chuỗi và người nhận
 E02 inbox3 Neither absence nor bounce earns reply points|Abwesenheit und Rückläufer geben keine Antwortpunkte|Thư vắng mặt và trả lại không được điểm phản hồi
-E03 email7 Sending the drawing resolves only that promise|Versand der Zeichnung erfüllt nur diese Zusage|Gửi bản vẽ chỉ hoàn tất lời hứa đó
+E03 email7 Sending the drawing resolves only that promise|Versand der Zeichnung erfüllt nur diese Zusage|Gửi bản vẽ chỉ hoàn tất cam kết đó
 E04 message0 Promise a drawing in chat and check for one task|Zeichnung im Chat zusagen und genau eine Aufgabe prüfen|Hứa gửi bản vẽ trong tin nhắn và kiểm tra một việc
 E05 email8 Add a buyer promise and keep it separate from seller tasks|Kundenzusage ergänzen und von eigenen Aufgaben trennen|Thêm cam kết của khách và tách khỏi việc bên bán
 E06 email0 Verify access before sharing the message|Vor Freigabe Leserecht prüfen|Kiểm tra quyền trước khi chia sẻ thư
@@ -75,7 +75,7 @@ E25 email9 Check existing contact before proposing a new one|Vor Neuanlage beste
 E26 email50 Separate personal mail from business mail|Private und geschäftliche Post unterscheiden|Phân biệt thư riêng và công việc
 E27 email48 Attribute quoted text to the original author|Zitat dem ursprünglichen Autor zuordnen|Gán lời trích cho tác giả gốc
 E28 email2 Trace hidden mail to the applied preference|Ausgeblendete Post zur Einstellung zurückverfolgen|Truy nguyên thư bị ẩn đến tùy chọn
-E29 offer32 Confirm fitting both lines is included in €40,000 net|Montage beider Linien in 40.000 € netto bestätigen|Xác nhận lắp cả hai dây chuyền trong 40.000 € trước thuế
+E29 offer32 Confirm fitting both lines is included in €40,000 net|Montage beider Linien in 40.000 € netto bestätigen|Xác nhận 1.000.000.000 đồng trước thuế đã gồm lắp cả hai dây chuyền
 E30 offer32 Distinguish validity in 15 days from decision in eight|15 Tage Gültigkeit von Entscheidung in acht Tagen trennen|Phân biệt hiệu lực 15 ngày và quyết định sau tám ngày
 E31 message1 Complete only the request answered in chat|Nur die im Chat beantwortete Anfrage abschließen|Chỉ đóng yêu cầu đã trả lời trong tin nhắn
 E32 message2 Move one deadline without a second task|Frist verschieben ohne zweite Aufgabe|Đổi hạn mà không thêm việc
@@ -90,60 +90,60 @@ M08 meeting13 Trace a commitment to its speaker|Zusage zum Sprecher zurückverfo
 D01 deal1 Advance only when all stage conditions hold|Nur bei erfüllten Bedingungen weiterstufen|Chỉ chuyển khi đủ điều kiện
 D02 deal0 A committee date alone leaves the proposal open|Ausschusstermin allein lässt Angebot offen|Ngày họp hội đồng chưa đủ để chuyển giai đoạn
 D03 offer32 A draft is no proof of delivery|Entwurf belegt keinen Versand|Bản nháp chưa chứng minh đã gửi
-D04 lead0 Qualify once and verify a single opportunity|Einmal qualifizieren und genau einen Deal prüfen|Xác minh chỉ tạo một cơ hội sau đánh giá
+D04 lead0 Qualify once and verify a single opportunity|Einmal qualifizieren und genau einen Deal prüfen|Xác minh chỉ tạo một deal sau đánh giá
 D05 deal0 Resume contact without inventing a win|Kontakt wiederaufnehmen ohne Gewinn zu melden|Liên hệ lại mà không ghi nhận thắng
 D06 deal32 Accept only a confirmed decision date|Nur bestätigten Entscheidungstermin übernehmen|Chỉ nhận ngày quyết định đã xác nhận
 D07 deal32 Correct the price and inspect its source|Preis berichtigen und Quelle prüfen|Sửa giá và kiểm tra nguồn
 D08 deal180 Verify explicit refusal and loss reason|Absage und Verlustgrund prüfen|Kiểm tra từ chối và lý do thua
 D09 deal1 Do not skip an unsupported stage|Keine unbelegte Phase überspringen|Không bỏ qua giai đoạn thiếu bằng chứng
 D10 deal1 Disable automatic moves and verify no write|Automatik ausschalten und unveränderte Phase prüfen|Tắt tự động và kiểm tra giai đoạn giữ nguyên
-D11 deal2 Keep one opportunity per expansion|Je Erweiterung einen Deal behalten|Giữ một cơ hội cho mỗi lần mở rộng
+D11 deal2 Keep one opportunity per expansion|Je Erweiterung einen Deal behalten|Giữ một deal cho mỗi lần mở rộng
 D12 deal180 Respect the human decision to stay closed|Manuelle Entscheidung gegen Wiederöffnung beachten|Tôn trọng quyết định giữ đóng
 D13 deal0 Compare silence with the configured loss threshold|Funkstille mit Verlustschwelle vergleichen|So thời gian im lặng với ngưỡng thua
 D14 deal3 A requested pause is no refusal|Gewünschte Pause ist keine Absage|Yêu cầu chờ không phải từ chối
 D15 deal33 Verify the explicit 70% probability|Gesetzte 70 % prüfen|Kiểm tra xác suất đã đặt 70%
 D16 deal0 Reject stale evidence for a new change|Veralteten Beleg für neue Änderung ablehnen|Không dùng bằng chứng cũ để thay đổi mới
-D17 deal32 Retain EUR and the agreed net total|EUR und vereinbarten Nettobetrag behalten|Giữ EUR và tổng trước thuế
+D17 deal32 Retain EUR and the agreed net total|EUR und vereinbarten Nettobetrag behalten|Giữ VND và tổng trước thuế đã thống nhất
 D18 deal1 Do not undo a newer human edit|Neuere manuelle Änderung nicht zurücksetzen|Không hoàn tác sửa đổi mới hơn của người dùng
 D19 deal1 Review a selection without approving unrelated changes|Auswahl ohne fremde Freigaben prüfen|Duyệt mục đã chọn mà không duyệt mục khác
 D20 deal1 Replay identical evidence without a second change|Gleicher Beleg erzeugt keine zweite Änderung|Bằng chứng lặp không gây thay đổi thứ hai
 D21 deal32 Evaluate expiry using the reader’s day|Ablauf anhand des lokalen Tages prüfen|Đánh giá quá hạn theo ngày của người đọc
 D22 deal1 Apply late evidence once and retain history|Verspäteten Beleg einmal übernehmen und Verlauf erhalten|Áp dụng bằng chứng muộn một lần và giữ lịch sử
-D23 lead1 Review potential demand before creating a deal|Bedarf vor Deal-Anlage prüfen|Xem nhu cầu trước khi tạo cơ hội
+D23 lead1 Review potential demand before creating a deal|Bedarf vor Deal-Anlage prüfen|Xem nhu cầu trước khi tạo deal
 P01 deal32 Check the decision date eight days ahead|Entscheidung in acht Tagen prüfen|Kiểm tra ngày quyết định sau tám ngày
-P02 deal75 Follow the win into delivery|Gewinn zur Übergabe verfolgen|Theo cơ hội thắng sang bàn giao
+P02 deal75 Follow the win into delivery|Gewinn zur Übergabe verfolgen|Theo deal đã chốt sang bàn giao
 P03 deal180 Inspect the budget loss reason|Budget als Verlustgrund prüfen|Xem lý do thua do ngân sách
 P04 deal32 Match the board and list totals|Summen in Board und Liste vergleichen|So tổng trên bảng và danh sách
-P05 account320 Start a deal with the selected company|Deal bei ausgewählter Firma starten|Tạo cơ hội cho công ty đã chọn
+P05 account320 Start a deal with the selected company|Deal bei ausgewählter Firma starten|Tạo deal cho công ty đã chọn
 P06 deal181 Reopen and check the old closure in history|Wieder öffnen und alten Abschluss im Verlauf prüfen|Mở lại và kiểm tra lịch sử đóng
 P07 deal40 Switch pipeline with valid stage mapping|Pipeline mit passender Phase wechseln|Đổi quy trình với giai đoạn hợp lệ
-P08 deal2 Review similar opportunities before merging|Ähnliche Deals vor Zusammenführung prüfen|Xem cơ hội tương tự trước khi gộp
+P08 deal2 Review similar opportunities before merging|Ähnliche Deals vor Zusammenführung prüfen|Xem deal tương tự trước khi gộp
 P09 deal0 Compare silence with an explicit pause|Funkstille mit gewünschter Pause vergleichen|So im lặng với yêu cầu chờ
 P10 deal33 Correct acquisition source while retaining ownership|Quelle ändern und Zuständigkeit erhalten|Sửa nguồn và giữ người phụ trách
-P11 document40 Compare offer PDF and deal value|Angebotsdatei und Dealwert vergleichen|So tệp báo giá với giá trị cơ hội
+P11 document40 Compare offer PDF and deal value|Angebotsdatei und Dealwert vergleichen|So tệp báo giá với giá trị deal
 P12 account1 Identify the missing reviewer|Fehlende Prüfstelle erkennen|Xác định người duyệt còn thiếu
 P13 deal34 Check access after reassignment|Zugriff nach Übergabe prüfen|Kiểm tra quyền sau bàn giao
 P14 deal2 Keep the original win linked to its expansion|Ursprungsauftrag und Erweiterung zuordnen|Liên kết đơn thắng với mở rộng
-O01 offer32 Verify two €18,000 units plus €4,000 installation|Zwei Einheiten zu 18.000 € plus 4.000 € Montage prüfen|Kiểm tra hai bộ 18.000 € cộng 4.000 € lắp đặt
+O01 offer32 Verify two €18,000 units plus €4,000 installation|Zwei Einheiten zu 18.000 € plus 4.000 € Montage prüfen|Kiểm tra hai bộ 450.000.000 đồng cộng 100.000.000 đồng lắp đặt
 O02 offer33 Revise the quote and retain its prior version|Angebot mit erhaltener Vorversion ändern|Sửa báo giá và giữ bản trước
 O03 room1 Check exactly which documents the buyer sees|Sichtbare Dokumente aus Kundensicht prüfen|Kiểm tra tài liệu khách nhìn thấy
 O04 room2 Revoke access and retry the old link|Zugriff entziehen und alten Link testen|Thu hồi quyền rồi thử liên kết cũ
 O05 offer34 Check rounding on the rendered document|Rundung im Dokument prüfen|Kiểm tra làm tròn trên tài liệu
 O06 product0 A price change preserves issued offers|Geänderte Preise lassen alte Angebote intakt|Đổi giá không sửa báo giá đã phát hành
-O07 offer35 A rejected quote alone does not close the deal|Abgelehntes Angebot allein schließt Deal nicht|Từ chối báo giá chưa đóng cơ hội
+O07 offer35 A rejected quote alone does not close the deal|Abgelehntes Angebot allein schließt Deal nicht|Từ chối báo giá chưa đóng deal
 O08 contract0 Check required approval before release|Freigabe vor Veröffentlichung prüfen|Kiểm tra phê duyệt trước phát hành
 O09 room3 Share one file and keep the others private|Eine Datei teilen und übrige schützen|Chia sẻ một tệp và giữ riêng các tệp khác
-F01 project0 Trace delivery to the won opportunity|Projekt zum gewonnenen Deal verfolgen|Truy dự án về cơ hội thắng
+F01 project0 Trace delivery to the won opportunity|Projekt zum gewonnenen Deal verfolgen|Truy dự án về deal thắng
 F02 account91 Open overdue invoices and separate credit notes|Überfällige Rechnungen und Gutschriften trennen|Tách hóa đơn quá hạn và giấy báo có
 F03 project1 Identify the latest delivery risk|Aktuelles Projektrisiko erkennen|Xác định rủi ro giao hàng mới nhất
 F04 project2 Find a project by its exact identifier|Projekt über eindeutige Kennung finden|Tìm dự án bằng mã chính xác
 F05 contract1 Compare start date with closing day|Vertragsbeginn mit Abschluss vergleichen|So ngày bắt đầu hợp đồng với ngày chốt
 F06 contract2 Separate recurring income from setup fees|Laufende Einnahmen und Einrichtung trennen|Tách doanh thu định kỳ khỏi phí thiết lập
 F07 account100 Check partner credit without double counting|Partneranteil ohne Doppelzählung prüfen|Kiểm tra đóng góp đối tác không đếm đôi
-F08 account101 Follow a partner opportunity to its buyer|Partnerdeal zum Käufer verfolgen|Theo cơ hội đối tác đến khách mua
+F08 account101 Follow a partner opportunity to its buyer|Partnerdeal zum Käufer verfolgen|Theo deal đối tác đến khách mua
 F09 deal76 Verify close currency before aggregation|Abschlusswährung vor Summierung prüfen|Kiểm tra tiền tệ trước khi cộng
 F10 account92 Keep the last known balance during an outage|Letzten bekannten Saldo bei Ausfall bewahren|Giữ số dư cuối khi mất kết nối
-Q01 seat10 Filter by this seller for €100,000 open and €58,000 weighted|Für diese Auswahl 100.000 € offen und 58.000 € gewichtet prüfen|Lọc theo người này để xem 100.000 € mở và 58.000 € có trọng số
+Q01 seat10 Filter by this seller for €100,000 open and €58,000 weighted|Für diese Auswahl 100.000 € offen und 58.000 € gewichtet prüfen|Lọc theo người này để xem 2.500.000.000 đồng đang mở và 1.450.000.000 đồng có trọng số
 Q02 deal75 Verify a real win in the review period|Gewinn im Berichtszeitraum prüfen|Kiểm tra hợp đồng thắng trong kỳ
 Q03 seat10 Compare sales goal and booked revenue|Ziel und gebuchten Umsatz vergleichen|So mục tiêu và doanh thu đã ghi
 Q04 deal75 Compare past prediction with actual outcome|Frühere Prognose mit Ergebnis vergleichen|So dự báo trước với kết quả
@@ -177,15 +177,15 @@ A10 meeting8 Find a time without dispatching invitations|Termin ohne Einladungsv
 A11 contact3 Find a possible introduction with evidence|Mögliche Vorstellung mit Beleg finden|Tìm lời giới thiệu có bằng chứng
 A12 offer32 Explain the line items before revising|Positionen vor Änderung erläutern|Giải thích từng mục trước khi sửa
 A13 lead25 Preview event contacts and report duplicates|Messekontakte vorab auf Dubletten prüfen|Xem trước liên hệ sự kiện và báo trùng
-A14 lead600 Identify inactive leads without deleting|Ruhende Leads ohne Löschung erkennen|Xác định khách tiềm năng bất hoạt mà không xóa
+A14 lead600 Identify inactive leads without deleting|Ruhende Leads ohne Löschung erkennen|Xác định lead bất hoạt mà không xóa
 A15 project0 Cite the last change to the project|Letzte Projektänderung belegen|Dẫn nguồn thay đổi dự án gần nhất
 A16 email0 Verify the approved recipient without external delivery|Empfänger ohne externen Versand prüfen|Kiểm tra người nhận đã duyệt mà không gửi ra ngoài
 A17 email48 Correct the filing of one thread|Zuordnung eines Verlaufs korrigieren|Sửa liên kết một chuỗi thư
-A18 seat10 Prepare the scoped forecast with source deals|Prognose mit zugehörigen Deals erstellen|Lập dự báo theo phạm vi với cơ hội nguồn
+A18 seat10 Prepare the scoped forecast with source deals|Prognose mit zugehörigen Deals erstellen|Lập dự báo theo phạm vi với deal nguồn
 A19 email6 Respect the date before suggesting outreach|Wartefrist vor Kontaktvorschlag beachten|Tôn trọng ngày hẹn trước khi đề xuất liên hệ
 A20 seat14 Change only the current user’s preference|Nur eigene Einstellung ändern|Chỉ thay đổi tùy chọn của người hiện tại
 A21 account323 Confirm the exact target before archiving|Ziel vor Archivierung bestätigen|Xác nhận đúng mục trước lưu trữ
-A22 deal32 Open assistant context for the selected deal|Assistent für ausgewählten Deal öffnen|Mở trợ lý cho cơ hội đã chọn
+A22 deal32 Open assistant context for the selected deal|Assistent für ausgewählten Deal öffnen|Mở agent cho deal đã chọn
 T01 deal1 Inspect the proposed change and source together|Vorschlag mit Quelle prüfen|Xem thay đổi đề xuất cùng nguồn
 T02 seat8 Compare manager and seller access|Leitungsrechte und Vertriebsrechte vergleichen|So quyền quản lý và nhân viên
 T03 deal1 Separate approval from actual execution|Freigabe von Ausführung unterscheiden|Phân biệt phê duyệt và thực thi
@@ -193,7 +193,7 @@ T04 deal2 Reject approval after a conflicting edit|Nach widersprüchlicher Ände
 T05 contact1 Verify contact source and notice|Kontaktherkunft und Hinweis prüfen|Kiểm tra nguồn liên hệ và thông báo
 T06 contact2 Suppress further outreach after refusal|Nach Widerspruch weitere Ansprache sperren|Dừng liên hệ sau khi bị từ chối
 T07 seat0 Compare activity with recorded inference spend|Aktivität mit erfassten Modellkosten vergleichen|So hoạt động và chi phí mô hình đã ghi
-T08 seat14 Check assistant permissions before connecting|Vor Verbindung Assistentenrechte prüfen|Kiểm tra quyền trợ lý trước kết nối
+T08 seat14 Check assistant permissions before connecting|Vor Verbindung Assistentenrechte prüfen|Kiểm tra quyền agent trước kết nối
 T09 deal1 Replay one event without a second action|Ereignis ohne zweite Aktion wiederholen|Phát lại sự kiện mà không lặp hành động
 T10 seat14 Confirm locale and time zone|Sprache und Zeitzone bestätigen|Xác nhận ngôn ngữ và múi giờ
 T11 contact4 Check legal hold before erasure|Aufbewahrungspflicht vor Löschung prüfen|Kiểm tra nghĩa vụ lưu giữ trước khi xóa

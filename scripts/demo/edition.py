@@ -3,6 +3,8 @@
 from datetime import timedelta
 
 from cast import mailbox, profile, synthetic_name
+from localize import CURRENCY, local_amount, minor_units, text_date
+from people import ascii_words
 from stories import INBOX, INDUSTRIES, STORIES
 
 LOCALES = ("en", "de", "vi")
@@ -50,6 +52,19 @@ ENDING = [
     "sora",
     "tavo",
 ]
+# Vietnamese firms put the business type first: "Phân phối Bến Lau Xanh".
+VIETNAMESE_TYPES = [
+    "Cơ khí", "Công nghệ", "Phần mềm", "Nhân lực", "Tài chính", "Phân phối", "Tư vấn", "Vận tải",
+]  # fmt: skip
+VIETNAMESE_HEADS = [
+    "Bến Lau", "Đồi Mơ", "Suối Cọ", "Gió Đồng", "Mây Ngàn", "Sông Trăng", "Đá Bạc", "Hoa Gạo",
+    "Cánh Diều", "Lá Non", "Sóng Cát", "Nắng Sớm", "Rừng Quế", "Đèn Lồng", "Chim Lạc", "Thuyền Nan",
+    "Vườn Nhãn", "Cầu Tre", "Mưa Ngâu", "Sen Cạn",
+]  # fmt: skip
+VIETNAMESE_TAILS = [
+    "Xanh", "Vàng", "Đỏ", "Trắng", "Tím", "Biếc", "Lam", "Hồng", "Non", "Cao", "Xa", "Mới",
+    "Đông", "Tây", "Nam", "Bắc", "Thượng", "Hạ",
+]  # fmt: skip
 
 
 def zone(locale):
@@ -79,18 +94,33 @@ def build(locale, day):
     def product(i):
         return tr(industry(i)[2])
 
-    dates = dict(due=at(2), wait=at(4), next_day=next_workday(day))
+    currency = CURRENCY[locale]
+
+    def money(euros):
+        return minor_units(local_amount(euros, locale), currency)
+
+    dates = {
+        key: text_date(value, locale)
+        for key, value in dict(due=at(2), wait=at(4), next_day=next_workday(day)).items()
+    }
     accounts = []
     for i in range(350):
-        brand = ROOT[i % 20] + ENDING[i // 20]
+        if locale == "vi":
+            brand = VIETNAMESE_HEADS[i % 20] + " " + VIETNAMESE_TAILS[i // 20]
+            display_name = VIETNAMESE_TYPES[sector(i)] + " " + brand
+            domain = "".join(ascii_words(brand))
+        else:
+            brand = ROOT[i % 20] + ENDING[i // 20]
+            display_name = brand + " " + tr(industry(i)[1])
+            domain = brand.lower()
         accounts.append(
             dict(
-                display_name=brand + " " + tr(industry(i)[1]),
-                domain=brand.lower() + ".example",
+                display_name=display_name,
+                domain=domain + ".example",
                 industry=tr(industry(i)[1]),
                 product=product(i),
                 sector=sector(i),
-                **profile(i, sector(i), brand, locale, tr),
+                **profile(i, sector(i), display_name if locale == "vi" else brand, locale, tr),
             )
         )
     contacts = []
@@ -101,16 +131,16 @@ def build(locale, day):
         i = n % 350 if n < 700 else other[(n - 700) % len(other)]
         role = [
             "Project lead|Projektleitung|Trưởng dự án",
-            "Purchasing|Einkauf|Thu mua",
-            "Engineering|Technik|Kỹ thuật",
+            "Purchasing|Einkauf|Trưởng phòng Thu mua",
+            "Engineering|Technik|Kỹ sư",
             "Director|Geschäftsführung|Giám đốc",
         ][sum(c["account"] == i for c in contacts)]
         contacts.append(
             dict(
-                full_name=synthetic_name(n),
+                full_name=synthetic_name(n, locale),
                 title=tr(role),
                 account=i,
-                email=mailbox(synthetic_name(n), accounts[i]),
+                email=mailbox(synthetic_name(n, locale), accounts[i]),
             )
         )
     deals, stories = [], []
@@ -157,8 +187,8 @@ def build(locale, day):
             dict(
                 account=i,
                 stage=stage,
-                amount_minor=amount * 100,
-                currency="EUR",
+                amount_minor=money(amount),
+                currency=currency,
                 owner="admin"
                 if 34 <= n <= 37
                 else 10
@@ -199,7 +229,7 @@ def build(locale, day):
             dict(
                 account=i,
                 group=group,
-                full_name=synthetic_name(1200 + n),
+                full_name=synthetic_name(1200 + n, locale),
                 origin="website"
                 if n < 25
                 else "cold_outreach"
@@ -207,7 +237,7 @@ def build(locale, day):
                 else "event"
                 if n == 25
                 else None,
-                email=mailbox(synthetic_name(1200 + n), accounts[i]),
+                email=mailbox(synthetic_name(1200 + n, locale), accounts[i]),
                 title=tr(industry(i)[3]),
                 created=at(-120 - n % 490 if n >= 520 else 0),
                 owner="admin" if n in (8, 9, 10, 26, 71, 131) else 0 if n < 5 else 1 + n % 7,
@@ -215,7 +245,7 @@ def build(locale, day):
         )
     seats = [
         dict(
-            display_name=synthetic_name(2100 + i),
+            display_name=synthetic_name(2100 + i, locale),
             email=f"seat{i}@lattice.example",
             role="manager" if i in (8, 9) else "rep",
         )
@@ -238,13 +268,13 @@ def build(locale, day):
                 + tr(
                     [
                         "Standard|Standard|Tiêu chuẩn",
-                        "Plus|Plus|Mở rộng",
+                        "Plus|Plus|Nâng cao",
                         "Service|Service|Dịch vụ",
                         "Pilot|Pilot|Thử nghiệm",
                     ][i // 8]
                 ),
-                unit_price_minor=(18000 if i == 0 else 4000 if i == 16 else 2000 + i * 250) * 100,
-                currency="EUR",
+                unit_price_minor=money(18000 if i == 0 else 4000 if i == 16 else 2000 + i * 250),
+                currency=currency,
             )
             for i in range(25)
         ],
