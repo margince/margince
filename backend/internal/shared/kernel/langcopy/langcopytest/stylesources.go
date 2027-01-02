@@ -199,6 +199,11 @@ func jsBody(pattern string) (string, error) {
 // An ASCII retired word is an English loan, which may take an English plural.
 var printable = regexp.MustCompile(`^[\x20-\x7e]+$`)
 
+// spaced lets a line break or a nonbreaking space split a term's words.
+func spaced(term string) string {
+	return strings.ReplaceAll(regexp.QuoteMeta(term), " ", `[\s\p{Z}]+`)
+}
+
 // vocabulary reads the retired words as copy-style-vi.census.ts does, and keeps
 // the compounds that hold one of them.
 func vocabulary(words, kept []string) (retired, ordinary *regexp.Regexp, err error) {
@@ -207,7 +212,7 @@ func vocabulary(words, kept []string) (retired, ordinary *regexp.Regexp, err err
 	}
 	alternatives := make([]string, len(words))
 	for i, w := range words {
-		alternatives[i] = regexp.QuoteMeta(w)
+		alternatives[i] = spaced(w)
 		if printable.MatchString(w) {
 			alternatives[i] += "s?"
 		}
@@ -216,7 +221,7 @@ func vocabulary(words, kept []string) (retired, ordinary *regexp.Regexp, err err
 	var compounds []string
 	for _, compound := range kept {
 		if retired.MatchString(compound) {
-			compounds = append(compounds, regexp.QuoteMeta(compound))
+			compounds = append(compounds, spaced(compound))
 		}
 	}
 	if len(compounds) == 0 {

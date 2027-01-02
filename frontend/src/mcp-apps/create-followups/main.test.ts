@@ -491,7 +491,7 @@ describe("the duplicate card in the host's language", () => {
     speak("vi");
     proxies = false;
     const root = mount();
-    await press(root, "Nhờ trợ lý quyết định");
+    await press(root, "Nhờ agent quyết định");
     expect(asked[0]).toMatch(/^Merge the contact /);
   });
 });

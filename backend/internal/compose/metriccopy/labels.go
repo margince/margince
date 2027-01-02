@@ -18,7 +18,7 @@ var Labels = struct{ OwnerMissing, Unassigned, ForecastContribution, PipelineCon
 	Meeting:              langcopy.Phrase{En: "Meeting", De: "Besprechung", Vi: "Cuộc họp"},
 	Introduction:         langcopy.Phrase{En: "Introduction", De: "Vorstellung", Vi: "Lời giới thiệu"},
 	MetricRetired:        langcopy.Phrase{En: "Metric no longer available", De: "Kennzahl nicht mehr verfügbar", Vi: "Chỉ số không còn khả dụng"},
-	OwnerMissing:         langcopy.Phrase{En: "Owner not recorded", De: "Verantwortliche Person nicht erfasst", Vi: "Chưa ghi nhận người chịu trách nhiệm"},
+	OwnerMissing:         langcopy.Phrase{En: "Owner not recorded", De: "Verantwortliche Person nicht erfasst", Vi: "Chưa ghi nhận người phụ trách"},
 	Unassigned:           langcopy.Phrase{En: "Unassigned", De: "Nicht zugewiesen", Vi: "Chưa phân công"},
 	ForecastContribution: langcopy.Phrase{En: "Forecast contribution", De: "Prognosebeitrag", Vi: "Khoản đóng góp vào dự báo"},
 }
@@ -115,7 +115,7 @@ var FigureWords = struct{ Range, Unpriced, Collecting, RestrictedHistory langcop
 // ForecastLabels name the parts of a forecast landing and the two ends of its
 // range. The compose package keys them by the forecast context it owns.
 var ForecastLabels = struct{ Won, Supported, Upside, Call, Open, Landing, RangeLow, RangeHigh langcopy.Phrase }{
-	Won:       langcopy.Phrase{En: "Won", De: "Gewonnen", Vi: "Đã thắng"},
+	Won:       langcopy.Phrase{En: "Won", De: "Gewonnen", Vi: "Thắng"},
 	Supported: langcopy.Phrase{En: "Supported open", De: "Belegte offene Deals", Vi: "Deal đang mở có bằng chứng hỗ trợ"},
 	Upside:    langcopy.Phrase{En: "Additional upside", De: "Zusätzliches Potenzial", Vi: "Tiềm năng tăng thêm"},
 	Call:      langcopy.Phrase{En: "Recorded forecast", De: "Erfasste Prognose", Vi: "Dự báo đã ghi nhận"},
@@ -129,7 +129,7 @@ var ForecastLabels = struct{ Won, Supported, Upside, Call, Open, Landing, RangeL
 // them by the outcome it owns.
 var CohortOutcomes = struct{ Advanced, Won, Lost, Regressed, LeftPipeline, Unresolved, HistoryPartial, Accepted, Qualified, Disqualified langcopy.Phrase }{
 	Advanced:       langcopy.Phrase{En: "Moved to a later stage", De: "In eine spätere Phase gewechselt", Vi: "Đã sang giai đoạn sau"},
-	Won:            langcopy.Phrase{En: "Won", De: "Gewonnen", Vi: "Đã thắng"},
+	Won:            langcopy.Phrase{En: "Won", De: "Gewonnen", Vi: "Thắng"},
 	Lost:           langcopy.Phrase{En: "Lost", De: "Verloren", Vi: "Thua"},
 	Regressed:      langcopy.Phrase{En: "Moved back", De: "In eine frühere Phase zurück", Vi: "Đã lùi về giai đoạn trước"},
 	LeftPipeline:   langcopy.Phrase{En: "Moved to another pipeline", De: "In eine andere Pipeline gewechselt", Vi: "Đã chuyển sang pipeline khác"},
