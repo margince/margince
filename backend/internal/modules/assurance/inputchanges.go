@@ -131,6 +131,12 @@ var inputChanges = map[string]InputChange{
 	"company.restored": {ScopeSignal, "a restored company's signals come back unjudged"},
 	"company.merged":   {ScopeSignal, "the surviving company now carries the other one's signals"},
 
+	"contact.created":  {ScopeNone, "who a meeting guest is decides only whether a held meeting was internal; the next run reads it"},
+	"contact.updated":  {ScopeNone, "who a meeting guest is decides only whether a held meeting was internal; the next run reads it"},
+	"contact.archived": {ScopeNone, "who a meeting guest is decides only whether a held meeting was internal; the next run reads it"},
+	"contact.restored": {ScopeNone, "who a meeting guest is decides only whether a held meeting was internal; the next run reads it"},
+	"contact.merged":   {ScopeNone, "who a meeting guest is decides only whether a held meeting was internal; the next run reads it"},
+
 	"forecast.created": {ScopeWorkspace, "a call submitted after the reading was not judged against it"},
 	"forecast.exception_resolved": {
 		ScopeNone, "an answer changes the finding itself, and the list shows that at once",

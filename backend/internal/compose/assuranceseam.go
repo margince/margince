@@ -27,6 +27,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/dealrole"
 	"github.com/margince/margince/backend/internal/shared/kernel/dealseat"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/meetingoutcome"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 	"github.com/margince/margince/backend/internal/shared/kernel/relstrength"
 )
@@ -333,7 +334,7 @@ func customerProgressAnyAudienceSQL(alias, evidence, asOf string) string {
 // recorded as held that names no customer. A meeting only colleagues attended is
 // neither, whatever record it is filed on. The caller has read it off the deal.
 func customerOrDealMeetingSQL(alias string) string {
-	return "((" + activities.CustomerMeetingSQL(alias) + " OR (" + alias + ".kind = 'meeting' AND " + alias + ".meeting_status = 'held'))" +
+	return "((" + activities.CustomerMeetingSQL(alias) + " OR (" + alias + ".kind = 'meeting' AND " + meetingoutcome.HeldSQL(alias) + "))" +
 		" AND (" + alias + ".kind <> 'meeting' OR NOT " + activities.ColleaguesOnlyMeetingSQL(alias) + "))"
 }
 

@@ -170,7 +170,7 @@ func ColleaguesOnlyMeetingSQL(alias string) string {
 		scopeUnbounded, scopeUnbounded, scopeUnbounded)
 	return `((SELECT count(DISTINCT coalesce(ap.user_id::text, ap.contact_id::text, lower(ap.address))) FILTER (WHERE NOT coalesce(` + room + `, false)) >= 2
 	              AND NOT coalesce(bool_or(` + outside + `), false)
-	            FROM activity_participant ap WHERE ap.activity_id = ` + alias + `.id))`
+	            FROM activity_participant ap WHERE ap.activity_id = ` + alias + `.id AND ` + auth.ParticipantStandsSQL("ap", alias) + `))`
 }
 
 // outsideParticipantSQL holds when participant row ap is a guest: no seat, room,
