@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
@@ -26,6 +27,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
@@ -68,6 +70,33 @@ func taskStillOpenTx(ctx context.Context, tx pgx.Tx, task ids.UUID) (bool, error
 	}
 	return open, nil
 }
+
+// retireDecisionTask archives an answered decision's task, unless somebody
+// finished it or moved it off the deal.
+func retireDecisionTask(store *activities.Store) assurance.RetireTaskFunc {
+	return func(ctx context.Context, tx pgx.Tx, deal, task ids.UUID) error {
+		var live bool
+		if err := tx.QueryRow(ctx, `
+			SELECT EXISTS (SELECT 1 FROM activity a JOIN activity_link al ON al.activity_id = a.id
+			 WHERE a.id = $1 AND al.deal_id = $2 AND NOT a.is_done AND a.archived_at IS NULL)`,
+			task, deal).Scan(&live); err != nil {
+			return fmt.Errorf("compose: reading the decision's task: %w", err)
+		}
+		if !live {
+			return nil
+		}
+		// The system filed the task, so the system takes it back, whoever answered.
+		return store.ArchiveActivityTx(principal.SystemActing(ctx, decisionTaskActor), tx, ids.From[ids.ActivityKind](task), nil)
+	}
+}
+
+// answeringAssuranceStore is the store a human's answer goes through.
+func answeringAssuranceStore(pool *pgxpool.Pool) *assurance.Store {
+	return assurance.NewStore(InstallationDB(pool)).WithSignalDecision(DecideAssuranceSignal).
+		WithRetireTask(retireDecisionTask(activities.NewStore(InstallationDB(pool))))
+}
+
+const decisionTaskActor = "assurance_decision"
 
 // bundleTaskSource names this writer in the activity's natural key.
 var bundleTaskSource = provenance.AssuranceTaskSource
@@ -144,7 +173,11 @@ func mintBundleTask(
 // that re-scans opens a fresh cycle with a new id. A cycle-keyed name would
 // then differ on the one attempt it exists to deduplicate.
 func runTaskKey(subject subjectFindings, runID ids.UUID) string {
-	return subject.kind + ":" + subject.id.String() + ":" + runID.String()
+	key := subject.kind + ":" + subject.id.String() + ":" + runID.String()
+	if subject.decision {
+		key += ":decision"
+	}
+	return key
 }
 
 // unassignableSeat reports whether the refusal was about WHO the task was aimed
@@ -205,7 +238,7 @@ func writeBundleTask(
 func adoptOpenTask(
 	ctx context.Context, deps bundleDeps, subject subjectFindings,
 ) (ids.UUID, bool, error) {
-	known, err := deps.bundles.TaskIDsForSubject(ctx, subject.kind, subject.id)
+	known, err := deps.bundles.TaskIDsForSubject(ctx, subject.kind, subject.id, subject.decision)
 	if err != nil {
 		return ids.UUID{}, false, fmt.Errorf("compose: reading the subject's earlier tasks: %w", err)
 	}

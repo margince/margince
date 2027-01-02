@@ -199,6 +199,27 @@ func TestBootstrapSeedsTheAiModelRatePriceSheet(t *testing.T) {
 	}
 }
 
+// TestBootstrapSeedsTheDefaultPipelinesExitCriteria proves a new installation
+// can move a deal forward from every open stage that has a later one.
+func TestBootstrapSeedsTheDefaultPipelinesExitCriteria(t *testing.T) {
+	t.Parallel()
+	e := apptest.SetupApp(t)
+	e.BootstrapWorkspace(t)
+	var blocked, seeded int
+	if err := e.Owner.QueryRow(context.Background(), `
+		SELECT count(*) FILTER (WHERE crit.n = 0), coalesce(sum(crit.n), 0) FROM stage s
+		  JOIN pipeline p ON p.id = s.pipeline_id AND p.is_default
+		 CROSS JOIN LATERAL (SELECT count(*) AS n FROM stage_exit_criterion c
+		        WHERE c.stage_id = s.id AND c.required AND c.archived_at IS NULL) crit
+		 WHERE s.semantic = 'open' AND EXISTS (SELECT 1 FROM stage l WHERE l.pipeline_id = s.pipeline_id
+		        AND l.semantic = 'open' AND l.position > s.position)`).Scan(&blocked, &seeded); err != nil {
+		t.Fatal(err)
+	}
+	if blocked != 0 || seeded == 0 {
+		t.Fatalf("%d open stages ask for nothing with %d criteria seeded, want none blocked", blocked, seeded)
+	}
+}
+
 // TestBootBindsWithoutReadingASpentBootstrapSecret is the restart an operator
 // who followed ADR-0061 §2 actually performs. The ADR permits deleting the
 // bootstrap secret once the company exists, and the deploy entrypoint stops

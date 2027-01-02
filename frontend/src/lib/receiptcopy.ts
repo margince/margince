@@ -49,6 +49,7 @@ export function receiptSummary(
   if (receipt.completed_change && !receipt.summary) {
     return completedChangeSummary(receipt.completed_change, t, locale);
   }
+  if (isMissedEstimate(receipt)) return t("home.receipt.dateMissed");
   const change = receipt.close_date_change;
   if (!change) {
     const fields = summaryFieldsLine(receipt.summary_parts, summaryWords(t));
@@ -72,6 +73,16 @@ export function receiptSummary(
   ]
     .filter(Boolean)
     .join(" · ");
+}
+
+// The sweep's question about a missed estimate moves no field, so it is the one
+// close-date correction that arrives without values.
+function isMissedEstimate(receipt: Receipt): boolean {
+  return (
+    receipt.source === "correction" &&
+    receipt.kind === "close_date_correction" &&
+    !receipt.close_date_change
+  );
 }
 
 function dateSummaryKey(receipt: Receipt): MessageKey {
@@ -124,7 +135,11 @@ export function receiptHeadline(
   locale: Locale,
   zone: string,
 ): string {
-  if (receipt.close_date_change || !receipt.headline) {
+  if (
+    receipt.close_date_change ||
+    isMissedEstimate(receipt) ||
+    !receipt.headline
+  ) {
     return receiptSummary(receipt, t, locale, zone);
   }
   return receipt.headline;

@@ -271,9 +271,9 @@ func readPipelines(ctx context.Context, tx pgx.Tx, where string, args []any) ([]
 
 // defaultStages is the seeded pipeline shape a fresh workspace gets.
 var defaultStages = []StageInput{
-	{Name: "Qualified", Position: 1, Semantic: string(DealOpen), WinProbability: 10, NameTranslations: seededTranslations("Qualified")},
-	{Name: "Discovery", Position: 2, Semantic: string(DealOpen), WinProbability: 25, NameTranslations: seededTranslations("Discovery")},
-	{Name: "Proposal", Position: 3, Semantic: string(DealOpen), WinProbability: 50, NameTranslations: seededTranslations("Proposal")},
+	{Name: seededStageQualified, Position: 1, Semantic: string(DealOpen), WinProbability: 10, NameTranslations: seededTranslations(seededStageQualified)},
+	{Name: seededStageDiscovery, Position: 2, Semantic: string(DealOpen), WinProbability: 25, NameTranslations: seededTranslations(seededStageDiscovery)},
+	{Name: seededStageProposal, Position: 3, Semantic: string(DealOpen), WinProbability: 50, NameTranslations: seededTranslations(seededStageProposal)},
 	{Name: "Negotiation", Position: 4, Semantic: string(DealOpen), WinProbability: 75, NameTranslations: seededTranslations("Negotiation")},
 	{Name: defaultWonStageName, Position: 5, Semantic: string(SemanticWon), WinProbability: 100, NameTranslations: seededTranslations(defaultWonStageName)},
 	{Name: defaultLostStageName, Position: 6, Semantic: string(SemanticLost), WinProbability: 0, NameTranslations: seededTranslations(defaultLostStageName)},
@@ -294,14 +294,17 @@ func (s *Store) SeedDefaults(ctx context.Context) error {
 // the workspace/admin/role inserts, so the tenant and its defaults are all
 // committed or all rolled back. The caller must have bound the workspace
 // GUC and a system actor on ctx.
-func (s *Store) SeedDefaultsTx(ctx context.Context, tx pgx.Tx) error {
+func (s *Store) SeedDefaultsTx(ctx context.Context, tx pgx.Tx, language string) error {
 	if err := auth.RequireSystem(ctx); err != nil {
 		return err
 	}
-	_, err := createPipelineTx(ctx, tx, CreatePipelineInput{
+	pipeline, err := createPipelineTx(ctx, tx, CreatePipelineInput{
 		Name: "Sales", IsDefault: true, Position: 0, Stages: defaultStages,
 	})
-	return err
+	if err != nil {
+		return err
+	}
+	return seedExitCriteria(ctx, tx, pipeline, language)
 }
 
 // StageSeed is one configured open stage of the bootstrap pipeline

@@ -165,3 +165,34 @@ export const EditHidesKeyPhone: Story = {
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
 };
+
+/** A stage Margince cannot move deals out of, with what an admin may add. */
+export const BlockedWithSuggestions: Story = {
+  render: () => (
+    <Served answer={() => jsonResponse({ data: [] })}>
+      <StageExitCriteria
+        stage={{
+          id: STAGE_ID,
+          pipeline_id: "44444444-4444-4444-8444-444444444444",
+          name: "Discovery",
+          position: 2,
+          semantic: "open",
+          win_probability: 25,
+          deal_count: 3,
+          automatic_move: {
+            enabled: true,
+            ready: false,
+            blocked_reason: "no_criteria",
+            suggested_criteria: [
+              { code: "buyer_need", kind: "buyer_confirmed" },
+              { code: "next_step", kind: "custom" },
+            ],
+          },
+        }}
+        stageId={STAGE_ID}
+        stageName="Discovery"
+        canEdit
+      />
+    </Served>
+  ),
+};

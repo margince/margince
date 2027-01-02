@@ -238,7 +238,16 @@ func NormalisedSubjectSQL(column string) string {
 // AnsweredSQL is true when the inbound row under the given alias has an
 // answer no later than until. It renders no placeholder of its own.
 func AnsweredSQL(inbound, until string) string {
-	arms := answerArms(inbound, until)
+	return anyArmSQL(answerArms(inbound, until))
+}
+
+// RepliedSQL is AnsweredSQL by our reply alone, on the message's thread or split
+// off it. A call or a mail about something else does not count.
+func RepliedSQL(inbound, until string) string {
+	return anyArmSQL(ourReplyArms(inbound, until))
+}
+
+func anyArmSQL(arms []answerArm) string {
 	exists := make([]string, 0, len(arms))
 	for _, arm := range arms {
 		exists = append(exists, "EXISTS (SELECT 1 "+arm.from+")")

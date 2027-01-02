@@ -864,6 +864,7 @@ closedatememory_integration_test.go
 closedateoverlap_integration_test.go
 closedateownerwindow_integration_test.go
 closedatepace_integration_test.go
+closedateprovenance_integration_test.go
 closedatestability_integration_test.go
 closedsetrefusalbudget_test.go
 closingmail_integration_test.go
@@ -1384,6 +1385,8 @@ deactivationendscapture_integration_test.go
 dealclosefacts.go
 dealcloselost.go
 dealcloselost_integration_test.go
+dealcloserule.go
+dealcloserule_test.go
 dealclosetasks_integration_test.go
 dealcommitments.go
 dealcommitments_integration_test.go
@@ -1400,6 +1403,13 @@ dealprobabilitysetter_integration_test.go
 dealrefile_integration_test.go
 dealrefilerecovery_integration_test.go
 dealrefiletrigger.go
+dealreplay_integration_test.go
+dealreplaycases_integration_test.go
+dealreplaymodel_integration_test.go
+dealreplayobserve_integration_test.go
+dealreplaypage_integration_test.go
+dealreplaypasses_integration_test.go
+dealreplayseed_integration_test.go
 dealrequestbasis_integration_test.go
 dealroomtimeline.go
 dealroomtimeline_test.go
@@ -1425,6 +1435,9 @@ dealsuggestionseam.go
 dealsuggestionstore_integration_test.go
 dealsuggestiontotals_integration_test.go
 dealsuggestionworklist_integration_test.go
+dealundecided.go
+dealundecided_integration_test.go
+dealundecided_test.go
 dealverdict_integration_test.go
 dealverdictinput.go
 dealverdictjudge.go
@@ -1435,6 +1448,7 @@ dealverdictrecovery_integration_test.go
 dealverdictscope.go
 dealverdictscope_integration_test.go
 dealverdictstagemove_integration_test.go
+dealverdictstageready_integration_test.go
 dealverdictuseragent_integration_test.go
 dealviability_integration_test.go
 decisionhandlers.go
@@ -2301,6 +2315,8 @@ margincechanges_integration_test.go
 margincechangesdisplay_integration_test.go
 margincecheck.go
 margincecheck_test.go
+margincereview.go
+margincereview_integration_test.go
 mcpappviews.go
 mcpclientcheck.go
 mcpclientcheck_test.go
@@ -2725,6 +2741,7 @@ replydraftmodel.go
 replydraftvoice.go
 replygreetingregister_integration_test.go
 replylanguage_integration_test.go
+replyowedclose_integration_test.go
 replythreadcorrespondent_integration_test.go
 report.go
 report_activitypopulation_integration_test.go

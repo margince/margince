@@ -157,6 +157,13 @@ func TestEveryLadderWriteKeepsItsShapeAndMovesItsVersion(t *testing.T) {
 		t.Fatalf("won above the open run → %d %v, want 422 closing_stage_before_open", status, answer)
 	}
 	moves("a refused change", false)
+	// The seeded stage asks for criteria, and a closing stage may have none.
+	if status, _ := patch(seeded.Open, AnyMap{"semantic": "lost"}); status != http.StatusUnprocessableEntity {
+		t.Fatalf("a stage with criteria to lost → %d, want 422", status)
+	}
+	moves("a refused stage type", false)
+	removeCriteria(t, e, seeded.Open)
+	version = readOrderedPipeline(t, e, seeded.PipelineID).Version
 	// Turning the first stage into a closing one slides it behind the open run.
 	if status, answer := patch(seeded.Open, AnyMap{"semantic": "lost"}); status != http.StatusOK {
 		t.Fatalf("the first stage to lost → %d %v, want 200", status, answer)
@@ -301,4 +308,21 @@ func pipelineIDs(pipelines []orderedPipeline) []string {
 		out[i] = p.ID
 	}
 	return out
+}
+
+func removeCriteria(t *testing.T, e *apptest.AppEnv, stageID string) {
+	t.Helper()
+	path := "/v1/stages/" + stageID + "/exit-criteria"
+	var list struct {
+		Data []struct {
+			ID string `json:"id"`
+		} `json:"data"`
+	}
+	mustCall(t, e, http.MethodGet, path, nil, http.StatusOK, &list)
+	if len(list.Data) == 0 {
+		t.Fatal("the seeded stage has no criteria to remove")
+	}
+	for _, criterion := range list.Data {
+		mustCall(t, e, http.MethodDelete, path+"/"+criterion.ID, nil, http.StatusNoContent, nil)
+	}
 }

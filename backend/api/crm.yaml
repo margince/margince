@@ -9494,7 +9494,8 @@ paths:
       x-mcp-tool: { verb: read_view, tier: auto_execute, scope: read }
       summary: What has been observed about this deal against its stage's criteria.
       description: |
-        The evidence ledger for one deal, newest observation first.
+        The evidence ledger for one deal, newest observation first. `stage_check` adds what the
+        deal's current stage asks for, and whether each criterion is met.
 
         Refuted claims are INCLUDED and carry `refuted_at`. A reader asking what
         a stage move rested on needs the claim that was withdrawn as much as the
@@ -67910,6 +67911,7 @@ components:
         archived_at: { type: [string, 'null'], format: date-time }
         version: { $ref: '#/components/schemas/RowVersion' }
         exit_criteria: { $ref: '#/components/schemas/StageExitCriteriaCounts' }
+        automatic_move: { $ref: '#/components/schemas/StageAutomaticMove' }
         name_translations: { $ref: '#/components/schemas/LabelTranslations' }
         deal_count:
           type: integer
@@ -67920,6 +67922,64 @@ components:
             deals, because a zero would claim the stage is empty. `archiveStage` refuses with
             `stage_occupied` on every live deal, counted whether or not the caller may see it, so
             a zero here does not guarantee the removal succeeds.
+
+    StageAutomaticMove:
+      type: object
+      readOnly: true
+      description: >-
+        Whether Margince can move a deal forward out of this stage by itself. Present on an
+        open stage with a later open stage in its pipeline, and absent on every other stage.
+      required: [enabled, ready]
+      properties:
+        enabled:
+          type: boolean
+          description: >-
+            The installation switch for automatic stage moves. Each deal owner also has their
+            own switch: a pipeline read does not report it, and a deal's stage check answers
+            false when the owner has switched moves off or the deal has no live owner.
+        ready: { type: boolean, description: The stage asks for something an automatic move can check. }
+        blocked_reason:
+          type: string
+          enum: [no_criteria, optional_only, manual_only]
+          x-extensible-enum: true
+          description: >-
+            Why the stage is not ready. `manual_only` means a required criterion is settled by its
+            own record, such as a signed document, so a human moves the deal.
+        suggested_criteria:
+          type: array
+          items: { $ref: '#/components/schemas/SuggestedExitCriterion' }
+          description: Starting points for a stage that asks for nothing. Nothing is saved until an admin adds one.
+
+    SuggestedExitCriterion:
+      type: object
+      required: [code, kind]
+      properties:
+        code: { type: string, enum: [buyer_need, next_step], x-extensible-enum: true, description: 'Names the suggestion, for a client to word.' }
+        kind: { type: string, enum: [buyer_confirmed, event_held, document_signed, role_identified, terms_accepted, custom, legal_reviewed], x-extensible-enum: true }
+
+    DealStageCheck:
+      type: object
+      readOnly: true
+      description: What the deal's current stage asks for, and which of it the evidence shows.
+      required: [stage_id, stage_name, criteria]
+      properties:
+        stage_id: { type: string, format: uuid }
+        stage_name: { type: string }
+        stage_name_translations: { $ref: '#/components/schemas/LabelTranslations' }
+        automatic_move: { $ref: '#/components/schemas/StageAutomaticMove' }
+        criteria:
+          type: array
+          items: { $ref: '#/components/schemas/DealStageCriterion' }
+
+    DealStageCriterion:
+      type: object
+      required: [criterion_id, label, kind, required, met]
+      properties:
+        criterion_id: { type: string, format: uuid }
+        label: { type: string }
+        kind: { type: string, enum: [buyer_confirmed, event_held, document_signed, role_identified, terms_accepted, custom, legal_reviewed], x-extensible-enum: true }
+        required: { type: boolean }
+        met: { type: boolean, description: The evidence recorded on this deal settles the criterion. }
 
     StageExitCriteriaCounts:
       type: object
@@ -68076,6 +68136,9 @@ components:
       properties:
         data: { type: array, items: { $ref: '#/components/schemas/StageEvidence' } }
         page: { $ref: '#/components/schemas/PageInfo' }
+        stage_check:
+          allOf: [{ $ref: '#/components/schemas/DealStageCheck' }]
+          description: Present for an open deal, for a caller who may read pipelines.
 
     DealWinEvidence:
       type: object
@@ -79535,6 +79598,13 @@ components:
           description: >-
             The most recent run that still found it. A finding seen for weeks is a
             different thing from one that appeared last night.
+        review_at:
+          type: string
+          format: date-time
+          description: >-
+            The date an open finding was deferred to with `remind_later`. It stays after
+            that date passes, which is when the review is due. Absent on a finding nobody
+            deferred.
         inputs_changed:
           type: boolean
           nullable: true
@@ -96357,6 +96427,7 @@ components:
           description: The deal's changes, newest first.
         next_cursor: { type: string, description: Where the next page starts; absent on the last page. }
         last_check: { $ref: '#/components/schemas/DealMarginceCheck' }
+        review: { $ref: '#/components/schemas/DealMarginceReview' }
 
     DealMarginceCheck:
       type: object
@@ -96409,6 +96480,65 @@ components:
       properties:
         source: { type: string, enum: [mail, meetings, calls, notes, offers], x-extensible-enum: true }
         state: { type: string, enum: [read, private, unavailable, none], x-extensible-enum: true }
+
+    DealMarginceReview:
+      type: object
+      description: |
+        Where Margince's review of an open deal stands now, present on the first page only.
+        `closing` is judged when read. The owner signed in as themselves reads all of it.
+        Anyone else reads the times, and of `closing` only that a meeting is planned, named
+        when they may see that meeting.
+      required: [messages]
+      properties:
+        checked_at: { type: string, format: date-time, description: The last nightly reading that finished. Absent when none has. }
+        missed: { $ref: '#/components/schemas/DealMarginceMissedCheck' }
+        closing: { $ref: '#/components/schemas/DealMarginceClosing' }
+        messages:
+          type: array
+          description: Messages the last reading could not place on this deal, for the owner to answer.
+          items: { $ref: '#/components/schemas/DealMarginceMessage' }
+
+    DealMarginceMissedCheck:
+      type: object
+      description: An attempt after the last finished reading that left none.
+      required: [at, result]
+      properties:
+        at: { type: string, format: date-time }
+        result: { type: string, enum: [failed, not_run], x-extensible-enum: true }
+
+    DealMarginceClosing:
+      type: object
+      description: Why Margince does not close the deal as lost, or that its next check would.
+      required: [why]
+      properties:
+        why:
+          type: string
+          enum: [would_close, owner_cannot_edit, no_owner, legal_hold, updates_paused, switched_off, no_lost_stage,
+                 mail_not_read, customer_waiting, meeting_ahead, reply_owed, unanswered_request,
+                 answered_earlier,
+                 contact_since_no, mail_still_filing, silence_too_short]
+          x-extensible-enum: true
+        next_on: { type: string, format: date-time, description: The day the answer can next change. Absent when only news changes it. }
+        meeting: { $ref: '#/components/schemas/DealMarginceActivity' }
+
+    DealMarginceActivity:
+      type: object
+      description: An activity the reader may read.
+      required: [id, occurred_at, occurred_precision, answerable]
+      properties:
+        id: { type: string, format: uuid }
+        subject: { type: string }
+        occurred_at: { type: string, format: date-time }
+        occurred_precision: { $ref: '#/components/schemas/OccurredPrecision' }
+        answerable: { type: boolean, description: Whether the reader may say if it is about this deal. }
+
+    DealMarginceMessage:
+      type: object
+      required: [activity, why, shared]
+      properties:
+        activity: { $ref: '#/components/schemas/DealMarginceActivity' }
+        shared: { type: boolean, description: Whether another open deal holds it too. }
+        why: { type: string, enum: [unclear_deal, other_deal], x-extensible-enum: true }
 
     TeamMarginceChanges:
       type: object

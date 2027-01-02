@@ -166,7 +166,11 @@ func sameDate(a, b time.Time) bool { return a.Format(time.DateOnly) == b.Format(
 func assuranceDealSubjects(
 	ctx context.Context, tx pgx.Tx, asOf time.Time, coverage []assurance.SourceCoverage, deal ids.UUID,
 ) ([]assurance.Subject, error) {
-	return assuranceSubjects(ctx, tx, asOf, coverage, []ids.UUID{deal})
+	subjects, err := assuranceSubjects(ctx, tx, asOf, coverage, []ids.UUID{deal})
+	if err != nil {
+		return nil, err
+	}
+	return withInputCheckFacts(ctx, tx, asOf, coverage, subjects)
 }
 
 // AssuranceScanner is the input check as every caller runs it.

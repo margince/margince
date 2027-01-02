@@ -18,6 +18,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+	"github.com/margince/margince/backend/internal/shared/kernel/relstrength"
 )
 
 // DealActivityList retains the limit for each deal, rather than cutting a shared page.
@@ -99,8 +100,12 @@ func readDealRowsInOneStatement(ctx context.Context, tx pgx.Tx, dealIDs []ids.UU
 	if in.RequestReviewAsOf != nil || in.RequestCurrentAsOf != nil {
 		order = requestPriorityOrder
 	}
+	where = append(where, onDealSQL)
+	if in.RequestOwedToBuyer {
+		where = append(where, relstrength.DealKeptOpenSQL("a", "d.id"))
+	}
 	from := `deal d CROSS JOIN LATERAL (SELECT a.id FROM activity a
-		WHERE ` + strings.Join(append(where, onDealSQL), " AND ") + order + fmt.Sprintf(" LIMIT %d", limit+1) +
+		WHERE ` + strings.Join(where, " AND ") + order + fmt.Sprintf(" LIMIT %d", limit+1) +
 		`) selected JOIN activity a ON a.id = selected.id`
 	from, content = ActivityContentFrom(from, content)
 	columns, err := activityColumns(ctx, content, arg)

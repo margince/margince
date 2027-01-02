@@ -9,7 +9,6 @@ package compose
 // meeting recorded as held on the deal. Only the date of a private mail counts.
 
 import (
-	"context"
 	"encoding/json"
 	"strings"
 	"testing"
@@ -86,7 +85,7 @@ func TestPrivateCustomerMailEndsTheSilenceByItsDateAlone(t *testing.T) {
 	var subjects []assurance.Subject
 	if err := database.WithTx(c.Admin(), c.Pool, func(tx pgx.Tx) error {
 		var err error
-		subjects, err = AssuranceSubjects(context.Background(), tx, c.now, AssuranceCoverage(c.Admin(), tx, c.now))
+		subjects, err = AssuranceSubjects(c.Admin(), tx, c.now, AssuranceCoverage(c.Admin(), tx, c.now))
 		return err
 	}); err != nil {
 		t.Fatal(err)

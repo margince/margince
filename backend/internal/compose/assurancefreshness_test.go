@@ -83,3 +83,20 @@ func TestAnOfferSourceCorrectionKeepsTheCommercialReadingCurrent(t *testing.T) {
 		t.Fatalf("source-only correction marked commercial inputs: %+v %v", changes, err)
 	}
 }
+
+func TestALegalReviewMarksItsDeal(t *testing.T) {
+	deal, review := ids.NewV7(), ids.NewV7()
+	for _, payload := range []events.Payload{
+		eventsapi.PublicEventLegalReviewRequested{DealId: openapi_types.UUID(deal), ReviewId: openapi_types.UUID(review)},
+		eventsapi.PublicEventLegalReviewDecided{DealId: openapi_types.UUID(deal), ReviewId: openapi_types.UUID(review)},
+		eventsapi.PublicEventLegalReviewWithdrawn{DealId: openapi_types.UUID(deal), ReviewId: openapi_types.UUID(review)},
+	} {
+		changes, err := inputChangesOf([]events.Envelope{envelopeOf(t, payload, review)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if want := []assurance.ChangedSubject{assurance.DealChanged(deal)}; !slices.Equal(changes.subjects, want) {
+			t.Errorf("%s marks %v, want the deal under review", payload.EventType(), changes.subjects)
+		}
+	}
+}

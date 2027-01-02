@@ -5,6 +5,7 @@ package assurance
 
 import (
 	"context"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -83,7 +84,12 @@ type walked struct {
 	// is missing from a walk that visited its deal has no condition left.
 	seen  []string
 	deals []string
+	// held are keys this walk could not judge, so absence does not close them.
+	held []string
 }
+
+// kept are the keys the clearing leaves open.
+func (w walked) kept() []string { return append(slices.Clone(w.seen), w.held...) }
 
 // raised is one finding and the seat it belongs to. The owner comes from the
 // subject rather than the rule, so it travels with the finding instead of being
@@ -123,6 +129,9 @@ func askEveryRule(now time.Time, subjects []Subject, cfg Config, coverage []Sour
 		out.deals = append(out.deals, subject.DealID)
 		out.owners = append(out.owners, subject.Owner)
 		out.eligible++
+		if key := heldKey(subject); key != "" {
+			out.held = append(out.held, key)
+		}
 		for _, rule := range Rules() {
 			if !askable(rule) || answeredOtherwise(rule, subject) {
 				continue
@@ -209,7 +218,6 @@ func (s *Scanner) Scan(ctx context.Context, now time.Time) (Result, error) {
 			return s.store.FinishRun(ctx, tx, runID, Eligible{Deals: pass.eligible, DealOwners: pass.owners}, 0, out.Status, out.Readiness)
 		}
 		out.EligibleDeals = pass.eligible
-		out.Findings = len(pass.raised)
 		for _, r := range pass.raised {
 			if err := s.store.UpsertException(ctx, tx, r.finding, r.owner); err != nil {
 				return err
@@ -225,6 +233,10 @@ func (s *Scanner) Scan(ctx context.Context, now time.Time) (Result, error) {
 		if err := s.store.RecordRunFindings(ctx, tx, runID, pass.seen); err != nil {
 			return err
 		}
+		if pass, err = s.store.withoutAnswered(ctx, tx, pass); err != nil {
+			return err
+		}
+		out.Findings = len(pass.raised)
 		if err := s.closeAbsent(ctx, tx, coverage, pass, &out); err != nil {
 			return err
 		}
@@ -241,7 +253,7 @@ func (s *Scanner) closeAbsent(ctx context.Context, tx pgx.Tx, coverage []SourceC
 	// A finding this complete walk did not raise again has no condition left.
 	// It closes only for rules whose sources were read tonight: absence is a
 	// claim, and it stands on what was looked at.
-	cleared, err := s.store.CloseCleared(ctx, tx, clearableTypes(coverage), pass.deals, pass.seen)
+	cleared, err := s.store.CloseCleared(ctx, tx, clearableTypes(coverage), pass.deals, pass.kept())
 	if err != nil {
 		return err
 	}

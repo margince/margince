@@ -97,6 +97,7 @@ const (
 // the probe is actually deciding, because that is always the answer: the probe
 // is not this mutation's own row gate.
 var readAuthorityOnAWritePath = gatekit.Waive(map[string]string{
+	"internal/modules/deals:readCloseDateStanding":            "Reads who set the close date and writes nothing. The close-date sweep reads it again under its row lock to see that its evidence stands; the write there is admitted by ownerAllows.",
 	"internal/modules/contacts:settleChosenContact":           "Asks whether the colleague who picked the contact may still see it, so a held message is never filed on a hidden one. Filing links the message and changes no contact; the account is saved on it only after EnsureWritable, through mayChangeTx.",
 	"internal/modules/contacts:ChosenContact":                 "Asks whether a member may see the contact they picked, so a hidden one is never filed on. It changes no contact; whether they may save an account on it is asked separately through EnsureWritable.",
 	"internal/modules/deals:attachStageMedian":                "Reads a statistic of other won deals into the response only. The caller holds the write gate on the current deal.",

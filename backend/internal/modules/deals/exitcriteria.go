@@ -141,22 +141,32 @@ func (s *Store) CreateStageExitCriterion(
 				return err
 			}
 		}
-		position, err := nextCriterionPosition(ctx, tx, in.StageID)
-		if err != nil {
-			return err
-		}
-		id, err := insertCriterionKeyed(ctx, tx, in, kind, position, func() (string, error) {
-			return mintCriterionKey(ctx, tx, in.StageID, in.Label)
-		})
-		if err != nil {
-			return err
-		}
-		if out, err = readCriterion(ctx, tx, id, storekit.IncludeArchived); err != nil {
-			return err
-		}
-		return announceCriterion(ctx, tx, in.StageID, id, criterionAfter(out))
+		out, err = appendCriterion(ctx, tx, in, kind)
+		return err
 	})
 	return out, err
+}
+
+// appendCriterion is the one write of a new criterion, on a stage the caller
+// has already admitted.
+func appendCriterion(
+	ctx context.Context, tx pgx.Tx, in CreateCriterionInput, kind CriterionKind,
+) (pipelinesapi.StageExitCriterion, error) {
+	var out pipelinesapi.StageExitCriterion
+	position, err := nextCriterionPosition(ctx, tx, in.StageID)
+	if err != nil {
+		return out, err
+	}
+	id, err := insertCriterionKeyed(ctx, tx, in, kind, position, func() (string, error) {
+		return mintCriterionKey(ctx, tx, in.StageID, in.Label)
+	})
+	if err != nil {
+		return out, err
+	}
+	if out, err = readCriterion(ctx, tx, id, storekit.IncludeArchived); err != nil {
+		return out, err
+	}
+	return out, announceCriterion(ctx, tx, in.StageID, id, criterionAfter(out))
 }
 
 // insertCriterion writes the row and answers its id.

@@ -75,30 +75,6 @@ type bundleDeps struct {
 func bundleRunFindings(
 	ctx context.Context, deps bundleDeps, runID ids.UUID,
 ) (minted int, err error) {
-	cycle, err := deps.bundles.OpenCycle(ctx, cycleScopeForRun(runID))
-	if err != nil {
-		return 0, fmt.Errorf("compose: opening the cycle for run %s: %w", runID, err)
-	}
-
-	// The close is registered THE MOMENT the cycle exists, before the read that
-	// could fail below it.
-	//
-	// An open cycle is what the partial unique index refuses a second of, and
-	// the scope is a run id nobody revisits — so a cycle left open is left open
-	// for ever, and one bad night turns into a feature that never runs again.
-	// Two earlier versions of this function each left one path out: the first
-	// returned on a subject's error and skipped the close, the second installed
-	// the defer only after the exception read, so a read failure walked past it.
-	// Registering here is what makes every return below it pass through the
-	// close, which is the property, not the placement.
-	defer func() {
-		if closeErr := deps.bundles.CloseCycle(ctx, cycle); closeErr != nil {
-			err = errors.Join(err, fmt.Errorf(
-				"compose: closing the cycle for run %s: %w", runID, closeErr,
-			))
-		}
-	}()
-
 	var open []assurance.Exception
 	if readErr := deps.bundles.InTx(ctx, func(ctx context.Context, tx pgx.Tx) error {
 		var scanErr error
@@ -108,14 +84,44 @@ func bundleRunFindings(
 		return 0, fmt.Errorf("compose: reading the findings run %s observed: %w", runID, readErr)
 	}
 
-	// Grouped before anything is minted, because the task's subject line names
-	// how many findings it stands for — and that count is only known once the
-	// whole list has been walked. Minting on first sight would title every task
-	// "1 finding" and then bundle three more onto it.
-	//
-	// One subject's failure is not the night's. Aborting on the first error
-	// would suppress every task after it. A single deal whose owner has left
-	// would cost the whole workspace its remaining tasks, so each failure is
+	// A decision has a task of its own, so answering it can retire that task.
+	// The table holds one task per subject in a cycle, so it takes its own cycle.
+	var others, decisions []assurance.Exception
+	for _, exception := range open {
+		if exception.Type == assurance.TypeDealUndecided {
+			decisions = append(decisions, exception)
+		} else {
+			others = append(others, exception)
+		}
+	}
+	minted, err = bundleCycle(ctx, deps, runID, cycleScopeForRun(runID), others)
+	more, decisionErr := bundleCycle(ctx, deps, runID, cycleScopeForRun(runID)+":decisions", decisions)
+	return minted + more, errors.Join(err, decisionErr)
+}
+
+// bundleCycle files one class of findings in a cycle of its own.
+func bundleCycle(
+	ctx context.Context, deps bundleDeps, runID ids.UUID, scope string, open []assurance.Exception,
+) (minted int, err error) {
+	if len(open) == 0 {
+		return 0, nil
+	}
+	cycle, err := deps.bundles.OpenCycle(ctx, scope)
+	if err != nil {
+		return 0, fmt.Errorf("compose: opening the cycle for run %s: %w", runID, err)
+	}
+	// Registered at once: a cycle left open is refused a second time for ever,
+	// so every return below must pass through the close.
+	defer func() {
+		if closeErr := deps.bundles.CloseCycle(ctx, cycle); closeErr != nil {
+			err = errors.Join(err, fmt.Errorf(
+				"compose: closing the cycle for run %s: %w", runID, closeErr,
+			))
+		}
+	}()
+
+	// Grouped before anything is minted, because the task's subject line counts
+	// its findings. One subject's failure is not the night's, so each failure is
 	// carried and the walk continues.
 	var failed []error
 	for _, subject := range groupBySubject(open) {
@@ -128,16 +134,13 @@ func bundleRunFindings(
 			minted++
 		}
 	}
-	if len(failed) > 0 {
-		return minted, errors.Join(failed...)
-	}
-	return minted, nil
+	return minted, errors.Join(failed...)
 }
 
 // bundleableFindings reads the open findings THIS RUN observed, minus the ones
 // somebody has deferred.
 //
-// It makes three narrowings the surface read (AssuranceExceptions) does not.
+// It makes four narrowings the surface read (AssuranceExceptions) does not.
 // Each tells a task somebody should act on from one that will annoy them:
 //
 //   - JOINED TO assurance_run_finding. Scan returns early when a source cannot
@@ -155,6 +158,8 @@ func bundleRunFindings(
 //     sibling clause in CloseCleared still said 'deferred' — the vocabulary the
 //     table shipped with, renamed by migration 1788416000 — and so had never
 //     matched a row.
+//   - A DECISION WHOSE TASK IS DONE. It is asked again when a review date
+//     passes; an open task is adopted below and follows the deal's owner.
 //   - A FINDING THE VIABILITY DECISION ANSWERS, on a deal this pass judged, files
 //     no task: that decision asks nobody. The walk's twin is answeredOtherwise.
 //
@@ -175,15 +180,13 @@ func bundleableFindings(
 		  `+findingPricedJoin(rawFindingMoney)+`
 		 WHERE e.status = 'open'
 		   AND e.subject_kind = 'deal'
-		   AND NOT EXISTS (SELECT 1 FROM assurance_resolution r
-		                    WHERE r.exception_id = e.id
-		                      AND r.outcome = $2
-		                      AND `+assurance.LiveRemindAtSQL("r", "$3")+` > now())
+		   AND coalesce(`+assurance.DeferredUntilSQL("e", "$2", "$3")+` <= now(), true)
 		   AND NOT (e.type = ANY ($4) AND EXISTS (SELECT 1 FROM assurance_deal_receipt v
 		                                          WHERE v.deal_id = e.subject_id AND v.run_id = $1
 		                                            AND v.outcome <> $5))
+		   AND NOT (e.type = $6 AND `+decisionDoneSQL("e", "$2", "$3")+`)
 		 ORDER BY `+findingRank, runID, assurance.OutcomeRemindLater, assurance.MaxSuppressionDays(),
-		assurance.ViabilityAnsweredTypes(), string(viability.OutcomeUnknown))
+		assurance.ViabilityAnsweredTypes(), string(viability.OutcomeUnknown), assurance.TypeDealUndecided)
 	if err != nil {
 		return nil, fmt.Errorf("compose: reading the findings to bundle: %w", err)
 	}
@@ -194,6 +197,17 @@ func bundleableFindings(
 	// snapshot, and a deal handed over since would send its task to the former
 	// owner.
 	return pgx.CollectRows(rows, scanLabelledException)
+}
+
+// decisionDoneSQL says somebody completed the decision's task since it opened,
+// or since its review date passed. An archived or relinked task does not count.
+func decisionDoneSQL(finding, deferral, days string) string {
+	return `EXISTS (SELECT 1 FROM assurance_task_item filed
+		  JOIN activity t ON t.id = filed.task_activity_id AND t.is_done AND t.archived_at IS NULL
+		  JOIN activity_link tl ON tl.activity_id = t.id AND tl.deal_id = ` + finding + `.subject_id
+		 WHERE filed.exception_id = ` + finding + `.id
+		   AND filed.created_at >= GREATEST(` + finding + `.first_seen_at, ` +
+		assurance.DeferredUntilSQL(finding, deferral, days) + `))`
 }
 
 // cycleScopeForRun names the cycle a run's findings bundle into.
@@ -209,6 +223,8 @@ func cycleScopeForRun(runID ids.UUID) string {
 // subjectFindings is one subject and every open finding about it, in the order
 // the scoped read returned them — severity first, then money at stake.
 type subjectFindings struct {
+	// decision marks the findings that are a deal's decision, filed apart.
+	decision bool
 	kind     string
 	id       ids.UUID
 	findings []assurance.Exception
@@ -230,7 +246,9 @@ func groupBySubject(open []assurance.Exception) []subjectFindings {
 		index, seen := at[key]
 		if !seen {
 			at[key] = len(out)
-			out = append(out, subjectFindings{kind: exception.SubjectKind, id: exception.SubjectID})
+			out = append(out, subjectFindings{
+				kind: exception.SubjectKind, id: exception.SubjectID, decision: exception.Type == assurance.TypeDealUndecided,
+			})
 			index = len(out) - 1
 		}
 		out[index].findings = append(out[index].findings, exception)

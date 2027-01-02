@@ -103,6 +103,9 @@ func (s *Scanner) Preview(ctx context.Context, now time.Time, floor PreviewFloor
 		if err := s.askPairs(ctx, tx, now, nil, &pass); err != nil {
 			return unreadablePreview(ctx, tx, &out, floor)
 		}
+		if pass, err = s.store.withoutAnswered(ctx, tx, pass); err != nil {
+			return err
+		}
 		out.EligibleDeals = pass.eligible
 		out.Counts = countByType(pass.findings())
 		out.Readiness = Readiness(out.Coverage, pass.findings(), s.cfg)

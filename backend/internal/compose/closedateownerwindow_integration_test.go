@@ -56,7 +56,7 @@ func TestAnOwnerWhoLeavesBeforeTheSweepWritesKeepsTheirDate(t *testing.T) {
 				change: func() { change(e, t) },
 			}
 			e.corrector = deals.NewCloseDateCorrector(e.DB(), policy,
-				quietReviewReader{db: e.DB(), owner: owner}, slog.New(slog.NewTextHandler(os.Stderr, nil)),
+				quietReviewReader{db: e.DB(), owner: owner}, buyerProgressReader{}, slog.New(slog.NewTextHandler(os.Stderr, nil)),
 				installseam.Deals()).SetClock(func() time.Time { return e.day }).
 				WithBaseLanguage(installationLanguage(e.Pool))
 			// Overdue and active: the tier that re-dates the deal outright.
@@ -98,7 +98,7 @@ func TestADateSetBeforeTheSweepWritesStands(t *testing.T) {
 		},
 	}
 	e.corrector = deals.NewCloseDateCorrector(e.DB(), policy,
-		quietReviewReader{db: e.DB(), owner: owner}, slog.New(slog.NewTextHandler(os.Stderr, nil)),
+		quietReviewReader{db: e.DB(), owner: owner}, buyerProgressReader{}, slog.New(slog.NewTextHandler(os.Stderr, nil)),
 		installseam.Deals()).SetClock(func() time.Time { return e.day }).
 		WithBaseLanguage(installationLanguage(e.Pool))
 
@@ -150,7 +150,7 @@ func TestTheSweepBindsTheOwnerBeforeItLocksADeal(t *testing.T) {
 	owner := dealOwnerAuthority{db: e.DB(), users: identity.NewServiceFor(e.DB())}
 	policy := &bindsBeforeRecords{owner: owner}
 	e.corrector = deals.NewCloseDateCorrector(e.DB(), policy,
-		quietReviewReader{db: e.DB(), owner: owner}, slog.New(slog.NewTextHandler(os.Stderr, nil)),
+		quietReviewReader{db: e.DB(), owner: owner}, buyerProgressReader{}, slog.New(slog.NewTextHandler(os.Stderr, nil)),
 		installseam.Deals()).SetClock(func() time.Time { return e.day }).
 		WithBaseLanguage(installationLanguage(e.Pool))
 	id := e.seedSweepDeal(t, "Slipped but alive", e.early, nil, new(-12), 3)
@@ -197,7 +197,7 @@ func TestASwitchTurnedOffWaitsForTheSweepsWriteInFlight(t *testing.T) {
 	owner := dealOwnerAuthority{db: e.DB(), users: identity.NewServiceFor(e.DB())}
 	policy := &switchedOffAfterTheWriteReads{owner: owner, e: e, t: t}
 	e.corrector = deals.NewCloseDateCorrector(e.DB(), policy,
-		quietReviewReader{db: e.DB(), owner: owner}, slog.New(slog.NewTextHandler(os.Stderr, nil)),
+		quietReviewReader{db: e.DB(), owner: owner}, buyerProgressReader{}, slog.New(slog.NewTextHandler(os.Stderr, nil)),
 		installseam.Deals()).SetClock(func() time.Time { return e.day }).
 		WithBaseLanguage(installationLanguage(e.Pool))
 	id := e.seedSweepDeal(t, "Slipped but alive", e.early, nil, new(-12), 3)

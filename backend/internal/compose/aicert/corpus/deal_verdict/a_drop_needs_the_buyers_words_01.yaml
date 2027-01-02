@@ -15,6 +15,12 @@ fixture:
     currency: EUR
     close_date: "2026-12-18"
     probability: 50
+    later:
+      - name: "Negotiation"
+        probability: 70
+    exit_criteria:
+      - label: "Demo meeting held"
+        kind: event_held
   activities:
     - kind: email
       direction: inbound

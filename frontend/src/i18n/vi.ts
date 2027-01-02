@@ -2420,6 +2420,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Ngày chốt theo lời khách hàng: {before} → {after}",
   "home.receipt.verdictDateReverted":
     "Đã hoàn tác: ngày chốt trở lại {before} (trước đó {after})",
+  "home.receipt.dateMissed": "Đã lỡ ngày chốt",
   "home.receipt.confidence": "Đã cập nhật độ tin cậy dự báo",
   "home.receipt.forecast": "Đã đổi xác suất",
   "home.task.yours": "Việc cần làm của bạn: {action}",
@@ -2628,9 +2629,11 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "systemJob.approval_notify": "Thông báo phê duyệt",
   "systemJob.assign_owner_release": "Gỡ phân công người phụ trách",
   "systemJob.assurance": "Kiểm tra dự báo",
+  "systemJob.assurance_decision": "Quyết định về kiểm tra dự báo",
   "systemJob.audience_rescope": "Cập nhật phạm vi đọc",
   "systemJob.voice_copy_recheck": "Dọn bài viết mẫu giọng văn",
   "systemJob.authz_disagreement": "Xem lại quyền gửi",
+  "systemJob.deal_repair_preview": "Xem trước việc sửa deal",
   "systemJob.auto_apply": "Duyệt tự động",
   "systemJob.automation": "Tự động hóa",
   "systemJob.brief_overnight": "Tóm tắt qua đêm",
@@ -10462,6 +10465,25 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "review.duplicateSwap": "Giữ deal kia thay vào đó",
   "review.duplicateSeparate": "Hai deal này tách biệt",
   "review.unknownCheck": "Kiểm tra chưa đặt tên",
+  "review.dealUndecided": "Deal cần quyết định",
+  "review.decision.why": "Vì sao",
+  "review.decision.unanswered":
+    "Khách hàng đã đưa ra yêu cầu và chưa ai trả lời. Margince sẽ không đóng deal này vì thiếu phản hồi từ khách hàng.",
+  "review.decision.refused":
+    "Khách hàng đã từ chối, nhưng liên hệ hoặc công việc sau đó khiến deal vẫn mở.",
+  "review.decision.cold":
+    "Chưa khách hàng nào phản hồi hoặc gặp mặt. Không có tiến triển trong {days} ngày.",
+  "review.decision.expired":
+    "Báo giá mới nhất đã hết hạn, và từ đó khách hàng chưa có tiến triển nào.",
+  "review.decision.silentOff":
+    "Khách hàng chưa phản hồi trong {days} ngày. Người phụ trách đã tắt tự động đóng deal.",
+  "review.decision.keep": "Giữ deal mở",
+  "review.decision.later": "Quyết định sau",
+  "review.decision.moveBack": "Chuyển về {stage}",
+  "review.decision.weighted": "Giá trị có trọng số trong dự báo",
+  "review.decision.owner": "Người phụ trách",
+  "review.decision.reviewDate": "Ngày xem lại",
+  "review.decision.reviewOn": "Xem lại ngày {date}",
   "review.sheetTitle": "Trả lời kiểm tra",
   "review.notSaved": "Không thể lưu câu trả lời",
   "review.outcomeLegend": "Loại câu trả lời",
@@ -13344,6 +13366,58 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "stage.criteriaFor": "Điều kiện chuyển giai đoạn của {name}",
   "stage.occupied_one": "{count} deal đang ở giai đoạn này",
   "stage.occupied_other": "{count} deal đang ở giai đoạn này",
+  "stage.moves.ready": "Sẵn sàng tự chuyển",
+  "stage.moves.blocked": "Không tự chuyển được",
+  "stage.moves.off": "Đã tắt tự chuyển",
+  "stage.moves.ladderTitle": "Margince không thể chuyển deal ra khỏi: {names}",
+  "stage.moves.ladderNote": "Mở một giai đoạn để xem lý do và cần thêm gì.",
+  "stage.moves.blockedTitle":
+    "Margince không thể chuyển deal ra khỏi giai đoạn này",
+  "stage.moves.offTitle": "Đã tắt tự động chuyển giai đoạn",
+  "stage.moves.offNote":
+    "Tự động chuyển giai đoạn đang bị tắt cho bản cài đặt này.",
+  "stage.moves.reason.noCriteria":
+    "Giai đoạn này chưa có điều kiện chuyển giai đoạn.",
+  "stage.moves.reason.optionalOnly":
+    "Mọi điều kiện của giai đoạn này đều không bắt buộc. Cần ít nhất một điều kiện bắt buộc.",
+  "stage.moves.reason.manualOnly":
+    "Một điều kiện bắt buộc cần hồ sơ riêng, nên người phụ trách tự chuyển deal.",
+  "stage.moves.review": "Xem điều kiện đề xuất",
+  "stage.moves.reviewTitle": "Điều kiện đề xuất cho {name}",
+  "stage.moves.save": "Thêm làm bắt buộc",
+  "stage.moves.impact_one": "{count} deal đang ở giai đoạn này.",
+  "stage.moves.impact_other": "{count} deal đang ở giai đoạn này.",
+  "stage.moves.makeRequired": "Đặt “{name}” thành bắt buộc",
+  "stage.moves.holdLabel":
+    "Thiết lập chưa xong: xóa mục này khi các điều kiện khác đã đủ",
+  "stage.moves.allRequired": "Mọi điều kiện đề xuất đều đã là bắt buộc.",
+  "stage.moves.noMoveNow":
+    "Lưu không chuyển deal nào. Lần kiểm tra sau chỉ chuyển khi bằng chứng đáp ứng mọi điều kiện bắt buộc.",
+  "stage.moves.suggest.buyerNeed": "Khách hàng đã xác nhận nhu cầu",
+  "stage.moves.suggest.nextStep": "Đã thống nhất bước tiếp theo",
+  "deal.stageCheck.title": "Để rời giai đoạn {name}",
+  "deal.stageCheck.met": "Đã đạt",
+  "deal.stageCheck.missing": "Còn thiếu",
+  "deal.stageCheck.optional": "Không bắt buộc",
+  "deal.stageCheck.setUp": "Thiết lập điều kiện",
+  "deal.stageCheck.ready":
+    "Margince có thể chuyển deal khi mọi mục bắt buộc đã đạt.",
+  "deal.stageCheck.off":
+    "Margince sẽ không tự chuyển deal này. Bạn hãy tự chuyển deal.",
+  "deal.stageCheck.moveYourself": "Bạn có thể tự chuyển deal.",
+  "deal.stageCheck.askAdmin":
+    "Liên hệ quản trị viên để thêm điều kiện, hoặc tự chuyển deal.",
+  "deal.stageCheck.next.buyerConfirmed":
+    "Cần tin nhắn của khách hàng nói rõ điều này.",
+  "deal.stageCheck.next.termsAccepted":
+    "Cần khách hàng chấp nhận điều khoản trong tin nhắn của họ.",
+  "deal.stageCheck.next.eventHeld": "Cần một cuộc họp đã diễn ra gắn với deal.",
+  "deal.stageCheck.next.documentSigned": "Cần tài liệu đã ký gắn với deal.",
+  "deal.stageCheck.next.roleIdentified":
+    "Cần ghi liên hệ giữ vai trò này vào deal.",
+  "deal.stageCheck.next.custom":
+    "Cần tin nhắn, cuộc họp hoặc ghi chú trên deal cho thấy điều này.",
+  "deal.stageCheck.next.legalReviewed": "Cần bộ phận pháp lý phê duyệt.",
   "stage.criteria.title": "Điều kiện chuyển giai đoạn",
   "stage.criteria.buyerCalloutTitle": "Bằng chứng phải đến từ bên mua",
   "stage.criteria.buyerCallout":
@@ -24088,6 +24162,56 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "changes.check.state.private": "{source} riêng tư, đã bỏ qua",
   "changes.check.state.unavailable": "{source} chưa được đọc kịp thời",
   "changes.check.state.none": "không có {source}",
+  "changes.review.missed.failed": "Lần kiểm tra ngày {date} chưa hoàn tất",
+  "changes.review.missed.not_run": "Lần kiểm tra ngày {date} đã không chạy",
+  "changes.review.lastGood": "Lần kiểm tra hoàn tất gần nhất là ngày {date}",
+  "changes.review.noneYet": "Chưa có lần kiểm tra nào hoàn tất",
+  "changes.review.checked": "Margince đã kiểm tra deal này ngày {date}",
+  "changes.review.notYet": "Margince chưa kiểm tra deal này",
+  "changes.review.question": "“{subject}” có thuộc deal này không?",
+  "changes.review.noSubject": "không có tiêu đề",
+  "changes.review.unplaced.unclear_deal":
+    "Nội dung có thể nói về deal khác, nên Margince không thay đổi gì từ đó",
+  "changes.review.unplaced.other_deal":
+    "Nội dung có vẻ nói về việc khác, nên Margince không thay đổi gì từ đó",
+  "changes.review.shared":
+    "Tin này cũng nằm trên một deal đang mở khác. Hãy đánh dấu ở đó là không thuộc deal ấy",
+  "changes.closing.title": "Deal vẫn đang mở",
+  "changes.closing.dueTitle": "Sẽ đóng là thất bại ở lần kiểm tra tiếp theo",
+  "changes.closing.meeting":
+    "Cuộc họp ngày {date} đang giữ deal mở: “{subject}”",
+  "changes.closing.why.would_close": "Không có gì giữ deal mở",
+  "changes.closing.why.owner_cannot_edit":
+    "Bạn không có quyền sửa deal, nên Margince không thể đóng deal thay bạn",
+  "changes.closing.why.no_owner":
+    "Deal không có người phụ trách đang hoạt động",
+  "changes.closing.why.legal_hold": "Deal đang được lưu trữ pháp lý",
+  "changes.closing.why.updates_paused":
+    "Quản trị viên đã tạm dừng các thay đổi tự động",
+  "changes.closing.why.switched_off":
+    "“Tự đóng deal là Thất bại khi khách không phản hồi” đang tắt",
+  "changes.closing.why.no_lost_stage": "Pipeline không có giai đoạn thất bại",
+  "changes.closing.why.mail_not_read":
+    "Email chưa được đọc kịp thời, nên Margince không biết khách hàng có ngừng phản hồi hay không",
+  "changes.closing.why.customer_waiting": "Khách hàng đã đề nghị bạn chờ",
+  "changes.closing.why.meeting_ahead": "Đã có lịch họp",
+  "changes.closing.why.reply_owed": "Khách hàng vẫn đang chờ trả lời",
+  "changes.closing.why.unanswered_request":
+    "Yêu cầu của khách hàng chưa được trả lời",
+  "changes.closing.why.answered_earlier":
+    "Câu trả lời cho lần kiểm tra trước vẫn còn hiệu lực",
+  "changes.closing.why.contact_since_no":
+    "Khách hàng đã từ chối, nhưng sau đó vẫn có liên hệ hoặc công việc",
+  "changes.closing.why.mail_still_filing":
+    "Margince vẫn đang gắn email cũ của các liên hệ vào deal",
+  "changes.closing.why.silence_too_short":
+    "Khách hàng chưa ngừng phản hồi đủ lâu, hoặc một tin nhắn chỉ các bên tham gia xem được đang giữ deal mở",
+  "changes.closing.dated.customer_waiting":
+    "Khách hàng đề nghị bạn chờ đến {date}",
+  "changes.closing.dated.answered_earlier":
+    "Câu trả lời cho lần kiểm tra trước có hiệu lực đến {date}",
+  "changes.closing.dated.silence_too_short":
+    "Khách hàng chưa ngừng phản hồi đủ lâu. Sớm nhất là ngày {date} mới đóng",
   "worklist.handled.truncated": "Danh sách đã bị cắt bớt. Vẫn còn việc khác.",
   "receipt.detail.summary": "Chi tiết",
   "receipt.detail.by": "Người thực hiện",

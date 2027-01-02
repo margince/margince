@@ -65,6 +65,18 @@ func dressedDeal(t *testing.T, e *integration.Env) ids.UUID {
 		VALUES ($1, 'email', 'they wrote', now() - interval '2 days', 'inbound', 'manual', 'test')`)
 	integration.LinkActivity(t, owner, inbound, "deal", deal)
 
+	// The buyer's mail shows a second criterion met.
+	met := integration.SeedIDRow(t, owner, `
+		INSERT INTO stage_exit_criterion (id, stage_id, key, label, kind, "position")
+		VALUES ($1, $2, 'budget', 'Budget confirmed', 'buyer_confirmed', 1)`, open)
+	if _, err := owner.Exec(ctx, `
+		INSERT INTO deal_stage_evidence (deal_id, criterion_id, source_type, source_id,
+		                                 author_side, commitment, met, observed_at, extracted_by)
+		VALUES ($1, $2, 'activity', $3, 'buyer', 'agreed', true, now(), 'test')`,
+		deal, met, inbound); err != nil {
+		t.Fatalf("recording the met criterion: %v", err)
+	}
+
 	task := integration.SeedIDRow(t, owner, `
 		INSERT INTO activity (id, kind, subject, occurred_at, is_done, source, captured_by)
 		VALUES ($1, 'task', 'Agree next step', now(), false, 'manual', 'test')`)
@@ -132,7 +144,7 @@ func subjectsFor(t *testing.T, e *integration.Env) []assurance.Subject {
 	var out []assurance.Subject
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		var err error
-		out, err = AssuranceSubjects(context.Background(), tx, asOf, []assurance.SourceCoverage{
+		out, err = AssuranceSubjects(e.Admin(), tx, asOf, []assurance.SourceCoverage{
 			{Source: sourceMail, State: assurance.CoverageChecked, CheckedThrough: &asOf},
 		})
 		return err

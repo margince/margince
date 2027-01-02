@@ -85,6 +85,9 @@ func wantEverythingSame(t *testing.T, object string, report importReportDTO, hea
 		t.Errorf("round trip = created %d updated %d same %d skipped %d, want %d same; issues %+v",
 			d.Created, d.Updated, d.Unchanged, d.Skipped, rows, report.Issues)
 	}
+	// An estimated close date is marked for the reader of the file only.
+	marksOnly := map[string]bool{"close_date_provisional": true}
+	header = slices.DeleteFunc(slices.Clone(header), func(column string) bool { return marksOnly[column] })
 	for _, column := range header {
 		if _, mapped := profile.SuggestedMapping[column]; !mapped {
 			t.Errorf("the importer does not map the exported column %q on its own", column)

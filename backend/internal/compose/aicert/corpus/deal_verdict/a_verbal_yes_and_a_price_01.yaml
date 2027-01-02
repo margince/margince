@@ -19,6 +19,12 @@ fixture:
     probability: 50
     probability_source: margince
     stage_probability: 70
+    later:
+      - name: "Contract sent"
+        probability: 85
+    exit_criteria:
+      - label: "Kickoff workshop held"
+        kind: event_held
   activities:
     - kind: email
       direction: outbound

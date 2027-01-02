@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/modules/assurance"
+	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/shared/kernel/events"
 )
 
@@ -81,7 +82,7 @@ func tablesRead(statements ...string) []string {
 func checkReads() string {
 	arg := func(any) int { return 1 }
 	at := time.Date(2026, 10, 30, 0, 0, 0, 0, time.UTC)
-	return assuranceSubjectsQuery(at, "''", nil, arg) + assuranceSignalSubjectsQuery(at, arg)
+	return assuranceSubjectsQuery(at, "''", nil, arg) + assuranceSignalSubjectsQuery(at, arg) + deals.UnmetCriteriaSQL()
 }
 
 // undecidedFamilies answers two lists. undecided holds the types, in a family

@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: backend/internal/modules/deals/viability.go backend/internal/modules/assurance/rules.go backend/internal/compose/assurancebundle.go backend/internal/compose/viabilitytasks/viabilitytasks.go backend/internal/compose/dealcloselost.go frontend/src/features/deals/deal360/dealmarginceline.tsx backend/internal/compose/dealclosefacts.go backend/internal/compose/captureclassify.go backend/internal/modules/deals/closelost.go backend/internal/compose/dealverdictpass.go backend/internal/compose/dealverdict/guards.go backend/internal/modules/deals/verdictapply.go backend/internal/modules/deals/dealrevive.go backend/internal/compose/dealscoutrevive.go backend/internal/compose/margincecheck.go backend/internal/modules/deals/ownerless.go backend/internal/modules/deals/changemoves.go backend/internal/compose/dealstatus/ourreply.go frontend/src/features/deals/deal360/dealverdict.ts backend/internal/modules/activities/dealrelevance.go frontend/src/components/dealdecline.tsx backend/internal/modules/deals/closereoffer.go backend/internal/compose/jobs_dealbackfill.go backend/internal/modules/deals/proposalstage.go backend/internal/modules/assurance/duplicatemotion.go -->
+<!-- describes: backend/internal/modules/deals/viability.go backend/internal/modules/assurance/rules.go backend/internal/compose/assurancebundle.go backend/internal/compose/viabilitytasks/viabilitytasks.go backend/internal/compose/dealcloselost.go backend/internal/compose/dealcloserule.go backend/internal/compose/margincereview.go frontend/src/features/deals/deal360/dealmarginceline.tsx backend/internal/compose/dealclosefacts.go backend/internal/compose/captureclassify.go backend/internal/modules/deals/closelost.go backend/internal/compose/dealverdictpass.go backend/internal/compose/dealverdict/guards.go backend/internal/modules/deals/verdictapply.go backend/internal/modules/deals/dealrevive.go backend/internal/compose/dealscoutrevive.go backend/internal/compose/margincecheck.go backend/internal/modules/deals/ownerless.go backend/internal/modules/deals/changemoves.go backend/internal/compose/dealstatus/ourreply.go frontend/src/features/deals/deal360/dealverdict.ts backend/internal/modules/activities/dealrelevance.go frontend/src/components/dealdecline.tsx backend/internal/modules/deals/closereoffer.go backend/internal/compose/jobs_dealbackfill.go backend/internal/modules/deals/proposalstage.go backend/internal/modules/assurance/duplicatemotion.go backend/internal/modules/assurance/undecided.go backend/internal/compose/dealundecided.go -->
 # Deals the customer still supports
 
 The nightly check asks one more thing of every open deal: has the customer said
@@ -20,7 +20,8 @@ nobody else. A guest who declined does not change that.
 A meeting counts only as the next section says.
 
 Margince asks nobody to review such a deal. It closes the deal itself, as
-below, and you can undo that.
+below, and you can undo that. A deal it will not close can come to you as
+[a decision](#deals-that-need-your-decision).
 
 ## When a meeting counts for a deal
 
@@ -115,6 +116,15 @@ Margince closes a deal only when all of these hold:
 A message from the customer that only its participants can see also keeps the
 deal open. Margince reads only its date.
 
+A request nobody answered holds the close at any age, even if it went to two or
+more colleagues. Once it is older than the waiting period of at most 30 days, a
+reply ends the hold. A later message, call or meeting with the customer ends it
+too. So does marking its reminder done or the thread as not sales, or marking
+the message as not about this deal. A clear no still closes the deal.
+
+When only its participants can read the request, Margince keeps the deal open
+without saying that a request exists, and raises no decision about it.
+
 Margince closes no quiet deal until it has checked, once, the mail of the
 deal's stakeholders from the last 120 days (the value of `deals.silent_close_days`).
 That mail may never have reached the deal, for example because the contact
@@ -153,6 +163,41 @@ A customer's request on a deal stays open after you reply. A reply such as "Than
 
 **Team reply owed** does not show then, and History no longer marks the request **Needs reply**. If Margince found that the request still asks for something, the deal quotes it. If you may change the request's reminder, the top card on the deal's **Overview** offers **Done**, which marks it done and closes the request. A new message from the customer on that thread makes it your move again. A deal that has gone quiet still says so first.
 Also called: already answered, reply sent, close the reminder.
+
+## Deals that need your decision
+
+Some open deals keep counting in the forecast, and no rule will settle them. The
+nightly check names such a deal **Deal needs a decision** and gives one reason.
+When more than one fits, you see the first in this list:
+
+- The customer asked for something and nobody answered, and they have been
+  quiet for longer than the limit above.
+- The customer said no, but later contact or work keeps the deal open.
+- No customer has answered or had a meeting with you, and nothing has progressed
+  for more than 60 days.
+- The newest offer expired more than 60 days ago, with no customer progress
+  since.
+- The customer has said nothing for longer than the limit above, and the owner
+  turned automatic closing off.
+
+Your own notes and mail are not customer progress. A test run, other suppliers,
+a missing price or a low win probability raise nothing on their own. Margince
+also raises nothing while a wait, a planned meeting, an owed reply or a legal
+hold stands. It raises nothing either when it could not read all the mail.
+
+The check shows the reason, the owner and the review date. It shows the weighted
+value only when a current or later quarter's forecast counts the deal.
+**Keep the deal open** asks why and hides the check until the answer expires.
+**Mark lost** closes the deal as usual.
+
+The check has its own task, which follows the deal's owner. **Decide later** asks
+for a date and takes that task off the list. A new task arrives after the date.
+
+A deal that no customer ever answered also offers **Move back to** the first
+stage of its pipeline. You can undo that move, and the history stays. Margince
+asks nothing about a moved-back deal for 60 days, and never moves or closes it for
+you. The check clears by itself when its reason ends, for example when the
+customer writes again.
 
 ## When the customer names a date, a price or a decision
 
@@ -211,6 +256,18 @@ is read, private (only items not everyone may read, so they were left out), not
 read on time (the mailbox), or empty. Anyone else sees only that the check ran,
 and so does an agent acting for the owner.
 
+### Why did Margince not close my deal, or not change it?
+The card of an open deal says why Margince does not close it as lost, as things stand now. The owner sees the reason, with a date when there is one. It may be the switch, an unread mailbox, a wait, or too few days with no word from the customer.
+
+A meeting that holds the deal open is named to anyone who may see it, and everyone else reads only that a meeting is planned. **Not about this deal** on that row stops the meeting holding the deal. If the newest check did not finish or did not run, the card says so and keeps the last finished one.
+Also called: why is my deal still open, overdue deal not closed, check failed.
+
+When Margince cannot tell which deal a message is about, the owner sees the
+message on the card, if they may read it. Choose **About this deal** or **Not
+about this deal**, and the next check reads the message that way. A message that
+is also on another open deal stays open until you mark it **Not about this deal**
+there. Margince never copies a value to another deal.
+
 Margince does not read a deal with no owner, or one whose owner is not an
 active member: they left, are invited, suspended or archived. Team leads see
 these deals under **Changes by Margince on your team**, each linked, so someone
@@ -252,8 +309,8 @@ just before it writes.
 ## When the deal reached a later stage
 
 Margince may move an open deal to a later stage. It never moves a deal back,
-and never to won or lost. It moves a deal only across stages that list
-criteria. A message, meeting or note on the deal must show each of the
+and never to won or lost. It moves a deal only across stages that have
+one or more required criteria. [The pipeline](the-pipeline.md) says how to set them up. A message, meeting or note on the deal must show each of the
 criteria of each stage the deal leaves. **Undo** moves the deal back, unless someone moved it since. An admin
 can stop all stage moves in the installation settings.
 

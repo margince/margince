@@ -69,13 +69,20 @@ To add, rename, reorder or remove stages, open the account menu → **Settings**
 7. To delete a stage, open the **…** menu on its row and choose **Remove** → **Remove stage**. Move its deals off it first. While it holds deals you can see, **Remove** cannot be chosen and says how many.
 8. To see what a deal must show to leave a stage, press the arrow at the end of its row. It opens the stage's **Exit criteria** under the row. **Add criterion** adds one, here or in the **…** menu. You name it with a label; Margince makes its internal key. A condition of the kind **Legal approved** holds a deal at the stage until legal approves it; see [Legal review](legal-review.md).
 
+### Why does Margince not move deals forward on its own?
+Margince moves a deal out of an open stage only when that stage has one or more required criteria it can check. **Settings** → **Deals** names the stages that do not, above the stage list. Each row with a later open stage reads **Auto moves ready**, **Auto moves blocked** or **Auto moves off**.
+1. Open the stage's row with the arrow at its end. It says why. There may be no criteria, only optional ones, or one that needs its own record, such as a signed document.
+2. For a stage with no required criteria, choose **Review suggested criteria**. It lists the suggestions and how many deals stand in the stage.
+3. Choose **Add as required** to save them. You can edit or remove them like any other. Saving moves no deal. If you change the label or kind of one, evidence recorded before the change no longer counts for it.
+
+A new installation's first pipeline starts with criteria. A pipeline you already have is never changed for you. On the deal, **To leave {stage}** shows each of the criteria as **Met**, **Missing** or **Optional**, with what would meet it. Also called: stage autopilot, deals stuck in a stage, automatic stage moves.
+
 A stage whose win probability is lower than the stage above it is marked, but the order is still saved. A role that cannot edit pipelines sees "Read-only settings" at the top of the page. To change what Margince calls the deals it opens, see [Deal names](deal-names.md).
 
 An agent acting for someone who may edit pipelines can do the same. It cannot add a won or lost stage or change what a stage means. While a move runs by itself on the pipeline, it cannot change the stages or **Exit criteria** either. Also called: deal stages, sales process, customise the pipeline, reorder stages.
 
 ### How do I create another pipeline?
-To add a pipeline, open **Settings** → **Deals** and choose **New pipeline**.
-Give it a **Name** and choose **Default** or **Not default**. It starts with a Won and a Lost stage, so add its open stages with **New stage**. Once there are two, **All pipelines** at the top lists each one with its count of open stages. Drag one by its handle to change the order pipelines are offered in. Choose **Make default** on a pipeline to make new deals go there.
+To add a pipeline, open **Settings** → **Deals** and choose **New pipeline**. Give it a **Name** and choose **Default** or **Not default**. It starts with a Won and a Lost stage, so add its open stages with **New stage**. Once there are two, **All pipelines** at the top lists each one with its count of open stages. Drag one by its handle to change the order pipelines are offered in. Choose **Make default** on a pipeline to make new deals go there.
 
 New deals need a default pipeline. To stop using a pipeline, choose **Retire**. It leaves the pickers and the forms for new deals, its deals keep their stage and history, and **Restore** brings it back. You cannot retire the default pipeline until another one is the default, and Margince does not delete pipelines. A deal on a retired pipeline shows that pipeline's stages and takes no move until you restore it. Also called: second sales process, separate pipeline.
 
@@ -86,10 +93,7 @@ So a 10,000 EUR deal on a stage at 50 counts as 5,000. A Won stage counts at 100
 
 ## Pipelines and stages
 
-A **pipeline** is a ladder of stages with a name. You can have more than one,
-and at most one of them is the default. If you clear the default on the only
-pipeline that has it, the installation has none. Margince allows that, and
-nothing warns you.
+A **pipeline** is a ladder of stages with a name. You can have more than one, and at most one of them is the default. If you clear the default on the only pipeline that has it, the installation has none. Margince allows that, and nothing warns you.
 
 A **stage** carries four things:
 
@@ -102,8 +106,7 @@ The stage type is the only fixed choice. The names are all yours.
 
 ### The pipeline you start with
 
-A new company in Margince starts with one pipeline, called **Sales**, with six
-stages: Qualified, Discovery, Proposal, Negotiation, Won and Lost.
+A new company in Margince starts with one pipeline, called **Sales**, with six stages: Qualified, Discovery, Proposal, Negotiation, Won and Lost.
 
 | Stage | Stage type | Win probability |
 |---|---|---|
@@ -114,12 +117,9 @@ stages: Qualified, Discovery, Proposal, Negotiation, Won and Lost.
 | Won | Won | 100 |
 | Lost | Lost | 0 |
 
-Rename them, reorder them, add your own. Two rules you cannot change: a won stage
-is always 100 and a lost stage is always 0.
+Rename them, reorder them, add your own. Two rules you cannot change: a won stage is always 100 and a lost stage is always 0.
 
-You edit pipelines and stages at **Settings → Deals**, in the Sales group.
-An agent acting for you can edit them too. What a stage means stays with you, and so do the
-stages while a move runs by itself: automatic moves are judged on them.
+You edit pipelines and stages at **Settings → Deals**, in the Sales group. An agent acting for you can edit them too. What a stage means stays with you, and so do the stages while a move runs by itself: automatic moves are judged on them.
 
 Removing a stage tells you what happens. The stages after it move up, and past
 stage changes still read well. Deals still on it have to move first.

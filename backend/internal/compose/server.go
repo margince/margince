@@ -67,6 +67,7 @@ func New(pool *pgxpool.Pool, log *slog.Logger, exts *Extensions, opts ...Option)
 		WithFieldCatalog(customfields.NewService(pool, nil)).
 		WithSuggestionEffects(dealSuggestionEffects{}).
 		WithSettings(StoredConfig(pool)).
+		WithStageMoveOwnerSwitch(ownerMovesStages).
 		WithLocks(loadedLocks).
 		WithLegalReviewDocuments(legalReviewDocuments{store: activities.NewStore(InstallationDB(pool))}).
 		WithLegalReviewDesk(legalreviewdesk.Desk{Approvals: NewApprovalsService(InstallationDB(pool)), Notices: notices.NewStore(InstallationDB(pool))}).
@@ -325,7 +326,7 @@ func newServer(pool *pgxpool.Pool, log *slog.Logger, exts *Extensions, authH aut
 		// The assurance surface reads what last night's pass found. Its scan
 		// is a job rather than a request, so the handler set is a read.
 		assuranceHandlers: assurance.NewHandlers(
-			assurance.NewStore(InstallationDB(pool)).WithSignalDecision(DecideAssuranceSignal), AssuranceExceptionsIn,
+			answeringAssuranceStore(pool), AssuranceExceptionsIn,
 			func() time.Time { return time.Now().UTC() },
 		).WithRun(assuranceRun(pool)),
 		// One assembler, shared with the test that drives this handler: the

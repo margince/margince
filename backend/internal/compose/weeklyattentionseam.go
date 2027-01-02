@@ -41,6 +41,12 @@ func (WeeklyAttention) TeamExceptions(
 	if err != nil {
 		return nil, err
 	}
+	// The review date is a forecast read; a lead without it keeps the list.
+	if auth.ReadGranted(ctx, "forecast") {
+		if err := assurance.MarkReviewDates(ctx, tx, found); err != nil {
+			return nil, err
+		}
+	}
 	return assurance.ExceptionsToWire(found), nil
 }
 

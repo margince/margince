@@ -144,3 +144,12 @@ func TestADecidedCorrectionOffersTheUndoItsReviewAllows(t *testing.T) {
 		t.Fatal("an approval must carry no Undo on the done lane")
 	}
 }
+
+func TestAMissedEstimateReceiptSaysTheDateWasMissed(t *testing.T) {
+	receipt := attention.CorrectionReceipt(deals.CorrectionReceipt{
+		Correction: string(deals.CloseDateActionDowngradeAndReview), DealName: "Acme", Basis: "The estimate ran out.",
+	})
+	if receipt.CloseDateChange != nil || receipt.Headline != `Close date missed on "Acme"` {
+		t.Errorf("headline = %q with values %+v, want the missed date and no values", receipt.Headline, receipt.CloseDateChange)
+	}
+}

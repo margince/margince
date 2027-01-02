@@ -168,7 +168,7 @@ func NewCloseDateCorrector(pool *pgxpool.Pool, log *slog.Logger) *deals.CloseDat
 	return deals.NewCloseDateCorrector(db,
 		closeDatePolicy{owner: owner},
 		quietReviewReader{db: db, owner: owner},
-		log, DealsInstallation()).WithBaseLanguage(installationLanguage(pool))
+		buyerProgressReader{}, log, DealsInstallation()).WithBaseLanguage(installationLanguage(pool))
 }
 
 // closeDateConfirmEffect executes an approved close-date confirmation:

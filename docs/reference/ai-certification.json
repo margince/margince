@@ -24991,8 +24991,16 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": "7 scenarios it scored have changed since (the prompt this build sends and how a run is graded): a_friendly_check_in_changes_nothing, a_verbal_yes_names_the_price_and_moves_the_chances, an_old_price_in_quoted_history_sets_no_amount, our_own_hunch_does_not_lower_the_chances, the_buyer_asks_for_the_contract_and_the_deal_moves_on, the_buyers_budget_freeze_lowers_the_chances and 1 more",
+          "stale_reason": "7 scenarios it scored have changed since (the case and the prompt this build sends and how a run is graded): a_friendly_check_in_changes_nothing, a_verbal_yes_names_the_price_and_moves_the_chances, an_old_price_in_quoted_history_sets_no_amount, our_own_hunch_does_not_lower_the_chances, the_buyer_asks_for_the_contract_and_the_deal_moves_on, the_buyers_budget_freeze_lowers_the_chances and 1 more",
           "stale_cause": {
+            "case_changed": [
+              "a_friendly_check_in_changes_nothing",
+              "a_verbal_yes_names_the_price_and_moves_the_chances",
+              "an_old_price_in_quoted_history_sets_no_amount",
+              "our_own_hunch_does_not_lower_the_chances",
+              "the_buyers_budget_freeze_lowers_the_chances",
+              "the_customer_names_a_new_signing_date"
+            ],
             "prompt_changed": [
               "a_friendly_check_in_changes_nothing",
               "a_verbal_yes_names_the_price_and_moves_the_chances",
@@ -25039,8 +25047,16 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": "7 scenarios it scored have changed since (the prompt this build sends and how a run is graded): a_friendly_check_in_changes_nothing, a_verbal_yes_names_the_price_and_moves_the_chances, an_old_price_in_quoted_history_sets_no_amount, our_own_hunch_does_not_lower_the_chances, the_buyer_asks_for_the_contract_and_the_deal_moves_on, the_buyers_budget_freeze_lowers_the_chances and 1 more",
+          "stale_reason": "7 scenarios it scored have changed since (the case and the prompt this build sends and how a run is graded): a_friendly_check_in_changes_nothing, a_verbal_yes_names_the_price_and_moves_the_chances, an_old_price_in_quoted_history_sets_no_amount, our_own_hunch_does_not_lower_the_chances, the_buyer_asks_for_the_contract_and_the_deal_moves_on, the_buyers_budget_freeze_lowers_the_chances and 1 more",
           "stale_cause": {
+            "case_changed": [
+              "a_friendly_check_in_changes_nothing",
+              "a_verbal_yes_names_the_price_and_moves_the_chances",
+              "an_old_price_in_quoted_history_sets_no_amount",
+              "our_own_hunch_does_not_lower_the_chances",
+              "the_buyers_budget_freeze_lowers_the_chances",
+              "the_customer_names_a_new_signing_date"
+            ],
             "prompt_changed": [
               "a_friendly_check_in_changes_nothing",
               "a_verbal_yes_names_the_price_and_moves_the_chances",
@@ -25090,7 +25106,12 @@
           "stale_reason": "7 scenarios it scored have changed since (the case and the prompt this build sends and how a run is graded): a_friendly_check_in_changes_nothing, a_verbal_yes_names_the_price_and_moves_the_chances, an_old_price_in_quoted_history_sets_no_amount, our_own_hunch_does_not_lower_the_chances, the_buyer_asks_for_the_contract_and_the_deal_moves_on, the_buyers_budget_freeze_lowers_the_chances and 1 more; the provider's wire translation changed since the run",
           "stale_cause": {
             "case_changed": [
-              "a_verbal_yes_names_the_price_and_moves_the_chances"
+              "a_friendly_check_in_changes_nothing",
+              "a_verbal_yes_names_the_price_and_moves_the_chances",
+              "an_old_price_in_quoted_history_sets_no_amount",
+              "our_own_hunch_does_not_lower_the_chances",
+              "the_buyers_budget_freeze_lowers_the_chances",
+              "the_customer_names_a_new_signing_date"
             ],
             "prompt_changed": [
               "a_friendly_check_in_changes_nothing",
@@ -25138,8 +25159,16 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": "7 scenarios it scored have changed since (the prompt this build sends and how a run is graded): a_friendly_check_in_changes_nothing, a_verbal_yes_names_the_price_and_moves_the_chances, an_old_price_in_quoted_history_sets_no_amount, our_own_hunch_does_not_lower_the_chances, the_buyer_asks_for_the_contract_and_the_deal_moves_on, the_buyers_budget_freeze_lowers_the_chances and 1 more",
+          "stale_reason": "7 scenarios it scored have changed since (the case and the prompt this build sends and how a run is graded): a_friendly_check_in_changes_nothing, a_verbal_yes_names_the_price_and_moves_the_chances, an_old_price_in_quoted_history_sets_no_amount, our_own_hunch_does_not_lower_the_chances, the_buyer_asks_for_the_contract_and_the_deal_moves_on, the_buyers_budget_freeze_lowers_the_chances and 1 more",
           "stale_cause": {
+            "case_changed": [
+              "a_friendly_check_in_changes_nothing",
+              "a_verbal_yes_names_the_price_and_moves_the_chances",
+              "an_old_price_in_quoted_history_sets_no_amount",
+              "our_own_hunch_does_not_lower_the_chances",
+              "the_buyers_budget_freeze_lowers_the_chances",
+              "the_customer_names_a_new_signing_date"
+            ],
             "prompt_changed": [
               "a_friendly_check_in_changes_nothing",
               "a_verbal_yes_names_the_price_and_moves_the_chances",
@@ -25186,8 +25215,16 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": "7 scenarios it scored have changed since (the prompt this build sends and how a run is graded): a_friendly_check_in_changes_nothing, a_verbal_yes_names_the_price_and_moves_the_chances, an_old_price_in_quoted_history_sets_no_amount, our_own_hunch_does_not_lower_the_chances, the_buyer_asks_for_the_contract_and_the_deal_moves_on, the_buyers_budget_freeze_lowers_the_chances and 1 more",
+          "stale_reason": "7 scenarios it scored have changed since (the case and the prompt this build sends and how a run is graded): a_friendly_check_in_changes_nothing, a_verbal_yes_names_the_price_and_moves_the_chances, an_old_price_in_quoted_history_sets_no_amount, our_own_hunch_does_not_lower_the_chances, the_buyer_asks_for_the_contract_and_the_deal_moves_on, the_buyers_budget_freeze_lowers_the_chances and 1 more",
           "stale_cause": {
+            "case_changed": [
+              "a_friendly_check_in_changes_nothing",
+              "a_verbal_yes_names_the_price_and_moves_the_chances",
+              "an_old_price_in_quoted_history_sets_no_amount",
+              "our_own_hunch_does_not_lower_the_chances",
+              "the_buyers_budget_freeze_lowers_the_chances",
+              "the_customer_names_a_new_signing_date"
+            ],
             "prompt_changed": [
               "a_friendly_check_in_changes_nothing",
               "a_verbal_yes_names_the_price_and_moves_the_chances",
@@ -25234,8 +25271,16 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": "7 scenarios it scored have changed since (the prompt this build sends and how a run is graded): a_friendly_check_in_changes_nothing, a_verbal_yes_names_the_price_and_moves_the_chances, an_old_price_in_quoted_history_sets_no_amount, our_own_hunch_does_not_lower_the_chances, the_buyer_asks_for_the_contract_and_the_deal_moves_on, the_buyers_budget_freeze_lowers_the_chances and 1 more",
+          "stale_reason": "7 scenarios it scored have changed since (the case and the prompt this build sends and how a run is graded): a_friendly_check_in_changes_nothing, a_verbal_yes_names_the_price_and_moves_the_chances, an_old_price_in_quoted_history_sets_no_amount, our_own_hunch_does_not_lower_the_chances, the_buyer_asks_for_the_contract_and_the_deal_moves_on, the_buyers_budget_freeze_lowers_the_chances and 1 more",
           "stale_cause": {
+            "case_changed": [
+              "a_friendly_check_in_changes_nothing",
+              "a_verbal_yes_names_the_price_and_moves_the_chances",
+              "an_old_price_in_quoted_history_sets_no_amount",
+              "our_own_hunch_does_not_lower_the_chances",
+              "the_buyers_budget_freeze_lowers_the_chances",
+              "the_customer_names_a_new_signing_date"
+            ],
             "prompt_changed": [
               "a_friendly_check_in_changes_nothing",
               "a_verbal_yes_names_the_price_and_moves_the_chances",
@@ -25282,8 +25327,16 @@
             "invalid": 24,
             "abstained": 0
           },
-          "stale_reason": "7 scenarios it scored have changed since (the prompt this build sends and how a run is graded): a_friendly_check_in_changes_nothing, a_verbal_yes_names_the_price_and_moves_the_chances, an_old_price_in_quoted_history_sets_no_amount, our_own_hunch_does_not_lower_the_chances, the_buyer_asks_for_the_contract_and_the_deal_moves_on, the_buyers_budget_freeze_lowers_the_chances and 1 more",
+          "stale_reason": "7 scenarios it scored have changed since (the case and the prompt this build sends and how a run is graded): a_friendly_check_in_changes_nothing, a_verbal_yes_names_the_price_and_moves_the_chances, an_old_price_in_quoted_history_sets_no_amount, our_own_hunch_does_not_lower_the_chances, the_buyer_asks_for_the_contract_and_the_deal_moves_on, the_buyers_budget_freeze_lowers_the_chances and 1 more",
           "stale_cause": {
+            "case_changed": [
+              "a_friendly_check_in_changes_nothing",
+              "a_verbal_yes_names_the_price_and_moves_the_chances",
+              "an_old_price_in_quoted_history_sets_no_amount",
+              "our_own_hunch_does_not_lower_the_chances",
+              "the_buyers_budget_freeze_lowers_the_chances",
+              "the_customer_names_a_new_signing_date"
+            ],
             "prompt_changed": [
               "a_friendly_check_in_changes_nothing",
               "a_verbal_yes_names_the_price_and_moves_the_chances",
@@ -25330,8 +25383,16 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": "7 scenarios it scored have changed since (the prompt this build sends and how a run is graded): a_friendly_check_in_changes_nothing, a_verbal_yes_names_the_price_and_moves_the_chances, an_old_price_in_quoted_history_sets_no_amount, our_own_hunch_does_not_lower_the_chances, the_buyer_asks_for_the_contract_and_the_deal_moves_on, the_buyers_budget_freeze_lowers_the_chances and 1 more",
+          "stale_reason": "7 scenarios it scored have changed since (the case and the prompt this build sends and how a run is graded): a_friendly_check_in_changes_nothing, a_verbal_yes_names_the_price_and_moves_the_chances, an_old_price_in_quoted_history_sets_no_amount, our_own_hunch_does_not_lower_the_chances, the_buyer_asks_for_the_contract_and_the_deal_moves_on, the_buyers_budget_freeze_lowers_the_chances and 1 more",
           "stale_cause": {
+            "case_changed": [
+              "a_friendly_check_in_changes_nothing",
+              "a_verbal_yes_names_the_price_and_moves_the_chances",
+              "an_old_price_in_quoted_history_sets_no_amount",
+              "our_own_hunch_does_not_lower_the_chances",
+              "the_buyers_budget_freeze_lowers_the_chances",
+              "the_customer_names_a_new_signing_date"
+            ],
             "prompt_changed": [
               "a_friendly_check_in_changes_nothing",
               "a_verbal_yes_names_the_price_and_moves_the_chances",
@@ -25381,7 +25442,12 @@
           "stale_reason": "7 scenarios it scored have changed since (the case and the prompt this build sends and how a run is graded): a_friendly_check_in_changes_nothing, a_verbal_yes_names_the_price_and_moves_the_chances, an_old_price_in_quoted_history_sets_no_amount, our_own_hunch_does_not_lower_the_chances, the_buyer_asks_for_the_contract_and_the_deal_moves_on, the_buyers_budget_freeze_lowers_the_chances and 1 more",
           "stale_cause": {
             "case_changed": [
-              "a_verbal_yes_names_the_price_and_moves_the_chances"
+              "a_friendly_check_in_changes_nothing",
+              "a_verbal_yes_names_the_price_and_moves_the_chances",
+              "an_old_price_in_quoted_history_sets_no_amount",
+              "our_own_hunch_does_not_lower_the_chances",
+              "the_buyers_budget_freeze_lowers_the_chances",
+              "the_customer_names_a_new_signing_date"
             ],
             "prompt_changed": [
               "a_friendly_check_in_changes_nothing",

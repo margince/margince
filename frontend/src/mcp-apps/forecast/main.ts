@@ -332,6 +332,14 @@ const FINDING_TYPE: Readonly<Record<string, WordKey>> = {
   stage_exit_unmet: "review.stageExitUnmet",
   forecast_call_moved: "review.forecastCallMoved",
   duplicate_motion: "review.duplicateMotion",
+  deal_undecided: "review.dealUndecided",
+};
+const DECISION_REASON: Readonly<Record<string, WordKey>> = {
+  unanswered_request: "review.decision.unanswered",
+  refused_then_contact: "review.decision.refused",
+  cold_outreach: "review.decision.cold",
+  expired_offer: "review.decision.expired",
+  silent_close_off: "review.decision.silentOff",
 };
 const SEVERITY: Readonly<Record<string, WordKey>> = {
   low: "review.severityLow",
@@ -357,6 +365,21 @@ const SOURCE_STATE: Readonly<Record<string, WordKey>> = {
 function known(table: Readonly<Record<string, WordKey>>, wire: string): string {
   const key = Object.hasOwn(table, wire) ? table[wire] : undefined;
   return key === undefined ? words(wire) : say(key);
+}
+
+/** Why no rule settles a deal, and when it is looked at again. */
+function decisionLines(finding: Record<string, unknown>): string[] {
+  const observed = asRecord(finding.observed);
+  const reason = asText(observed.reason);
+  const key = Object.hasOwn(DECISION_REASON, reason)
+    ? DECISION_REASON[reason]
+    : undefined;
+  const lines = key ? [say(key, { days: String(observed.days ?? "") })] : [];
+  const review = day(finding.review_at);
+  if (review !== ABSENT) {
+    lines.push(say("review.decision.reviewOn", { date: review }));
+  }
+  return lines;
 }
 
 /** findingsCard lists what the inputs still need, most material first. */
@@ -385,6 +408,9 @@ function findingsCard(answer: Record<string, unknown>): HTMLElement {
             }),
       ),
     );
+    for (const line of decisionLines(finding)) {
+      item.appendChild(el("p", "meta", line));
+    }
     list.appendChild(item);
   }
   body.appendChild(list);

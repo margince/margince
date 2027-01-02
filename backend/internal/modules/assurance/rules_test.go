@@ -126,9 +126,16 @@ func TestEveryRuleAdmitsAndRefuses(t *testing.T) {
 		{
 			ruleType: TypeStageExitUnmet,
 			fires:    func(s Subject) Subject { s.UnmetExitCriteria = 1; return s },
-			// A stage nobody wrote criteria for has none to miss, and that is
-			// every stage until an installation configures one.
-			quiet: func(s Subject) Subject { s.UnmetExitCriteria = 0; return s },
+			// A deal at the start of its stage has met nothing yet.
+			quiet: func(s Subject) Subject { s.UnmetExitCriteria, s.Likely = 1, false; return s },
+		},
+		{
+			ruleType: TypeDealUndecided,
+			fires: func(s Subject) Subject {
+				s.Undecided = &Undecided{Reason: UndecidedColdOutreach, Days: 61}
+				return s
+			},
+			quiet: func(s Subject) Subject { s.Undecided = &Undecided{}; return s },
 		},
 	} {
 		t.Run(tc.ruleType, func(t *testing.T) {
@@ -365,5 +372,22 @@ func TestAnOfferIsComparedWithoutTax(t *testing.T) {
 	}
 	if f.Observed["offer_net"] != int64(1_200_000) {
 		t.Errorf("observed = %v, want the offer's net under offer_net", f.Observed)
+	}
+}
+
+func TestAPartlyMetStageIsAskedAboutBeforeTheDealIsLikely(t *testing.T) {
+	ask := stageExitUnmet().Ask
+	for name, c := range map[string]struct {
+		met, unmet int
+		asks       bool
+	}{
+		"nothing met yet":     {met: 0, unmet: 2},
+		"one of two met":      {met: 1, unmet: 1, asks: true},
+		"every criterion met": {met: 2, unmet: 0},
+	} {
+		subject := Subject{DealID: "d", MetExitCriteria: c.met, UnmetExitCriteria: c.unmet}
+		if got := ask(time.Time{}, subject, DefaultConfig()) != nil; got != c.asks {
+			t.Errorf("%s: asks = %t, want %t", name, got, c.asks)
+		}
 	}
 }

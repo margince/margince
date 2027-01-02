@@ -240,6 +240,15 @@ func AutoApplyModeTx(ctx context.Context, tx pgx.Tx, rep ids.UUID, kind string) 
 	if err := shareLockPersonalPolicy(ctx, tx, rep, kind); err != nil {
 		return ModeManual, fmt.Errorf("crmapprovals: holding the autonomy mode: %w", err)
 	}
+	return AutoApplyModeReadTx(ctx, tx, rep, kind)
+}
+
+// AutoApplyModeReadTx is the mode without the hold, for a read that writes
+// nothing the switch could stop.
+func AutoApplyModeReadTx(ctx context.Context, tx pgx.Tx, rep ids.UUID, kind string) (AutonomyMode, error) {
+	if !AutoApplyKinds[kind] {
+		return ModeManual, nil
+	}
 	// The installation bound caps the rep's own choice and never replaces it:
 	// the stored mode below is not touched, so lifting the bound restores it.
 	on, err := AutoApplyEnabledTx(ctx, tx)

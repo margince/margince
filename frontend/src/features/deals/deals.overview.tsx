@@ -31,6 +31,7 @@ import { DealMarginceChangesCard } from "./deal360/dealmarginchanges";
 import { offerRow, otherOpenTaskRows } from "./deal360/dealoverviewrows";
 import { DealProductsCard } from "./deal360/dealproducts";
 import { DealRoomCard } from "./deal360/dealroomcard";
+import { DealStageCheckCard } from "./deal360/dealstagecheck";
 import type { DealStandingInputs } from "./deal360/dealstanding";
 import { DealEditContext } from "./dealedit";
 import type { Deal, Offer } from "./deals";
@@ -347,6 +348,9 @@ export function DealOverviewPane({
             }
             onCreate={canWrite ? onCreateOffer : undefined}
           />
+          {deal.status === "open" && !deal.archived_at && deal.stage_id && (
+            <DealStageCheckCard dealId={deal.id} stageId={deal.stage_id} />
+          )}
           {!deal.archived_at && (
             <DealCommitmentsCard dealId={deal.id} onOpenEmail={onOpenEmail} />
           )}

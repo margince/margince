@@ -125,6 +125,9 @@ func setupVerdictWithForecast(t *testing.T, forecast *time.Time) *dealVerdictEnv
 		t.Fatal(err)
 	}
 	v := &dealVerdictEnv{Env: e, deal: ids.UUID(created.Id), pipeline: pipeline, stage: open}
+	// The fixture stage has no exit criteria, so stage moves stay off until a test sets one up.
+	integration.TurnKindOff(v.owner(t), t, approvals.NewService(InstallationDB(e.Pool)),
+		deals.VerdictSwitch(deals.VerdictStageMoveCorrection))
 	// The note is dated after the deal was created, so no colleague's edit is
 	// newer than the evidence until a test makes one.
 	v.now = v.dbNow(t)
@@ -699,6 +702,7 @@ func TestAPausedDealCheckIsDisabledOnlyOnceItsReadCommits(t *testing.T) {
 func TestCoreHomeCheckMatchesAutomaticPolicy(t *testing.T) {
 	t.Parallel()
 	v := setupDealVerdict(t)
+	v.stageMovesOn(t)
 	x, err := RegisterExtensions(nil, nil, nil)
 	if err != nil {
 		t.Fatal(err)

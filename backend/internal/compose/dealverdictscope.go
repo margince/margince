@@ -52,7 +52,8 @@ func readDealScopeFacts(ctx context.Context, tx pgx.Tx, deal, activity ids.UUID)
 	if err := tx.QueryRow(ctx, `
 		SELECT d.name, coalesce(p.name, ''), coalesce(l.deal_relevance, '')
 		  FROM deal d JOIN activity_link l ON l.deal_id = d.id LEFT JOIN project p ON p.id = d.project_id
-		 WHERE d.id = $1 AND l.activity_id = $2`, deal, activity).Scan(&facts.DealName, &facts.Project, &facts.Relevance); err != nil {
+		 WHERE d.id = $1 AND l.activity_id = $2`, deal, activity).
+		Scan(&facts.DealName, &facts.Project, &facts.Relevance); err != nil {
 		return facts, fmt.Errorf("compose: reading the deal link a change rests on: %w", err)
 	}
 	rows, err := tx.Query(ctx, `

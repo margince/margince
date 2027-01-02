@@ -59,6 +59,8 @@ function criteriaStub(opts: {
   allow?: GrantSpec;
   criteria?: unknown[];
   onPost?: (body: unknown) => void;
+  // The label whose create the server refuses.
+  refusedLabel?: string;
   onPatch?: (body: unknown) => void;
   onDelete?: (url: string) => void;
   onRead?: () => void;
@@ -78,8 +80,11 @@ function criteriaStub(opts: {
     }
     if (url.includes("/exit-criteria") && method === "POST") {
       const raw = input instanceof Request ? await input.clone().text() : "";
-      opts.onPost?.(raw ? JSON.parse(raw) : {});
-      return jsonResponse({}, 201);
+      const body = raw ? JSON.parse(raw) : {};
+      opts.onPost?.(body);
+      return body.label === opts.refusedLabel
+        ? jsonResponse({}, 500)
+        : jsonResponse({ id: "new", version: 1 }, 201);
     }
     if (url.includes("/exit-criteria/") && method === "PATCH") {
       const raw = input instanceof Request ? await input.clone().text() : "";
@@ -288,5 +293,121 @@ describe("StageExitCriteria", () => {
     await waitFor(() => expect(deleted).toHaveLength(1));
     expect(deleted[0]).toContain("/exit-criteria/c1");
     await waitFor(() => expect(reads).toBe(2));
+  });
+});
+
+describe("a stage Margince cannot move deals out of", () => {
+  const blocked = {
+    id: "s1",
+    pipeline_id: "p1",
+    name: "Discovery",
+    position: 2,
+    semantic: "open" as const,
+    win_probability: 25,
+    deal_count: 3,
+    automatic_move: {
+      enabled: true,
+      ready: false,
+      blocked_reason: "no_criteria" as const,
+      suggested_criteria: [
+        { code: "buyer_need" as const, kind: "buyer_confirmed" as const },
+        { code: "next_step" as const, kind: "custom" as const },
+      ],
+    },
+  };
+
+  async function openReview(stub: ReturnType<typeof criteriaStub>) {
+    vi.stubGlobal("fetch", stub);
+    render(
+      <StageExitCriteria
+        stage={blocked}
+        stageId="s1"
+        stageName="Discovery"
+        canEdit
+      />,
+    );
+    const user = userEvent.setup();
+    await user.click(
+      await screen.findByRole("button", { name: en["stage.moves.review"] }),
+    );
+    return { user, dialog: await screen.findByRole("dialog") };
+  }
+
+  it("keeps the stage held and the review open when a save fails half way", async () => {
+    const posted: unknown[] = [];
+    const deleted: string[] = [];
+    const { user, dialog } = await openReview(
+      criteriaStub({
+        criteria: [],
+        refusedLabel: en["stage.moves.suggest.nextStep"],
+        onPost: (body) => posted.push(body),
+        onDelete: (url) => deleted.push(url),
+      }),
+    );
+    await user.click(
+      within(dialog).getByRole("button", { name: en["stage.moves.save"] }),
+    );
+    await waitFor(() => expect(posted).toHaveLength(3));
+    expect(posted[0]).toMatchObject({
+      kind: "role_identified",
+      required: true,
+    });
+    expect(deleted).toHaveLength(0);
+    expect(screen.getByRole("dialog")).toBeVisible();
+  });
+
+  it("offers an optional criterion of a suggested kind as required", async () => {
+    const posted: unknown[] = [];
+    const patched: unknown[] = [];
+    const { user, dialog } = await openReview(
+      criteriaStub({
+        criteria: [{ ...CRITERIA[1], label: "Renamed by us", required: false }],
+        onPost: (body) => posted.push(body),
+        onPatch: (body) => patched.push(body),
+      }),
+    );
+    expect(within(dialog).getByText(/Renamed by us/)).toBeVisible();
+    await user.click(
+      within(dialog).getByRole("button", { name: en["stage.moves.save"] }),
+    );
+    await waitFor(() => expect(patched).toEqual([{ required: true }]));
+    expect(posted).not.toContainEqual(
+      expect.objectContaining({ kind: "buyer_confirmed" }),
+    );
+  });
+
+  it("saves the suggestions only after the review, through the create path", async () => {
+    const posted: unknown[] = [];
+    vi.stubGlobal(
+      "fetch",
+      criteriaStub({ criteria: [], onPost: (body) => posted.push(body) }),
+    );
+    render(
+      <StageExitCriteria
+        stage={blocked}
+        stageId="s1"
+        stageName="Discovery"
+        canEdit
+      />,
+    );
+    const user = userEvent.setup();
+    await user.click(
+      await screen.findByRole("button", { name: en["stage.moves.review"] }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    expect(
+      within(dialog).getByText("3 deals stand in this stage."),
+    ).toBeVisible();
+    expect(posted).toHaveLength(0);
+    await user.click(
+      within(dialog).getByRole("button", { name: en["stage.moves.save"] }),
+    );
+    // The two suggestions, behind the criterion that holds the stage meanwhile.
+    await waitFor(() => expect(posted).toHaveLength(3));
+    expect(posted[1]).toEqual({
+      label: en["stage.moves.suggest.buyerNeed"],
+      kind: "buyer_confirmed",
+      required: true,
+    });
   });
 });

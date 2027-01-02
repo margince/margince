@@ -15,6 +15,7 @@ import {
   TranslationsLine,
 } from "../../components/labeltranslations";
 import { EmptyState } from "../../design-system/atoms";
+import { Callout } from "../../design-system/callout";
 import { CellStack } from "../../design-system/cellstack";
 import { DataTable, type DataTableColumn } from "../../design-system/datatable";
 import { ArrowDown, Lock } from "../../design-system/icons";
@@ -25,6 +26,7 @@ import { StatusBadge } from "../../design-system/statusbadge";
 import { foldForMatch } from "../../format/collate";
 import { dealOutcomeKind } from "../../format/dealstatus";
 import { formatNumber, formatPercent } from "../../format/format";
+import { listFormat } from "../../format/formatters";
 import { type PluralTranslator, useLocale, usePlural, useT } from "../../i18n";
 import type { Locale } from "../../i18n/locale";
 import { useCanWrite } from "../../lib/capability";
@@ -34,6 +36,7 @@ import {
 } from "./settings.exitcriteria";
 import { useStageOrder } from "./settings.pipelineorder";
 import { useStageChances } from "./settings.stagechances";
+import { StageMoveBadge } from "./settings.stagemoves";
 import {
   ladderOf,
   onlyClosingStages,
@@ -148,7 +151,17 @@ function criteriaCell(stage: Stage, { t, plural, locale }: ColumnsOf) {
         count: formatNumber(counts.optional, locale),
       }),
   ].filter(Boolean);
-  return parts.length > 0 ? parts.join(" · ") : t("stage.criteriaNoneFolded");
+  const words =
+    parts.length > 0 ? parts.join(" · ") : t("stage.criteriaNoneFolded");
+  if (!stage.automatic_move) return words;
+  return (
+    <CellStack>
+      <span>{words}</span>
+      <span>
+        <StageMoveBadge stage={stage} />
+      </span>
+    </CellStack>
+  );
 }
 
 function criteriaFolded(stage: Stage, { plural, locale }: ColumnsOf) {
@@ -242,6 +255,26 @@ function stageColumns(of: ColumnsOf): DataTableColumn<Stage>[] {
   ];
 }
 
+// Said on the ladder, so the gap is seen without opening any stage.
+function BlockedStagesNotice({ stages }: Readonly<{ stages: Stage[] }>) {
+  const t = useT();
+  const { locale } = useLocale();
+  const blocked = stages.filter((s) => s.automatic_move?.ready === false);
+  if (blocked.length === 0) return null;
+  const names = listFormat(locale).format(blocked.map((s) => s.name));
+  return (
+    <PanelBody>
+      <Callout
+        tone="warning"
+        kind="standing"
+        title={t("stage.moves.ladderTitle", { names })}
+      >
+        {t("stage.moves.ladderNote")}
+      </Callout>
+    </PanelBody>
+  );
+}
+
 /**
  * The ladder of one pipeline. A retired pipeline's ladder is read-only: the
  * server refuses every stage write on it, so this draws no verb it would refuse.
@@ -310,6 +343,7 @@ export function StageLadderEditor({
           )
         }
       />
+      <BlockedStagesNotice stages={open} />
       {ladder.length === 0 ? (
         <PanelBody>
           <EmptyState plate title={t("stage.noneOpen")}>
@@ -342,6 +376,7 @@ export function StageLadderEditor({
             onToggle: toggle,
             render: (stage) => (
               <StageExitCriteria
+                stage={stage}
                 stageId={stage.id}
                 stageName={stage.name}
                 canEdit={writable}

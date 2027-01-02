@@ -55,12 +55,17 @@ type Subject struct {
 	// Whether an economic buyer has been identified on the deal.
 	HasEconomicBuyer bool
 	// How many of the deal's stage's REQUIRED exit criteria no unrefuted
-	// evidence says are met. Zero for a stage that declares none, which is
-	// every stage until an installation configures one.
+	// evidence says are met. Zero for a stage that declares none. The scan's
+	// reader sets it; other readers leave it at zero.
 	UnmetExitCriteria int
+	// How many of them it says are met.
+	MetExitCriteria int
 	// Viability is the deals module's assessment of whether the customer still
 	// supports the deal. Nil where nobody assessed it, which raises nothing.
 	Viability *SubjectViability
+	// Undecided says why no rule will settle the deal. The scan's reader always
+	// sets it; a zero Reason raises nothing.
+	Undecided *Undecided
 }
 
 // SubjectViability is one deal's viability assessment as the scan stores it.
@@ -71,6 +76,8 @@ type SubjectViability struct {
 	// Fingerprint is what the assessment read. The freshness check compares it
 	// with the deal's current one to find the deals worth checking again.
 	Fingerprint string
+	// AnsweredUntil is when a colleague's earlier answer stops holding.
+	AnsweredUntil *time.Time
 }
 
 // Finding is what a rule noticed, before it becomes a stored exception.
@@ -93,6 +100,9 @@ type Finding struct {
 	// OtherID is the second deal of a finding about a pair of deals, empty for
 	// every other. SubjectID stays the one deal the finding is filed on.
 	OtherID string
+	// ProgressAt is the newest customer progress, never stored. An answered
+	// decision reopens when it is newer than the answer.
+	ProgressAt *time.Time
 }
 
 // The exception types, and the one place they are named.
@@ -110,6 +120,8 @@ const (
 	// read as one buying motion. It is asked of a PairSubject, not of a Subject,
 	// so it is not in Rules().
 	TypeDuplicateMotion = "duplicate_motion"
+	// TypeDealUndecided is an open deal no rule will settle, so its owner decides.
+	TypeDealUndecided = "deal_undecided"
 )
 
 // DuplicateMotionWindowDays is how far apart two deals' close dates may lie and
@@ -236,7 +248,7 @@ func Rules() []Rule {
 		closePast(), closeUnconfirmed(), closePushed(),
 		amountVsOffer(), amountVsContract(),
 		noNextStep(), noEconomicBuyer(), commitUnpriced(),
-		stageExitUnmet(),
+		stageExitUnmet(), dealUndecided(),
 	}
 }
 
@@ -410,18 +422,16 @@ func closeDayOn(closeDate *time.Time, loc *time.Location) time.Time {
 	return time.Date(closeDate.Year(), closeDate.Month(), closeDate.Day(), 0, 0, 0, 0, loc)
 }
 
-// A deal in a stage whose own exit criteria are not met.
-//
-// Asked of every deal, unlike the Likely rules. The stage is what
-// declares the bar: a criterion exists only where an installation wrote one,
-// so a stage nobody configured produces no finding.
+// A deal in a stage whose own exit criteria are only partly met, or a Likely
+// one that misses any. A deal that has met none and is not Likely is at the
+// start of its stage, where there is nothing to ask yet.
 //
 // Met means unrefuted evidence saying so. A criterion whose evidence was
 // contradicted later is unmet again, which is why the evidence carries a
 // refutation rather than being deleted.
 func stageExitUnmet() Rule {
 	return Rule{Type: TypeStageExitUnmet, Ask: func(_ time.Time, s Subject, _ Config) *Finding {
-		if s.UnmetExitCriteria == 0 {
+		if s.UnmetExitCriteria == 0 || (!s.Likely && s.MetExitCriteria == 0) {
 			return nil
 		}
 		return &Finding{

@@ -25,7 +25,7 @@ func TestOnlyTheSystemSeedsAWorkspacePipeline(t *testing.T) {
 		"an agent": {Type: principal.PrincipalAgent, ID: "agent:seed"},
 	} {
 		ctx := principal.WithActor(context.Background(), actor)
-		if err := store.SeedDefaultsTx(ctx, nil); !errors.Is(err, apperrors.ErrPermissionDenied) {
+		if err := store.SeedDefaultsTx(ctx, nil, "en"); !errors.Is(err, apperrors.ErrPermissionDenied) {
 			t.Errorf("%s seeding the default pipeline: %v, want permission denied", name, err)
 		}
 		open := []StageSeed{{Name: "Qualified", WinProbability: 10}}

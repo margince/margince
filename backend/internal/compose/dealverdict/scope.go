@@ -56,6 +56,7 @@ func SettleScope(state State, decisions []Decision, scopes map[Passage]Scope) []
 			continue
 		}
 		if why != "" {
+			out[i].Unplaced = unplaced(passagesOf(decision), scopes)
 			out[i].Outcome, out[i].Change = why, nil
 		}
 	}
@@ -74,6 +75,28 @@ func scopeDrop(passages []Passage, scopes map[Passage]Scope) string {
 		}
 	}
 	return why
+}
+
+// Unplaced is an activity whose words are not placed on the deal, and the drop
+// its own words call for.
+type Unplaced struct {
+	ActivityID string `json:"activity_id"`
+	Outcome    string `json:"outcome"`
+}
+
+// unplaced lists those activities once each, by all the passages of each.
+func unplaced(passages []Passage, scopes map[Passage]Scope) []Unplaced {
+	var out []Unplaced
+	for _, passage := range passages {
+		if slices.ContainsFunc(out, func(u Unplaced) bool { return u.ActivityID == passage.ActivityID }) {
+			continue
+		}
+		own := slices.DeleteFunc(slices.Clone(passages), func(p Passage) bool { return p.ActivityID != passage.ActivityID })
+		if why := scopeDrop(own, scopes); why != "" {
+			out = append(out, Unplaced{ActivityID: passage.ActivityID, Outcome: why})
+		}
+	}
+	return out
 }
 
 // fixedByOffer is the price of an accepted offer. The offer is the deal's own

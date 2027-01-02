@@ -41,6 +41,18 @@ type recordedAction struct {
 	Confidence float64  `json:"confidence"`
 	Reason     string   `json:"reason"`
 	Cited      []string `json:"cited_activity_ids"`
+	// Unplaced is the messages the owner may place on a deal from the card.
+	Unplaced []dealverdict.Unplaced `json:"unplaced,omitempty"`
+	// BlockedStage names the stage that asks for nothing, for a move dropped on it.
+	BlockedStage string `json:"blocked_stage,omitempty"`
+}
+
+func blockedStage(in dealverdict.Input, d dealverdict.Decision) string {
+	if d.Outcome != dealverdict.DroppedNoExitCriteria {
+		return ""
+	}
+	name, _ := dealverdict.BlockingStage(in, d.Action.StageID)
+	return name
 }
 
 // judge reads one deal, asks the model, applies what the rules let through
@@ -125,6 +137,9 @@ func (p dealVerdictPass) decide(
 	})
 	if err != nil {
 		return nil, nil, err
+	}
+	if left := dealverdict.LeftOutMove(read.in, read.state); left != nil {
+		decisions = append(decisions, *left)
 	}
 	return p.confirmScope(ctx, deal, read.state, decisions)
 }
@@ -267,7 +282,7 @@ func (p dealVerdictPass) record(
 	for _, d := range decisions {
 		stored.Actions = append(stored.Actions, recordedAction{
 			Kind: d.Action.Kind, Outcome: d.Outcome, Confidence: float64(d.Action.Confidence),
-			Reason: d.Action.Reason, Cited: d.Action.Cited,
+			Reason: d.Action.Reason, Cited: d.Action.Cited, Unplaced: d.Unplaced, BlockedStage: blockedStage(read.in, d),
 		})
 	}
 	encoded, err := json.Marshal(stored)

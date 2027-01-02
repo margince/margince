@@ -54,6 +54,12 @@ export function InputCheckAnswerSheet(props: Readonly<Props>) {
       />
     );
   }
+  if (props.check?.type === "deal_undecided") {
+    if (!actions) {
+      throw new Error("The app shell must supply review actions");
+    }
+    return <DecisionSheet {...props} check={props.check} actions={actions} />;
+  }
   if (props.check?.type !== "unlinked_signal") {
     return (
       <ResolveSheet
@@ -66,6 +72,46 @@ export function InputCheckAnswerSheet(props: Readonly<Props>) {
     throw new Error("The app shell must supply review actions");
   }
   return <SignalCheckAnswerSheet {...props} actions={actions} />;
+}
+
+// A deal no rule settles. The owner keeps it, decides later, or acts on the
+// deal itself; the finding clears once the deal no longer meets its reason.
+function DecisionSheet({
+  actions,
+  check,
+  labels,
+  ...props
+}: Readonly<Props & { actions: ReviewActions; check: InputCheck }>) {
+  const t = useT();
+  const words = {
+    value_correct: t("review.decision.keep"),
+    remind_later: t("review.decision.later"),
+  };
+  return (
+    <ResolveSheet
+      {...props}
+      labels={{
+        ...labels,
+        outcomes: labels.outcomes.flatMap((outcome) =>
+          outcome.value === "value_correct" || outcome.value === "remind_later"
+            ? [{ ...outcome, label: words[outcome.value] }]
+            : [],
+        ),
+      }}
+      context={
+        <>
+          <CheckFacts check={check} />
+          {check.subject_id && (
+            <actions.DealDecisionActions
+              dealId={check.subject_id}
+              canReturn={check.observed?.reason === "cold_outreach"}
+              onDone={props.onClose}
+            />
+          )}
+        </>
+      }
+    />
+  );
 }
 
 function SignalCheckAnswerSheet({
