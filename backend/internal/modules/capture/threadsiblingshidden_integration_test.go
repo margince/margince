@@ -224,3 +224,27 @@ func TestTheSettledThreadPassSkipsAnOwnerSharedThreadWithOnlyHiddenMailUndecided
 		})
 	}
 }
+
+// Mail hidden while the model read it is not opened by the answer. The question
+// stays at it, so nothing publishes it when it returns.
+func TestAnOpeningAnswerLeavesMailHiddenWhileItWasRead(t *testing.T) {
+	t.Parallel()
+	for _, separate := range []string{"true", "false"} {
+		t.Run("separate checks "+separate, func(t *testing.T) {
+			t.Parallel()
+			h := newHiddenQuestions(t)
+			mail := h.mail(hiddenThread, "Read", h.seat)
+			h.ask(hiddenThread, mail)
+			claimed := h.wantAsked("the mail", mail)
+			h.hide(mail)
+			h.answer(siblingSettings(t, separate), claimed)
+			if got := h.verdictOn(mail); got == VerdictCleared {
+				t.Errorf("the hidden mail carries %q", got)
+			}
+			h.at = h.at.Add(2 * time.Minute)
+			h.wantNoneAsked("while the mail is hidden")
+			h.restore(mail)
+			h.wantAsked("once the mail is back", mail)
+		})
+	}
+}

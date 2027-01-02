@@ -253,7 +253,14 @@ func onlyLogosHeldTx(
 // threadLogosTx answers whether every file of the messages is a stored, live
 // signature logo and the judged message has one, and names the judged files.
 // A file that is gone, withheld or anything else may have held the thread.
+//
+// The files are locked by a statement of their own. One that waited for a
+// writer would still read the old facts in its subqueries.
 func threadLogosTx(ctx context.Context, tx pgx.Tx, activities []ids.UUID, judged ids.UUID) ([]string, bool, error) {
+	if _, err := tx.Exec(ctx, `SELECT id FROM attachment
+		 WHERE entity_type = 'activity' AND entity_id = ANY($1) ORDER BY id FOR SHARE`, activities); err != nil {
+		return nil, false, fmt.Errorf("capture: locking a thread's files: %w", err)
+	}
 	rows, err := tx.Query(ctx, `
 		SELECT at.entity_id, at.filename, coalesce(at.content_type, ''), coalesce(at.byte_size, 0),
 		       `+storekit.CapturedMailPartSQL("at")+`,

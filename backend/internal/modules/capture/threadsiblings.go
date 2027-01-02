@@ -69,6 +69,9 @@ func (s *ThreadVerdictStore) RecordOutcomeOnRowTx(
 
 // RecordOutcomeTx stamps only the judged message, for the seat whose verdict it
 // is. The kind travels as the row's reason, so a held message says why.
+//
+// Mail hidden since it was read takes no opening answer. It stays undecided, so
+// the thread's other messages settle and the question reopens at it.
 func (s *ThreadVerdictStore) RecordOutcomeTx(
 	ctx context.Context, tx pgx.Tx, row PendingThread, status, kind string,
 ) error {
@@ -80,8 +83,9 @@ func (s *ThreadVerdictStore) RecordOutcomeTx(
 	_, err := tx.Exec(ctx, `
 		UPDATE capture_import
 		   SET verdict_status = $3, verdict_reason = NULLIF($4, '')
-		 WHERE activity_id = $1 AND user_id = $2`,
-		row.ActivityID, row.UserID, status, rowReasonForKind(kind))
+		 WHERE activity_id = $1 AND user_id = $2
+		   AND ($5 OR NOT EXISTS (SELECT 1 FROM activity hid WHERE hid.id = $1 AND hid.hidden_at IS NOT NULL))`,
+		row.ActivityID, row.UserID, status, rowReasonForKind(kind), ClosesOpenMessages(status))
 	if err != nil {
 		return fmt.Errorf("capture: recording a thread verdict on its import row: %w", err)
 	}
