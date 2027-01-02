@@ -126,9 +126,8 @@ func TestEveryRuleAdmitsAndRefuses(t *testing.T) {
 		{
 			ruleType: TypeStageExitUnmet,
 			fires:    func(s Subject) Subject { s.UnmetExitCriteria = 1; return s },
-			// A stage nobody wrote criteria for has none to miss, and that is
-			// every stage until an installation configures one.
-			quiet: func(s Subject) Subject { s.UnmetExitCriteria = 0; return s },
+			// A deal that is not likely yet is still working on its stage.
+			quiet: func(s Subject) Subject { s.UnmetExitCriteria, s.Likely = 1, false; return s },
 		},
 		{
 			ruleType: TypeDealUndecided,

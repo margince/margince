@@ -10,6 +10,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 
 	"github.com/jackc/pgx/v5"
 
@@ -45,10 +46,6 @@ func UnmetCriteriaSQL() string {
 // UnmetRequiredCriteria counts, for each of the deals, the required criteria of
 // its stage that are not met. A deal with none is absent.
 func UnmetRequiredCriteria(ctx context.Context, tx pgx.Tx, deals []ids.UUID) (map[ids.UUID]int, error) {
-	legalOn, err := config.StoredApplyTx(ctx, tx, config.Bound(ctx), LegalReviewEnabled)
-	if err != nil {
-		return nil, fmt.Errorf("deals: reading the legal review switch: %w", err)
-	}
 	rows, err := tx.Query(ctx, UnmetCriteriaSQL(), deals)
 	if err != nil {
 		return nil, fmt.Errorf("deals: reading which criteria are met: %w", err)
@@ -66,6 +63,12 @@ func UnmetRequiredCriteria(ctx context.Context, tx pgx.Tx, deals []ids.UUID) (ma
 	})
 	if err != nil {
 		return nil, fmt.Errorf("deals: reading which criteria are met: %w", err)
+	}
+	legalOn := false
+	if slices.ContainsFunc(read, func(s standing) bool { return s.fact.Kind == CriterionLegalReviewed }) {
+		if legalOn, err = config.StoredApplyTx(ctx, tx, config.Bound(ctx), LegalReviewEnabled); err != nil {
+			return nil, fmt.Errorf("deals: reading the legal review switch: %w", err)
+		}
 	}
 	unmet := map[ids.UUID]int{}
 	for _, s := range read {

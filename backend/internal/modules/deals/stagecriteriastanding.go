@@ -114,7 +114,10 @@ func evidenceSources(types []string, ids []ids.UUID, snippets []string, missing 
 }
 
 // standingLateralSQL is what the ledger says about criterion c for one deal.
-// The checklist, the stage move and assurance all read through it.
+// The checklist, the stage move and assurance all read through it. Any row's
+// contradiction counts, not the winner's, so that a newer claim cannot hide it.
+// The lists are ordered because the card's diff_hash covers them. A claim older
+// than the criterion's last rewording answers another question and is left out.
 func standingLateralSQL(deal, sourceMissing string) string {
 	return storekit.SQLf(`
 		  LEFT JOIN LATERAL (
@@ -122,22 +125,8 @@ func standingLateralSQL(deal, sourceMissing string) string {
 		             (array_agg(v.author_side ORDER BY v.rank, v.observed_at DESC))[1] AS author_side,
 		             (array_agg(v.commitment ORDER BY v.rank, v.observed_at DESC))[1] AS commitment,
 		             (array_agg(v.confidence ORDER BY v.rank, v.observed_at DESC))[1] AS confidence,
-		             -- ANY row's contradiction, not the winner's. A newer
-		             -- uncontradicted claim can out-rank an older contradicted
-		             -- one on the same criterion, and picking only the winner
-		             -- would drop the disagreement exactly when a reader most
-		             -- needs telling that one exists.
 		             bool_or(v.contradicted_by IS NOT NULL) AS contradicted,
-		             -- ORDERED, because this list is hashed. The card's
-		             -- diff_hash is what binds a proposal to its payload and
-		             -- what tells two proposals apart; an unordered
-		             -- aggregate lets two readings of the SAME evidence hash
-		             -- differently, so a re-read would supersede its own card
-		             -- with an identical one and the inbox would churn.
 		             array_agg(v.id ORDER BY v.id) AS ids,
-		             -- The records the claims were read FROM, so the card
-		             -- cites material a reviewer can open rather than the
-		             -- ledger row that records the reading.
 		             array_agg(v.source_type ORDER BY v.id) AS source_types,
 		             array_agg(v.source_id ORDER BY v.id) AS source_ids,
 		             array_agg(coalesce(v.snippet, '') ORDER BY v.id) AS snippets,
@@ -149,8 +138,6 @@ func standingLateralSQL(deal, sourceMissing string) string {
 		              FROM deal_stage_evidence ev
 		             WHERE ev.criterion_id = c.id AND ev.deal_id = %s
 		               AND ev.refuted_at IS NULL AND ev.met AND %s
-		               -- A claim recorded before the criterion was reworded
-		               -- answers a different question.
 		               AND NOT EXISTS (SELECT 1 FROM audit_log w
 		                    WHERE w.entity_type = 'stage_exit_criterion' AND w.entity_id = c.id
 		                      AND w.action = 'update' AND w.occurred_at > ev.created_at

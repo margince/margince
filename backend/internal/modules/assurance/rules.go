@@ -55,8 +55,8 @@ type Subject struct {
 	// Whether an economic buyer has been identified on the deal.
 	HasEconomicBuyer bool
 	// How many of the deal's stage's REQUIRED exit criteria no unrefuted
-	// evidence says are met. Zero for a stage that declares none, which is
-	// every stage until an installation configures one.
+	// evidence says are met. Zero for a stage that declares none. The scan's
+	// reader sets it; other readers leave it at zero.
 	UnmetExitCriteria int
 	// Viability is the deals module's assessment of whether the customer still
 	// supports the deal. Nil where nobody assessed it, which raises nothing.
@@ -420,18 +420,15 @@ func closeDayOn(closeDate *time.Time, loc *time.Location) time.Time {
 	return time.Date(closeDate.Year(), closeDate.Month(), closeDate.Day(), 0, 0, 0, 0, loc)
 }
 
-// A deal in a stage whose own exit criteria are not met.
-//
-// Asked of every deal, unlike the Likely rules. The stage is what
-// declares the bar: a criterion exists only where an installation wrote one,
-// so a stage nobody configured produces no finding.
+// A Likely deal in a stage whose own exit criteria are not met. A deal below
+// that is still working on them, which is what the stage is for.
 //
 // Met means unrefuted evidence saying so. A criterion whose evidence was
 // contradicted later is unmet again, which is why the evidence carries a
 // refutation rather than being deleted.
 func stageExitUnmet() Rule {
 	return Rule{Type: TypeStageExitUnmet, Ask: func(_ time.Time, s Subject, _ Config) *Finding {
-		if s.UnmetExitCriteria == 0 {
+		if !s.Likely || s.UnmetExitCriteria == 0 {
 			return nil
 		}
 		return &Finding{

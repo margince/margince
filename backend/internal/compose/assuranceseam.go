@@ -156,7 +156,7 @@ func AssuranceSubjects(
 	if err != nil {
 		return nil, err
 	}
-	return withUndecided(ctx, tx, asOf, coverage, subjects)
+	return withInputCheckFacts(ctx, tx, asOf, coverage, subjects)
 }
 
 // assuranceSubjects is AssuranceSubjects, narrowed to the deals in only when it
@@ -245,9 +245,6 @@ func assuranceEvidenceSubjects(
 	if err != nil {
 		return nil, err
 	}
-	if err := countUnmetCriteria(ctx, tx, subjects); err != nil {
-		return nil, err
-	}
 	for i := range subjects {
 		subjects[i].Likely = subjects[i].WinProbability >= threshold
 	}
@@ -255,7 +252,8 @@ func assuranceEvidenceSubjects(
 }
 
 // countUnmetCriteria asks the deals module, so assurance and the deal's
-// checklist answer alike.
+// checklist answer alike. Only the input check's rule reads the count, so the
+// reads that only want a win chance or viability leave it out.
 func countUnmetCriteria(ctx context.Context, tx pgx.Tx, subjects []assurance.Subject) error {
 	dealIDs := make([]ids.UUID, len(subjects))
 	for i, subject := range subjects {

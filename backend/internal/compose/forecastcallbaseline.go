@@ -170,7 +170,7 @@ func assuranceDealSubjects(
 	if err != nil {
 		return nil, err
 	}
-	return withUndecided(ctx, tx, asOf, coverage, subjects)
+	return withInputCheckFacts(ctx, tx, asOf, coverage, subjects)
 }
 
 // AssuranceScanner is the input check as every caller runs it.
