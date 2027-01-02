@@ -9,11 +9,13 @@ package compose
 // stage allows exactly that one move. No setup change moves a deal.
 
 import (
+	"errors"
 	"testing"
 
 	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
 
 func (v *stageMoveEnv) blockedStage(t *testing.T) string {
@@ -199,6 +201,42 @@ func TestEvidenceForTheOldWordingNoLongerMeetsACriterion(t *testing.T) {
 	v.run(t)
 	if got := v.field(t, "stage_id"); got != v.stage.String() {
 		t.Fatalf("stage = %s, want it left at %s (outcomes %s)", got, v.stage, v.outcomes(t))
+	}
+}
+
+func TestEvidenceForAnOlderHintNoLongerMeetsACriterion(t *testing.T) {
+	t.Parallel()
+	v := setupStageMove(t)
+	v.wantCriterion(t, true)
+	id, err := ids.ParseAs[ids.ExitCriterionKind](v.move.criterion)
+	if err != nil {
+		t.Fatal(err)
+	}
+	hint := "Only a signed budget sheet counts"
+	if _, err := v.Deals.UpdateStageExitCriterion(v.Admin(), v.stage, id, deals.UpdateCriterionInput{Hint: &hint, SetHint: true}); err != nil {
+		t.Fatal(err)
+	}
+	v.wantCriterion(t, false)
+}
+
+func TestAClaimReadAgainstAnOlderWordingIsRefused(t *testing.T) {
+	t.Parallel()
+	v := setupStageMove(t)
+	id, err := ids.ParseAs[ids.ExitCriterionKind](v.move.criterion)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mail := v.seedDealActivity(t, "email", "inbound", "buyer@customer.example", "", "The budget is approved.")
+	confidence := 0.9
+	claim := deals.EvidenceInput{
+		DealID: ids.From[ids.DealKind](v.deal), CriterionID: id, SourceType: deals.SourceActivity, SourceID: mail,
+		AuthorSide: deals.AuthorBuyer, Commitment: deals.CommitmentAgreed, Met: true,
+		Confidence: &confidence, ObservedAt: v.now, ExtractedBy: stageEvidenceExtractedBy,
+		Asked: &deals.CriterionWording{Label: "An older question", Kind: string(deals.CriterionBuyerConfirmed)},
+	}
+	var refused *values.ParseError
+	if _, err := v.Deals.RecordStageEvidence(v.Admin(), claim); !errors.As(err, &refused) || refused.Code != "criterion_reworded" {
+		t.Fatalf("recording a claim read against older words = %v, want it refused as reworded", err)
 	}
 }
 

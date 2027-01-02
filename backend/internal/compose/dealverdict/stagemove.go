@@ -55,7 +55,7 @@ func decideMoveStage(in Input, action Action, change *deals.VerdictChange) strin
 			CriterionID: criterionID, ActivityID: activityID,
 			Asked: deals.CriterionWording{Label: criterion.Label, Kind: criterion.Kind, Hint: criterion.Hint},
 		})
-		if at := in.activityByID()[cite.ActivityID].OccurredAt; oldestProof.IsZero() || at.Before(oldestProof) {
+		if at := in.activityByID()[cite.ActivityID].provenAt(); oldestProof.IsZero() || at.Before(oldestProof) {
 			oldestProof = at
 		}
 	}

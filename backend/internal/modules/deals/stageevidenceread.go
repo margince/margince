@@ -95,6 +95,9 @@ func refuseUnsettleableCriterion(ctx context.Context, tx pgx.Tx, in EvidenceInpu
 	if err != nil {
 		return err
 	}
+	if err := refuseRewordedCriterion(ctx, tx, in); err != nil {
+		return err
+	}
 	// Legal's answer is the only word on this kind, met or not.
 	if CriterionKind(kind) == CriterionLegalReviewed {
 		return &values.ParseError{
@@ -109,6 +112,27 @@ func refuseUnsettleableCriterion(ctx context.Context, tx pgx.Tx, in EvidenceInpu
 		return &values.ParseError{
 			Field: evidenceField, Code: "buyer_milestone_needs_buyer_evidence",
 			Message: "this criterion names something the buyer did, so our own side's word does not settle it",
+		}
+	}
+	return nil
+}
+
+// refuseRewordedCriterion holds the criterion and refuses a claim a model made
+// about other words than it carries now.
+func refuseRewordedCriterion(ctx context.Context, tx pgx.Tx, in EvidenceInput) error {
+	if in.Asked == nil {
+		return nil
+	}
+	var now CriterionWording
+	if err := tx.QueryRow(ctx, `
+		SELECT label, kind, coalesce(hint, '') FROM stage_exit_criterion WHERE id = $1 FOR SHARE`,
+		in.CriterionID).Scan(&now.Label, &now.Kind, &now.Hint); err != nil {
+		return fmt.Errorf("reading what the criterion asks now: %w", err)
+	}
+	if now != *in.Asked {
+		return &values.ParseError{
+			Field: evidenceField, Code: "criterion_reworded",
+			Message: "the criterion was changed while the evidence was read, so read it again",
 		}
 	}
 	return nil

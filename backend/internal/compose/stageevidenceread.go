@@ -119,6 +119,12 @@ func (r *StageEvidenceReader) Read(
 // asks for nothing, or an activity carrying no text, has no question to put.
 var errNothingToRead = errors.New("compose: this reading has nothing to ask about")
 
+// offeredCriterion is one criterion as the prompt put it to the model.
+type offeredCriterion struct {
+	id    ids.ExitCriterionID
+	asked deals.CriterionWording
+}
+
 // stageEvidenceReadFacts is what one reading needs about the activity it was
 // given, gathered in one transaction.
 type stageEvidenceReadFacts struct {
@@ -129,7 +135,7 @@ type stageEvidenceReadFacts struct {
 	// from, taken from the SAME read that built the prompt. Resolving it again
 	// at write time would let a criterion archived in between turn a valid
 	// claim into a refusal, or worse, match a key somebody had reused.
-	byKey map[string]ids.ExitCriterionID
+	byKey map[string]offeredCriterion
 	// proposalAsked says the reading also asked whether a proposal is
 	// attached. That answer is not a criterion of the stage: it raises the
 	// move question and writes nothing to the ledger.
@@ -188,7 +194,7 @@ func (r *StageEvidenceReader) gather(
 // shape the prompt offers them.
 func (r *StageEvidenceReader) criteriaOf(
 	ctx context.Context, tx pgx.Tx, dealID ids.DealID,
-) ([]stageEvidenceCriterion, map[string]ids.ExitCriterionID, error) {
+) ([]stageEvidenceCriterion, map[string]offeredCriterion, error) {
 	var stageID ids.StageID
 	if err := tx.QueryRow(ctx,
 		`SELECT stage_id FROM deal WHERE id = $1 AND archived_at IS NULL`,
@@ -203,7 +209,7 @@ func (r *StageEvidenceReader) criteriaOf(
 		return nil, nil, err
 	}
 	out := make([]stageEvidenceCriterion, 0, len(rows))
-	byKey := make(map[string]ids.ExitCriterionID, len(rows))
+	byKey := make(map[string]offeredCriterion, len(rows))
 	for _, c := range rows {
 		// Legal's approval settles this kind; a reading of the mail never does.
 		if deals.CriterionKind(c.Kind) == deals.CriterionLegalReviewed {
@@ -219,7 +225,10 @@ func (r *StageEvidenceReader) criteriaOf(
 			criterion.Hint = *c.Hint
 		}
 		out = append(out, criterion)
-		byKey[c.Key] = ids.From[ids.ExitCriterionKind](ids.UUID(c.Id))
+		byKey[c.Key] = offeredCriterion{
+			id:    ids.From[ids.ExitCriterionKind](ids.UUID(c.Id)),
+			asked: deals.CriterionWording{Label: c.Label, Kind: string(c.Kind), Hint: criterion.Hint},
+		}
 	}
 	return out, byKey, nil
 }
@@ -312,7 +321,7 @@ func (r *StageEvidenceReader) write(
 	ctx context.Context, dealID ids.DealID,
 	facts stageEvidenceReadFacts, claim stageEvidenceClaim,
 ) (bool, error) {
-	criterionID, known := facts.byKey[claim.CriterionKey]
+	offered, known := facts.byKey[claim.CriterionKey]
 	if !known {
 		// Unreachable: the validator refuses a key that was not offered, and
 		// the offer came from this same map. Answered rather than assumed,
@@ -339,7 +348,8 @@ func (r *StageEvidenceReader) write(
 	}
 	_, err := r.deals.RecordStageEvidence(ctx, deals.EvidenceInput{
 		DealID:      dealID,
-		CriterionID: criterionID,
+		CriterionID: offered.id,
+		Asked:       &offered.asked,
 		SourceType:  deals.SourceActivity,
 		SourceID:    facts.activityID,
 		SourceLines: lines,

@@ -155,7 +155,8 @@ func standingLateralSQL(deal, sourceMissing string) string {
 		                    WHERE w.entity_type = 'stage_exit_criterion' AND w.entity_id = c.id
 		                      AND w.action = 'update' AND w.occurred_at > ev.created_at
 		                      AND (w.after ->> 'label' IS DISTINCT FROM w.before ->> 'label'
-		                        OR w.after ->> 'kind' IS DISTINCT FROM w.before ->> 'kind'))
+		                        OR w.after ->> 'kind' IS DISTINCT FROM w.before ->> 'kind'
+		                        OR w.after ->> 'hint' IS DISTINCT FROM w.before ->> 'hint'))
 		        ) v
 		  ) e ON true`, sourceMissing, deal)
 }

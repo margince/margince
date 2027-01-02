@@ -236,6 +236,15 @@ func buyerMail(a Activity) bool {
 	return a.Kind == string(commonapi.ActivityKindEmail) && a.Direction == string(commonapi.ActivityDirectionInbound) && !a.FromOurSide
 }
 
+// provenAt is when the activity can have said what it says. A sender sets the
+// date of a mail, so one dated after it arrived counts from its arrival.
+func (a Activity) provenAt() time.Time {
+	if a.ArrivedAt.Before(a.OccurredAt) {
+		return a.ArrivedAt
+	}
+	return a.OccurredAt
+}
+
 func buyerQuoteTime(in Input, cited []string, quote string) (time.Time, bool) {
 	want := normalize(quote)
 	if want == "" {
@@ -247,10 +256,7 @@ func buyerQuoteTime(in Input, cited []string, quote string) (time.Time, bool) {
 	for _, id := range cited {
 		a := known[id]
 		if a.AuthenticatedInbound && buyerMail(a) && strings.Contains(normalize(textlang.OwnWords(a.Body)), want) {
-			at := a.ArrivedAt
-			if a.OccurredAt.Before(at) {
-				at = a.OccurredAt
-			}
+			at := a.provenAt()
 			if !found || at.After(latest) {
 				latest, found = at, true
 			}

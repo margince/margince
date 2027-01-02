@@ -79,6 +79,10 @@ type EvidenceInput struct {
 	Confidence  *float64
 	ObservedAt  time.Time
 	ExtractedBy string
+	// Asked is the wording a model read the source against. A criterion that
+	// says something else by now refuses the claim. Nil for a deterministic
+	// writer, which reads no wording.
+	Asked *CriterionWording
 }
 
 // RecordStageEvidence writes one observation, or leaves the existing one
