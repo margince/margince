@@ -12,7 +12,7 @@ from conversations import (
 )
 from edition import LOCALES, next_workday
 from localize import major_units, text_amount, text_date
-from people import address
+from identities import address
 from work import WORK
 
 COUNTS = {"email": 6000, "message": 800, "meeting": 450, "call": 250, "task": 700 + len(WORK), "note": 600}

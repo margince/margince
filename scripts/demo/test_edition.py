@@ -19,7 +19,7 @@ from history import history
 from load import Seed
 from localize import CURRENCY, local_amount, minor_units, text_date
 from mail import addresses, seller_seat, timestamp
-from people import FAMILIES, FOREIGN, GIVEN, PEOPLE, PUBLIC_FIGURES, address, ascii_words
+from identities import FAMILIES, FOREIGN, GIVEN, IDENTITIES, PUBLIC_FIGURES, address, ascii_words
 
 
 def money(euros, locale):
@@ -263,7 +263,7 @@ class Editions(unittest.TestCase):
             data = build(locale, date(2028, 2, 27))
             identities = data["contacts"] + data["leads"]
             names = [p["full_name"] for p in identities] + [s["display_name"] for s in data["seats"]]
-            # Vietnamese people share family and given names, so the full name identifies them.
+            # Vietnamese names repeat family and given names, so the full name identifies them.
             parts = (name if locale == "vi" else name.split()[-1] for name in names)
             self.assertEqual(len(names), len({part.casefold() for part in parts}))
             for p in identities:
@@ -362,7 +362,7 @@ def retired_words():
     return listed - {"suất"} | {"cơ hội", "trợ lý", "tác nhân", "phòng giao dịch"}
 
 
-def first_person(text):
+def self_references(text):
     forms = set()
     rest = text.casefold()
     if "chúng tôi" in rest:
@@ -390,20 +390,20 @@ class VietnameseEdition(unittest.TestCase):
                 shown += [str(message["Subject"]), message.get_body(("plain",)).get_content()]
         content = [{k: r[k] for k in ("subject", "body")} for r in cls.rows]
         cls.texts = list(strings(cls.data)) + list(strings(cls.cards)) + list(strings(content)) + shown
-        cls.people = [p["full_name"] for p in cls.data["contacts"] + cls.data["leads"]] + [c["name"] for c in cls.cards]
-        cls.people += [s["display_name"] for s in cls.data["seats"]]
+        cls.names = [p["full_name"] for p in cls.data["contacts"] + cls.data["leads"]] + [c["name"] for c in cls.cards]
+        cls.names += [s["display_name"] for s in cls.data["seats"]]
 
     def test_names_are_wholly_vietnamese_or_wholly_foreign(self):
         foreign = {f"{given} {family}" for given, family, _ in FOREIGN.values()}
-        vietnamese = [name for name in self.people if name not in foreign]
+        vietnamese = [name for name in self.names if name not in foreign]
         for name in vietnamese:
             family, middle, given = name.split()
             self.assertIn(family, FAMILIES)
-            self.assertIn(given, GIVEN[PEOPLE[name]["gender"]] + [PEOPLE[name]["given"]])
+            self.assertIn(given, GIVEN[IDENTITIES[name]["gender"]] + [IDENTITIES[name]["given"]])
             self.assertNotIn(name, PUBLIC_FIGURES)
         for name in foreign:
             self.assertFalse(set(name.split()) & {*FAMILIES, *GIVEN["m"], *GIVEN["f"]})
-        self.assertGreater(len(vietnamese), 0.99 * len(self.people))
+        self.assertGreater(len(vietnamese), 0.99 * len(self.names))
 
     def test_money_dates_companies_and_addresses_are_local(self):
         for text in self.texts:
@@ -437,7 +437,7 @@ class VietnameseEdition(unittest.TestCase):
         greeted = 0
         for mail in (r for r in self.rows if r["kind"] == "email"):
             text = mail["body"]
-            self.assertLessEqual(len(first_person(text)), 1, text)
+            self.assertLessEqual(len(self_references(text)), 1, text)
             if not mail["outbound"]:
                 continue
             kind = "lead" if "lead" in mail["links"] else "contact"
@@ -475,8 +475,8 @@ class VietnameseEdition(unittest.TestCase):
 
     def test_mailboxes_are_plain_and_distinct(self):
         identities = self.data["contacts"] + self.data["leads"]
-        for person in identities:
-            self.assertRegex(person["email"], r"^[a-z]+\.[a-z]+@[a-z]+\.example$")
+        for identity in identities:
+            self.assertRegex(identity["email"], r"^[a-z]+\.[a-z]+@[a-z]+\.example$")
         self.assertEqual(["vu", "duc"], ascii_words("Vũ Đức"))
 
 

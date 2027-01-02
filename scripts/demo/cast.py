@@ -3,7 +3,7 @@
 from random import Random
 from unicodedata import normalize
 
-from people import PEOPLE, ROSTER
+from identities import IDENTITIES, ROSTER
 
 GIVEN = """Mara Rafael Như Khoa Greta Salim Robin Jules Olivia Nils Tessa Kiara Yann
 Felix Hà Maya Emil Bruno Malin Chen René Maia Olga Huy Joris Lotte Eva Selma An
@@ -56,7 +56,7 @@ def synthetic_name(n, locale="en"):
 
 
 def mailbox(name, account):
-    local = PEOPLE.get(name, {}).get("mailbox")
+    local = IDENTITIES.get(name, {}).get("mailbox")
     if not local:
         local = normalize("NFKD", name).encode("ascii", "ignore").decode().lower().replace(" ", ".")
     return local + "@" + account["domain"]

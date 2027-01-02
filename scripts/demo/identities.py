@@ -1,4 +1,4 @@
-"""Vietnamese identities with their gender, and how each edition addresses a person."""
+"""Vietnamese identities with their gender, and how each edition addresses them."""
 
 from itertools import product
 from random import Random
@@ -78,25 +78,25 @@ def _roster():
         if middle != given
     ]
     Random(71423).shuffle(combos)
-    # Mailboxes drop the diacritics, so two spellings of one address count as one person.
-    taken = {person["mailbox"] for _, person in cast.values()}
+    # Mailboxes drop the diacritics, so two spellings of one address count as one mailbox.
+    taken = {identity["mailbox"] for _, identity in cast.values()}
     pool = []
-    for full, person in combos:
-        if person["mailbox"] not in taken and full not in PUBLIC_FIGURES:
-            taken.add(person["mailbox"])
-            pool.append((full, person))
+    for full, identity in combos:
+        if identity["mailbox"] not in taken and full not in PUBLIC_FIGURES:
+            taken.add(identity["mailbox"])
+            pool.append((full, identity))
     roster = {**dict(enumerate(pool[:2500])), **cast, **foreign}
-    return roster, {full: person for full, person in roster.values()}
+    return roster, {full: identity for full, identity in roster.values()}
 
 
-ROSTER, PEOPLE = _roster()
+ROSTER, IDENTITIES = _roster()
 
 
 def first_last(locale, full):
     if locale != "vi":
         first, last = full.split()
         return first, last
-    return PEOPLE[full]["given"], PEOPLE[full]["rest"]
+    return IDENTITIES[full]["given"], IDENTITIES[full]["rest"]
 
 
 def address(locale, full):
@@ -104,4 +104,4 @@ def address(locale, full):
     given = first_last(locale, full)[0]
     if locale != "vi":
         return given
-    return ("anh " if PEOPLE[full]["gender"] == "m" else "chị ") + given
+    return ("anh " if IDENTITIES[full]["gender"] == "m" else "chị ") + given

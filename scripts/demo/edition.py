@@ -4,7 +4,7 @@ from datetime import timedelta
 
 from cast import mailbox, profile, synthetic_name
 from localize import CURRENCY, local_amount, minor_units, text_date
-from people import ascii_words
+from identities import ascii_words
 from stories import INBOX, INDUSTRIES, STORIES
 
 LOCALES = ("en", "de", "vi")

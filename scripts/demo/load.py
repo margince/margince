@@ -10,7 +10,7 @@ from urllib.parse import parse_qs
 
 from edition import build, zone
 from localize import CURRENCY
-from people import first_last
+from identities import first_last
 from mail import addresses, seller_seat, timestamp
 from portfolio import customer_words, populate
 
