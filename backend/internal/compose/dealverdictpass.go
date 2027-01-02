@@ -249,6 +249,12 @@ func ownerVerdictSwitches(ctx context.Context, tx pgx.Tx, owner ids.UUID) (map[s
 	return out, nil
 }
 
+// ownerMovesStages is the same reading, for the deal page's checklist.
+func ownerMovesStages(ctx context.Context, tx pgx.Tx, owner ids.UUID) (bool, error) {
+	switched, err := ownerVerdictSwitches(ctx, tx, owner)
+	return switched[deals.VerdictStageMoveCorrection], err
+}
+
 // verdictBasisDigest names what can change a verdict without changing the
 // deal: the prompt, the rules, the base currency and the owner's switches.
 func verdictBasisDigest(switched map[string]bool, base string) string {

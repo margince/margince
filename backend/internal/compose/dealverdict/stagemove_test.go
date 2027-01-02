@@ -165,6 +165,22 @@ func TestAColleaguesStageMoveAfterTheEvidenceWins(t *testing.T) {
 	}
 }
 
+func TestANewerUnrelatedCitationDoesNotRenewAnOlderProof(t *testing.T) {
+	t.Parallel()
+	state := moveState()
+	// The colleague's stage choice lies between the approval and a later call.
+	state.HumanEditedAt = map[string]time.Time{deals.VerdictStageMoveCorrection: today.AddDate(0, 0, -2)}
+	action := moveAction(negotiationID, buyerAsked)
+	action.Cited = append(action.Cited, callID)
+	got, err := Decide(moveInput(), state, Payload{Actions: []Action{action}}, fixedRates{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got[0].Outcome != DroppedHumanEdit {
+		t.Fatalf("outcome = %q, want %q", got[0].Outcome, DroppedHumanEdit)
+	}
+}
+
 func TestTheValidatorRefusesAMoveToAStageNotListed(t *testing.T) {
 	t.Parallel()
 	in := moveInput()

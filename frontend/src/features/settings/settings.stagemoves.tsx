@@ -8,6 +8,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
+import { ifMatch, requireVersion } from "../../api/version";
 import { Badge, Button } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
 import { ConfirmModal } from "../../design-system/confirmmodal";
@@ -23,6 +24,7 @@ import { CRITERION_KIND_LABEL } from "./criterionkinds";
 
 type Stage = components["schemas"]["Stage"];
 type Suggestion = components["schemas"]["SuggestedExitCriterion"];
+type Criterion = components["schemas"]["StageExitCriterion"];
 
 /** The stage table's one-word standing of a stage for automatic moves. */
 export function StageMoveBadge({ stage }: Readonly<{ stage: Stage }>) {
@@ -50,12 +52,13 @@ export function StageMoveNotice({
 }: Readonly<{
   stage: Stage;
   canEdit: boolean;
-  // The labels the stage already asks for, so a repeat save adds no twin.
-  existing: readonly string[];
+  existing: readonly Criterion[];
   onSaved: () => void;
 }>) {
   const t = useT();
-  const [open, setOpen] = useState(false);
+  // What the admin opened the review on: a half-saved list changes what the
+  // stage suggests, and the dialog must keep offering the rest.
+  const [offered, setOffered] = useState<readonly Suggestion[] | null>(null);
   const move = stage.automatic_move;
   if (!move) return null;
   const suggested = move.suggested_criteria ?? [];
@@ -69,7 +72,7 @@ export function StageMoveNotice({
         actions={
           canEdit &&
           suggested.length > 0 && (
-            <Button onClick={() => setOpen(true)}>
+            <Button onClick={() => setOffered(suggested)}>
               {t("stage.moves.review")}
             </Button>
           )
@@ -81,15 +84,90 @@ export function StageMoveNotice({
         {!move.enabled && <p>{t("stage.moves.offNote")}</p>}
       </Callout>
       <SuggestedCriteriaModal
-        open={open}
-        onClose={() => setOpen(false)}
+        open={offered !== null}
+        onClose={() => setOffered(null)}
         stage={stage}
-        suggested={suggested}
+        suggested={offered ?? []}
         existing={existing}
         onSaved={onSaved}
       />
     </>
   );
+}
+
+// A suggestion still to be required, and the optional criterion of its kind
+// that only needs to become required.
+type Step = Readonly<{ suggestion: Suggestion; optional?: Criterion }>;
+
+// Matched by kind and not by label, which differs with the reader's language.
+function stepsLeft(
+  suggested: readonly Suggestion[],
+  existing: readonly Criterion[],
+): Step[] {
+  return suggested.flatMap((suggestion) => {
+    const same = existing.filter((c) => c.kind === suggestion.kind);
+    return same.some((c) => c.required)
+      ? []
+      : [{ suggestion, optional: same[0] }];
+  });
+}
+
+type Draft = Readonly<{
+  stageId: string;
+  steps: readonly (Step & Readonly<{ label: string }>)[];
+  holdLabel: string;
+}>;
+
+// The first required criterion already lets the stage move deals. A required
+// one that no activity settles holds it until every confirmed one is saved,
+// so a failure half way leaves the stage blocked.
+async function saveRequired(
+  { stageId, steps, holdLabel }: Draft,
+  held: Criterion | null,
+  setHeld: (held: Criterion | null) => void,
+) {
+  const path = { id: stageId };
+  let hold = held;
+  if (!hold && steps.length > 1) {
+    hold = unwrap(
+      await api.POST("/stages/{id}/exit-criteria", {
+        params: { path },
+        body: { label: holdLabel, kind: "role_identified", required: true },
+      }),
+    );
+    setHeld(hold);
+  }
+  for (const { suggestion, optional, label } of steps) {
+    if (optional) {
+      unwrap(
+        await api.PATCH("/stages/{id}/exit-criteria/{criterion_id}", {
+          params: {
+            path: { ...path, criterion_id: optional.id },
+            ...ifMatch(requireVersion(optional.version)),
+          },
+          body: { required: true },
+        }),
+      );
+    } else {
+      unwrap(
+        await api.POST("/stages/{id}/exit-criteria", {
+          params: { path },
+          body: { label, kind: suggestion.kind, required: true },
+        }),
+      );
+    }
+  }
+  if (hold) {
+    unwrap(
+      await api.DELETE("/stages/{id}/exit-criteria/{criterion_id}", {
+        params: {
+          path: { ...path, criterion_id: hold.id },
+          ...ifMatch(requireVersion(hold.version)),
+        },
+      }),
+    );
+    setHeld(null);
+  }
 }
 
 function SuggestedCriteriaModal({
@@ -104,32 +182,17 @@ function SuggestedCriteriaModal({
   onClose: () => void;
   stage: Stage;
   suggested: readonly Suggestion[];
-  existing: readonly string[];
+  existing: readonly Criterion[];
   onSaved: () => void;
 }>) {
   const t = useT();
   const plural = usePlural();
   const { locale } = useLocale();
   const queryClient = useQueryClient();
-  const missing = suggested.filter(
-    (s) => !existing.includes(t(SUGGESTION_LABEL[s.code])),
-  );
+  const [held, setHeld] = useState<Criterion | null>(null);
+  const steps = stepsLeft(suggested, existing);
   const mutation = useMutation({
-    mutationFn: async (
-      draft: Readonly<{
-        stageId: string;
-        criteria: readonly { label: string; kind: Suggestion["kind"] }[];
-      }>,
-    ) => {
-      for (const criterion of draft.criteria) {
-        unwrap(
-          await api.POST("/stages/{id}/exit-criteria", {
-            params: { path: { id: draft.stageId } },
-            body: { ...criterion, required: true },
-          }),
-        );
-      }
-    },
+    mutationFn: (draft: Draft) => saveRequired(draft, held, setHeld),
     onSuccess: onClose,
     // A save that failed half way still added what came before it.
     onSettled: () => {
@@ -143,28 +206,32 @@ function SuggestedCriteriaModal({
       open={open}
       onClose={() => {
         mutation.reset();
+        setHeld(null);
         onClose();
       }}
       title={t("stage.moves.reviewTitle", { name: stage.name })}
       confirmLabel={t("stage.moves.save")}
-      confirmDisabled={missing.length === 0}
+      confirmDisabled={steps.length === 0 && !held}
       onConfirm={() =>
         mutation.mutate({
           stageId: stage.id,
-          criteria: missing.map((s) => ({
-            label: t(SUGGESTION_LABEL[s.code]),
-            kind: s.kind,
+          steps: steps.map((step) => ({
+            ...step,
+            label: t(SUGGESTION_LABEL[step.suggestion.code]),
           })),
+          holdLabel: t("stage.moves.holdLabel"),
         })
       }
       pending={mutation.isPending}
       error={mutation.isError ? problemMessageOf(mutation.error, t) : null}
     >
       <ul>
-        {missing.map((s) => (
-          <li key={s.code}>
-            {t(SUGGESTION_LABEL[s.code])} (
-            {t(CRITERION_KIND_LABEL[s.kind])})
+        {steps.map(({ suggestion, optional }) => (
+          <li key={suggestion.code}>
+            {optional
+              ? t("stage.moves.makeRequired", { name: optional.label })
+              : t(SUGGESTION_LABEL[suggestion.code])}{" "}
+            ({t(CRITERION_KIND_LABEL[suggestion.kind])})
           </li>
         ))}
       </ul>

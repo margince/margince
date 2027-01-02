@@ -57,7 +57,7 @@ var assuranceSubjectsSQL = `
 		          JOIN activity_link al ON al.activity_id = a.id
 		         WHERE al.deal_id = d.id
 		           AND a.archived_at IS NULL
-		           AND %[6]s) AS last_customer_refusal_at,
+		           AND %[5]s) AS last_customer_refusal_at,
 		       (SELECT min(a.occurred_at)
 		          FROM activity a
 		          JOIN activity_link al ON al.activity_id = a.id
@@ -65,11 +65,11 @@ var assuranceSubjectsSQL = `
 		           AND a.archived_at IS NULL
 		           AND a.kind = 'meeting'
 		           AND %[3]s
-		           AND %[7]s
+		           AND %[6]s
 		           AND EXISTS (SELECT 1 FROM activity_participant p
 		                        WHERE p.activity_id = a.id AND p.contact_id IS NOT NULL
 		                          AND p.response = 'accepted')) AS confirmed_meeting_at,
-		       %[8]s AS earlier_answer_until,
+		       %[7]s AS earlier_answer_until,
 		       EXISTS (SELECT 1 FROM assurance_exception x
 		                WHERE x.subject_kind = 'deal' AND x.subject_id = d.id
 		                  AND x.type = $4 AND x.status = 'open') AS open_review,
@@ -101,7 +101,7 @@ var assuranceSubjectsSQL = `
 		           AND (au.after ->> 'expected_close_date') IS NOT NULL
 		           AND (au.after ->> 'expected_close_date')::date
 		               > (au.before ->> 'expected_close_date')::date
-		           AND %[10]s) AS close_date_pushes,
+		           AND %[9]s) AS close_date_pushes,
 		       EXISTS (SELECT 1
 		          FROM activity a
 		          JOIN activity_link al ON al.activity_id = a.id
@@ -115,25 +115,13 @@ var assuranceSubjectsSQL = `
 		                OR (a.kind = 'meeting' AND %[3]s))) AS has_next_step,
 		       EXISTS (SELECT 1
 		          FROM relationship r
-		         WHERE %[12]s
+		         WHERE %[11]s
 		           AND r.deal_id = d.id
-		           AND %[13]s = $3) AS has_economic_buyer,
-		       (SELECT count(*)
-		          FROM stage_exit_criterion c
-		         WHERE c.stage_id = d.stage_id
-		           AND c.required
-		           AND c.archived_at IS NULL
-		           AND NOT EXISTS (SELECT 1
-		              FROM deal_stage_evidence e
-		             WHERE e.criterion_id = c.id
-		               AND e.deal_id = d.id
-		               AND e.met
-		               AND e.refuted_at IS NULL
-		               AND %[5]s)) AS unmet_exit_criteria,
-		       %[11]s AS mail_boxes
+		           AND %[12]s = $3) AS has_economic_buyer,
+		       %[10]s AS mail_boxes
 		FROM deal d
 		LEFT JOIN stage s ON s.id = d.stage_id
-		WHERE d.archived_at IS NULL AND d.status = 'open'%[9]s
+		WHERE d.archived_at IS NULL AND d.status = 'open'%[8]s
 		ORDER BY d.id`
 
 // closePushWindow bounds how far back the close-date-push count looks. One
@@ -257,10 +245,34 @@ func assuranceEvidenceSubjects(
 	if err != nil {
 		return nil, err
 	}
+	if err := countUnmetCriteria(ctx, tx, subjects); err != nil {
+		return nil, err
+	}
 	for i := range subjects {
 		subjects[i].Likely = subjects[i].WinProbability >= threshold
 	}
 	return subjects, nil
+}
+
+// countUnmetCriteria asks the deals module, so assurance and the deal's
+// checklist answer alike.
+func countUnmetCriteria(ctx context.Context, tx pgx.Tx, subjects []assurance.Subject) error {
+	dealIDs := make([]ids.UUID, len(subjects))
+	for i, subject := range subjects {
+		id, err := ids.Parse(subject.DealID)
+		if err != nil {
+			return fmt.Errorf("compose: a subject deal id %q does not parse: %w", subject.DealID, err)
+		}
+		dealIDs[i] = id
+	}
+	unmet, err := deals.UnmetRequiredCriteria(ctx, tx, dealIDs)
+	if err != nil {
+		return err
+	}
+	for i := range subjects {
+		subjects[i].UnmetExitCriteria = unmet[dealIDs[i]]
+	}
+	return nil
 }
 
 func scanAssuranceSubject(
@@ -281,7 +293,7 @@ func scanAssuranceSubject(
 		&evidence.LastCustomerRefusalAt,
 		&evidence.ConfirmedMeetingAt, &evidence.EarlierAnswerUntil, &evidence.OpenReview, &fingerprint,
 		&out.OfferNetMinor, &out.ContractTotalMinor, &out.CloseDatePushes,
-		&out.HasNextStep, &out.HasEconomicBuyer, &out.UnmetExitCriteria, &mailboxes)
+		&out.HasNextStep, &out.HasEconomicBuyer, &mailboxes)
 	if err != nil {
 		return out, err
 	}
@@ -384,7 +396,7 @@ func assuranceSubjectsQuery(now time.Time, identities string, only []ids.UUID, a
 		" AND a.origin <> '" + activities.OriginSystemRemediation + "'"
 	return fmt.Sprintf(assuranceSubjectsSQL, humanTask,
 		customerProgressSQL("a", "al.deal_id", "$2"), dealMeetingAheadSQL("a", relstrength.DealEvidenceSQL("a", "al.deal_id"), "$2"),
-		viabilityFingerprintSQL("d"), deals.SettlingEvidenceSQL("c", "e"), customerRefusalSQL("a", "al.deal_id", "$2"), visibleToAllSQL("a"),
+		viabilityFingerprintSQL("d"), customerRefusalSQL("a", "al.deal_id", "$2"), visibleToAllSQL("a"),
 		earlierAnswerSQL("d", "$2", arg), onlyDealSQL(only, arg),
 		// A date an import moved is the source system's history, not a push.
 		storekit.AuditNotFromAnImport("au"), dealMailboxesSQL("d"), dealseat.CurrentSQL("r"),

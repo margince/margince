@@ -91,8 +91,8 @@ type VerdictChange struct {
 	// every required one of each stage the deal leaves.
 	ToStageID   ids.StageID
 	CriteriaMet []CriterionCitation
-	// NewestCitedAt is the newest activity the change rests on. A human edit
-	// of the field after it wins.
+	// NewestCitedAt is the newest activity the change rests on, and for a stage
+	// move the oldest of its criteria's proofs. A later human edit wins.
 	NewestCitedAt time.Time
 	// Evidence goes on the audit row: the reason, the cited activities, and
 	// for an amount the quote and the conversion.

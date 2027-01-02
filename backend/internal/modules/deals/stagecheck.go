@@ -15,6 +15,7 @@ import (
 
 	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/platform/config"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -61,16 +62,63 @@ func (s *Store) stageCheck(ctx context.Context, tx pgx.Tx, stageID ids.StageID, 
 	if err != nil {
 		return nil, err
 	}
+	if move := stage.AutomaticMove; move != nil && move.Enabled {
+		if move.Enabled, err = s.movesThisDeal(ctx, tx, dealID); err != nil {
+			return nil, err
+		}
+	}
+	legalOn, err := config.StoredApplyTx(ctx, tx, config.Bound(ctx), LegalReviewEnabled)
+	if err != nil {
+		return nil, fmt.Errorf("deals: reading the legal review switch: %w", err)
+	}
 	out := &dealsapi.DealStageCheck{
 		StageId: openapi_types.UUID(stageID.UUID), StageName: stage.Name, StageNameTranslations: stage.NameTranslations,
 		AutomaticMove: stage.AutomaticMove,
-		Criteria: make([]dealsapi.DealStageCriterion, 0, len(standing)),
+		Criteria:      make([]dealsapi.DealStageCriterion, 0, len(standing)),
 	}
 	for _, c := range standing {
+		met, err := criterionMetOnDeal(ctx, tx, dealID, c.CriterionFact, legalOn)
+		if err != nil {
+			return nil, err
+		}
 		out.Criteria = append(out.Criteria, dealsapi.DealStageCriterion{
 			CriterionId: openapi_types.UUID(c.CriterionID.UUID), Label: c.Label,
-			Kind: dealsapi.DealStageCriterionKind(c.Kind), Required: c.Required, Met: criterionSettled(c.CriterionFact),
+			Kind: dealsapi.DealStageCriterionKind(c.Kind), Required: c.Required, Met: met,
 		})
 	}
 	return out, nil
+}
+
+// StageMoveOwnerSwitch reports whether an owner lets Margince move their deals.
+type StageMoveOwnerSwitch func(ctx context.Context, tx pgx.Tx, owner ids.UUID) (bool, error)
+
+// WithStageMoveOwnerSwitch binds the reading the nightly pass decides by.
+func (s *Store) WithStageMoveOwnerSwitch(read StageMoveOwnerSwitch) *Store {
+	s.ownerMovesStages = read
+	return s
+}
+
+// WithStageMoveOwnerSwitch is Store.WithStageMoveOwnerSwitch for the transport.
+func (h Handlers) WithStageMoveOwnerSwitch(read StageMoveOwnerSwitch) Handlers {
+	h.store = h.store.WithStageMoveOwnerSwitch(read)
+	return h
+}
+
+// movesThisDeal reports whether the deal has a live owner who lets Margince
+// move it. Without one the nightly pass moves nothing.
+func (s *Store) movesThisDeal(ctx context.Context, tx pgx.Tx, dealID ids.DealID) (bool, error) {
+	var owner *ids.UUID
+	var ownerless bool
+	err := tx.QueryRow(ctx, `SELECT d.owner_id, `+NoLiveOwnerSQL("d")+` FROM deal d WHERE d.id = $1`, dealID).
+		Scan(&owner, &ownerless)
+	if err != nil {
+		return false, fmt.Errorf("deals: reading who owns the deal: %w", err)
+	}
+	if ownerless || owner == nil {
+		return false, nil
+	}
+	if s.ownerMovesStages == nil {
+		return true, nil
+	}
+	return s.ownerMovesStages(ctx, tx, *owner)
 }

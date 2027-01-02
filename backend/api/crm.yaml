@@ -67935,7 +67935,8 @@ components:
           type: boolean
           description: >-
             The installation switch for automatic stage moves. Each deal owner also has their
-            own switch, which this does not report.
+            own switch: a pipeline read does not report it, and a deal's stage check answers
+            false when the owner has switched moves off or the deal has no live owner.
         ready: { type: boolean, description: The stage asks for something an automatic move can check. }
         blocked_reason:
           type: string

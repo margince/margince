@@ -81,7 +81,7 @@ export function StageExitCriteria({
         <StageMoveNotice
           stage={stage}
           canEdit={canEdit}
-          existing={criteria.map((c) => c.label)}
+          existing={criteria}
           onSaved={() => refreshCriteria(queryClient, stageId)}
         />
       )}

@@ -4,6 +4,8 @@
 package dealverdict
 
 import (
+	"time"
+
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -32,6 +34,7 @@ func decideMoveStage(in Input, action Action, change *deals.VerdictChange) strin
 		return DroppedNoExitCriteria
 	}
 	met := make([]deals.CriterionCitation, 0, len(in.ExitCriteria))
+	var oldestProof time.Time
 	for _, criterion := range in.ExitCriteria {
 		if criterion.StagePosition >= target.Position {
 			continue
@@ -48,8 +51,17 @@ func decideMoveStage(in Input, action Action, change *deals.VerdictChange) strin
 		if err != nil {
 			return DroppedCriterionUnmet
 		}
-		met = append(met, deals.CriterionCitation{CriterionID: criterionID, ActivityID: activityID})
+		met = append(met, deals.CriterionCitation{
+			CriterionID: criterionID, ActivityID: activityID,
+			Asked: deals.CriterionWording{Label: criterion.Label, Kind: criterion.Kind, Hint: criterion.Hint},
+		})
+		if at := in.activityByID()[cite.ActivityID].OccurredAt; oldestProof.IsZero() || at.Before(oldestProof) {
+			oldestProof = at
+		}
 	}
+	// A move is only as fresh as its oldest proof: a colleague's later stage
+	// choice outranks it, whatever else the model cited.
+	change.NewestCitedAt = oldestProof
 	change.ToStageID = toStage
 	change.CriteriaMet = met
 	change.Evidence["to_stage"] = target.Name

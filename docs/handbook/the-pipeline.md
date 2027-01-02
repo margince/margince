@@ -74,6 +74,7 @@ Margince moves a deal out of an open stage only when that stage has at least one
 1. Open the stage's row with the arrow at its end. It says why: no criteria, only optional criteria, or a criterion that needs its own record, such as a signed document.
 2. For a stage with no required criterion, choose **Review suggested criteria**. It lists the suggestions and how many deals stand in the stage.
 3. Choose **Add as required** to save them. You can edit or remove them like any other criterion. Saving moves no deal.
+4. If you change the label or kind of a criterion, evidence recorded before the change no longer counts for it.
 
 A new installation's first pipeline starts with criteria. A pipeline you already have is never changed for you. On the deal, **To leave {stage}** shows each criterion as **Met**, **Missing** or **Optional**, with what would meet it. Also called: stage autopilot, deals stuck in a stage, automatic stage moves.
 

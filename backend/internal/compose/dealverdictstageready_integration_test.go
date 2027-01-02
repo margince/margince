@@ -167,6 +167,93 @@ func TestACriterionArchivedWhileTheModelReadsStopsTheMove(t *testing.T) {
 	}
 }
 
+func (v *stageMoveEnv) reword(t *testing.T, criterion, label string) {
+	t.Helper()
+	id, err := ids.ParseAs[ids.ExitCriterionKind](criterion)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := v.Deals.UpdateStageExitCriterion(v.Admin(), v.stage, id, deals.UpdateCriterionInput{Label: &label}); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestACriterionRewordedWhileTheModelReadsStopsTheMove(t *testing.T) {
+	t.Parallel()
+	v := setupStageMove(t)
+	v.move.during = func() { v.reword(t, v.move.criterion, "Contract sent") }
+	v.run(t)
+	if got := v.field(t, "stage_id"); got != v.stage.String() {
+		t.Fatalf("stage = %s, want it left at %s (outcomes %s)", got, v.stage, v.outcomes(t))
+	}
+}
+
+func TestEvidenceForTheOldWordingNoLongerMeetsACriterion(t *testing.T) {
+	t.Parallel()
+	v := setupStageMove(t)
+	// Saving a form unchanged keeps the evidence.
+	v.reword(t, v.move.criterion, "Budget confirmed")
+	v.wantCriterion(t, true)
+	v.reword(t, v.move.criterion, "Security review passed")
+	v.wantCriterion(t, false)
+	v.run(t)
+	if got := v.field(t, "stage_id"); got != v.stage.String() {
+		t.Fatalf("stage = %s, want it left at %s (outcomes %s)", got, v.stage, v.outcomes(t))
+	}
+}
+
+func TestACriterionAddedLaterMakesTheDealDueAgain(t *testing.T) {
+	t.Parallel()
+	v := setupStageMove(t)
+	v.seedBuyer(t, "buyer@customer.example")
+	mail := v.seedDealActivity(t, "email", "inbound", "buyer@customer.example", "", "Please send us the contract draft.")
+	v.WsExec(t, `UPDATE stage_exit_criterion SET archived_at = now() WHERE stage_id = $1`, v.stage)
+	v.move.note, v.move.criterion, v.move.quote = mail.String(), "", "send us the contract draft"
+	v.move.silent = true
+	v.run(t)
+	v.move.silent = false
+
+	criterion, err := v.Deals.CreateStageExitCriterion(v.Admin(), deals.CreateCriterionInput{
+		StageID: v.stage, Key: "buyer_need", Label: "Buyer confirmed the need", Kind: string(deals.CriterionBuyerConfirmed),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	v.move.criterion = criterion.Id.String()
+	v.run(t)
+	if got := v.field(t, "stage_id"); got != v.next.String() {
+		t.Fatalf("stage = %s, want the next stage %s (outcomes %s)", got, v.next, v.outcomes(t))
+	}
+}
+
+func TestTheDealPromisesNoMoveItsOwnerWouldNotGet(t *testing.T) {
+	t.Parallel()
+	v := setupStageMove(t)
+	v.Deals.WithStageMoveOwnerSwitch(ownerMovesStages)
+	promises := func(want bool) {
+		t.Helper()
+		check, err := v.Deals.DealStageCheck(v.Admin(), ids.From[ids.DealKind](v.deal))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if check == nil || check.AutomaticMove == nil || check.AutomaticMove.Enabled != want {
+			t.Fatalf("stage check = %+v, want automatic move enabled=%t", check, want)
+		}
+	}
+	promises(true)
+	autonomy := NewApprovalsService(InstallationDB(v.Pool))
+	kind := deals.VerdictSwitch(deals.VerdictStageMoveCorrection)
+	if _, err := autonomy.SetAutoApply(v.owner(t), kind, false); err != nil {
+		t.Fatal(err)
+	}
+	promises(false)
+	if _, err := autonomy.SetAutoApply(v.owner(t), kind, true); err != nil {
+		t.Fatal(err)
+	}
+	v.WsExec(t, `UPDATE deal SET owner_id = NULL WHERE id = $1`, v.deal)
+	promises(false)
+}
+
 func TestTheStageReadSaysWhenAutomaticMovesAreOff(t *testing.T) {
 	t.Parallel()
 	v := setupStageMove(t)

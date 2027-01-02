@@ -114,6 +114,9 @@ func decideOne(in Input, state State, action Action, rates Rates) (Decision, err
 		why, err = decideAmount(in, state, action, rates, &change)
 	case KindMoveStage:
 		why = decideMoveStage(in, action, &change)
+		if why == "" && editedAfter(state.HumanEditedAt, correction, change.NewestCitedAt) {
+			why = DroppedHumanEdit
+		}
 	}
 	if err != nil || why != "" {
 		return Decision{Action: action, Outcome: why}, err
