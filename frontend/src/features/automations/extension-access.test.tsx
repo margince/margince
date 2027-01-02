@@ -98,6 +98,7 @@ const EXTENSIONS = {
       },
       chat_hooks: {
         counterparty: true,
+        birth_hold: false,
         recap: true,
         reads: ["provider", "channel", "sender", "text", "recap_record"],
         text_characters: 2000,

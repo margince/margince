@@ -3,10 +3,10 @@
 
 package capture
 
-// The birth-time chat hook. It runs in the birth decision, before the message
-// row exists, and may only hold: it never widens who reads a message. Compose
-// has run every unit with its error and time limit. Core writes the hold in the
-// transaction that writes the row. A fault in that write never fails the capture.
+// The birth-time chat hook. It runs in the capture transaction right after core
+// inserts a new message row, and may only hold: it never widens who reads a
+// message. Compose has run every unit with its error and time limit. Core writes
+// the hold in that same transaction. A fault in that write never fails the capture.
 
 import (
 	"context"
@@ -22,23 +22,23 @@ import (
 	"github.com/margince/margince/backend/pkg/extension"
 )
 
-// birthChatHold asks the birth-time hook whether to hold a chat message not yet
-// stored. It reports false for anything but a chat message and for a failed,
-// ignored or empty answer. The text is read only when the birth decision
-// leaves the message open to the workspace. So the hook never sees a message
-// that core would hide from a colleague.
+// birthChatHold asks the birth-time hook whether to hold a chat message this
+// capture just inserted. It reports false for anything but a chat message and
+// for a failed, ignored or empty answer. It also reports false, without asking,
+// for a message the birth decision does not leave open to the workspace. So the
+// hook never sees a message that core would hide from a colleague.
 func (s *Sink) birthChatHold(ctx context.Context, tx pgx.Tx, rec connector.NormalizedRecord, fields ActivityFields, birth birthDecision) bool {
 	h := s.chatHooks
 	if fields.Kind != ChatMessageKind || h.BirthHold == nil || h.BirthActive == nil || !h.BirthActive() {
 		return false
 	}
-	if filed, err := birthRowExists(ctx, tx, rec); err != nil || filed {
+	sender := rec.Counterparty.ChannelIdentity
+	if !s.openAtBirth(ctx, tx, fields, sender, birth) {
 		return false
 	}
-	sender := rec.Counterparty.ChannelIdentity
-	view := ChatView{Provider: sender.Provider, Channel: rec.ThreadKey, Sender: rec.Counterparty.DisplayName}
-	if s.openAtBirth(ctx, tx, fields, sender, birth) {
-		view.Text = textcut.Runes(fields.Body, extension.ChatTextCharacters)
+	view := ChatView{
+		Provider: sender.Provider, Channel: rec.ThreadKey, Sender: rec.Counterparty.DisplayName,
+		Text: textcut.Runes(fields.Body, extension.ChatTextCharacters),
 	}
 	hold, changes := h.BirthHold(ctx, view)
 	for _, c := range changes {
@@ -73,15 +73,6 @@ func (s *Sink) openAtBirth(ctx context.Context, tx pgx.Tx, fields ActivityFields
 		     AND `+auth.ContactRestrictedSQL("sender.contact_id")+`)`,
 		sender.Provider, sender.ChannelUserID, alias.Provider, alias.ChannelUserID).Scan(&restricted)
 	return err == nil && !restricted
-}
-
-// birthRowExists is whether the message's natural key already has a row. A
-// replay is not born, so the hook is not asked about it.
-func birthRowExists(ctx context.Context, tx pgx.Tx, rec connector.NormalizedRecord) (bool, error) {
-	var filed bool
-	err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM activity WHERE source_system = $1 AND source_id = $2)`,
-		rec.NaturalKey.SourceSystem, rec.NaturalKey.SourceID).Scan(&filed)
-	return filed, err
 }
 
 // holdBornChatTx writes the hold the birth-time hook asked for, in the row's

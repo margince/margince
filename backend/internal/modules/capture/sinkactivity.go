@@ -102,10 +102,7 @@ func (s *Sink) captureActivity(ctx context.Context, tx pgx.Tx, rec connector.Nor
 	// key would succeed and leave the duplicate this whole path exists to
 	// prevent.
 	id, created := known, false
-	holdAtBirth := false
 	if !alreadyFiled {
-		// Asked only now, so a message another door filed never reaches the hook.
-		holdAtBirth = s.birthChatHold(ctx, tx, rec, fields, birth)
 		if err := s.checkTaskAssignee(ctx, tx, rec, fields); err != nil {
 			return datasource.EntityRef{}, false, counterpartyDecision{}, err
 		}
@@ -131,7 +128,9 @@ func (s *Sink) captureActivity(ctx context.Context, tx pgx.Tx, rec connector.Nor
 	if err != nil {
 		return datasource.EntityRef{}, false, counterpartyDecision{}, err
 	}
-	if holdAtBirth && holdBornChatTx(ctx, tx, id) {
+	// Asked only for a row this capture inserted, under the insert lock, so a
+	// replay or a message another door filed never reaches the hook.
+	if s.birthChatHold(ctx, tx, rec, fields, birth) && holdBornChatTx(ctx, tx, id) {
 		// A held message creates no contact and files no label, as for the later hook.
 		decision.linkOnly, decision.held = true, true
 	}

@@ -263,7 +263,7 @@ func unitChatHooks(h extension.ChatHooks) *extensionsapi.ComposedExtensionChatHo
 		reads = append(reads, "recap_note")
 	}
 	out := &extensionsapi.ComposedExtensionChatHooks{
-		Counterparty: h.Counterparty != nil, Recap: recap,
+		Counterparty: h.Counterparty != nil, BirthHold: h.BirthHold != nil, Recap: recap,
 		Reads:          make([]extensionsapi.ComposedExtensionChatHooksReads, len(reads)),
 		TextCharacters: extension.ChatTextCharacters,
 		Reasons:        slices.Sorted(slices.Values(h.Reasons)),

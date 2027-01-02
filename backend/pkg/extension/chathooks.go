@@ -78,11 +78,11 @@ type ChatHooks struct {
 	// sender. It runs after the message is stored and before the contact is
 	// ensured, and it cannot stop the capture: the message is filed either way.
 	Counterparty func(ctx context.Context, chat ChatView, who ChatCounterparty) (ChatCounterparty, error)
-	// BirthHold runs while the message is being stored, before its row exists,
-	// and may only hold it. It reads a ChatView whose Text is empty unless the
-	// message is open to the whole workspace. Only Hold in the answer counts:
-	// an answer that also asks for a name, link-only filing or a label is
-	// ignored whole. The hold is written in the same transaction as the row.
+	// BirthHold runs while the message is being stored, right after its row is
+	// inserted, and may only hold it. It runs only for a message open to the
+	// whole workspace, so a held or restricted message never reaches it. Only
+	// Hold in the answer counts: an answer that also asks for a name, link-only
+	// filing or a label is ignored whole. The hold is written in the same transaction as the row.
 	// A failure or a call over the limit decides nothing, and capture goes on.
 	BirthHold func(ctx context.Context, chat ChatView, who ChatCounterparty) (ChatCounterparty, error)
 	// RecapInput may add facts to what the chat_summary model reads about a
