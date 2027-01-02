@@ -97,7 +97,8 @@ func (a *ChatAsker) answerMember(ctx context.Context, owed []dueNotice) error {
 	if connector.AllowChannelSend(connector.PurposeClarification, first.provider, "", connector.SendStanding{RecipientIsVerifiedMember: verified}) != nil {
 		return failed
 	}
-	byText := map[string][]ids.UUID{}
+	byMessage := map[string][]ids.UUID{}
+	textOf := map[string]string{}
 	asks := map[string]bool{}
 	var order []string
 	for _, n := range ready {
@@ -108,17 +109,26 @@ func (a *ChatAsker) answerMember(ctx context.Context, owed []dueNotice) error {
 		if text == "" || pastReplyWindow(n.provider, n.wrote, a.Now()) || (n.kind == noticeEarly && !coming) {
 			continue
 		}
-		if _, seen := byText[text]; !seen {
-			order = append(order, text)
+		// A choice question's message id names its batch for the reply, so two
+		// batches never share one message, even when their questions read the same.
+		message := text
+		if n.asks() {
+			message = n.id.String()
 		}
-		byText[text] = append(byText[text], n.id)
-		asks[text] = asks[text] || n.kind == noticeChoose || n.kind == noticeRechoose
+		if _, seen := byMessage[message]; !seen {
+			order = append(order, message)
+			textOf[message], asks[message] = text, n.asks()
+		}
+		byMessage[message] = append(byMessage[message], n.id)
 	}
-	for _, text := range order {
-		failed = errors.Join(failed, a.sendNotice(ctx, first, account, text, byText[text], asks[text]))
+	for _, message := range order {
+		failed = errors.Join(failed, a.sendNotice(ctx, first, account, textOf[message], byMessage[message], asks[message]))
 	}
 	return failed
 }
+
+// asks says the notice asks which contact a batch's customer is.
+func (n dueNotice) asks() bool { return n.kind == noticeChoose || n.kind == noticeRechoose }
 
 // earlyNoteHolds says the question an early note among owed promises is still to
 // come. A group with no early note needs no read.

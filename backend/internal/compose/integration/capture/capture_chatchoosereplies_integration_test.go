@@ -119,6 +119,26 @@ func TestAnUnquotedNumberWithTwoSetsWaitingForAChoiceFilesNeitherAndListsThem(t 
 	}, "whatsapp", "telegram")
 }
 
+func TestTwoChoiceQuestionsThatReadTheSameGoOutApartAndAReplyFilesOnlyItsOwnSet(t *testing.T) {
+	t.Parallel()
+	eachClarifyNetwork(t, func(t *testing.T, c *clarifyCase) {
+		c.asColleagueWhoMayReadContacts()
+		c.namesake("COO", c.e.Rep1, "workspace", time.Hour)
+		a := c.asked("f1")
+		b := c.asked("f2")
+		c.used("r1", c.n.askID(1), "[contacts]", c.n.card)
+		c.used("r2", c.n.askID(2), "[contacts]", c.n.card)
+		c.sweep()
+		if n := len(c.n.provider2.messages()); n != 4 {
+			t.Fatalf("messages sent = %d, want both questions and one choice question for each set", n)
+		}
+		c.used("r3", c.n.askID(3), "1", nil)
+		if c.held(a) == c.held(b) {
+			t.Fatal("a reply to one choice question did not file exactly its own set")
+		}
+	}, "whatsapp", "telegram")
+}
+
 func TestAnErasedCustomerIsNeverKeptOnAForwardAsTheOneToChooseFor(t *testing.T) {
 	t.Parallel()
 	eachClarifyNetwork(t, func(t *testing.T, c *clarifyCase) {

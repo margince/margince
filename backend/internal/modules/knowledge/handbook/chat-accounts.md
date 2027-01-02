@@ -57,9 +57,9 @@ Margince asks in the same chat, from the same company account.
 ### What if I know more than one contact with that name?
 Say no contact holds the customer's number or account yet, but contacts you may see have the same name. Margince then asks which one it is, before it files anything or creates a contact.
 <!-- prose:allow caps the bot's own words, quoted as it sends them -->
-For example: "I know 1 contact with this name: Anna Weber, COO at Example Ltd. Is it them? Reply 1, or NEW for a new contact." With several, it lists up to 5, numbered, the last active first. Each line holds the name, job title and company. When your administrator has set the app's public address, a link to the contact follows.
+For example: "I know 1 contact with this name: Anna Weber, COO at Example Ltd. Is it them? Reply 1, or NEW for a new contact." With several, it lists up to 5, numbered, the last active first. Each line holds the name, with the job title and company when the contact has them. When your administrator has set the app's public address, a link to the contact follows.
 
-- Reply with a number to file every message of the set on that contact. If you may change that contact, Margince also adds the customer's number or account to it. Their next forwarded message is then filed without a question.
+- Reply with a number to file every message of the set on that contact. If you may change that contact, Margince also adds the customer's number or account to it. The next time you name that customer, the set is filed there without asking which contact.
 - Reply **new** to create a new contact. No duplicate review is queued, because you decided. **neu** and **mới** work too.
 - Send another contact card, or on WhatsApp a phone number, to give a new answer to the first question.
 - Any other reply repeats the choices once. On Zalo, only a reply to the question counts; any other message is a customer message you pass on.
