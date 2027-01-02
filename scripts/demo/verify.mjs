@@ -342,6 +342,17 @@ try {
 					),
 				).waitFor();
 			}
+			const collided = await page.locator(".board-band").evaluateAll((bands) =>
+				bands.some((band) => {
+					const total = band.querySelector(".board-col-money");
+					const foot = band.querySelector(".board-band-foot");
+					if (!total || !foot) return false;
+					const a = total.getBoundingClientRect();
+					const b = foot.getBoundingClientRect();
+					return a.right > b.left && a.bottom > b.top && b.bottom > a.top;
+				}),
+			);
+			if (collided) throw new Error("A stage total runs into its expected amount");
 			await page.screenshot({ path: join(dir, "10-board.png") });
 		}
 		await api.post(app + "/v1/auth/logout", { data: {}, maxRedirects: 0 });
