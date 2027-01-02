@@ -31,6 +31,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/capture"
+	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -38,9 +39,12 @@ import (
 	"github.com/margince/margince/backend/internal/platform/testdb"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
+	"github.com/margince/margince/backend/internal/shared/kernel/viability"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
+	"github.com/margince/margince/backend/internal/shared/ports/datasource"
 )
 
 type closeLostEnv struct {
@@ -482,6 +486,56 @@ func TestARefusalWithAnAcceptedMeetingAheadIsNotClosed(t *testing.T) {
 	c.run(t)
 	if got := c.status(t, c.supported); got != string(deals.DealOpen) {
 		t.Fatalf("the deal is %s, want open: the buyer accepted a meeting next week", got)
+	}
+}
+
+// A calendar meeting nothing ties to the deal ends no silence, yet it holds the
+// automatic loss back until somebody says it is about something else.
+func TestAnUnjudgedMeetingEndsNoSilenceButStillHoldsTheClose(t *testing.T) {
+	t.Parallel()
+	c := setupCloseLost(t)
+	const guest = "workshop-guest@customer.test"
+	buyer, err := c.Contacts.CreateContact(c.Admin(), contacts.CreateContactInput{
+		FullName: "Workshop Guest", Source: provenance.RecordSourceManual,
+		Emails: []contacts.ContactEmailInput{{Email: guest, EmailType: "work", IsPrimary: true}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	meeting := integration.CalendarMeeting{
+		Event: "roundtable-" + ids.NewV7().String(), At: c.now.AddDate(0, 0, 5),
+		Links: []datasource.EntityRef{
+			{Type: datasource.EntityDeal, ID: c.silent}, {Type: datasource.EntityContact, ID: ids.UUID(buyer.Id)},
+		},
+		Parties: []connector.MessageParticipant{{Email: guest, Role: "attendee", Response: connector.ResponseAccepted}},
+	}.Capture(t, c.Env)
+
+	var reasons []viability.Reason
+	if err := database.WithTx(c.Admin(), c.Pool, func(tx pgx.Tx) error {
+		subjects, err := AssuranceSubjects(c.Admin(), tx, c.now, AssuranceCoverage(c.Admin(), tx, c.now))
+		for _, subject := range subjects {
+			if subject.DealID == c.silent.String() {
+				reasons = subject.Viability.Reasons
+			}
+		}
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Contains(reasons, viability.ReasonCustomerSilent) {
+		t.Errorf("the check reads %v, want the customer still silent beside an unjudged meeting", reasons)
+	}
+	c.run(t)
+	if got := c.status(t, c.silent); got != string(deals.DealOpen) {
+		t.Fatalf("the deal is %s, want open while a meeting nobody judged is ahead", got)
+	}
+
+	if _, err := c.Activities.SetDealRelevance(c.Admin(), ids.From[ids.ActivityKind](meeting), c.silent, "unrelated"); err != nil {
+		t.Fatal(err)
+	}
+	c.run(t)
+	if got := c.status(t, c.silent); got != string(deals.DealLost) {
+		t.Errorf("the deal is %s, want lost once the meeting is marked about something else", got)
 	}
 }
 

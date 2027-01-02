@@ -316,7 +316,7 @@ func scanAssuranceSubject(
 // every message from before the verdict existed is unjudged. Mail only its
 // participants may read counts too, so only the date may leave this read.
 func customerProgressSQL(alias, deal, asOf string) string {
-	return "(" + auth.ActivityReadableClause(alias) + " AND " + customerProgressAnyAudienceSQL(alias, relstrength.DealEvidenceSQL(alias, deal), asOf) + ")"
+	return "(" + auth.ActivityReadableClause(alias) + " AND " + customerProgressAnyAudienceSQL(alias, relstrength.DealProgressSQL(alias, deal), asOf) + ")"
 }
 
 // customerProgressAnyAudienceSQL is customerProgressSQL under the evidence clause
@@ -339,7 +339,9 @@ func customerOrDealMeetingSQL(alias string) string {
 }
 
 // dealMeetingAheadSQL is a meeting still to come that may defer or carry the
-// deal, under the evidence clause given. A personal meeting is neither.
+// deal, under the evidence clause given. A personal meeting is neither. The
+// close passes relstrength.DealKeptOpenSQL, so a meeting nobody judged still
+// holds back an automatic loss.
 func dealMeetingAheadSQL(alias, evidence, asOf string) string {
 	return "(" + relstrength.MeetingAheadSQL(alias, asOf) + " AND " + evidence + ")"
 }
@@ -389,7 +391,7 @@ func assuranceSubjectsQuery(now time.Time, identities string, only []ids.UUID, a
 	humanTask := activities.CurrentTaskClauseToLineOnly("a", now, identities, arg) +
 		" AND a.origin <> '" + activities.OriginSystemRemediation + "'"
 	return fmt.Sprintf(assuranceSubjectsSQL, humanTask,
-		customerProgressSQL("a", "al.deal_id", "$2"), dealMeetingAheadSQL("a", relstrength.DealEvidenceSQL("a", "al.deal_id"), "$2"),
+		customerProgressSQL("a", "al.deal_id", "$2"), dealMeetingAheadSQL("a", relstrength.DealProgressSQL("a", "al.deal_id"), "$2"),
 		viabilityFingerprintSQL("d"), deals.SettlingEvidenceSQL("c", "e"), customerRefusalSQL("a", "al.deal_id", "$2"), visibleToAllSQL("a"),
 		earlierAnswerSQL("d", "$2", arg), onlyDealSQL(only, arg),
 		// A date an import moved is the source system's history, not a push.

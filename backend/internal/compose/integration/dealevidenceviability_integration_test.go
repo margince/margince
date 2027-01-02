@@ -80,7 +80,7 @@ func (w dealEvidenceWorld) viabilityReasons(t *testing.T) []viability.Reason {
 func TestABusinessMeetingMarkedPrivateIsCustomerProgress(t *testing.T) {
 	t.Parallel()
 	w := newSilentDealWorld(t)
-	w.meeting(t, "budget review", w.now.AddDate(0, 0, -2), true)
+	w.mark(t, w.meeting(t, "budget review", w.now.AddDate(0, 0, -2), true), "relevant")
 	if reasons := w.viabilityReasons(t); slices.Contains(reasons, viability.ReasonCustomerSilent) {
 		t.Fatalf("the deal with a private-marked review reads %v, want customer progress", reasons)
 	}
@@ -107,6 +107,7 @@ func TestAnAcceptedPrivateMarkedMeetingAheadDefersTheSilentDeal(t *testing.T) {
 		id, ids.UUID(buyer.Id)); n != 1 {
 		t.Fatalf("the review records %d accepting guests who are the buyer, so nothing here could defer the deal", n)
 	}
+	w.mark(t, id, "relevant")
 	if reasons := w.viabilityReasons(t); slices.Contains(reasons, viability.ReasonCustomerSilent) {
 		t.Fatalf("the deal with an accepted private-marked review ahead reads %v, want the silence deferred", reasons)
 	}

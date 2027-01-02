@@ -19,6 +19,8 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/shared/gatekit"
+	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
+	"github.com/margince/margince/backend/internal/shared/kernel/relstrength"
 )
 
 // dealEvidenceReaders are the deal-recency readers that carry the check. The
@@ -59,7 +61,11 @@ var (
 	dealNameRe        = regexp.MustCompile(`deal_id|DealID|deal\.id`)
 )
 
-const dealEvidenceCall = "DealEvidenceSQL("
+var dealEvidenceCalls = []string{"DealEvidenceSQL(", "DealProgressSQL("}
+
+func asksDealEvidence(src string) bool {
+	return slices.ContainsFunc(dealEvidenceCalls, func(call string) bool { return strings.Contains(src, call) })
+}
 
 // dealRecencyCensusFloor is below the readers this census finds today.
 const dealRecencyCensusFloor = 15
@@ -81,7 +87,7 @@ func TestEveryDealRecencyReaderAsksTheDealEvidenceCheck(t *testing.T) {
 			return nil
 		}
 		found[rel] = true
-		if strings.Contains(src, dealEvidenceCall) || dealEvidenceExempt[rel] != "" {
+		if asksDealEvidence(src) || dealEvidenceExempt[rel] != "" {
 			return nil
 		}
 		if !slices.Contains(dealEvidenceReaders, rel) {
@@ -107,8 +113,30 @@ func TestEveryDealRecencyReaderAsksTheDealEvidenceCheck(t *testing.T) {
 			t.Errorf("%s: %v", rel, err)
 			continue
 		}
-		if !strings.Contains(src, dealEvidenceCall) {
+		if !asksDealEvidence(src) {
 			t.Errorf("%s no longer calls relstrength.DealEvidenceSQL, so a personal thread or a link marked not about the deal can keep it warm", rel)
+		}
+	}
+}
+
+// meetingScopeMigration defines meeting_about_deal, which relstrength.DealProgressSQL calls.
+const meetingScopeMigration = "migrations/core/1798871433_a_meeting_moves_a_deal_clock_only_when_about_it.up.sql"
+
+// A database function cannot call Go, so it carries the choice and the
+// inherited-project tests as text. A change to either needs a new migration.
+func TestTheMeetingScopeFunctionCarriesTheFilingRules(t *testing.T) {
+	t.Parallel()
+	migration, err := gatekit.ReadText(meetingScopeMigration)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, rule := range map[string]string{
+		"provenance.HumanChoseDealSQL":       provenance.HumanChoseDealSQL("aid", "did"),
+		"provenance.InheritedProjectLinkSQL": provenance.InheritedProjectLinkSQL("aid", "pl.project_id"),
+		"relstrength.DealRelevant":           "r.deal_relevance = '" + relstrength.DealRelevant + "'",
+	} {
+		if !strings.Contains(migration, rule) {
+			t.Errorf("%s: meeting_about_deal no longer carries %s. Replace the function in a new migration with %q", meetingScopeMigration, name, rule)
 		}
 	}
 }

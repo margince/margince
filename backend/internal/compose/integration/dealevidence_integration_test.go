@@ -7,7 +7,9 @@ package integration
 
 // A thread the rep's mailbox holds as personal keeps no deal warm: it moves no
 // deal clock. A business meeting marked private on the rep's calendar still
-// counts, because a privacy mark is not a judgement that it is personal.
+// counts, because a privacy mark is not a judgement that it is personal. A
+// meeting counts only when something says it is about the deal: attendance or a
+// shared contact is not enough.
 
 import (
 	"context"
@@ -16,11 +18,13 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/dealclockrefold"
 	"github.com/margince/margince/backend/internal/compose/dealprivatemail"
 	"github.com/margince/margince/backend/internal/compose/dealverdict"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/capture"
+	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -168,7 +172,9 @@ func TestABusinessMeetingMarkedPrivateStillCountsForTheDeal(t *testing.T) {
 	w := newDealEvidenceWorld(t)
 	at := w.now.AddDate(0, 0, -2)
 	review := w.meeting(t, "budget review", at, true)
-	w.meeting(t, "proposal walkthrough", w.now.AddDate(0, 0, 5), true)
+	walkthrough := w.meeting(t, "proposal walkthrough", w.now.AddDate(0, 0, 5), true)
+	w.mark(t, review, "relevant")
+	w.mark(t, walkthrough, "relevant")
 	if n := w.e.WsCount(t, `SELECT count(*) FROM capture_party_source WHERE activity_id = $1 AND admission_blocked`, review); n != 1 {
 		t.Fatalf("the review records %d private calendar marks, want one", n)
 	}
@@ -305,6 +311,284 @@ func TestTheDataTaskTakesAPersonalMailOffAStoredDealClock(t *testing.T) {
 		}); err != nil {
 			t.Fatal(err)
 		}
+	}
+	if clock := w.dealClock(t); clock != nil {
+		t.Errorf("deal last_activity_at = %v after the refold, want none", clock)
+	}
+}
+
+// classify marks the link as the topic check does.
+func (w dealEvidenceWorld) classify(t *testing.T, activity ids.UUID, relevance string) {
+	t.Helper()
+	system := principal.SystemActing(w.e.Admin(), "system:dealevidence-test")
+	if err := database.WithTx(system, w.e.Pool, func(tx pgx.Tx) error {
+		_, err := activities.MarkDealLinkTx(system, tx, ids.From[ids.ActivityKind](activity), w.deal.UUID, relevance, nil)
+		return err
+	}); err != nil {
+		t.Fatalf("classifying %s %s: %v", activity, relevance, err)
+	}
+}
+
+// entry is a calendar entry filed on the deal and the contact, not yet captured.
+func (w dealEvidenceWorld) entry(at time.Time, guests []connector.MessageParticipant) CalendarMeeting {
+	return CalendarMeeting{
+		Event: "entry-" + ids.NewV7().String(), At: at, Parties: guests,
+		Links: []datasource.EntityRef{
+			{Type: datasource.EntityDeal, ID: w.deal.UUID}, {Type: datasource.EntityContact, ID: w.contact},
+		},
+	}
+}
+
+// wantProgress checks the past meeting against the deal clock and the future
+// one against the meeting-ahead flag.
+func (w dealEvidenceWorld) wantProgress(t *testing.T, past time.Time, counts bool) {
+	t.Helper()
+	if clock := w.dealClock(t); (clock != nil && clock.Equal(past)) != counts {
+		t.Errorf("deal last_activity_at = %v, want the past meeting counted=%v", clock, counts)
+	}
+	if got := w.meetingAhead(t); got != counts {
+		t.Errorf("meeting ahead = %v, want %v", got, counts)
+	}
+}
+
+func TestAMeetingShowsProgressOnlyWhenItsLinkIsJudgedRelevant(t *testing.T) {
+	t.Parallel()
+	for name, c := range map[string]struct {
+		mark    string
+		private bool
+		counts  bool
+	}{
+		"unjudged":             {},
+		"unjudged and private": {private: true},
+		"uncertain":            {mark: "uncertain"},
+		"unrelated":            {mark: "unrelated"},
+		"relevant":             {mark: "relevant", counts: true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			w := newDealEvidenceWorld(t)
+			past := w.now.AddDate(0, 0, -2)
+			for _, at := range []time.Time{past, w.now.AddDate(0, 0, 5)} {
+				id := w.meeting(t, "roundtable", at, c.private)
+				if c.mark != "" {
+					w.classify(t, id, c.mark)
+				}
+			}
+			w.wantProgress(t, past, c.counts)
+		})
+	}
+}
+
+func TestALargeGuestListProvesNothingByItself(t *testing.T) {
+	t.Parallel()
+	w := newDealEvidenceWorld(t)
+	guests := make([]connector.MessageParticipant, 0, 40)
+	for range 40 {
+		guests = append(guests, connector.MessageParticipant{
+			Email: "guest-" + ids.NewV7().String() + "@buyer.test", Role: "attendee", Response: connector.ResponseAccepted,
+		})
+	}
+	past := w.now.AddDate(0, 0, -2)
+	held := w.entry(past, guests).Capture(t, w.e)
+	ahead := w.entry(w.now.AddDate(0, 0, 5), guests).Capture(t, w.e)
+	w.wantProgress(t, past, false)
+
+	w.mark(t, held, "relevant")
+	w.mark(t, ahead, "relevant")
+	w.wantProgress(t, past, true)
+}
+
+// A series is one row per occurrence, so a judgement on one says nothing about
+// the next.
+func TestAJudgementOnOneOccurrenceDoesNotCarryToTheSeries(t *testing.T) {
+	t.Parallel()
+	w := newDealEvidenceWorld(t)
+	judged := w.now.AddDate(0, 0, -9)
+	first := w.meeting(t, "weekly forum", judged, false)
+	w.meeting(t, "weekly forum", w.now.AddDate(0, 0, -2), false)
+	w.meeting(t, "weekly forum", w.now.AddDate(0, 0, 5), false)
+	w.mark(t, first, "relevant")
+
+	w.wantClock(t, judged, "with only the first occurrence judged")
+	if w.meetingAhead(t) {
+		t.Error("the next occurrence defers the deal although nothing judged it")
+	}
+}
+
+func TestACancellationRemovesARelevantMeetingsEffect(t *testing.T) {
+	t.Parallel()
+	w := newDealEvidenceWorld(t)
+	workshop := w.entry(w.now.AddDate(0, 0, 5), nil)
+	w.mark(t, workshop.Capture(t, w.e), "relevant")
+	if !w.meetingAhead(t) {
+		t.Fatal("a relevant workshop ahead does not defer the deal, so the cancel proves nothing")
+	}
+	workshop.Cancel(t, w.e)
+	if w.meetingAhead(t) {
+		t.Error("a canceled workshop still defers the deal")
+	}
+}
+
+// The relink writes its audit row after its link, and that row refreshes the
+// stored clock.
+func TestAMeetingAColleagueFiledOnTheDealShowsProgress(t *testing.T) {
+	t.Parallel()
+	w := newDealEvidenceWorld(t)
+	past := w.now.AddDate(0, 0, -2)
+	for _, at := range []time.Time{past, w.now.AddDate(0, 0, 5)} {
+		entry := w.entry(at, nil)
+		entry.Links = []datasource.EntityRef{{Type: datasource.EntityContact, ID: w.contact}}
+		id := entry.Capture(t, w.e)
+		if _, err := w.e.Activities.RelinkActivity(w.e.Admin(), ids.From[ids.ActivityKind](id),
+			activities.RelinkActivityInput{EntityType: "deal", EntityID: w.deal.UUID}); err != nil {
+			t.Fatalf("filing the meeting on the deal: %v", err)
+		}
+	}
+	w.wantProgress(t, past, true)
+}
+
+func TestAMeetingLoggedByHandShowsProgress(t *testing.T) {
+	t.Parallel()
+	w := newDealEvidenceWorld(t)
+	past := w.now.AddDate(0, 0, -2)
+	for _, at := range []time.Time{past, w.now.AddDate(0, 0, 5)} {
+		subject := "Site visit"
+		if _, _, err := w.e.Activities.LogActivity(w.e.Admin(), activities.LogActivityInput{
+			Kind: "meeting", Subject: &subject, OccurredAt: &at, Source: "manual",
+			Links: []activities.ActivityLinkInput{{EntityType: "deal", EntityID: w.deal.UUID}},
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	w.wantProgress(t, past, true)
+}
+
+// A project somebody filed the meeting under is scope for the deal that project
+// delivers. The project capture lends it from that same deal link is not.
+func TestOnlyAProjectFiledForItselfScopesAMeeting(t *testing.T) {
+	t.Parallel()
+	for name, filedByHand := range map[string]bool{"filed by a colleague": true, "lent by the deal link": false} {
+		t.Run(name, func(t *testing.T) {
+			w := newDealEvidenceWorld(t)
+			company := ids.MustParse(w.e.WsScalar(t, `SELECT company_id::text FROM deal WHERE id = $1`, w.deal.UUID))
+			project := seedProject(w.e.Admin(), t, w.e, "Rollout", company, &w.e.Rep1).ID
+			if _, err := w.e.Deals.UpdateDeal(w.e.Admin(), w.deal, deals.UpdateDealInput{ProjectID: &project}); err != nil {
+				t.Fatal(err)
+			}
+			past := w.now.AddDate(0, 0, -2)
+			id := w.entry(past, nil).CaptureThrough(t, w.e, compose.NewCaptureSink(w.e.Pool, compose.CaptureConfig{}))
+			if filedByHand {
+				if _, err := w.e.Activities.RelinkActivity(w.e.Admin(), ids.From[ids.ActivityKind](id),
+					activities.RelinkActivityInput{EntityType: "project", EntityID: project.UUID, ReplaceExistingOfType: true}); err != nil {
+					t.Fatalf("filing the meeting on the project: %v", err)
+				}
+			} else if n := w.e.WsCount(t, `SELECT count(*) FROM activity_link WHERE activity_id = $1 AND project_id = $2`, id, project.UUID); n != 1 {
+				t.Fatalf("capture lent the meeting %d project links, so this case proves nothing", n)
+			}
+			if clock := w.dealClock(t); (clock != nil) != filedByHand {
+				t.Errorf("deal last_activity_at = %v, want counted=%v", clock, filedByHand)
+			}
+		})
+	}
+}
+
+// seat makes the world's contact a stakeholder of the deal.
+func (w dealEvidenceWorld) seat(t *testing.T) {
+	t.Helper()
+	contact := ids.From[ids.ContactKind](w.contact)
+	if _, err := w.e.Contacts.CreateRelationship(w.e.Admin(), contacts.CreateRelationshipInput{
+		Kind: "deal_stakeholder", ContactID: &contact, DealID: &w.deal, Source: "manual",
+	}); err != nil {
+		t.Fatalf("seating the buyer: %v", err)
+	}
+}
+
+func (w dealEvidenceWorld) seatTouch(t *testing.T) *time.Time {
+	t.Helper()
+	var at *time.Time
+	if err := database.WithTx(w.e.Admin(), w.e.Pool, func(tx pgx.Tx) error {
+		return tx.QueryRow(context.Background(), `SELECT `+deals.SeatTouchSQL("d", "$2::timestamptz")+`
+			FROM deal d WHERE d.id = $1`, w.deal.UUID, w.now).Scan(&at)
+	}); err != nil {
+		t.Fatalf("reading the stakeholder touch: %v", err)
+	}
+	return at
+}
+
+// One buyer sits on two deals. An event about neither touches neither, and a
+// workshop about the second protects only the second.
+func TestASharedBuyerCarriesAMeetingToNoOtherDeal(t *testing.T) {
+	t.Parallel()
+	first := newDealEvidenceWorld(t)
+	company := ids.MustParse(first.e.WsScalar(t, `SELECT company_id::text FROM deal WHERE id = $1`, first.deal.UUID))
+	second := first
+	second.deal = seedRepDeal(t, first.e, ids.From[ids.CompanyKind](company), first.e.Rep1, "Support renewal")
+	first.seat(t)
+	second.seat(t)
+	at := first.now.AddDate(0, 0, -9)
+	second.mark(t, second.meeting(t, "renewal workshop", at, false), "relevant")
+	roundtable := first.entry(first.now.AddDate(0, 0, -2), nil)
+	roundtable.Links = []datasource.EntityRef{{Type: datasource.EntityContact, ID: first.contact}}
+	roundtable.Capture(t, first.e)
+
+	if touch, clock := first.seatTouch(t), first.dealClock(t); touch != nil || clock != nil {
+		t.Errorf("the first deal reads seat touch %v and clock %v, want neither", touch, clock)
+	}
+	if touch := second.seatTouch(t); touch == nil || !touch.Equal(at) {
+		t.Errorf("the second deal's seat touch = %v, want the workshop at %v", touch, at)
+	}
+	second.wantClock(t, at, "with the workshop judged relevant")
+}
+
+// A meeting held settles the discovery criterion only once something says it
+// was about the deal.
+func TestADiscoveryCriterionNeedsAMeetingAboutTheDeal(t *testing.T) {
+	t.Parallel()
+	w := newDealEvidenceWorld(t)
+	stage := ids.MustParse(w.e.WsScalar(t, `SELECT stage_id::text FROM deal WHERE id = $1`, w.deal.UUID))
+	if _, err := w.e.Deals.CreateStageExitCriterion(w.e.Admin(), deals.CreateCriterionInput{
+		StageID: ids.From[ids.StageKind](stage), Key: "discovery_held", Label: "Discovery meeting held",
+		Kind: string(deals.CriterionEventHeld),
+	}); err != nil {
+		t.Fatalf("seeding the discovery criterion: %v", err)
+	}
+	at := w.now.AddDate(0, 0, -2)
+	meeting := w.meeting(t, "discovery", at, false)
+	w.e.RecordHeld(t, meeting)
+	settle := func() int {
+		system := principal.SystemActing(w.e.Admin(), "system:dealevidence-test")
+		written, err := w.e.Deals.RecordDeterministicEvidence(system, deals.DeterministicClaim{
+			DealID: w.deal, Kind: deals.CriterionEventHeld, SourceType: deals.SourceActivity, SourceID: meeting,
+			AuthorSide: deals.AuthorUnknown, ObservedAt: at,
+		})
+		if err != nil {
+			t.Fatalf("settling from the meeting: %v", err)
+		}
+		return written
+	}
+	if n := settle(); n != 0 {
+		t.Fatalf("an unjudged meeting settled %d criteria, want none", n)
+	}
+	w.mark(t, meeting, "relevant")
+	if n := settle(); n != 1 {
+		t.Errorf("a relevant meeting settled %d criteria, want one", n)
+	}
+}
+
+// A deal clock stored before the rule still names the unjudged meeting.
+func TestTheDataTaskTakesAnUnjudgedMeetingOffAStoredDealClock(t *testing.T) {
+	t.Parallel()
+	w := newDealEvidenceWorld(t)
+	at := w.now.AddDate(0, 0, -2)
+	w.meeting(t, "roundtable", at, false)
+	w.e.WsExec(t, `UPDATE deal SET last_activity_at = $2 WHERE id = $1`, w.deal.UUID, at)
+
+	step := dealclockrefold.MeetingScopeTask().Steps[0]
+	ctx := principal.SystemActing(w.e.Admin(), "system:datatask-test")
+	if err := database.WithTx(ctx, w.e.Pool, func(tx pgx.Tx) error {
+		_, err := step.Batch(ctx, tx, datatask.BatchIn{Limit: 200, RunID: ids.NewV7()})
+		return err
+	}); err != nil {
+		t.Fatal(err)
 	}
 	if clock := w.dealClock(t); clock != nil {
 		t.Errorf("deal last_activity_at = %v after the refold, want none", clock)

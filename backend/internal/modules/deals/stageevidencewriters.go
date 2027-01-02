@@ -29,6 +29,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/owndomain"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/relstrength"
 )
 
 // DeterministicClaim is one record-derived observation, before the criterion
@@ -69,9 +70,18 @@ func WholeSpan(lines int) []int32 {
 // already settled — a signature, a confirmation, a meeting that happened —
 // and telling a proposal from an agreement is a reading task, which is the
 // model's half of this ledger and not this file's.
+//
+// A meeting nothing says is about the deal settles nothing
+// (relstrength.DealProgressSQL). A later mark or relink is judged again.
 func (s *Store) RecordDeterministicEvidence(
 	ctx context.Context, claim DeterministicClaim,
 ) (int, error) {
+	if claim.Kind == CriterionEventHeld && claim.SourceType == SourceActivity {
+		shows, err := s.showsProgress(ctx, claim.DealID, claim.SourceID)
+		if err != nil || !shows {
+			return 0, err
+		}
+	}
 	criteria, err := s.criteriaOfKind(ctx, claim.DealID, claim.Kind, claim.ObservedAt)
 	if err != nil {
 		return 0, err
@@ -96,6 +106,19 @@ func (s *Store) RecordDeterministicEvidence(
 		written++
 	}
 	return written, nil
+}
+
+// showsProgress reports whether the activity may show the deal moving.
+func (s *Store) showsProgress(ctx context.Context, deal ids.DealID, activity ids.UUID) (bool, error) {
+	var shows bool
+	err := s.Tx(ctx, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM activity a
+			 WHERE a.id = $2 AND `+relstrength.DealProgressSQL("a", "$1::uuid")+`)`, deal, activity).Scan(&shows)
+	})
+	if err != nil {
+		return false, fmt.Errorf("deals: reading whether a meeting is about the deal: %w", err)
+	}
+	return shows, nil
 }
 
 // criteriaOfKind answers the live criteria of one kind on the stage the deal

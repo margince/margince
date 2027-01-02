@@ -57,7 +57,8 @@ func SeatTouchSQL(alias, instant string) string {
 
 // seatTouchesSQL is the `FROM` and `WHERE` of the exchanges with the deal's seats
 // that count at instant. An exchange judged unrelated or uncertain for this
-// deal, a personal one and one no human wrote do not count.
+// deal, a personal one and one no human wrote do not count, nor does a meeting
+// nothing says is about the deal.
 func seatTouchesSQL(alias, instant string) string {
 	deal := dealTable
 	if alias != "" {
@@ -70,7 +71,7 @@ func seatTouchesSQL(alias, instant string) string {
 		  AND seat_touch.archived_at IS NULL AND ` + auth.ActivityReadableClause("seat_touch") + `
 		  AND ` + auth.WorkspaceAudienceSQL("seat_touch") + `
 		  AND ` + relstrength.InteractionCountsAtSQL("seat_touch", instant) + `
-		  AND ` + relstrength.DealEvidenceSQL("seat_touch", deal+".id")
+		  AND ` + relstrength.DealProgressSQL("seat_touch", deal+".id")
 }
 
 // IsQuietFor is IsStalled with the idle window named by the caller. Every rule
@@ -154,8 +155,9 @@ func PauseEndsSQL(alias string) string {
 // its stored clock has not reached. That is a meeting still to come, or one
 // that started before the refold job moved the clock to it. The
 // audience is spelled as in last_activity_of_deal, so a meeting only some
-// colleagues may see changes no number everyone reads. A personal meeting
-// defers nothing (relstrength.DealEvidenceSQL).
+// colleagues may see changes no number everyone reads. A personal meeting, or
+// one nothing says is about the deal, defers nothing
+// (relstrength.DealProgressSQL).
 func MeetingAheadSQL(alias string) string {
 	deal := "deal"
 	if alias != "" {
@@ -165,7 +167,7 @@ func MeetingAheadSQL(alias string) string {
 		JOIN activity ahead ON ahead.id = ahead_link.activity_id
 		WHERE ahead_link.deal_id = ` + deal + `.id AND ahead.archived_at IS NULL
 		  AND ahead.kind = 'meeting' AND ` + relstrength.MeetingNotCalledOffSQL("ahead") +
-		auth.OriginIsEngagement("ahead") + ` AND ` + auth.WorkspaceAudienceSQL("ahead") + ` AND ` + relstrength.DealEvidenceSQL("ahead", "ahead_link.deal_id") + `
+		auth.OriginIsEngagement("ahead") + ` AND ` + auth.WorkspaceAudienceSQL("ahead") + ` AND ` + relstrength.DealProgressSQL("ahead", "ahead_link.deal_id") + `
 		  AND coalesce(` + deal + `.last_activity_at, '-infinity') < ahead.occurred_at -- occurred_at raw: the stored clock holds an occurred_at
 		)`
 }
