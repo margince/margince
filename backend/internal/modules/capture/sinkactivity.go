@@ -79,7 +79,6 @@ func (s *Sink) captureActivity(ctx context.Context, tx pgx.Tx, rec connector.Nor
 	if err != nil {
 		return datasource.EntityRef{}, false, counterpartyDecision{}, err
 	}
-	holdAtBirth := s.birthChatHold(ctx, tx, rec, fields, birth)
 	// The identity the OTHER door may have filed this message under. Asked
 	// before the insert, because a row already holding it is the row this
 	// capture is about — and asked after decideBirthTx, so a take-over below
@@ -103,7 +102,10 @@ func (s *Sink) captureActivity(ctx context.Context, tx pgx.Tx, rec connector.Nor
 	// key would succeed and leave the duplicate this whole path exists to
 	// prevent.
 	id, created := known, false
+	holdAtBirth := false
 	if !alreadyFiled {
+		// Asked only now, so a message another door filed never reaches the hook.
+		holdAtBirth = s.birthChatHold(ctx, tx, rec, fields, birth)
 		if err := s.checkTaskAssignee(ctx, tx, rec, fields); err != nil {
 			return datasource.EntityRef{}, false, counterpartyDecision{}, err
 		}
@@ -129,9 +131,9 @@ func (s *Sink) captureActivity(ctx context.Context, tx pgx.Tx, rec connector.Nor
 	if err != nil {
 		return datasource.EntityRef{}, false, counterpartyDecision{}, err
 	}
-	if holdAtBirth {
-		// The import row exists now, so the hold files as a seat's own does.
-		holdBornChatTx(ctx, tx, id)
+	if holdAtBirth && holdBornChatTx(ctx, tx, id) {
+		// A held message creates no contact and files no label, as for the later hook.
+		decision.linkOnly, decision.held = true, true
 	}
 	if err := s.foldReplacedSeries(ctx, tx, id, rec); err != nil {
 		return datasource.EntityRef{}, false, counterpartyDecision{}, err

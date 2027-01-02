@@ -32,6 +32,9 @@ func (s *Sink) birthChatHold(ctx context.Context, tx pgx.Tx, rec connector.Norma
 	if fields.Kind != ChatMessageKind || h.BirthHold == nil || h.BirthActive == nil || !h.BirthActive() {
 		return false
 	}
+	if filed, err := birthRowExists(ctx, tx, rec); err != nil || filed {
+		return false
+	}
 	sender := rec.Counterparty.ChannelIdentity
 	view := ChatView{Provider: sender.Provider, Channel: rec.ThreadKey, Sender: rec.Counterparty.DisplayName}
 	if s.openAtBirth(ctx, tx, fields, sender, birth) {
@@ -39,8 +42,12 @@ func (s *Sink) birthChatHold(ctx context.Context, tx pgx.Tx, rec connector.Norma
 	}
 	hold, changes := h.BirthHold(ctx, view)
 	for _, c := range changes {
+		reason := "undeclared"
+		if c.Declared {
+			reason = c.Reason
+		}
 		slog.Info("capture: an extension hook answered for a chat message at birth",
-			"unit", c.Unit, "hook", c.Hook, "reason", c.Reason, "declared", c.Declared, "result", c.Result)
+			"unit", c.Unit, "hook", c.Hook, "reason", reason, "declared", c.Declared, "result", c.Result)
 	}
 	return hold
 }
@@ -75,19 +82,34 @@ func truncateChars(s string, n int) string {
 	return s
 }
 
+// birthRowExists is whether the message's natural key already has a row. A
+// replay is not born, so the hook is not asked about it.
+func birthRowExists(ctx context.Context, tx pgx.Tx, rec connector.NormalizedRecord) (bool, error) {
+	var filed bool
+	err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM activity WHERE source_system = $1 AND source_id = $2)`,
+		rec.NaturalKey.SourceSystem, rec.NaturalKey.SourceID).Scan(&filed)
+	return filed, err
+}
+
 // holdBornChatTx writes the hold the birth-time hook asked for, in the row's
-// own transaction. It runs in a savepoint. A fault rolls back the hold alone,
-// and the row is stored as core would without the hook.
-func holdBornChatTx(ctx context.Context, tx pgx.Tx, id ids.ActivityID) {
+// own transaction, and reports whether the hold took effect. It runs in a
+// savepoint. A fault rolls back the hold alone, and the row is stored as core
+// would without the hook. A message no seat imported is not held, and is logged.
+func holdBornChatTx(ctx context.Context, tx pgx.Tx, id ids.ActivityID) (held bool) {
 	sp, err := tx.Begin(ctx)
 	if err == nil {
-		if _, err = holdChatMessageTx(ctx, sp, id); err != nil {
-			err = errors.Join(err, sp.Rollback(ctx))
+		if held, err = holdChatMessageTx(ctx, sp, id); err != nil {
+			held, err = false, errors.Join(err, sp.Rollback(ctx))
 		} else {
 			err = sp.Commit(ctx)
 		}
 	}
 	if err != nil {
 		slog.Warn("capture: an extension asked to hold a chat message at birth and the hold failed", "activity", id, "err", err)
+		return false
 	}
+	if !held {
+		slog.Warn("capture: an extension asked to hold a chat message at birth and no seat imported it", "activity", id)
+	}
+	return held
 }

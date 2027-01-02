@@ -328,7 +328,9 @@ func TestABirthHoldIsWrittenInTheRowsTransaction(t *testing.T) {
 		if _, err := tx.Exec(ctx, `INSERT INTO capture_import (activity_id, user_id) VALUES ($1, $2)`, chat, seat); err != nil {
 			return err
 		}
-		holdBornChatTx(ctx, tx, ids.ActivityID{UUID: chat})
+		if !holdBornChatTx(ctx, tx, ids.ActivityID{UUID: chat}) {
+			t.Error("a message a seat imported must report held")
+		}
 		var audience string
 		if err := tx.QueryRow(ctx, `SELECT audience FROM activity WHERE id = $1`, chat).Scan(&audience); err != nil {
 			return err
@@ -337,7 +339,9 @@ func TestABirthHoldIsWrittenInTheRowsTransaction(t *testing.T) {
 			t.Errorf("audience = %q, want participants", audience)
 		}
 		// A fault rolls back the hold alone: the transaction stays usable.
-		holdBornChatTx(ctx, tx, ids.ActivityID{UUID: ids.NewV7()})
+		if holdBornChatTx(ctx, tx, ids.ActivityID{UUID: ids.NewV7()}) {
+			t.Error("a message no seat imported must report not held")
+		}
 		_, err := tx.Exec(ctx, `SELECT 1`)
 		return err
 	}); err != nil {

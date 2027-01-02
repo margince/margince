@@ -279,6 +279,9 @@ func (s *Sink) ensureChannelCounterparty(ctx context.Context, rec connector.Norm
 		ReviewNameCollision: connector.IsCaptureOnlyThread(cp.ChannelIdentity.Provider, rec.ThreadKey),
 	}
 	req, hold, changes := s.adjustChatCounterparty(ctx, rec, ref.ID, req)
+	if decision.held {
+		req.LinkOnly, req.LabelIDs = true, nil
+	}
 	var applied chatApplied
 	if hold {
 		applied.held = s.holdChatMessage(ctx, ref.ID)
