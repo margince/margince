@@ -322,8 +322,7 @@ func customerProgressSQL(alias, deal, asOf string) string {
 }
 
 // customerProgressAnyAudienceSQL is customerProgressSQL under the evidence clause
-// given, hidden and restricted messages included: a close errs towards keeping
-// the deal. Only its date may be used.
+// given, hidden messages included: a close errs towards keeping the deal. Only its date may be used.
 func customerProgressAnyAudienceSQL(alias, evidence, asOf string) string {
 	return "(" + evidence + " AND " + relstrength.DirectionClockSQL(alias, asOf) +
 		" AND ((" + customerWroteSQL(alias) + " AND " +

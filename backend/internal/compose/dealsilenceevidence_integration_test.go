@@ -11,7 +11,6 @@ package compose
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"strings"
 	"testing"
 	"time"
@@ -19,11 +18,11 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/assurance"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
-	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -93,8 +92,12 @@ func TestPrivateCustomerMailEndsTheSilenceByItsDateAlone(t *testing.T) {
 		t.Fatal(err)
 	}
 	stranger := c.As(c.Rep2, []ids.UUID{c.Team1}, integration.AdminPerms)
-	if _, err := c.Activities.GetActivity(stranger, ids.From[ids.ActivityKind](mail), storekit.LiveOnly); !errors.Is(err, apperrors.ErrNotFound) {
-		t.Fatalf("the other member opens the private mail: %v", err)
+	entry, err := c.Activities.GetActivity(stranger, ids.From[ids.ActivityKind](mail), storekit.LiveOnly)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if entry.ContentState == nil || *entry.ContentState != commonapi.ActivityContentStateWithheld || entry.Subject != nil || entry.Body != nil {
+		t.Fatalf("the other member reads the private mail: %+v", entry)
 	}
 	deal, err := c.Deals.GetDeal(stranger, ids.From[ids.DealKind](c.silent), 0)
 	if err != nil {
@@ -117,11 +120,12 @@ func TestMailNobodyMayCountLeavesTheSilence(t *testing.T) {
 	t.Parallel()
 	for name, tc := range map[string]struct {
 		mark string
-		// closing differs where the close errs towards keeping the deal open.
+		// closing differs for hidden mail: the close errs towards keeping the
+		// deal open. A restriction archives the mail, so neither check counts it.
 		closing int
 	}{
 		"hidden":              {`UPDATE activity SET hidden_at = now() WHERE id = $1`, 3},
-		"restricted":          {"", 3},
+		"restricted":          {"", 196},
 		"personal":            {`UPDATE activity SET audience_reason = 'personal' WHERE id = $1`, 196},
 		"not about this deal": {`UPDATE activity_link SET deal_relevance = 'unrelated', relevance_source = 'human' WHERE activity_id = $1 AND deal_id IS NOT NULL`, 196},
 		"sent by us":          {`UPDATE activity SET direction = 'outbound' WHERE id = $1`, 196},
@@ -168,10 +172,6 @@ func TestAMeetingHeldOnTheDealAloneEndsTheSilence(t *testing.T) {
 				Kind: "meeting", Subject: &subject, OccurredAt: &at, Source: "manual",
 				Links: []activities.ActivityLinkInput{{EntityType: "deal", EntityID: c.silent}},
 			}
-			if tc.onCompany {
-				company := c.WsScalar(t, `SELECT company_id::text FROM deal WHERE id = $1`, c.silent)
-				in.Links = append(in.Links, activities.ActivityLinkInput{EntityType: "company", EntityID: ids.MustParse(company)})
-			}
 			if tc.status != "" {
 				in.MeetingStatus = &tc.status
 			}
@@ -180,6 +180,11 @@ func TestAMeetingHeldOnTheDealAloneEndsTheSilence(t *testing.T) {
 				t.Fatal(err)
 			}
 			c.WsExec(t, `DELETE FROM activity_participant WHERE activity_id = $1`, ids.UUID(meeting.Id))
+			if tc.onCompany {
+				// Logging by hand refuses a company on a meeting; older rows carry one.
+				c.WsExec(t, `INSERT INTO activity_link (activity_id, entity_type, company_id) VALUES ($1, 'company', $2)`,
+					ids.UUID(meeting.Id), c.SeedCompany(t, "Buyer GmbH", nil))
+			}
 			for _, colleague := range []ids.UUID{c.Rep1, c.Rep2}[:tc.colleagues] {
 				c.WsExec(t, `INSERT INTO activity_participant (activity_id, role, user_id) VALUES ($1, 'attendee', $2)`, ids.UUID(meeting.Id), colleague)
 			}
