@@ -19981,6 +19981,15 @@ export const en = {
   "aiInstructions.title": "Your notes for mail decisions",
   "aiInstructions.help":
     "Add your own notes on top of the standard mail decision. They apply to your mailbox only. They never change the answer format, a safety rule or who may read a mail.",
+  "aiInstructions.workspaceTitle": "Company notes for mail decisions",
+  "aiInstructions.workspaceHelp":
+    "Company notes for every mailbox; a member’s own notes win on a shared point.",
+  "aiInstructions.workspaceTextLabel": "Company notes",
+  "aiInstructions.workspaceHint":
+    "Up to 600 characters; Clear resets the kinds below too.",
+  "aiInstructions.workspaceChoices":
+    "Choose how each kind of mail counts for your company. With “Margince decides”, each mail is judged on its own.",
+  "aiInstructions.workspaceClear": "Clear company notes",
   "aiInstructions.textLabel": "Your notes",
   "aiInstructions.textHint":
     "Up to 600 characters. The kinds below still apply when this is empty.",
@@ -19997,7 +20006,7 @@ export const en = {
   "aiInstructions.draftCleared": "Notes cleared",
   "aiInstructions.draftFailed": "Your notes could not be saved",
   "aiInstructions.changed": "Last changed {when}",
-  "aiInstructions.neverChanged": "Not changed yet",
+  "aiInstructions.neverChanged": "Nothing saved",
   "aiInstructions.save": "Save",
   "aiInstructions.clear": "Clear my notes",
   "aiInstructions.saved": "Notes saved",

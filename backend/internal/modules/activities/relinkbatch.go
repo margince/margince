@@ -372,7 +372,7 @@ func (s *Store) RelinkActivities(ctx context.Context, activityIDs []ids.UUID, in
 	var out RelinkBatchResult
 	err = s.txRetryingLockCycles(ctx, pgx.ReadCommitted, func(tx pgx.Tx) error {
 		out = RelinkBatchResult{}
-		project, err := lockDealRelink(ctx, tx, in)
+		project, err := lockRelinkReach(ctx, tx, in, activityIDs...)
 		if err != nil {
 			return err
 		}
@@ -417,14 +417,14 @@ func validateRelinkCount(count int) error {
 
 // lockBeforeRows takes the locks a relink needs before its first row lock, all
 // of a batch's at once and sorted. A contact relink moves participant rows and
-// may stamp the sender. A project relink can move the deal clocks of a meeting.
+// may stamp the sender. A deal or project relink can move deal clocks. The
+// member doors hold those locks already (lockRelinkReach); the automatic ones do not.
 func lockBeforeRows(ctx context.Context, tx pgx.Tx, in RelinkActivityInput, activityIDs ...ids.UUID) error {
 	switch in.EntityType {
 	case linkEntityContact:
 		return storekit.LockMeetingAttendeeWrites(ctx, tx, activityIDs...)
-	case linkEntityProject:
-		_, err := lockMeetingDeals(ctx, tx, activityIDs...)
-		return err
+	case linkEntityDeal, linkEntityProject:
+		return lockFilingClocks(ctx, tx, in, ids.Nil, activityIDs)
 	}
 	return nil
 }

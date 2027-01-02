@@ -128,6 +128,12 @@ func (s *Sink) captureActivity(ctx context.Context, tx pgx.Tx, rec connector.Nor
 	if err != nil {
 		return datasource.EntityRef{}, false, counterpartyDecision{}, err
 	}
+	// Asked only for a row this capture inserted, under the insert lock, so a
+	// replay or a message another door filed never reaches the hook.
+	if s.birthChatHold(ctx, tx, id, rec, fields, birth) && holdBornChatTx(ctx, tx, id) {
+		// A held message creates no contact and files no label, as for the later hook.
+		decision.linkOnly, decision.held = true, true
+	}
 	if err := s.foldReplacedSeries(ctx, tx, id, rec); err != nil {
 		return datasource.EntityRef{}, false, counterpartyDecision{}, err
 	}

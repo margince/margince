@@ -9,7 +9,7 @@ from pathlib import Path
 from cast import synthetic_name
 from edition import LOCALES, build
 from guide import guide
-from localize import text_date
+from localize import label_amount, text_date
 from mail import inbox
 
 
@@ -31,6 +31,11 @@ def export(locale, day, folder, port=None, records=None):
         "The records are fictional. Home recommendations require a connected model.|Die Daten sind fiktiv. Empfehlungen auf der Startseite erfordern ein verbundenes KI-Modell.|Đây là dữ liệu giả định. Cần kết nối mô hình AI để có đề xuất trên Trang chủ."
     ) + "</p>")
     link, checks = guide(data, folder, port, records)
+
+    def deal_label(n):
+        deal = data["deals"][n]
+        return label_amount(deal["amount_minor"], deal["currency"], locale)
+
     if records is not None:
         html.append("<p>" + link("home", tr("Open Home|Startseite öffnen|Mở Trang chủ")) + "</p>")
     html.extend(
@@ -43,9 +48,9 @@ def export(locale, day, folder, port=None, records=None):
             "<p>"
             + tr("Forecast|Prognose|Dự báo")
             + " · seat10@lattice.example · "
-            + link("deal32", tr("€40,000|€40,000|1.000.000.000 đồng"))
+            + link("deal32", deal_label(32))
             + " + "
-            + link("deal33", tr("€60,000|€60,000|1.500.000.000 đồng"))
+            + link("deal33", deal_label(33))
             + "</p>",
             '<p><a href="documents/40.pdf">'
             + tr("Offer|Angebot|Báo giá")

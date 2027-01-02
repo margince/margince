@@ -58878,11 +58878,13 @@ export interface components {
         ComposedExtensionChatHooks: {
             /** @description True when the unit may narrow how core files a chat message under its sender. */
             counterparty: boolean;
+            /** @description True when the unit may hold a chat message that core would store open to the workspace. A hold narrows it to its participants and never opens a message. */
+            birth_hold: boolean;
             /** @description True when the unit may add facts to a channel recap or adjust the recap note. */
             recap: boolean;
-            /** @description What the unit's hooks read: the parts of every captured chat message for the counterparty hook, the provider, channel name and linked record for a recap hook (`recap_record`), and the recap note so far for an output hook (`recap_note`). */
+            /** @description What the unit's hooks read: the parts of the chat messages passed to the counterparty or birth hold hook, the provider, channel name and linked record for a recap hook (`recap_record`), and the recap note so far for an output hook (`recap_note`). */
             reads: ("provider" | "channel" | "sender" | "text" | "recap_record" | "recap_note")[];
-            /** @description How many characters of a chat message's text the counterparty hook reads. */
+            /** @description How many characters of a chat message's text the counterparty or birth hold hook reads. */
             text_characters: number;
             /** @description The reason keys the unit's answers may give, sorted. */
             reasons: string[];

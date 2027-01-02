@@ -2607,7 +2607,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "systemJob.contact_share": "Yêu cầu chia sẻ liên hệ",
   "systemJob.task_due_date": "Câu hỏi về hạn",
   "systemJob.employer_change": "Câu hỏi về đổi nơi làm việc",
-  "systemJob.deal_clock": "Ngày hoạt động của deal",
+  "systemJob.deal_clock": "Ngày hoạt động gần nhất của deal",
   "systemJob.deal_scout": "Trinh sát deal",
   "systemJob.deal_standing": "Tình trạng deal",
   "systemJob.overnight": "Lượt chạy qua đêm",
@@ -19701,6 +19701,15 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "aiInstructions.title": "Quy tắc phân loại email của bạn",
   "aiInstructions.help":
     "Thêm quy tắc riêng bên cạnh cách phân loại mặc định của Margince. Quy tắc chỉ áp dụng cho hộp thư của bạn và không làm thay đổi định dạng kết quả, quy tắc an toàn hay quyền đọc email.",
+  "aiInstructions.workspaceTitle": "Quy tắc phân loại email của công ty",
+  "aiInstructions.workspaceHelp":
+    "Quy tắc của công ty cho mọi hộp thư; quy tắc riêng của thành viên được ưu tiên ở điểm cả hai cùng nêu.",
+  "aiInstructions.workspaceTextLabel": "Quy tắc của công ty",
+  "aiInstructions.workspaceHint":
+    "Tối đa 600 ký tự; Xóa cũng đặt lại các loại email bên dưới.",
+  "aiInstructions.workspaceChoices":
+    "Chọn cách tính từng loại email cho công ty. Với “Margince quyết định”, mỗi email được đánh giá riêng.",
+  "aiInstructions.workspaceClear": "Xóa quy tắc của công ty",
   "aiInstructions.textLabel": "Quy tắc của bạn",
   "aiInstructions.textHint":
     "Tối đa 600 ký tự. Nếu để trống, các lựa chọn bên dưới vẫn có hiệu lực.",
@@ -19717,7 +19726,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "aiInstructions.draftCleared": "Đã xóa yêu cầu",
   "aiInstructions.draftFailed": "Không thể lưu yêu cầu",
   "aiInstructions.changed": "Thay đổi lần cuối {when}",
-  "aiInstructions.neverChanged": "Chưa thay đổi",
+  "aiInstructions.neverChanged": "Chưa lưu gì",
   "aiInstructions.save": "Lưu",
   "aiInstructions.clear": "Xóa quy tắc",
   "aiInstructions.saved": "Đã lưu quy tắc",

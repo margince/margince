@@ -1448,7 +1448,6 @@ support
 suppress
 sure
 surface
-svg
 swap
 sweep
 swipe

@@ -330,6 +330,25 @@ func TestExtensionInventoryNamesAUnitsChatHooks(t *testing.T) {
 	}
 }
 
+func TestExtensionInventoryNamesABirthHoldOnlyUnit(t *testing.T) {
+	t.Parallel()
+	hold := func(_ context.Context, _ extension.ChatView, who extension.ChatCounterparty) (extension.ChatCounterparty, error) {
+		return who, nil
+	}
+	got := composedExtensionInventory([]extension.Extension{{Name: "holder", ChatHooks: extension.ChatHooks{BirthHold: hold, Reasons: []string{"known_vendor"}}}}, nil, nil)
+	hooks := got[0].ChatHooks
+	wantReads := []string{"provider", "channel", "sender", "text"}
+	var gotReads []string
+	if hooks != nil {
+		for _, read := range hooks.Reads {
+			gotReads = append(gotReads, string(read))
+		}
+	}
+	if hooks == nil || !hooks.BirthHold || hooks.Counterparty || hooks.Recap || !slices.Equal(gotReads, wantReads) {
+		t.Errorf("chat hooks = %+v, want birth hold only with the chat reads", hooks)
+	}
+}
+
 // An operator sees which AI sites a unit rewrites, and why, before granting it
 // the models.
 func TestUnitSiteOverridesListsOnlyTheUnitsOwn(t *testing.T) {

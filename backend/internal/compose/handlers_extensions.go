@@ -249,11 +249,11 @@ func unitMailHooks(h extension.MailHooks) *extensionsapi.ComposedExtensionMailHo
 // declaration.
 func unitChatHooks(h extension.ChatHooks) *extensionsapi.ComposedExtensionChatHooks {
 	recap := h.RecapInput != nil || h.RecapOutput != nil
-	if h.Counterparty == nil && !recap {
+	if h.Counterparty == nil && h.BirthHold == nil && !recap {
 		return nil
 	}
 	var reads []string
-	if h.Counterparty != nil {
+	if h.Counterparty != nil || h.BirthHold != nil {
 		reads = extension.ChatViewReads()
 	}
 	if recap {
@@ -263,7 +263,7 @@ func unitChatHooks(h extension.ChatHooks) *extensionsapi.ComposedExtensionChatHo
 		reads = append(reads, "recap_note")
 	}
 	out := &extensionsapi.ComposedExtensionChatHooks{
-		Counterparty: h.Counterparty != nil, Recap: recap,
+		Counterparty: h.Counterparty != nil, BirthHold: h.BirthHold != nil, Recap: recap,
 		Reads:          make([]extensionsapi.ComposedExtensionChatHooksReads, len(reads)),
 		TextCharacters: extension.ChatTextCharacters,
 		Reasons:        slices.Sorted(slices.Values(h.Reasons)),

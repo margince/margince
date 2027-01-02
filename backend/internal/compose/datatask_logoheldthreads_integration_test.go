@@ -20,6 +20,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/datatask"
+	"github.com/margince/margince/backend/internal/platform/testdb"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -275,15 +276,19 @@ func TestTheLogoTaskLeavesAThreadAnAlwaysHeldMailboxDelivered(t *testing.T) {
 	ctx := principal.SystemActing(withoutRevisionChecks(t), "system:datatask-test")
 	logo := []threadFile{mailLogo}
 	cases := map[string]heldForALogo{
-		"reply held at import": seedHeldForALogo(t, e, blob, logoCase{key: "held at import", files: logo,
+		"reply held at import": seedHeldForALogo(t, e, blob, logoCase{
+			key: "held at import", files: logo,
 			after: storedChange(`UPDATE capture_import i SET posture_at_import = 'held' FROM activity a
-				WHERE a.id = i.activity_id AND a.thread_key = 'held at import' AND a.id <> @mail`)}),
+				WHERE a.id = i.activity_id AND a.thread_key = 'held at import' AND a.id <> @mail`),
+		}),
 	}
 	storedChange(heldMailbox)(t, e, blob, ids.Nil, ids.Nil)
-	cases["reply from a mailbox that holds now"] = seedHeldForALogo(t, e, blob, logoCase{key: "holds now", files: logo,
+	cases["reply from a mailbox that holds now"] = seedHeldForALogo(t, e, blob, logoCase{
+		key: "holds now", files: logo,
 		after: storedChange(`UPDATE capture_import i SET delivered_by = ARRAY[(SELECT ` + storekit.MailboxMarkSQL("c") + `
 				FROM capture_connection c WHERE c.user_id = @user AND c.mail_posture = 'held')]
-			FROM activity a WHERE a.id = i.activity_id AND a.thread_key = 'holds now' AND a.id <> @mail`)})
+			FROM activity a WHERE a.id = i.activity_id AND a.thread_key = 'holds now' AND a.id <> @mail`),
+	})
 	runMachineAddressTask(ctx, t, e, logoHeldThreadsDataTask(e.Pool))
 	for name, s := range cases {
 		if got := threadStatus(t, e, s.question); got != capture.VerdictUnsure {
@@ -366,5 +371,43 @@ func TestTheLogoTaskLeavesAReplyFromAnUnseenSender(t *testing.T) {
 	}
 	if got := activityAudience(t, e, s.reply); got != "participants" {
 		t.Errorf("the unseen sender's reply is %q, want participants", got)
+	}
+}
+
+// The logo goes away in a transaction that commits while the task reads it. The
+// task waits for that write and then holds the thread.
+func TestTheLogoTaskWaitsForALogoThatIsBeingArchived(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	blob := blobstore.NewMemory()
+	ctx := principal.SystemActing(revisionContext(t), "system:datatask-test")
+	s := seedHeldForALogo(t, e, blob, logoCase{key: "archived meanwhile", files: []threadFile{mailLogo}})
+	archiver, err := integration.FreshOwnerConn(t).Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := archiver.Exec(ctx, `UPDATE attachment SET archived_at = now() WHERE activity_id = $1`, s.mail); err != nil {
+		t.Fatal(err)
+	}
+	task := logoHeldThreadsDataTask(e.Pool)
+	var taskErr error
+	returned := make(chan struct{})
+	go func() {
+		defer close(returned)
+		taskErr = database.WithTx(datatask.Acting(ctx, task.ID), e.Pool, func(tx pgx.Tx) error {
+			_, err := task.Steps[0].Batch(datatask.Acting(ctx, task.ID), tx, datatask.BatchIn{Limit: 10})
+			return err
+		})
+	}()
+	testdb.AwaitQueuedBehind(t, integration.OwnerConn(t), int32(archiver.Conn().PgConn().PID()), 1, returned, "the logo task")
+	if err := archiver.Commit(ctx); err != nil {
+		t.Fatal(err)
+	}
+	<-returned
+	if taskErr != nil {
+		t.Fatal(taskErr)
+	}
+	if got, audience := threadStatus(t, e, s.question), activityAudience(t, e, s.mail); got != capture.VerdictUnsure || audience != "participants" {
+		t.Errorf("after the logo was archived the thread is %q and the mail %q, want it still held", got, audience)
 	}
 }

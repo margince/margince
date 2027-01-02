@@ -84,8 +84,9 @@ offline load. Set the Gemini key in the local environment, restart the same
 stack with `make dev` and check that the app reports a configured provider.
 Sign in to each presenter account and request its review from Home. This step
 uses the normal model budget. The search index has no content from the offline load.
-Before a demo, run `make demo-verify` again or rebuild the index from Settings, so
-that the banner asking for it is gone. Both need an embeddings model. The verify run
+Before a demo, run `make demo-verify` again. It rebuilds the index and waits until that
+is done, for up to 30 minutes, so the banner asking for it is gone. You can also rebuild
+from Settings and wait there. Only the rebuild needs an embeddings model. The verify run
 also checks that all three presenters have personal reviews. A missing review fails this live check.
 The first action depends on the model and on the activity history.
 

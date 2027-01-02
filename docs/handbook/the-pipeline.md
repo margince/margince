@@ -262,7 +262,7 @@ A **wait until** date that is still to come hides the stalled mark, and the mark
 comes back on its own after that date. It does not hide a close date that has
 passed, which is a different thing and stays in view.
 
-The **Going cold** mark on the deal page shows after 30 days with no activity. A wait until date still to come, or a meeting booked for later, hides it as it hides the stalled mark. The overnight list of deals at risk leaves such a deal out too, unless something else is wrong with it.
+The **Going cold** mark on the deal page shows after 30 days with no activity. A wait until date still to come hides it as it hides the stalled mark. So does a [meeting that counts](deals-the-customer-supports.md#when-a-meeting-counts-for-a-deal) booked for later. The overnight list of deals at risk leaves such a deal out too, unless something else is wrong with it.
 
 Mail with a contact on the deal also keeps the deal off stalled, quiet and going cold. So does a call that reached them, or a [meeting that counts](deals-the-customer-supports.md#when-a-meeting-counts-for-a-deal). This holds even on that contact but on no deal, as when they are on two open deals. Mail limited to its participants counts only when filed on the deal, by its date. A row marked **Not about this deal** does not count, nor does one the AI check was not sure belongs to this deal. When the row sits only on the contact, the deal's own last activity date stays where it was.
 

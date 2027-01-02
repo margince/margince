@@ -36,15 +36,6 @@ func (s *Store) RelinkThread(ctx context.Context, anchor ids.ActivityID, in Reli
 	}
 	var out RelinkBatchResult
 	err = s.txRetryingLockCycles(ctx, pgx.ReadCommitted, func(tx pgx.Tx) error {
-		project, err := lockDealRelink(ctx, tx, in)
-		if err != nil {
-			return err
-		}
-		// ATTACH, as the single-row relink is: every activity this moves lands
-		// on the target record, which its readers then see.
-		if err := auth.EnsureAttachTarget(ctx, tx, in.EntityType, in.EntityID); err != nil {
-			return err
-		}
 		if _, err := readActivity(ctx, tx, anchor, storekit.LiveOnly); err != nil {
 			return err
 		}
@@ -64,6 +55,15 @@ func (s *Store) RelinkThread(ctx context.Context, anchor ids.ActivityID, in Reli
 		conversation := make([]ids.UUID, 0, len(members))
 		for _, id := range members {
 			conversation = append(conversation, id.UUID)
+		}
+		project, err := lockRelinkReach(ctx, tx, in, conversation...)
+		if err != nil {
+			return err
+		}
+		// ATTACH, as the single-row relink is: every activity this moves lands
+		// on the target record, which its readers then see.
+		if err := auth.EnsureAttachTarget(ctx, tx, in.EntityType, in.EntityID); err != nil {
+			return err
 		}
 		if err := lockBeforeRows(ctx, tx, in, conversation...); err != nil {
 			return err

@@ -37,12 +37,14 @@ least one of these is true:
 - Somebody filed it under the project the deal delivers.
 
 The guest list and a shared contact are not enough, and neither is a booking on
-your booking page. Until one of these is true, the meeting stays on the deal and
-on the contact. It does not move the deal's last activity date, keep the deal
+your booking page. Until one of these is true, the meeting keeps the deal and
+contact links it has. It does not move the deal's last activity date, keep the deal
 off stalled, count as the next step or meet a stage's criteria. The same holds
-for the quiet reminder and for your week's scorecard. It does still stop
-Margince closing the deal on its own. If it is about the deal, choose **About
-this deal** on its row.
+for the quiet reminder and for your week's scorecard.
+
+A coming meeting nobody has judged yet does still stop Margince closing the deal
+on its own. One marked **Not about this deal** does not. If it is about the deal,
+choose **About this deal** on its row.
 
 ## When an activity is not about the deal
 

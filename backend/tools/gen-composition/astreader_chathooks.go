@@ -15,7 +15,9 @@ import (
 // records it. The unit may send it on to its provider, so an operator is told
 // before the unit runs.
 type declaredChatHooks struct {
-	Counterparty   bool     `json:"counterparty"`
+	Counterparty bool `json:"counterparty"`
+	// BirthHold says the unit may hold a message while it is stored.
+	BirthHold      bool     `json:"birth_hold,omitempty"`
 	Reads          []string `json:"reads,omitempty"`
 	TextCharacters int      `json:"text_characters,omitempty"`
 	// RecapInput and RecapOutput say the unit adjusts the chat_summary recap
@@ -50,13 +52,13 @@ func (r *unitReader) readChatHooks(expr ast.Expr, file *ast.File) (*declaredChat
 	if err := hooks.Validate(); err != nil {
 		return nil, r.errPos(expr, "%v", err)
 	}
-	if hooks.Counterparty == nil && hooks.RecapInput == nil && hooks.RecapOutput == nil {
+	if hooks.Counterparty == nil && hooks.BirthHold == nil && hooks.RecapInput == nil && hooks.RecapOutput == nil {
 		return nil, nil //nolint:nilnil // a unit with no hook has no manifest entry, as for mail hooks
 	}
 	reasons := slices.Clone(hooks.Reasons)
 	slices.Sort(reasons)
-	decl := &declaredChatHooks{Counterparty: hooks.Counterparty != nil, Reasons: reasons}
-	if decl.Counterparty {
+	decl := &declaredChatHooks{Counterparty: hooks.Counterparty != nil, BirthHold: hooks.BirthHold != nil, Reasons: reasons}
+	if decl.Counterparty || decl.BirthHold {
 		decl.Reads, decl.TextCharacters = extension.ChatViewReads(), extension.ChatTextCharacters
 	}
 	if hooks.RecapInput != nil || hooks.RecapOutput != nil {
@@ -84,6 +86,12 @@ func (r *unitReader) readChatHooksField(hooks *extension.ChatHooks, e ast.Expr) 
 	case "Counterparty":
 		if !isNilIdent(kv.Value) {
 			hooks.Counterparty = func(context.Context, extension.ChatView, extension.ChatCounterparty) (extension.ChatCounterparty, error) {
+				return extension.ChatCounterparty{}, nil
+			}
+		}
+	case "BirthHold":
+		if !isNilIdent(kv.Value) {
+			hooks.BirthHold = func(context.Context, extension.ChatView, extension.ChatCounterparty) (extension.ChatCounterparty, error) {
 				return extension.ChatCounterparty{}, nil
 			}
 		}

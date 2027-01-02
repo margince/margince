@@ -51,16 +51,15 @@ func (w dealEvidenceWorld) secondDeal(t *testing.T) dealEvidenceWorld {
 
 // logMeeting logs a meeting through the writer a colleague and the booking
 // page both use, as the actor ctx carries.
-func (w dealEvidenceWorld) logMeeting(ctx context.Context, t *testing.T, at time.Time, links ...activities.ActivityLinkInput) ids.UUID {
+func (w dealEvidenceWorld) logMeeting(ctx context.Context, t *testing.T, at time.Time, links ...activities.ActivityLinkInput) {
 	t.Helper()
 	subject := "Office hours"
-	row, _, err := w.e.Activities.LogActivity(ctx, activities.LogActivityInput{
+	_, _, err := w.e.Activities.LogActivity(ctx, activities.LogActivityInput{
 		Kind: "meeting", Subject: &subject, OccurredAt: &at, Source: "manual", Links: links,
 	})
 	if err != nil {
 		t.Fatalf("logging the meeting: %v", err)
 	}
-	return ids.UUID(row.Id)
 }
 
 // contactMeeting is an unjudged calendar meeting filed on the contact alone.
@@ -185,6 +184,12 @@ func TestFilingAMeetingUnderTheDealsProjectRefreshesTheClock(t *testing.T) {
 	}
 	w.file(w.e.Admin(), t, id, activities.RelinkActivityInput{EntityType: "project", EntityID: project.UUID})
 	w.wantClock(t, past, "after the meeting was filed under the project")
+	if _, err := w.e.Activities.UndoProjectFiling(w.e.Admin(), ids.From[ids.ActivityKind](id), undoReason); err != nil {
+		t.Fatal(err)
+	}
+	if clock := w.dealClock(t); clock != nil {
+		t.Errorf("deal last_activity_at = %v after the filing was undone, want none", clock)
+	}
 }
 
 // A held event stays met only while its meeting is about the deal.

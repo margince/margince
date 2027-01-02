@@ -45,6 +45,15 @@ func TestOnlyASmallMailImageIsASignatureLogo(t *testing.T) {
 	}
 }
 
+// A file dropped for its size or number leaves no part behind. Mail that lost
+// one is not mail with no document.
+func TestAMailThatLostAFileCountsAsCarryingADocument(t *testing.T) {
+	rec := connector.NormalizedRecord{PartDrops: []connector.PartDrop{{Reason: "part_too_large", Count: 1}}}
+	if !recordCarriesDocument(rec) {
+		t.Error("a mail whose attachment was dropped reads as a mail with none")
+	}
+}
+
 func TestLogosTakeNoneOfTheDocumentPlaces(t *testing.T) {
 	var files []ThreadDocument
 	for range MaxThreadDocuments + 1 {

@@ -112,8 +112,12 @@ func inheritedVerdictTx(ctx context.Context, tx pgx.Tx, rec connector.Normalized
 }
 
 // recordCarriesDocument says whether an arriving mail carries a document, by
-// the rule the claim reads documents by. Only mail asks this.
+// the rule the claim reads documents by. Only mail asks this. A file the parser
+// dropped was never seen, so it counts as one.
 func recordCarriesDocument(rec connector.NormalizedRecord) bool {
+	if len(rec.PartDrops) > 0 {
+		return true
+	}
 	files := make([]ThreadDocument, 0, len(rec.Parts))
 	for _, part := range rec.Parts {
 		files = append(files, ThreadDocument{
