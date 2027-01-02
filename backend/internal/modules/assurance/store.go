@@ -84,6 +84,28 @@ const reopenableStatuses = `'` + ExceptionConditionCleared + `', '` + ExceptionS
 // un-ask it.
 const reopensSQL = `assurance_exception.status IN (` + reopenableStatuses + `)`
 
+// reopensDecisionSQL also reopens an answered decision, once its answer ran out
+// or the customer moved the deal after it. A later dry spell is a new question.
+func reopensDecisionSQL(progressAt string) string {
+	return `(` + reopensSQL + ` OR (assurance_exception.status = 'resolved' AND EXISTS (
+		SELECT 1 FROM (SELECT r.created_at, r.expires_at FROM assurance_resolution r
+		                WHERE r.exception_id = assurance_exception.id
+		                ORDER BY r.created_at DESC, r.id DESC LIMIT 1) answer
+		 WHERE answer.expires_at <= now() OR answer.created_at < ` + progressAt + `::timestamptz)))`
+}
+
+// decisionUpdateSQL keeps a decision's money current, and starts its age again
+// when it reopens, which is what lets it file one new task.
+func decisionUpdateSQL(reopens string) string {
+	return `,
+		    affected_minor = CASE WHEN assurance_exception.status = 'open' OR ` + reopens + `
+		                          THEN EXCLUDED.affected_minor ELSE assurance_exception.affected_minor END,
+		    currency = CASE WHEN assurance_exception.status = 'open' OR ` + reopens + `
+		                    THEN EXCLUDED.currency ELSE assurance_exception.currency END,
+		    first_seen_at = CASE WHEN assurance_exception.status <> 'open' AND ` + reopens + `
+		                         THEN now() ELSE assurance_exception.first_seen_at END`
+}
+
 // Source coverage states.
 const (
 	CoverageChecked           = "checked"
@@ -197,6 +219,10 @@ func (s *Store) UpsertException(ctx context.Context, tx pgx.Tx, f Finding, owner
 	}
 	var args []any
 	arg := func(value any) string { args = append(args, value); return fmt.Sprintf("$%d", len(args)) }
+	reopens := reopensSQL
+	if f.Type == TypeDealUndecided {
+		reopens = reopensDecisionSQL(arg(f.ProgressAt))
+	}
 	query := `
 		INSERT INTO assurance_exception
 		    (logical_key, type, subject_kind, subject_id, claim, observed,
@@ -206,18 +232,21 @@ func (s *Store) UpsertException(ctx context.Context, tx pgx.Tx, f Finding, owner
 		SET last_seen_at = now(),
 		    updated_at = now(),
 		    -- Every SET reads the row as it was, so each tests the same old status.
-		    status = CASE WHEN ` + reopensSQL + ` THEN 'open' ELSE assurance_exception.status END,
+		    status = CASE WHEN ` + reopens + ` THEN 'open' ELSE assurance_exception.status END,
 		    -- The deal's owner tonight, not the one it had when first raised: a
 		    -- finding on a deal that changed hands belongs to the new owner.
-		    owner_id = CASE WHEN assurance_exception.status = 'open' OR ` + reopensSQL + `
+		    owner_id = CASE WHEN assurance_exception.status = 'open' OR ` + reopens + `
 		                    THEN EXCLUDED.owner_id ELSE assurance_exception.owner_id END,
 		    -- Only while it is still somebody's problem. A resolved row keeps
 		    -- the value it was resolved against, which is what lets a later
 		    -- scan tell "still true" from "changed since you answered".
-		    observed = CASE WHEN assurance_exception.status = 'open' OR ` + reopensSQL + `
+		    observed = CASE WHEN assurance_exception.status = 'open' OR ` + reopens + `
 		                    THEN EXCLUDED.observed ELSE assurance_exception.observed END,
-		    severity = CASE WHEN assurance_exception.status = 'open' OR ` + reopensSQL + `
+		    severity = CASE WHEN assurance_exception.status = 'open' OR ` + reopens + `
 		                    THEN EXCLUDED.severity ELSE assurance_exception.severity END`
+	if f.Type == TypeDealUndecided {
+		query += decisionUpdateSQL(reopens)
+	}
 	if _, err := tx.Exec(ctx, query, args...); err != nil {
 		return fmt.Errorf("assurance: recording the finding: %w", err)
 	}
@@ -453,4 +482,6 @@ type Exception struct {
 	// InputsChanged says whether the subject, or the workspace, changed after
 	// the last run read it (MarkOutOfDate). Nil when that is not known.
 	InputsChanged *bool
+	// ReviewAt is the date an open finding was deferred to (MarkReviewDates).
+	ReviewAt *time.Time
 }

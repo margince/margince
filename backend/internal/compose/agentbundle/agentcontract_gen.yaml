@@ -51561,6 +51561,11 @@ components:
           format: date-time
           description: >-
             The most recent run that still found it. A finding seen for weeks is a different thing from one that appeared last night.
+        review_at:
+          type: string
+          format: date-time
+          description: >-
+            The date an open finding was deferred to with `remind_later`. It stays after that date passes, which is when the review is due. Absent on a finding nobody deferred.
         inputs_changed:
           type: boolean
           nullable: true

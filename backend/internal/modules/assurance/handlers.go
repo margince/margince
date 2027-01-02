@@ -66,6 +66,9 @@ func (h Handlers) ListInputChecks(w http.ResponseWriter, r *http.Request, params
 		if found, err = h.exceptions(ctx, tx, population); err != nil {
 			return err
 		}
+		if err := MarkReviewDates(ctx, tx, found); err != nil {
+			return err
+		}
 		answerable, err = AnswerableFindings(ctx, tx, found)
 		return err
 	})
@@ -168,6 +171,7 @@ func ExceptionsToWire(in []Exception) []commonapi.InputCheck {
 			FirstSeenAt:   e.FirstSeenAt,
 			LastSeenAt:    e.LastSeenAt,
 			InputsChanged: e.InputsChanged,
+			ReviewAt:      e.ReviewAt,
 		}
 		if e.Currency != "" {
 			currency := e.Currency

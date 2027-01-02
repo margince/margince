@@ -1427,6 +1427,8 @@ dealsuggestionseam.go
 dealsuggestionstore_integration_test.go
 dealsuggestiontotals_integration_test.go
 dealsuggestionworklist_integration_test.go
+dealundecided.go
+dealundecided_test.go
 dealverdict_integration_test.go
 dealverdictinput.go
 dealverdictjudge.go

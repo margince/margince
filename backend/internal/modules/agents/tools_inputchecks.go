@@ -129,6 +129,8 @@ type InputCheckResult struct {
 	// LastSeenAt is the most recent run that still found it. Something seen for
 	// weeks is a different problem from something that appeared last night.
 	LastSeenAt string `json:"last_seen_at"`
+	// ReviewAt is the date the finding was deferred to, due once it passes.
+	ReviewAt string `json:"review_at,omitempty"`
 	// InputsChanged is true when the subject, or a stage or forecast call,
 	// changed after the run that found this. Quote such a finding as out of
 	// date. Null when that is not known.

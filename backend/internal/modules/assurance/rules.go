@@ -61,6 +61,9 @@ type Subject struct {
 	// Viability is the deals module's assessment of whether the customer still
 	// supports the deal. Nil where nobody assessed it, which raises nothing.
 	Viability *SubjectViability
+	// Undecided says why no rule will settle the deal. The scan's reader always
+	// sets it; a zero Reason raises nothing.
+	Undecided *Undecided
 }
 
 // SubjectViability is one deal's viability assessment as the scan stores it.
@@ -95,6 +98,9 @@ type Finding struct {
 	// OtherID is the second deal of a finding about a pair of deals, empty for
 	// every other. SubjectID stays the one deal the finding is filed on.
 	OtherID string
+	// ProgressAt is the newest customer progress, never stored. An answered
+	// decision reopens when it is newer than the answer.
+	ProgressAt *time.Time
 }
 
 // The exception types, and the one place they are named.
@@ -112,6 +118,8 @@ const (
 	// read as one buying motion. It is asked of a PairSubject, not of a Subject,
 	// so it is not in Rules().
 	TypeDuplicateMotion = "duplicate_motion"
+	// TypeDealUndecided is an open deal no rule will settle, so its owner decides.
+	TypeDealUndecided = "deal_undecided"
 )
 
 // DuplicateMotionWindowDays is how far apart two deals' close dates may lie and
@@ -238,7 +246,7 @@ func Rules() []Rule {
 		closePast(), closeUnconfirmed(), closePushed(),
 		amountVsOffer(), amountVsContract(),
 		noNextStep(), noEconomicBuyer(), commitUnpriced(),
-		stageExitUnmet(),
+		stageExitUnmet(), dealUndecided(),
 	}
 }
 

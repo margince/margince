@@ -137,7 +137,7 @@ func bundleRunFindings(
 // bundleableFindings reads the open findings THIS RUN observed, minus the ones
 // somebody has deferred.
 //
-// It makes three narrowings the surface read (AssuranceExceptions) does not.
+// It makes four narrowings the surface read (AssuranceExceptions) does not.
 // Each tells a task somebody should act on from one that will annoy them:
 //
 //   - JOINED TO assurance_run_finding. Scan returns early when a source cannot
@@ -155,6 +155,8 @@ func bundleRunFindings(
 //     sibling clause in CloseCleared still said 'deferred' — the vocabulary the
 //     table shipped with, renamed by migration 1788416000 — and so had never
 //     matched a row.
+//   - AN OPEN DECISION ALREADY FILED. One task per decision, and one more when
+//     its review date passes.
 //   - A FINDING THE VIABILITY DECISION ANSWERS, on a deal this pass judged, files
 //     no task: that decision asks nobody. The walk's twin is answeredOtherwise.
 //
@@ -182,8 +184,9 @@ func bundleableFindings(
 		   AND NOT (e.type = ANY ($4) AND EXISTS (SELECT 1 FROM assurance_deal_receipt v
 		                                          WHERE v.deal_id = e.subject_id AND v.run_id = $1
 		                                            AND v.outcome <> $5))
+		   AND NOT (e.type = $6 AND `+decisionAlreadyFiledSQL("e", "$2", "$3")+`)
 		 ORDER BY `+findingRank, runID, assurance.OutcomeRemindLater, assurance.MaxSuppressionDays(),
-		assurance.ViabilityAnsweredTypes(), string(viability.OutcomeUnknown))
+		assurance.ViabilityAnsweredTypes(), string(viability.OutcomeUnknown), assurance.TypeDealUndecided)
 	if err != nil {
 		return nil, fmt.Errorf("compose: reading the findings to bundle: %w", err)
 	}
@@ -194,6 +197,17 @@ func bundleableFindings(
 	// snapshot, and a deal handed over since would send its task to the former
 	// owner.
 	return pgx.CollectRows(rows, scanLabelledException)
+}
+
+// decisionAlreadyFiledSQL says a decision had its task since it opened, or since
+// its latest review date passed. A later night files nothing for it.
+func decisionAlreadyFiledSQL(finding, deferral, days string) string {
+	due := assurance.LiveRemindAtSQL("due", days)
+	return `EXISTS (SELECT 1 FROM assurance_task_item filed
+		 WHERE filed.exception_id = ` + finding + `.id
+		   AND filed.created_at >= GREATEST(` + finding + `.first_seen_at,
+		       (SELECT max(` + due + `) FROM assurance_resolution due
+		         WHERE due.exception_id = ` + finding + `.id AND due.outcome = ` + deferral + ` AND ` + due + ` <= now())))`
 }
 
 // cycleScopeForRun names the cycle a run's findings bundle into.

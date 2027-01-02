@@ -166,7 +166,11 @@ const closePushWindow = 90 * 24 * time.Hour
 func AssuranceSubjects(
 	ctx context.Context, tx pgx.Tx, asOf time.Time, coverage []assurance.SourceCoverage,
 ) ([]assurance.Subject, error) {
-	return assuranceSubjects(ctx, tx, asOf, coverage, nil)
+	subjects, err := assuranceSubjects(ctx, tx, asOf, coverage, nil)
+	if err != nil {
+		return nil, err
+	}
+	return withUndecided(ctx, tx, asOf, coverage, subjects)
 }
 
 // assuranceSubjects is AssuranceSubjects, narrowed to the deals in only when it

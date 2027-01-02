@@ -35,6 +35,9 @@ import (
 // reminder. If the condition is truly gone next week, the reminder fires over
 // a clean record and clears then.
 //
+// A decision is the exception. It rests on the deal's state tonight, so a new
+// reply closes it even under a deferral.
+//
 // No per-finding resolution row is written: assurance_resolution attributes an
 // answer to a contact (actor_id is NOT NULL because an answer is BY somebody),
 // and the scan is not one. The night's clearing is recorded once, on the run's
@@ -61,8 +64,8 @@ func (s *Store) CloseCleared(ctx context.Context, tx pgx.Tx, types []string, sub
 		  AND subject_id = ANY($2::uuid[])
 		  AND type = ANY($3)
 		  AND NOT (logical_key = ANY($4))
-		  AND `+notDeferredSQL("$5", "$6"),
-		ExceptionConditionCleared, subjects, types, seen, OutcomeRemindLater, MaxSuppressionDays())
+		  AND (type = $7 OR `+notDeferredSQL("$5", "$6")+`)`,
+		ExceptionConditionCleared, subjects, types, seen, OutcomeRemindLater, MaxSuppressionDays(), TypeDealUndecided)
 	if err != nil {
 		return 0, fmt.Errorf("assurance: closing cleared findings: %w", err)
 	}

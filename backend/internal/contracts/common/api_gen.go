@@ -14878,8 +14878,11 @@ type InputCheck struct {
 	// Observed What the check found, as structured values only.
 	Observed *map[string]interface{} `json:"observed,omitempty"`
 	OwnerId  *openapi_types.UUID     `json:"owner_id,omitempty"`
-	Severity InputCheckSeverity      `json:"severity"`
-	Status   InputCheckStatus        `json:"status"`
+
+	// ReviewAt The date an open finding was deferred to with `remind_later`. It stays after that date passes, which is when the review is due. Absent on a finding nobody deferred.
+	ReviewAt *time.Time         `json:"review_at,omitempty"`
+	Severity InputCheckSeverity `json:"severity"`
+	Status   InputCheckStatus   `json:"status"`
 
 	// Subject The record this finding is about, named and addressed: the same shape the Worklist carries, so a client routes it through the one registry rather than mapping `subject_kind` onto a screen a second time.
 	// `subject_kind` and `subject_id` stay: they are the durable fields, and a client that has them and not this still draws today's label. Null when the read could not name the record. A signal finding opens its verified company while retaining the signal as its durable review subject.

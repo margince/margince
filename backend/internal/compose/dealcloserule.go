@@ -77,8 +77,7 @@ func decideClose(subject assurance.Subject, facts closeFacts, rules closeRules) 
 	keptDays := daysSince(keptOpen, false, rules.now, rules.zone) // keptOpen is a logged row's created_at, an instant
 	hidesDate := silentDays < assessed.SilentDays || after(facts.anyProgressAt, facts.sharedProgressAt)
 	switch {
-	case slices.Contains(assessed.Reasons, viability.ReasonCustomerDeclined) &&
-		after(facts.refusalAt, keptOpen) && after(facts.refusalAt, facts.anyProgressAt):
+	case slices.Contains(assessed.Reasons, viability.ReasonCustomerDeclined) && facts.refusalStands():
 		decision.code, decision.reason = deals.LossReasonOther, systemtext.Literal("deal.customer_declined")
 		decision.reasonCode, decision.refusal = "deal.customer_declined", facts.refusal
 		return decision, closeStanding{reason: closeDue}
@@ -90,6 +89,11 @@ func decideClose(subject assurance.Subject, facts closeFacts, rules closeRules) 
 	}
 	quiet := quietSpell{days: min(silentDays, keptDays), hidden: hidesDate || keptDays < silentDays}
 	return closeDecision{}, stillOpen(assessed, rules, quiet)
+}
+
+// refusalStands reports a refusal no later contact or work answered.
+func (f closeFacts) refusalStands() bool {
+	return after(f.refusalAt, f.keptOpenAt()) && after(f.refusalAt, f.anyProgressAt)
 }
 
 // closeBlocker names what stops any close, or nothing. The first one wins.

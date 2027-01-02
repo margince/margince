@@ -130,6 +130,14 @@ func TestEveryRuleAdmitsAndRefuses(t *testing.T) {
 			// every stage until an installation configures one.
 			quiet: func(s Subject) Subject { s.UnmetExitCriteria = 0; return s },
 		},
+		{
+			ruleType: TypeDealUndecided,
+			fires: func(s Subject) Subject {
+				s.Undecided = &Undecided{Reason: UndecidedColdOutreach, Days: 61}
+				return s
+			},
+			quiet: func(s Subject) Subject { s.Undecided = &Undecided{}; return s },
+		},
 	} {
 		t.Run(tc.ruleType, func(t *testing.T) {
 			t.Parallel()

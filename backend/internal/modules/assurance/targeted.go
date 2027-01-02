@@ -103,7 +103,7 @@ func (s *Scanner) scanOneDeal(
 	if err := s.store.RecordRunFindings(ctx, tx, runID, pass.seen); err != nil {
 		return err
 	}
-	if out.Cleared, err = s.store.CloseCleared(ctx, tx, clearableTypes(coverage), pass.deals, pass.seen); err != nil {
+	if out.Cleared, err = s.store.CloseCleared(ctx, tx, clearableTypes(coverage), pass.deals, pass.kept()); err != nil {
 		return err
 	}
 	if s.pairs != nil {
