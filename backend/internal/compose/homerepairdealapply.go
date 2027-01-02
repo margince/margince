@@ -159,10 +159,15 @@ func applyDealChanges(
 	// Joined to the batch transaction, so a later failure in the batch rolls this write back with it. The
 	// savepoint keeps a refused write, such as a missing timeline right, from leaving a half-applied correction.
 	var outcomes []string
-	err = database.WithSavepoint(database.WithHeldTx(ctx, tx), func(c context.Context) (applyErr error) {
+	var applyErr error
+	err = database.WithSavepoint(database.WithHeldTx(ctx, tx), func(c context.Context) error {
 		outcomes, _, applyErr = pass.applyAsOwner(c, verdictCandidate{deal: expected.ID, owner: member, switched: switched}, read, changes)
 		return applyErr
 	})
+	// A different error than the apply's own means the savepoint cleanup failed, which is never a skip.
+	if err != nil && err != applyErr {
+		return false, "", "", err
+	}
 	if replySkippable(err) {
 		return false, "", classificationSkipReason(err), nil
 	}
