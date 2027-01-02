@@ -2673,7 +2673,7 @@ public.capture_chat_notice.capture_chat_notice_chat_hash_check CHECK ((octet_len
 public.capture_chat_notice.capture_chat_notice_connection_id_event_hash_key UNIQUE NULLS NOT DISTINCT (connection_id, event_hash)
 public.capture_chat_notice.capture_chat_notice_connection_id_fkey FOREIGN KEY (connection_id) REFERENCES channel_connection(id) ON DELETE CASCADE
 public.capture_chat_notice.capture_chat_notice_event_hash_check CHECK ((octet_length(event_hash) = 32))
-public.capture_chat_notice.capture_chat_notice_kind_check CHECK ((kind = ANY (ARRAY['confirmed'::text, 'filed'::text, 'settled'::text, 'guide'::text, 'pick'::text, 'early'::text, 'hint'::text])))
+public.capture_chat_notice.capture_chat_notice_kind_check CHECK ((kind = ANY (ARRAY['confirmed'::text, 'filed'::text, 'settled'::text, 'guide'::text, 'pick'::text, 'early'::text, 'hint'::text, 'choose'::text, 'rechoose'::text, 'kept'::text])))
 public.capture_chat_notice.capture_chat_notice_member_id_fkey FOREIGN KEY (member_id) REFERENCES app_user(id) ON DELETE CASCADE
 public.capture_chat_notice.capture_chat_notice_pkey PRIMARY KEY (id)
 public.capture_chat_notice.channel_provider text NOT NULL gen=- def=-
@@ -2686,6 +2686,8 @@ public.capture_chat_notice.id uuid NOT NULL gen=- def=uuidv7()
 public.capture_chat_notice.kind text NOT NULL gen=- def=-
 public.capture_chat_notice.member_id uuid NOT NULL gen=- def=-
 public.capture_chat_notice.message_id text gen=- def=-
+public.capture_chat_notice.send_attempts smallint NOT NULL gen=- def=0
+public.capture_chat_notice.send_next_at timestamp with time zone gen=- def=-
 public.capture_chat_notice.text_bound_insert CREATE TRIGGER text_bound_insert AFTER INSERT ON public.capture_chat_notice FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL::jsonb, '{"kind": 120, "message_id": 20000, "channel_provider": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"channel_provider":20000,"kind":120,"message_id":20000}')
 public.capture_chat_notice.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE ON public.capture_chat_notice FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"kind": 120, "message_id": 20000, "channel_provider": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"channel_provider":20000,"kind":120,"message_id":20000}')
 public.capture_chat_notice.written_at timestamp with time zone NOT NULL gen=- def=-
@@ -10853,6 +10855,11 @@ public.raw_capture acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/m
 public.raw_capture.ask_acked_at timestamp with time zone gen=- def=-
 public.raw_capture.ask_attempts smallint NOT NULL gen=- def=0
 public.raw_capture.ask_batch_id uuid gen=- def=-
+public.raw_capture.ask_choice_at timestamp with time zone gen=- def=-
+public.raw_capture.ask_choice_contacts uuid[] gen=- def=-
+public.raw_capture.ask_choice_name text gen=- def=-
+public.raw_capture.ask_choice_retold_at timestamp with time zone gen=- def=-
+public.raw_capture.ask_choice_user text gen=- def=-
 public.raw_capture.ask_claimed_at timestamp with time zone gen=- def=-
 public.raw_capture.ask_followup_at timestamp with time zone gen=- def=-
 public.raw_capture.ask_hint_count smallint NOT NULL gen=- def=0

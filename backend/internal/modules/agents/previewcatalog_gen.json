@@ -9530,6 +9530,34 @@
      "Unknown",
     "merge_channel_blocked/boolean/true":
      "Yes",
+    "merge_channel_provider/text/gcal":
+     "Google Calendar",
+    "merge_channel_provider/text/gdocs":
+     "Google Docs",
+    "merge_channel_provider/text/gmail":
+     "Gmail",
+    "merge_channel_provider/text/graph":
+     "Outlook",
+    "merge_channel_provider/text/graphcal":
+     "Outlook Calendar",
+    "merge_channel_provider/text/imap":
+     "IMAP mailbox",
+    "merge_channel_provider/text/test_mailbox":
+     "Test mailbox",
+    "merge_channel_provider/lifecycle/gcal":
+     "Google Calendar",
+    "merge_channel_provider/lifecycle/gdocs":
+     "Google Docs",
+    "merge_channel_provider/lifecycle/gmail":
+     "Gmail",
+    "merge_channel_provider/lifecycle/graph":
+     "Outlook",
+    "merge_channel_provider/lifecycle/graphcal":
+     "Outlook Calendar",
+    "merge_channel_provider/lifecycle/imap":
+     "IMAP mailbox",
+    "merge_channel_provider/lifecycle/test_mailbox":
+     "Test mailbox",
     "merge_channel_provider/boolean/true":
      "Yes",
     "merge_channel_username/lifecycle/customer":
@@ -35296,6 +35324,34 @@
      "Unbekannt",
     "merge_channel_blocked/boolean/true":
      "Ja",
+    "merge_channel_provider/text/gcal":
+     "Google Kalender",
+    "merge_channel_provider/text/gdocs":
+     "Google Docs",
+    "merge_channel_provider/text/gmail":
+     "Gmail",
+    "merge_channel_provider/text/graph":
+     "Outlook",
+    "merge_channel_provider/text/graphcal":
+     "Outlook-Kalender",
+    "merge_channel_provider/text/imap":
+     "IMAP-Postfach",
+    "merge_channel_provider/text/test_mailbox":
+     "Testpostfach",
+    "merge_channel_provider/lifecycle/gcal":
+     "Google Kalender",
+    "merge_channel_provider/lifecycle/gdocs":
+     "Google Docs",
+    "merge_channel_provider/lifecycle/gmail":
+     "Gmail",
+    "merge_channel_provider/lifecycle/graph":
+     "Outlook",
+    "merge_channel_provider/lifecycle/graphcal":
+     "Outlook-Kalender",
+    "merge_channel_provider/lifecycle/imap":
+     "IMAP-Postfach",
+    "merge_channel_provider/lifecycle/test_mailbox":
+     "Testpostfach",
     "merge_channel_provider/boolean/true":
      "Ja",
     "merge_channel_username/lifecycle/customer":
@@ -61070,6 +61126,34 @@
      "Chưa rõ",
     "merge_channel_blocked/boolean/true":
      "Có",
+    "merge_channel_provider/text/gcal":
+     "Google Calendar",
+    "merge_channel_provider/text/gdocs":
+     "Google Docs",
+    "merge_channel_provider/text/gmail":
+     "Gmail",
+    "merge_channel_provider/text/graph":
+     "Outlook",
+    "merge_channel_provider/text/graphcal":
+     "Lịch Outlook",
+    "merge_channel_provider/text/imap":
+     "Hộp thư IMAP",
+    "merge_channel_provider/text/test_mailbox":
+     "Hộp thư kiểm thử",
+    "merge_channel_provider/lifecycle/gcal":
+     "Google Calendar",
+    "merge_channel_provider/lifecycle/gdocs":
+     "Google Docs",
+    "merge_channel_provider/lifecycle/gmail":
+     "Gmail",
+    "merge_channel_provider/lifecycle/graph":
+     "Outlook",
+    "merge_channel_provider/lifecycle/graphcal":
+     "Lịch Outlook",
+    "merge_channel_provider/lifecycle/imap":
+     "Hộp thư IMAP",
+    "merge_channel_provider/lifecycle/test_mailbox":
+     "Hộp thư kiểm thử",
     "merge_channel_provider/boolean/true":
      "Có",
     "merge_channel_username/lifecycle/customer":

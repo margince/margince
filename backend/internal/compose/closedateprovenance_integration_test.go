@@ -98,7 +98,7 @@ func (e *closeDateEnv) closeDateHuman(t *testing.T, deal ids.UUID) bool {
 	t.Helper()
 	var facts dealReviewFacts
 	if err := e.DB().Tx(e.Admin(), func(tx pgx.Tx) (err error) {
-		facts, err = readDealReviewFactsTx(e.Admin(), tx, deal, dealVerdictRead{})
+		facts, err = readDealReviewFactsTx(e.Admin(), tx, deal, e.Rep1, dealVerdictRead{})
 		return err
 	}); err != nil {
 		t.Fatal(err)

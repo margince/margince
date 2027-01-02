@@ -62,7 +62,7 @@ type closeFacts struct {
 	switchedOn bool
 	mailRead   bool
 	// mailboxes are the mail connections that delivered the deal's mail, of
-	// every audience (dealMailboxesSQL).
+	// every audience, hidden mail included (closeMailboxesSQL).
 	mailboxes []string
 }
 
@@ -148,7 +148,7 @@ func (f closeFacts) stillLatest(asked time.Time) bool {
 func closeFactsRead(ctx context.Context, tx pgx.Tx, now time.Time, dealIDs []string) (map[string]closeFacts, error) {
 	keptOpen := relstrength.DealKeptOpenSQL("a", "al.deal_id")
 	query := fmt.Sprintf(closeFactsSQL, customerProgressAnyAudienceSQL("a", keptOpen, "$2"), customerRefusalAnyAudienceSQL("a", "al.deal_id", "$2"),
-		dealMeetingAheadSQL("a", keptOpen, "$2"), dealMailboxesSQL("d"), visibleToAllSQL("a"),
+		dealMeetingAheadSQL("a", keptOpen, "$2"), closeMailboxesSQL("d"), visibleToAllSQL("a"),
 		deals.NoLiveOwnerSQL("d"))
 	rows, err := tx.Query(ctx, query, dealIDs, now, deals.CloseLostCorrection,
 		activities.OriginHuman, principal.HumanIDPrefix, string(deals.SemanticLost))

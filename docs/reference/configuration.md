@@ -261,7 +261,7 @@ admin can also change under Settings. One that also says kept by a reset keeps i
 | `observe_pprof` | `MARGINCE_OBSERVE_PPROF` | `--observe-pprof` | `bool` | `false` | worker | Serve the Go profiles under `/debug/pprof/` on the `--observe-addr` listener with no sign-in; turn it on only to find a fault. |
 | `owner_dsn` | `MARGINCE_OWNER_DSN` | — | `string`, secret | — | migrate | Postgres DSN of the owner role, which migrate applies the schema with. |
 | `provider_surfe` | `MARGINCE_PROVIDER_SURFE` | — | `string` | `live` | api, worker | Enrichment provider: live, offline or off; an unknown value fails the boot. |
-| `public_base_url` | `MARGINCE_PUBLIC_BASE_URL` | `--public-base-url` | `string` | — | api, worker | External scheme and host for the links a buyer sees and for the OAuth callback; required to send mail. |
+| `public_base_url` | `MARGINCE_PUBLIC_BASE_URL` | `--public-base-url` | `string` | — | api, worker | External scheme and host for the links a buyer sees, the contact links in chat replies to colleagues and the OAuth callback; required to send mail. |
 | `redis` | `MARGINCE_REDIS` | `--redis` | `non-empty string` | `localhost:16379` | api, worker | Redis address of the event bus. |
 | `redis_password` | `MARGINCE_REDIS_PASSWORD` | `--redis-password` | `string`, secret | — | api, worker | Event-bus credential, where the Redis server requires one. |
 | `schema_dsn` | `MARGINCE_SCHEMA_DSN` | `--schema-dsn` | `string`, secret | — | api | Postgres DSN of the owner role for custom-field schema changes; unset, those two operations answer 501. |

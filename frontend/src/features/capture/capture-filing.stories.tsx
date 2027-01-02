@@ -12,6 +12,7 @@ const FILINGS: Parameters<typeof FilingLine>[0]["filing"][] = [
   { actor: "vip-rules", hook: "counterparty", result: "held", reason: "vip" },
   { actor: "vip-rules", hook: "counterparty", result: "link_only" },
   { actor: "vip-rules", hook: "counterparty", result: "renamed" },
+  { actor: "vip-rules", hook: "counterparty", result: "labeled" },
   { actor: "vip-rules", hook: "counterparty", result: "failed" },
 ];
 

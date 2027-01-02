@@ -15,6 +15,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/modules/assurance"
+	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/relstrength"
 )
@@ -130,11 +131,19 @@ func mailCoverageByOwner(ctx context.Context, tx pgx.Tx, now time.Time) (map[ids
 // dealMailboxesSQL is the mail connections that delivered a deal's mail, as
 // text. A connection a capture_import row names in delivered_by reads
 // "<user>:<provider>:<generation>". An import that names none reads "<user>".
-// Mail of every audience counts, as for customer progress. Mail judged personal
-// or unrelated is no evidence on the deal, so its mailbox decides nothing. The
-// viability fingerprint carries the list, so a mailbox that delivers the deal's
-// mail later makes the receipt stale.
+// Private mail counts, as for customer progress. Hidden, restricted, personal and
+// unrelated mail does not. The viability fingerprint carries the list.
 func dealMailboxesSQL(deal string) string {
+	return dealMailboxesWhereSQL(deal, " AND "+auth.ActivityReadableClause("ma"))
+}
+
+// closeMailboxesSQL is dealMailboxesSQL with hidden mail included. Hidden mail
+// can hold off a close, so a close needs the mailboxes that carried it read too.
+func closeMailboxesSQL(deal string) string {
+	return dealMailboxesWhereSQL(deal, "")
+}
+
+func dealMailboxesWhereSQL(deal, readable string) string {
 	return `ARRAY(SELECT DISTINCT ci.user_id::text || coalesce(':' || dm.mailbox, '')
 		          FROM capture_import ci
 		          JOIN activity ma ON ma.id = ci.activity_id
@@ -142,7 +151,7 @@ func dealMailboxesSQL(deal string) string {
 		          LEFT JOIN LATERAL unnest(ci.delivered_by) AS dm(mailbox) ON true
 		         WHERE mal.deal_id = ` + deal + `.id
 		           AND ma.kind = 'email' AND ci.user_id IS NOT NULL
-		           AND ma.archived_at IS NULL AND ` + relstrength.DealKeptOpenSQL("ma", "mal.deal_id") + `
+		           AND ma.archived_at IS NULL` + readable + ` AND ` + relstrength.DealKeptOpenSQL("ma", "mal.deal_id") + `
 		         ORDER BY 1)`
 }
 

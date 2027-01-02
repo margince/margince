@@ -38,7 +38,7 @@ var announcedBy = map[string]struct{ family, why string }{
 		"which is an activity event"},
 	"company_domain": {"", "the own company's mail domains, which tell a colleague from a guest; they rarely " +
 		"change and the next run reads them"},
-	"workspace_email_domain": {"", "the own mail domains, which tell a colleague from a guest; only an admin sets them"},
+	"workspace_email_domain": {"", "the own mail domains, which tell a colleague from a guest; an admin or a connected mailbox sets them"},
 	"import_run":             {"", "tells an imported task edit from a human one; a finished import run does not change"},
 	"setting":                {"", "the installation's time zone, which moves every deal's day at once and only an admin sets"},
 	"worklist_pin": {"", "a task its assignee pinned counts as a next step; a pin is the assignee's own " +

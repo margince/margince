@@ -24,6 +24,7 @@ import (
 // Source is who supplies a stored language: the core migration or a unit.
 type Source string
 
+// The suppliers the language table accepts.
 const (
 	SourceCore Source = "core"
 	SourceUnit Source = "unit"

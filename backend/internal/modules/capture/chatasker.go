@@ -46,9 +46,11 @@ type MemberAccounts interface {
 }
 
 // ContactNames answers the name of a contact as one member may read it now, empty
-// when that member may not.
+// when that member may not. Choices reads several for a choice among them, and
+// leaves out each one the member may not read.
 type ContactNames interface {
 	NameFor(ctx context.Context, member, contact ids.UUID) (string, error)
+	Choices(ctx context.Context, member ids.UUID, contacts []ids.UUID) (map[ids.UUID]ContactChoice, error)
 }
 
 // ChatAsker asks colleagues who wrote the messages they forwarded, and tells them
@@ -60,6 +62,9 @@ type ChatAsker struct {
 	Senders ChatSenders
 	Now     func() time.Time
 	Log     *slog.Logger
+	// PublicBaseURL is the app a reply links each contact it names in, so the
+	// colleague can look before answering. Empty links nothing.
+	PublicBaseURL string
 }
 
 // pastReplyWindow says the provider no longer lets the account ask about a

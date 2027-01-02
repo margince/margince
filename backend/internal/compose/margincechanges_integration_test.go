@@ -278,8 +278,32 @@ func TestAnOwnerWhoseAmountIsMaskedSeesTheChangeButNoAmount(t *testing.T) {
 		t.Fatal(err)
 	}
 	if amount.BeforeAmount != nil || amount.AfterAmount != nil ||
-		strings.Contains(string(amount.Evidence), "45000") || strings.Contains(string(amount.Evidence), "quoted_amount") || strings.Contains(string(amount.Evidence), "quoted_currency") || strings.Contains(string(wire), "45,000") || strings.Contains(string(wire), "45000") {
-		t.Fatalf("masked owner's amount change = %s (evidence %s), want no amount anywhere", wire, amount.Evidence)
+		strings.Contains(string(wire), "45,000") || strings.Contains(string(wire), "45000") {
+		t.Fatalf("masked owner's amount change = %s, want no amount anywhere", wire)
+	}
+	for _, row := range rows {
+		v.wantNoQuotedAmount(t, row)
+	}
+}
+
+// wantNoQuotedAmount fails on any evidence that states the amount or the
+// buyer's words. Naming the message that holds them is allowed.
+func (v *dealVerdictEnv) wantNoQuotedAmount(t *testing.T, row deals.CorrectionReceipt) {
+	t.Helper()
+	if strings.Contains(string(row.Evidence), "45,000") || strings.Contains(string(row.Evidence), "45000") {
+		t.Errorf("%s evidence = %s, want no amount", row.Correction, row.Evidence)
+	}
+	var evidence map[string]json.RawMessage
+	if err := json.Unmarshal(row.Evidence, &evidence); err != nil {
+		t.Fatal(err)
+	}
+	for key, value := range evidence {
+		if !strings.HasPrefix(key, "quoted") {
+			continue
+		}
+		if key != deals.QuotedActivitiesEvidenceKey || string(value) != `["`+v.note+`"]` {
+			t.Errorf("%s evidence has %s = %s, want only the quoted message's id", row.Correction, key, value)
+		}
 	}
 }
 

@@ -145,21 +145,56 @@ func TestMailNobodyMayCountLeavesTheSilence(t *testing.T) {
 	}
 }
 
+// A mailbox known only from hidden mail must not reach the check, which every
+// reader sees. The close counts that mail, so it asks for its mailbox too.
+func TestAHiddenMailsMailboxReachesOnlyTheClose(t *testing.T) {
+	t.Parallel()
+	for name, tc := range map[string]struct {
+		mark           string
+		check, closing int
+	}{
+		"readable": {`UPDATE activity SET hidden_at = NULL WHERE id = $1`, 1, 1},
+		"hidden":   {`UPDATE activity SET hidden_at = now() WHERE id = $1`, 0, 1},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			c := setupCloseLost(t)
+			mail := c.writesPrivately(t, c.now.AddDate(0, 0, -3))
+			c.WsExec(t, `DELETE FROM capture_import WHERE activity_id = $1`, mail)
+			c.WsExec(t, `INSERT INTO capture_import (activity_id, user_id, delivered_by) VALUES ($1, $2, '{gone:0}')`, mail, c.Rep2)
+			c.WsExec(t, tc.mark, mail)
+			for reader, want := range map[string]int{dealMailboxesSQL("d"): tc.check, closeMailboxesSQL("d"): tc.closing} {
+				if got := c.WsCount(t, `SELECT count(*) FROM deal d, unnest(`+reader+`) AS m(mailbox) WHERE d.id = $1 AND m.mailbox LIKE '%gone:0'`, c.silent); got != want {
+					t.Errorf("found the mailbox %d times, want %d, in %s", got, want, reader)
+				}
+			}
+			c.check(t)
+			outcome, reasons := c.receiptOf(t, c.silent)
+			if unknown := reasons == "coverage_unknown"; unknown != (tc.check == 1) {
+				t.Errorf("the check reads %s:%s, want coverage unknown %v", outcome, reasons, tc.check == 1)
+			}
+		})
+	}
+}
+
 func TestAMeetingHeldOnTheDealAloneEndsTheSilence(t *testing.T) {
 	t.Parallel()
 	for name, tc := range map[string]struct {
 		status     string
 		colleagues int
 		guest      string
+		response   string
 		want       int
 	}{
-		"held with nobody named":              {"held", 0, "", 2},
-		"held by one colleague":               {"held", 1, "", 2},
-		"held by one colleague in a room":     {"held", 1, "room@resource.calendar.google.com", 2},
-		"held by colleagues with an outsider": {"held", 2, "guest@buyer.test", 2},
-		"held among colleagues":               {"held", 2, "", 196},
-		"canceled":                            {"canceled", 0, "", 196},
-		"never reported":                      {"", 0, "", 196},
+		"held with nobody named":                   {"held", 0, "", "", 2},
+		"held by one colleague":                    {"held", 1, "", "", 2},
+		"held by one colleague in a room":          {"held", 1, "room@resource.calendar.google.com", "", 2},
+		"held by colleagues with an outsider":      {"held", 2, "guest@buyer.test", "", 2},
+		"held by colleagues, outsider declined":    {"held", 2, "guest@buyer.test", "declined", 196},
+		"held by one colleague, outsider declined": {"held", 1, "guest@buyer.test", "declined", 2},
+		"held among colleagues":                    {"held", 2, "", "", 196},
+		"canceled":                                 {"canceled", 0, "", "", 196},
+		"never reported":                           {"", 0, "", "", 196},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
@@ -181,7 +216,7 @@ func TestAMeetingHeldOnTheDealAloneEndsTheSilence(t *testing.T) {
 				c.WsExec(t, `INSERT INTO activity_participant (activity_id, role, user_id) VALUES ($1, 'attendee', $2)`, ids.UUID(meeting.Id), colleague)
 			}
 			if tc.guest != "" {
-				c.WsExec(t, `INSERT INTO activity_participant (activity_id, role, address) VALUES ($1, 'attendee', $2)`, ids.UUID(meeting.Id), tc.guest)
+				c.WsExec(t, `INSERT INTO activity_participant (activity_id, role, address, response) VALUES ($1, 'attendee', $2, NULLIF($3, ''))`, ids.UUID(meeting.Id), tc.guest, tc.response)
 			}
 			check, closing := c.silentDaysOf(t, c.silent)
 			if check != tc.want || closing != tc.want {
