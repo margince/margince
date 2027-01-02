@@ -107,7 +107,7 @@ func priorRecapAudienceTx(ctx context.Context, tx pgx.Tx, id ids.ActivityID) (au
 		  FROM audit_log WHERE entity_type = 'activity' AND entity_id = $1 AND action = 'hold'
 		 ORDER BY occurred_at DESC, id DESC LIMIT 1`, id.UUID).Scan(&audience, &reason)
 	if err != nil || audience == "" || (audience == "selected" && reason == auth.RecapHeldReason) {
-		return "", "", fmt.Errorf("activities: no record of the audience held recap %s had before its hold: %w", id.UUID, apperrors.ErrConflict)
+		return "", "", fmt.Errorf("the held recap %s has no record of the audience it had before its hold: %w", id.UUID, apperrors.ErrConflict)
 	}
 	return audience, reason, nil
 }
