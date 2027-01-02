@@ -10788,7 +10788,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "review.decision.cold":
     "Noch hat kein Kunde geantwortet oder sich mit uns getroffen. Seit {days} Tagen kein Fortschritt.",
   "review.decision.expired":
-    "Das letzte Angebot ist vor {days} Tagen abgelaufen. Seitdem gab es keinen Fortschritt beim Kunden.",
+    "Das letzte Angebot ist abgelaufen. Seitdem gab es keinen Fortschritt beim Kunden.",
   "review.decision.silentOff":
     "Seit {days} Tagen keine Nachricht vom Kunden. Bei diesem Deal ist das automatische Schließen ausgeschaltet.",
   "review.decision.keep": "Deal offen halten",

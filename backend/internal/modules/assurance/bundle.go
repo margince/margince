@@ -250,9 +250,10 @@ func (s *Store) BundleExceptionTx(
 // task is still open is a fact about the activity row, and this module owns the
 // assurance_* tables and not `activity` — so compose reads their state through
 // the activities store and decides. Returning them newest-first is what lets it
-// keep the one a rep has most likely already seen.
+// keep the one a rep has most likely already seen. decision picks the decision's
+// own tasks, or all the others.
 func (s *Store) TaskIDsForSubject(
-	ctx context.Context, subjectKind string, subjectID ids.UUID,
+	ctx context.Context, subjectKind string, subjectID ids.UUID, decision bool,
 ) ([]ids.UUID, error) {
 	if err := auth.Require(ctx, rbacBundle, principal.ActionRead); err != nil {
 		return nil, err
@@ -261,9 +262,10 @@ func (s *Store) TaskIDsForSubject(
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
 		rows, err := tx.Query(ctx, `
 			SELECT DISTINCT ON (task_activity_id) task_activity_id, created_at
-			  FROM assurance_task_item
+			  FROM assurance_task_item i
 			 WHERE subject_kind = $1 AND subject_id = $2
-			 ORDER BY task_activity_id, created_at DESC`, subjectKind, subjectID)
+			   AND EXISTS (SELECT 1 FROM assurance_exception x WHERE x.id = i.exception_id AND (x.type = $3) = $4)
+			 ORDER BY task_activity_id, created_at DESC`, subjectKind, subjectID, TypeDealUndecided, decision)
 		if err != nil {
 			return err
 		}

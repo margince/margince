@@ -77,10 +77,7 @@ func (s *Store) CloseCleared(ctx context.Context, tx pgx.Tx, types []string, sub
 // Callers bind the outcome from OutcomeRemindLater: a literal that stopped
 // matching would clear every deferred finding silently.
 func notDeferredSQL(outcome, days string) string {
-	return `NOT EXISTS (SELECT 1 FROM assurance_resolution r
-		                   WHERE r.exception_id = assurance_exception.id
-		                     AND r.outcome = ` + outcome + `
-		                     AND ` + LiveRemindAtSQL("r", days) + ` > now())`
+	return `coalesce(` + DeferredUntilSQL("assurance_exception", outcome, days) + ` <= now(), true)`
 }
 
 // CloseDeparted closes every open finding whose subject is no longer in the

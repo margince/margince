@@ -106,17 +106,20 @@ export function CheckFacts({ check }: Readonly<{ check: InputCheck }>) {
           {formatDate(check.review_at, locale, zone)}
         </FieldRow>
       )}
-      <FieldRow
-        label={t(decision ? "review.decision.weighted" : "review.colAtStake")}
-      >
-        <span className="t-num">
-          {formatAnalyticsMoneyOrAbsent(
-            check.affected_minor ?? null,
-            check.currency ?? "",
-            locale,
-          )}
-        </span>
-      </FieldRow>
+      {/* A decision no forecast counts has no weighted value to show. */}
+      {(!decision || check.affected_minor != null) && (
+        <FieldRow
+          label={t(decision ? "review.decision.weighted" : "review.colAtStake")}
+        >
+          <span className="t-num">
+            {formatAnalyticsMoneyOrAbsent(
+              check.affected_minor ?? null,
+              check.currency ?? "",
+              locale,
+            )}
+          </span>
+        </FieldRow>
+      )}
       <FieldRow label={t("review.colSeenSince")}>
         {formatDate(check.first_seen_at, locale, zone)}
       </FieldRow>

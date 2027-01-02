@@ -29,9 +29,11 @@ type Undecided struct {
 	Reason UndecidedReason
 	// Days is the quiet or expired stretch the reason rests on, zero for none.
 	Days int
-	// WeightedMinor is the deal's weighted amount, nil for an unpriced deal.
+	// WeightedMinor is what the forecast counts for the deal, in Currency, the
+	// base currency. Nil when no current forecast counts it.
 	WeightedMinor *int64
-	// ProgressAt is the newest customer progress, of every audience.
+	Currency      string
+	// ProgressAt is the newest customer progress about this deal, of every audience.
 	ProgressAt *time.Time
 	// Held says the deal's mail was not read, so an open decision stays as is.
 	Held bool
@@ -51,7 +53,7 @@ func dealUndecided() Rule {
 		return &Finding{
 			Type: TypeDealUndecided, SubjectID: s.DealID, Severity: SeverityMedium,
 			Claim: map[string]any{}, Observed: observed,
-			AffectedMinor: u.WeightedMinor, Currency: s.Currency, ProgressAt: u.ProgressAt,
+			AffectedMinor: u.WeightedMinor, Currency: u.Currency, ProgressAt: u.ProgressAt,
 		}
 	}}
 }

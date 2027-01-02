@@ -325,7 +325,7 @@ func newServer(pool *pgxpool.Pool, log *slog.Logger, exts *Extensions, authH aut
 		// The assurance surface reads what last night's pass found. Its scan
 		// is a job rather than a request, so the handler set is a read.
 		assuranceHandlers: assurance.NewHandlers(
-			assurance.NewStore(InstallationDB(pool)).WithSignalDecision(DecideAssuranceSignal), AssuranceExceptionsIn,
+			answeringAssuranceStore(pool), AssuranceExceptionsIn,
 			func() time.Time { return time.Now().UTC() },
 		).WithRun(assuranceRun(pool)),
 		// One assembler, shared with the test that drives this handler: the

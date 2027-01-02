@@ -29,6 +29,7 @@ import (
 type Store struct {
 	db             *database.DB
 	signalDecision SignalDecisionFunc
+	retireTask     RetireTaskFunc
 }
 
 // NewStore wires the store to its pool.

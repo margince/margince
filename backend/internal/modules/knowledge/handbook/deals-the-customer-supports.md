@@ -168,15 +168,19 @@ a missing price or a low win probability raise nothing on their own. Margince
 also raises nothing while a wait, a planned meeting, an owed reply or a legal
 hold stands. Incomplete mail raises nothing either.
 
-The check shows the reason, the owner, the review date and the weighted value the
-deal has in the forecast. **Keep the deal open** asks why and hides the check
-until the answer expires. **Decide later** asks for a date, and one task reminds
-you after it. **Mark lost** closes the deal as usual.
+The check shows the reason, the owner and the review date. It shows the weighted
+value only when a current or later quarter's forecast counts the deal.
+**Keep the deal open** asks why and hides the check until the answer expires.
+**Mark lost** closes the deal as usual.
+
+The check has its own task, which follows the deal's owner. **Decide later** asks
+for a date and takes that task off the list. A new task arrives after the date.
 
 A deal that no customer ever answered also offers **Move back to** the first
 stage of its pipeline. You can undo that move, and the history stays. Margince
-never moves or closes such a deal for you. The check clears by itself when its
-reason ends, for example when the customer writes again.
+asks nothing about a moved-back deal for 60 days, and never moves or closes it for
+you. The check clears by itself when its reason ends, for example when the
+customer writes again.
 
 ## When the customer names a date, a price or a decision
 

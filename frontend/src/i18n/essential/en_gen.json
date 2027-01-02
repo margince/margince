@@ -2981,7 +2981,7 @@
   "review.decision.why": "Why",
   "review.decision.refused": "The customer said no, but later contact or work keeps the deal open.",
   "review.decision.cold": "No customer has answered or met yet. No progress for {days} days.",
-  "review.decision.expired": "The latest offer expired {days} days ago, with no customer progress since.",
+  "review.decision.expired": "The latest offer expired, and the customer has made no progress since.",
   "review.decision.silentOff": "No word from the customer for {days} days. Automatic closing is off for this owner.",
   "review.decision.weighted": "Weighted value in forecast",
   "review.decision.owner": "Owner",

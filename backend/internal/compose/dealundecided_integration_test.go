@@ -11,11 +11,16 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/jackc/pgx/v5"
+
+	"github.com/margince/margince/backend/internal/compose/assurancetools"
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/modules/activities"
+	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/assurance"
 	"github.com/margince/margince/backend/internal/modules/deals"
+	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -40,7 +45,7 @@ func (c *closeLostEnv) answer(t *testing.T, deal ids.UUID, in assurance.Resoluti
 	t.Helper()
 	id := ids.MustParse(c.WsScalar(t,
 		`SELECT id::text FROM assurance_exception WHERE type = 'deal_undecided' AND subject_id = $1`, deal))
-	if err := assurance.NewStore(c.DB()).Resolve(c.Admin(), id, in, c.now); err != nil {
+	if err := assurance.NewStore(c.DB()).WithRetireTask(retireDecisionTask(c.Activities)).Resolve(c.Admin(), id, in, c.now); err != nil {
 		t.Fatalf("answering the decision: %v", err)
 	}
 }
@@ -50,6 +55,15 @@ func (c *closeLostEnv) decisionTasks(t *testing.T, deal ids.UUID) int {
 	t.Helper()
 	return c.WsCount(t, `SELECT count(DISTINCT i.task_activity_id) FROM assurance_task_item i
 		JOIN assurance_exception e ON e.id = i.exception_id
+		WHERE e.type = 'deal_undecided' AND e.subject_id = $1`, deal)
+}
+
+// liveTasks counts the decision's tasks still on somebody's list.
+func (c *closeLostEnv) liveTasks(t *testing.T, deal ids.UUID) int {
+	t.Helper()
+	return c.WsCount(t, `SELECT count(DISTINCT a.id) FROM assurance_task_item i
+		JOIN assurance_exception e ON e.id = i.exception_id
+		JOIN activity a ON a.id = i.task_activity_id AND a.archived_at IS NULL AND NOT a.is_done
 		WHERE e.type = 'deal_undecided' AND e.subject_id = $1`, deal)
 }
 
@@ -164,24 +178,88 @@ func TestANewReplyAfterADeferralClearsTheDecision(t *testing.T) {
 	}
 }
 
-func TestAPassedReviewDateRaisesOneReminder(t *testing.T) {
+func TestADeferralRetiresTheTaskAndTheReviewDateFilesAFreshOne(t *testing.T) {
 	t.Parallel()
 	c := setupUndecided(t)
 	c.check(t)
-	c.finishTasks(t)
 	until := c.now.AddDate(0, 0, 30)
 	c.answer(t, c.silent, assurance.Resolution{Outcome: assurance.OutcomeRemindLater, RemindAt: &until})
+	if got := c.liveTasks(t, c.silent); got != 0 {
+		t.Fatalf("live tasks = %d right after the deferral, want 0", got)
+	}
 	c.check(t)
-	if got := c.decisionTasks(t, c.silent); got != 1 {
-		t.Fatalf("tasks = %d before the date, want 1", got)
+	if got := c.liveTasks(t, c.silent); got != 0 {
+		t.Fatalf("live tasks = %d before the date, want 0", got)
 	}
 
 	c.WsExec(t, `UPDATE assurance_resolution SET remind_at = clock_timestamp()`)
 	c.check(t)
-	c.finishTasks(t)
 	c.check(t)
-	if got := c.decisionTasks(t, c.silent); got != 2 {
-		t.Errorf("tasks = %d after the date passed, want exactly one reminder more", got)
+	if live, all := c.liveTasks(t, c.silent), c.decisionTasks(t, c.silent); live != 1 || all != 2 {
+		t.Errorf("tasks = %d live of %d after the date passed, want one fresh reminder", live, all)
+	}
+}
+
+func TestAnArchivedDecisionTaskIsReplaced(t *testing.T) {
+	t.Parallel()
+	c := setupUndecided(t)
+	c.check(t)
+	task := ids.MustParse(c.WsScalar(t, `SELECT i.task_activity_id::text FROM assurance_task_item i
+		JOIN assurance_exception e ON e.id = i.exception_id WHERE e.type = 'deal_undecided'`))
+	if _, err := c.Activities.ArchiveActivity(c.Admin(), ids.From[ids.ActivityKind](task), nil); err != nil {
+		t.Fatal(err)
+	}
+	c.check(t)
+	c.check(t)
+	if got := c.liveTasks(t, c.silent); got != 1 {
+		t.Errorf("live tasks = %d, want one in place of the archived one", got)
+	}
+}
+
+// A deal with no close date is in no forecast, so its decision shows no value.
+func TestADealNoForecastCountsShowsNoValue(t *testing.T) {
+	t.Parallel()
+	c := setupUndecided(t)
+	c.WsExec(t, `UPDATE deal SET expected_close_date = NULL WHERE id = $1`, c.silent)
+	c.check(t)
+	if got, want := c.decision(t, c.silent), "open silent_close_off -"; got != want {
+		t.Errorf("decision = %q, want %q", got, want)
+	}
+}
+
+// The agent tool and the team weekly carry the owner and the review date too.
+func TestEveryReaderOfADecisionGetsItsReviewDate(t *testing.T) {
+	t.Parallel()
+	c := setupUndecided(t)
+	c.check(t)
+	until := c.now.AddDate(0, 0, 30)
+	c.answer(t, c.silent, assurance.Resolution{Outcome: assurance.OutcomeRemindLater, RemindAt: &until})
+
+	store := assurance.NewStore(c.DB())
+	raw, err := assurancetools.InputChecksReader(store, AssuranceExceptionsIn)(c.Admin(), agents.InputChecksArgs{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, field := range []string{`"owner_id":"` + c.Rep1.String(), `"review_at":"`} {
+		if !strings.Contains(string(raw), field) {
+			t.Errorf("the tool's answer lacks %s", field)
+		}
+	}
+
+	err = database.WithTx(c.Admin(), c.Pool, func(tx pgx.Tx) error {
+		found, err := WeeklyAttention{}.TeamExceptions(c.Admin(), tx, ids.NewV7(), []ids.UUID{c.Rep1}, 20)
+		for _, check := range found {
+			if check.Type == assurance.TypeDealUndecided && (check.ReviewAt == nil || check.OwnerId == nil) {
+				t.Errorf("the weekly's decision = review %v, owner %v", check.ReviewAt, check.OwnerId)
+			}
+		}
+		if len(found) == 0 {
+			t.Error("the weekly listed no finding")
+		}
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
 	}
 }
 
@@ -231,7 +309,7 @@ func TestReturningAColdDealAndUndoingIt(t *testing.T) {
 	owner, amount, currency := ids.From[ids.UserKind](c.Rep1), int64(200_000), "EUR"
 	created, err := c.Deals.CreateDeal(c.Admin(), deals.CreateDealInput{
 		Source: "manual", Name: "Cold outreach", PipelineID: pipeline, StageID: second, OwnerID: &owner,
-		AmountMinor: &amount, Currency: &currency,
+		AmountMinor: &amount, Currency: &currency, ExpectedClose: &c.closeDate,
 	})
 	if err != nil {
 		t.Fatal(err)

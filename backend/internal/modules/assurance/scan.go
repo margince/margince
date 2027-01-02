@@ -218,7 +218,6 @@ func (s *Scanner) Scan(ctx context.Context, now time.Time) (Result, error) {
 			return s.store.FinishRun(ctx, tx, runID, Eligible{Deals: pass.eligible, DealOwners: pass.owners}, 0, out.Status, out.Readiness)
 		}
 		out.EligibleDeals = pass.eligible
-		out.Findings = len(pass.raised)
 		for _, r := range pass.raised {
 			if err := s.store.UpsertException(ctx, tx, r.finding, r.owner); err != nil {
 				return err
@@ -234,6 +233,10 @@ func (s *Scanner) Scan(ctx context.Context, now time.Time) (Result, error) {
 		if err := s.store.RecordRunFindings(ctx, tx, runID, pass.seen); err != nil {
 			return err
 		}
+		if pass, err = s.store.withoutAnswered(ctx, tx, pass); err != nil {
+			return err
+		}
+		out.Findings = len(pass.raised)
 		if err := s.closeAbsent(ctx, tx, coverage, pass, &out); err != nil {
 			return err
 		}

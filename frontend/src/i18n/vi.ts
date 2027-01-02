@@ -10468,7 +10468,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "review.decision.cold":
     "Chưa khách hàng nào phản hồi hoặc gặp mặt. Không có tiến triển trong {days} ngày.",
   "review.decision.expired":
-    "Báo giá mới nhất đã hết hạn {days} ngày trước, và từ đó khách hàng chưa có tiến triển nào.",
+    "Báo giá mới nhất đã hết hạn, và từ đó khách hàng chưa có tiến triển nào.",
   "review.decision.silentOff":
     "Khách hàng chưa phản hồi trong {days} ngày. Người phụ trách đã tắt tự động đóng deal.",
   "review.decision.keep": "Giữ deal mở",

@@ -10657,7 +10657,7 @@ export const en = {
   "review.decision.cold":
     "No customer has answered or met yet. No progress for {days} days.",
   "review.decision.expired":
-    "The latest offer expired {days} days ago, with no customer progress since.",
+    "The latest offer expired, and the customer has made no progress since.",
   "review.decision.silentOff":
     "No word from the customer for {days} days. Automatic closing is off for this owner.",
   "review.decision.keep": "Keep the deal open",

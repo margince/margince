@@ -2981,7 +2981,7 @@
   "review.decision.why": "Vì sao",
   "review.decision.refused": "Khách hàng đã từ chối, nhưng liên hệ hoặc công việc sau đó khiến deal vẫn mở.",
   "review.decision.cold": "Chưa khách hàng nào phản hồi hoặc gặp mặt. Không có tiến triển trong {days} ngày.",
-  "review.decision.expired": "Báo giá mới nhất đã hết hạn {days} ngày trước, và từ đó khách hàng chưa có tiến triển nào.",
+  "review.decision.expired": "Báo giá mới nhất đã hết hạn, và từ đó khách hàng chưa có tiến triển nào.",
   "review.decision.silentOff": "Khách hàng chưa phản hồi trong {days} ngày. Người phụ trách đã tắt tự động đóng deal.",
   "review.decision.weighted": "Giá trị có trọng số trong dự báo",
   "review.decision.owner": "Người phụ trách",

@@ -357,3 +357,22 @@ describe("the forecast card's server words in the host's language", () => {
 
 const upperFirst = (text: string) =>
   text.charAt(0).toUpperCase() + text.slice(1);
+
+describe("a decision in the findings card", () => {
+  it("says why no rule settles the deal and when it is looked at again", () => {
+    const root = mount({
+      data: [
+        {
+          type: "deal_undecided",
+          severity: "medium",
+          observed: { reason: "cold_outreach", days: 75 },
+          review_at: "2026-12-01T09:00:00Z",
+        },
+      ],
+    });
+    expect(root.textContent).toContain("No progress for 75 days");
+    expect(root.textContent).toContain(
+      en["review.decision.reviewOn"].replace("{date}", ""),
+    );
+  });
+});

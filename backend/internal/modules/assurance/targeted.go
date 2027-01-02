@@ -91,7 +91,7 @@ func (s *Scanner) scanOneDeal(
 		out.Status, out.Readiness = StatusIncomplete, ReadinessChecksIncomplete
 		return s.store.FinishRun(ctx, tx, runID, Eligible{}, 0, out.Status, out.Readiness)
 	}
-	out.EligibleDeals, out.Findings = pass.eligible, len(pass.raised)
+	out.EligibleDeals = pass.eligible
 	for _, r := range pass.raised {
 		if err := s.store.UpsertException(ctx, tx, r.finding, r.owner); err != nil {
 			return err
@@ -116,6 +116,10 @@ func (s *Scanner) scanOneDeal(
 	if out.Departed, err = s.store.CloseDeparted(ctx, tx, &deal, pass.deals); err != nil {
 		return err
 	}
+	if pass, err = s.store.withoutAnswered(ctx, tx, pass); err != nil {
+		return err
+	}
+	out.Findings = len(pass.raised)
 	out.Readiness = Readiness(coverage, pass.findings(), s.cfg)
 	out.Status = StatusComplete
 	if out.Readiness == ReadinessChecksIncomplete {

@@ -56,6 +56,8 @@ type closeRules struct {
 	zone        *time.Location
 	silenceHeld bool
 	paused      bool
+	// autoOff is the installation's automatic changes turned off, not an owner's choice.
+	autoOff bool
 }
 
 // decideClose is the rule. A deal closes when the customer refused, or after
@@ -72,10 +74,7 @@ func decideClose(subject assurance.Subject, facts closeFacts, rules closeRules) 
 		return closeDecision{}, blocked
 	}
 	decision := closeDecision{deal: ids.From[ids.DealKind](deal), owner: owner}
-	keptOpen := facts.keptOpenAt()
-	silentDays := min(assessed.SilentDays, daysSince(facts.anyProgressAt, facts.anyProgressDateOnly, rules.now, rules.zone))
-	keptDays := daysSince(keptOpen, false, rules.now, rules.zone) // keptOpen is a logged row's created_at, an instant
-	hidesDate := silentDays < assessed.SilentDays || after(facts.anyProgressAt, facts.sharedProgressAt)
+	silentDays, keptDays, hidesDate := facts.silences(assessed, rules)
 	switch {
 	case slices.Contains(assessed.Reasons, viability.ReasonCustomerDeclined) && facts.refusalStands():
 		decision.code, decision.reason = deals.LossReasonOther, systemtext.Literal("deal.customer_declined")
@@ -89,6 +88,14 @@ func decideClose(subject assurance.Subject, facts closeFacts, rules closeRules) 
 	}
 	quiet := quietSpell{days: min(silentDays, keptDays), hidden: hidesDate || keptDays < silentDays}
 	return closeDecision{}, stillOpen(assessed, rules, quiet)
+}
+
+// silences counts the quiet days of the customer and of the colleagues.
+// hidesDate says a message not every member may read set the customer's.
+func (f closeFacts) silences(assessed *assurance.SubjectViability, rules closeRules) (silentDays, keptDays int, hidesDate bool) {
+	silentDays = min(assessed.SilentDays, daysSince(f.anyProgressAt, f.anyProgressDateOnly, rules.now, rules.zone))
+	keptDays = daysSince(f.keptOpenAt(), false, rules.now, rules.zone) // a logged row's created_at, an instant
+	return silentDays, keptDays, silentDays < assessed.SilentDays || after(f.anyProgressAt, f.sharedProgressAt)
 }
 
 // refusalStands reports a refusal no later contact or work answered.

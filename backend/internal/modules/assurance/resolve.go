@@ -78,6 +78,14 @@ func LiveRemindAtSQL(answer, days string) string {
 		".created_at + make_interval(days => " + days + "))"
 }
 
+// DeferredUntilSQL is when a finding's deferral comes back, null without one.
+// Only the latest answer of the current opening counts. e is the exception's alias.
+func DeferredUntilSQL(e, outcome, days string) string {
+	return `(SELECT ` + LiveRemindAtSQL("r", days) + ` FROM assurance_resolution r
+		WHERE r.exception_id = ` + e + `.id AND r.outcome = ` + outcome + ` AND r.created_at >= ` + e + `.first_seen_at
+		ORDER BY r.created_at DESC, r.id DESC LIMIT 1)`
+}
+
 // MaxSuppressionDays is MaxSuppression as the whole number of days a SQL
 // interval takes.
 func MaxSuppressionDays() int { return int(MaxSuppression / (24 * time.Hour)) }
@@ -181,6 +189,9 @@ func (s *Store) resolveIn(
 		// is already resolved says it exists, about a deal the caller may not
 		// be able to open.
 		return apperrors.ErrNotFound
+	}
+	if err := s.retireDecisionTasks(ctx, tx, exceptionID); err != nil {
+		return err
 	}
 	capturedBy, err := storekit.CapturedBy(ctx)
 	if err != nil {

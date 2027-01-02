@@ -131,6 +131,9 @@ func InputChecksReader(store *assurance.Store, exceptions assurance.ExceptionsFu
 				InputsChanged: e.InputsChanged,
 				Destination:   inputCheckDestinationResult(*list.Data[i].Destination),
 			}
+			if e.OwnerID != nil {
+				check.OwnerID = e.OwnerID.String()
+			}
 			if e.ReviewAt != nil {
 				check.ReviewAt = e.ReviewAt.UTC().Format(time.RFC3339)
 			}

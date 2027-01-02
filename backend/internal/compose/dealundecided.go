@@ -17,7 +17,9 @@ import (
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/assurance"
 	"github.com/margince/margince/backend/internal/modules/deals"
-	"github.com/margince/margince/backend/internal/shared/kernel/values"
+	"github.com/margince/margince/backend/internal/modules/forecasting"
+	"github.com/margince/margince/backend/internal/modules/identity"
+	"github.com/margince/margince/backend/internal/shared/kernel/relstrength"
 	"github.com/margince/margince/backend/internal/shared/kernel/viability"
 )
 
@@ -27,6 +29,12 @@ type undecidedFacts struct {
 	offerExpired *time.Time
 	// returnedAt is when the deal was moved back into its pipeline's first stage.
 	returnedAt *time.Time
+	// sharedRefusalAt is the newest refusal every member may read.
+	sharedRefusalAt *time.Time
+	// affirmedAt is the newest customer progress judged to be about this deal.
+	affirmedAt *time.Time
+	// baseMinor is the amount in the base currency, nil with no amount or rate.
+	baseMinor *int64
 }
 
 // undecidedFactsSQL reads undecidedFacts for the deals in $1. The latest offer
@@ -46,13 +54,22 @@ const undecidedFactsSQL = `
 	          JOIN stage was ON was.id = h.from_stage_id
 	          JOIN stage now_in ON now_in.id = h.to_stage_id
 	         WHERE h.deal_id = d.id
-	         ORDER BY h.changed_at DESC, h.id DESC LIMIT 1)
+	         ORDER BY h.changed_at DESC, h.id DESC LIMIT 1),
+	       (SELECT max(a.occurred_at) FROM activity a JOIN activity_link al ON al.activity_id = a.id
+	         WHERE al.deal_id = d.id AND a.archived_at IS NULL AND %[1]s),
+	       (SELECT max(a.occurred_at) FROM activity a JOIN activity_link al ON al.activity_id = a.id
+	         WHERE al.deal_id = d.id AND a.archived_at IS NULL AND %[2]s),
+	       %[3]s
 	  FROM deal d WHERE d.id::text = ANY($1)`
 
 func undecidedFactsFor(
-	ctx context.Context, tx pgx.Tx, today time.Time, dealIDs []string,
+	ctx context.Context, tx pgx.Tx, rules closeRules, baseCurrency string, dealIDs []string,
 ) (map[string]undecidedFacts, error) {
-	rows, err := tx.Query(ctx, undecidedFactsSQL, dealIDs, today.Format(time.DateOnly), string(deals.SemanticOpen))
+	query := fmt.Sprintf(undecidedFactsSQL, customerRefusalSQL("a", "al.deal_id", "$4"),
+		customerProgressAnyAudienceSQL("a", relstrength.DealProgressSQL("a", "al.deal_id"), "$4"),
+		deals.BaseValueSQL("$4", "$5", "d"))
+	rows, err := tx.Query(ctx, query, dealIDs, rules.now.In(rules.zone).Format(time.DateOnly),
+		string(deals.SemanticOpen), rules.now, baseCurrency)
 	if err != nil {
 		return nil, fmt.Errorf("compose: reading what an undecided deal rests on: %w", err)
 	}
@@ -61,7 +78,7 @@ func undecidedFactsFor(
 	for rows.Next() {
 		var deal string
 		var f undecidedFacts
-		if err := rows.Scan(&deal, &f.offerExpired, &f.returnedAt); err != nil {
+		if err := rows.Scan(&deal, &f.offerExpired, &f.returnedAt, &f.sharedRefusalAt, &f.affirmedAt, &f.baseMinor); err != nil {
 			return nil, fmt.Errorf("compose: reading what an undecided deal rests on: %w", err)
 		}
 		out[deal] = f
@@ -80,6 +97,11 @@ func withUndecided(
 	if err != nil {
 		return nil, err
 	}
+	autoOn, err := approvals.AutoApplyEnabledTx(ctx, tx)
+	if err != nil {
+		return nil, fmt.Errorf("compose: reading whether automatic changes are on: %w", err)
+	}
+	rules.autoOff = !autoOn
 	assessed, err := judgeCloses(ctx, tx, rules, coverage, subjects, approvals.AutoApplyModeReadTx)
 	if err != nil {
 		return nil, err
@@ -88,22 +110,57 @@ func withUndecided(
 	for _, s := range subjects {
 		dealIDs = append(dealIDs, s.DealID)
 	}
-	facts, err := undecidedFactsFor(ctx, tx, asOf.In(rules.zone), dealIDs)
+	baseCurrency, err := identity.BaseCurrencyOf(ctx, tx)
+	if err != nil {
+		return nil, err
+	}
+	facts, err := undecidedFactsFor(ctx, tx, rules, baseCurrency, dealIDs)
 	if err != nil {
 		return nil, err
 	}
 	for i := range subjects {
 		u := decideUndecided(subjects[i], assessed[i], facts[subjects[i].DealID], rules)
-		if u.Reason != "" && subjects[i].AmountMinor != nil {
-			weighted, err := values.WeightedValue(*subjects[i].AmountMinor, subjects[i].WinProbability)
+		if u.Reason != "" {
+			u.Currency = baseCurrency
+			u.WeightedMinor, err = forecastWeighted(ctx, tx, rules, subjects[i], facts[subjects[i].DealID].baseMinor)
 			if err != nil {
-				return nil, fmt.Errorf("compose: weighting an undecided deal: %w", err)
+				return nil, err
 			}
-			u.WeightedMinor = &weighted
 		}
 		subjects[i].Undecided = &u
 	}
 	return subjects, nil
+}
+
+// forecastWeighted is what the quarter a deal is due in counts for it, as the
+// forecast computes it. A past quarter, no close date or no rate counts nothing.
+func forecastWeighted(
+	ctx context.Context, tx pgx.Tx, rules closeRules, subject assurance.Subject, baseMinor *int64,
+) (*int64, error) {
+	if subject.ExpectedClose == nil || baseMinor == nil {
+		return nil, nil
+	}
+	// Noon keeps the calendar day in every zone.
+	period, _, err := ForecastPeriodAt(ctx, tx, forecasting.PeriodQuarter, subject.ExpectedClose.Add(12*time.Hour))
+	if err != nil {
+		return nil, err
+	}
+	if period.EndDate.Format(time.DateOnly) < rules.now.In(rules.zone).Format(time.DateOnly) {
+		return nil, nil
+	}
+	readings, err := forecasting.Compute(period, []forecasting.Deal{{
+		ID: subject.DealID, AmountMinor: subject.AmountMinor, BaseMinor: baseMinor, Currency: subject.Currency,
+		ExpectedCloseDate: subject.ExpectedClose, StageProbability: subject.WinProbability,
+	}}, forecasting.Rules{})
+	if err != nil {
+		return nil, fmt.Errorf("compose: weighting an undecided deal: %w", err)
+	}
+	for _, c := range readings.Contributions {
+		if c.InOpen {
+			return &c.WeightedMinor, nil
+		}
+	}
+	return nil, nil
 }
 
 // decideUndecided names the one reason no rule will settle a deal, or none.
@@ -111,35 +168,64 @@ func decideUndecided(
 	subject assurance.Subject, judged closeAssessment, facts undecidedFacts, rules closeRules,
 ) assurance.Undecided {
 	assessed, closing := subject.Viability, judged.facts
-	if assessed == nil || !closing.mailRead || rules.silenceHeld ||
-		slices.Contains(assessed.Reasons, viability.ReasonCoverageUnknown) {
+	if unjudged(assessed, closing, rules) {
 		return assurance.Undecided{Held: true}
 	}
-	if judged.standing.reason == closeDue || somethingHolds(assessed, closing, rules) {
+	// A deal just moved back is where its owner put it, whatever reason fits.
+	justReturned := daysSince(facts.returnedAt, false, rules.now, rules.zone) <= deals.StalledThresholdDays
+	if judged.standing.reason == closeDue || justReturned || somethingHolds(assessed, closing, rules) {
 		return assurance.Undecided{}
 	}
-	silentDays := min(assessed.SilentDays, daysSince(closing.anyProgressAt, closing.anyProgressDateOnly, rules.now, rules.zone))
-	keptDays := daysSince(closing.keptOpenAt(), false, rules.now, rules.zone)
-	quietDays := min(assessed.SilentDays, keptDays)
-	out := assurance.Undecided{ProgressAt: closing.anyProgressAt}
+	out := assurance.Undecided{ProgressAt: facts.affirmedAt}
+	silentDays, keptDays, hidesDate := closing.silences(assessed, rules)
 	switch {
-	case slices.Contains(assessed.Reasons, viability.ReasonCustomerDeclined) && !closing.refusalStands():
+	case refusedThenContact(facts, closing):
 		out.Reason = assurance.UndecidedRefusedThenContact
-	case closing.anyProgressAt == nil && closing.refusalAt == nil && quietDays > deals.StalledThresholdDays &&
-		daysSince(facts.returnedAt, false, rules.now, rules.zone) > deals.StalledThresholdDays:
-		out.Reason, out.Days = assurance.UndecidedColdOutreach, quietDays
-	case offerRanOut(facts, closing, rules) && keptDays > deals.StalledThresholdDays:
-		out.Reason = assurance.UndecidedExpiredOffer
-		out.Days = daysSince(facts.offerExpired, true, rules.now, rules.zone)
-	case !closing.switchedOn && silentDays > rules.threshold && keptDays > rules.threshold &&
-		closesWhenSwitchedOn(subject, closing, rules):
-		out.Reason, out.Days = assurance.UndecidedSilentCloseOff, silentDays
+	case coldOutreach(closing, min(silentDays, keptDays)):
+		out.Reason, out.Days = assurance.UndecidedColdOutreach, min(silentDays, keptDays)
 		// A date only some readers may see is not counted out to all of them.
-		if silentDays < assessed.SilentDays || after(closing.anyProgressAt, closing.sharedProgressAt) {
+		if hidesDate || keptDays < silentDays {
+			out.Days = deals.StalledThresholdDays
+		}
+	case offerRanOut(facts, closing, rules) && keptDays > deals.StalledThresholdDays:
+		// No day count: it would tell the offer's date to a reader without offers.
+		out.Reason = assurance.UndecidedExpiredOffer
+	case min(silentDays, keptDays) > rules.threshold && onlyTheOwnersSwitch(subject, closing, rules):
+		out.Reason, out.Days = assurance.UndecidedSilentCloseOff, silentDays
+		if hidesDate {
 			out.Days = rules.threshold
 		}
 	}
 	return out
+}
+
+// unjudged reports a deal whose mail was not read far enough to say anything.
+func unjudged(assessed *assurance.SubjectViability, closing closeFacts, rules closeRules) bool {
+	return assessed == nil || !closing.mailRead || rules.silenceHeld ||
+		slices.Contains(assessed.Reasons, viability.ReasonCoverageUnknown)
+}
+
+// coldOutreach reports a deal no customer ever answered, quiet past the stall window.
+func coldOutreach(closing closeFacts, quietDays int) bool {
+	return closing.anyProgressAt == nil && closing.refusalAt == nil && quietDays > deals.StalledThresholdDays
+}
+
+// onlyTheOwnersSwitch asks the close rule whether the owner's switch alone keeps
+// the deal open. Changes turned off for everyone are not the owner's choice.
+func onlyTheOwnersSwitch(subject assurance.Subject, facts closeFacts, rules closeRules) bool {
+	if facts.switchedOn || rules.autoOff {
+		return false
+	}
+	facts.switchedOn = true
+	_, standing := decideClose(subject, facts, rules)
+	return standing.reason == closeDue
+}
+
+// refusedThenContact reports a readable refusal that contact or work about this
+// deal answered. Doubtful contact holds the close back but claims nothing here.
+func refusedThenContact(facts undecidedFacts, closing closeFacts) bool {
+	return facts.sharedRefusalAt != nil && !closing.refusalStands() &&
+		(after(facts.affirmedAt, closing.refusalAt) || after(closing.keptOpenAt(), closing.refusalAt))
 }
 
 // somethingHolds reports a fact that says to leave the deal alone for now.
@@ -157,12 +243,4 @@ func offerRanOut(facts undecidedFacts, closing closeFacts, rules closeRules) boo
 	expired := daysSince(facts.offerExpired, true, rules.now, rules.zone)
 	return expired > deals.StalledThresholdDays &&
 		daysSince(closing.anyProgressAt, closing.anyProgressDateOnly, rules.now, rules.zone) >= expired
-}
-
-// closesWhenSwitchedOn asks the close rule itself whether only the owner's
-// switch keeps the deal open.
-func closesWhenSwitchedOn(subject assurance.Subject, facts closeFacts, rules closeRules) bool {
-	facts.switchedOn = true
-	_, standing := decideClose(subject, facts, rules)
-	return standing.reason == closeDue
 }

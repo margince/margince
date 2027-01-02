@@ -29,10 +29,9 @@ func MarkReviewDates(ctx context.Context, tx pgx.Tx, found []Exception) error {
 		findings = append(findings, e.ID)
 	}
 	rows, err := tx.Query(ctx, `
-		SELECT DISTINCT ON (r.exception_id) r.exception_id, `+LiveRemindAtSQL("r", "$3")+`
-		  FROM assurance_resolution r
-		 WHERE r.exception_id = ANY($1) AND r.outcome = $2
-		 ORDER BY r.exception_id, r.created_at DESC, r.id DESC`,
+		SELECT e.id, until.at
+		  FROM assurance_exception e, LATERAL (SELECT `+DeferredUntilSQL("e", "$2", "$3")+` AS at) until
+		 WHERE e.id = ANY($1) AND until.at IS NOT NULL`,
 		findings, OutcomeRemindLater, MaxSuppressionDays())
 	if err != nil {
 		return fmt.Errorf("assurance: reading the review dates: %w", err)
