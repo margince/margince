@@ -59,7 +59,7 @@ func (f completerFunc) Complete(ctx context.Context, req model.Request) (model.R
 }
 
 // openBeside files the note on a second open deal too.
-func (v *dealVerdictEnv) openBeside(t *testing.T, name string, filed bool) ids.UUID {
+func (v *dealVerdictEnv) openBeside(t *testing.T, name string, filed bool) {
 	t.Helper()
 	owner := ids.From[ids.UserKind](v.Rep1)
 	other, err := v.Deals.CreateDeal(v.Admin(), deals.CreateDealInput{
@@ -74,7 +74,6 @@ func (v *dealVerdictEnv) openBeside(t *testing.T, name string, filed bool) ids.U
 	if filed {
 		v.WsExec(t, `INSERT INTO activity_link (activity_id, entity_type, deal_id) VALUES ($1, 'deal', $2)`, v.note, ids.UUID(other.Id))
 	}
-	return ids.UUID(other.Id)
 }
 
 // everyOutcome is the receipt of a night that dropped all three changes for why.
