@@ -241,13 +241,16 @@ func waitingChoicesTx(ctx context.Context, tx pgx.Tx, member ids.UUID, binding c
 		       r.ask_choice_contacts, r.ask_choice_retold_at IS NOT NULL,
 		       EXISTS (`+choiceQuestionOfBatchSQL+` AND n.created_at >= r.ask_choice_at),
 		       EXISTS (`+choiceQuestionOfBatchSQL+` AND n.created_at < r.ask_choice_at),
-		       @quoted <> '' AND (@question = ANY(r.ask_message_ids) OR @legacy = ANY(r.ask_message_ids) OR EXISTS (`+noticeOfBatchSQL+`))
+		       @ownQuotes AND @quoted <> '' AND (@question = ANY(r.ask_message_ids) OR @legacy = ANY(r.ask_message_ids) OR EXISTS (`+noticeOfBatchSQL+`))
 		  FROM raw_capture r JOIN activity a ON a.raw_capture_id = r.id
 		 WHERE `+pendingforward.Predicate("a")+` AND r.held_by = @member AND r.held_connection IS NOT DISTINCT FROM @connection
 		   AND r.ask_choice_user IS NOT NULL AND starts_with(a.source_id, @chat)
 		 ORDER BY r.ask_choice_at DESC, a.id`, pgx.StrictNamedArgs{
 		sqlArgMember: member, sqlArgConnection: nullable(binding.Connection), sqlArgChat: chatSourcePrefix(binding, msg), "quoted": quoted,
 		"question": clarifyMessageKey(binding.Provider, chatKeys(binding, msg).ThreadKey, msg.ReplyToID), "legacy": msg.ReplyToID,
+		// On Zalo a colleague speaks to the account only by quoting it. So there only
+		// a quote of the choice question answers the choice.
+		"ownQuotes": binding.Provider != zalo.Provider,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("capture: reading the forwards waiting for their contact: %w", err)

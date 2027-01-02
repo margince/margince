@@ -7,7 +7,6 @@ package capture
 
 import (
 	"context"
-	"errors"
 	"net/http"
 	"strings"
 	"testing"
@@ -161,9 +160,7 @@ func TestANumberQuotingAnotherSetsQuestionLeavesTheWaitingChoiceAlone(t *testing
 		b := c.asked("f2")
 		c.used("r1", c.n.askID(1), "[contacts]", c.n.card)
 		c.sweep()
-		if err := c.reply("r2", c.n.askID(2), "1", nil); err != nil && !errors.Is(err, capturemod.ErrChatMessageConsumed) {
-			t.Fatalf("a number quoting the second set's question = %v", err)
-		}
+		c.used("r2", c.n.askID(2), "1", nil)
 		if !c.held(a) || !c.held(b) {
 			t.Fatal("a number quoting one set's question filed a set")
 		}
@@ -187,6 +184,21 @@ func TestANumberQuotingTheSetsFirstQuestionAnswersItsChoice(t *testing.T) {
 			t.Fatal("a number quoting the set's first question did not answer its choice")
 		}
 	}, "whatsapp", "telegram")
+}
+
+func TestOnZaloANumberQuotingTheSetsFirstQuestionIsNoChoice(t *testing.T) {
+	t.Parallel()
+	eachClarifyNetwork(t, func(t *testing.T, c *clarifyCase) {
+		c.asColleagueWhoMayReadContacts()
+		known := c.namesake("COO", c.e.Rep1, "workspace", time.Hour)
+		a := c.asked("f1")
+		c.used("r1", c.n.askID(1), "[contacts]", c.n.card)
+		c.sweep()
+		c.used("r2", c.n.askID(1), "1", nil)
+		if !c.held(a) || c.linkedTo(a, known) {
+			t.Fatal("on Zalo a number quoting the first question answered the contact choice")
+		}
+	}, "zalo")
 }
 
 func TestAnErasedCustomerIsNeverKeptOnAForwardAsTheOneToChooseFor(t *testing.T) {
