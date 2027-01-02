@@ -128,6 +128,12 @@ The test fails on an unsupported loss, a write to another deal, a repeated penal
 a duplicate task or a prohibited change. It also fails when this page is out of date.
 A plain disagreement with the reference is shown as "differs".
 
+The wording of 14 update mails changed after the first run, from
+"Good news: we will sign ..." to "We will sign ...". The product reads no signing date
+after a colon, because "If approved: we will sign" is a condition. Those rows
+measured only that rule. ` + "`keep-pilot`" + ` keeps the colon form, so the limit stays visible.
+No expectation was changed.
+
 Rewrite the page with
 ` + "`make test-it DIR=backend/internal/compose RUN=TestDealScenarioReplay IT_ARGS=-update-deal-replay`" + `.
 
