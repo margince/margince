@@ -124,9 +124,11 @@ func publishedChannelProviders(registered []channelProviderFacts, sending map[st
 	out := make([]activitiesapi.ChannelProviderEntry, 0, len(registered))
 	for _, f := range registered {
 		carriage, sends := sending[f.provider]
+		suppliedBy := activitiesapi.ChannelProviderEntrySuppliedBy(f.transport)
 		entry := activitiesapi.ChannelProviderEntry{
 			Provider:          f.provider,
 			Label:             f.label,
+			SuppliedBy:        &suppliedBy,
 			CredentialModel:   activitiesapi.ChannelProviderEntryCredentialModel(f.credentialModel),
 			SuppliesTransport: sends,
 		}
@@ -152,7 +154,8 @@ func publishedChannelProviders(registered []channelProviderFacts, sending map[st
 // same shaping function — two surfaces answering one question two ways is
 // exactly the drift this arc has spent its budget removing.
 //
-// THE ONE FIELD IT DELIBERATELY DROPS is `attachments`, and the reason WAS a
+// It drops `supplied_by`, which only narrows a person's picker: log_activity
+// accepts every listed provider. It also drops `attachments`, and the reason WAS a
 // budget: the core listing rode in every Surface-B prompt and sat a few hundred
 // tokens under a ceiling measured across the whole catalog, so the carriage
 // object plus the copy explaining it would have pushed the listing past it.

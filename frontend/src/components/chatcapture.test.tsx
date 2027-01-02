@@ -94,6 +94,15 @@ function stubServer(
       if (pathname === "/v1/channel-providers") {
         return json({
           data: [
+            // Listed first, so a picker that offers it would default to it.
+            {
+              provider: "linkedin_chat",
+              label: "LinkedIn Chat",
+              supplied_by: "unit",
+              credential_model: "per_member",
+              supplies_transport: false,
+              attachments: { max_bytes: 1, max_count: 1 },
+            },
             {
               provider: "whatsapp",
               label: "WhatsApp",

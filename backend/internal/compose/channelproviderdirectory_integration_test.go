@@ -220,3 +220,39 @@ func TestTheDirectoryPublishesAUnitsOwnCredentialModel(t *testing.T) {
 		t.Fatal("the directory does not publish the unit transport at all, so the assertion above never ran")
 	}
 }
+
+// A row an earlier build stamped must not keep its spelling on the screen.
+func TestTheDirectorySpellsAUnitsStoredLabelFromItsID(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	ctx := context.Background()
+	composed := declaresTransport("probe", extension.Channel{
+		Provider: "linkedin_chat", CredentialModel: extension.CredentialPerMember,
+		Send: (&capturedSend{}).send, Live: answersLive(true, nil),
+	})
+	if err := reconcileComposedProviders(ctx, e.Pool, []string{capture.ProviderTelegram}, composed); err != nil {
+		t.Fatalf("reconcileComposedProviders: %v", err)
+	}
+	if _, err := integration.OwnerConn(t).Exec(ctx,
+		`UPDATE channel_provider SET label = 'Linkedin Chat' WHERE provider = 'linkedin_chat'`); err != nil {
+		t.Fatalf("stamping the earlier spelling: %v", err)
+	}
+	if err := LoadChannelProviderDirectory(ctx, e.Pool, composed); err != nil {
+		t.Fatalf("loading the directory: %v", err)
+	}
+
+	registered, sending := composed.channelDirectory()
+	for _, entry := range publishedChannelProviders(registered, sending) {
+		if entry.Provider != "linkedin_chat" {
+			continue
+		}
+		if entry.Label != "LinkedIn Chat" {
+			t.Errorf("label = %q, want %q", entry.Label, "LinkedIn Chat")
+		}
+		if entry.SuppliedBy == nil || string(*entry.SuppliedBy) != transportUnit {
+			t.Errorf("supplied_by = %v, want unit", entry.SuppliedBy)
+		}
+		return
+	}
+	t.Fatal("the directory does not publish the unit transport")
+}

@@ -281,6 +281,29 @@ func (e ChannelProviderEntryCredentialModel) Valid() bool {
 // installation-independent.
 type ChannelProviderEntryCredentialModel string
 
+// Defines values for ChannelProviderEntrySuppliedBy.
+const (
+	ChannelProviderEntrySuppliedByCore ChannelProviderEntrySuppliedBy = "core"
+	ChannelProviderEntrySuppliedByUnit ChannelProviderEntrySuppliedBy = "unit"
+)
+
+// Valid indicates whether the value is a known member of the ChannelProviderEntrySuppliedBy enum.
+func (e ChannelProviderEntrySuppliedBy) Valid() bool {
+	switch e {
+	case ChannelProviderEntrySuppliedByCore:
+		return true
+	case ChannelProviderEntrySuppliedByUnit:
+		return true
+	default:
+		return false
+	}
+}
+
+// ChannelProviderEntrySuppliedBy Who supplies the transport: `core` is built in, `unit` comes from an extension.
+// A list where a person picks a chat app by hand offers only `core`. A server
+// that omits the field does not make this distinction.
+type ChannelProviderEntrySuppliedBy string
+
 // Defines values for ChatSourceAccessUnavailableReason.
 const (
 	ChatSourceAccessUnavailableReasonAccessLost     ChatSourceAccessUnavailableReason = "access_lost"
@@ -2544,6 +2567,11 @@ type ChannelProviderEntry struct {
 	// the legal set is identical in every installation, which is false. The contract
 	// states the invariant; `GET /v1/channel-providers` resolves the live set.
 	Provider commonapi.ProviderRef `json:"provider"`
+
+	// SuppliedBy Who supplies the transport: `core` is built in, `unit` comes from an extension.
+	// A list where a person picks a chat app by hand offers only `core`. A server
+	// that omits the field does not make this distinction.
+	SuppliedBy *ChannelProviderEntrySuppliedBy `json:"supplied_by,omitempty"`
 
 	// SuppliesTransport Whether this provider can carry an outbound message at all; a capture-only
 	// transport reports false. Deliberately NOT "can your company send": that

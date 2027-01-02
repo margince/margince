@@ -69665,6 +69665,14 @@ components:
             never operator-configured: the directory is readable by every authenticated
             seat, so anything an administrator typed would make this a disclosure decision
             rather than a display one.
+        supplied_by:
+          type: string
+          enum: [core, unit]
+          x-extensible-enum: true
+          description: |
+            Who supplies the transport: `core` is built in, `unit` comes from an extension.
+            A list where a person picks a chat app by hand offers only `core`. A server
+            that omits the field does not make this distinction.
         credential_model:
           type: string
           enum: [workspace_bot, per_member]

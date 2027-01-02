@@ -278,6 +278,11 @@ func LoadChannelProviderDirectory(ctx context.Context, pool *pgxpool.Pool, compo
 				&f.credentialModel, &f.suppliesTransport); err != nil {
 				return err
 			}
+			// This load runs before the boot reconcile, and a removed unit is never
+			// rewritten, so a unit's derived label is derived again here.
+			if f.transport == transportUnit {
+				f.label = providerLabel(f.provider)
+			}
 			registered = append(registered, f)
 		}
 		return rows.Err()
