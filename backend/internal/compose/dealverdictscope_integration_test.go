@@ -16,6 +16,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/compose/dealverdict"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -205,7 +206,7 @@ func TestOneMessageMovesTheProbabilityOnce(t *testing.T) {
 	again := func(name, want string) {
 		t.Helper()
 		v.now = v.now.Add(time.Hour)
-		v.lane.probability -= 5
+		v.lane.probability++
 		v.run(t)
 		if got := v.outcomes(t); !strings.Contains(got, "set_probability="+want) {
 			t.Fatalf("%s: outcomes = %s, want the probability %s", name, got, want)
@@ -221,7 +222,8 @@ func TestOneMessageMovesTheProbabilityOnce(t *testing.T) {
 	}
 	v.undo(t, deals.VerdictProbabilityCorrection)
 	v.logBuyerMessage(t, "Thanks for the call.")
-	again("after an Undo", deals.VerdictDroppedWeighed)
+	// The cited message is older than the Undo, so the owner's edit answers first.
+	again("after an Undo", dealverdict.DroppedHumanEdit)
 	if n := v.WsCount(t, `SELECT count(*) FROM deal_correction WHERE deal_id = $1 AND correction = $2`,
 		v.deal, deals.VerdictProbabilityCorrection); n != 1 {
 		t.Fatalf("probability corrections = %d, want the first one only", n)

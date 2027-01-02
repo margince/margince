@@ -24072,6 +24072,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "changes.check.why.other_deal": "lời của người mua nói về việc khác",
   "changes.check.why.unclear_deal": "lời của người mua có thể nói về deal khác",
   "changes.check.why.already_weighed": "tin nhắn đó đã làm thay đổi một lần",
+  "changes.check.why.newer_message": "một tin nhắn mới hơn đã thay đổi rồi",
   "changes.check.why.other": "một quy tắc đã ngăn lại",
   "changes.check.source.mail": "email",
   "changes.check.source.meetings": "cuộc họp",

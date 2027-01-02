@@ -852,6 +852,7 @@ const (
 	DealMarginceCheckOutcomeWhyAlreadyWeighed       DealMarginceCheckOutcomeWhy = "already_weighed"
 	DealMarginceCheckOutcomeWhyChangedWhileChecking DealMarginceCheckOutcomeWhy = "changed_while_checking"
 	DealMarginceCheckOutcomeWhyKeptYourEdit         DealMarginceCheckOutcomeWhy = "kept_your_edit"
+	DealMarginceCheckOutcomeWhyNewerMessage         DealMarginceCheckOutcomeWhy = "newer_message"
 	DealMarginceCheckOutcomeWhyNoOwner              DealMarginceCheckOutcomeWhy = "no_owner"
 	DealMarginceCheckOutcomeWhyNoRate               DealMarginceCheckOutcomeWhy = "no_rate"
 	DealMarginceCheckOutcomeWhyNotSure              DealMarginceCheckOutcomeWhy = "not_sure"
@@ -878,6 +879,8 @@ func (e DealMarginceCheckOutcomeWhy) Valid() bool {
 	case DealMarginceCheckOutcomeWhyChangedWhileChecking:
 		return true
 	case DealMarginceCheckOutcomeWhyKeptYourEdit:
+		return true
+	case DealMarginceCheckOutcomeWhyNewerMessage:
 		return true
 	case DealMarginceCheckOutcomeWhyNoOwner:
 		return true

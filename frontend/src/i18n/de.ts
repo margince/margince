@@ -24737,6 +24737,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "die Worte des Kunden könnten einen anderen Deal betreffen",
   "changes.check.why.already_weighed":
     "diese Nachricht hat sie schon einmal geändert",
+  "changes.check.why.newer_message":
+    "eine neuere Nachricht hat sie schon geändert",
   "changes.check.why.other": "eine Regel hat es verhindert",
   "changes.check.source.mail": "E-Mails",
   "changes.check.source.meetings": "Termine",

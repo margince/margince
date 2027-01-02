@@ -24264,6 +24264,7 @@ export const en = {
   "changes.check.why.unclear_deal":
     "the buyer’s words may be about another deal",
   "changes.check.why.already_weighed": "that message already changed it once",
+  "changes.check.why.newer_message": "a newer message already changed it",
   "changes.check.why.other": "a rule held it back",
   "changes.check.source.mail": "mail",
   "changes.check.source.meetings": "meetings",

@@ -48,6 +48,7 @@ var checkWhys = map[string]dealsapi.DealMarginceCheckOutcomeWhy{
 	dealverdict.DroppedOtherDeal:        dealsapi.DealMarginceCheckOutcomeWhyOtherDeal,
 	dealverdict.DroppedUnclearDeal:      dealsapi.DealMarginceCheckOutcomeWhyUnclearDeal,
 	deals.VerdictDroppedWeighed:         dealsapi.DealMarginceCheckOutcomeWhyAlreadyWeighed,
+	dealverdict.DroppedSuperseded:       dealsapi.DealMarginceCheckOutcomeWhyNewerMessage,
 	dealverdict.DroppedAboveStage:       dealsapi.DealMarginceCheckOutcomeWhyOutsideLimits,
 	dealverdict.DroppedOutOfRange:       dealsapi.DealMarginceCheckOutcomeWhyOutsideLimits,
 	deals.VerdictDroppedStale:           dealsapi.DealMarginceCheckOutcomeWhyChangedWhileChecking,
