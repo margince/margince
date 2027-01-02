@@ -352,42 +352,6 @@ export const SETTINGS_PAGE_VIEWS = {
   ),
 
   // ---- ai ----
-  // Each AI tab is its own address. The unsaved guard watches addresses, so it
-  // sees a move between them, and each card claims it itself.
-  models: page(
-    () =>
-      Promise.all([
-        import("../../features/ai/ai-routing"),
-        import("../../features/ai/ai-tasks"),
-        import("../../features/settings/followupsettings"),
-        import("../../features/ai/ai-price-sync"),
-        import("../../features/ai/ai-provider-keys"),
-        import("../../features/settings/aiinstructions"),
-      ]),
-    (
-      [
-        { AiRoutingCard },
-        { AiTasksCard, TeamRulesCard },
-        { PrivateMailRequestsCard },
-        { ModelPricesCard },
-        { AiProviderKeysCard },
-        { AiWorkspaceInstructionsPanel },
-      ],
-      { tab },
-    ) =>
-      pick(tab, <AiProviderKeysCard />, {
-        tiers: <AiRoutingCard />,
-        tasks: (
-          <>
-            <AiTasksCard />
-            <PrivateMailRequestsCard />
-            <AiWorkspaceInstructionsPanel />
-          </>
-        ),
-        prices: <ModelPricesCard />,
-        rules: <TeamRulesCard />,
-      }),
-  ),
   mcp: page(
     () => import("../../features/automations/agent-clients"),
     ({ McpCards }) => <McpCards />,
