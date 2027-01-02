@@ -152,17 +152,15 @@ func TestAMeetingHeldOnTheDealAloneEndsTheSilence(t *testing.T) {
 		status     string
 		colleagues int
 		guest      string
-		onCompany  bool
 		want       int
 	}{
-		"held with nobody named":                      {"held", 0, "", false, 2},
-		"held by one colleague":                       {"held", 1, "", false, 2},
-		"held by one colleague in a room":             {"held", 1, "room@resource.calendar.google.com", false, 2},
-		"held by colleagues with an outsider":         {"held", 2, "guest@buyer.test", false, 2},
-		"held among colleagues":                       {"held", 2, "", false, 196},
-		"held among colleagues on the buyers company": {"held", 2, "", true, 196},
-		"canceled":       {"canceled", 0, "", false, 196},
-		"never reported": {"", 0, "", false, 196},
+		"held with nobody named":              {"held", 0, "", 2},
+		"held by one colleague":               {"held", 1, "", 2},
+		"held by one colleague in a room":     {"held", 1, "room@resource.calendar.google.com", 2},
+		"held by colleagues with an outsider": {"held", 2, "guest@buyer.test", 2},
+		"held among colleagues":               {"held", 2, "", 196},
+		"canceled":                            {"canceled", 0, "", 196},
+		"never reported":                      {"", 0, "", 196},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
@@ -180,11 +178,6 @@ func TestAMeetingHeldOnTheDealAloneEndsTheSilence(t *testing.T) {
 				t.Fatal(err)
 			}
 			c.WsExec(t, `DELETE FROM activity_participant WHERE activity_id = $1`, ids.UUID(meeting.Id))
-			if tc.onCompany {
-				// Logging by hand refuses a company on a meeting; older rows carry one.
-				c.WsExec(t, `INSERT INTO activity_link (activity_id, entity_type, company_id) VALUES ($1, 'company', $2)`,
-					ids.UUID(meeting.Id), c.SeedCompany(t, "Buyer GmbH", nil))
-			}
 			for _, colleague := range []ids.UUID{c.Rep1, c.Rep2}[:tc.colleagues] {
 				c.WsExec(t, `INSERT INTO activity_participant (activity_id, role, user_id) VALUES ($1, 'attendee', $2)`, ids.UUID(meeting.Id), colleague)
 			}

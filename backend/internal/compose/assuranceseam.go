@@ -40,18 +40,8 @@ var assuranceSubjectsSQL = `
 		       COALESCE((SELECT max(h.changed_at) FROM deal_stage_history h
 		                  WHERE h.deal_id = d.id AND h.to_stage_id = d.stage_id), d.created_at),
 		       d.created_at, ` + deals.PauseEndsSQL("d") + `,
-		       (SELECT max(a.occurred_at)
-		          FROM activity a
-		          JOIN activity_link al ON al.activity_id = a.id
-		         WHERE al.deal_id = d.id
-		           AND a.archived_at IS NULL
-		           AND %[2]s) AS last_customer_progress_at,
-		       (SELECT ` + occurredday.LatestPrecisionSQL("a", "") + `
-		          FROM activity a
-		          JOIN activity_link al ON al.activity_id = a.id
-		         WHERE al.deal_id = d.id
-		           AND a.archived_at IS NULL
-		           AND %[2]s) AS last_customer_progress_precision,
+		       progress.at AS last_customer_progress_at,
+		       progress.precision AS last_customer_progress_precision,
 		       (SELECT max(a.occurred_at)
 		          FROM activity a
 		          JOIN activity_link al ON al.activity_id = a.id
@@ -133,6 +123,13 @@ var assuranceSubjectsSQL = `
 		       %[11]s AS mail_boxes
 		FROM deal d
 		LEFT JOIN stage s ON s.id = d.stage_id
+		CROSS JOIN LATERAL (
+		       SELECT max(a.occurred_at) AS at, ` + occurredday.LatestPrecisionSQL("a", "") + ` AS precision
+		          FROM activity a
+		          JOIN activity_link al ON al.activity_id = a.id
+		         WHERE al.deal_id = d.id
+		           AND a.archived_at IS NULL
+		           AND %[2]s) progress
 		WHERE d.archived_at IS NULL AND d.status = 'open'%[9]s
 		ORDER BY d.id`
 

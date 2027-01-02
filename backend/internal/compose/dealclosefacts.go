@@ -69,12 +69,7 @@ var closeFactsSQL = `
 	       (SELECT max(a.created_at) FROM activity a JOIN activity_link al ON al.activity_id = a.id
 	         WHERE al.deal_id = d.id AND a.archived_at IS NULL AND a.kind IN ('note', 'call', 'meeting')
 	           AND a.origin = $4 AND starts_with(a.captured_by, $5) AND a.created_at > u.undone_at),
-	       (SELECT max(a.occurred_at) FROM activity a JOIN activity_link al ON al.activity_id = a.id
-	         WHERE al.deal_id = d.id AND a.archived_at IS NULL AND %[1]s),
-	       (SELECT max(a.occurred_at) FILTER (WHERE %[5]s) FROM activity a JOIN activity_link al ON al.activity_id = a.id
-	         WHERE al.deal_id = d.id AND a.archived_at IS NULL AND %[1]s),
-	       (SELECT ` + occurredday.LatestPrecisionSQL("a", "") + ` FROM activity a JOIN activity_link al ON al.activity_id = a.id
-	         WHERE al.deal_id = d.id AND a.archived_at IS NULL AND %[1]s),
+	       progress.at, progress.shared_at, progress.precision,
 	       refusal.id, refusal.occurred_at,
 	       ` + deals.PauseEndsSQL("d") + `,
 	       EXISTS (SELECT 1 FROM activity a JOIN activity_link al ON al.activity_id = a.id
@@ -89,6 +84,10 @@ var closeFactsSQL = `
 	  LEFT JOIN LATERAL (SELECT a.id, a.occurred_at FROM activity a JOIN activity_link al ON al.activity_id = a.id
 	                      WHERE al.deal_id = d.id AND a.archived_at IS NULL AND %[2]s
 	                      ORDER BY a.occurred_at DESC, a.id DESC LIMIT 1) refusal ON true
+	  CROSS JOIN LATERAL (SELECT max(a.occurred_at) AS at, max(a.occurred_at) FILTER (WHERE %[5]s) AS shared_at,
+	                             ` + occurredday.LatestPrecisionSQL("a", "") + ` AS precision
+	                        FROM activity a JOIN activity_link al ON al.activity_id = a.id
+	                       WHERE al.deal_id = d.id AND a.archived_at IS NULL AND %[1]s) progress
 	 WHERE d.id::text = ANY($1)`
 
 func closeFactsFor(
