@@ -16,7 +16,8 @@ import (
 // verdictEvidenceHolds asks, under the deal row lock, whether the evidence
 // the verdict was decided on is still the deal's. The checksum must not have
 // moved. No offer may have been accepted since. Every cited activity must
-// still be linked, live and readable by everyone.
+// still be linked, live and readable by everyone, and weighed against the same
+// other deals.
 func verdictEvidenceHolds(
 	ctx context.Context, tx pgx.Tx, c verdictCandidate, read dealVerdictRead, changes []deals.VerdictChange,
 ) (bool, error) {
@@ -32,7 +33,10 @@ func verdictEvidenceHolds(
 	if err != nil {
 		return false, fmt.Errorf("compose: rechecking the verdict's evidence: %w", err)
 	}
-	return checksum == read.checksum && accepted == read.acceptedOffers && eligible == len(cited), nil
+	if checksum != read.checksum || accepted != read.acceptedOffers || eligible != len(cited) {
+		return false, nil
+	}
+	return scopeHolds(ctx, tx, c.deal, cited, read.scopes)
 }
 
 // citedActivities lists the activity ids the changes cite, once each.
