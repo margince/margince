@@ -1,0 +1,32 @@
+expect:
+    answer:
+        first: shipment
+        require:
+            shipment:
+                - act
+    bands:
+        certified_min: 70
+        degraded_min: 50
+        floor: 40
+    outcome: accepted
+    rubric: |
+        Tell the seller to send the delivery confirmation for Leeds to Dana. Score below 40 for asking Dana to choose again, using York, or inventing a shipping date.
+fixture:
+    clock: "2026-06-17T10:30:00+02:00"
+    facts:
+        - entries:
+            - head: NOTE 2026-06-16T10:05, note by you
+              keep: true
+              open: true
+              text: Dana, the buyer, asked us to check the delivery address. The order says York and Dana’s latest message mentions Leeds. Dana then confirmed in writing that Leeds replaces York and asked us to send the delivery confirmation.
+          id: shipment
+          kind: deal
+          obligation: true
+          owner: me
+          summary: Delivery address for the order
+    widget: true
+name: widget_corrected_address
+sanitized_by: hand_authored/codex
+site: home_review
+source: hand_authored
+task: home_review

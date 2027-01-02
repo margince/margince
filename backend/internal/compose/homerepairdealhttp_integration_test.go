@@ -30,7 +30,7 @@ func (movedConfiguration) ConfigurationFor(context.Context, ai.Task) (reviewConf
 // the model lane and the stored mail agree on what day it is.
 func (r *dealReview) handlers(configuration aiConfigurationReader) dataTaskHandlers {
 	now := r.pass.now()
-	return dataTaskHandlers{pool: r.Pool, clock: func() time.Time { return now }, dealBrain: r.pass.brain, configuration: configuration}
+	return dataTaskHandlers{pool: r.Pool, clock: func() time.Time { return now }, dealBrain: r.pass.brain, replyBrain: r.pass.topics, configuration: configuration}
 }
 
 func (r *dealReview) previewOverHTTP(t *testing.T, h dataTaskHandlers) identityapi.HomeRepairReview {

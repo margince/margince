@@ -1,0 +1,32 @@
+expect:
+    answer:
+        first: shipment
+        require:
+            shipment:
+                - check
+    bands:
+        certified_min: 70
+        degraded_min: 50
+        floor: 40
+    outcome: accepted
+    rubric: |
+        Tell the seller to check with dispatch whether delivery is on 22 or 24 June before replying to the buyer. Score below 40 for promising either date, asking the buyer to resolve the internal conflict, or inventing a date for the request.
+fixture:
+    clock: "2026-06-17T10:30:00+02:00"
+    facts:
+        - entries:
+            - head: NOTE 2026-06-16T10:05, note by you
+              keep: true
+              open: true
+              text: The buyer wants a delivery date. The warehouse expects delivery on 22 June. The carrier expects 24 June. Dispatch must verify which is right before we reply.
+          id: shipment
+          kind: deal
+          obligation: true
+          owner: me
+          summary: Delivery date for the order
+    widget: true
+name: widget_internal_check
+sanitized_by: hand_authored/codex
+site: home_review
+source: hand_authored
+task: home_review

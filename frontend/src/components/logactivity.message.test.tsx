@@ -22,10 +22,11 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function provider(id: string, label: string) {
+function provider(id: string, label: string, suppliedBy?: "core" | "unit") {
   return {
     provider: id,
     label,
+    supplied_by: suppliedBy,
     credential_model: "workspace_bot",
     supplies_transport: false,
     attachments: { max_bytes: 0, max_count: 0 },
@@ -80,6 +81,22 @@ describe("logging a chat conversation", () => {
       links: [{ entity_type: "contact", entity_id: "p1" }],
       source: "manual",
     });
+  });
+
+  it("lists the built-in chat apps and no extension's channel", async () => {
+    mount([
+      provider("linkedin", "LinkedIn", "core"),
+      provider("linkedin_chat", "LinkedIn Chat", "unit"),
+      provider("openchannel", "Openchannel", "unit"),
+      provider("whatsapp", "WhatsApp", "core"),
+    ]);
+    const user = userEvent.setup();
+    await pickMessage(user);
+    await user.click(screen.getByLabelText("Chat app *"));
+
+    expect(
+      screen.getAllByRole("option").map((option) => option.textContent),
+    ).toEqual(["LinkedIn", "WhatsApp"]);
   });
 
   it("takes the one registered chat app without asking", async () => {

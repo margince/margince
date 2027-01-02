@@ -97,7 +97,7 @@ func claimRevisionSQL(ctx context.Context) string {
 func (t PendingThread) HasMailRevision() bool { return !t.IsBurst() && len(t.mailRevision) > 0 }
 
 func (t PendingThread) unreadRevision() bool {
-	if len(t.mailRevision) == 0 || strings.TrimSpace(t.Body) == "" || t.DocumentsOmitted != 0 || len(t.Attachments) != len(t.Documents) {
+	if len(t.mailRevision) == 0 || strings.TrimSpace(t.Body) == "" || t.DocumentsOmitted != 0 || len(t.Attachments) != len(t.Documents)+t.logos {
 		return true
 	}
 	for _, d := range t.Documents {

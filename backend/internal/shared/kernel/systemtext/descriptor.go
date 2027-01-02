@@ -27,6 +27,7 @@ const (
 	labeledPair        = "%s: %s"
 	recordPreviewTitle = "Margince · %s: %s"
 	bracketedText      = "[%s]"
+	dealRoomNotice     = "Deal Room · %s"
 	linkedInText       = "LinkedIn: %s"
 	dealCaption        = "Deal"
 )

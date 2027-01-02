@@ -113,7 +113,7 @@ var onboardingCopyByLang = map[textlang.Lang]onboardingCopy{
 		statusFailed:      "Phần tìm hiểu trang web của tôi đã dừng mà chưa hoàn tất. Bạn và tôi có thể cùng điền %d thông tin bắt buộc còn thiếu ngay tại đây; hiện chưa có gì được lưu.",
 		statusResearching: "Vâng. Tôi vẫn đang tìm hiểu và sẽ bổ sung vào bản nháp công ty những thông tin có căn cứ khi tìm được. Hiện chưa có gì được lưu.",
 		statusMissing:     "Vâng. Phần tìm hiểu trang web đang hoạt động. Còn thiếu %d thông tin bắt buộc; hiện chưa có gì được lưu.",
-		selectionRecorded: "Đã ghi nhận: lựa chọn của bạn đã nằm trong bản nháp. Trợ lý không trả lời ở lượt này, nên ở đây không còn gì để đọc thêm.",
+		selectionRecorded: "Đã ghi nhận: lựa chọn của bạn đã nằm trong bản nháp. Agent không trả lời ở lượt này, nên ở đây không còn gì để đọc thêm.",
 		selectionReason:   "Bạn đã chọn giá trị này.",
 	},
 }

@@ -13,6 +13,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/doctext"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -32,9 +33,11 @@ type ThreadDocument struct {
 	Filename     string   `json:"filename"`
 	ContentType  string   `json:"content_type"`
 	ByteSize     int64    `json:"byte_size"`
-	Excerpt      string   `json:"-"`
-	Truncated    bool     `json:"-"`
-	Unreadable   bool     `json:"-"`
+	// InMail marks a part of a mail, the only place an image is a signature logo.
+	InMail     bool   `json:"in_mail"`
+	Excerpt    string `json:"-"`
+	Truncated  bool   `json:"-"`
+	Unreadable bool   `json:"-"`
 	// Personnel is the document rules' answer over more of the text than
 	// Excerpt holds: a CV's headings often start past the excerpt.
 	Personnel bool `json:"-"`
@@ -76,14 +79,36 @@ func IsThreadImage(filename, contentType string) bool {
 		strings.HasPrefix(mime.TypeByExtension(strings.ToLower(path.Ext(filename))), "image/")
 }
 
+// signatureLogo says whether the file is a small image a mail signature
+// carries, which holds no thread. An unknown size or a private name is never one.
+func (d ThreadDocument) signatureLogo() bool {
+	bare, _, _ := strings.Cut(d.ContentType, ";")
+	bare = strings.ToLower(strings.TrimSpace(bare))
+	ext := strings.ToLower(path.Ext(d.Filename))
+	return d.InMail && d.ByteSize > 0 && d.ByteSize < storekit.InlineMailImageCeiling &&
+		strings.HasPrefix(bare, "image/") && bare != "image/svg+xml" && !NamedAsPrivate(d.Filename) &&
+		!slices.Contains(doctext.OfficeExtensions, ext) && !slices.Contains(doctext.TextExtensions, ext)
+}
+
+func countSignatureLogos(files []ThreadDocument) int {
+	n := 0
+	for _, f := range files {
+		if f.signatureLogo() {
+			n++
+		}
+	}
+	return n
+}
+
 // storedFilesSQL is a JSON list of the stored, live files on the message
 // whose id is activity. It lists at most limit of them; the caller asks for
 // one past its bound, so a longer list is known to be longer.
 func storedFilesSQL(activity, limit string) string {
 	return `coalesce((SELECT jsonb_agg(jsonb_build_object('id', f.id, 'filename', f.filename,
 	                     'content_type', coalesce(f.content_type, ''),
-	                     'byte_size', coalesce(f.byte_size, 0)) ORDER BY f.filename, f.id)
-	          FROM (SELECT at.id, at.filename, at.content_type, at.byte_size FROM attachment at
+	                     'byte_size', coalesce(f.byte_size, 0), 'in_mail', f.in_mail) ORDER BY f.filename, f.id)
+	          FROM (SELECT at.id, at.filename, at.content_type, at.byte_size,
+	                       ` + storekit.CapturedMailPartSQL("at") + ` AS in_mail FROM attachment at
 	                 WHERE at.entity_type = 'activity' AND at.entity_id = ` + activity + `
 	                   AND at.archived_at IS NULL AND at.storage_key <> '' AND NOT at.bytes_withheld
 	                 ORDER BY at.filename, at.id LIMIT ` + limit + `) f), '[]')`
@@ -100,7 +125,7 @@ func threadDocuments(files []ThreadDocument, includeCalendar bool) (kept []Threa
 		files, omitted = files[:maxStoredFiles], 1
 	}
 	for _, f := range files {
-		eligible := IsThreadDocument(f.Filename, f.ContentType) || includeCalendar && f.CalendarFile()
+		eligible := IsThreadDocument(f.Filename, f.ContentType) && !f.signatureLogo() || includeCalendar && f.CalendarFile()
 		if !eligible {
 			continue
 		}

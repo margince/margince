@@ -67,6 +67,27 @@ func (s *ThreadVerdictStore) RecordOutcomeOnRowTx(
 	return s.RecordOutcomeOnWholeThreadTx(ctx, tx, row.ThreadKey, row.UserID, status, kind, seen)
 }
 
+// RecordOutcomeTx stamps only the judged message, for the seat whose verdict it
+// is. The kind travels as the row's reason, so a held message says why.
+func (s *ThreadVerdictStore) RecordOutcomeTx(
+	ctx context.Context, tx pgx.Tx, row PendingThread, status, kind string,
+) error {
+	if row.ActivityID == ids.Nil {
+		// The message was erased while the question stood. The verdict is still
+		// worth recording on the ledger for the threads that inherit from it.
+		return nil
+	}
+	_, err := tx.Exec(ctx, `
+		UPDATE capture_import
+		   SET verdict_status = $3, verdict_reason = NULLIF($4, '')
+		 WHERE activity_id = $1 AND user_id = $2`,
+		row.ActivityID, row.UserID, status, rowReasonForKind(kind))
+	if err != nil {
+		return fmt.Errorf("capture: recording a thread verdict on its import row: %w", err)
+	}
+	return nil
+}
+
 // RecordOutcomeOnThreadTx stamps this seat's verdict onto the messages of the
 // thread it had already imported. An opening verdict takes the undecided ones.
 // A closing verdict (ClosesOpenMessages) also takes the ones already opened.
@@ -80,11 +101,19 @@ func (s *ThreadVerdictStore) RecordOutcomeOnThreadTx(
 	ctx context.Context, tx pgx.Tx, threadKey string, user ids.UUID,
 	status, kind string, seen []string,
 ) (ThreadOutcome, error) {
+	return s.settleThreadTx(ctx, tx, threadKey, user, status, kind, seen, CheckMailRevisions(ctx))
+}
+
+// settleThreadTx with separate leaves every other message of an
+// opened thread to a check of its own.
+func (s *ThreadVerdictStore) settleThreadTx(
+	ctx context.Context, tx pgx.Tx, threadKey string, user ids.UUID,
+	status, kind string, seen []string, separate bool,
+) (ThreadOutcome, error) {
 	if threadKey == "" || user == ids.Nil {
 		return ThreadOutcome{}, nil
 	}
 	taken := siblingStatusesTaken(status)
-	separate := CheckMailRevisions(ctx)
 	if separate && ClosesOpenMessages(status) {
 		taken = []string{VerdictPending, VerdictCleared}
 	}
@@ -92,22 +121,7 @@ func (s *ThreadVerdictStore) RecordOutcomeOnThreadTx(
 	if err != nil {
 		return ThreadOutcome{}, err
 	}
-	var out ThreadOutcome
-	for _, sib := range undecided {
-		// A holding verdict takes every message: "this conversation is
-		// private" is true of the whole conversation whoever wrote which part.
-		// An opening one takes only what the verdict actually read, and it never
-		// read the documents on a message other than the one it judged. Hidden
-		// mail is never read, so it waits for its own check.
-		if ClosesOpenMessages(status) ||
-			(!separate && !sib.hidden && addressWasSeen(sib.from, seen) && !sib.carriesDocument) {
-			out.Stamped = append(out.Stamped, sib.id)
-			continue
-		}
-		if out.Reopened == ids.Nil {
-			out.Reopened, out.onlyBarredLeft = sib.id, sib.barred
-		}
-	}
+	out := sortSiblings(undecided, status, seen, separate)
 	if len(out.Stamped) > 0 {
 		if err := stampSiblingsTx(ctx, tx, user, out.Stamped, status, kind, taken); err != nil {
 			return ThreadOutcome{}, err
@@ -121,6 +135,25 @@ func (s *ThreadVerdictStore) RecordOutcomeOnThreadTx(
 	return out, nil
 }
 
+// sortSiblings picks the messages the verdict takes, and the first one left for
+// a check of its own. A holding verdict is true of the whole conversation, so
+// it takes every message. An opening one takes only what it read, which is
+// never another message's document nor hidden mail.
+func sortSiblings(undecided []sibling, status string, seen []string, separate bool) ThreadOutcome {
+	var out ThreadOutcome
+	for _, sib := range undecided {
+		if ClosesOpenMessages(status) ||
+			(!separate && !sib.hidden && addressWasSeen(sib.from, seen) && !sib.carriesDocument) {
+			out.Stamped = append(out.Stamped, sib.id)
+			continue
+		}
+		if out.Reopened == ids.Nil {
+			out.Reopened, out.onlyBarredLeft = sib.id, sib.barred
+		}
+	}
+	return out
+}
+
 // RecordOutcomeOnWholeThreadTx repeats RecordOutcomeOnThreadTx in this
 // transaction until a pass stamps less than a full batch. The live verdict
 // path calls it, so a thread over one batch long ends with every message
@@ -130,9 +163,16 @@ func (s *ThreadVerdictStore) RecordOutcomeOnWholeThreadTx(
 	ctx context.Context, tx pgx.Tx, threadKey string, user ids.UUID,
 	status, kind string, seen []string,
 ) (ThreadOutcome, error) {
+	return s.settleWholeThreadTx(ctx, tx, threadKey, user, status, kind, seen, CheckMailRevisions(ctx))
+}
+
+func (s *ThreadVerdictStore) settleWholeThreadTx(
+	ctx context.Context, tx pgx.Tx, threadKey string, user ids.UUID,
+	status, kind string, seen []string, separate bool,
+) (ThreadOutcome, error) {
 	var whole ThreadOutcome
 	for {
-		pass, err := s.RecordOutcomeOnThreadTx(ctx, tx, threadKey, user, status, kind, seen)
+		pass, err := s.settleThreadTx(ctx, tx, threadKey, user, status, kind, seen, separate)
 		if err != nil {
 			return ThreadOutcome{}, err
 		}

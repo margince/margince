@@ -61,6 +61,8 @@ type PendingThread struct {
 	Documents []ThreadDocument
 	// DocumentsOmitted counts the first message's documents past that cap.
 	DocumentsOmitted int
+	// logos counts the signature images left out of Documents.
+	logos int
 	// BurstMembers are the chat messages a burst question judges, oldest first;
 	// empty for a mail thread. ChatThread is the chat thread they belong to.
 	// The verdict covers these messages only (see chatburst.go).
@@ -226,6 +228,7 @@ func (s *ThreadVerdictStore) ClaimDue(ctx context.Context, limit int) ([]Pending
 				t.ActivityID = *activity
 			}
 			t.Documents, t.DocumentsOmitted = threadDocuments(files, t.HasMailRevision())
+			t.logos = countSignatureLogos(files)
 			out = append(out, t)
 		}
 		return rows.Err()
@@ -383,51 +386,6 @@ func (s *ThreadVerdictStore) RetireExhausted(ctx context.Context, reason string)
 		return 0, fmt.Errorf("capture: retiring threads that exhausted their verdict attempts: %w", err)
 	}
 	return retired, nil
-}
-
-// RecordOutcomeTx writes this seat's answer onto its own import row for the
-// message the verdict was about.
-//
-// It lives here rather than in the engine because capture owns capture_import.
-// It takes the caller's transaction, which is the one ResolveAs just wrote the
-// ledger row on: both land together or neither does.
-//
-// The MESSAGE the model actually read. The thread's other messages are stamped
-// by RecordOutcomeOnThreadTx beside it, under the admission rule inheritance
-// already applies — a sender the verdict actually read.
-//
-// That rule is what makes the wider stamp safe. A routine opening message can
-// be followed by a termination agreement before the pass runs, or while the
-// model call is in flight, and an answer about the first message says nothing
-// about that one: it comes from a lawyer the verdict never saw, so it is not
-// stamped, and the thread re-opens pointing at it instead.
-//
-// Scoped to the seat whose verdict it is. A thread reaching two mailboxes is
-// two contacts's correspondence, each may conclude differently, and the
-// derivation takes the strictest — so a stamp that ignored user_id would let
-// one seat's answer publish a message their colleague's mailbox is holding.
-//
-// The KIND travels with the status as the row's reason, so a held message says
-// what held it. Without it the derivation falls back to a generic `verdict` and
-// `personnel`, `legal` and `security_incident` never reach the row a reader
-// sees.
-func (s *ThreadVerdictStore) RecordOutcomeTx(
-	ctx context.Context, tx pgx.Tx, row PendingThread, status, kind string,
-) error {
-	if row.ActivityID == ids.Nil {
-		// The message was erased while the question stood. The verdict is still
-		// worth recording on the ledger for the threads that inherit from it.
-		return nil
-	}
-	_, err := tx.Exec(ctx, `
-		UPDATE capture_import
-		   SET verdict_status = $3, verdict_reason = NULLIF($4, '')
-		 WHERE activity_id = $1 AND user_id = $2`,
-		row.ActivityID, row.UserID, status, rowReasonForKind(kind))
-	if err != nil {
-		return fmt.Errorf("capture: recording a thread verdict on its import row: %w", err)
-	}
-	return nil
 }
 
 // openConfidentialityQuestionTx schedules the thread this message belongs to

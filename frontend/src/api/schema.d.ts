@@ -50073,6 +50073,13 @@ export interface components {
              */
             label: string;
             /**
+             * @description Who supplies the transport: `core` is built in, `unit` comes from an extension.
+             *     A list where a user picks a chat app by hand offers only `core`. A server
+             *     that omits the field does not make this distinction.
+             * @enum {string}
+             */
+            supplied_by?: "core" | "unit";
+            /**
              * @description How a connection to this transport is credentialed: one shared bot for the
              *     installation, or a secret each member deposits. Closed on purpose, unlike the
              *     provider vocabulary: this describes the SHAPE of a credential, which is
@@ -71486,7 +71493,7 @@ export interface components {
             /** @enum {string} */
             kind: "close_date" | "amount" | "probability" | "stage";
             /** @enum {string} */
-            why: "switched_off" | "kept_your_edit" | "not_sure" | "outside_limits" | "changed_while_checking" | "undo_hold" | "already_right" | "accepted_offer" | "priced_by_products" | "no_rate" | "no_owner" | "owner_cannot_edit" | "stage_rules" | "other";
+            why: "switched_off" | "kept_your_edit" | "not_sure" | "outside_limits" | "changed_while_checking" | "undo_hold" | "already_right" | "accepted_offer" | "priced_by_products" | "no_rate" | "no_owner" | "owner_cannot_edit" | "stage_rules" | "other_deal" | "unclear_deal" | "already_weighed" | "newer_message" | "other";
         };
         /**
          * @description One source and what the reading made of it. `private` is a source whose only items on
