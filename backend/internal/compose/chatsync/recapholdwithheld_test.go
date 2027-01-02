@@ -15,9 +15,9 @@ func TestAWithheldFilingCarriesNoLinksAndNoContent(t *testing.T) {
 	t.Parallel()
 	text := "the recap"
 	links := []commonapi.ActivityLink{{}}
-	note := commonapi.Activity{Subject: &text, Body: &text, SourceId: &text, Links: &links}
+	note := commonapi.Activity{Subject: &text, Body: &text, SourceId: &text, Links: &links, AudienceReason: &text}
 	got := withheldNote(note, 3)
-	if got.Links != nil || got.Subject != nil || got.Body != nil || got.SourceId != nil {
+	if got.Links != nil || got.Subject != nil || got.Body != nil || got.SourceId != nil || got.AudienceReason != nil {
 		t.Fatalf("withheld note still carries content or links: %+v", got)
 	}
 	if got.ContentState == nil || *got.ContentState != commonapi.ActivityContentStateWithheld {

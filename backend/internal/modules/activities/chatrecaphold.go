@@ -23,7 +23,7 @@ import (
 // reason is auth.RecapHeldReason. The audience gates refuse it to every
 // reader, so only a release, which is a human act, opens it again. The hold
 // audit row records the audience and reason the note had, and the member rows
-// stay, so a release restores exactly what was there.
+// stay, so a release restores what was there.
 
 // HoldChatSummaryTx holds the recap a hook asked to hold. It does nothing for a
 // recap already held, and answers the version it then has, 0 when it wrote
@@ -143,7 +143,7 @@ func emitRecapAudienceEventTx(ctx context.Context, tx pgx.Tx, auditID ids.UUID, 
 }
 
 // HeldChatSummary is what the release list says of a held recap: the channel it
-// came from and when its latest hold was written, never its title or text.
+// came from and when its latest hold was written. It never shows its title or text.
 type HeldChatSummary struct {
 	ID          ids.UUID
 	Provider    string

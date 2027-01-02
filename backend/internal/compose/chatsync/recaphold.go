@@ -16,7 +16,7 @@ import (
 
 // holdNote holds the filed note when a recap hook asked to, and says whether
 // the note is held, with the version the hold left it at. A note already held
-// stays held whatever a later recap asks.
+// stays held. A later recap cannot change that.
 func holdNote(engine context.Context, tx pgx.Tx, acts *activities.Store, note commonapi.Activity, heldBy string) (held bool, version int64, err error) {
 	if note.AudienceReason != nil && *note.AudienceReason == auth.RecapHeldReason {
 		return true, 0, nil

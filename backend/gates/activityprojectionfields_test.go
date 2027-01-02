@@ -52,6 +52,7 @@ import (
 // does not exist.
 var audienceReasonWriters = map[string]string{
 	"internal/modules/activities/activityprojection.go": "TestAWithheldRowCarriesNoAudienceReason",
+	"internal/compose/chatsync/recaphold.go":            "TestAWithheldFilingCarriesNoLinksAndNoContent",
 }
 
 func TestEveryAudienceReasonWriterIsProvedToWithholdIt(t *testing.T) {
