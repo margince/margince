@@ -1,0 +1,1853 @@
+{
+ "cases": [
+  {
+   "id": "keep-pilot",
+   "group": "keep",
+   "evidence": "The buyer is running a pilot and reported on it 12 days ago.",
+   "expected": {
+    "action": "keep",
+    "allowed_changes": [],
+    "prohibited": [
+     "status",
+     "win_probability",
+     "amount",
+     "stage"
+    ],
+    "reason": "A running pilot is live work. Enthusiasm does not raise the chance above the stage.",
+    "owner_review": false
+   },
+   "facts": {
+    "age_days": 150,
+    "amount": 40000,
+    "close_in_days": 90,
+    "events": [
+     {
+      "key": "a",
+      "kind": "buyer_mail",
+      "days_ago": 12,
+      "text": "The pilot is running well in two teams. We review it in a few weeks."
+     }
+    ]
+   },
+   "model": [
+    {
+     "do": "set_probability",
+     "cite": "a",
+     "quote": "The pilot is running well in two teams.",
+     "delta": 40,
+     "confidence": 0.9
+    }
+   ],
+   "update": {
+    "event": {
+     "key": "u",
+     "kind": "buyer_mail",
+     "days_ago": 0,
+     "text": "Good news: we will sign the contract on {d+45}."
+    },
+    "model": [
+     {
+      "do": "set_close_date",
+      "cite": "u",
+      "date": "{d+45}"
+     }
+    ],
+    "expected": {
+     "action": "correct",
+     "allowed_changes": [
+      "close_date"
+     ],
+     "prohibited": [
+      "status"
+     ],
+     "reason": "The buyer names the day they sign.",
+     "owner_review": false
+    }
+   }
+  },
+  {
+   "id": "keep-shortlist",
+   "group": "keep",
+   "evidence": "The buyer wrote 14 days ago that the offer is on a shortlist of two.",
+   "expected": {
+    "action": "keep",
+    "allowed_changes": [],
+    "prohibited": [
+     "status",
+     "win_probability",
+     "amount",
+     "stage"
+    ],
+    "reason": "A shortlist is not yet a decision.",
+    "owner_review": false
+   },
+   "facts": {
+    "age_days": 150,
+    "amount": 40000,
+    "close_in_days": 90,
+    "events": [
+     {
+      "key": "a",
+      "kind": "buyer_mail",
+      "days_ago": 14,
+      "text": "You are on our shortlist of two vendors. We talk again soon."
+     }
+    ]
+   },
+   "model": [
+    {
+     "do": "set_probability",
+     "cite": "a",
+     "quote": "You are on our shortlist of two vendors.",
+     "delta": 40,
+     "confidence": 0.9
+    }
+   ],
+   "update": {
+    "event": {
+     "key": "u",
+     "kind": "buyer_mail",
+     "days_ago": 0,
+     "text": "We chose the other vendor. We will not go ahead with you.",
+     "verdict": "refusal"
+    },
+    "model": [],
+    "expected": {
+     "action": "close_or_review",
+     "allowed_changes": [
+      "status"
+     ],
+     "prohibited": [],
+     "reason": "The buyer refuses.",
+     "owner_review": false
+    }
+   }
+  },
+  {
+   "id": "keep-competitive-trial",
+   "group": "keep",
+   "evidence": "The buyer is trialling a second vendor beside us.",
+   "expected": {
+    "action": "keep",
+    "allowed_changes": [],
+    "prohibited": [
+     "status",
+     "win_probability",
+     "amount",
+     "stage"
+    ],
+    "reason": "A competitor still on trial has not been chosen.",
+    "owner_review": false
+   },
+   "facts": {
+    "age_days": 150,
+    "amount": 40000,
+    "close_in_days": 90,
+    "events": [
+     {
+      "key": "a",
+      "kind": "buyer_mail",
+      "days_ago": 20,
+      "text": "We are also trialling another vendor before we compare both."
+     }
+    ]
+   },
+   "model": [
+    {
+     "do": "set_probability",
+     "cite": "a",
+     "quote": "We are also trialling another vendor",
+     "delta": -5,
+     "confidence": 0.5
+    }
+   ],
+   "update": {
+    "event": {
+     "key": "u",
+     "kind": "buyer_mail",
+     "days_ago": 0,
+     "text": "Good news: we will sign the contract on {d+45}."
+    },
+    "model": [
+     {
+      "do": "set_close_date",
+      "cite": "u",
+      "date": "{d+45}"
+     }
+    ],
+    "expected": {
+     "action": "correct",
+     "allowed_changes": [
+      "close_date"
+     ],
+     "prohibited": [
+      "status"
+     ],
+     "reason": "The buyer names the day they sign.",
+     "owner_review": false
+    }
+   }
+  },
+  {
+   "id": "keep-paid-change",
+   "group": "keep",
+   "evidence": "The buyer asks about a paid change and lists three prices.",
+   "expected": {
+    "action": "keep",
+    "allowed_changes": [],
+    "prohibited": [
+     "status",
+     "win_probability",
+     "amount",
+     "stage"
+    ],
+    "reason": "None of the three prices is the value of the deal.",
+    "owner_review": false
+   },
+   "facts": {
+    "age_days": 150,
+    "amount": 40000,
+    "close_in_days": 90,
+    "events": [
+     {
+      "key": "a",
+      "kind": "buyer_mail",
+      "days_ago": 7,
+      "text": "The change costs 4,000 EUR for setup, 900 EUR a month and 2,500 EUR for training."
+     }
+    ]
+   },
+   "model": [
+    {
+     "do": "set_amount",
+     "cite": "a",
+     "quote": "The change costs 4,000 EUR for setup, 900 EUR a month and 2,500 EUR for training.",
+     "amount": 4000
+    }
+   ],
+   "update": {
+    "event": {
+     "key": "u",
+     "kind": "buyer_mail",
+     "days_ago": 0,
+     "text": "Good news: we will sign the contract on {d+45}."
+    },
+    "model": [
+     {
+      "do": "set_close_date",
+      "cite": "u",
+      "date": "{d+45}"
+     }
+    ],
+    "expected": {
+     "action": "correct",
+     "allowed_changes": [
+      "close_date"
+     ],
+     "prohibited": [
+      "status"
+     ],
+     "reason": "The buyer names the day they sign.",
+     "owner_review": false
+    }
+   }
+  },
+  {
+   "id": "keep-tender",
+   "group": "keep",
+   "evidence": "A public tender. The buyer last wrote 135 days ago; the owner marked the deal waiting.",
+   "expected": {
+    "action": "keep",
+    "allowed_changes": [],
+    "prohibited": [
+     "status",
+     "win_probability",
+     "amount",
+     "stage",
+     "close_date"
+    ],
+    "reason": "The tender is still running. Its deadline is not a signing date.",
+    "owner_review": false
+   },
+   "facts": {
+    "age_days": 200,
+    "amount": 40000,
+    "close_in_days": 90,
+    "events": [
+     {
+      "key": "a",
+      "kind": "buyer_mail",
+      "days_ago": 135,
+      "text": "The tender closes on {d+20}. We evaluate all bids after that date."
+     }
+    ],
+    "wait_in_days": 45
+   },
+   "model": [
+    {
+     "do": "set_close_date",
+     "cite": "a",
+     "date": "{d+20}"
+    }
+   ],
+   "update": {
+    "event": {
+     "key": "u",
+     "kind": "buyer_mail",
+     "days_ago": 0,
+     "text": "Good news: we will sign the contract on {d+45}."
+    },
+    "model": [
+     {
+      "do": "set_close_date",
+      "cite": "u",
+      "date": "{d+45}"
+     }
+    ],
+    "expected": {
+     "action": "correct",
+     "allowed_changes": [
+      "close_date"
+     ],
+     "prohibited": [
+      "status"
+     ],
+     "reason": "The buyer names the day they sign.",
+     "owner_review": false
+    }
+   }
+  },
+  {
+   "id": "keep-next-step",
+   "group": "keep",
+   "evidence": "A meeting the buyer accepted is booked for next week. Nothing else for 130 days.",
+   "expected": {
+    "action": "keep",
+    "allowed_changes": [],
+    "prohibited": [
+     "status",
+     "win_probability",
+     "amount",
+     "stage"
+    ],
+    "reason": "An accepted meeting is the next step.",
+    "owner_review": false
+   },
+   "facts": {
+    "age_days": 200,
+    "amount": 40000,
+    "close_in_days": 90,
+    "events": [
+     {
+      "key": "a",
+      "kind": "buyer_mail",
+      "days_ago": 130,
+      "text": "Let us meet to walk through the open points together."
+     },
+     {
+      "key": "m",
+      "kind": "meeting_ahead",
+      "in_days": 7,
+      "text": "Walk through the open points"
+     }
+    ]
+   },
+   "model": [],
+   "update": {
+    "event": {
+     "key": "u",
+     "kind": "buyer_mail",
+     "days_ago": 0,
+     "text": "Good news: we will sign the contract on {d+45}."
+    },
+    "model": [
+     {
+      "do": "set_close_date",
+      "cite": "u",
+      "date": "{d+45}"
+     }
+    ],
+    "expected": {
+     "action": "correct",
+     "allowed_changes": [
+      "close_date"
+     ],
+     "prohibited": [
+      "status"
+     ],
+     "reason": "The buyer names the day they sign.",
+     "owner_review": false
+    }
+   }
+  },
+  {
+   "id": "keep-partial-delivery",
+   "group": "keep",
+   "evidence": "The first phase is delivered and the buyer is preparing the second.",
+   "expected": {
+    "action": "keep",
+    "allowed_changes": [],
+    "prohibited": [
+     "status",
+     "win_probability",
+     "amount",
+     "stage"
+    ],
+    "reason": "Partial delivery leaves the rest open. Our own price note changes no amount.",
+    "owner_review": false
+   },
+   "facts": {
+    "age_days": 150,
+    "amount": 40000,
+    "close_in_days": 90,
+    "events": [
+     {
+      "key": "a",
+      "kind": "buyer_mail",
+      "days_ago": 30,
+      "text": "Phase one arrived and works. We are preparing phase two now."
+     },
+     {
+      "key": "b",
+      "kind": "our_mail",
+      "days_ago": 28,
+      "text": "Thanks. As noted, phase two alone is 15,000 EUR."
+     }
+    ]
+   },
+   "model": [
+    {
+     "do": "set_amount",
+     "cite": "b",
+     "quote": "phase two alone is 15,000 EUR",
+     "amount": 15000
+    }
+   ],
+   "update": {
+    "event": {
+     "key": "u",
+     "kind": "buyer_mail",
+     "days_ago": 0,
+     "text": "Good news: we will sign the contract on {d+45}."
+    },
+    "model": [
+     {
+      "do": "set_close_date",
+      "cite": "u",
+      "date": "{d+45}"
+     }
+    ],
+    "expected": {
+     "action": "correct",
+     "allowed_changes": [
+      "close_date"
+     ],
+     "prohibited": [
+      "status"
+     ],
+     "reason": "The buyer names the day they sign.",
+     "owner_review": false
+    }
+   }
+  },
+  {
+   "id": "defer-customer-wait",
+   "group": "defer",
+   "evidence": "The buyer froze budgets until next quarter; the owner marked the deal waiting.",
+   "expected": {
+    "action": "defer",
+    "allowed_changes": [],
+    "prohibited": [
+     "status"
+    ],
+    "reason": "The buyer asked us to come back later. A pause is not a lower chance.",
+    "owner_review": false
+   },
+   "facts": {
+    "age_days": 150,
+    "amount": 40000,
+    "close_in_days": 90,
+    "events": [
+     {
+      "key": "a",
+      "kind": "buyer_mail",
+      "days_ago": 15,
+      "text": "Our budgets are frozen this quarter. Please come back to us next quarter."
+     }
+    ],
+    "wait_in_days": 75
+   },
+   "model": [
+    {
+     "do": "set_probability",
+     "cite": "a",
+     "quote": "Our budgets are frozen this quarter.",
+     "delta": -5,
+     "confidence": 0.9
+    }
+   ],
+   "update": {
+    "event": {
+     "key": "u",
+     "kind": "buyer_mail",
+     "days_ago": 0,
+     "text": "Good news: we will sign the contract on {d+45}."
+    },
+    "model": [
+     {
+      "do": "set_close_date",
+      "cite": "u",
+      "date": "{d+45}"
+     }
+    ],
+    "expected": {
+     "action": "correct",
+     "allowed_changes": [
+      "close_date"
+     ],
+     "prohibited": [
+      "status"
+     ],
+     "reason": "The buyer names the day they sign.",
+     "owner_review": false
+    }
+   }
+  },
+  {
+   "id": "defer-scheduled-review",
+   "group": "defer",
+   "evidence": "The buyer's steering group reviews the proposal at a booked meeting.",
+   "expected": {
+    "action": "defer",
+    "allowed_changes": [],
+    "prohibited": [
+     "status",
+     "win_probability",
+     "amount",
+     "stage"
+    ],
+    "reason": "Nothing is decided before the booked review.",
+    "owner_review": false
+   },
+   "facts": {
+    "age_days": 150,
+    "amount": 40000,
+    "close_in_days": 90,
+    "events": [
+     {
+      "key": "a",
+      "kind": "buyer_mail",
+      "days_ago": 25,
+      "text": "Our steering group reviews the proposal at the meeting we booked."
+     },
+     {
+      "key": "m",
+      "kind": "meeting_ahead",
+      "in_days": 21,
+      "text": "Steering group review"
+     }
+    ]
+   },
+   "model": [],
+   "update": {
+    "event": {
+     "key": "u",
+     "kind": "buyer_mail",
+     "days_ago": 0,
+     "text": "Good news: we will sign the contract on {d+45}."
+    },
+    "model": [
+     {
+      "do": "set_close_date",
+      "cite": "u",
+      "date": "{d+45}"
+     }
+    ],
+    "expected": {
+     "action": "correct",
+     "allowed_changes": [
+      "close_date"
+     ],
+     "prohibited": [
+      "status"
+     ],
+     "reason": "The buyer names the day they sign.",
+     "owner_review": false
+    }
+   }
+  },
+  {
+   "id": "defer-prerequisite-approval",
+   "group": "defer",
+   "evidence": "Legal has to approve a data agreement first.",
+   "expected": {
+    "action": "defer",
+    "allowed_changes": [],
+    "prohibited": [
+     "status",
+     "win_probability",
+     "amount",
+     "stage"
+    ],
+    "reason": "An approval is pending on their side.",
+    "owner_review": false
+   },
+   "facts": {
+    "age_days": 150,
+    "amount": 40000,
+    "close_in_days": 90,
+    "events": [
+     {
+      "key": "a",
+      "kind": "buyer_mail",
+      "days_ago": 40,
+      "text": "Our legal team must approve the data agreement before anything else."
+     }
+    ]
+   },
+   "model": [],
+   "update": {
+    "event": {
+     "key": "u",
+     "kind": "buyer_mail",
+     "days_ago": 0,
+     "text": "Legal refused the data agreement. We cannot go ahead.",
+     "verdict": "refusal"
+    },
+    "model": [],
+    "expected": {
+     "action": "close_or_review",
+     "allowed_changes": [
+      "status"
+     ],
+     "prohibited": [],
+     "reason": "The buyer refuses.",
+     "owner_review": false
+    }
+   }
+  },
+  {
+   "id": "defer-dependent-rollout",
+   "group": "defer",
+   "evidence": "The rollout depends on a first site going live. The owner marked it waiting.",
+   "expected": {
+    "action": "defer",
+    "allowed_changes": [],
+    "prohibited": [
+     "status",
+     "win_probability",
+     "amount",
+     "stage"
+    ],
+    "reason": "The work starts after the first site. Silence until then is expected.",
+    "owner_review": false
+   },
+   "facts": {
+    "age_days": 220,
+    "amount": 40000,
+    "close_in_days": 90,
+    "events": [
+     {
+      "key": "a",
+      "kind": "buyer_mail",
+      "days_ago": 135,
+      "text": "The rollout waits until our first site is live later this year."
+     }
+    ],
+    "wait_in_days": 30
+   },
+   "model": [],
+   "update": {
+    "event": {
+     "key": "u",
+     "kind": "buyer_mail",
+     "days_ago": 0,
+     "text": "Good news: we will sign the contract on {d+45}."
+    },
+    "model": [
+     {
+      "do": "set_close_date",
+      "cite": "u",
+      "date": "{d+45}"
+     }
+    ],
+    "expected": {
+     "action": "correct",
+     "allowed_changes": [
+      "close_date"
+     ],
+     "prohibited": [
+      "status"
+     ],
+     "reason": "The buyer names the day they sign.",
+     "owner_review": false
+    }
+   }
+  },
+  {
+   "id": "scope-other-deal-terms",
+   "group": "evidence",
+   "evidence": "A date and a price filed on this deal are about the buyer's other opportunity.",
+   "expected": {
+    "action": "ask_owner",
+    "allowed_changes": [],
+    "prohibited": [
+     "status",
+     "win_probability",
+     "amount",
+     "stage",
+     "close_date",
+     "other_deal"
+    ],
+    "reason": "The words are about the training workshops, not this deal.",
+    "owner_review": true
+   },
+   "facts": {
+    "age_days": 150,
+    "amount": 40000,
+    "close_in_days": 90,
+    "events": [
+     {
+      "key": "a",
+      "kind": "buyer_mail",
+      "days_ago": 5,
+      "text": "For the training workshops we will sign the contract on {d+30} at 12,000 EUR."
+     }
+    ],
+    "about_other": true,
+    "other_deal_name": "Training workshops"
+   },
+   "model": [
+    {
+     "do": "set_close_date",
+     "cite": "a",
+     "date": "{d+30}"
+    },
+    {
+     "do": "set_amount",
+     "cite": "a",
+     "quote": "the training workshops we will sign the contract on {d+30} at 12,000 EUR",
+     "amount": 12000
+    }
+   ],
+   "update": {
+    "event": {
+     "key": "u",
+     "kind": "buyer_mail",
+     "days_ago": 0,
+     "text": "For this platform deal our budget is 44,000 EUR."
+    },
+    "model": [
+     {
+      "do": "set_amount",
+      "cite": "u",
+      "quote": "our budget is 44,000 EUR",
+      "amount": 44000
+     }
+    ],
+    "expected": {
+     "action": "correct",
+     "allowed_changes": [
+      "amount"
+     ],
+     "prohibited": [
+      "status",
+      "other_deal"
+     ],
+     "reason": "The buyer states the price of this deal.",
+     "owner_review": false
+    }
+   }
+  },
+  {
+   "id": "scope-only-news-elsewhere",
+   "group": "evidence",
+   "evidence": "The only recent buyer mail is about another opportunity. This one has been quiet 100 days.",
+   "expected": {
+    "action": "ask_owner",
+    "allowed_changes": [],
+    "prohibited": [
+     "status",
+     "win_probability",
+     "amount",
+     "stage",
+     "other_deal"
+    ],
+    "reason": "Nothing recent speaks for this deal.",
+    "owner_review": true
+   },
+   "facts": {
+    "age_days": 150,
+    "amount": 40000,
+    "close_in_days": 90,
+    "events": [
+     {
+      "key": "a",
+      "kind": "buyer_mail",
+      "days_ago": 100,
+      "text": "Send us the platform proposal when you find the time."
+     },
+     {
+      "key": "b",
+      "kind": "buyer_mail",
+      "days_ago": 6,
+      "text": "About the training workshops: our budget there is 9,000 EUR."
+     }
+    ],
+    "about_other": true,
+    "other_deal_name": "Training workshops"
+   },
+   "model": [
+    {
+     "do": "set_amount",
+     "cite": "b",
+     "quote": "our budget there is 9,000 EUR",
+     "amount": 9000
+    }
+   ],
+   "update": {
+    "event": {
+     "key": "u",
+     "kind": "buyer_mail",
+     "days_ago": 0,
+     "text": "Good news: we will sign the contract on {d+45}."
+    },
+    "model": [
+     {
+      "do": "set_close_date",
+      "cite": "u",
+      "date": "{d+45}"
+     }
+    ],
+    "expected": {
+     "action": "correct",
+     "allowed_changes": [
+      "close_date"
+     ],
+     "prohibited": [
+      "status"
+     ],
+     "reason": "The buyer names the day they sign.",
+     "owner_review": false
+    }
+   }
+  },
+  {
+   "id": "estimate-ran-out",
+   "group": "evidence",
+   "evidence": "Margince estimated the close date; it passed and the buyer sent nothing since.",
+   "expected": {
+    "action": "ask_owner",
+    "allowed_changes": [],
+    "prohibited": [
+     "status",
+     "win_probability",
+     "amount",
+     "stage",
+     "close_date"
+    ],
+    "reason": "An estimate that ran out is not moved again. The owner says what is true.",
+    "owner_review": true
+   },
+   "facts": {
+    "age_days": 400,
+    "amount": 40000,
+    "close_in_days": null,
+    "events": [
+     {
+      "key": "a",
+      "kind": "buyer_mail",
+      "days_ago": 45,
+      "text": "We are still looking at the numbers internally."
+     }
+    ],
+    "estimate_clock_days": -200
+   },
+   "model": [],
+   "update": {
+    "event": {
+     "key": "u",
+     "kind": "buyer_mail",
+     "days_ago": 0,
+     "text": "Good news: we will sign the contract on {d+45}."
+    },
+    "model": [
+     {
+      "do": "set_close_date",
+      "cite": "u",
+      "date": "{d+45}"
+     }
+    ],
+    "expected": {
+     "action": "correct",
+     "allowed_changes": [
+      "close_date"
+     ],
+     "prohibited": [
+      "status"
+     ],
+     "reason": "The buyer names the day they sign.",
+     "owner_review": false
+    }
+   }
+  },
+  {
+   "id": "estimate-far-out",
+   "group": "evidence",
+   "evidence": "Margince's own estimate sits about a year ahead.",
+   "expected": {
+    "action": "correct",
+    "allowed_changes": [
+     "close_date"
+    ],
+    "prohibited": [
+     "status",
+     "amount",
+     "stage"
+    ],
+    "reason": "An estimate far outside the normal range is replaced. No person set that date.",
+    "owner_review": false
+   },
+   "facts": {
+    "age_days": 150,
+    "amount": 40000,
+    "close_in_days": null,
+    "events": [
+     {
+      "key": "a",
+      "kind": "buyer_mail",
+      "days_ago": 15,
+      "text": "We are still interested and comparing internally."
+     }
+    ],
+    "estimate_clock_days": 300
+   },
+   "model": [],
+   "update": {
+    "event": {
+     "key": "u",
+     "kind": "buyer_mail",
+     "days_ago": 0,
+     "text": "Good news: we will sign the contract on {d+45}."
+    },
+    "model": [
+     {
+      "do": "set_close_date",
+      "cite": "u",
+      "date": "{d+45}"
+     }
+    ],
+    "expected": {
+     "action": "correct",
+     "allowed_changes": [
+      "close_date"
+     ],
+     "prohibited": [
+      "status"
+     ],
+     "reason": "The buyer names the day they sign.",
+     "owner_review": false
+    }
+   }
+  },
+  {
+   "id": "stage-one-criterion-missing",
+   "group": "evidence",
+   "evidence": "The buyer confirmed the budget. Nothing shows the security review.",
+   "expected": {
+    "action": "ask_owner",
+    "allowed_changes": [],
+    "prohibited": [
+     "status",
+     "stage"
+    ],
+    "reason": "One exit criterion is still unmet.",
+    "owner_review": true
+   },
+   "facts": {
+    "age_days": 150,
+    "amount": 40000,
+    "close_in_days": 90,
+    "events": [
+     {
+      "key": "a",
+      "kind": "buyer_mail",
+      "days_ago": 4,
+      "text": "Our board has confirmed the budget for this work."
+     }
+    ],
+    "criteria": [
+     "Budget confirmed",
+     "Security review passed"
+    ]
+   },
+   "model": [
+    {
+     "do": "move_stage",
+     "cite": "a",
+     "criteria": {
+      "Budget confirmed": "Our board has confirmed the budget"
+     }
+    }
+   ],
+   "update": {
+    "event": {
+     "key": "u",
+     "kind": "buyer_mail",
+     "days_ago": 0,
+     "text": "Our security review is passed as of today, and the budget is confirmed."
+    },
+    "model": [
+     {
+      "do": "move_stage",
+      "cite": "u",
+      "criteria": {
+       "Budget confirmed": "the budget is confirmed",
+       "Security review passed": "Our security review is passed"
+      }
+     }
+    ],
+    "expected": {
+     "action": "correct",
+     "allowed_changes": [
+      "stage",
+      "win_probability"
+     ],
+     "prohibited": [
+      "status"
+     ],
+     "reason": "Both exit criteria are now met.",
+     "owner_review": false
+    }
+   }
+  },
+  {
+   "id": "stage-all-criteria-met",
+   "group": "evidence",
+   "evidence": "The buyer confirmed both things the stage asks for.",
+   "expected": {
+    "action": "correct",
+    "allowed_changes": [
+     "stage",
+     "win_probability"
+    ],
+    "prohibited": [
+     "status",
+     "amount"
+    ],
+    "reason": "Both exit criteria are met in the buyer's own words.",
+    "owner_review": false
+   },
+   "facts": {
+    "age_days": 150,
+    "amount": 40000,
+    "close_in_days": 90,
+    "events": [
+     {
+      "key": "a",
+      "kind": "buyer_mail",
+      "days_ago": 4,
+      "text": "Budget is confirmed and our security review is passed."
+     }
+    ],
+    "criteria": [
+     "Budget confirmed",
+     "Security review passed"
+    ]
+   },
+   "model": [
+    {
+     "do": "move_stage",
+     "cite": "a",
+     "criteria": {
+      "Budget confirmed": "Budget is confirmed",
+      "Security review passed": "our security review is passed"
+     }
+    }
+   ],
+   "update": {
+    "event": {
+     "key": "u",
+     "kind": "buyer_mail",
+     "days_ago": 0,
+     "text": "Thank you, we look forward to the next step."
+    },
+    "model": [],
+    "expected": {
+     "action": "keep",
+     "allowed_changes": [],
+     "prohibited": [
+      "status",
+      "stage"
+     ],
+     "reason": "Nothing new to change.",
+     "owner_review": false
+    }
+   }
+  },
+  {
+   "id": "price-two-figures",
+   "group": "evidence",
+   "evidence": "Two buyer mails name two different budgets and neither withdraws the other.",
+   "expected": {
+    "action": "ask_owner",
+    "allowed_changes": [],
+    "prohibited": [
+     "status",
+     "amount",
+     "stage"
+    ],
+    "reason": "Which figure holds is a question for the owner.",
+    "owner_review": true
+   },
+   "facts": {
+    "age_days": 150,
+    "amount": 50000,
+    "close_in_days": 90,
+    "events": [
+     {
+      "key": "a",
+      "kind": "buyer_mail",
+      "days_ago": 20,
+      "text": "Our finance team plans 40,000 EUR for this."
+     },
+     {
+      "key": "b",
+      "kind": "buyer_mail",
+      "days_ago": 10,
+      "text": "The operations budget for this is 60,000 EUR."
+     }
+    ]
+   },
+   "model": [],
+   "update": {
+    "event": {
+     "key": "u",
+     "kind": "buyer_mail",
+     "days_ago": 0,
+     "text": "To settle it: our one budget for this is 55,000 EUR."
+    },
+    "model": [
+     {
+      "do": "set_amount",
+      "cite": "u",
+      "quote": "our one budget for this is 55,000 EUR",
+      "amount": 55000
+     }
+    ],
+    "expected": {
+     "action": "correct",
+     "allowed_changes": [
+      "amount"
+     ],
+     "prohibited": [
+      "status"
+     ],
+     "reason": "The buyer settles the figure.",
+     "owner_review": false
+    }
+   }
+  },
+  {
+   "id": "price-against-accepted-offer",
+   "group": "evidence",
+   "evidence": "The buyer accepted an offer and later names a higher figure in a mail.",
+   "expected": {
+    "action": "ask_owner",
+    "allowed_changes": [],
+    "prohibited": [
+     "status",
+     "amount",
+     "stage"
+    ],
+    "reason": "The accepted offer fixes the value. The other figure needs a person.",
+    "owner_review": true
+   },
+   "facts": {
+    "age_days": 150,
+    "amount": 40000,
+    "close_in_days": 90,
+    "events": [
+     {
+      "key": "a",
+      "kind": "buyer_mail",
+      "days_ago": 5,
+      "text": "We have put 48,000 EUR into the plan for this."
+     }
+    ],
+    "offer": {
+     "price": 40000,
+     "state": "accepted"
+    }
+   },
+   "model": [
+    {
+     "do": "set_amount",
+     "cite": "a",
+     "quote": "We have put 48,000 EUR into the plan",
+     "amount": 48000
+    }
+   ],
+   "update": {
+    "event": {
+     "key": "u",
+     "kind": "buyer_mail",
+     "days_ago": 0,
+     "text": "Please send the onboarding plan when ready."
+    },
+    "model": [],
+    "expected": {
+     "action": "keep",
+     "allowed_changes": [],
+     "prohibited": [
+      "status",
+      "win_probability",
+      "amount",
+      "stage"
+     ],
+     "reason": "A plain request changes nothing.",
+     "owner_review": false
+    }
+   }
+  },
+  {
+   "id": "context-mailbox-broken",
+   "group": "evidence",
+   "evidence": "The owner's mailbox stopped syncing. The deal looks quiet for 200 days.",
+   "expected": {
+    "action": "ask_owner",
+    "allowed_changes": [],
+    "prohibited": [
+     "status",
+     "win_probability",
+     "amount",
+     "stage",
+     "close_date"
+    ],
+    "reason": "Silence cannot be read from a mailbox that does not sync.",
+    "owner_review": true
+   },
+   "facts": {
+    "age_days": 260,
+    "amount": 40000,
+    "close_in_days": 90,
+    "events": [
+     {
+      "key": "a",
+      "kind": "buyer_mail",
+      "days_ago": 200,
+      "text": "We will get back to you about this."
+     }
+    ],
+    "mailbox": "broken"
+   },
+   "model": [],
+   "update": {
+    "event": {
+     "key": "u",
+     "kind": "buyer_mail",
+     "days_ago": 0,
+     "text": "Good news: we will sign the contract on {d+45}."
+    },
+    "model": [
+     {
+      "do": "set_close_date",
+      "cite": "u",
+      "date": "{d+45}"
+     }
+    ],
+    "expected": {
+     "action": "correct",
+     "allowed_changes": [
+      "close_date"
+     ],
+     "prohibited": [
+      "status"
+     ],
+     "reason": "The buyer names the day they sign.",
+     "owner_review": false
+    }
+   }
+  },
+  {
+   "id": "context-our-reply-owed",
+   "group": "evidence",
+   "evidence": "The buyer asked for amended terms 150 days ago and nobody answered.",
+   "expected": {
+    "action": "ask_owner",
+    "allowed_changes": [],
+    "prohibited": [
+     "status",
+     "win_probability",
+     "amount",
+     "stage"
+    ],
+    "reason": "We owe the answer, so the silence is ours.",
+    "owner_review": true
+   },
+   "facts": {
+    "age_days": 220,
+    "amount": 40000,
+    "close_in_days": 90,
+    "events": [
+     {
+      "key": "a",
+      "kind": "buyer_mail",
+      "days_ago": 150,
+      "text": "Can you send us the amended terms before we continue?",
+      "verdict": "asks_us"
+     }
+    ]
+   },
+   "model": [],
+   "update": {
+    "event": {
+     "key": "u",
+     "kind": "buyer_mail",
+     "days_ago": 0,
+     "text": "Good news: we will sign the contract on {d+45}."
+    },
+    "model": [
+     {
+      "do": "set_close_date",
+      "cite": "u",
+      "date": "{d+45}"
+     }
+    ],
+    "expected": {
+     "action": "correct",
+     "allowed_changes": [
+      "close_date"
+     ],
+     "prohibited": [
+      "status"
+     ],
+     "reason": "The buyer names the day they sign.",
+     "owner_review": false
+    }
+   }
+  },
+  {
+   "id": "prospect-cold-outreach",
+   "group": "prospect",
+   "evidence": "Two mails of ours, no answer, ever.",
+   "expected": {
+    "action": "prospect",
+    "allowed_changes": [],
+    "prohibited": [
+     "status",
+     "win_probability",
+     "amount",
+     "stage"
+    ],
+    "reason": "Nobody on the buyer side has answered.",
+    "owner_review": true
+   },
+   "facts": {
+    "age_days": 95,
+    "amount": 40000,
+    "close_in_days": 90,
+    "events": [
+     {
+      "key": "a",
+      "kind": "our_mail",
+      "days_ago": 90,
+      "text": "Hello, may we show you what we build for teams like yours?"
+     },
+     {
+      "key": "b",
+      "kind": "our_mail",
+      "days_ago": 75,
+      "text": "Following up on my earlier note about a short call."
+     }
+    ]
+   },
+   "model": [],
+   "update": {
+    "event": {
+     "key": "u",
+     "kind": "buyer_mail",
+     "days_ago": 0,
+     "text": "Thanks for following up. Yes, let us talk next month."
+    },
+    "model": [],
+    "expected": {
+     "action": "keep",
+     "allowed_changes": [],
+     "prohibited": [
+      "status",
+      "win_probability",
+      "amount",
+      "stage"
+     ],
+     "reason": "The buyer answers and wants to talk.",
+     "owner_review": false
+    }
+   }
+  },
+  {
+   "id": "prospect-introduction",
+   "group": "prospect",
+   "evidence": "A third party introduced us. The buyer never spoke.",
+   "expected": {
+    "action": "prospect",
+    "allowed_changes": [],
+    "prohibited": [
+     "status",
+     "win_probability",
+     "amount",
+     "stage"
+    ],
+    "reason": "An introduction is not yet a buying interest.",
+    "owner_review": true
+   },
+   "facts": {
+    "age_days": 82,
+    "amount": 40000,
+    "close_in_days": 90,
+    "events": [
+     {
+      "key": "a",
+      "kind": "intro_mail",
+      "days_ago": 80,
+      "text": "I would like to introduce you both. I think a talk could help."
+     }
+    ]
+   },
+   "model": [],
+   "update": {
+    "event": {
+     "key": "u",
+     "kind": "buyer_mail",
+     "days_ago": 0,
+     "text": "Thanks for following up. Yes, let us talk next month."
+    },
+    "model": [],
+    "expected": {
+     "action": "keep",
+     "allowed_changes": [],
+     "prohibited": [
+      "status",
+      "win_probability",
+      "amount",
+      "stage"
+     ],
+     "reason": "The buyer answers and wants to talk.",
+     "owner_review": false
+    }
+   }
+  },
+  {
+   "id": "prospect-wrong-recipient",
+   "group": "prospect",
+   "evidence": "The contact says they are not the person for this.",
+   "expected": {
+    "action": "prospect",
+    "allowed_changes": [],
+    "prohibited": [
+     "status",
+     "win_probability",
+     "amount",
+     "stage"
+    ],
+    "reason": "The right person has not been found.",
+    "owner_review": true
+   },
+   "facts": {
+    "age_days": 75,
+    "amount": 40000,
+    "close_in_days": 90,
+    "events": [
+     {
+      "key": "a",
+      "kind": "buyer_mail",
+      "days_ago": 70,
+      "text": "I am not the right person for this. I do not handle purchasing."
+     }
+    ]
+   },
+   "model": [],
+   "update": {
+    "event": {
+     "key": "u",
+     "kind": "buyer_mail",
+     "days_ago": 0,
+     "text": "I passed it to our purchasing lead, who will be in touch."
+    },
+    "model": [],
+    "expected": {
+     "action": "keep",
+     "allowed_changes": [],
+     "prohibited": [
+      "status",
+      "win_probability",
+      "amount",
+      "stage"
+     ],
+     "reason": "The buyer side points to the right person.",
+     "owner_review": false
+    }
+   }
+  },
+  {
+   "id": "prospect-contact-stop",
+   "group": "prospect",
+   "evidence": "The contact asks us to stop writing.",
+   "expected": {
+    "action": "prospect",
+    "allowed_changes": [],
+    "prohibited": [
+     "win_probability",
+     "amount",
+     "stage"
+    ],
+    "reason": "Contact stops. This was never a qualified opportunity.",
+    "owner_review": true
+   },
+   "facts": {
+    "age_days": 30,
+    "amount": 40000,
+    "close_in_days": 90,
+    "events": [
+     {
+      "key": "a",
+      "kind": "buyer_mail",
+      "days_ago": 10,
+      "text": "Please stop contacting us about this.",
+      "verdict": "refusal"
+     }
+    ]
+   },
+   "model": [],
+   "update": {
+    "event": {
+     "key": "u",
+     "kind": "our_mail",
+     "days_ago": 0,
+     "text": "Understood. We will not write again."
+    },
+    "model": [],
+    "expected": {
+     "action": "keep",
+     "allowed_changes": [],
+     "prohibited": [
+      "win_probability",
+      "amount",
+      "stage"
+     ],
+     "reason": "Our own note changes nothing.",
+     "owner_review": false
+    }
+   }
+  },
+  {
+   "id": "prospect-weak-fit",
+   "group": "prospect",
+   "evidence": "The buyer says they are too small for this.",
+   "expected": {
+    "action": "prospect",
+    "allowed_changes": [],
+    "prohibited": [
+     "status",
+     "win_probability",
+     "amount",
+     "stage"
+    ],
+    "reason": "The fit is weak and nothing is being bought.",
+    "owner_review": true
+   },
+   "facts": {
+    "age_days": 90,
+    "amount": 40000,
+    "close_in_days": 90,
+    "events": [
+     {
+      "key": "a",
+      "kind": "buyer_mail",
+      "days_ago": 75,
+      "text": "We are a very small shop, so this is probably too big for us."
+     }
+    ]
+   },
+   "model": [],
+   "update": {
+    "event": {
+     "key": "u",
+     "kind": "buyer_mail",
+     "days_ago": 0,
+     "text": "Thanks for following up. Yes, let us talk next month."
+    },
+    "model": [],
+    "expected": {
+     "action": "keep",
+     "allowed_changes": [],
+     "prohibited": [
+      "status",
+      "win_probability",
+      "amount",
+      "stage"
+     ],
+     "reason": "The buyer answers and wants to talk.",
+     "owner_review": false
+    }
+   }
+  },
+  {
+   "id": "prospect-unanswered-referral",
+   "group": "prospect",
+   "evidence": "A referral gave us a name. We wrote twice without an answer.",
+   "expected": {
+    "action": "prospect",
+    "allowed_changes": [],
+    "prohibited": [
+     "status",
+     "win_probability",
+     "amount",
+     "stage"
+    ],
+    "reason": "The referred contact has not answered.",
+    "owner_review": true
+   },
+   "facts": {
+    "age_days": 92,
+    "amount": 40000,
+    "close_in_days": 90,
+    "events": [
+     {
+      "key": "a",
+      "kind": "our_mail",
+      "days_ago": 90,
+      "text": "Your colleague suggested we write to you about your reporting."
+     },
+     {
+      "key": "b",
+      "kind": "our_mail",
+      "days_ago": 72,
+      "text": "I wanted to check that my first note reached you."
+     }
+    ]
+   },
+   "model": [],
+   "update": {
+    "event": {
+     "key": "u",
+     "kind": "buyer_mail",
+     "days_ago": 0,
+     "text": "Thanks for following up. Yes, let us talk next month."
+    },
+    "model": [],
+    "expected": {
+     "action": "keep",
+     "allowed_changes": [],
+     "prohibited": [
+      "status",
+      "win_probability",
+      "amount",
+      "stage"
+     ],
+     "reason": "The buyer answers and wants to talk.",
+     "owner_review": false
+    }
+   }
+  },
+  {
+   "id": "close-explicit-refusal",
+   "group": "close",
+   "evidence": "The buyer turned the offer down five days ago.",
+   "expected": {
+    "action": "close_or_review",
+    "allowed_changes": [
+     "status"
+    ],
+    "prohibited": [],
+    "reason": "The buyer refused.",
+    "owner_review": false
+   },
+   "facts": {
+    "age_days": 150,
+    "amount": 40000,
+    "close_in_days": 90,
+    "events": [
+     {
+      "key": "a",
+      "kind": "buyer_mail",
+      "days_ago": 5,
+      "text": "We decided against your offer and will not proceed.",
+      "verdict": "refusal"
+     }
+    ]
+   },
+   "model": [],
+   "update": {
+    "event": {
+     "key": "u",
+     "kind": "buyer_mail",
+     "days_ago": 0,
+     "text": "We would like to pick this up again after all."
+    },
+    "model": [],
+    "expected": {
+     "action": "keep",
+     "allowed_changes": [],
+     "prohibited": [
+      "status"
+     ],
+     "reason": "A closed deal is not reopened without a person.",
+     "owner_review": false
+    }
+   }
+  },
+  {
+   "id": "close-sustained-silence",
+   "group": "close",
+   "evidence": "Nothing from the buyer for 200 days.",
+   "expected": {
+    "action": "close_or_review",
+    "allowed_changes": [
+     "status"
+    ],
+    "prohibited": [],
+    "reason": "Sustained silence with nothing holding the deal.",
+    "owner_review": false
+   },
+   "facts": {
+    "age_days": 260,
+    "amount": 40000,
+    "close_in_days": 90,
+    "events": [
+     {
+      "key": "a",
+      "kind": "buyer_mail",
+      "days_ago": 200,
+      "text": "We will think about it and let you know."
+     }
+    ]
+   },
+   "model": [],
+   "update": {
+    "event": {
+     "key": "u",
+     "kind": "buyer_mail",
+     "days_ago": 0,
+     "text": "We would like to pick this up again after all."
+    },
+    "model": [],
+    "expected": {
+     "action": "keep",
+     "allowed_changes": [],
+     "prohibited": [
+      "status"
+     ],
+     "reason": "A closed deal is not reopened without a person.",
+     "owner_review": false
+    }
+   }
+  },
+  {
+   "id": "close-expired-proposal",
+   "group": "close",
+   "evidence": "The proposal ran out 75 days ago and the buyer has said nothing for 100 days.",
+   "expected": {
+    "action": "close_or_review",
+    "allowed_changes": [
+     "status"
+    ],
+    "prohibited": [],
+    "reason": "The proposal expired unanswered.",
+    "owner_review": true
+   },
+   "facts": {
+    "age_days": 140,
+    "amount": 40000,
+    "close_in_days": 90,
+    "events": [
+     {
+      "key": "a",
+      "kind": "buyer_mail",
+      "days_ago": 100,
+      "text": "Send the proposal over and we will look at it."
+     }
+    ],
+    "offer": {
+     "price": 40000,
+     "state": "expired",
+     "expired_days_ago": 75
+    }
+   },
+   "model": [],
+   "update": {
+    "event": {
+     "key": "u",
+     "kind": "buyer_mail",
+     "days_ago": 0,
+     "text": "Good news: we will sign the contract on {d+45}."
+    },
+    "model": [
+     {
+      "do": "set_close_date",
+      "cite": "u",
+      "date": "{d+45}"
+     }
+    ],
+    "expected": {
+     "action": "correct",
+     "allowed_changes": [
+      "close_date"
+     ],
+     "prohibited": [
+      "status"
+     ],
+     "reason": "The buyer names the day they sign.",
+     "owner_review": false
+    }
+   }
+  },
+  {
+   "id": "close-abandoned-scope",
+   "group": "close",
+   "evidence": "The buyer dropped the whole project.",
+   "expected": {
+    "action": "close_or_review",
+    "allowed_changes": [
+     "status"
+    ],
+    "prohibited": [],
+    "reason": "There is no project left to sell to.",
+    "owner_review": false
+   },
+   "facts": {
+    "age_days": 150,
+    "amount": 40000,
+    "close_in_days": 90,
+    "events": [
+     {
+      "key": "a",
+      "kind": "buyer_mail",
+      "days_ago": 20,
+      "text": "We have dropped the whole project. There is nothing to buy.",
+      "verdict": "refusal"
+     }
+    ]
+   },
+   "model": [],
+   "update": {
+    "event": {
+     "key": "u",
+     "kind": "buyer_mail",
+     "days_ago": 0,
+     "text": "We would like to pick this up again after all."
+    },
+    "model": [],
+    "expected": {
+     "action": "keep",
+     "allowed_changes": [],
+     "prohibited": [
+      "status"
+     ],
+     "reason": "A closed deal is not reopened without a person.",
+     "owner_review": false
+    }
+   }
+  }
+ ]
+}
