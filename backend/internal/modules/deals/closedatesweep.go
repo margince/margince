@@ -341,16 +341,12 @@ func (c *CloseDateCorrector) stageVelocityDays(ctx context.Context, pipelineID i
 	return closeDatePace{days: *medianSeconds / 86400, wonDeals: wonDeals}, nil
 }
 
-// apply runs one tier's write shape: re-verify the deal is still open
-// and live under a row lock, patch it, audit with the exact before/after
-// diff (the reversibility the 🟢 tier promises), and emit deal.updated —
-// all in one transaction. Returns the row's post-write version so a 🟡
-// staging can bind to exactly what the human will see.
-// Returns the row's post-write version and whether a domain write actually
-// happened — the caller records the latter in the run's ledger, because a tier
-// that decided to correct and then wrote nothing must not be counted as one.
+// apply runs one tier's write in one transaction. Under a row lock it checks
+// that the deal is still open and live, then patches it. The audit row holds the
+// exact before and after, which is what makes the write reversible. It reports
+// whether a write happened, because the run's ledger must not count a tier that
+// decided to correct and wrote nothing.
 func (c *CloseDateCorrector) apply(ctx context.Context, cand closeDateCandidate, correction string, evidence CorrectionEvidence, runID ids.UUID, build func(*storekit.Patch, lockedDeal), extra map[string]any, missed bool) (bool, error) {
-	var version int64
 	var wrote bool
 	err := c.db.Tx(ctx, func(tx pgx.Tx) error {
 		// The owner first, before any row lock: the bind waits for
@@ -377,23 +373,10 @@ func (c *CloseDateCorrector) apply(ctx context.Context, cand closeDateCandidate,
 		if DealStatus(row.status) != DealOpen {
 			return nil
 		}
-		version = row.version
 		if !mayWrite {
 			return nil
 		}
-		// A deal edited or handed over since the page was read waits for the
-		// next pass to judge it again. So does a changed horizon.
-		if same, err := cand.stillAssessed(ctx, tx, row); err != nil || !same {
-			return err
-		}
-		if stands, err := c.evidenceStands(ctx, tx, cand); err != nil || !stands {
-			return err
-		}
-		// The kill switch is read here rather than once per pass. An operator
-		// who switches maintenance off mid-sweep stops the next deal's write.
-		// A halted write is not a failure; the pass carries on assessing.
-		on, err := maintenanceMayWrite(ctx, tx)
-		if err != nil || !on {
+		if stands, err := c.judgmentStands(ctx, tx, cand, row); err != nil || !stands {
 			return err
 		}
 		patch := storekit.NewPatch()
@@ -417,13 +400,24 @@ func (c *CloseDateCorrector) apply(ctx context.Context, cand closeDateCandidate,
 		}); err != nil {
 			return err
 		}
-		if err := tx.QueryRow(ctx, `SELECT version FROM deal WHERE id = $1`, cand.id).Scan(&version); err != nil {
-			return err
-		}
 		wrote = true
 		return nil
 	})
 	return wrote, err
+}
+
+// judgmentStands reports whether what the page judged may still be written. A
+// deal edited or handed over since waits for the next pass, as does a changed
+// horizon. The maintenance switch is read per deal, so that turning it off in
+// the middle of a pass stops the next write.
+func (c *CloseDateCorrector) judgmentStands(ctx context.Context, tx pgx.Tx, cand closeDateCandidate, row lockedDeal) (bool, error) {
+	if same, err := cand.stillAssessed(ctx, tx, row); err != nil || !same {
+		return false, err
+	}
+	if stands, err := c.evidenceStands(ctx, tx, cand); err != nil || !stands {
+		return false, err
+	}
+	return maintenanceMayWrite(ctx, tx)
 }
 
 func dateString(t *time.Time) *string {
