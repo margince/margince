@@ -30317,6 +30317,33 @@ paths:
         '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/ValidationError' }
 
+  /dedupe/candidates/dismissals:
+    post:
+      tags: [Contacts]
+      operationId: dismissDedupeCandidates
+      security: [ { cookieAuth: [] }, { bearerAuth: [] } ]
+      x-agent-access: human-only
+      x-human-only-reason: covered
+      summary: 'Dismiss a group of open pairs at once ("Not the same" for every pair of a case).'
+      description: |
+        Each pair is dismissed as `not_a_duplicate` is on the single route: the same write
+        authority over either record, the same audit row per pair, each undoable on its own.
+        All of them are dismissed or none is. `403` when the caller may decide any one of them
+        on neither end, `404` for a pair the caller cannot read, `409 already_disposed` when any
+        pair is no longer open.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DismissDedupeCandidatesRequest' }
+      responses:
+        '204': { description: Every listed pair is dismissed. }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
   /dedupe/candidates/{id}/undo:
     parameters:
       - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
@@ -52967,6 +52994,18 @@ components:
       properties:
         disposition: { type: string, enum: [merge, not_a_duplicate] }
         winner_id: { type: [string, 'null'], format: uuid, description: 'Required for merge: the surviving record, which must be one of the pair.', x-names-record: [archiveContact, archiveCompany] }
+    DismissDedupeCandidatesRequest:
+      type: object
+      additionalProperties: false
+      required: [candidate_ids]
+      properties:
+        candidate_ids:
+          type: array
+          minItems: 1
+          maxItems: 100
+          uniqueItems: true
+          items: { type: string, format: uuid }
+          description: 'The open pairs to dismiss, as the review listed them.'
     DedupeEvidence:
       type: object
       description: One field of a pair's detection-time evidence.

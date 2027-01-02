@@ -89,6 +89,23 @@ func (h Handlers) DisposeDedupeCandidate(w http.ResponseWriter, r *http.Request,
 	h.writeDedupeCandidate(w, r, row)
 }
 
+// DismissDedupeCandidates dismisses a group of open pairs at once.
+func (h Handlers) DismissDedupeCandidates(w http.ResponseWriter, r *http.Request) {
+	var req contactsapi.DismissDedupeCandidatesRequest
+	if !httperr.Decode(w, r, &req) {
+		return
+	}
+	candidateIDs := make([]ids.UUID, len(req.CandidateIds))
+	for i, id := range req.CandidateIds {
+		candidateIDs[i] = ids.UUID(id)
+	}
+	if err := h.store.DismissDedupeCandidates(r.Context(), candidateIDs); err != nil {
+		writeStoreErr(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
 // UndoDedupeDisposition re-opens a dismissed pair (DH-EXT-2).
 func (h Handlers) UndoDedupeDisposition(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
 	row, err := h.store.UndoDedupeDisposition(r.Context(), ids.UUID(id))

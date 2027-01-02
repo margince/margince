@@ -20245,6 +20245,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/dedupe/candidates/dismissals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Dismiss a group of open pairs at once ("Not the same" for every pair of a case).
+         * @description Each pair is dismissed as `not_a_duplicate` is on the single route: the same write
+         *     authority over either record, the same audit row per pair, each undoable on its own.
+         *     All of them are dismissed or none is. `403` when the caller may decide any one of them
+         *     on neither end, `404` for a pair the caller cannot read, `409 already_disposed` when any
+         *     pair is no longer open.
+         */
+        post: operations["dismissDedupeCandidates"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/dedupe/candidates/{id}/undo": {
         parameters: {
             query?: never;
@@ -36333,6 +36357,10 @@ export interface components {
              * @description Required for merge: the surviving record, which must be one of the pair.
              */
             winner_id?: string | null;
+        };
+        DismissDedupeCandidatesRequest: {
+            /** @description The open pairs to dismiss, as the review listed them. */
+            candidate_ids: string[];
         };
         /** @description One field of a pair's detection-time evidence. */
         DedupeEvidence: {
@@ -104660,6 +104688,33 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["DedupeCandidate"];
                 };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    dismissDedupeCandidates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DismissDedupeCandidatesRequest"];
+            };
+        };
+        responses: {
+            /** @description Every listed pair is dismissed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];

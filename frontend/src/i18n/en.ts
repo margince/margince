@@ -26379,6 +26379,8 @@ export const en = {
   "contactCase.notAllowed.tooLarge":
     "This group is too large to merge at once. Decide its pairs one at a time below.",
   "contactCase.pair.notSame": "Not the same person",
+  "contactCase.pair.notSameAll_one": "Not the same person: {count} pair",
+  "contactCase.pair.notSameAll_other": "Not the same person: all {count} pairs",
   "contactCase.pair.mergeTwo": "Merge these two",
   "contactCase.pair.keep": "Keep {name}",
   "contactCase.pair.refused":

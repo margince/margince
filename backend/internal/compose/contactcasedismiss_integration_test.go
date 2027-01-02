@@ -106,3 +106,38 @@ func TestAReadSeatOwnerMayNotDismissAColleaguesPair(t *testing.T) {
 		t.Fatalf("a read seat's dismissal = %v, want 403", err)
 	}
 }
+
+// A group dismissal is all or none. A pair the caller may not decide leaves
+// every pair open. An owner of one end of each pair dismisses them together.
+func TestDismissingAGroupOfPairsIsAllOrNone(t *testing.T) {
+	t.Parallel()
+	c := setupCases(t)
+	members := c.seedCase(t, c.e.Rep1, c.e.Rep1, c.e.Rep3)
+	rep, stranger := c.rep(c.e.Rep1), c.rep(c.e.Rep3)
+	before := c.read(rep, t, members[0])
+	var pairs []ids.UUID
+	for _, e := range before.Edges {
+		pairs = append(pairs, ids.UUID(e.PairId))
+	}
+	if len(pairs) < 2 {
+		t.Fatalf("the case holds %d pairs, want at least 2", len(pairs))
+	}
+
+	if err := c.store.DismissDedupeCandidates(stranger, pairs); !errors.Is(err, apperrors.ErrPermissionDenied) && !errors.Is(err, apperrors.ErrNotFound) {
+		t.Fatalf("a group dismissal by a rep who owns none of the pairs = %v, want 403 or 404", err)
+	}
+	if got := len(c.read(rep, t, members[0]).Edges); got != len(pairs) {
+		t.Fatalf("a refused group dismissal changed the case: %d pairs, want %d", got, len(pairs))
+	}
+	if err := c.store.DismissDedupeCandidates(rep, pairs); err != nil {
+		t.Fatalf("an owner dismissing the group: %v", err)
+	}
+	for _, e := range c.read(rep, t, members[0]).Edges {
+		if e.Status != contactsapi.ContactCaseEdgeStatusNotADuplicate {
+			t.Errorf("pair %s is still %s after the group dismissal", e.PairId, e.Status)
+		}
+	}
+	if err := c.store.DismissDedupeCandidates(rep, pairs); !errors.Is(err, apperrors.ErrConflict) {
+		t.Fatalf("dismissing the group again = %v, want a conflict", err)
+	}
+}

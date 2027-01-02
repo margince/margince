@@ -3928,6 +3928,12 @@ type DismissContactMomentRequest struct {
 	EvidenceFingerprint string `json:"evidence_fingerprint"`
 }
 
+// DismissDedupeCandidatesRequest defines model for DismissDedupeCandidatesRequest.
+type DismissDedupeCandidatesRequest struct {
+	// CandidateIds The open pairs to dismiss, as the review listed them.
+	CandidateIds []openapi_types.UUID `json:"candidate_ids" unique:"items"`
+}
+
 // DismissRelationshipNudgeRequest defines model for DismissRelationshipNudgeRequest.
 type DismissRelationshipNudgeRequest struct {
 	// Days How long the contact stays off the lane, counted from now. A COUNT rather than
@@ -5483,6 +5489,9 @@ type DismissRelationshipNudgeJSONRequestBody = DismissRelationshipNudgeRequest
 
 // SaveContactResearchJSONRequestBody defines body for SaveContactResearch for application/json ContentType.
 type SaveContactResearchJSONRequestBody = SaveContactResearchRequest
+
+// DismissDedupeCandidatesJSONRequestBody defines body for DismissDedupeCandidates for application/json ContentType.
+type DismissDedupeCandidatesJSONRequestBody = DismissDedupeCandidatesRequest
 
 // DisposeDedupeCandidateJSONRequestBody defines body for DisposeDedupeCandidate for application/json ContentType.
 type DisposeDedupeCandidateJSONRequestBody = DedupeDispositionRequest

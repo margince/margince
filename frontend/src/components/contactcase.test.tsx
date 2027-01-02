@@ -754,6 +754,33 @@ describe("deciding one pair inside the review", () => {
     expect(posted).toEqual([{ disposition: "not_a_duplicate" }]);
   });
 
+  it("dismisses every open pair of the case in one request", async () => {
+    let reads = 0;
+    const posted: unknown[] = [];
+    stubWithSession(
+      {
+        [`GET ${CASE_PATH}`]: () => {
+          reads += 1;
+          return jsonResponse(contactCase({ revision: `rev-${reads}` }));
+        },
+        "POST /dedupe/candidates/dismissals": (body) => {
+          posted.push(body);
+          return noContent();
+        },
+      },
+      {},
+    );
+    const user = userEvent.setup();
+    mountWithToasts();
+    await user.click(
+      await screen.findByRole("button", {
+        name: /^Not the same person: all \d+ pairs$/,
+      }),
+    );
+    await waitFor(() => expect(reads).toBe(2));
+    expect(posted).toHaveLength(1);
+  });
+
   it("merges a too-large case's pair into the kept contact, and stales both ends", async () => {
     const posted: unknown[] = [];
     const merge = expectBody({ disposition: "merge", winner_id: BEN });
