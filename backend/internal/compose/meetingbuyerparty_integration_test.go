@@ -24,7 +24,8 @@ import (
 )
 
 // heldMeeting writes a held meeting on the deal as calendar capture stores it:
-// the syncing seat as its From participant, then the attendees.
+// the syncing seat as its From participant, then the attendees. A colleague
+// marked it as about the deal.
 func (f *authorshipFixture) heldMeeting(seat string, attendees ...string) ids.UUID {
 	f.t.Helper()
 	var id ids.UUID
@@ -45,7 +46,8 @@ func (f *authorshipFixture) heldMeeting(seat string, attendees ...string) ids.UU
 				return err
 			}
 		}
-		_, err := tx.Exec(ctx, `INSERT INTO activity_link (activity_id, entity_type, deal_id) VALUES ($1, 'deal', $2)`, id, f.dealID.UUID)
+		_, err := tx.Exec(ctx, `INSERT INTO activity_link (activity_id, entity_type, deal_id, deal_relevance, relevance_source)
+			VALUES ($1, 'deal', $2, 'relevant', 'human')`, id, f.dealID.UUID)
 		return err
 	}); err != nil {
 		f.t.Fatal(err)
