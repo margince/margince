@@ -15,7 +15,7 @@ import (
 func TestThePromptStatesTheLimitsTheGuardsHold(t *testing.T) {
 	t.Parallel()
 	fence := promptfence.New()
-	if system := SystemFor(fence, ""); !strings.Contains(system, fmt.Sprintf("at most %d months after today", maxMonthsAhead)) {
+	if system := SystemFor(fence, "", true); !strings.Contains(system, fmt.Sprintf("at most %d months after today", maxMonthsAhead)) {
 		t.Errorf("system prompt does not name the %d-month close-date limit:\n%s", maxMonthsAhead, system)
 	}
 	in := guardInput()

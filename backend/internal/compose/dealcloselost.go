@@ -12,7 +12,6 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
-	"slices"
 	"strings"
 	"time"
 
@@ -29,10 +28,8 @@ import (
 	"github.com/margince/margince/backend/internal/platform/config"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
-	"github.com/margince/margince/backend/internal/shared/kernel/viability"
 )
 
 // marginceActorID names Margince in the audit trail of a change it makes for
@@ -80,7 +77,7 @@ func (c silentDealCloser) CloseWorkspace(ctx context.Context) (int, error) {
 	var due []closeDecision
 	err := database.WithTx(ctx, c.pool, func(tx pgx.Tx) error {
 		var err error
-		due, err = closeDecisions(ctx, tx, now, nil)
+		due, err = closeCandidates(ctx, tx, now, nil)
 		return err
 	})
 	if err != nil {
@@ -103,8 +100,8 @@ func (c silentDealCloser) CloseWorkspace(ctx context.Context) (int, error) {
 
 // closeOne closes one deal as its owner's agent. The close reads the owner's
 // grants in its own transaction, before the deal row lock. Under that lock the
-// owner's switch must be on and the deal still due. The re-check reads the
-// deal's activities under their lock, so no verdict can change before commit.
+// rule judges the deal again. The re-check reads the deal's activities under
+// their lock, so no verdict can change before commit.
 func (c silentDealCloser) closeOne(ctx context.Context, decision closeDecision, now time.Time) (bool, error) {
 	return c.deals.CloseAsLost(ctx, deals.CloseLostInput{
 		DealID: decision.deal, Owner: decision.owner, ReasonCode: decision.code, Reason: decision.reason,
@@ -113,12 +110,15 @@ func (c silentDealCloser) closeOne(ctx context.Context, decision closeDecision, 
 			return activities.LockDealActivitiesTx(ctx, tx, decision.deal.UUID)
 		},
 		StillDue: func(ctx context.Context, tx pgx.Tx) (bool, error) {
-			mode, err := approvals.AutoApplyModeTx(ctx, tx, decision.owner, deals.DealCloseLostKind)
-			if err != nil || mode != approvals.ModeAuto {
+			again, err := closeAssessments(ctx, tx, now, []ids.UUID{decision.deal.UUID})
+			if err != nil || len(again) != 1 {
 				return false, err
 			}
-			again, err := closeDecisions(ctx, tx, now, []ids.UUID{decision.deal.UUID})
-			return len(again) == 1 && again[0] == decision, err
+			if reason := again[0].standing.reason; reason != closeDue {
+				c.log.InfoContext(ctx, "a silent deal is no longer due to close", "deal_id", decision.deal, "reason", reason)
+				return false, nil
+			}
+			return again[0].decision == decision, nil
 		},
 		Record: func(ctx context.Context, tx pgx.Tx) (ids.UUID, error) {
 			return c.recordOnTimeline(ctx, tx, decision)
@@ -165,23 +165,64 @@ func (c silentDealCloser) recordOnTimeline(ctx context.Context, tx pgx.Tx, decis
 	return ids.UUID(note.Id), nil
 }
 
-// closeDecisions reads the open deals the check would close now, narrowed to
-// only when it is not nil. The run and the re-check under the row lock both
-// read it.
-func closeDecisions(ctx context.Context, tx pgx.Tx, now time.Time, only []ids.UUID) ([]closeDecision, error) {
-	threshold, err := config.StoredApplyTx(ctx, tx, config.Bound(ctx), deals.SilentCloseDays)
-	if err != nil {
-		return nil, fmt.Errorf("compose: reading the silent close threshold: %w", err)
+// closeAssessment is one open deal and what the close rule made of it.
+type closeAssessment struct {
+	decision closeDecision
+	standing closeStanding
+	facts    closeFacts
+}
+
+// closeCandidates reads the open deals the run tries to close, narrowed to only
+// when it is not nil. It leaves each owner's switch to that deal's own close,
+// so one failed read stops one deal.
+func closeCandidates(ctx context.Context, tx pgx.Tx, now time.Time, only []ids.UUID) ([]closeDecision, error) {
+	assumedOn := func(context.Context, pgx.Tx, ids.UUID, string) (approvals.AutonomyMode, error) {
+		return approvals.ModeAuto, nil
 	}
-	zone, err := installationZoneTx(ctx, tx)
+	assessed, err := assessCloses(ctx, tx, now, only, assumedOn)
 	if err != nil {
 		return nil, err
 	}
+	var out []closeDecision
+	for _, a := range assessed {
+		if a.standing.reason == closeDue {
+			out = append(out, a.decision)
+		}
+	}
+	return out, nil
+}
+
+// closeAssessments judges the deals in only by the whole close rule. The
+// re-check under the row lock and the deal card both read it.
+func closeAssessments(ctx context.Context, tx pgx.Tx, now time.Time, only []ids.UUID) ([]closeAssessment, error) {
+	return assessCloses(ctx, tx, now, only, approvals.AutoApplyModeTx)
+}
+
+// assessCloses reads and judges each open deal, narrowed to only when it is not nil.
+func assessCloses(
+	ctx context.Context, tx pgx.Tx, now time.Time, only []ids.UUID, switchOf switchReader,
+) ([]closeAssessment, error) {
 	coverage := AssuranceCoverage(ctx, tx, now)
 	subjects, err := assuranceSubjects(ctx, tx, now, coverage, only)
 	if err != nil {
 		return nil, err
 	}
+	rules, err := closeRulesAt(ctx, tx, now)
+	if err != nil {
+		return nil, err
+	}
+	return judgeCloses(ctx, tx, rules, coverage, subjects, switchOf)
+}
+
+// switchReader reads one owner's close switch, holding it or not.
+type switchReader func(ctx context.Context, tx pgx.Tx, rep ids.UUID, kind string) (approvals.AutonomyMode, error)
+
+// judgeCloses applies the close rule to subjects already read, in their order.
+func judgeCloses(
+	ctx context.Context, tx pgx.Tx, rules closeRules, coverage []assurance.SourceCoverage,
+	subjects []assurance.Subject, switchOf switchReader,
+) ([]closeAssessment, error) {
+	now := rules.now
 	facts, err := closeFactsFor(ctx, tx, now, subjects)
 	if err != nil {
 		return nil, err
@@ -190,22 +231,47 @@ func closeDecisions(ctx context.Context, tx pgx.Tx, now time.Time, only []ids.UU
 	if err != nil {
 		return nil, err
 	}
-	backfilled, err := capture.StakeholderBackfillDoneTx(ctx, tx)
-	if err != nil {
-		return nil, err
-	}
-	var out []closeDecision
+	switches := map[ids.UUID]bool{}
+	out := make([]closeAssessment, 0, len(subjects))
 	for _, subject := range subjects {
 		dealFacts := facts[subject.DealID]
-		owner, err := ids.Parse(subject.Owner)
-		if err != nil || !mailRead(&owner, dealFacts.mailboxes) {
-			continue
+		if owner, err := ids.Parse(subject.Owner); err == nil {
+			on, known := switches[owner]
+			if !known {
+				mode, err := switchOf(ctx, tx, owner, deals.DealCloseLostKind)
+				if err != nil {
+					return nil, fmt.Errorf("compose: reading the owner's close switch: %w", err)
+				}
+				on = mode == approvals.ModeAuto
+				switches[owner] = on
+			}
+			dealFacts.switchedOn, dealFacts.mailRead = on, mailRead(&owner, dealFacts.mailboxes)
 		}
-		if decision, ok := decideClose(subject, dealFacts, threshold, now, zone, !backfilled); ok {
-			out = append(out, decision)
-		}
+		decision, standing := decideClose(subject, dealFacts, rules)
+		out = append(out, closeAssessment{decision: decision, standing: standing, facts: dealFacts})
 	}
 	return out, nil
+}
+
+// closeRulesAt reads the installation's half of the close rule.
+func closeRulesAt(ctx context.Context, tx pgx.Tx, now time.Time) (closeRules, error) {
+	threshold, err := config.StoredApplyTx(ctx, tx, config.Bound(ctx), deals.SilentCloseDays)
+	if err != nil {
+		return closeRules{}, fmt.Errorf("compose: reading the silent close threshold: %w", err)
+	}
+	writes, err := config.StoredApplyTx(ctx, tx, config.Bound(ctx), deals.MaintenanceWritesEnabled)
+	if err != nil {
+		return closeRules{}, fmt.Errorf("compose: reading whether updates are paused: %w", err)
+	}
+	zone, err := installationZoneTx(ctx, tx)
+	if err != nil {
+		return closeRules{}, err
+	}
+	backfilled, err := capture.StakeholderBackfillDoneTx(ctx, tx)
+	if err != nil {
+		return closeRules{}, err
+	}
+	return closeRules{threshold: threshold, now: now, zone: zone, silenceHeld: !backfilled, paused: !writes}, nil
 }
 
 // closeMailRead answers whether every mailbox a deal's customer mail came
@@ -225,45 +291,6 @@ func closeMailRead(
 	return dealMailCovered(sourceChecked(coverage, sourceMail), byOwner, byConnection), nil
 }
 
-// decideClose is the rule; it needs the owner's mail read on time. It closes
-// nothing while a wait, an accepted meeting or an owed reply is open. Else a
-// deal closes when the customer refused, or after threshold days of silence.
-// While silenceHeld, no deal closes for silence: the stakeholder mail backfill
-// has not yet filed the mail that decides whether the customer was answering.
-// A refusal does not rest on silence, so it still closes.
-func decideClose(
-	subject assurance.Subject, facts closeFacts, threshold int, now time.Time, zone *time.Location, silenceHeld bool,
-) (closeDecision, bool) {
-	owner, err := ids.Parse(subject.Owner)
-	assessed := subject.Viability
-	if err != nil || assessed == nil || slices.Contains(assessed.Reasons, viability.ReasonCoverageUnknown) {
-		return closeDecision{}, false
-	}
-	deal, err := ids.Parse(subject.DealID)
-	if err != nil {
-		return closeDecision{}, false
-	}
-	decision := closeDecision{deal: ids.From[ids.DealKind](deal), owner: owner}
-	keptOpen := facts.keptOpenAt()
-	silentDays := min(assessed.SilentDays, daysSince(facts.anyProgressAt, facts.anyProgressDateOnly, now, zone))
-	switch {
-	case facts.deferredAt(now), facts.replyOwed:
-		return closeDecision{}, false
-	case slices.Contains(assessed.Reasons, viability.ReasonCustomerDeclined) &&
-		after(facts.refusalAt, keptOpen) && after(facts.refusalAt, facts.anyProgressAt):
-		decision.code, decision.reason = deals.LossReasonOther, systemtext.Literal("deal.customer_declined")
-		decision.reasonCode, decision.refusal = "deal.customer_declined", facts.refusal
-		return decision, true
-	case !silenceHeld && silentReason(assessed.Reasons) && silentDays > threshold && daysSince(keptOpen, false, now, zone) > threshold: // keptOpen is a logged row's created_at, an instant
-		decision.code = deals.LossReasonWentSilent
-		hidesDate := silentDays < assessed.SilentDays || after(facts.anyProgressAt, facts.sharedProgressAt)
-		decision.reason = silenceReason(silentDays, hidesDate, threshold)
-		decision.reasonCode, decision.reasonDays = silenceReasonParts(silentDays, hidesDate, threshold)
-		return decision, true
-	}
-	return closeDecision{}, false
-}
-
 // silenceReason names the silence the close was decided on. The reason reaches
 // every reader of the deal. When mail not every member may read set the day
 // (hidesDate), it names the threshold instead.
@@ -277,24 +304,4 @@ func silenceReasonParts(silentDays int, hidesDate bool, threshold int) (string, 
 		return "deal.silent_threshold", threshold
 	}
 	return "deal.silent", silentDays
-}
-
-func silentReason(reasons []viability.Reason) bool {
-	return slices.Contains(reasons, viability.ReasonCustomerSilent) ||
-		slices.Contains(reasons, viability.ReasonNeverContacted)
-}
-
-// after reports whether at is later than since; a missing since is always
-// earlier, and a missing at is never later.
-func after(at, since *time.Time) bool {
-	return at != nil && (since == nil || at.After(*since))
-}
-
-// daysSince counts days from at to now; a missing at is longer ago than any
-// threshold.
-func daysSince(at *time.Time, dateOnly bool, now time.Time, zone *time.Location) int {
-	if at == nil {
-		return int(^uint(0) >> 1)
-	}
-	return occurredday.DaysSince(occurredday.Moment{At: *at, DateOnly: dateOnly}, now, zone)
 }

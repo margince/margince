@@ -15,9 +15,9 @@ input and output schema in folds below it. What a tool may do and whether a huma
 |---|---:|
 | Tools | 48 |
 | Resources | 14 |
-| Tool catalog | 247.7 KB |
+| Tool catalog | 247.8 KB |
 | Resource catalog | 5.5 KB |
-| Approx. wire tokens | 64815 |
+| Approx. wire tokens | 64829 |
 | Largest tool | `read_details` (16.4 KB) |
 | Scopes rendered | `read`, `draft`, `write`, `send`, `enrich` |
 
@@ -7612,6 +7612,12 @@ Renders its result in [`ui://margince/forecast.html`](#forecast_view), visible t
               },
               "observed": {
                 "type": "object"
+              },
+              "owner_id": {
+                "type": "string"
+              },
+              "review_at": {
+                "type": "string"
               },
               "severity": {
                 "type": "string"

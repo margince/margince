@@ -26,9 +26,10 @@ export function dealRelevanceOf(activity: Activity, dealId: string) {
 /**
  * Sets a mark on the row's deal link, with an Undo toast that sets the other
  * mark through the same send. A refusal lands in a toast, because the press
- * came from a menu, a row or a toast.
+ * came from a menu, a row or a toast. With undo off the toast only confirms:
+ * an activity nobody had judged has no other mark to go back to.
  */
-function useDealMark() {
+function useDealMark({ undo = true }: Readonly<{ undo?: boolean }> = {}) {
   const t = useT();
   const toast = useToast();
   const refuse = (error: Error) =>
@@ -41,7 +42,12 @@ function useDealMark() {
         if (!answer.changed) return;
         const back: Relevance =
           input.relevance === "unrelated" ? "relevant" : "unrelated";
-        toast.show(t(markedMessage(input.relevance, answer.project_kept)), {
+        const done = t(markedMessage(input.relevance, answer.project_kept));
+        if (!undo) {
+          toast.show(done);
+          return;
+        }
+        toast.show(done, {
           action: undoAction(t("common.undo"), () =>
             send({ ...input, relevance: back }),
           ),
@@ -81,6 +87,42 @@ export function DealRelevanceAction({
     >
       {t(unrelated ? "dealRelevance.about" : "dealDecline.action")}
     </Button>
+  );
+}
+
+/**
+ * The answers to whether one message or meeting is about the deal, for a card
+ * that names it by id. The caller offers them only where the server says this
+ * reader may answer.
+ */
+export function DealRelevanceAnswers({
+  activityId,
+  dealId,
+  answers,
+}: Readonly<{
+  activityId: string;
+  dealId: string;
+  answers: readonly Relevance[];
+}>) {
+  const t = useT();
+  const mark = useDealMark({ undo: false });
+  return (
+    <>
+      {answers.map((relevance) => (
+        <Button
+          key={relevance}
+          action={relevance === "relevant" ? "aboutDeal" : "notAboutDeal"}
+          onClick={() => mark.send({ activityId, dealId, relevance })}
+          pending={mark.pending}
+        >
+          {t(
+            relevance === "relevant"
+              ? "dealRelevance.about"
+              : "dealDecline.action",
+          )}
+        </Button>
+      ))}
+    </>
   );
 }
 

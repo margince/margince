@@ -2496,6 +2496,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "home.receipt.verdictDate": "Abschlussdatum laut Kunde: {before} → {after}",
   "home.receipt.verdictDateReverted":
     "Rückgängig gemacht: Abschlussdatum wieder {before} (zuvor {after})",
+  "home.receipt.dateMissed": "Abschlussdatum verpasst",
   "home.receipt.confidence": "Prognosesicherheit aktualisiert",
   "home.receipt.forecast": "Abschlusschance geändert",
   "home.task.yours": "Deine Aufgabe: {action}",
@@ -2712,9 +2713,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "systemJob.approval_notify": "Freigabebenachrichtigung",
   "systemJob.assign_owner_release": "Freigabe der Verantwortung",
   "systemJob.assurance": "Prognoseprüfung",
+  "systemJob.assurance_decision": "Entscheidung der Prognoseprüfung",
   "systemJob.audience_rescope": "Aktualisierung der Zielgruppe",
   "systemJob.voice_copy_recheck": "Bereinigung der Schreibproben",
   "systemJob.authz_disagreement": "Prüfung der Versandberechtigung",
+  "systemJob.deal_repair_preview": "Vorschau zur Deal-Reparatur",
   "systemJob.auto_apply": "Automatische Freigabe",
   "systemJob.automation": "Automatisierung",
   "systemJob.brief_overnight": "Nächtliche Zusammenfassung",
@@ -10782,6 +10785,25 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "review.duplicateSwap": "Stattdessen den anderen Deal behalten",
   "review.duplicateSeparate": "Das sind getrennte Deals",
   "review.unknownCheck": "Unbenannte Prüfung",
+  "review.dealUndecided": "Deal braucht eine Entscheidung",
+  "review.decision.why": "Warum",
+  "review.decision.unanswered":
+    "Der Kunde hat um etwas gebeten, und niemand hat geantwortet. Margince schließt diesen Deal nicht wegen fehlender Rückmeldung.",
+  "review.decision.refused":
+    "Der Kunde hat abgesagt, aber späterer Kontakt oder spätere Arbeit hält den Deal offen.",
+  "review.decision.cold":
+    "Noch gab es keine Antwort und keinen Termin mit dem Kunden. Seit {days} Tagen kein Fortschritt.",
+  "review.decision.expired":
+    "Das letzte Angebot ist abgelaufen. Seitdem gab es keinen Fortschritt beim Kunden.",
+  "review.decision.silentOff":
+    "Seit {days} Tagen keine Nachricht vom Kunden. Bei diesem Deal ist das automatische Schließen ausgeschaltet.",
+  "review.decision.keep": "Deal offen halten",
+  "review.decision.later": "Später entscheiden",
+  "review.decision.moveBack": "Zurück zu {stage} verschieben",
+  "review.decision.weighted": "Gewichteter Wert in der Prognose",
+  "review.decision.owner": "Verantwortlich",
+  "review.decision.reviewDate": "Prüftermin",
+  "review.decision.reviewOn": "Prüfen am {date}",
   "review.sheetTitle": "Prüfung beantworten",
   "review.notSaved": "Antwort nicht gespeichert",
   "review.outcomeLegend": "Antworttyp",
@@ -13748,6 +13770,63 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "stage.criteriaFor": "Austrittskriterien für {name}",
   "stage.occupied_one": "{count} Deal ist in dieser Phase",
   "stage.occupied_other": "{count} Deals sind in dieser Phase",
+  "stage.moves.ready": "Automatik bereit",
+  "stage.moves.blocked": "Automatik blockiert",
+  "stage.moves.off": "Automatik aus",
+  "stage.moves.ladderTitle":
+    "Margince kann Deals aus diesen Phasen nicht weiterschieben: {names}",
+  "stage.moves.ladderNote":
+    "Öffne eine Phase, um den Grund zu sehen und was fehlt.",
+  "stage.moves.blockedTitle":
+    "Margince kann Deals aus dieser Phase nicht weiterschieben",
+  "stage.moves.offTitle": "Automatische Phasenwechsel sind ausgeschaltet",
+  "stage.moves.offNote":
+    "Automatische Phasenwechsel sind für diese Installation ausgeschaltet.",
+  "stage.moves.reason.noCriteria": "Diese Phase hat keine Austrittskriterien.",
+  "stage.moves.reason.optionalOnly":
+    "Alle Kriterien dieser Phase sind optional. Mindestens eines muss erforderlich sein.",
+  "stage.moves.reason.manualOnly":
+    "Ein erforderliches Kriterium braucht einen eigenen Nachweis. Deshalb schiebt ein Mensch den Deal weiter.",
+  "stage.moves.review": "Vorgeschlagene Kriterien prüfen",
+  "stage.moves.reviewTitle": "Vorschläge für {name}",
+  "stage.moves.save": "Als erforderlich hinzufügen",
+  "stage.moves.impact_one": "{count} Deal steht in dieser Phase.",
+  "stage.moves.impact_other": "{count} Deals stehen in dieser Phase.",
+  "stage.moves.makeRequired": "„{name}“ erforderlich machen",
+  "stage.moves.holdLabel":
+    "Einrichtung unvollständig: entfernen, sobald die anderen Kriterien stehen",
+  "stage.moves.allRequired":
+    "Alle vorgeschlagenen Kriterien sind schon erforderlich.",
+  "stage.moves.noMoveNow":
+    "Beim Speichern wird kein Deal verschoben. Eine spätere Prüfung verschiebt ihn nur, wenn Belege alle erforderlichen Kriterien erfüllen.",
+  "stage.moves.suggest.buyerNeed": "Kunde hat den Bedarf bestätigt",
+  "stage.moves.suggest.nextStep": "Nächster Schritt vereinbart",
+  "deal.stageCheck.title": "Für den Wechsel aus {name}",
+  "deal.stageCheck.met": "Erfüllt",
+  "deal.stageCheck.missing": "Fehlt",
+  "deal.stageCheck.optional": "Optional",
+  "deal.stageCheck.setUp": "Kriterien einrichten",
+  "deal.stageCheck.ready":
+    "Margince kann den Deal weiterschieben, sobald alle erforderlichen Punkte erfüllt sind.",
+  "deal.stageCheck.off":
+    "Margince schiebt diesen Deal nicht selbst weiter. Schiebe den Deal selbst weiter.",
+  "deal.stageCheck.moveYourself": "Du kannst den Deal selbst weiterschieben.",
+  "deal.stageCheck.askAdmin":
+    "Frage einen Pipeline-Admin nach Kriterien oder schiebe den Deal selbst weiter.",
+  "deal.stageCheck.next.buyerConfirmed":
+    "Braucht eine Nachricht des Kunden, die das sagt.",
+  "deal.stageCheck.next.termsAccepted":
+    "Braucht die Zustimmung zu den Bedingungen in einer eigenen Nachricht des Kunden.",
+  "deal.stageCheck.next.eventHeld":
+    "Braucht einen stattgefundenen Termin beim Deal.",
+  "deal.stageCheck.next.documentSigned":
+    "Braucht das unterschriebene Dokument beim Deal.",
+  "deal.stageCheck.next.roleIdentified":
+    "Braucht den Kontakt in dieser Rolle beim Deal.",
+  "deal.stageCheck.next.custom":
+    "Braucht eine Nachricht, einen Termin oder eine Notiz beim Deal als Beleg.",
+  "deal.stageCheck.next.legalReviewed":
+    "Braucht die Freigabe der Rechtsabteilung.",
   "stage.criteria.title": "Austrittskriterien",
   "stage.criteria.buyerCalloutTitle":
     "Belege müssen von der Käuferseite kommen",
@@ -24752,6 +24831,58 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "changes.check.state.private": "{source} privat, ausgelassen",
   "changes.check.state.unavailable": "{source} nicht rechtzeitig gelesen",
   "changes.check.state.none": "keine {source}",
+  "changes.review.missed.failed": "Die Prüfung am {date} wurde nicht fertig",
+  "changes.review.missed.not_run": "Die Prüfung am {date} ist nicht gelaufen",
+  "changes.review.lastGood": "Die letzte fertige Prüfung war am {date}",
+  "changes.review.noneYet": "Noch keine Prüfung ist fertig geworden",
+  "changes.review.checked": "Margince hat diesen Deal am {date} geprüft",
+  "changes.review.notYet": "Margince hat diesen Deal noch nicht geprüft",
+  "changes.review.question": "Gehört „{subject}“ zu diesem Deal?",
+  "changes.review.noSubject": "ohne Betreff",
+  "changes.review.unplaced.unclear_deal":
+    "Das kann zu einem anderen Deal gehören, deshalb hat Margince daraus nichts geändert",
+  "changes.review.unplaced.other_deal":
+    "Das scheint zu anderer Arbeit zu gehören, deshalb hat Margince daraus nichts geändert",
+  "changes.review.shared":
+    "Diese Nachricht hängt auch an einem anderen offenen Deal. Markiere dort, dass sie nicht zu jenem Deal gehört",
+  "changes.closing.title": "Nicht als verloren geschlossen",
+  "changes.closing.dueTitle":
+    "Wird bei der nächsten Prüfung als verloren geschlossen",
+  "changes.closing.meeting":
+    "Ein Termin am {date} hält den Deal offen: „{subject}“",
+  "changes.closing.why.would_close": "Nichts hält den Deal offen",
+  "changes.closing.why.owner_cannot_edit":
+    "Du darfst keine Deals bearbeiten, deshalb kann Margince ihn nicht für dich schließen",
+  "changes.closing.why.no_owner":
+    "Der Deal hat kein aktives zuständiges Mitglied",
+  "changes.closing.why.legal_hold": "Auf dem Deal liegt ein Legal Hold",
+  "changes.closing.why.updates_paused":
+    "Ein Admin hat die automatischen Änderungen angehalten",
+  "changes.closing.why.switched_off":
+    "„Verstummte Deals als verloren schließen“ ist ausgeschaltet",
+  "changes.closing.why.no_lost_stage":
+    "Die Pipeline hat keine Phase für verlorene Deals",
+  "changes.closing.why.mail_not_read":
+    "E-Mails wurden nicht rechtzeitig gelesen, deshalb weiß Margince nicht, ob der Kunde schweigt",
+  "changes.closing.why.customer_waiting": "Der Kunde hat um Geduld gebeten",
+  "changes.closing.why.meeting_ahead": "Ein Termin ist geplant",
+  "changes.closing.why.reply_owed": "Der Kunde wartet noch auf eine Antwort",
+  "changes.closing.why.unanswered_request":
+    "Eine Anfrage des Kunden ist noch unbeantwortet",
+  "changes.closing.why.answered_earlier":
+    "Eine Antwort auf eine frühere Prüfung gilt noch",
+  "changes.closing.why.contact_since_no":
+    "Der Kunde hat abgesagt, aber seitdem gab es Kontakt oder Arbeit am Deal",
+  "changes.closing.why.mail_still_filing":
+    "Margince ordnet noch ältere E-Mails der Kontakte zu",
+  "changes.closing.why.silence_too_short":
+    "Der Kunde schweigt noch nicht lange genug, oder eine Nachricht, die nur die Beteiligten sehen, hält den Deal offen",
+  "changes.closing.dated.customer_waiting":
+    "Der Kunde hat gebeten, bis {date} zu warten",
+  "changes.closing.dated.answered_earlier":
+    "Eine Antwort auf eine frühere Prüfung gilt bis {date}",
+  "changes.closing.dated.silence_too_short":
+    "Der Kunde schweigt noch nicht lange genug. Frühestens am {date} wird geschlossen",
   "worklist.handled.truncated": "Liste gekürzt. Es gibt weitere Einträge.",
   "receipt.detail.summary": "Details",
   "receipt.detail.by": "Ausgeführt von",

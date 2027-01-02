@@ -2392,6 +2392,7 @@ export const en = {
     "Close date from what the customer said: {before} → {after}",
   "home.receipt.verdictDateReverted":
     "Undone: close date back to {before} (was {after})",
+  "home.receipt.dateMissed": "Close date missed",
   "home.receipt.confidence": "Updated forecast confidence",
   "home.receipt.forecast": "Probability changed",
   "home.task.yours": "Your task: {action}",
@@ -2611,9 +2612,11 @@ export const en = {
   "systemJob.approval_notify": "Approval notification",
   "systemJob.assign_owner_release": "Assignee release",
   "systemJob.assurance": "Forecast check",
+  "systemJob.assurance_decision": "Forecast check decision",
   "systemJob.audience_rescope": "Audience update",
   "systemJob.voice_copy_recheck": "Voice sample cleanup",
   "systemJob.authz_disagreement": "Send permission review",
+  "systemJob.deal_repair_preview": "Deal repair preview",
   "systemJob.auto_apply": "Automatic approval",
   "systemJob.automation": "Automation",
   "systemJob.brief_overnight": "Overnight summary",
@@ -10651,6 +10654,25 @@ export const en = {
   "review.duplicateSwap": "Keep the other deal instead",
   "review.duplicateSeparate": "These are separate",
   "review.unknownCheck": "Unnamed check",
+  "review.dealUndecided": "Deal needs a decision",
+  "review.decision.why": "Why",
+  "review.decision.unanswered":
+    "The customer asked for something and nobody has answered. Margince will not close this deal for silence.",
+  "review.decision.refused":
+    "The customer said no, but later contact or work keeps the deal open.",
+  "review.decision.cold":
+    "No customer has answered or met yet. No progress for {days} days.",
+  "review.decision.expired":
+    "The latest offer expired, and the customer has made no progress since.",
+  "review.decision.silentOff":
+    "No word from the customer for {days} days. Automatic closing is off for this owner.",
+  "review.decision.keep": "Keep the deal open",
+  "review.decision.later": "Decide later",
+  "review.decision.moveBack": "Move back to {stage}",
+  "review.decision.weighted": "Weighted value in forecast",
+  "review.decision.owner": "Owner",
+  "review.decision.reviewDate": "Review date",
+  "review.decision.reviewOn": "Review on {date}",
   "review.sheetTitle": "Answer check",
   "review.notSaved": "Answer not saved",
   "review.outcomeLegend": "Answer type",
@@ -13581,6 +13603,57 @@ export const en = {
   "stage.criteriaFor": "Exit criteria for {name}",
   "stage.occupied_one": "{count} deal is in this stage",
   "stage.occupied_other": "{count} deals are in this stage",
+  "stage.moves.ready": "Auto moves ready",
+  "stage.moves.blocked": "Auto moves blocked",
+  "stage.moves.off": "Auto moves off",
+  "stage.moves.ladderTitle": "Margince cannot move deals out of: {names}",
+  "stage.moves.ladderNote": "Open a stage to see why and what to add.",
+  "stage.moves.blockedTitle": "Margince cannot move deals out of this stage",
+  "stage.moves.offTitle": "Automatic stage moves are switched off",
+  "stage.moves.offNote":
+    "Automatic stage moves are switched off for this installation.",
+  "stage.moves.reason.noCriteria": "This stage has no exit criteria.",
+  "stage.moves.reason.optionalOnly":
+    "Every criterion of this stage is optional. At least one must be required.",
+  "stage.moves.reason.manualOnly":
+    "A required criterion needs its own record, so someone moves the deal by hand.",
+  "stage.moves.review": "Review suggested criteria",
+  "stage.moves.reviewTitle": "Suggested criteria for {name}",
+  "stage.moves.save": "Add as required",
+  "stage.moves.impact_one": "{count} deal stands in this stage.",
+  "stage.moves.impact_other": "{count} deals stand in this stage.",
+  "stage.moves.makeRequired": "Make “{name}” required",
+  "stage.moves.holdLabel":
+    "Setup unfinished: remove this once the other criteria are in place",
+  "stage.moves.allRequired": "Every suggested criterion is already required.",
+  "stage.moves.noMoveNow":
+    "Saving moves no deal. A later check moves one only when its evidence meets every required criterion.",
+  "stage.moves.suggest.buyerNeed": "Buyer confirmed the need",
+  "stage.moves.suggest.nextStep": "Next step agreed",
+  "deal.stageCheck.title": "To leave {name}",
+  "deal.stageCheck.met": "Met",
+  "deal.stageCheck.missing": "Missing",
+  "deal.stageCheck.optional": "Optional",
+  "deal.stageCheck.setUp": "Set up criteria",
+  "deal.stageCheck.ready":
+    "Margince can move the deal once every required item is met.",
+  "deal.stageCheck.off":
+    "Margince will not move this deal by itself. Move the deal yourself.",
+  "deal.stageCheck.moveYourself": "You can move the deal yourself.",
+  "deal.stageCheck.askAdmin":
+    "Ask a pipeline admin to add criteria, or move the deal yourself.",
+  "deal.stageCheck.next.buyerConfirmed":
+    "Needs a message from the buyer that says so.",
+  "deal.stageCheck.next.termsAccepted":
+    "Needs the buyer to accept the terms in their own message.",
+  "deal.stageCheck.next.eventHeld": "Needs a held meeting on the deal.",
+  "deal.stageCheck.next.documentSigned":
+    "Needs the signed document on the deal.",
+  "deal.stageCheck.next.roleIdentified":
+    "Needs the contact in that role named on the deal.",
+  "deal.stageCheck.next.custom":
+    "Needs a message, meeting or note on the deal that shows it.",
+  "deal.stageCheck.next.legalReviewed": "Needs approval from legal.",
   "stage.criteria.title": "Exit criteria",
   "stage.criteria.buyerCalloutTitle": "Evidence must come from the buyer",
   "stage.criteria.buyerCallout":
@@ -24277,6 +24350,53 @@ export const en = {
   "changes.check.state.private": "{source} private, left out",
   "changes.check.state.unavailable": "{source} not read on time",
   "changes.check.state.none": "no {source}",
+  "changes.review.missed.failed": "The check on {date} did not finish",
+  "changes.review.missed.not_run": "The check on {date} did not run",
+  "changes.review.lastGood": "The last finished check was on {date}",
+  "changes.review.noneYet": "No check has finished yet",
+  "changes.review.checked": "Margince checked this deal on {date}",
+  "changes.review.notYet": "Margince has not checked this deal yet",
+  "changes.review.question": "Is “{subject}” about this deal?",
+  "changes.review.noSubject": "no subject",
+  "changes.review.unplaced.unclear_deal":
+    "It may be about another deal, so Margince changed nothing from it",
+  "changes.review.unplaced.other_deal":
+    "It seems to be about other work, so Margince changed nothing from it",
+  "changes.review.shared":
+    "It is also on another open deal. Mark it there as not about that deal",
+  "changes.closing.title": "Not closed as lost",
+  "changes.closing.dueTitle": "Closes as lost at the next check",
+  "changes.closing.meeting": "A meeting on {date} holds it open: “{subject}”",
+  "changes.closing.why.would_close": "Nothing holds it open",
+  "changes.closing.why.owner_cannot_edit":
+    "You may not edit deals, so Margince cannot close it for you",
+  "changes.closing.why.no_owner": "The deal has no active owner",
+  "changes.closing.why.legal_hold": "The deal is on legal hold",
+  "changes.closing.why.updates_paused": "An admin has paused automatic updates",
+  "changes.closing.why.switched_off":
+    "“Close silent deals as lost” is switched off",
+  "changes.closing.why.no_lost_stage": "The pipeline has no lost stage",
+  "changes.closing.why.mail_not_read":
+    "Mail was not read on time, so Margince cannot tell whether the customer is silent",
+  "changes.closing.why.customer_waiting": "The customer asked you to wait",
+  "changes.closing.why.meeting_ahead": "A meeting is planned",
+  "changes.closing.why.reply_owed": "The customer is still waiting for a reply",
+  "changes.closing.why.unanswered_request":
+    "A request from the customer has no answer yet",
+  "changes.closing.why.answered_earlier":
+    "An answer to an earlier check still holds",
+  "changes.closing.why.contact_since_no":
+    "The customer said no, but there was contact or work since",
+  "changes.closing.why.mail_still_filing":
+    "Margince is still filing older mail from the deal’s contacts",
+  "changes.closing.why.silence_too_short":
+    "The customer has not been silent long enough, or a message only its participants can see keeps the deal open",
+  "changes.closing.dated.customer_waiting":
+    "The customer asked you to wait until {date}",
+  "changes.closing.dated.answered_earlier":
+    "An answer to an earlier check holds until {date}",
+  "changes.closing.dated.silence_too_short":
+    "The customer has not been silent long enough. The earliest close is on {date}",
   "worklist.handled.truncated": "List truncated. More items exist.",
   "receipt.detail.summary": "Details",
   "receipt.detail.by": "Done by",

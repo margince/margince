@@ -54,6 +54,8 @@ type Decision struct {
 	Action  Action
 	Outcome string
 	Change  *deals.VerdictChange
+	// Unplaced is the activities whose words could not be placed on this deal.
+	Unplaced []Unplaced
 }
 
 // Rates answers what a currency converts to the base currency at.
@@ -123,6 +125,9 @@ func decideOne(in Input, state State, action Action, rates Rates) (Decision, err
 		why, err = decideAmount(in, state, action, rates, &change)
 	case KindMoveStage:
 		why = decideMoveStage(in, action, &change)
+		if why == "" && editedAfter(state.HumanEditedAt, correction, change.NewestCitedAt) {
+			why = DroppedHumanEdit
+		}
 	}
 	if err != nil || why != "" {
 		return Decision{Action: action, Outcome: why}, err
@@ -262,6 +267,15 @@ func buyerMail(a Activity) bool {
 	return a.Kind == string(commonapi.ActivityKindEmail) && a.Direction == string(commonapi.ActivityDirectionInbound) && !a.FromOurSide
 }
 
+// provenAt is when the activity can have said what it says. A sender sets the
+// date of a mail, so one dated after it arrived counts from its arrival.
+func (a Activity) provenAt() time.Time {
+	if a.ArrivedAt.Before(a.OccurredAt) {
+		return a.ArrivedAt
+	}
+	return a.OccurredAt
+}
+
 // buyerQuoteTime is when the buyer last wrote the quoted words, and every
 // cited message that holds them.
 func buyerQuoteTime(in Input, cited []string, quote string) (time.Time, []string, bool) {
@@ -275,11 +289,7 @@ func buyerQuoteTime(in Input, cited []string, quote string) (time.Time, []string
 	for _, id := range cited {
 		a := known[id]
 		if a.AuthenticatedInbound && buyerMail(a) && strings.Contains(deals.QuoteKey(textlang.OwnWords(a.Body)), want) {
-			at := a.ArrivedAt
-			if a.OccurredAt.Before(at) {
-				at = a.OccurredAt
-			}
-			if len(holding) == 0 || at.After(latest) {
+			if at := a.provenAt(); len(holding) == 0 || at.After(latest) {
 				latest = at
 			}
 			holding = append(holding, id)

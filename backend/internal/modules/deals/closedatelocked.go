@@ -18,7 +18,6 @@ import (
 // correction's audit before-image comes from it, never from the page.
 type lockedDeal struct {
 	status        string
-	version       int64
 	ownerID       *ids.UUID
 	stageID       ids.UUID
 	expectedClose *time.Time
@@ -30,9 +29,9 @@ type lockedDeal struct {
 func readLockedDeal(ctx context.Context, tx pgx.Tx, id ids.DealID) (lockedDeal, error) {
 	var row lockedDeal
 	err := tx.QueryRow(ctx, `
-		SELECT status, version, owner_id, stage_id, expected_close_date, close_date_provisional,
+		SELECT status, owner_id, stage_id, expected_close_date, close_date_provisional,
 		       win_probability_override, win_probability_set_by
-		  FROM deal WHERE id = $1`, id).Scan(&row.status, &row.version, &row.ownerID, &row.stageID,
+		  FROM deal WHERE id = $1`, id).Scan(&row.status, &row.ownerID, &row.stageID,
 		&row.expectedClose, &row.provisional, &row.override, &row.overrideBy)
 	if err != nil {
 		return lockedDeal{}, fmt.Errorf("deals: reading the deal to correct: %w", err)
@@ -53,4 +52,29 @@ func (c closeDateCandidate) stillAssessed(ctx context.Context, tx pgx.Tx, row lo
 		return false, fmt.Errorf("deals: reading the silent close days the estimate stops at: %w", err)
 	}
 	return horizon == c.horizonDays, nil
+}
+
+func maintenanceMayWrite(ctx context.Context, tx pgx.Tx) (bool, error) {
+	on, err := config.StoredApplyTx(ctx, tx, config.Bound(ctx), MaintenanceWritesEnabled)
+	if err != nil {
+		return false, fmt.Errorf("read whether deal maintenance may write: %w", err)
+	}
+	return on, nil
+}
+
+// evidenceStands reports whether the date's writer and any customer progress
+// relied on are still on record. Either can go without touching the deal row.
+func (c *CloseDateCorrector) evidenceStands(ctx context.Context, tx pgx.Tx, cand closeDateCandidate) (bool, error) {
+	now, err := readCloseDateStanding(ctx, tx, cand.id)
+	if err != nil || !cand.written.sameWrite(now.written) {
+		return false, err
+	}
+	if !cand.restsOnProgress {
+		return true, nil
+	}
+	moved, err := c.progress.CustomerMovedSince(ctx, tx, cand.id, *cand.written.at, c.now().UTC())
+	if err != nil {
+		return false, fmt.Errorf("deals: reading the customer's progress again: %w", err)
+	}
+	return moved, nil
 }

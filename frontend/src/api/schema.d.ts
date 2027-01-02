@@ -6199,7 +6199,8 @@ export interface paths {
         };
         /**
          * What has been observed about this deal against its stage's criteria.
-         * @description The evidence ledger for one deal, newest observation first.
+         * @description The evidence ledger for one deal, newest observation first. `stage_check` adds what the
+         *     deal's current stage asks for, and whether each criterion is met.
          *
          *     Refuted claims are INCLUDED and carry `refuted_at`. A reader asking what
          *     a stage move rested on needs the claim that was withdrawn as much as the
@@ -48731,9 +48732,52 @@ export interface components {
             archived_at?: string | null;
             version?: components["schemas"]["RowVersion"];
             exit_criteria?: components["schemas"]["StageExitCriteriaCounts"];
+            automatic_move?: components["schemas"]["StageAutomaticMove"];
             name_translations?: components["schemas"]["LabelTranslations"];
             /** @description Live deals on this stage that the caller may see. Absent when the caller may not read deals, because a zero would claim the stage is empty. `archiveStage` refuses with `stage_occupied` on every live deal, counted whether or not the caller may see it, so a zero here does not guarantee the removal succeeds. */
             readonly deal_count?: number;
+        };
+        /** @description Whether Margince can move a deal forward out of this stage by itself. Present on an open stage with a later open stage in its pipeline, and absent on every other stage. */
+        StageAutomaticMove: {
+            /** @description The installation switch for automatic stage moves. Each deal owner also has their own switch: a pipeline read does not report it, and a deal's stage check answers false when the owner has switched moves off or the deal has no live owner. */
+            enabled: boolean;
+            /** @description The stage asks for something an automatic move can check. */
+            ready: boolean;
+            /**
+             * @description Why the stage is not ready. `manual_only` means a required criterion is settled by its own record, such as a signed document, so a human moves the deal.
+             * @enum {string}
+             */
+            blocked_reason?: "no_criteria" | "optional_only" | "manual_only";
+            /** @description Starting points for a stage that asks for nothing. Nothing is saved until an admin adds one. */
+            suggested_criteria?: components["schemas"]["SuggestedExitCriterion"][];
+        };
+        SuggestedExitCriterion: {
+            /**
+             * @description Names the suggestion, for a client to word.
+             * @enum {string}
+             */
+            code: "buyer_need" | "next_step";
+            /** @enum {string} */
+            kind: "buyer_confirmed" | "event_held" | "document_signed" | "role_identified" | "terms_accepted" | "custom" | "legal_reviewed";
+        };
+        /** @description What the deal's current stage asks for, and which of it the evidence shows. */
+        DealStageCheck: {
+            /** Format: uuid */
+            stage_id: string;
+            stage_name: string;
+            stage_name_translations?: components["schemas"]["LabelTranslations"];
+            automatic_move?: components["schemas"]["StageAutomaticMove"];
+            criteria: components["schemas"]["DealStageCriterion"][];
+        };
+        DealStageCriterion: {
+            /** Format: uuid */
+            criterion_id: string;
+            label: string;
+            /** @enum {string} */
+            kind: "buyer_confirmed" | "event_held" | "document_signed" | "role_identified" | "terms_accepted" | "custom" | "legal_reviewed";
+            required: boolean;
+            /** @description The evidence recorded on this deal settles the criterion. */
+            met: boolean;
         };
         /** @description The stage's live exit criteria, split by whether each blocks a deal leaving. */
         StageExitCriteriaCounts: {
@@ -48874,6 +48918,8 @@ export interface components {
         StageEvidenceListResponse: {
             data: components["schemas"]["StageEvidence"][];
             page: components["schemas"]["PageInfo"];
+            /** @description Present for an open deal, for a caller who may read pipelines. */
+            stage_check?: components["schemas"]["DealStageCheck"];
         };
         DealWinEvidence: {
             /**
@@ -57658,6 +57704,11 @@ export interface components {
              * @description The most recent run that still found it. A finding seen for weeks is a different thing from one that appeared last night.
              */
             last_seen_at: string;
+            /**
+             * Format: date-time
+             * @description The date an open finding was deferred to with `remind_later`. It stays after that date passes, which is when the review is due. Absent on a finding nobody deferred.
+             */
+            review_at?: string;
             /** @description True when the record this finding is about, or a stage or forecast call every finding is judged against, changed after the check read it. The finding is out of date until the next run reads the change; a run that could not read all it needs leaves it out of date. Null when no check has run since changes were first tracked, so nothing is known either way. */
             inputs_changed: boolean | null;
             /** @description Where this finding is reviewed, and whether this caller may answer it there. Absent on a list that does not say, such as the team weekly. */
@@ -71462,6 +71513,7 @@ export interface components {
             /** @description Where the next page starts; absent on the last page. */
             next_cursor?: string;
             last_check?: components["schemas"]["DealMarginceCheck"];
+            review?: components["schemas"]["DealMarginceReview"];
         };
         /**
          * @description Margince's latest nightly reading of the deal, present on the first page only when that
@@ -71505,6 +71557,59 @@ export interface components {
             source: "mail" | "meetings" | "calls" | "notes" | "offers";
             /** @enum {string} */
             state: "read" | "private" | "unavailable" | "none";
+        };
+        /**
+         * @description Where Margince's review of an open deal stands now, present on the first page only.
+         *     `closing` is judged when read. The owner signed in as themselves reads all of it.
+         *     Anyone else reads the times, and of `closing` only that a meeting is planned, named
+         *     when they may see that meeting.
+         */
+        DealMarginceReview: {
+            /**
+             * Format: date-time
+             * @description The last nightly reading that finished. Absent when none has.
+             */
+            checked_at?: string;
+            missed?: components["schemas"]["DealMarginceMissedCheck"];
+            closing?: components["schemas"]["DealMarginceClosing"];
+            /** @description Messages the last reading could not place on this deal, for the owner to answer. */
+            messages: components["schemas"]["DealMarginceMessage"][];
+        };
+        /** @description An attempt after the last finished reading that left none. */
+        DealMarginceMissedCheck: {
+            /** Format: date-time */
+            at: string;
+            /** @enum {string} */
+            result: "failed" | "not_run";
+        };
+        /** @description Why Margince does not close the deal as lost, or that its next check would. */
+        DealMarginceClosing: {
+            /** @enum {string} */
+            why: "would_close" | "owner_cannot_edit" | "no_owner" | "legal_hold" | "updates_paused" | "switched_off" | "no_lost_stage" | "mail_not_read" | "customer_waiting" | "meeting_ahead" | "reply_owed" | "unanswered_request" | "answered_earlier" | "contact_since_no" | "mail_still_filing" | "silence_too_short";
+            /**
+             * Format: date-time
+             * @description The day the answer can next change. Absent when only news changes it.
+             */
+            next_on?: string;
+            meeting?: components["schemas"]["DealMarginceActivity"];
+        };
+        /** @description An activity the reader may read. */
+        DealMarginceActivity: {
+            /** Format: uuid */
+            id: string;
+            subject?: string;
+            /** Format: date-time */
+            occurred_at: string;
+            occurred_precision: components["schemas"]["OccurredPrecision"];
+            /** @description Whether the reader may say if it is about this deal. */
+            answerable: boolean;
+        };
+        DealMarginceMessage: {
+            activity: components["schemas"]["DealMarginceActivity"];
+            /** @description Whether another open deal holds it too. */
+            shared: boolean;
+            /** @enum {string} */
+            why: "unclear_deal" | "other_deal";
         };
         TeamMarginceChanges: {
             /** Format: date-time */

@@ -67,7 +67,7 @@ func TestIndividualPerformanceOffRefusesAPreviewOfOneColleaguesDeals(t *testing.
 	}
 	mustCall(t, e, http.MethodGet, "/v1/forecast/assurance/preview", nil, http.StatusOK, &preview)
 	if preview.EligibleDeals != 1 || len(preview.Findings) != 0 {
-		t.Fatalf("with the switch on, the preview counts %d deals and %d findings, want the one deal and no finding", preview.EligibleDeals, len(preview.Findings))
+		t.Fatalf("with the switch on, the preview counts %d deals and the findings %s, want the one deal and no finding", preview.EligibleDeals, preview.Findings)
 	}
 	switchOff(t, e)
 	wantFloored(t, e, "/v1/forecast/assurance/preview")

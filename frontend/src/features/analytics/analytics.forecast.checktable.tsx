@@ -20,7 +20,7 @@ import { unwrap } from "../../lib/problem";
 import { replaceDial, useUrlParams } from "../../lib/urlstate";
 import { OutOfDateBadge } from "./analytics.forecast.freshness";
 import { InputCheckAnswerSheet } from "./inputcheck.answer";
-import { checkLabel, SubjectCell } from "./inputcheck.facts";
+import { checkLabel, decisionReason, SubjectCell } from "./inputcheck.facts";
 
 type InputCheck = components["schemas"]["InputCheck"];
 type Resolution = {
@@ -174,11 +174,24 @@ function stakeOf(check: InputCheck, locale: Locale): string {
   );
 }
 
-function FindingCell({ check }: Readonly<{ check: InputCheck }>) {
+function FindingCell({
+  check,
+  locale,
+  zone,
+}: Readonly<{ check: InputCheck; locale: Locale; zone: string }>) {
   const t = useT();
+  const why = decisionReason(check, t);
   return (
     <>
       {t(checkLabel(check.type))} {check.inputs_changed && <OutOfDateBadge />}
+      {why && <p className="sub">{why}</p>}
+      {check.type === "deal_undecided" && check.review_at && (
+        <p className="sub">
+          {t("review.decision.reviewOn", {
+            date: formatDate(check.review_at, locale, zone),
+          })}
+        </p>
+      )}
     </>
   );
 }
@@ -198,7 +211,9 @@ function checkColumns(
     {
       key: "finding",
       header: t("review.colFinding"),
-      render: (check) => <FindingCell check={check} />,
+      render: (check) => (
+        <FindingCell check={check} locale={locale} zone={zone} />
+      ),
       // A finding with no deal is the folded row's title, so it is not
       // repeated below it.
       folded: (check) => (check.subject ? undefined : null),
@@ -209,7 +224,9 @@ function checkColumns(
       fold: "title",
       render: (check) => <SubjectCell check={check} />,
       folded: (check) =>
-        check.subject ? undefined : <FindingCell check={check} />,
+        check.subject ? undefined : (
+          <FindingCell check={check} locale={locale} zone={zone} />
+        ),
     },
     {
       key: "stake",

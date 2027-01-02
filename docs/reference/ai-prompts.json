@@ -2654,7 +2654,8 @@
                       },
                       "criterion_id": {
                         "enum": [
-                          ""
+                          "",
+                          "c1"
                         ],
                         "type": "string"
                       },
@@ -2697,7 +2698,8 @@
                 },
                 "stage_id": {
                   "enum": [
-                    ""
+                    "",
+                    "s1"
                   ],
                   "type": "string"
                 }

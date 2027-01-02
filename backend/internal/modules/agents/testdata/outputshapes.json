@@ -8650,6 +8650,12 @@
                 "observed": {
                   "type": "object"
                 },
+                "owner_id": {
+                  "type": "string"
+                },
+                "review_at": {
+                  "type": "string"
+                },
                 "severity": {
                   "type": "string"
                 },
@@ -14608,6 +14614,12 @@
                 },
                 "observed": {
                   "type": "object"
+                },
+                "owner_id": {
+                  "type": "string"
+                },
+                "review_at": {
+                  "type": "string"
                 },
                 "severity": {
                   "type": "string"

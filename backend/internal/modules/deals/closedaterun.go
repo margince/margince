@@ -205,17 +205,11 @@ func (c *CloseDateCorrector) nextMembers(
 	// member is what advances the walk, because settling is what removes it
 	// from this result.
 	rows, err := tx.Query(ctx, `
-		SELECT m.deal_id,
-		       d.id, d.name, d.created_at, d.last_activity_at, `+PauseEndsSQL("d")+`, `+MeetingAheadSQL("d")+`, `+SeatTouchSQL("d", "now()")+`,
-		       d.expected_close_date, d.close_date_provisional, d.win_probability_override, d.win_probability_set_by,
-		       d.pipeline_id, d.owner_id, s.win_probability, d.stage_id,
-		       (SELECT count(*) FROM stage s2
-		         WHERE s2.pipeline_id = d.pipeline_id AND s2.archived_at IS NULL
-		           AND s2.semantic = 'open' AND s2.position >= s.position)
+		SELECT m.deal_id, `+closeDateCandidateColumns("written.evidence")+`
 		  FROM close_date_run_member m
 		  LEFT JOIN deal d
 		         ON d.id = m.deal_id AND d.status = 'open' AND d.archived_at IS NULL
-		  LEFT JOIN stage s ON s.id = d.stage_id
+		  LEFT JOIN stage s ON s.id = d.stage_id`+dateWriterSQL+`
 		 WHERE m.run_id = $1 AND m.outcome = 'pending'
 		 ORDER BY m.deal_created_at, m.deal_id
 		 LIMIT $2`, runID, limit)
@@ -227,35 +221,59 @@ func (c *CloseDateCorrector) nextMembers(
 	var live []closeDateCandidate
 	var members []closeDateMember
 	for rows.Next() {
-		var m closeDateMember
-		var dealID *ids.DealID
-		var cand closeDateCandidate
-		var name *string
-		var createdAt *time.Time
-		var provisional *bool
-		var pipelineID *ids.PipelineID
-		var winProbability, remainingOpen *int
-		var stageID *ids.UUID
-		if err := rows.Scan(&m.dealID,
-			&dealID, &name, &createdAt, &cand.lastActivityAt, &cand.waitUntil, &cand.meetingAhead, &cand.seatTouch,
-			&cand.expectedClose, &provisional, &cand.override, &cand.overrideBy,
-			&pipelineID, &cand.ownerID, &winProbability, &stageID, &remainingOpen); err != nil {
+		m, cand, err := scanCloseDateCandidate(rows)
+		if err != nil {
 			return nil, nil, err
 		}
-		if dealID == nil {
-			// Closed or archived since the freeze: still a member, still owed
-			// an outcome, but nothing left to correct.
-			m.gone = true
-			members = append(members, m)
-			continue
+		if !m.gone {
+			live = append(live, cand)
 		}
-		cand.id, cand.name, cand.createdAt = *dealID, *name, *createdAt
-		cand.provisional, cand.pipelineID = *provisional, *pipelineID
-		cand.stageProbability, cand.remainingOpen, cand.stageID = *winProbability, *remainingOpen, *stageID
-		live = append(live, cand)
 		members = append(members, m)
 	}
 	return live, members, rows.Err()
+}
+
+// closeDateCandidateColumns are the facts the assessment reads about a deal under alias d
+// at stage s, joined with dateWriterSQL. evidence is the SQL for the writer's
+// evidence, so a reader who may not see it can withhold it.
+func closeDateCandidateColumns(evidence string) string {
+	return `d.id, d.name, d.created_at, d.last_activity_at, ` + PauseEndsSQL("d") + `, ` + MeetingAheadSQL("d") + `, ` + SeatTouchSQL("d", "now()") + `,
+	       d.expected_close_date, d.close_date_provisional, d.win_probability_override, d.win_probability_set_by,
+	       d.pipeline_id, d.owner_id, s.win_probability, d.stage_id,
+	       (SELECT count(*) FROM stage s2
+	         WHERE s2.pipeline_id = d.pipeline_id AND s2.archived_at IS NULL
+	           AND s2.semantic = 'open' AND s2.position >= s.position),
+	       written.kind, written.at, written.date, ` + evidence
+}
+
+// scanCloseDateCandidate reads one row of a member's deal id and
+// closeDateCandidateColumns. A deal closed or archived since comes back gone.
+func scanCloseDateCandidate(rows pgx.Rows) (closeDateMember, closeDateCandidate, error) {
+	var m closeDateMember
+	var dealID *ids.DealID
+	var cand closeDateCandidate
+	var name *string
+	var createdAt *time.Time
+	var provisional *bool
+	var pipelineID *ids.PipelineID
+	var winProbability, remainingOpen *int
+	var stageID *ids.UUID
+	if err := rows.Scan(&m.dealID,
+		&dealID, &name, &createdAt, &cand.lastActivityAt, &cand.waitUntil, &cand.meetingAhead, &cand.seatTouch,
+		&cand.expectedClose, &provisional, &cand.override, &cand.overrideBy,
+		&pipelineID, &cand.ownerID, &winProbability, &stageID, &remainingOpen,
+		&cand.written.kind, &cand.written.at, &cand.written.date, &cand.written.evidence); err != nil {
+		return m, cand, err
+	}
+	if dealID == nil {
+		// Still a member, still owed an outcome, but nothing left to correct.
+		m.gone = true
+		return m, cand, nil
+	}
+	cand.id, cand.name, cand.createdAt = *dealID, *name, *createdAt
+	cand.provisional, cand.pipelineID = *provisional, *pipelineID
+	cand.stageProbability, cand.remainingOpen, cand.stageID = *winProbability, *remainingOpen, *stageID
+	return m, cand, nil
 }
 
 // closeDateMember is one frozen row's identity, enough to settle it.

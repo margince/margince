@@ -50,7 +50,7 @@ var assuranceSubjectsSQL = `
 		          JOIN activity_link al ON al.activity_id = a.id
 		         WHERE al.deal_id = d.id
 		           AND a.archived_at IS NULL
-		           AND %[6]s) AS last_customer_refusal_at,
+		           AND %[5]s) AS last_customer_refusal_at,
 		       (SELECT min(a.occurred_at)
 		          FROM activity a
 		          JOIN activity_link al ON al.activity_id = a.id
@@ -58,11 +58,11 @@ var assuranceSubjectsSQL = `
 		           AND a.archived_at IS NULL
 		           AND a.kind = 'meeting'
 		           AND %[3]s
-		           AND %[7]s
+		           AND %[6]s
 		           AND EXISTS (SELECT 1 FROM activity_participant p
 		                        WHERE p.activity_id = a.id AND p.contact_id IS NOT NULL
 		                          AND p.response = 'accepted')) AS confirmed_meeting_at,
-		       %[8]s AS earlier_answer_until,
+		       %[7]s AS earlier_answer_until,
 		       EXISTS (SELECT 1 FROM assurance_exception x
 		                WHERE x.subject_kind = 'deal' AND x.subject_id = d.id
 		                  AND x.type = $4 AND x.status = 'open') AS open_review,
@@ -94,7 +94,7 @@ var assuranceSubjectsSQL = `
 		           AND (au.after ->> 'expected_close_date') IS NOT NULL
 		           AND (au.after ->> 'expected_close_date')::date
 		               > (au.before ->> 'expected_close_date')::date
-		           AND %[10]s) AS close_date_pushes,
+		           AND %[9]s) AS close_date_pushes,
 		       EXISTS (SELECT 1
 		          FROM activity a
 		          JOIN activity_link al ON al.activity_id = a.id
@@ -104,22 +104,10 @@ var assuranceSubjectsSQL = `
 		                OR (a.kind = 'meeting' AND %[3]s))) AS has_next_step,
 		       EXISTS (SELECT 1
 		          FROM relationship r
-		         WHERE %[12]s
+		         WHERE %[11]s
 		           AND r.deal_id = d.id
-		           AND %[13]s = $3) AS has_economic_buyer,
-		       (SELECT count(*)
-		          FROM stage_exit_criterion c
-		         WHERE c.stage_id = d.stage_id
-		           AND c.required
-		           AND c.archived_at IS NULL
-		           AND NOT EXISTS (SELECT 1
-		              FROM deal_stage_evidence e
-		             WHERE e.criterion_id = c.id
-		               AND e.deal_id = d.id
-		               AND e.met
-		               AND e.refuted_at IS NULL
-		               AND %[5]s AND %[14]s)) AS unmet_exit_criteria,
-		       %[11]s AS mail_boxes
+		           AND %[12]s = $3) AS has_economic_buyer,
+		       %[10]s AS mail_boxes
 		FROM deal d
 		LEFT JOIN stage s ON s.id = d.stage_id
 		CROSS JOIN LATERAL (
@@ -129,7 +117,7 @@ var assuranceSubjectsSQL = `
 		         WHERE al.deal_id = d.id
 		           AND a.archived_at IS NULL
 		           AND %[2]s) progress
-		WHERE d.archived_at IS NULL AND d.status = 'open'%[9]s
+		WHERE d.archived_at IS NULL AND d.status = 'open'%[8]s
 		ORDER BY d.id`
 
 // closePushWindow bounds how far back the close-date-push count looks. One
@@ -164,7 +152,11 @@ const closePushWindow = 90 * 24 * time.Hour
 func AssuranceSubjects(
 	ctx context.Context, tx pgx.Tx, asOf time.Time, coverage []assurance.SourceCoverage,
 ) ([]assurance.Subject, error) {
-	return assuranceSubjects(ctx, tx, asOf, coverage, nil)
+	subjects, err := assuranceSubjects(ctx, tx, asOf, coverage, nil)
+	if err != nil {
+		return nil, err
+	}
+	return withInputCheckFacts(ctx, tx, asOf, coverage, subjects)
 }
 
 // assuranceSubjects is AssuranceSubjects, narrowed to the deals in only when it
@@ -259,6 +251,29 @@ func assuranceEvidenceSubjects(
 	return subjects, nil
 }
 
+// countExitCriteria asks the deals module, so assurance and the deal's
+// checklist answer alike. Only the input check's rule reads the counts, so the
+// reads that only want a win chance or viability leave it out.
+func countExitCriteria(ctx context.Context, tx pgx.Tx, subjects []assurance.Subject) error {
+	dealIDs := make([]ids.UUID, len(subjects))
+	for i, subject := range subjects {
+		id, err := ids.Parse(subject.DealID)
+		if err != nil {
+			return fmt.Errorf("compose: a subject deal id %q does not parse: %w", subject.DealID, err)
+		}
+		dealIDs[i] = id
+	}
+	counts, err := deals.CountRequiredCriteria(ctx, tx, dealIDs)
+	if err != nil {
+		return err
+	}
+	for i := range subjects {
+		count := counts[dealIDs[i]]
+		subjects[i].MetExitCriteria, subjects[i].UnmetExitCriteria = count.Met, count.Unmet
+	}
+	return nil
+}
+
 func scanAssuranceSubject(
 	row pgx.CollectableRow, asOf time.Time, zone *time.Location, mailCovered func(owner *ids.UUID, mailboxes []string) bool,
 ) (assurance.Subject, error) {
@@ -277,7 +292,7 @@ func scanAssuranceSubject(
 		&evidence.LastCustomerRefusalAt,
 		&evidence.ConfirmedMeetingAt, &evidence.EarlierAnswerUntil, &evidence.OpenReview, &fingerprint,
 		&out.OfferNetMinor, &out.ContractTotalMinor, &out.CloseDatePushes,
-		&out.HasNextStep, &out.HasEconomicBuyer, &out.UnmetExitCriteria, &mailboxes)
+		&out.HasNextStep, &out.HasEconomicBuyer, &mailboxes)
 	if err != nil {
 		return out, err
 	}
@@ -301,7 +316,7 @@ func scanAssuranceSubject(
 	assessed := deals.AssessViability(evidence, asOf, zone)
 	out.Viability = &assurance.SubjectViability{
 		Outcome: assessed.Outcome, Reasons: assessed.Reasons, SilentDays: assessed.SilentDays,
-		Fingerprint: fingerprint,
+		Fingerprint: fingerprint, AnsweredUntil: evidence.EarlierAnswerUntil,
 	}
 	return out, nil
 }
@@ -326,6 +341,30 @@ func customerProgressAnyAudienceSQL(alias, evidence, asOf string) string {
 		occurredday.BegunSQL(alias, asOf) + ") OR (" + alias + ".kind IN ('meeting', 'call') AND " +
 		relstrength.HadContactSQL(alias, asOf) + " AND " +
 		customerOrDealMeetingSQL(alias) + " AND " + occurredday.MeetingTookPlaceSQL(alias, asOf) + ")))"
+}
+
+// buyerProgressReader answers the deals module's BuyerProgressReader with the
+// forecast check's own reading of the customer moving a deal. A later refusal
+// cancels what came before it.
+type buyerProgressReader struct{}
+
+func (buyerProgressReader) CustomerMovedSince(ctx context.Context, tx pgx.Tx, dealID ids.DealID, since, now time.Time) (bool, error) {
+	var moved bool
+	err := tx.QueryRow(ctx, `
+		SELECT EXISTS (SELECT 1 FROM activity a JOIN activity_link al ON al.activity_id = a.id
+		                WHERE al.deal_id = $1 AND a.archived_at IS NULL
+		                  AND `+occurredday.FromSQL("a", "$2::timestamptz")+`
+		                  AND `+customerProgressSQL("a", "al.deal_id", "$3")+`
+		                  AND NOT EXISTS (SELECT 1 FROM activity refusal
+		                                    JOIN activity_link rl ON rl.activity_id = refusal.id
+		                                   WHERE rl.deal_id = al.deal_id AND refusal.archived_at IS NULL
+		                                     AND `+occurredday.AnswersSQL("refusal", "a")+`
+		                                     AND `+customerRefusalSQL("refusal", "rl.deal_id", "$3")+`))`,
+		dealID, since, now).Scan(&moved)
+	if err != nil {
+		return false, fmt.Errorf("compose: reading whether the customer moved the deal: %w", err)
+	}
+	return moved, nil
 }
 
 // customerOrDealMeetingSQL is a meeting or call with a customer, or a meeting
@@ -390,11 +429,11 @@ func assuranceSubjectsQuery(now time.Time, identities string, only []ids.UUID, a
 		" AND a.origin <> '" + activities.OriginSystemRemediation + "'"
 	return fmt.Sprintf(assuranceSubjectsSQL, humanTask,
 		customerProgressSQL("a", "al.deal_id", "$2"), dealMeetingAheadSQL("a", relstrength.DealProgressSQL("a", "al.deal_id"), "$2"),
-		viabilityFingerprintSQL("d"), deals.SettlingEvidenceSQL("c", "e"), customerRefusalSQL("a", "al.deal_id", "$2"), visibleToAllSQL("a"),
+		viabilityFingerprintSQL("d"), customerRefusalSQL("a", "al.deal_id", "$2"), visibleToAllSQL("a"),
 		earlierAnswerSQL("d", "$2", arg), onlyDealSQL(only, arg),
 		// A date an import moved is the source system's history, not a push.
 		storekit.AuditNotFromAnImport("au"), dealMailboxesSQL("d"), dealseat.CurrentSQL("r"),
-		dealrole.RecordedSQL("r.role"), deals.MeetingEvidenceStandsSQL("e"))
+		dealrole.RecordedSQL("r.role"))
 }
 
 // onlyDealSQL narrows the read to the deals in only, or not at all when only is

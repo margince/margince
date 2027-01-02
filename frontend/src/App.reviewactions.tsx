@@ -81,6 +81,20 @@ function DealMergeAction(props: ComponentProps<typeof LazyDealMergeAction>) {
   );
 }
 
+const LazyDealDecisionActions = lazy(async () => ({
+  default: (await import("./features/deals/dealdecisionactions"))
+    .DealDecisionActions,
+}));
+function DealDecisionActions(
+  props: ComponentProps<typeof LazyDealDecisionActions>,
+) {
+  return (
+    <Suspense fallback={null}>
+      <LazyDealDecisionActions {...props} />
+    </Suspense>
+  );
+}
+
 function CoveredDealSuggestion({
   companyId,
   suggestionId,
@@ -133,6 +147,7 @@ export const reviewActions: ReviewActions = {
   CompanyDealPicker,
   CoveredDealSuggestion,
   DealMergeAction,
+  DealDecisionActions,
   OpenActivityDrawer,
 };
 

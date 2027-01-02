@@ -116,6 +116,10 @@ func (h marginceChangeHandlers) ListDealMarginceChanges(w http.ResponseWriter, r
 			httperr.Write(w, r, err)
 			return
 		}
+		if out.Review, err = marginceReviewOf(r.Context(), h.pool, ids.UUID(id), h.now()); err != nil {
+			httperr.Write(w, r, err)
+			return
+		}
 	}
 	if more {
 		last := rows[len(rows)-1]

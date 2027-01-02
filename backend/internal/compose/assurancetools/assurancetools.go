@@ -102,6 +102,9 @@ func InputChecksReader(store *assurance.Store, exceptions assurance.ExceptionsFu
 			if found, err = exceptions(ctx, tx, population); err != nil {
 				return err
 			}
+			if err := assurance.MarkReviewDates(ctx, tx, found); err != nil {
+				return err
+			}
 			answerable, err = assurance.AnswerableFindings(ctx, tx, found)
 			return err
 		}); err != nil {
@@ -127,6 +130,12 @@ func InputChecksReader(store *assurance.Store, exceptions assurance.ExceptionsFu
 				LastSeenAt:    e.LastSeenAt.UTC().Format(time.RFC3339),
 				InputsChanged: e.InputsChanged,
 				Destination:   inputCheckDestinationResult(*list.Data[i].Destination),
+			}
+			if e.OwnerID != nil {
+				check.OwnerID = e.OwnerID.String()
+			}
+			if e.ReviewAt != nil {
+				check.ReviewAt = e.ReviewAt.UTC().Format(time.RFC3339)
 			}
 			out.Data = append(out.Data, check)
 		}

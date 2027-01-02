@@ -115,9 +115,9 @@ func TestPipelineStageConfigLifecycle(t *testing.T) {
 	}
 	var stageUpdated, pipelineUpdated int
 	if err := e.Owner.QueryRow(t.Context(),
-		`SELECT count(*) FILTER (WHERE envelope->>'type' = 'stage.updated'),
+		`SELECT count(*) FILTER (WHERE envelope->>'type' = 'stage.updated' AND strpos(envelope::text, $1) > 0),
 		        count(*) FILTER (WHERE envelope->>'type' = 'pipeline.updated')
-		 FROM event_outbox`).Scan(&stageUpdated, &pipelineUpdated); err != nil {
+		 FROM event_outbox`, stage.ID).Scan(&stageUpdated, &pipelineUpdated); err != nil {
 		t.Fatal(err)
 	}
 	if stageUpdated != 1 || pipelineUpdated < 2 { // promotion + reorder

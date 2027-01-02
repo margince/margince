@@ -88,10 +88,6 @@ type verdictCandidate struct {
 // RunWorkspace reads the due deals of the installation's workspace. A spent
 // model budget ends the pass cleanly: the deals still differ the next night.
 func (p dealVerdictPass) RunWorkspace(ctx context.Context, report *processorReport) error {
-	if p.brain == nil {
-		report.status = checkDisabled
-		return nil
-	}
 	now := p.now()
 	var due []verdictCandidate
 	paused := false
@@ -108,10 +104,7 @@ func (p dealVerdictPass) RunWorkspace(ctx context.Context, report *processorRepo
 		if err != nil {
 			return err
 		}
-		if !on {
-			paused = true
-			return nil
-		}
+		paused = !on
 		due, err = dueVerdictCandidates(ctx, tx, now)
 		return err
 	})
@@ -119,8 +112,9 @@ func (p dealVerdictPass) RunWorkspace(ctx context.Context, report *processorRepo
 		return err
 	}
 	// A commit that failed is a failed pass, so the status waits for it.
-	if paused {
+	if paused || p.brain == nil {
 		report.status = checkDisabled
+		p.markMissed(ctx, due, missedNotRun)
 		return nil
 	}
 	report.counts = map[string]int{}
@@ -129,18 +123,46 @@ func (p dealVerdictPass) RunWorkspace(ctx context.Context, report *processorRepo
 		if errors.Is(err, ai.ErrBudgetDeferred) || isDeferred(err) {
 			report.counts[checkDeferred] = len(due) - i
 			report.status = checkDeferred
+			p.markMissed(ctx, due[i:], missedNotRun)
 			p.log.InfoContext(ctx, "the deal verdicts stopped for tonight: the model budget is spent", "error", err)
 			return nil
 		}
 		if err != nil {
 			report.counts[processorFailed]++
 			p.log.WarnContext(ctx, "Margince could not read a deal's evidence", "deal_id", candidate.deal, "error", err)
+			p.markMissed(ctx, []verdictCandidate{candidate}, missedFailed)
 		} else {
 			report.counts[processorCompleted]++
 		}
 	}
 	report.status = checkStatus(report.counts[processorCompleted], report.counts[processorFailed])
 	return nil
+}
+
+// markMissed notes on each deal's receipt that this attempt left no verdict,
+// and keeps the last one. A note that cannot be written is logged.
+func (p dealVerdictPass) markMissed(ctx context.Context, missed []verdictCandidate, result string) {
+	note := missedCheck{At: p.now(), Result: result}
+	for _, c := range missed {
+		if err := p.recordMissed(ctx, c.deal, note); err != nil {
+			p.log.WarnContext(ctx, "Margince could not note a missed deal check", "deal_id", c.deal, "error", err)
+		}
+	}
+}
+
+func (p dealVerdictPass) recordMissed(ctx context.Context, deal ids.UUID, note missedCheck) error {
+	encoded, err := json.Marshal(note)
+	if err != nil {
+		return fmt.Errorf("compose: encoding a missed check: %w", err)
+	}
+	return database.WithTx(ctx, p.pool, func(tx pgx.Tx) error {
+		var fingerprint string
+		if err := tx.QueryRow(ctx, `SELECT `+viabilityFingerprintSQL("d")+` FROM deal d WHERE d.id = $1`, deal).
+			Scan(&fingerprint); err != nil {
+			return fmt.Errorf("compose: reading the deal's checksum: %w", err)
+		}
+		return p.assurance.RecordVerdictMissed(ctx, tx, deal, fingerprint, note.At, encoded)
+	})
 }
 
 // verdictNight is what every deal of one night's pass is judged against.
@@ -249,6 +271,12 @@ func ownerVerdictSwitches(ctx context.Context, tx pgx.Tx, owner ids.UUID) (map[s
 	}
 	out[deals.VerdictStageMoveCorrection] = out[deals.VerdictStageMoveCorrection] && moves
 	return out, nil
+}
+
+// ownerMovesStages is the same reading, for the deal page's checklist.
+func ownerMovesStages(ctx context.Context, tx pgx.Tx, owner ids.UUID) (bool, error) {
+	switched, err := ownerVerdictSwitches(ctx, tx, owner)
+	return switched[deals.VerdictStageMoveCorrection], err
 }
 
 // verdictBasisDigest names what can change a verdict without changing the

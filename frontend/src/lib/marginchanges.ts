@@ -28,6 +28,7 @@ export type TeamMarginceChanges = components["schemas"]["TeamMarginceChanges"];
 export type TeamMarginceOwnerlessDeal =
   components["schemas"]["TeamMarginceOwnerlessDeal"];
 export type DealMarginceCheck = components["schemas"]["DealMarginceCheck"];
+export type DealMarginceReview = components["schemas"]["DealMarginceReview"];
 
 /**
  * The reader's open changes, one bundle per deal. `enabled` is false for a

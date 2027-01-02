@@ -10,15 +10,15 @@
   "totals": {
     "tools": 48,
     "resources": 14,
-    "tool_catalog_bytes": 253642,
+    "tool_catalog_bytes": 253701,
     "resource_catalog_bytes": 5618,
-    "approx_wire_tokens_total": 64815,
+    "approx_wire_tokens_total": 64829,
     "largest_tool_bytes": 16752,
     "largest_tool": "read_details",
     "tool_catalog_composition": {
       "description_bytes": 52862,
       "input_schema_bytes": 155548,
-      "output_schema_bytes": 33370,
+      "output_schema_bytes": 33429,
       "description_plus_input_schema_bytes": 208410
     }
   },
@@ -6885,6 +6885,12 @@
                       },
                       "observed": {
                         "type": "object"
+                      },
+                      "owner_id": {
+                        "type": "string"
+                      },
+                      "review_at": {
+                        "type": "string"
                       },
                       "severity": {
                         "type": "string"

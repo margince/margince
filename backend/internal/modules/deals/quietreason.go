@@ -20,6 +20,12 @@ func (said quietCopy) pacedBasis(remainingStages int, pace closeDatePace) string
 	return fmt.Sprintf(said.Say(quietWords.Paced), pace.wonDeals, pace.days, remainingStages)
 }
 
+// missedBasis names the estimate that ran out and how long ago.
+func (said quietCopy) missedBasis(missed, today time.Time, loc *time.Location) string {
+	at := occurredday.Moment{At: missed, DateOnly: true}
+	return fmt.Sprintf(said.Say(quietWords.Missed), missed.Format(time.DateOnly), said.quietFor(at, today, loc))
+}
+
 // QuietNames maps the counterparty on each side of ReadQuietFacts to a display
 // name. A side whose contact is unknown — an unmatched address, an erased link,
 // or a reader without contact:read — is simply absent from the map.

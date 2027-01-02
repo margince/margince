@@ -50,14 +50,23 @@ type Payload struct {
 //
 //promptvoice:exempt the reply is a closed set of field changes and a one-line reason that quotes the customer's evidence; Margince's own sentence on the receipt carries the voice.
 func Request(in Input, lang string) model.Request {
+	in = askable(in)
 	fence := promptfence.New()
 	return model.Request{
-		System:         SystemFor(fence, promptlang.Rule(lang)),
+		System:         SystemFor(fence, promptlang.Rule(lang), len(in.Later) > 0),
 		Messages:       []model.Message{{Role: "user", Content: Prompt(fence, in)}},
 		MaxTokens:      ai.ReasoningOutputMaxTokens,
 		ResponseSchema: responseSchema(in),
 		SecretStripper: ai.NewSecretStripper(),
 	}
+}
+
+func kindsAsked(in Input) []string {
+	kinds := []string{KindSetCloseDate, KindSetAmount, KindSetProbability}
+	if len(in.Later) > 0 {
+		kinds = append(kinds, KindMoveStage)
+	}
+	return kinds
 }
 
 // responseSchema is the shape a constrained decoder keeps to. The cited ids
@@ -70,7 +79,7 @@ func responseSchema(in Input) json.RawMessage {
 	criteria := append([]string{""}, r.criteria.All()...)
 	return schema.Must(schema.Object(map[string]schema.Node{
 		"actions": schema.Array(schema.Object(map[string]schema.Node{
-			"kind":         schema.Enum(KindSetCloseDate, KindSetAmount, KindSetProbability, KindMoveStage),
+			"kind":         schema.Enum(kindsAsked(in)...),
 			"date":         schema.String(),
 			"amount":       schema.Integer(),
 			"currency":     schema.String(),
@@ -103,6 +112,7 @@ func Validator(in Input) ai.Validator {
 // Parse decodes and checks the model's answer. The answer names records by
 // the refs the request showed; Parse returns each read back to its id.
 func Parse(text string, in Input) (Payload, error) {
+	in = askable(in)
 	var payload Payload
 	if err := json.Unmarshal([]byte(ai.Unfence(text)), &payload); err != nil {
 		return Payload{}, fmt.Errorf("output is not the required JSON shape: %w", err)

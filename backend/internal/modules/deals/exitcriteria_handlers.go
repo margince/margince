@@ -137,7 +137,12 @@ func (h Handlers) ListStageEvidence(w http.ResponseWriter, r *http.Request, id c
 	if evidence == nil {
 		evidence = []dealsapi.StageEvidence{}
 	}
-	httperr.WriteJSON(w, http.StatusOK, dealsapi.StageEvidenceListResponse{Data: evidence, Page: commonapi.PageInfo{}})
+	check, err := h.store.DealStageCheck(r.Context(), pathID[ids.DealKind](id))
+	if err != nil {
+		writeStoreErr(w, r, err)
+		return
+	}
+	httperr.WriteJSON(w, http.StatusOK, dealsapi.StageEvidenceListResponse{Data: evidence, Page: commonapi.PageInfo{}, StageCheck: check})
 }
 
 // GetDealWinEvidence answers whether the deal has the signed agreement a win

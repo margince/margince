@@ -249,7 +249,7 @@ func TestAnOwnerWhoLeavesBeforeTheSilentCloseWritesKeepsTheDeal(t *testing.T) {
 			var due []closeDecision
 			if err := database.WithTx(ctx, c.Pool, func(tx pgx.Tx) error {
 				var err error
-				due, err = closeDecisions(ctx, tx, c.now, nil)
+				due, err = closeCandidates(ctx, tx, c.now, nil)
 				return err
 			}); err != nil {
 				t.Fatal(err)
@@ -396,7 +396,7 @@ func TestARefusalOwedAReplyOnlyItsParticipantsMaySeeIsNotClosed(t *testing.T) {
 		if err != nil {
 			return err
 		}
-		due, err := closeDecisions(ctx, tx, c.now, []ids.UUID{c.supported})
+		due, err := closeCandidates(ctx, tx, c.now, []ids.UUID{c.supported})
 		if err == nil && len(due) != 0 {
 			t.Errorf("the owner's agent would close %+v, want nothing: the request is open", due)
 		}
@@ -737,7 +737,7 @@ func (c *closeLostEnv) decisionFor(ctx context.Context, t *testing.T, deal ids.U
 	var due []closeDecision
 	if err := database.WithTx(ctx, c.Pool, func(tx pgx.Tx) error {
 		var err error
-		due, err = closeDecisions(ctx, tx, c.now, []ids.UUID{deal})
+		due, err = closeCandidates(ctx, tx, c.now, []ids.UUID{deal})
 		return err
 	}); err != nil {
 		t.Fatal(err)

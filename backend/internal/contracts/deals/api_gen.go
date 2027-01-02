@@ -971,6 +971,111 @@ func (e DealMarginceCheckSourceState) Valid() bool {
 // DealMarginceCheckSourceState defines model for DealMarginceCheckSource.State.
 type DealMarginceCheckSourceState string
 
+// Defines values for DealMarginceClosingWhy.
+const (
+	DealMarginceClosingWhyAnsweredEarlier   DealMarginceClosingWhy = "answered_earlier"
+	DealMarginceClosingWhyContactSinceNo    DealMarginceClosingWhy = "contact_since_no"
+	DealMarginceClosingWhyCustomerWaiting   DealMarginceClosingWhy = "customer_waiting"
+	DealMarginceClosingWhyLegalHold         DealMarginceClosingWhy = "legal_hold"
+	DealMarginceClosingWhyMailNotRead       DealMarginceClosingWhy = "mail_not_read"
+	DealMarginceClosingWhyMailStillFiling   DealMarginceClosingWhy = "mail_still_filing"
+	DealMarginceClosingWhyMeetingAhead      DealMarginceClosingWhy = "meeting_ahead"
+	DealMarginceClosingWhyNoLostStage       DealMarginceClosingWhy = "no_lost_stage"
+	DealMarginceClosingWhyNoOwner           DealMarginceClosingWhy = "no_owner"
+	DealMarginceClosingWhyOwnerCannotEdit   DealMarginceClosingWhy = "owner_cannot_edit"
+	DealMarginceClosingWhyReplyOwed         DealMarginceClosingWhy = "reply_owed"
+	DealMarginceClosingWhySilenceTooShort   DealMarginceClosingWhy = "silence_too_short"
+	DealMarginceClosingWhySwitchedOff       DealMarginceClosingWhy = "switched_off"
+	DealMarginceClosingWhyUnansweredRequest DealMarginceClosingWhy = "unanswered_request"
+	DealMarginceClosingWhyUpdatesPaused     DealMarginceClosingWhy = "updates_paused"
+	DealMarginceClosingWhyWouldClose        DealMarginceClosingWhy = "would_close"
+)
+
+// Valid indicates whether the value is a known member of the DealMarginceClosingWhy enum.
+func (e DealMarginceClosingWhy) Valid() bool {
+	switch e {
+	case DealMarginceClosingWhyAnsweredEarlier:
+		return true
+	case DealMarginceClosingWhyContactSinceNo:
+		return true
+	case DealMarginceClosingWhyCustomerWaiting:
+		return true
+	case DealMarginceClosingWhyLegalHold:
+		return true
+	case DealMarginceClosingWhyMailNotRead:
+		return true
+	case DealMarginceClosingWhyMailStillFiling:
+		return true
+	case DealMarginceClosingWhyMeetingAhead:
+		return true
+	case DealMarginceClosingWhyNoLostStage:
+		return true
+	case DealMarginceClosingWhyNoOwner:
+		return true
+	case DealMarginceClosingWhyOwnerCannotEdit:
+		return true
+	case DealMarginceClosingWhyReplyOwed:
+		return true
+	case DealMarginceClosingWhySilenceTooShort:
+		return true
+	case DealMarginceClosingWhySwitchedOff:
+		return true
+	case DealMarginceClosingWhyUnansweredRequest:
+		return true
+	case DealMarginceClosingWhyUpdatesPaused:
+		return true
+	case DealMarginceClosingWhyWouldClose:
+		return true
+	default:
+		return false
+	}
+}
+
+// DealMarginceClosingWhy defines model for DealMarginceClosing.Why.
+type DealMarginceClosingWhy string
+
+// Defines values for DealMarginceMessageWhy.
+const (
+	DealMarginceMessageWhyOtherDeal   DealMarginceMessageWhy = "other_deal"
+	DealMarginceMessageWhyUnclearDeal DealMarginceMessageWhy = "unclear_deal"
+)
+
+// Valid indicates whether the value is a known member of the DealMarginceMessageWhy enum.
+func (e DealMarginceMessageWhy) Valid() bool {
+	switch e {
+	case DealMarginceMessageWhyOtherDeal:
+		return true
+	case DealMarginceMessageWhyUnclearDeal:
+		return true
+	default:
+		return false
+	}
+}
+
+// DealMarginceMessageWhy defines model for DealMarginceMessage.Why.
+type DealMarginceMessageWhy string
+
+// Defines values for DealMarginceMissedCheckResult.
+const (
+	DealMarginceMissedCheckResultFailed DealMarginceMissedCheckResult = "failed"
+	DealMarginceMissedCheckResultNotRun DealMarginceMissedCheckResult = "not_run"
+)
+
+// Valid indicates whether the value is a known member of the DealMarginceMissedCheckResult enum.
+func (e DealMarginceMissedCheckResult) Valid() bool {
+	switch e {
+	case DealMarginceMissedCheckResultFailed:
+		return true
+	case DealMarginceMissedCheckResultNotRun:
+		return true
+	default:
+		return false
+	}
+}
+
+// DealMarginceMissedCheckResult defines model for DealMarginceMissedCheck.Result.
+type DealMarginceMissedCheckResult string
+
 // Defines values for DealProductComponentKind.
 const (
 	DealProductComponentKindImplementation DealProductComponentKind = "implementation"
@@ -1187,6 +1292,42 @@ func (e DealRoomState) Valid() bool {
 // `archived` ends the room outright. Archiving it or its access end passing
 // frees the deal for another room.
 type DealRoomState string
+
+// Defines values for DealStageCriterionKind.
+const (
+	DealStageCriterionKindBuyerConfirmed DealStageCriterionKind = "buyer_confirmed"
+	DealStageCriterionKindCustom         DealStageCriterionKind = "custom"
+	DealStageCriterionKindDocumentSigned DealStageCriterionKind = "document_signed"
+	DealStageCriterionKindEventHeld      DealStageCriterionKind = "event_held"
+	DealStageCriterionKindLegalReviewed  DealStageCriterionKind = "legal_reviewed"
+	DealStageCriterionKindRoleIdentified DealStageCriterionKind = "role_identified"
+	DealStageCriterionKindTermsAccepted  DealStageCriterionKind = "terms_accepted"
+)
+
+// Valid indicates whether the value is a known member of the DealStageCriterionKind enum.
+func (e DealStageCriterionKind) Valid() bool {
+	switch e {
+	case DealStageCriterionKindBuyerConfirmed:
+		return true
+	case DealStageCriterionKindCustom:
+		return true
+	case DealStageCriterionKindDocumentSigned:
+		return true
+	case DealStageCriterionKindEventHeld:
+		return true
+	case DealStageCriterionKindLegalReviewed:
+		return true
+	case DealStageCriterionKindRoleIdentified:
+		return true
+	case DealStageCriterionKindTermsAccepted:
+		return true
+	default:
+		return false
+	}
+}
+
+// DealStageCriterionKind defines model for DealStageCriterion.Kind.
+type DealStageCriterionKind string
 
 // Defines values for DealSuggestionKind.
 const (
@@ -4682,6 +4823,18 @@ type DealListResponse struct {
 	Page commonapi.PageInfo `json:"page"`
 }
 
+// DealMarginceActivity An activity the reader may read.
+type DealMarginceActivity struct {
+	// Answerable Whether the reader may say if it is about this deal.
+	Answerable bool               `json:"answerable"`
+	Id         openapi_types.UUID `json:"id"`
+	OccurredAt time.Time          `json:"occurred_at"`
+
+	// OccurredPrecision How much of an activity's time is known. `instant` is a real moment. `day` is a date with no time of day: the stored instant is noon UTC of that date, so its date is the UTC date, whatever the installation's zone. A meeting of this precision never holds its host's calendar slot.
+	OccurredPrecision commonapi.OccurredPrecision `json:"occurred_precision"`
+	Subject           *string                     `json:"subject,omitempty"`
+}
+
 // DealMarginceChanges defines model for DealMarginceChanges.
 type DealMarginceChanges struct {
 	// Changes The deal's changes, newest first.
@@ -4696,6 +4849,12 @@ type DealMarginceChanges struct {
 
 	// NextCursor Where the next page starts; absent on the last page.
 	NextCursor *string `json:"next_cursor,omitempty"`
+
+	// Review Where Margince's review of an open deal stands now, present on the first page only.
+	// `closing` is judged when read. The owner signed in as themselves reads all of it.
+	// Anyone else reads the times, and of `closing` only that a meeting is planned, named
+	// when they may see that meeting.
+	Review *DealMarginceReview `json:"review,omitempty"`
 }
 
 // DealMarginceCheck Margince's latest nightly reading of the deal, present on the first page only when that
@@ -4730,6 +4889,50 @@ type DealMarginceCheckOutcome struct {
 type DealMarginceCheckSource struct {
 	Source DealMarginceCheckSourceSource `json:"source"`
 	State  DealMarginceCheckSourceState  `json:"state"`
+}
+
+// DealMarginceClosing Why Margince does not close the deal as lost, or that its next check would.
+type DealMarginceClosing struct {
+	// Meeting An activity the reader may read.
+	Meeting *DealMarginceActivity `json:"meeting,omitempty"`
+
+	// NextOn The day the answer can next change. Absent when only news changes it.
+	NextOn *time.Time             `json:"next_on,omitempty"`
+	Why    DealMarginceClosingWhy `json:"why"`
+}
+
+// DealMarginceMessage defines model for DealMarginceMessage.
+type DealMarginceMessage struct {
+	// Activity An activity the reader may read.
+	Activity DealMarginceActivity `json:"activity"`
+
+	// Shared Whether another open deal holds it too.
+	Shared bool                   `json:"shared"`
+	Why    DealMarginceMessageWhy `json:"why"`
+}
+
+// DealMarginceMissedCheck An attempt after the last finished reading that left none.
+type DealMarginceMissedCheck struct {
+	At     time.Time                     `json:"at"`
+	Result DealMarginceMissedCheckResult `json:"result"`
+}
+
+// DealMarginceReview Where Margince's review of an open deal stands now, present on the first page only.
+// `closing` is judged when read. The owner signed in as themselves reads all of it.
+// Anyone else reads the times, and of `closing` only that a meeting is planned, named
+// when they may see that meeting.
+type DealMarginceReview struct {
+	// CheckedAt The last nightly reading that finished. Absent when none has.
+	CheckedAt *time.Time `json:"checked_at,omitempty"`
+
+	// Closing Why Margince does not close the deal as lost, or that its next check would.
+	Closing *DealMarginceClosing `json:"closing,omitempty"`
+
+	// Messages Messages the last reading could not place on this deal, for the owner to answer.
+	Messages []DealMarginceMessage `json:"messages"`
+
+	// Missed An attempt after the last finished reading that left none.
+	Missed *DealMarginceMissedCheck `json:"missed,omitempty"`
 }
 
 // DealNextBestActionEvidence defines model for DealNextBestActionEvidence.
@@ -5979,6 +6182,32 @@ type DealRoomThreadListResponse struct {
 	Data []commonapi.DealRoomThread `json:"data"`
 }
 
+// DealStageCheck What the deal's current stage asks for, and which of it the evidence shows.
+type DealStageCheck struct {
+	// AutomaticMove Whether Margince can move a deal forward out of this stage by itself. Present on an open stage with a later open stage in its pipeline, and absent on every other stage.
+	AutomaticMove *commonapi.StageAutomaticMove `json:"automatic_move,omitempty"`
+	Criteria      []DealStageCriterion          `json:"criteria"`
+	StageId       openapi_types.UUID            `json:"stage_id"`
+	StageName     string                        `json:"stage_name"`
+
+	// StageNameTranslations An admin-named label in further UI languages, keyed by language. A reader whose UI
+	// language has an entry sees it; any other reader sees the stored label. On a write the
+	// map replaces the stored one, an empty text drops its language, and a language outside
+	// en, de and vi is 422 `invalid_translation`.
+	StageNameTranslations *commonapi.LabelTranslations `json:"stage_name_translations,omitempty"`
+}
+
+// DealStageCriterion defines model for DealStageCriterion.
+type DealStageCriterion struct {
+	CriterionId openapi_types.UUID     `json:"criterion_id"`
+	Kind        DealStageCriterionKind `json:"kind"`
+	Label       string                 `json:"label"`
+
+	// Met The evidence recorded on this deal settles the criterion.
+	Met      bool `json:"met"`
+	Required bool `json:"required"`
+}
+
 // DealStatusCardMove The one thing to do next, and what performing it means. `action` is one of
 // `draft_email`, `create_task`, `open_task`, `open_meeting_brief`, `none`.
 // `open_task` opens existing work without creating another task. `arguments` is the body or operand the verb takes, ready
@@ -6952,6 +7181,9 @@ type StageEvidence struct {
 type StageEvidenceListResponse struct {
 	Data []StageEvidence    `json:"data"`
 	Page commonapi.PageInfo `json:"page"`
+
+	// StageCheck Present for an open deal, for a caller who may read pipelines.
+	StageCheck *DealStageCheck `json:"stage_check,omitempty"`
 }
 
 // StatedAmount A sum of money a customer's words state, in minor units of `currency`.

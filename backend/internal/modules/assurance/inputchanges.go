@@ -102,9 +102,9 @@ var inputChanges = map[string]InputChange{
 	"deal_suggestion.accepted":   {ScopeSignal, "a suggestion that is no longer open stops covering its signals"},
 	"deal_suggestion.dismissed":  {ScopeSignal, "a suggestion that is no longer open stops covering its signals"},
 	"deal_suggestion.superseded": {ScopeSignal, "a suggestion that is no longer open stops covering its signals"},
-	"legal_review.requested":     {ScopeNone, "a legal review is not a rule input"},
-	"legal_review.decided":       {ScopeNone, "a legal review is not a rule input"},
-	"legal_review.withdrawn":     {ScopeNone, "a legal review is not a rule input"},
+	"legal_review.requested":     {ScopeDeal, "a legal review can settle an exit criterion"},
+	"legal_review.decided":       {ScopeDeal, "a legal review can settle an exit criterion"},
+	"legal_review.withdrawn":     {ScopeDeal, "a legal review can settle an exit criterion"},
 
 	"activity.captured": {ScopeDealActivity, "a deal's activities decide its viability and next step"},
 	"activity.updated":  {ScopeDealActivity, "a deal's activities decide its viability and next step"},

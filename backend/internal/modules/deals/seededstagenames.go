@@ -24,9 +24,9 @@ import (
 // product seeds, keyed by the English name. The default ladder, the closing
 // pair and the repair of older workspaces all read it.
 var seededStageNames = map[string]map[string]string{
-	"Qualified":          {"de": "Qualifiziert", "vi": "Đủ điều kiện"},
-	"Discovery":          {"de": "Bedarfsanalyse", "vi": "Khám phá"},
-	"Proposal":           {"de": "Angebot", "vi": "Đề xuất"},
+	seededStageQualified: {"de": "Qualifiziert", "vi": "Đủ điều kiện"},
+	seededStageDiscovery: {"de": "Bedarfsanalyse", "vi": "Khám phá"},
+	seededStageProposal:  {"de": "Angebot", "vi": "Đề xuất"},
 	"Negotiation":        {"de": "Verhandlung", "vi": "Đàm phán"},
 	defaultWonStageName:  {"de": "Gewonnen", "vi": "Thắng"},
 	defaultLostStageName: {"de": "Verloren", "vi": "Thất bại"},
