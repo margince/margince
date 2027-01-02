@@ -42,7 +42,7 @@ func TestSeveralNamesakesAreNumberedAndKeepTheirNumberWhenOneIsHidden(t *testing
 	t.Parallel()
 	a, hidden, c := ids.NewV7(), ids.NewV7(), ids.NewV7()
 	seen := map[ids.UUID]ContactChoice{a: {Name: "James Example", Title: "COO"}, c: {Name: "James Example", Company: "Company C"}}
-	want := "I know 3 contacts named James Example:\n1. James Example, COO\n3. James Example, Company C\n" +
+	want := "I know these contacts named James Example:\n1. James Example, COO\n3. James Example, Company C\n" +
 		"Reply with the number of the one who wrote the messages, or NEW for a new contact."
 	if got := chooseQuestion(wordsFor("en"), false, "James Example", []ids.UUID{a, hidden, c}, seen, noLink); got != want {
 		t.Fatalf("question = %q\nwant       %q", got, want)
@@ -89,7 +89,7 @@ func TestEachContactTheQuestionNamesLinksToItsPageOnTheLineBelow(t *testing.T) {
 	a, b := ids.NewV7(), ids.NewV7()
 	asker := &ChatAsker{PublicBaseURL: "https://crm.example/"}
 	seen := map[ids.UUID]ContactChoice{a: {Name: "Anna", Title: "COO"}, b: {Name: "Anna"}}
-	want := "I know 2 contacts named Anna:\n1. Anna, COO\nhttps://crm.example/#/contacts/" + a.String() +
+	want := "I know these contacts named Anna:\n1. Anna, COO\nhttps://crm.example/#/contacts/" + a.String() +
 		"\n2. Anna\nhttps://crm.example/#/contacts/" + b.String() +
 		"\nReply with the number of the one who wrote the messages, or NEW for a new contact."
 	if got := chooseQuestion(wordsFor("en"), false, "Anna", []ids.UUID{a, b}, seen, asker.contactLink); got != want {

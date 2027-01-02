@@ -245,7 +245,7 @@ Also called: Zalo contact with no name, Zalo customer ID as name.
 ### Where do I see customer messaging IDs?
 Customer messaging IDs show under **Reach** on the customer's contact, one row for each handle. A row shows the handle the app sent, such as `@name`, or else the ID, with a + before a WhatsApp number. A WhatsApp ID without a scope is the customer's phone number, so it shows only if you may see phone numbers. An ID that holds only inside one business account cannot be dialled or searched, so it gets no row of its own. Only an app with no other row gets one row that names the app.
 
-When a new sender has the same name as an existing contact, review the proposed duplicate before merging. While it waits for review, the new sender has their own contact and History. A colleague who forwards a customer's messages is asked which contact with that name it is instead, so a forward makes no duplicate; see [Your chat accounts](chat-accounts.md).
+When a new sender has the same name as an existing contact, review the proposed duplicate before merging. While it waits for review, the new sender has their own contact and History. A colleague who forwards a customer's messages is asked which contact it is instead, so a forward makes no duplicate. See [Your chat accounts](chat-accounts.md).
 
 ### Where do I pick up a customer reply?
 The account's reader team sees one open reply task on **Home** and **Worklist** for each conversation awaiting an answer. Open **History** to read the conversation and use **Take it** to show who is replying. New customer messages update the same task. Press **Reply** on the task, reply in the provider's app, or complete the task in Margince. The next customer message opens a new task.

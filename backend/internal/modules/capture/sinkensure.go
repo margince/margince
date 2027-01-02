@@ -45,6 +45,9 @@ type EnsureOutcome struct {
 	// so counting creations here would report zero for every run and hide the
 	// work it actually did.
 	CompanyQueued bool
+	// IdentityWithheld says a chat filing landed on a contact the colleague may
+	// not change, so the customer's account was not saved on it.
+	IdentityWithheld bool
 	// QueuedDomain identifies that work, and it is a DOMAIN rather than a row
 	// id because there is no row: the verdict is what was opened. It keys the
 	// ledger for the same reason ContactID does.

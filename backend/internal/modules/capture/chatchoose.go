@@ -16,6 +16,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/modules/capture/zalo"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/pendingforward"
 	"github.com/margince/margince/backend/internal/shared/kernel/textcut"
@@ -60,8 +61,6 @@ type answerFiling struct {
 	decided bool
 }
 
-func (f answerFiling) withheld() bool { return !f.chosen.IsZero() && !f.bind }
-
 func (s *Sink) namesakes(ctx context.Context, member ids.UUID, customer connector.ChannelIdentity, name string) ([]ids.UUID, error) {
 	if s.choices == nil {
 		return nil, nil
@@ -85,7 +84,7 @@ func (s *Sink) askWhichContact(ctx context.Context, binding connector.ChatBindin
 			return err
 		}
 		if noted {
-			if _, err := tx.Exec(ctx, `UPDATE raw_capture r SET ask_choice_user = $2, ask_choice_name = $3, ask_choice_contacts = $4, ask_choice_retold_at = NULL
+			if _, err := tx.Exec(ctx, `UPDATE raw_capture r SET ask_choice_user = $2, ask_choice_name = $3, ask_choice_contacts = $4, ask_choice_retold_at = NULL, ask_choice_at = now()
 				  FROM activity a WHERE a.raw_capture_id = r.id AND a.id = ANY($1) AND `+pendingforward.Predicate("a"),
 				activitiesOf(batch), customer.ChannelUserID, textcut.Runes(name, maxChoiceNameRunes), alike); err != nil {
 				return fmt.Errorf("capture: keeping the contacts a member chooses between: %w", err)
@@ -125,6 +124,11 @@ func (s *Sink) consumeChoice(ctx context.Context, binding connector.ChatBinding,
 	if err != nil || len(waiting) == 0 {
 		return false, err
 	}
+	// Zalo marks no forwards, so an unquoted message is a submission there and
+	// must reach the hold, never answer the choice.
+	if binding.Provider == zalo.Provider && !anyQuoted(waiting) {
+		return false, nil
+	}
 	batch := chosenBatch(waiting)
 	first := batch[0]
 	customer := customerIdentity(binding, first.customer)
@@ -144,6 +148,8 @@ func (s *Sink) consumeChoice(ctx context.Context, binding connector.ChatBinding,
 		}
 		if len(alike) == 0 {
 			fresh, filing = true, answerFiling{}
+		} else {
+			return true, s.askAgain(ctx, binding, msg, member, batch, alike)
 		}
 	}
 	if fresh || !filing.chosen.IsZero() {
@@ -152,15 +158,19 @@ func (s *Sink) consumeChoice(ctx context.Context, binding connector.ChatBinding,
 			return true, err
 		}
 	}
-	return true, s.askAgain(ctx, binding, msg, member, batch)
+	return true, s.askAgain(ctx, binding, msg, member, batch, nil)
 }
 
-// askAgain repeats the choices once, then uses up the reply.
-func (s *Sink) askAgain(ctx context.Context, binding connector.ChatBinding, msg connector.ChatMessage, member ids.UUID, batch []choiceForward) error {
+// askAgain repeats the choices once, then uses up the reply. A refreshed list
+// replaces a pick that went away, and is always told.
+func (s *Sink) askAgain(ctx context.Context, binding connector.ChatBinding, msg connector.ChatMessage, member ids.UUID,
+	batch []choiceForward, refreshed []ids.UUID,
+) error {
 	return s.db.Tx(ctx, func(tx pgx.Tx) error {
-		tag, err := tx.Exec(ctx, `UPDATE raw_capture r SET ask_choice_retold_at = now() FROM activity a
-			 WHERE a.raw_capture_id = r.id AND a.id = ANY($1) AND r.ask_choice_retold_at IS NULL AND `+pendingforward.Predicate("a"),
-			activitiesOf(askedOf(batch)))
+		tag, err := tx.Exec(ctx, `UPDATE raw_capture r SET ask_choice_retold_at = now(), ask_choice_contacts = coalesce($2, r.ask_choice_contacts)
+			  FROM activity a WHERE a.raw_capture_id = r.id AND a.id = ANY($1) AND `+pendingforward.Predicate("a")+`
+			   AND (r.ask_choice_retold_at IS NULL OR $2::uuid[] IS NOT NULL)`,
+			activitiesOf(askedOf(batch)), refreshed)
 		if err != nil {
 			return fmt.Errorf("capture: noting that the choices were repeated: %w", err)
 		}
@@ -189,7 +199,7 @@ func waitingChoicesTx(ctx context.Context, tx pgx.Tx, member ids.UUID, binding c
 		  FROM raw_capture r JOIN activity a ON a.raw_capture_id = r.id
 		 WHERE `+pendingforward.Predicate("a")+` AND r.held_by = @member AND r.held_connection IS NOT DISTINCT FROM @connection
 		   AND r.ask_choice_user IS NOT NULL AND starts_with(a.source_id, @chat)
-		 ORDER BY coalesce(r.ask_sent_at, r.ask_claimed_at) DESC, a.id`, pgx.StrictNamedArgs{
+		 ORDER BY r.ask_choice_at DESC, a.id`, pgx.StrictNamedArgs{
 		"member": member, "connection": nullable(binding.Connection), sqlArgChat: chatSourcePrefix(binding, msg), "quoted": quoted,
 	})
 	if err != nil {
@@ -200,6 +210,15 @@ func waitingChoicesTx(ctx context.Context, tx pgx.Tx, member ids.UUID, binding c
 		f.pending = true
 		return f, err
 	})
+}
+
+func anyQuoted(waiting []choiceForward) bool {
+	for _, f := range waiting {
+		if f.quoted {
+			return true
+		}
+	}
+	return false
 }
 
 // chosenBatch is the batch whose question the reply quotes, else the newest.
@@ -279,7 +298,22 @@ func (a *ChatAsker) choiceText(ctx context.Context, words clarifyWords, n dueNot
 	if err != nil {
 		return "", wrapChoiceErr(err)
 	}
-	return chooseQuestion(words, n.kind == noticeRechoose, name, contacts, seen, a.contactLink), nil
+	question := chooseQuestion(words, n.kind == noticeRechoose, name, contacts, seen, a.contactLink)
+	if question == "" {
+		return "", a.forgetChoice(ctx, *n.forward)
+	}
+	return question, nil
+}
+
+// forgetChoice drops a choice none of whose contacts the member may see now, so
+// the set waits for their answer again and a new card files as with no namesake.
+func (a *ChatAsker) forgetChoice(ctx context.Context, forward ids.UUID) error {
+	return a.DB.Tx(ctx, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, `UPDATE raw_capture r SET ask_choice_user = NULL, ask_choice_name = NULL, ask_choice_contacts = NULL, ask_choice_at = NULL
+			  FROM activity a JOIN raw_capture asked ON asked.id = a.raw_capture_id
+			 WHERE a.id = $1 AND r.held_by = asked.held_by AND r.ask_batch_id = asked.ask_batch_id`, forward)
+		return wrapChoiceErr(err)
+	})
 }
 
 func wrapChoiceErr(err error) error {

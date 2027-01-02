@@ -12,7 +12,6 @@ import (
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/identity"
-	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -103,29 +102,12 @@ func (n contactNames) Namesakes(ctx context.Context, member ids.UUID, customer c
 	return out, err
 }
 
-// Chosen follows a merge to the contact that survived it.
-func (n contactNames) Chosen(ctx context.Context, member, contact ids.UUID) (settled ids.UUID, editable bool, err error) {
+// Chosen follows a merge to the contact that survived it, with the member's rights.
+func (n contactNames) Chosen(ctx context.Context, member, contact ids.UUID) (ids.UUID, bool, error) {
 	ctx, live, err := n.asMember(ctx, member)
 	if err != nil || !live {
 		return ids.Nil, false, err
 	}
-	err = n.db.Tx(ctx, func(tx pgx.Tx) error {
-		var archived bool
-		err := tx.QueryRow(ctx, `SELECT c.id, c.archived_at IS NOT NULL FROM contact c
-			WHERE c.id = (SELECT coalesce(merged_into_id, id) FROM contact WHERE id = $1)`, contact).Scan(&settled, &archived)
-		if errors.Is(err, pgx.ErrNoRows) || (err == nil && archived) {
-			settled = ids.Nil
-			return nil
-		}
-		if err != nil {
-			return err
-		}
-		if visible, err := auth.VisibleTo(ctx, tx, "contact", settled); err != nil || !visible {
-			settled = ids.Nil
-			return err
-		}
-		editable = auth.Require(ctx, "contact", principal.ActionUpdate) == nil && auth.EnsureWritable(ctx, tx, "contact", settled) == nil
-		return nil
-	})
-	return settled, editable, err
+	settled, editable, err := contacts.NewStore(n.db).ChosenContact(ctx, ids.From[ids.ContactKind](contact))
+	return settled.UUID, editable, err
 }

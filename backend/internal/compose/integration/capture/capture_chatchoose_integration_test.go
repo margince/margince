@@ -128,7 +128,7 @@ func TestSeveralNamesakesAreListedTheLastActiveFirstAndAHiddenOneIsNeverNamed(t 
 		c.namesake("Secret", c.e.Rep3, "owner", time.Minute)
 		a := c.asked("f1")
 		choose := c.namedBy("r1")
-		want := "I know 2 contacts named Anna Weber:\n1. Anna Weber, COO\n2. Anna Weber, Buyer\n" +
+		want := "I know these contacts named Anna Weber:\n1. Anna Weber, COO\n2. Anna Weber, Buyer\n" +
 			"Reply with the number of the one who wrote the messages, or NEW for a new contact."
 		if c.lastSent() != want {
 			t.Fatalf("question = %q, want %q", c.lastSent(), want)
@@ -259,6 +259,67 @@ func TestTheQuestionAndTheFiledNoteLinkTheContactInTheApp(t *testing.T) {
 		c.sweep()
 		if want := "Filed on Anna Weber." + link; c.lastSent() != want {
 			t.Fatalf("answer = %q, want %q", c.lastSent(), want)
+		}
+	}, "whatsapp")
+}
+
+func TestAZaloMessageThatQuotesNoQuestionIsHeldWhileAChoiceWaits(t *testing.T) {
+	t.Parallel()
+	eachClarifyNetwork(t, func(t *testing.T, c *clarifyCase) {
+		c.asColleagueWhoMayReadContacts()
+		known := c.namesake("COO", c.e.Rep1, "workspace", time.Hour)
+		a := c.asked("f1")
+		choose := c.namedBy("r1")
+		if err := c.reply("next", "", "can you send the invoice?", nil); err != nil {
+			t.Fatalf("the next customer's message = %v, want it held as a submission", err)
+		}
+		if n := wsCount(t, c.e, `SELECT count(*) FROM activity a WHERE a.body = 'can you send the invoice?' AND `+pendingforward.Predicate("a")); n != 1 {
+			t.Fatal("a message that quotes no question was used as the answer to the choice")
+		}
+		c.used("r2", choose, "1", nil)
+		if !c.linkedTo(a, known) {
+			t.Fatal("the quoted answer did not file the set on the chosen contact")
+		}
+	}, "zalo")
+}
+
+func TestAPickThatWentAwayIsAskedAgainWithTheContactsLeft(t *testing.T) {
+	t.Parallel()
+	eachClarifyNetwork(t, func(t *testing.T, c *clarifyCase) {
+		c.asColleagueWhoMayReadContacts()
+		first := c.namesake("COO", c.e.Rep1, "workspace", time.Hour)
+		left := c.namesake("Buyer", c.e.Rep1, "workspace", 48*time.Hour)
+		a := c.asked("f1")
+		choose := c.namedBy("r1")
+		wsExec(t, c.e, `UPDATE contact SET archived_at = now() WHERE id = $1`, first)
+		c.used("r2", choose, "1", nil)
+		c.sweep()
+		want := "Please answer with one of these.\nI know 1 contact with this name: Anna Weber, Buyer. Is it them? Reply 1, or NEW for a new contact."
+		if c.lastSent() != want || !c.held(a) {
+			t.Fatalf("after the pick went away = %q, want %q and the set still held", c.lastSent(), want)
+		}
+		c.used("r3", c.n.askID(len(c.n.provider2.messages())), "1", nil)
+		if !c.linkedTo(a, left) {
+			t.Fatal("the pick from the refreshed list did not file the set")
+		}
+	}, "whatsapp")
+}
+
+func TestAQuestionWhoseContactsAllWentHiddenIsDroppedAndTheNextCardFiles(t *testing.T) {
+	t.Parallel()
+	eachClarifyNetwork(t, func(t *testing.T, c *clarifyCase) {
+		c.asColleagueWhoMayReadContacts()
+		known := c.namesake("COO", c.e.Rep1, "workspace", time.Hour)
+		a := c.asked("f1")
+		c.used("r1", c.n.askID(1), "[contacts]", c.n.card)
+		wsExec(t, c.e, `UPDATE contact SET owner_id = $2, visibility = 'owner' WHERE id = $1`, known, c.e.Rep3)
+		c.sweep()
+		if n := len(c.n.provider2.messages()); n != 1 {
+			t.Fatalf("messages sent = %d, want only the first question", n)
+		}
+		c.used("r2", c.n.askID(1), "[contacts]", c.n.card)
+		if fresh := c.customerContact(); fresh.IsZero() || fresh == known || !c.linkedTo(a, fresh) {
+			t.Fatal("the card sent again did not file the set on a contact of its own")
 		}
 	}, "whatsapp")
 }

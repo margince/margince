@@ -70,15 +70,9 @@ func (s *Store) ChannelNamesakes(ctx context.Context, identity connector.Channel
 // merged into, under the attach lock. BindChosen saves the account on it too;
 // without it the contact is left as it was.
 func settleChosenContact(ctx context.Context, tx pgx.Tx, in EnsureChannelCounterpartyInput, res *EnsureChannelCounterpartyResult) error {
-	var canonical ids.ContactID
-	var archived bool
-	err := tx.QueryRow(ctx, `SELECT c.id, c.archived_at IS NOT NULL FROM contact c
-		WHERE c.id = (SELECT coalesce(merged_into_id, id) FROM contact WHERE id = $1) FOR NO KEY UPDATE`, in.Chosen).Scan(&canonical, &archived)
-	if errors.Is(err, pgx.ErrNoRows) || (err == nil && archived) {
-		return ErrChosenContactGone
-	}
+	canonical, err := liveSurvivorTx(ctx, tx, in.Chosen, " FOR NO KEY UPDATE")
 	if err != nil {
-		return fmt.Errorf("contacts: settling the contact a colleague chose: %w", err)
+		return err
 	}
 	res.ContactID = canonical
 	if !in.BindChosen {
@@ -93,4 +87,42 @@ func settleChosenContact(ctx context.Context, tx pgx.Tx, in EnsureChannelCounter
 	}
 	return auditChannelIdentityChange(ctx, tx, canonical,
 		nil, map[string]any{fieldChannelIdentity: auditedChannelIdentity(in.Identity)})
+}
+
+// ChosenContact is the contact a caller's pick stands for now, with the caller's
+// own rights: zero when it is archived, gone or hidden from them. editable says
+// they may change it, and so may save an account on it.
+func (s *Store) ChosenContact(ctx context.Context, picked ids.ContactID) (settled ids.ContactID, editable bool, err error) {
+	err = s.db.Tx(ctx, func(tx pgx.Tx) error {
+		survivor, err := liveSurvivorTx(ctx, tx, picked, "")
+		if errors.Is(err, ErrChosenContactGone) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		if visible, err := auth.VisibleTo(ctx, tx, "contact", survivor.UUID); err != nil || !visible {
+			return err
+		}
+		settled = survivor
+		editable = auth.Require(ctx, "contact", principal.ActionUpdate) == nil && auth.EnsureWritable(ctx, tx, "contact", survivor.UUID) == nil
+		return nil
+	})
+	return settled, editable, err
+}
+
+// liveSurvivorTx follows a merge to the contact that survived it. lock is empty
+// or a row lock clause for the write that files on it.
+func liveSurvivorTx(ctx context.Context, tx pgx.Tx, picked ids.ContactID, lock string) (ids.ContactID, error) {
+	var survivor ids.ContactID
+	var archived bool
+	err := tx.QueryRow(ctx, `SELECT c.id, c.archived_at IS NOT NULL FROM contact c
+		WHERE c.id = (SELECT coalesce(merged_into_id, id) FROM contact WHERE id = $1)`+lock, picked).Scan(&survivor, &archived)
+	if errors.Is(err, pgx.ErrNoRows) || (err == nil && archived) {
+		return ids.ContactID{}, ErrChosenContactGone
+	}
+	if err != nil {
+		return ids.ContactID{}, fmt.Errorf("contacts: following the contact a colleague chose: %w", err)
+	}
+	return survivor, nil
 }

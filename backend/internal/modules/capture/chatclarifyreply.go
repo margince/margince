@@ -425,6 +425,7 @@ func (s *Sink) fileAnswered(ctx context.Context, binding connector.ChatBinding, 
 		return err
 	}
 	var ensured []ids.UUID
+	withheld := false
 	for _, m := range batch {
 		// A held forward may have expired or been filed by hand since it was read.
 		if held, err := s.stillHeld(ctx, m.activity); err != nil || !held {
@@ -433,7 +434,7 @@ func (s *Sink) fileAnswered(ctx context.Context, binding connector.ChatBinding, 
 			}
 			continue
 		}
-		_, err := s.channelEnsurer.EnsureChannelCounterparty(ctx, EnsureChannelRequest{
+		out, err := s.channelEnsurer.EnsureChannelCounterparty(ctx, EnsureChannelRequest{
 			Identity: identity, DisplayName: name, ActivityID: m.activity, Source: m.source, CapturedBy: m.capturedBy, RequireHeld: true,
 			ReviewNameCollision: !filing.decided, Chosen: filing.chosen, BindChosen: filing.bind, Decided: filing.decided,
 		})
@@ -450,13 +451,14 @@ func (s *Sink) fileAnswered(ctx context.Context, binding connector.ChatBinding, 
 			return fmt.Errorf("capture: filing a held forward on the customer the member named: %w", err)
 		}
 		ensured = append(ensured, m.activity)
+		withheld = withheld || out.IdentityWithheld
 	}
 	return s.db.Tx(ctx, func(tx pgx.Tx) error {
-		if err := noteAnswerTx(ctx, tx, binding, msg, member, batch, ensured, filing.withheld()); err != nil {
+		if err := noteAnswerTx(ctx, tx, binding, msg, member, batch, ensured, withheld); err != nil {
 			return err
 		}
 		// The customer a choice was kept for is no longer needed once it is filed.
-		if _, err := tx.Exec(ctx, `UPDATE raw_capture r SET ask_choice_user = NULL, ask_choice_name = NULL, ask_choice_contacts = NULL
+		if _, err := tx.Exec(ctx, `UPDATE raw_capture r SET ask_choice_user = NULL, ask_choice_name = NULL, ask_choice_contacts = NULL, ask_choice_at = NULL
 			  FROM activity a WHERE a.raw_capture_id = r.id AND a.id = ANY($1) AND r.ask_choice_user IS NOT NULL`, activitiesOf(batch)); err != nil {
 			return fmt.Errorf("capture: forgetting the customer a choice was kept for: %w", err)
 		}

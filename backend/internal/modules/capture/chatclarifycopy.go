@@ -76,7 +76,7 @@ var clarifyCatalog = map[string]clarifyWords{
 		settled:        "This was already filed on %s. To change it, open the message in Margince and use \"File under another record\".",
 		settledPlain:   "This was already filed. To change it, open the message in Margince and use \"File under another record\".",
 		chooseOne:      "I know 1 contact with this name: %s. Is it them? Reply 1, or NEW for a new contact.",
-		chooseMany:     "I know %d contacts named %s:",
+		chooseMany:     "I know these contacts named %s:",
 		chooseTail:     "Reply with the number of the one who wrote the messages, or NEW for a new contact.",
 		chooseAgain:    "Please answer with one of these.",
 		detail:         "%s at %s",
@@ -108,7 +108,7 @@ var clarifyCatalog = map[string]clarifyWords{
 		settled:        "Das ist schon bei %s abgelegt. Zum Ändern öffne die Nachricht in Margince und wähle „Unter einem anderen Datensatz ablegen“.",
 		settledPlain:   "Das ist schon abgelegt. Zum Ändern öffne die Nachricht in Margince und wähle „Unter einem anderen Datensatz ablegen“.",
 		chooseOne:      "Ich kenne 1 Kontakt mit diesem Namen: %s. Ist er es? Antworte mit 1 oder NEU für einen neuen Kontakt.",
-		chooseMany:     "Ich kenne %d Kontakte mit dem Namen %s:",
+		chooseMany:     "Ich kenne diese Kontakte mit dem Namen %s:",
 		chooseTail:     "Antworte mit der Nummer des Kontakts, der die Nachrichten geschrieben hat, oder mit NEU für einen neuen Kontakt.",
 		chooseAgain:    "Bitte antworte mit einer dieser Möglichkeiten.",
 		detail:         "%s bei %s",
@@ -140,7 +140,7 @@ var clarifyCatalog = map[string]clarifyWords{
 		settled:        "Tin này đã được lưu vào hồ sơ của %s. Để thay đổi, hãy mở tin nhắn trong Margince và chọn “Lưu vào hồ sơ khác”.",
 		settledPlain:   "Tin này đã được lưu. Để thay đổi, hãy mở tin nhắn trong Margince và chọn “Lưu vào hồ sơ khác”.",
 		chooseOne:      "Tôi biết 1 liên hệ có tên này: %s. Có phải người này không? Trả lời 1, hoặc MỚI để tạo liên hệ mới.",
-		chooseMany:     "Tôi biết %d liên hệ tên %s:",
+		chooseMany:     "Tôi biết các liên hệ tên %s sau:",
 		chooseTail:     "Trả lời bằng số của người đã viết các tin nhắn, hoặc MỚI để tạo liên hệ mới.",
 		chooseAgain:    "Vui lòng trả lời bằng một trong các lựa chọn sau.",
 		detail:         "%s tại %s",
@@ -289,7 +289,7 @@ func chooseQuestion(words clarifyWords, again bool, name string, contacts []ids.
 	case len(contacts) == 1:
 		question = withLink(fmt.Sprintf(words.chooseOne, choiceLine(words, seen[contacts[0]])), link(contacts[0]))
 	default:
-		question = strings.Join(append(append([]string{fmt.Sprintf(words.chooseMany, len(contacts), excerptOf(name))}, lines...), words.chooseTail), "\n")
+		question = strings.Join(append(append([]string{fmt.Sprintf(words.chooseMany, excerptOf(name))}, lines...), words.chooseTail), "\n")
 	}
 	if again {
 		return words.chooseAgain + "\n" + question
