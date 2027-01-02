@@ -107,6 +107,9 @@ func (h Handlers) WithStageMoveOwnerSwitch(read StageMoveOwnerSwitch) Handlers {
 // movesThisDeal reports whether the deal has a live owner who lets Margince
 // move it. Without one the nightly pass moves nothing.
 func (s *Store) movesThisDeal(ctx context.Context, tx pgx.Tx, dealID ids.DealID) (bool, error) {
+	if err := auth.Require(ctx, "deal", principal.ActionRead); err != nil {
+		return false, err
+	}
 	var owner *ids.UUID
 	var ownerless bool
 	err := tx.QueryRow(ctx, `SELECT d.owner_id, `+NoLiveOwnerSQL("d")+` FROM deal d WHERE d.id = $1`, dealID).

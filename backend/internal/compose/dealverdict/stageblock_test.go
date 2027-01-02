@@ -30,8 +30,8 @@ func TestAMoveAcrossAnUnconfiguredStageNamesIt(t *testing.T) {
 	}
 }
 
-// With no move possible the model is not asked for one: no stages, criteria,
-// kind or rule, so the other three changes are all it can propose.
+// With no move possible the model gets no stages, criteria, kind or rule for
+// one. The other three changes are all it can propose.
 func TestTheQuestionLeavesOutAnImpossibleStageMove(t *testing.T) {
 	t.Parallel()
 	blocked := map[string]func(*Input){

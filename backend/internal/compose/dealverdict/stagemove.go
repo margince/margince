@@ -96,7 +96,7 @@ func stageBlock(in Input, position int) deals.StageBlock {
 	return deals.BlockOfStage(required, 0)
 }
 
-// askable is what the model is asked about: where no forward move is possible
+// askable is what the model is asked about. Where no forward move is possible,
 // the stage move is left out, so no call is spent on it.
 func askable(in Input) Input {
 	if len(in.Later) > 0 && stageBlock(in, in.StagePosition) != "" {

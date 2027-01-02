@@ -130,7 +130,7 @@ func standingLateralSQL(deal, sourceMissing string) string {
 		             bool_or(v.contradicted_by IS NOT NULL) AS contradicted,
 		             -- ORDERED, because this list is hashed. The card's
 		             -- diff_hash is what binds a proposal to its payload and
-		             -- what tells one proposal from another; an unordered
+		             -- what tells two proposals apart; an unordered
 		             -- aggregate lets two readings of the SAME evidence hash
 		             -- differently, so a re-read would supersede its own card
 		             -- with an identical one and the inbox would churn.

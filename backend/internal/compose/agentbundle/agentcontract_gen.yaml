@@ -42855,7 +42855,7 @@ components:
           type: string
           enum: [no_criteria, optional_only, manual_only]
           description: >-
-            Why the stage is not ready. `manual_only` means a required criterion is settled by its own record, such as a signed document, so a person moves the deal.
+            Why the stage is not ready. `manual_only` means a required criterion is settled by its own record, such as a signed document, so a human moves the deal.
         suggested_criteria:
           type: array
           items: {$ref: '#/components/schemas/SuggestedExitCriterion'}

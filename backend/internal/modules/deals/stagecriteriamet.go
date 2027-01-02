@@ -31,6 +31,18 @@ func criterionMetOnDeal(ctx context.Context, tx pgx.Tx, deal ids.DealID, fact Cr
 	return err == nil, err
 }
 
+// UnmetCriteriaSQL is the statement UnmetRequiredCriteria runs. It is apart so
+// the input check can be asked which tables it reads.
+func UnmetCriteriaSQL() string {
+	return `
+		SELECT d.id, c.kind, coalesce(e.met, false), coalesce(e.author_side, ''),
+		       coalesce(e.commitment, ''), e.confidence, coalesce(e.contradicted, false)
+		  FROM deal d
+		  JOIN stage_exit_criterion c ON c.stage_id = d.stage_id AND c.required AND c.archived_at IS NULL
+		` + standingLateralSQL("d.id", "false") + `
+		 WHERE d.id = ANY($1)`
+}
+
 // UnmetRequiredCriteria counts, for each of the deals, the required criteria of
 // its stage that are not met. A deal with none is absent.
 func UnmetRequiredCriteria(ctx context.Context, tx pgx.Tx, deals []ids.UUID) (map[ids.UUID]int, error) {
@@ -38,13 +50,7 @@ func UnmetRequiredCriteria(ctx context.Context, tx pgx.Tx, deals []ids.UUID) (ma
 	if err != nil {
 		return nil, fmt.Errorf("deals: reading the legal review switch: %w", err)
 	}
-	rows, err := tx.Query(ctx, `
-		SELECT d.id, c.kind, coalesce(e.met, false), coalesce(e.author_side, ''),
-		       coalesce(e.commitment, ''), e.confidence, coalesce(e.contradicted, false)
-		  FROM deal d
-		  JOIN stage_exit_criterion c ON c.stage_id = d.stage_id AND c.required AND c.archived_at IS NULL
-		`+standingLateralSQL("d.id", "false")+`
-		 WHERE d.id = ANY($1)`, deals)
+	rows, err := tx.Query(ctx, UnmetCriteriaSQL(), deals)
 	if err != nil {
 		return nil, fmt.Errorf("deals: reading which criteria are met: %w", err)
 	}

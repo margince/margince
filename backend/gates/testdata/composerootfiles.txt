@@ -1435,6 +1435,7 @@ dealverdictrecovery_integration_test.go
 dealverdictscope.go
 dealverdictscope_integration_test.go
 dealverdictstagemove_integration_test.go
+dealverdictstageready_integration_test.go
 dealverdictuseragent_integration_test.go
 dealviability_integration_test.go
 decisionhandlers.go

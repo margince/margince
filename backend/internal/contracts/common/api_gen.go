@@ -7117,7 +7117,7 @@ func (e StageAutomaticMoveBlockedReason) Valid() bool {
 	}
 }
 
-// StageAutomaticMoveBlockedReason Why the stage is not ready. `manual_only` means a required criterion is settled by its own record, such as a signed document, so a person moves the deal.
+// StageAutomaticMoveBlockedReason Why the stage is not ready. `manual_only` means a required criterion is settled by its own record, such as a signed document, so a human moves the deal.
 type StageAutomaticMoveBlockedReason string
 
 // Defines values for SuggestedExitCriterionCode.
@@ -19117,7 +19117,7 @@ type Stage struct {
 
 // StageAutomaticMove Whether Margince can move a deal forward out of this stage by itself. Present on an open stage with a later open stage in its pipeline, and absent on every other stage.
 type StageAutomaticMove struct {
-	// BlockedReason Why the stage is not ready. `manual_only` means a required criterion is settled by its own record, such as a signed document, so a person moves the deal.
+	// BlockedReason Why the stage is not ready. `manual_only` means a required criterion is settled by its own record, such as a signed document, so a human moves the deal.
 	BlockedReason *StageAutomaticMoveBlockedReason `json:"blocked_reason,omitempty"`
 
 	// Enabled The installation switch for automatic stage moves. Each deal owner also has their own switch: a pipeline read does not report it, and a deal's stage check answers false when the owner has switched moves off or the deal has no live owner.

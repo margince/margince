@@ -67944,7 +67944,7 @@ components:
           x-extensible-enum: true
           description: >-
             Why the stage is not ready. `manual_only` means a required criterion is settled by its
-            own record, such as a signed document, so a person moves the deal.
+            own record, such as a signed document, so a human moves the deal.
         suggested_criteria:
           type: array
           items: { $ref: '#/components/schemas/SuggestedExitCriterion' }

@@ -48744,7 +48744,7 @@ export interface components {
             /** @description The stage asks for something an automatic move can check. */
             ready: boolean;
             /**
-             * @description Why the stage is not ready. `manual_only` means a required criterion is settled by its own record, such as a signed document, so a person moves the deal.
+             * @description Why the stage is not ready. `manual_only` means a required criterion is settled by its own record, such as a signed document, so a human moves the deal.
              * @enum {string}
              */
             blocked_reason?: "no_criteria" | "optional_only" | "manual_only";

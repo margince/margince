@@ -6,7 +6,7 @@
 package compose
 
 // A pipeline with no criteria says so before any move, and configuring one
-// stage allows exactly that one move. No setup change moves a deal.
+// stage allows that one move only. No setup change moves a deal.
 
 import (
 	"errors"
