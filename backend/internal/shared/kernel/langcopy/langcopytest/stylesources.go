@@ -201,13 +201,18 @@ var printable = regexp.MustCompile(`^[\x20-\x7e]+$`)
 
 // vocabulary reads the retired words as copy-style-vi.census.ts does, and keeps
 // the compounds that hold one of them.
+// spaced lets a line break or a nonbreaking space split a term's words.
+func spaced(term string) string {
+	return strings.ReplaceAll(regexp.QuoteMeta(term), " ", `[\s\p{Z}]+`)
+}
+
 func vocabulary(words, kept []string) (retired, ordinary *regexp.Regexp, err error) {
 	if len(words) == 0 {
 		return nil, nil, errors.New("no Vietnamese word is retired")
 	}
 	alternatives := make([]string, len(words))
 	for i, w := range words {
-		alternatives[i] = regexp.QuoteMeta(w)
+		alternatives[i] = spaced(w)
 		if printable.MatchString(w) {
 			alternatives[i] += "s?"
 		}
@@ -216,7 +221,7 @@ func vocabulary(words, kept []string) (retired, ordinary *regexp.Regexp, err err
 	var compounds []string
 	for _, compound := range kept {
 		if retired.MatchString(compound) {
-			compounds = append(compounds, regexp.QuoteMeta(compound))
+			compounds = append(compounds, spaced(compound))
 		}
 	}
 	if len(compounds) == 0 {

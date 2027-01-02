@@ -372,7 +372,7 @@ var actDefinitions = map[string]Definition{
 	"act.verbs.snooze_brief_item":                  {Words: langcopy.Phrase{En: "Snooze brief item", De: "Punkt im Morgenbericht zurückstellen", Vi: "Tạm hoãn mục bản tin"}},
 	"act.verbs.start_connector_backfill":           {Words: langcopy.Phrase{En: "Start connector backfill", De: "Alte E-Mails nachladen", Vi: "Nhập thư cũ"}},
 	"act.verbs.start_forecast_assurance_run":       {Words: langcopy.Phrase{En: "Start forecast assurance run", De: "Eingabeprüfung der Prognose starten", Vi: "Bắt đầu kiểm tra dữ liệu dự báo"}},
-	"act.verbs.start_search_reindex":               {Words: langcopy.Phrase{En: "Start search reindex", De: "Suchindex neu aufbauen", Vi: "Xây dựng lại chỉ mục tìm kiếm"}},
+	"act.verbs.start_search_reindex":               {Words: langcopy.Phrase{En: "Start search reindex", De: "Suchindex neu aufbauen", Vi: "Bắt đầu cập nhật dữ liệu tìm kiếm"}},
 	"act.verbs.start_weekly_plan":                  {Words: langcopy.Phrase{En: "Start weekly plan", De: "Wochenplan beginnen", Vi: "Bắt đầu kế hoạch tuần"}},
 	"act.verbs.suppress_contact":                   {Words: langcopy.Phrase{En: "Suppress contact", De: "Kontaktsperre für einen Kontakt erfassen", Vi: "Ghi nhận yêu cầu dừng liên hệ"}},
 	"act.verbs.sync_finance_source":                {Words: langcopy.Phrase{En: "Sync finance source", De: "Buchhaltungsquelle jetzt abgleichen", Vi: "Đồng bộ nguồn kế toán ngay"}},

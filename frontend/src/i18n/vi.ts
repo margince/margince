@@ -488,7 +488,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "users.mergeRefused.sole_admin":
     "Không thể gộp tài khoản quản trị viên cuối cùng.",
   "users.mergeRefused.self": "Không thể gộp tài khoản của chính mình.",
-  "users.mergeRefused.agent_seat": "Không thể gộp chỗ của agent.",
+  "users.mergeRefused.agent_seat": "Không thể gộp tài khoản của agent.",
   "users.mergeRefused.other": "Hiện chưa thể gộp tài khoản này.",
   "users.remove": "Xóa thành viên",
   "users.mergeTitle": "Gộp {name} vào tài khoản khác?",
@@ -531,7 +531,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Cần quyền chỉnh sửa hoạt động để đổi kết quả tin nhắn.",
   "homeRepair.reason.dealCorrectionsReady":
     "Deal có thay đổi mà lần xem xét có thể ghi.",
-  "homeRepair.reason.dealCurrent": "Kết luận về deal đã khớp với deal.",
+  "homeRepair.reason.dealCurrent": "Deal đã khớp với nội dung trong thư.",
   "homeRepair.reason.dealSwitchedOff":
     "Người phụ trách đã tắt mọi thay đổi tự động cho deal này.",
   "homeRepair.reason.dealNoEvidence": "Deal không có thư để đánh giá.",
@@ -1372,7 +1372,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "forecast.deals.foldedWeighted": "{amount} có trọng số",
   "forecast.signal.close_pushed": "Ngày chốt liên tục dời",
   "forecast.signal.no_next_step": "Chưa đặt bước tiếp theo",
-  "forecast.signal.quiet": "Chưa liên lạc với khách hàng",
+  "forecast.signal.quiet": "Khách hàng chưa phản hồi",
   "forecast.signal.stuck": "Ở giai đoạn quá lâu",
   "forecast.signal.stuckIn_one": "Đứng yên {count} ngày ở {stage}",
   "forecast.signal.stuckDays_one": "Đứng yên {count} ngày ở giai đoạn này",
@@ -1853,7 +1853,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Deal đang mở theo công ty và tỷ trọng trong pipeline, trong Pipeline.",
   "reporting.prepared.deliveryTitle": "Đánh giá triển khai",
   "reporting.prepared.deliveryPurpose":
-    "Việc cần làm đang mở của dự án, dự án lâu chưa liên lạc và các giai đoạn, trong Triển khai.",
+    "Việc cần làm đang mở của dự án, dự án không hoạt động và các giai đoạn, trong Triển khai.",
   "reporting.noSalesWon": "Chưa có doanh số đã chốt",
   "reporting.openPipelineAsOf": "Tính đến {at}",
   "reporting.openPipelineBasis_one": "Deal đang mở: {count} · tính đến {at}",
@@ -3321,7 +3321,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "palette.searchFailed":
     "Không thể tìm hồ sơ. Màn hình và hành động vẫn hoạt động.",
   "palette.askDataRow": "Hỏi dữ liệu CRM: “{query}”",
-  "palette.openAnalytics": "Mở trong Phân tích",
+  "palette.openAnalytics": "Mở trong Phân tích số liệu",
   "palette.dataUnsupportedOnly":
     "Không thể trả lời câu hỏi này từ dữ liệu CRM.",
   "palette.dataUnsupported":
@@ -3445,7 +3445,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "dealfiles.hidden": "Đã ẩn khỏi deal này",
   "dealfiles.unhidden": "Đã hiển thị lại trên deal này",
   "deal.stalledBadge": "Đình trệ",
-  "deal.stalledIdle": "Đình trệ, chưa liên lạc {age}",
+  "deal.stalledIdle": "Đình trệ, không hoạt động {age}",
   "deal.overdueBy": "Quá hạn {age}",
   "deal.singleThreaded": "Chỉ một liên hệ",
   "deal.staged": "Chờ duyệt",
@@ -4429,7 +4429,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "co.strip.engagement.active": "Đang hoạt động",
   "co.strip.engagement.waiting_on_them": "Đang chờ họ",
   "co.strip.engagement.waiting_on_us": "Đang chờ nhóm của bạn",
-  "co.strip.engagement.dormant": "Lâu chưa liên lạc",
+  "co.strip.engagement.dormant": "Lâu không hoạt động",
   "co.strip.openDeals": "{count} đang mở",
   "co.strip.stalled": "{count} đình trệ",
   "co.suggest.act.draftReply": "Tạo bản nháp",
@@ -4581,7 +4581,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "signal.kind.new_opportunity": "Cơ hội mới",
   "signal.kind.commitment_made": "Có cam kết mới",
   "signal.kind.ghosted_thread": "Chưa ghi nhận phản hồi",
-  "signal.kind.project_gone_quiet": "Dự án lâu chưa liên lạc",
+  "signal.kind.project_gone_quiet": "Dự án không hoạt động",
   "signal.kind.funding": "Gọi vốn",
   "signal.kind.leadership_change": "Thay đổi lãnh đạo",
   "signal.kind.expansion": "Mở rộng",
@@ -5431,7 +5431,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "co.suggest.kind.stalled_deal": "Deal đình trệ",
   "co.suggest.kind.no_next_step": "Chưa có bước tiếp theo",
   "co.suggest.kind.lifecycle_conflict": "Mâu thuẫn vòng đời",
-  "co.suggest.kind.gone_dormant": "Lâu chưa liên lạc",
+  "co.suggest.kind.gone_dormant": "Lâu không hoạt động",
   "co.suggest.kind.commitment_unmet": "Cam kết chưa hoàn thành",
   "co.suggest.kind.question_unanswered": "Câu hỏi chưa trả lời",
   "co.suggest.kind.risk_raised": "Rủi ro đã nêu",
@@ -7127,7 +7127,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Tỷ lệ mặc định cho {stage} là {percent}.",
   "deal.winProbability.reason.margince": "Margince đã đặt con số này.",
   "deal.winProbability.reason.marginceRule":
-    "Margince có thể hạ xác suất không ai đặt thủ công khi deal lâu chưa liên lạc hoặc email cho thấy khả năng thấp hơn.",
+    "Margince có thể hạ xác suất không ai đặt thủ công khi khách không phản hồi hoặc email cho thấy khả năng thấp hơn.",
   "deal.winProbability.reason.override": "Nhập con số của riêng bạn để ghi đè.",
   "deal.winProbability.reason.clear": "Xóa con số để theo lại giai đoạn.",
   "deal.winProbability.reason.stageNamed": "giai đoạn {name}",
@@ -9770,7 +9770,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "analytics.planNote":
     "Kế hoạch đã chạy và các dòng dùng để đối chiếu con số này",
   "analytics.reportDeals": "Deal đang mở theo giai đoạn",
-  "analytics.sections": "Mục phân tích",
+  "analytics.sections": "Mục phân tích số liệu",
   "analytics.scopeRefused": "Liên kết này nêu số liệu bạn không mở được",
   "analytics.scopeRefusedBody":
     "Liên kết hỏi về đồng nghiệp hoặc nhóm nằm ngoài phạm vi bạn được xem. Sẽ không có gì hiển thị thay thế cho đến khi bạn chọn.",
@@ -9990,7 +9990,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "analytics.accounts.views": "Các góc nhìn rủi ro",
   "analytics.accounts.singleThreaded": "Deal chỉ có một liên hệ",
   "analytics.accounts.untouched": "Chưa liên hệ trong pipeline",
-  "analytics.accounts.silent": "Đã chốt nhưng chưa liên lạc",
+  "analytics.accounts.silent": "Đã chốt nhưng không còn trao đổi",
   "analytics.accounts.pending": "Đang kiểm tra các công ty",
   "analytics.accounts.thresholds":
     "Rủi ro nghĩa là: tối đa {seats} liên hệ gắn bó với deal, không trao đổi trong {untouched} ngày khi còn trong pipeline, không trao đổi trong {silent} ngày sau khi thắng trong vòng {won} ngày.",
@@ -10112,7 +10112,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "analytics.field.pipeline_id": "Pipeline",
   "analytics.field.project": "Nhãn dự án",
   "analytics.field.project_id": "Dự án",
-  "analytics.field.quiet_since": "Chưa liên lạc từ",
+  "analytics.field.quiet_since": "Không hoạt động từ",
   "analytics.field.size_band": "Quy mô công ty",
   "analytics.field.source": "Nguồn",
   "analytics.field.origin": "Nguồn gốc",
@@ -10249,9 +10249,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "analytics.wonDealValue": "Giá trị deal đã chốt ({currency})",
   "analytics.openTasks": "Việc cần làm",
   "analytics.overdueTasks": "Việc cần làm quá hạn",
-  "analytics.quietSince": "Chưa liên lạc từ",
+  "analytics.quietSince": "Không hoạt động từ",
   "analytics.nothingQuiet":
-    "Không có dự án đang triển khai nào lâu chưa liên lạc.",
+    "Không có dự án đang triển khai nào lâu không hoạt động.",
   "analytics.noProjectsYet":
     "Chưa có dự án nào. Tạo dự án trong Dự án bằng “Dự án mới”. Khi deal được chốt, dự án của deal chuyển sang “Đang triển khai”.",
   "analytics.covSource": "Nguồn",
@@ -22150,7 +22150,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "contact.moment.rule.re_engaged": "Đã tương tác lại",
   "contact.moment.rule.job_change": "Đã đổi việc",
   "contact.moment.rule.overdue_promise": "Cam kết quá hạn",
-  "contact.moment.rule.gone_quiet": "Lâu chưa liên lạc",
+  "contact.moment.rule.gone_quiet": "Chưa phản hồi",
   "contact.moment.rule.awaiting_reply": "Chờ họ trả lời",
   "contact.moment.rule.open_promise": "Cam kết đến hạn",
   "contact.moment.rule.public_signal": "Xuất hiện trên tin tức",
@@ -24254,7 +24254,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "không cao hơn mức thường thấy của deal có rủi ro",
   "worklist.because.below_material.value":
     "{value}, không vượt quá mức thường thấy của deal rủi ro",
-  "worklist.because.quiet_days": "lâu chưa liên lạc",
+  "worklist.because.quiet_days": "lâu không có trao đổi",
   "worklist.because.quiet_days.value_one":
     "không có hoạt động trong {value} ngày",
   "worklist.because.quiet_days.value_other":
@@ -25981,7 +25981,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Nhóm của bạn đã trả lời vào {date}. Vẫn còn được hỏi: {ask}",
   "deal.verdict.clockScope":
     "Thư riêng vẫn được tính là hoạt động, kể cả khi không được phép mở.",
-  "deal.verdict.goneQuiet": "Lâu chưa liên lạc",
+  "deal.verdict.goneQuiet": "Lâu không hoạt động",
   "deal.verdict.goneQuietSince":
     "Không có hoạt động kể từ {date}, nên deal được coi là đình trệ.",
   "deal.verdict.nothingFiled": "Deal này chưa có ghi nhận nào.",
@@ -26755,7 +26755,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "progress.whoSetsGoals":
     "Người quản lý mục tiêu doanh số có thể công bố mục tiêu.",
   "progress.setGoals": "Đặt mục tiêu doanh số",
-  "progress.openInAnalytics": "Mở trong Phân tích",
+  "progress.openInAnalytics": "Mở trong Phân tích số liệu",
   "progress.goalIncompleteTeamLine":
     "Mục tiêu chưa đủ: ít nhất một thành viên chưa có mục tiêu tháng, hiện là {subtotal}",
   "progress.goalIncompleteLine":
@@ -27747,8 +27747,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "mcpApps.att.atStake": "đang có nguy cơ",
   "mcpApps.att.slipping_one": "{count} deal chậm tiến độ.",
   "mcpApps.att.slipping_other": "{count} deal chậm tiến độ.",
-  "mcpApps.att.quiet_one": "{count} deal lâu chưa liên lạc.",
-  "mcpApps.att.quiet_other": "{count} deal lâu chưa liên lạc.",
+  "mcpApps.att.quiet_one": "{count} deal lâu không hoạt động.",
+  "mcpApps.att.quiet_other": "{count} deal lâu không hoạt động.",
   "mcpApps.att.unnamedDeal": "Deal chưa đặt tên",
   "mcpApps.att.catchMe": "Cập nhật cho tôi về {name}",
   "mcpApps.att.riskTitle": "Mối quan hệ có rủi ro",
@@ -27761,11 +27761,11 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "mcpApps.att.ofDeals_one": "trên {count} deal có rủi ro",
   "mcpApps.att.ofDeals_other": "trên {count} deal có rủi ro",
   "mcpApps.att.riskNone":
-    "Không có deal mở nào chỉ dựa vào một liên hệ hoặc lâu chưa liên lạc.",
+    "Không có deal mở nào chỉ dựa vào một liên hệ hoặc lâu không hoạt động.",
   "mcpApps.att.riskNoneChecked":
-    "Không deal nào đã kiểm tra chỉ dựa vào một liên hệ hoặc lâu chưa liên lạc.",
+    "Không deal nào đã kiểm tra chỉ dựa vào một liên hệ hoặc lâu không hoạt động.",
   "mcpApps.att.riskSome":
-    "Các deal này chỉ dựa vào một liên hệ, hoặc lâu chưa liên lạc với các liên hệ.",
+    "Các deal này chỉ dựa vào một liên hệ, hoặc lâu không có trao đổi với các liên hệ.",
   "mcpApps.att.atRisk": "Có rủi ro",
   "mcpApps.att.covered": "Đã phủ",
   "mcpApps.att.commitTitle": "Cam kết đang mở",

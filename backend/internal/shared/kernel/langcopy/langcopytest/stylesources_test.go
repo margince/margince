@@ -124,6 +124,19 @@ const plantedPage = "# Page\n\n## Vocabulary\n\n" +
 	"| Self | bạn | `mình` (tự mình keeps it) |\n" +
 	"| File | tệp | `file` |\n\n## Next\n| a | b | `ignored` |\n"
 
+func TestARetiredTermIsRefusedAcrossAnySpace(t *testing.T) {
+	t.Parallel()
+	retired, _, err := vocabulary([]string{"bao phủ"}, []string{"bao phủ kín"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, text := range []string{"độ bao phủ", "độ bao\u00a0phủ", "độ bao\nphủ", "độ bao  phủ"} {
+		if !retired.MatchString(text) {
+			t.Errorf("%q passed", text)
+		}
+	}
+}
+
 func TestTheRetiredWordsAreReadFromTheVocabularyTable(t *testing.T) {
 	t.Parallel()
 	words, kept, err := vietnameseVocabulary(plantedPage)

@@ -369,11 +369,11 @@ vocabulary.
 | One plural form | An `_one` value that differs from its `_other`, where the English arms carry the same placeholders |
 | Never tôi | tôi outside `ob.conv.`, the consent statements and a value whose English says me, my or mine |
 | Never chúng tôi | chúng tôi outside `privacynotice.` and the consent statements |
-| Never chúng ta or mình | Either outside the consent statements and `standing.timeline.ours`; chính mình, tự mình and một mình are removed first |
+| Never chúng ta or mình | Either outside the consent statements and the "Mình gửi" of `standing.timeline.ours`; chính mình, tự mình and một mình are removed first |
 | Formal address | quý vị, anh/chị, anh chị or kính thưa anywhere; anh chị em (siblings) passes |
 | Outsider address | quý khách or vui lòng outside the outsider families; bạn inside them |
 | Capitals | Bạn or Quý khách capitalised where no sentence opens |
-| Retired vocabulary | A word in code format in the Vocabulary table's Never column, outside the compounds its row keeps |
+| Retired vocabulary | A word in code format in the Vocabulary table's Never column, outside the compounds its row keeps; the old word for deal, pipeline, snooze, owner or reindex where the English of that key names it |
 | No failure word in a short value | except for a lost deal, thất bại in a value of at most 8 words: a title, label, status or counter. Use thất bại for lost deals. |
 
 The prefixes come from the gates that own them: the speaker exemptions from
