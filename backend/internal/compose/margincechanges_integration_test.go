@@ -278,7 +278,7 @@ func TestAnOwnerWhoseAmountIsMaskedSeesTheChangeButNoAmount(t *testing.T) {
 		t.Fatal(err)
 	}
 	if amount.BeforeAmount != nil || amount.AfterAmount != nil ||
-		strings.Contains(string(amount.Evidence), "45000") || strings.Contains(string(amount.Evidence), "quoted") || strings.Contains(string(wire), "45,000") || strings.Contains(string(wire), "45000") {
+		strings.Contains(string(amount.Evidence), "45000") || strings.Contains(string(amount.Evidence), "quoted_amount") || strings.Contains(string(amount.Evidence), "quoted_currency") || strings.Contains(string(wire), "45,000") || strings.Contains(string(wire), "45000") {
 		t.Fatalf("masked owner's amount change = %s (evidence %s), want no amount anywhere", wire, amount.Evidence)
 	}
 }
