@@ -13,9 +13,31 @@ Customer mail that only its participants can read counts by its date alone. A
 colleague can see that the customer replied three days ago, but not who wrote or
 what. Hidden mail does not count. A meeting recorded as held on the deal
 counts even with no contact on it. One where only colleagues took part does not.
+A meeting counts only as the next section says.
 
 Margince asks nobody to review such a deal. It closes the deal itself, as
 below, and you can undo that.
+
+## When a meeting counts for a deal
+
+A calendar meeting can be on a deal and be about something else, such as an
+industry event your buyer also goes to. So a meeting moves a deal only when at
+least one of these is true:
+
+- You, or an agent acting for you, logged it by hand. It counts for the deals it
+  is on. Logged on no deal, it counts through a shared contact.
+- A colleague, or an agent acting for one, filed it on the deal, and nobody has
+  moved it off since.
+- It is marked **About this deal**, by you or by the AI check.
+- Somebody filed it under the project the deal delivers.
+
+The guest list and a shared contact are not enough, and neither is a booking on
+your booking page. Until one of these is true, the meeting stays on the deal and
+on the contact. It does not move the deal's last activity date, keep the deal
+off stalled, count as the next step or meet a stage's criteria. The same holds
+for the quiet reminder and for your week's scorecard. It does still stop
+Margince closing the deal on its own. If it is about the deal, choose **About
+this deal** on its row.
 
 ## When an activity is not about the deal
 

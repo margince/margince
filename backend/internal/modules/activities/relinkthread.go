@@ -65,7 +65,7 @@ func (s *Store) RelinkThread(ctx context.Context, anchor ids.ActivityID, in Reli
 		for _, id := range members {
 			conversation = append(conversation, id.UUID)
 		}
-		if err := lockRelinkedAttendees(ctx, tx, in, conversation...); err != nil {
+		if err := lockBeforeRows(ctx, tx, in, conversation...); err != nil {
 			return err
 		}
 		out.Relinked, err = s.moveConversationMembers(ctx, tx, members, in, column, project)

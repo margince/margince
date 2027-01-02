@@ -256,11 +256,15 @@ type criterionAt struct {
 func (s *Store) activitySettlesCriterion(
 	ctx context.Context, tx pgx.Tx, deal ids.DealID, criterion criterionAt, activity ids.UUID,
 ) (bool, error) {
-	linked, err := holdActivityOnDeal(ctx, tx, deal, activity)
+	kind := criterion.kind
+	rule := relstrength.DealEvidenceSQL("a", "l.deal_id")
+	if kind == CriterionEventHeld {
+		rule = relstrength.DealProgressSQL("a", "l.deal_id")
+	}
+	linked, err := holdActivityOnDeal(ctx, tx, deal, activity, rule)
 	if err != nil || !linked {
 		return false, err
 	}
-	kind := criterion.kind
 	switch {
 	case kind == CriterionCustom:
 		return s.ledgerSettles(ctx, tx, deal, criterion)
@@ -296,11 +300,12 @@ func (s *Store) ledgerSettles(ctx context.Context, tx pgx.Tx, deal ids.DealID, c
 	return false, nil
 }
 
-// holdActivityOnDeal reports whether the cited activity is live and linked to
-// the deal, and holds both rows until the move commits.
-func holdActivityOnDeal(ctx context.Context, tx pgx.Tx, deal ids.DealID, activity ids.UUID) (bool, error) {
+// holdActivityOnDeal reports whether the cited activity is live, linked to the
+// deal and admitted by rule over aliases a and l. It holds both rows until the
+// move commits.
+func holdActivityOnDeal(ctx context.Context, tx pgx.Tx, deal ids.DealID, activity ids.UUID, rule string) (bool, error) {
 	rows, err := tx.Query(ctx, `SELECT a.id FROM activity_link l JOIN activity a ON a.id = l.activity_id
-		WHERE l.deal_id = $1 AND a.id = $2 AND a.archived_at IS NULL AND `+relstrength.DealEvidenceSQL("a", "l.deal_id")+`
+		WHERE l.deal_id = $1 AND a.id = $2 AND a.archived_at IS NULL AND `+rule+`
 		FOR SHARE OF l, a`, deal, activity)
 	if err != nil {
 		return false, fmt.Errorf("deals: holding a cited activity: %w", err)

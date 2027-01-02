@@ -63,11 +63,12 @@ func HumanDealFilingSQL(activity string) string {
 }
 
 // HumanChoseDealSQL is the test that a human or an agent chose deal for
-// activity. Their latest decision about that deal files the activity there, or
-// a colleague marked the link. Both arguments are compile-time SQL expressions.
+// activity. Their latest decision about that deal files the activity there, and
+// no later move of theirs replaced it. A colleague's mark on the link also
+// counts. Both arguments are compile-time SQL expressions.
 func HumanChoseDealSQL(activity, deal string) string {
 	return `(` + humanFilingSQL(activity, `'deal'`, deal) + ` AND h.after->>'entity_id' = (` + deal + `)::text
-	   AND NOT ` + DeclineRowSQL("h") + latestDealDecisionSQL(activity) + `)
+	   AND NOT ` + DeclineRowSQL("h") + latestDealDecisionSQL(activity) + notReplacedSQL(activity, deal) + `)
 	 OR EXISTS (SELECT 1 FROM activity_link marked WHERE marked.activity_id = ` + activity + `
 	   AND marked.entity_type = 'deal' AND marked.deal_id = ` + deal + ` AND marked.relevance_source = '` + relstrength.RelevanceByHuman + `'))`
 }
@@ -85,6 +86,13 @@ func DealDeclinedSQL(activity, deal string) string {
 func latestDealDecisionSQL(activity string) string {
 	return ` AND NOT EXISTS (SELECT 1 FROM audit_log n WHERE ` + humanRowSQL("n", activity, `'deal'`) + `
 	   AND ` + relinkRecordSQL("n") + ` = ` + relinkRecordSQL("h") + ` AND n.id > h.id)`
+}
+
+// notReplacedSQL keeps row h only when no later human or agent relink took
+// deal off the activity. Such a row names it in before.entity_ids.
+func notReplacedSQL(activity, deal string) string {
+	return ` AND NOT EXISTS (SELECT 1 FROM audit_log moved WHERE ` + humanRowSQL("moved", activity, `'deal'`) + `
+	   AND moved.before->'entity_ids' ? (` + deal + `)::text AND moved.id > h.id)`
 }
 
 // HumanLeadFilingSQL is HumanDealFilingSQL for one lead: whether a human or an

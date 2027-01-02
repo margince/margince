@@ -51,7 +51,7 @@ func moveInput() Input {
 			ArrivedAt: today.AddDate(0, 0, -1), Body: "We talked it through.",
 		},
 		Activity{
-			ID: demoID, Kind: "meeting", OccurredAt: today.AddDate(0, 0, -1),
+			ID: demoID, Kind: "meeting", ShowsProgress: true, OccurredAt: today.AddDate(0, 0, -1),
 			ArrivedAt: today.AddDate(0, 0, -1), Body: "Demo with the buyer went well.",
 		},
 	)
@@ -113,6 +113,21 @@ func TestAStageMoveNeedsEveryCriterionOfTheStagesItLeaves(t *testing.T) {
 				t.Fatalf("outcome = %q, want %q", got[0].Outcome, tc.want)
 			}
 		})
+	}
+}
+
+func TestAMeetingAboutSomethingElseMeetsNoHeldEvent(t *testing.T) {
+	t.Parallel()
+	in := moveInput()
+	for i := range in.Activities {
+		in.Activities[i].ShowsProgress = false
+	}
+	got, err := Decide(in, moveState(), Payload{Actions: []Action{moveAction(contractID, buyerAsked, demoHeld)}}, fixedRates{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got[0].Outcome != DroppedCriterionUnmet {
+		t.Fatalf("outcome = %q, want %q", got[0].Outcome, DroppedCriterionUnmet)
 	}
 }
 

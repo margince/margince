@@ -74,7 +74,10 @@ func TestAMeetingMarkedNotAboutTheDealStopsWarmingIt(t *testing.T) {
 	review := w.meeting(t, "budget review", reviewAt, false)
 	dinner := w.meeting(t, "dinner", dinnerAt, false)
 	forum := w.meeting(t, "peer forum", w.now.AddDate(0, 0, 5), false)
-	w.wantClock(t, dinnerAt, "before any mark")
+	for _, id := range []ids.UUID{review, dinner, forum} {
+		w.mark(t, id, "relevant")
+	}
+	w.wantClock(t, dinnerAt, "before any mark against them")
 	if !w.meetingAhead(t) {
 		t.Fatal("the forum ahead does not defer the deal before the mark")
 	}
@@ -115,7 +118,7 @@ func TestALinkTheClassifierDoubtsDoesNotWarmTheDeal(t *testing.T) {
 	t.Parallel()
 	w := newDealEvidenceWorld(t)
 	reviewAt, dinnerAt := w.now.AddDate(0, 0, -10), w.now.AddDate(0, 0, -2)
-	w.meeting(t, "budget review", reviewAt, false)
+	w.mark(t, w.meeting(t, "budget review", reviewAt, false), "relevant")
 	dinner := w.meeting(t, "dinner", dinnerAt, false)
 	system := principal.SystemActing(w.e.Admin(), "system:dealrelevance-test")
 	if err := database.WithTx(system, w.e.Pool, func(tx pgx.Tx) error {
@@ -138,7 +141,7 @@ func TestAReimportKeepsAColleaguesMark(t *testing.T) {
 	t.Parallel()
 	w := newDealEvidenceWorld(t)
 	reviewAt := w.now.AddDate(0, 0, -10)
-	w.meeting(t, "budget review", reviewAt, false)
+	w.mark(t, w.meeting(t, "budget review", reviewAt, false), "relevant")
 	entry := CalendarMeeting{
 		Event: "dinner-" + ids.NewV7().String(), At: w.now.AddDate(0, 0, -2), Seat: w.e.Rep1, DeliveredTo: w.calendar,
 		Links: []datasource.EntityRef{{Type: datasource.EntityDeal, ID: w.deal.UUID}, {Type: datasource.EntityContact, ID: w.contact}},
