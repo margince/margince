@@ -22,14 +22,12 @@ import { ExtensionAccessCard } from "./extension-access";
 // server stays the RBAC authority — this suite asserts the wire calls and the
 // states an operator reads, not the gate itself.
 //
-// The transport is stubbed at `fetch`, but the SHAPES below are now the ones
-// crm.yaml defines — /v1/roles and /v1/extensions have landed, and the fixtures
-// were re-checked against the generated types. Two fields spelled `version`
-// mean different things and are typed differently, which is the trap this
-// fixture set exists to hold still: `ComposedExtension.version` is the unit's
-// display string ("0.3.1"), while `Role.version` is an int64 RowVersion — the
-// one that rides out as `If-Match`, and therefore the one a test asserts as the
-// STRING the header carries.
+// The transport is stubbed at `fetch`; the SHAPES below are the ones crm.yaml
+// defines, checked against the generated types. Two fields spelled `version`
+// mean different things and are typed differently. That is the trap this
+// fixture set exists to hold still. `ComposedExtension.version` is the unit's
+// display string ("0.3.1"). `Role.version` is an int64 RowVersion, the one that
+// rides out as `If-Match`, so a test asserts it as the STRING the header carries.
 
 // The SPA's generated registry, stubbed at the alias rather than at
 // lib/extensions, because the lookup under test is findExtension. The vanilla

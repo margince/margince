@@ -24,14 +24,13 @@ import (
 // birthHookRun is a sink wired with an active birth hook, and the views the
 // hook was asked about. The seat is a member whose capture imports the message.
 type birthHookRun struct {
-	ctx      context.Context
-	pool     *pgxpool.Pool
-	sink     *Sink
-	ensurer  *recordingEnsurer
-	seat     ids.UUID
-	mu       sync.Mutex
-	asked    []ChatView
-	answered bool
+	ctx     context.Context
+	pool    *pgxpool.Pool
+	sink    *Sink
+	ensurer *recordingEnsurer
+	seat    ids.UUID
+	mu      sync.Mutex
+	asked   []ChatView
 }
 
 func newBirthHookRun(t *testing.T, hold bool) *birthHookRun {

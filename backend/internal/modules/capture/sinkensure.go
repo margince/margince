@@ -117,8 +117,7 @@ type counterpartyDecision struct {
 	channel bool
 	// linkOnly files the mail under existing records, and mints a record only
 	// for a shared mailbox's backup owner (acting) when the ladder said create.
-	linkOnly bool
-	// held says an extension held the message at birth, so it files no label.
+	linkOnly   bool
 	held       bool
 	readerTeam ids.UUID
 	acting     *principal.Principal

@@ -2,7 +2,7 @@
 
 An extension can narrow how core files a captured chat message under the contact who sent it, hold the message, and adjust the recap note of a linked channel. This page is for an extension author. The types are in `backend/pkg/extension/chathooks.go` and `backend/pkg/extension/chatrecap.go`.
 
-Core never waits on a unit to save a record. The one narrow exception runs after the save: once a chat message is stored and committed, core asks the hook before it ensures the sender's contact.
+Core never waits on a unit to save a record. Two narrow exceptions exist for a chat message. `BirthHold` runs inside the save, after the row is inserted and before it commits. `Counterparty` runs after the save: once the message is stored and committed, core asks the hook before it ensures the sender's contact.
 
 ## Register the hook
 
@@ -32,7 +32,7 @@ There is no way to drop or delete a message or stop its capture. The message is 
 
 ## Hold a message at birth
 
-`BirthHold` has the same signature as `Counterparty` but runs earlier: right after core inserts a new message row, in the same transaction. It can only hold. Core writes the hold in that transaction, as a seat's own hold, so the message is never visible to colleagues first.
+`BirthHold` has the same signature as `Counterparty` but runs earlier: while core finishes a new message row, in the same transaction. It can only hold. Core writes the hold in that transaction, as a seat's own hold, so the message is never visible to colleagues first.
 
 - It runs only for a message born open to the whole workspace whose sender is not restricted, and reads the provider, the channel, the sender's name and the start of the text. A held, private or confidential message never reaches it, and neither does a replay.
 - Set `Hold` and a declared `Reason`. An answer that also sets `LinkOnly`, a new `DisplayName` or a label is ignored whole, and so is one with no declared reason.
