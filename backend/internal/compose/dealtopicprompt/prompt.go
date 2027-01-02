@@ -22,7 +22,7 @@ type Input struct {
 	Subject string
 	Body    string
 	// Quote narrows the question to one decision the mail states.
-	Quote string `json:",omitempty"`
+	Quote string `json:"quote,omitempty"`
 	Deals []Deal
 }
 

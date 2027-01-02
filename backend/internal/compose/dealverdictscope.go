@@ -4,8 +4,7 @@
 package compose
 
 // Which deal a quoted decision is for. One buyer may discuss several open
-// deals, so the words a verdict change rests on are judged against this deal
-// and the buyer's other open ones by the capture deal topic check.
+// deals. The capture deal topic check judges the quoted words against all of them.
 
 import (
 	"context"
@@ -86,9 +85,9 @@ func (f dealScopeFacts) digest() (string, error) {
 	return hex.EncodeToString(sum[:8]), nil
 }
 
-// unsureIsThisDeal reports whether words that name no work of their own stand
-// for this deal: nothing competes, or the message is marked as about it and
-// is filed on no other open deal.
+// unsureIsThisDeal reports whether words that name no work stand for this deal.
+// They do when nothing competes. They also do when the message is marked as
+// about it and is filed on no other open deal.
 func (f dealScopeFacts) unsureIsThisDeal() bool {
 	if len(f.Others) == 0 {
 		return true
@@ -176,8 +175,7 @@ func judgePassage(
 }
 
 // scopeOf reads one answer. Words confidently about this deal pass once every
-// other deal is confidently ruled out, as when capture files a mail, or the
-// record leaves no doubt. Words confidently not about this deal belong
+// other deal is confidently ruled out, or the record leaves no doubt. Words confidently not about this deal belong
 // elsewhere. Words that name no work pass where the record leaves no doubt.
 func scopeOf(results []dealTopicResult, deal ids.UUID, facts dealScopeFacts) dealverdict.Scope {
 	own, other, ruledOut := dealTopicResult{}, false, true
