@@ -6,7 +6,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { components } from "../api/schema";
 import { en as englishCopy } from "../i18n/en";
-import { useProviderLabel } from "./channelproviders";
+import {
+  useChannelProviderOptions,
+  useProviderCarriage,
+  useProviderLabel,
+} from "./channelproviders";
 
 // The directory names a transport for a human. What matters is not that it
 // looks the label up — it is what it does when it CANNOT, because a provider
@@ -163,5 +167,50 @@ describe("useProviderLabel", () => {
     });
 
     await waitFor(() => expect(result.current("telegram")).toBe("Telegram"));
+  });
+});
+
+describe("useChannelProviderOptions", () => {
+  const builtIn: Entry = {
+    ...transport("linkedin", "LinkedIn"),
+    supplied_by: "core",
+  };
+  const extension: Entry = {
+    ...transport("linkedin_chat", "LinkedIn Chat"),
+    supplied_by: "unit",
+  };
+
+  const both = () => ({
+    options: useChannelProviderOptions(),
+    label: useProviderLabel(),
+    carriage: useProviderCarriage(),
+  });
+
+  it("offers no extension channel, and still names one already on a message", async () => {
+    stubDirectory({ data: [builtIn, extension] } satisfies Directory);
+
+    const { result } = renderHook(both, { wrapper: wrapper() });
+
+    await waitFor(() => expect(result.current.options).not.toHaveLength(0));
+    expect(result.current.options).toEqual([
+      { value: "linkedin", label: "LinkedIn" },
+    ]);
+    expect(result.current.label("linkedin_chat")).toBe("LinkedIn Chat");
+    expect(result.current.carriage("linkedin_chat")).toBeDefined();
+  });
+
+  it("offers the whole list of a server that does not say who supplies", async () => {
+    stubDirectory({
+      data: [
+        transport("linkedin", "LinkedIn"),
+        transport("openchannel", "Openchannel"),
+      ],
+    } satisfies Directory);
+
+    const { result } = renderHook(useChannelProviderOptions, {
+      wrapper: wrapper(),
+    });
+
+    await waitFor(() => expect(result.current).toHaveLength(2));
   });
 });

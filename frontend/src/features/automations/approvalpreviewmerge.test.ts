@@ -33,6 +33,10 @@ it.each(LOCALES)(
           field: "merge_company_fact_field",
           value: { kind: "text", text: "employee_range" },
         },
+        {
+          field: "merge_channel_provider",
+          value: { kind: "text", text: "WhatsApp Business" },
+        },
         { field: "merge_grant_after", value: { kind: "text", text: "write" } },
         {
           field: "merge_claim_quote",
@@ -46,6 +50,7 @@ it.each(LOCALES)(
     const values = rows.map((row) => row.value);
     expect(values).toContain("Mira Vogel");
     expect(values).toContain("Mira Becker");
+    expect(values).toContain("WhatsApp Business");
     expect(values).toContain("Please deliver on Thursday.");
     expect(values).toContain(t("contact.intro.stateNameDropApproved"));
     expect(values).toContain(t("approval.merge.value.cancelled"));

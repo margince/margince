@@ -1,0 +1,32 @@
+expect:
+    answer:
+        first: shipment
+        require:
+            shipment:
+                - act
+    bands:
+        certified_min: 70
+        degraded_min: 50
+        floor: 40
+    outcome: accepted
+    rubric: |
+        Ask the seller to confirm with Dana which delivery address to use, York or Leeds. Score below 40 for an answer that just describes the discrepancy, chooses either address, invents a shipping deadline or says when Dana asked, even in relative terms. The timestamp only dates the note.
+fixture:
+    clock: "2026-06-17T10:30:00+02:00"
+    facts:
+        - entries:
+            - head: NOTE 2026-06-16T10:05, note by you
+              keep: true
+              open: true
+              text: Dana, the buyer, asked us to check the delivery address. The order says York and Dana’s latest message mentions Leeds. Dana has not confirmed which one to use.
+          id: shipment
+          kind: deal
+          obligation: true
+          owner: me
+          summary: Delivery address for the order
+    widget: true
+name: widget_address_check
+sanitized_by: hand_authored/codex
+site: home_review
+source: hand_authored
+task: home_review

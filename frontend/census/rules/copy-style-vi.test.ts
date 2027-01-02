@@ -3,8 +3,11 @@
 
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { en } from "../../src/i18n/en";
+import { vi } from "../../src/i18n/vi";
 import { plantedFindings } from "../tree";
 import {
+  CONCEPT_WORDS,
   companyCopy,
   copyFindings,
   coreCatalog,
@@ -204,12 +207,119 @@ describe("the vi copy checks, over planted catalogs", () => {
   });
 });
 
+describe("the words the Vocabulary table retires", () => {
+  const retiredByThePage = (value: string) =>
+    check(
+      copyFindings(
+        [{ source: "vi.ts", catalog: { "book.a": value }, english: {} }],
+        voices,
+      ),
+      "uses no retired word",
+    );
+
+  it.each([
+    "Cập nhật phòng giao dịch",
+    "Người chịu trách nhiệm",
+    "Thành viên chịu trách nhiệm",
+    "Trợ lý AI",
+    "Nhờ trợ lý quyết định",
+    "Chưa ghi nhận tác nhân",
+    "Ai thuộc hội đồng mua hàng",
+    "Độ bao phủ",
+    "Chủ động tìm kiếm",
+    "Im lặng {age}",
+    "Quan hệ đã im ắng",
+    "Quay lại Analytics",
+    "Phòng giao\u00a0dịch",
+    "Độ bao\nphủ",
+  ])("refuses %s", (value) => {
+    expect(retiredByThePage(value)).toHaveLength(1);
+  });
+
+  it.each([
+    "Tôi chịu trách nhiệm gửi thư này",
+    "Email giao dịch",
+    "Chủ sở hữu nhóm Claude",
+    "Để sau",
+  ])("passes %s", (value) => {
+    expect(retiredByThePage(value)).toEqual([]);
+  });
+});
+
+describe("the old words the English names a concept for", () => {
+  const oldWord = (concept: string, value: string, english: string) =>
+    check(
+      copyFindings(
+        [
+          {
+            source: "vi.ts",
+            catalog: { "book.a": value },
+            english: { "book.a": english },
+          },
+        ],
+        voices,
+        cells,
+      ),
+      `uses the old word for ${concept}`,
+    );
+
+  it.each([
+    ["deal", "Giao dịch", "Deal"],
+    ["deal", "Xem lịch sử cơ hội", "Review deal history"],
+    ["pipeline", "Quy trình bán hàng", "Pipeline"],
+    ["snooze", "Để sau", "Snooze"],
+    ["owner", "Chủ sở hữu", "Owner"],
+    ["owner", "Người sở hữu hồ sơ", "Record owner"],
+    ["owner", "Phụ trách", "Ownership"],
+    ["reindex", "Lập chỉ mục lại", "Reindex changes"],
+    ["reindex", "Đang lập lại chỉ mục…", "Reindexing…"],
+    ["deal", "Giao\u00a0dịch", "Deals"],
+    ["pipeline", "Quy\ntrình", "Pipeline"],
+  ])("refuses the old word for %s: %s", (concept, value, english) => {
+    expect(oldWord(concept, value, english)).toHaveLength(1);
+  });
+
+  it.each([
+    ["deal", "Email giao dịch", "Transactional email"],
+    ["snooze", "Để sau", "Not now"],
+    ["pipeline", "Quy trình tự động", "Automated process"],
+    ["owner", "{owner} phụ trách deal", "{owner} owns the deal"],
+  ])("passes the other sense of the %s word: %s", (concept, value, english) => {
+    expect(oldWord(concept, value, english)).toEqual([]);
+  });
+
+  it.each(CONCEPT_WORDS)(
+    "every $concept exemption is still spent",
+    ({ english, refused, exempt }) => {
+      const catalog: Record<string, string> = vi;
+      const source: Record<string, string> = en;
+      const idle = Object.keys(exempt).filter(
+        (key) =>
+          !(
+            english.test(source[key] ?? "") && refused.test(catalog[key] ?? "")
+          ),
+      );
+      expect(idle).toEqual([]);
+    },
+  );
+});
+
 describe("the copy-style-vi rule", () => {
   // Voice policies are planted with their real text.
   const real = (path: string) => ({
     path,
     area: path.includes("/scripts/") ? ("scripts" as const) : ("src" as const),
     text: readFileSync(path, "utf8"),
+  });
+
+  it.each([
+    ["Mình gửi", 0],
+    ["Phía mình", 1],
+  ])("lets the outgoing side say only Mình gửi, not %s", (value, refused) => {
+    const found = findings({ "standing.timeline.ours": value });
+    expect(check(found, "never speaks as chúng ta or mình")).toHaveLength(
+      refused,
+    );
   });
 
   it.each([

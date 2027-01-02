@@ -13,7 +13,7 @@ import (
 
 // RiskSignalsVersion names the rules RiskSignals applies. A forecast frozen
 // under another version measured other signals, so its effects are not pooled.
-const RiskSignalsVersion = "v3"
+const RiskSignalsVersion = "v4"
 
 // The risk signals a forecast weighs. Each is a fact about the deal, not a
 // finding: no review is raised for one, and a deal may carry several.

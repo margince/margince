@@ -18,7 +18,7 @@ var coachingWords = struct {
 	Questions   langcopy.Phrase
 	NoQuestions langcopy.Phrase
 }{
-	Listen:      langcopy.Phrase{En: "A quantified consequence in their words, and who owns it today.", De: "Eine bezifferte Folge in ihren Worten und die Person, die heute dafür verantwortlich ist.", Vi: "Một hệ quả được định lượng bằng lời của họ và người đang chịu trách nhiệm."},
+	Listen:      langcopy.Phrase{En: "A quantified consequence in their words, and who owns it today.", De: "Eine bezifferte Folge in ihren Worten und die Person, die heute dafür verantwortlich ist.", Vi: "Một hệ quả được định lượng bằng lời của họ và người đang phụ trách."},
 	Intervene:   langcopy.Phrase{En: "A date, a price or a resource is promised that nobody on your team has agreed.", De: "Ein Termin, ein Preis oder eine Ressource wird zugesagt, ohne dass jemand in deinem Team zugestimmt hat.", Vi: "Một ngày, mức giá hoặc nguồn lực được hứa mà chưa ai trong nhóm của bạn đồng ý."},
 	Outcome:     langcopy.Phrase{En: "Whether the rep leaves with the outcome the plan names, or settles for a pleasant conversation.", De: "Ob die Vertriebsperson das im Plan benannte Ergebnis erreicht oder sich mit einem angenehmen Gespräch zufriedengibt.", Vi: "Liệu nhân viên bán hàng đạt được kết quả nêu trong kế hoạch hay chỉ hài lòng với một cuộc trò chuyện dễ chịu."},
 	Purpose:     langcopy.Phrase{En: "Whether the rep establishes what this meeting is for before spending it.", De: "Ob die Vertriebsperson den Zweck des Gesprächs klärt, bevor sie die Zeit nutzt.", Vi: "Liệu nhân viên bán hàng làm rõ mục đích cuộc họp trước khi sử dụng thời gian đó."},
