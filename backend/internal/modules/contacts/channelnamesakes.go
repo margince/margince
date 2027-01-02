@@ -67,15 +67,25 @@ func (s *Store) ChannelNamesakes(ctx context.Context, identity connector.Channel
 }
 
 // settleChosenContact files on the contact a colleague picked: the one it was
-// merged into, under the attach lock. BindChosen saves the account on it too;
-// without it the contact is left as it was.
+// merged into, under the attach lock, and still visible to them. The account is
+// saved on it only when BindChosen asks and they may still change it.
 func settleChosenContact(ctx context.Context, tx pgx.Tx, in EnsureChannelCounterpartyInput, res *EnsureChannelCounterpartyResult) error {
+	if in.ChosenBy == nil {
+		return errors.New("contacts: a chosen contact names no colleague who chose it")
+	}
 	canonical, err := liveSurvivorTx(ctx, tx, in.Chosen, " FOR NO KEY UPDATE")
 	if err != nil {
 		return err
 	}
+	chooser := principal.WithActor(ctx, *in.ChosenBy)
+	if visible, err := auth.VisibleTo(chooser, tx, "contact", canonical.UUID); err != nil || !visible {
+		if err != nil {
+			return err
+		}
+		return ErrChosenContactGone
+	}
 	res.ContactID = canonical
-	if !in.BindChosen {
+	if !in.BindChosen || !mayChangeTx(chooser, tx, canonical) {
 		res.IdentityWithheld = true
 		return nil
 	}
@@ -104,11 +114,15 @@ func (s *Store) ChosenContact(ctx context.Context, picked ids.ContactID) (settle
 		if visible, err := auth.VisibleTo(ctx, tx, "contact", survivor.UUID); err != nil || !visible {
 			return err
 		}
-		settled = survivor
-		editable = auth.Require(ctx, "contact", principal.ActionUpdate) == nil && auth.EnsureWritable(ctx, tx, "contact", survivor.UUID) == nil
+		settled, editable = survivor, mayChangeTx(ctx, tx, survivor)
 		return nil
 	})
 	return settled, editable, err
+}
+
+// mayChangeTx says the caller may change the contact, and so may save an account on it.
+func mayChangeTx(ctx context.Context, tx pgx.Tx, contact ids.ContactID) bool {
+	return auth.Require(ctx, "contact", principal.ActionUpdate) == nil && auth.EnsureWritable(ctx, tx, "contact", contact.UUID) == nil
 }
 
 // liveSurvivorTx follows a merge to the contact that survived it. lock is empty

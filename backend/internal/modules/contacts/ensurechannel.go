@@ -55,6 +55,8 @@ type EnsureChannelCounterpartyInput struct {
 	// An account bound since still wins. BindChosen saves the account on Chosen.
 	Chosen     ids.ContactID
 	BindChosen bool
+	// ChosenBy is the colleague who picked Chosen, whose rights the filing reads.
+	ChosenBy *principal.Principal
 	// Decided says a colleague chose a new contact over its namesakes, so no
 	// review pair is filed for them.
 	Decided bool

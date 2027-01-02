@@ -67,7 +67,9 @@ type EnsureChannelRequest struct {
 	// pair, since a colleague decided.
 	Chosen     ids.UUID
 	BindChosen bool
-	Decided    bool
+	// ChosenBy is the member who picked Chosen.
+	ChosenBy ids.UUID
+	Decided  bool
 }
 
 // WithChannelEnsurer returns a copy wired to the channel auto-create path. A

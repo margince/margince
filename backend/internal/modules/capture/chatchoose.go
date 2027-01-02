@@ -135,28 +135,29 @@ func (s *Sink) consumeChoice(ctx context.Context, binding connector.ChatBinding,
 	pick, fresh := parseChoice(msg.Body, len(first.contacts))
 	filing := answerFiling{decided: true}
 	if pick > 0 {
-		if filing.chosen, filing.bind, err = s.choices.Chosen(ctx, member, first.contacts[pick-1]); err != nil {
+		chosen, bind, err := s.choices.Chosen(ctx, member, first.contacts[pick-1])
+		if err != nil {
 			return false, fmt.Errorf("capture: checking the contact a member chose: %w", err)
 		}
-	}
-	if pick > 0 && filing.chosen.IsZero() {
-		// The pick went away since the question. With no namesake left to offer,
-		// the answer files as if none had been there.
+		if !chosen.IsZero() {
+			err := s.fileAnswered(ctx, binding, msg, member, askedOf(batch), customer, first.name, answerFiling{chosen: chosen, bind: bind, decided: true})
+			if !errors.Is(err, ErrChosenContactGone) {
+				return true, err
+			}
+		}
+		// The pick went away since the question, or while it was filed. With no
+		// namesake left to offer, the answer files as if none had been there.
 		alike, err := s.namesakes(ctx, member, customer, first.name)
 		if err != nil {
 			return false, err
 		}
-		if len(alike) == 0 {
-			fresh, filing = true, answerFiling{}
-		} else {
+		if len(alike) > 0 {
 			return true, s.askAgain(ctx, binding, msg, member, batch, alike)
 		}
+		fresh, filing = true, answerFiling{}
 	}
-	if fresh || !filing.chosen.IsZero() {
-		err := s.fileAnswered(ctx, binding, msg, member, askedOf(batch), customer, first.name, filing)
-		if !errors.Is(err, ErrChosenContactGone) {
-			return true, err
-		}
+	if fresh {
+		return true, s.fileAnswered(ctx, binding, msg, member, askedOf(batch), customer, first.name, filing)
 	}
 	return true, s.askAgain(ctx, binding, msg, member, batch, nil)
 }
@@ -274,9 +275,9 @@ func activitiesOf(batch []askedMessage) []ids.UUID {
 	return out
 }
 
-// choiceText words the question which contact a batch's customer is. A batch
-// filed since, or whose contacts are all hidden from the member now, words as
-// empty, and its question is dropped.
+// choiceText words the question which contact a batch's customer is, read from
+// any of its forwards still held. A batch filed since, or whose contacts are all
+// hidden from the member now, words as empty, and its question is dropped.
 func (a *ChatAsker) choiceText(ctx context.Context, words clarifyWords, n dueNotice) (string, error) {
 	if n.forward == nil || a.Names == nil {
 		return "", nil
@@ -284,8 +285,11 @@ func (a *ChatAsker) choiceText(ctx context.Context, words clarifyWords, n dueNot
 	var name string
 	var contacts []ids.UUID
 	err := a.DB.Tx(ctx, func(tx pgx.Tx) error {
-		err := tx.QueryRow(ctx, `SELECT coalesce(r.ask_choice_name, ''), r.ask_choice_contacts FROM activity a JOIN raw_capture r ON r.id = a.raw_capture_id
-			WHERE `+pendingforward.Predicate("a")+` AND a.id = $1 AND r.ask_choice_user IS NOT NULL`, *n.forward).Scan(&name, &contacts)
+		err := tx.QueryRow(ctx, `SELECT coalesce(r.ask_choice_name, ''), r.ask_choice_contacts
+			  FROM activity anchor JOIN raw_capture asked ON asked.id = anchor.raw_capture_id
+			  JOIN raw_capture r ON r.held_by = asked.held_by AND r.ask_batch_id = asked.ask_batch_id
+			  JOIN activity a ON a.raw_capture_id = r.id
+			 WHERE anchor.id = $1 AND r.ask_choice_user IS NOT NULL AND `+pendingforward.Predicate("a")+` LIMIT 1`, *n.forward).Scan(&name, &contacts)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil
 		}

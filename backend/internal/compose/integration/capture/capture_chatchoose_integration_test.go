@@ -280,6 +280,9 @@ func TestAZaloMessageThatQuotesNoQuestionIsHeldWhileAChoiceWaits(t *testing.T) {
 		if !c.linkedTo(a, known) {
 			t.Fatal("the quoted answer did not file the set on the chosen contact")
 		}
+		if n := wsCount(t, c.e, `SELECT count(*) FROM activity a WHERE a.body = 'can you send the invoice?' AND `+pendingforward.Predicate("a")); n != 1 {
+			t.Fatal("the message that quoted no question was filed with the chosen set instead of staying a submission")
+		}
 	}, "zalo")
 }
 

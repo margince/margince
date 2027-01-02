@@ -53,7 +53,7 @@ func TestTheRepeatOpensWithTheRequestToChooseAndAllHiddenAsksNothing(t *testing.
 	t.Parallel()
 	a := ids.NewV7()
 	again := chooseQuestion(wordsFor("de"), true, "Anna", []ids.UUID{a}, map[ids.UUID]ContactChoice{a: {Name: "Anna", Title: "CFO", Company: "B"}}, noLink)
-	want := "Bitte antworte mit einer dieser Möglichkeiten.\nIch kenne 1 Kontakt mit diesem Namen: Anna, CFO bei B. Ist er es? Antworte mit 1 oder NEU für einen neuen Kontakt."
+	want := "Bitte antworte mit einer dieser Möglichkeiten.\nEs gibt 1 Kontakt mit diesem Namen: Anna, CFO bei B. Ist es dieser Kontakt? Antworte mit 1 oder NEU für einen neuen Kontakt."
 	if again != want {
 		t.Fatalf("repeat = %q\nwant     %q", again, want)
 	}

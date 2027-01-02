@@ -435,16 +435,13 @@ func (s *Sink) fileAnswered(ctx context.Context, binding connector.ChatBinding, 
 		}
 		out, err := s.channelEnsurer.EnsureChannelCounterparty(ctx, EnsureChannelRequest{
 			Identity: identity, DisplayName: name, ActivityID: m.activity, Source: m.source, CapturedBy: m.capturedBy, RequireHeld: true,
-			ReviewNameCollision: !filing.decided, Chosen: filing.chosen, BindChosen: filing.bind, Decided: filing.decided,
+			ReviewNameCollision: !filing.decided, Chosen: filing.chosen, BindChosen: filing.bind, Decided: filing.decided, ChosenBy: member,
 		})
 		if errors.Is(err, ErrHeldForwardGone) {
 			continue
 		}
 		if errors.Is(err, ErrChosenContactGone) {
-			if len(ensured) == 0 {
-				return err
-			}
-			continue
+			return err
 		}
 		if err != nil {
 			return fmt.Errorf("capture: filing a held forward on the customer the member named: %w", err)

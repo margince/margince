@@ -12,6 +12,7 @@ package compose
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"time"
 
@@ -23,6 +24,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 // newCounterpartyStore builds the contacts store every counterparty-creation path
@@ -182,6 +184,10 @@ func (p contactsEnsurer) EnsureChannelCounterparty(ctx context.Context, in captu
 			return p.store.EnsureHeldChannelCounterparty(ctx, in, activities.SeparateForwardTx)
 		}
 	}
+	chooser, err := p.chooserOf(ctx, in)
+	if err != nil {
+		return capture.EnsureOutcome{}, err
+	}
 	res, err := ensure(ctx, contacts.EnsureChannelCounterpartyInput{
 		Identity:            in.Identity,
 		DisplayName:         in.DisplayName,
@@ -194,6 +200,7 @@ func (p contactsEnsurer) EnsureChannelCounterparty(ctx context.Context, in captu
 		Chosen:              ids.From[ids.ContactKind](in.Chosen),
 		BindChosen:          in.BindChosen,
 		Decided:             in.Decided,
+		ChosenBy:            chooser,
 	})
 	if errors.Is(err, contacts.ErrActivityNotHeld) {
 		return capture.EnsureOutcome{}, capture.ErrHeldForwardGone
@@ -243,4 +250,24 @@ func (p contactsEnsurer) raiseIdentityConflict(ctx context.Context, conflict con
 			"routed_to", conflict.RoutedTo.String(), "routed_lane", conflict.RoutedLane,
 			"rival", conflict.Rival.String(), "rival_lane", conflict.RivalLane, "err", err)
 	}
+}
+
+// chooserOf is the member who picked the contact a filing names, with their own
+// rights. A member who has left picks nothing.
+func (p contactsEnsurer) chooserOf(ctx context.Context, in capture.EnsureChannelRequest) (*principal.Principal, error) {
+	if in.Chosen.IsZero() {
+		return nil, nil
+	}
+	var chooser principal.Principal
+	var live bool
+	if err := database.WithTx(ctx, p.pool, func(tx pgx.Tx) (err error) {
+		chooser, live, err = memberPrincipalTx(ctx, tx, in.ChosenBy)
+		return err
+	}); err != nil {
+		return nil, fmt.Errorf("compose: reading the rights of the colleague who chose a contact: %w", err)
+	}
+	if !live {
+		return nil, capture.ErrChosenContactGone
+	}
+	return &chooser, nil
 }
