@@ -52,6 +52,8 @@ type HookChange struct {
 	// Effect is what a chat hook asked for: "held", "link_only", "renamed" or "labeled".
 	// It is empty for every other hook.
 	Effect string
+	// LabelIDs are the labels this answer added, as the chat hook gave them.
+	LabelIDs []string
 }
 
 // hookFailed is whether any hook failed. A failed hook decided nothing.

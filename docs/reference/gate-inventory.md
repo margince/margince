@@ -341,7 +341,7 @@ The eight shapes, what each is for, and how each one silently passes:
 | `currencycolumndomain_test.go` | H2 | Every currency column carries the `currency\_code` domain. |
 | `datataskregistry_test.go` | H2 | Removing a released registration must fail even when its ID constant remains. |
 | `datecolumncalendars_test.go` | H2 | Every `date` column states whose calendar it is a day in. |
-| `dealevidencereaders_test.go` | H2 | A Go reader that judges whether a deal is alive asks relstrength.DealEvidenceSQL with the deal it reads. |
+| `dealevidencereaders_test.go` | H2 | A Go reader that judges a deal asks the relstrength rule dealRuleReaders declares for it. |
 | `deallinewriters_test.go` | H2 | A lines-priced deal has one value writer; every other writer must refuse line-owned columns and preserve its product projection. |
 | `dealmarkcarried_test.go` | H2 | A statement that copies deal links onto another activity carries each link's mark with it. |
 | `dealquestionqueue_test.go` | H2 | Margince asks "Which deal is this about?" in one place: the link suggestion queue, through activities.AskWhichDealTx, where only the colleague asked sees it. |

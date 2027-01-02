@@ -40,6 +40,15 @@ It survives a normal stop. To restart the same database use the same slug with
 `make dev` and `make demo-verify`. Use a new slug for a fresh edition.
 Keep these files local. Login sessions and database backups do not belong in Git.
 
+The loader sets the installation's base language to the edition's language before
+it writes a record, so shared AI text uses it. Text already stored is not translated.
+Load a fresh stack to change the language.
+
+The Vietnamese edition has Vietnamese names, business-type-first company names and
+amounts in VND, with VND as the base currency. The German and English editions use
+EUR. Its company names are invented. Check them against the business registry
+before you present them outside your team.
+
 The administrator has four deals and six leads. Today in the Worklist shows
 two overdue tasks and seven due today. Another four fall on later dates.
 
@@ -74,8 +83,11 @@ records without requesting a review. For a sales rehearsal, first finish the
 offline load. Set the Gemini key in the local environment, restart the same
 stack with `make dev` and check that the app reports a configured provider.
 Sign in to each presenter account and request its review from Home. This step
-uses the normal model budget. Run `make demo-verify` again to check that all
-three presenters have personal reviews. A missing review fails this live check.
+uses the normal model budget. The search index has no content from the offline load.
+Before a demo, run `make demo-verify` again. It rebuilds the index and waits until that
+is done, for up to 30 minutes, so the banner asking for it is gone. You can also rebuild
+from Settings and wait there. Only the rebuild needs an embeddings model. The verify run
+also checks that all three presenters have personal reviews. A missing review fails this live check.
 The first action depends on the model and on the activity history.
 
 A converted lead keeps the same identity. Its messages move to the new

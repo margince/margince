@@ -137,7 +137,8 @@ func readVerdictActivities(ctx context.Context, tx pgx.Tx, deal ids.UUID, read *
 		       left(coalesce((`+meetingoutcome.RecordBodySQL("a")+`), ''), $2), greatest(a.created_at, l.created_at), greatest(a.updated_at, l.created_at),
  coalesce(`+correspondence.AuthenticatedInboundSQL("a")+`,false),
  EXISTS (SELECT 1 FROM activity_participant p WHERE p.activity_id=a.id AND p.role='from' AND `+auth.ParticipantStandsSQL("p", "a")+`
- AND (p.user_id IS NOT NULL OR EXISTS (SELECT 1 FROM app_user u WHERE `+storekit.SeatLoginIsSQL("u", "p.address", "p.address_domain_folded")+` AND `+workforce.CaptureSeatSQL("u")+`)))
+ AND (p.user_id IS NOT NULL OR EXISTS (SELECT 1 FROM app_user u WHERE `+storekit.SeatLoginIsSQL("u", "p.address", "p.address_domain_folded")+` AND `+workforce.CaptureSeatSQL("u")+`))),
+ `+relstrength.DealProgressSQL("a", "l.deal_id")+`
 		  FROM activity_link l JOIN activity a ON a.id = l.activity_id
 		 WHERE l.deal_id = $1 AND a.archived_at IS NULL AND a.kind IN ('email', 'meeting', 'call', 'note')
 		   AND `+visibleToAllSQL("a")+` AND `+relstrength.OriginIsEngagementSQL("a")+` AND a.origin <> 'agent'
@@ -151,7 +152,7 @@ func readVerdictActivities(ctx context.Context, tx pgx.Tx, deal ids.UUID, read *
 		var activity dealverdict.Activity
 		var arrived time.Time
 		if err := rows.Scan(&activity.ID, &activity.Kind, &activity.Direction, &activity.OccurredAt,
-			&activity.Subject, &activity.Body, &activity.ArrivedAt, &arrived, &activity.AuthenticatedInbound, &activity.FromOurSide); err != nil {
+			&activity.Subject, &activity.Body, &activity.ArrivedAt, &arrived, &activity.AuthenticatedInbound, &activity.FromOurSide, &activity.ShowsProgress); err != nil {
 			return err
 		}
 		// A cutoff after a date could hide a condition or a correction.

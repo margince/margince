@@ -230,8 +230,11 @@ func (p contactsEnsurer) EnsureChannelCounterparty(ctx context.Context, in captu
 	if res.Conflict != nil {
 		p.raiseIdentityConflict(ctx, *res.Conflict, in.Source, in.CapturedBy)
 	}
-	labeled := len(in.LabelIDs) > 0 && !res.ContactID.IsZero() && p.fileChatLabels(ctx, res.ContactID, in.LabelIDs)
-	return capture.EnsureOutcome{ContactCreated: res.ContactCreated, ContactID: res.ContactID.UUID, IdentityWithheld: res.IdentityWithheld, Labeled: labeled}, nil
+	var filed []ids.UUID
+	if !res.ContactID.IsZero() {
+		filed = p.fileChatLabels(ctx, res.ContactID, in.LabelIDs)
+	}
+	return capture.EnsureOutcome{ContactCreated: res.ContactCreated, ContactID: res.ContactID.UUID, IdentityWithheld: res.IdentityWithheld, LabelsFiled: filed}, nil
 }
 
 // raiseIdentityConflict is the D8 identity-review half of routing (design

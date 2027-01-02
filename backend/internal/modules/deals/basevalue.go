@@ -27,22 +27,16 @@ func BaseValueSQL(asOfSQL, baseSQL, alias string) string {
 // ratesAtSQL, a timestamptz expression. A NULL or empty ratesAtSQL reads the
 // current version. A new report then uses a corrected rate, and a drill-through
 // from an older figure uses the rate that figure used.
+//
+// A result too large for the column is NULL, as deals.ErrAmountOutOfRange skips
+// it in Go. The numeric comparison runs first, because a cast out of range
+// aborts the whole statement.
 func BaseValueAtSQL(asOfSQL, ratesAtSQL, baseSQL, alias string) string {
 	return fmt.Sprintf(`CASE
 		WHEN %[3]s.amount_minor IS NULL THEN NULL
 		WHEN %[3]s.currency IS NULL OR %[3]s.currency = %[2]s THEN %[3]s.amount_minor
 		WHEN %[3]s.amount_minor_base IS NOT NULL THEN %[3]s.amount_minor_base
 		ELSE (SELECT CASE
-		        -- Converted, and only when the result is a number the column can
-		        -- hold. The comparison runs in numeric, where the product already
-		        -- is, so it decides the question BEFORE a cast can raise it — and
-		        -- an out-of-range cast does not return a wrong number, it aborts
-		        -- the whole statement and takes the page with it.
-		        --
-		        -- NULL for a result too large, never a clamp to the biggest number
-		        -- that fits, which is a lie with more digits. The Go engine answers
-		        -- the same way (deals.ErrAmountOutOfRange, skipped by PriceAll), so
-		        -- one implausible amount costs its own row and no more.
 		        WHEN round(%[3]s.amount_minor * fr.rate
 		                     * power(10::numeric, coalesce(
 		                         (SELECT bd.digits FROM currency_minor_digits bd

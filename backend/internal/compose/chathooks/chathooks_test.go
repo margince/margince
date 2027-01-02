@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/margince/margince/backend/internal/modules/capture"
@@ -148,6 +149,36 @@ func TestLabelsAreAddedWithoutRepeatsUpToTheLimit(t *testing.T) {
 	out, changes := New(serve(first, later)).Counterparty(context.Background(), capture.ChatView{}, capture.ChatCounterparty{})
 	if want := []string{"a", "b", "c", "d", "e"}; !slices.Equal(out.LabelIDs, want) || len(changes) != 2 || changes[0].Effect != capture.EffectLabeled {
 		t.Fatalf("out = %+v, changes = %+v", out, changes)
+	}
+	if !slices.Equal(changes[0].LabelIDs, []string{"a", "b"}) || !slices.Equal(changes[1].LabelIDs, []string{"c", "d", "e"}) {
+		t.Errorf("each change must name only the labels its own unit added: %+v", changes)
+	}
+}
+
+func TestALabelsOnlyAnswerThatRepeatsTheNameIsNoRename(t *testing.T) {
+	label := func(_ context.Context, _ extension.ChatView, w extension.ChatCounterparty) (extension.ChatCounterparty, error) {
+		w.LabelIDs, w.Reason = labelSlots([]string{"a"}), "declared"
+		return w, nil
+	}
+	out, changes := New(serve(unit(label))).Counterparty(context.Background(), capture.ChatView{}, capture.ChatCounterparty{DisplayName: "Ann"})
+	if out.DisplayName != "Ann" || len(changes) != 1 || changes[0].Effect != capture.EffectLabeled {
+		t.Fatalf("out = %+v, changes = %+v, want the name kept and one labeled change", out, changes)
+	}
+}
+
+func TestOneLabelInTwoSpellingsIsCreditedToTheFirstUnit(t *testing.T) {
+	const id = "0199c0de-aaaa-7bbb-8ccc-ddddeeeeffff"
+	label := func(name, spelled string) extension.Extension {
+		u := unit(func(_ context.Context, _ extension.ChatView, w extension.ChatCounterparty) (extension.ChatCounterparty, error) {
+			w.LabelIDs, w.Reason = labelSlots([]string{spelled}), "declared"
+			return w, nil
+		})
+		u.Name = extension.Name(name)
+		return u
+	}
+	out, changes := New(serve(label("one", id), label("two", strings.ToUpper(id)))).Counterparty(context.Background(), capture.ChatView{}, capture.ChatCounterparty{})
+	if !slices.Equal(out.LabelIDs, []string{id}) || len(changes) != 1 || changes[0].Unit != "one" {
+		t.Fatalf("out = %+v, changes = %+v, want the label once, credited to the first unit", out, changes)
 	}
 }
 

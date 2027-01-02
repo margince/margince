@@ -13,13 +13,13 @@ from history import history
 
 EXPECTED = [
     "One reply today. The offer includes fitting both lines.|Eine Antwort heute. Die Montage beider Linien ist enthalten.|Một phản hồi hôm nay. Giá đã gồm lắp cả hai dây chuyền.",
-    "Delivery notice. No answer due.|Versandmeldung. Keine Antwort nötig.|Thông báo vận chuyển. Không cần trả lời.",
-    "Newsletter. No buyer request.|Rundbrief. Keine Kundenanfrage.|Bản tin. Không có yêu cầu từ khách.",
-    "Out of office. No reply credit.|Abwesenheit. Keine Antwortpunkte.|Vắng mặt. Không cộng điểm phản hồi.",
-    "Failed delivery. No buyer engagement.|Zustellfehler. Keine Kundenreaktion.|Gửi lỗi. Không tính là tương tác khách.",
+    "Delivery notice. No answer due.|Versandmeldung. Keine Antwort nötig.|Thông báo giao hàng. Không cần trả lời.",
+    "Newsletter. No buyer request.|Rundbrief. Keine Kundenanfrage.|Bản tin. Khách không yêu cầu gì.",
+    "Out of office. No reply credit.|Abwesenheit. Keine Antwortpunkte.|Vắng mặt. Không tính là đã phản hồi.",
+    "Failed delivery. No buyer engagement.|Zustellfehler. Keine Kundenreaktion.|Gửi lỗi. Không tính là khách đã tương tác.",
     "Update the calendar once. No sales task.|Kalender einmal ändern. Keine Vertriebsaufgabe.|Cập nhật lịch một lần. Không tạo việc bán hàng.",
-    "Respect the buyer’s pause.|Wartefrist beachten.|Tôn trọng yêu cầu chờ.",
-    "The drawing remains due after the installation reply.|Die Zeichnung bleibt nach der Montageantwort fällig.|Sau khi trả lời về lắp đặt vẫn cần gửi bản vẽ.",
+    "Respect the buyer’s pause.|Wartefrist beachten.|Tôn trọng đề nghị chờ của khách.",
+    "The drawing remains due after the installation reply.|Die Zeichnung bleibt nach der Montageantwort fällig.|Trả lời về lắp đặt xong vẫn còn phải gửi bản vẽ.",
 ]
 
 

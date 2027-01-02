@@ -178,7 +178,7 @@ func admitRelink(ctx context.Context, in RelinkActivityInput) (string, error) {
 // readable, so the write arm (auth.EnsureActivityWritable) is what keeps a
 // colleague's correspondence theirs — and in a batch every row is somebody's.
 func relinkActivityRow(ctx context.Context, tx pgx.Tx, id ids.ActivityID, in RelinkActivityInput, column string) (wrote, held bool, err error) {
-	if err := lockRelinkedAttendees(ctx, tx, in, id.UUID); err != nil {
+	if err := lockBeforeRows(ctx, tx, in, id.UUID); err != nil {
 		return false, false, err
 	}
 	// THE LOCK COMES FIRST, before the authority check and before the version
@@ -280,6 +280,11 @@ func finalizeRelinkedActivity(ctx context.Context, tx pgx.Tx, id ids.ActivityID,
 	if err != nil {
 		return err
 	}
+	if in.EntityType == linkEntityDeal || in.EntityType == linkEntityProject {
+		if err := refreshMeetingDealClocks(ctx, tx, id); err != nil {
+			return err
+		}
+	}
 	return storekit.EmitEvent(ctx, tx, auditID, id.UUID, eventsapi.PublicEventActivityUpdated{
 		ChangedFields: relinkedChangedFields(in.EntityType, in.EntityID),
 	})
@@ -367,7 +372,7 @@ func (s *Store) RelinkActivities(ctx context.Context, activityIDs []ids.UUID, in
 	var out RelinkBatchResult
 	err = s.txRetryingLockCycles(ctx, pgx.ReadCommitted, func(tx pgx.Tx) error {
 		out = RelinkBatchResult{}
-		project, err := lockDealRelink(ctx, tx, in)
+		project, err := lockRelinkReach(ctx, tx, in, activityIDs...)
 		if err != nil {
 			return err
 		}
@@ -376,7 +381,7 @@ func (s *Store) RelinkActivities(ctx context.Context, activityIDs []ids.UUID, in
 		if err := auth.EnsureAttachTarget(ctx, tx, in.EntityType, in.EntityID); err != nil {
 			return err
 		}
-		if err := lockRelinkedAttendees(ctx, tx, in, activityIDs...); err != nil {
+		if err := lockBeforeRows(ctx, tx, in, activityIDs...); err != nil {
 			return err
 		}
 		seen := make(map[ids.UUID]struct{}, len(activityIDs))
@@ -410,12 +415,16 @@ func validateRelinkCount(count int) error {
 	return nil
 }
 
-// lockRelinkedAttendees takes the attendee locks a contact relink needs, since
-// it moves participant rows and may stamp the sender. A batch takes them all,
-// sorted, before its first row lock.
-func lockRelinkedAttendees(ctx context.Context, tx pgx.Tx, in RelinkActivityInput, activityIDs ...ids.UUID) error {
-	if in.EntityType != linkEntityContact {
-		return nil
+// lockBeforeRows takes the locks a relink needs before its first row lock, all
+// of a batch's at once and sorted. A contact relink moves participant rows and
+// may stamp the sender. A deal or project relink can move deal clocks. The
+// member doors hold those locks already (lockRelinkReach); the automatic ones do not.
+func lockBeforeRows(ctx context.Context, tx pgx.Tx, in RelinkActivityInput, activityIDs ...ids.UUID) error {
+	switch in.EntityType {
+	case linkEntityContact:
+		return storekit.LockMeetingAttendeeWrites(ctx, tx, activityIDs...)
+	case linkEntityDeal, linkEntityProject:
+		return lockFilingClocks(ctx, tx, in, ids.Nil, activityIDs)
 	}
-	return storekit.LockMeetingAttendeeWrites(ctx, tx, activityIDs...)
+	return nil
 }

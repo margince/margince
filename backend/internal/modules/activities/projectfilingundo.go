@@ -74,9 +74,13 @@ func (s *Store) UndoProjectFiling(ctx context.Context, id ids.ActivityID, reason
 // needs, and checks the caller may write the activity.
 //
 // The linked records are locked before the activity, the order a deal's win
-// takes, so the two cannot wait on each other. The links are read again under
-// the activity lock. A record linked in between was not locked, so it fails.
+// takes, so the two cannot wait on each other. A meeting's deals come first,
+// with their companies, because their clocks move. The links are read again
+// under the activity lock. A record linked in between was not locked, so it fails.
 func lockForFilingChange(ctx context.Context, tx pgx.Tx, id ids.ActivityID) error {
+	if _, err := lockMeetingDeals(ctx, tx, id.UUID); err != nil {
+		return err
+	}
 	linksBefore, err := shareLockQualifyingRecords(ctx, tx, id)
 	if err != nil {
 		return err
@@ -231,6 +235,9 @@ func recordProjectFilingUndone(ctx context.Context, tx pgx.Tx, id ids.ActivityID
 		"projects": projects, "project_ids": projectIDs, "retention_class": retentionClassCorrespondence,
 	})
 	if err != nil {
+		return err
+	}
+	if err := refreshMeetingDealClocks(ctx, tx, id); err != nil {
 		return err
 	}
 	undone := true

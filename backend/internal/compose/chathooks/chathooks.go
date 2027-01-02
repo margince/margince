@@ -16,6 +16,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/mailhooks"
 	"github.com/margince/margince/backend/internal/modules/capture"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/pkg/extension"
 )
 
@@ -64,7 +65,7 @@ func (u units) run(ctx context.Context, view capture.ChatView, who capture.ChatC
 			base.Result = capture.HookFailed
 			return who, append(changes, base)
 		}
-		if out.LinkOnly == who.LinkOnly && (!out.Hold || who.Hold) && (strings.TrimSpace(out.DisplayName) == "" || out.DisplayName == who.DisplayName) && len(addLabels(who.LabelIDs, out.LabelIDs)) == len(who.LabelIDs) {
+		if out.LinkOnly == who.LinkOnly && (!out.Hold || who.Hold) && keepsName(who, out) && len(addLabels(who.LabelIDs, out.LabelIDs)) == len(who.LabelIDs) {
 			slog.Info("compose: a chat hook answered without a change", "unit", unit.Name)
 			continue
 		}
@@ -74,9 +75,11 @@ func (u units) run(ctx context.Context, view capture.ChatView, who capture.ChatC
 		if !base.Declared {
 			base.Result = capture.HookIgnored
 		}
+		labels := addLabels(who.LabelIDs, out.LabelIDs)
+		base.LabelIDs = labels[len(who.LabelIDs):]
 		changes = append(changes, base)
 		if base.Result == capture.HookChanged {
-			who = capture.ChatCounterparty{DisplayName: out.DisplayName, LinkOnly: who.LinkOnly || out.LinkOnly || out.Hold, Hold: who.Hold || out.Hold, LabelIDs: addLabels(who.LabelIDs, out.LabelIDs)}
+			who = capture.ChatCounterparty{DisplayName: out.DisplayName, LinkOnly: who.LinkOnly || out.LinkOnly || out.Hold, Hold: who.Hold || out.Hold, LabelIDs: labels}
 			if strings.TrimSpace(out.DisplayName) == "" {
 				who.DisplayName = view.Sender
 			}
@@ -93,10 +96,15 @@ func effectOf(before capture.ChatCounterparty, out extension.ChatCounterparty) s
 	case out.LinkOnly && !before.LinkOnly:
 		return capture.EffectLinkOnly
 	}
-	if strings.TrimSpace(out.DisplayName) == "" && len(addLabels(before.LabelIDs, out.LabelIDs)) > len(before.LabelIDs) {
+	if keepsName(before, out) && len(addLabels(before.LabelIDs, out.LabelIDs)) > len(before.LabelIDs) {
 		return capture.EffectLabeled
 	}
 	return capture.EffectRenamed
+}
+
+// keepsName is whether an answer leaves the name alone: blank, or as it was given.
+func keepsName(before capture.ChatCounterparty, out extension.ChatCounterparty) bool {
+	return strings.TrimSpace(out.DisplayName) == "" || out.DisplayName == before.DisplayName
 }
 
 // labelSlots lays the chosen ids into the hook's fixed slots.
@@ -106,10 +114,14 @@ func labelSlots(chosen []string) (slots [extension.ChatLabelLimit]string) {
 }
 
 // addLabels keeps what is already chosen and adds the new ids, without repeats
-// and without empty slots, up to extension.ChatLabelLimit.
+// and without empty slots, up to extension.ChatLabelLimit. One id in two
+// spellings is a repeat, because the filing compares parsed ids.
 func addLabels(have []string, add [extension.ChatLabelLimit]string) []string {
 	out := slices.Clone(have)
 	for _, id := range add {
+		if parsed, err := ids.Parse(id); err == nil {
+			id = parsed.String()
+		}
 		if id != "" && len(out) < extension.ChatLabelLimit && !slices.Contains(out, id) {
 			out = append(out, id)
 		}

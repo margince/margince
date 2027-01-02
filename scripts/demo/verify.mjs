@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { finishReindex } from "./reindex.mjs";
 const { chromium, expect } = createRequire(
 	new URL("../../frontend/package.json", import.meta.url),
 )("@playwright/test");
@@ -45,6 +46,25 @@ const ready = await (
 ).text();
 assert.match(ready, /^ai: (fake|unconfigured|configured)$/m);
 const live = /^ai: configured$/m.test(ready);
+const currency = edition.deals[0].currency;
+const amountFormat = new Intl.NumberFormat(edition.locale, {
+	style: "currency",
+	currency,
+});
+const digits = amountFormat.resolvedOptions().maximumFractionDigits;
+const minor = (amount) => amount * 10 ** digits;
+// Vietnamese writes the given name last and shares it with no other buyer in the queue.
+const given = (fullName) =>
+	edition.locale === "vi"
+		? fullName.split(" ").at(-1)
+		: fullName.split(" ")[0];
+// A figure as a pattern, whichever mark the screen groups thousands with.
+const grouped = (amount) =>
+	amount.toLocaleString("en").replaceAll(",", "[.,]");
+const pipeline = [32, 33].map((n) => edition.deals[n].amount_minor);
+const total = pipeline[0] + pipeline[1];
+const expected = [pipeline[1] * 0.7, pipeline[0] * 0.4];
+const named = (name) => new RegExp(`(^|\\s)${name}(?=$|[^\\p{L}])`, "u");
 const browser = await chromium.launch();
 try {
 	for (const seat of ["admin", 0, 10]) {
@@ -84,6 +104,26 @@ try {
 				fullPage: true,
 			});
 		};
+		// The load runs without a model, so the search index is built once one is connected.
+		// Without an embeddings model there is no index, and the route answers 501.
+		if (seat === "admin" && live) {
+			const index = await api.get(app + "/v1/embeddings/reindex/status", {
+				maxRedirects: 0,
+			});
+			assert.ok([200, 501].includes(index.status()), "reindex status");
+			if (index.status() === 200)
+				await finishReindex({
+					readStatus: () => read("embeddings/reindex/status"),
+					start: async () => {
+						const started = await api.post(app + "/v1/embeddings/reindex", {
+							maxRedirects: 0,
+							data: {},
+						});
+						assert.ok([202, 409].includes(started.status()), "reindex start");
+					},
+					pause: () => page.waitForTimeout(5000),
+				});
+		}
 		if (seat === "admin") {
 			const marks = new Set();
 			for (const [n, company] of edition.accounts.entries()) {
@@ -138,9 +178,12 @@ try {
             }
 			const drawing = await read("activities/" + keys.task711);
 			assert.equal(drawing.is_done, false);
+			const due = localDay.format(new Date(drawing.due_at));
 			assert.ok(
 				(await read("activities/" + keys.email7)).body.includes(
-					localDay.format(new Date(drawing.due_at)),
+					edition.locale === "vi"
+						? due.split("-").reverse().join("/")
+						: due,
 				),
 			);
 			if (live)
@@ -195,22 +238,24 @@ try {
 			const drawer = page.getByRole("dialog");
 			// Interview scheduling and pilot scope are separate from today's
 			// shortlist and pilot-limit replies, even for the same buyers.
+			const lead = (n) => given(edition.leads[n].full_name);
+			const contact = (n) => given(edition.contacts[n].full_name);
 			const buyers = [
-				"Edda",
-				"Milo",
-				"Sina",
-				"Kai",
-				"Mira",
-				"Toni",
-				"Noa",
-				"Luca",
-				"Lena",
+				lead(26),
+				contact(45),
+				lead(8),
+				lead(9),
+				lead(10),
+				lead(131),
+				contact(42),
+				contact(43),
+				contact(44),
 			];
 			for (const [task, name] of [
-				["task3", "Luca"],
-				["task4", "Lena"],
-				["task708", "Jasmin"],
-				["task709", "Milo"],
+				["task3", contact(43)],
+				["task4", contact(44)],
+				["task708", lead(71)],
+				["task709", contact(45)],
 			]) {
 				const due = (await read("activities/" + keys[task])).due_at;
 				if (localDay.format(new Date(due)) <= today) buyers.push(name);
@@ -230,10 +275,15 @@ try {
 				const buyer = await drawer
 					.locator(".home-focus")
 					.locator(".voice-words, h2, h3")
-					.filter({ hasText: new RegExp(buyers.join("|")) })
+					.filter({
+						hasText: new RegExp(
+							buyers.map((name) => named(name).source).join("|"),
+							"u",
+						),
+					})
 					.first()
 					.innerText({ timeout: 10000 });
-				const found = buyers.find((name) => buyer.includes(name));
+				const found = buyers.find((name) => named(name).test(buyer));
 				assert.ok(found, buyer);
 				buyers.splice(buyers.indexOf(found), 1);
 			}
@@ -250,9 +300,13 @@ try {
 			await visit("deals/" + keys.deal0, edition.deals[0].name);
 		} else {
 			const home = await page.locator("body").innerText();
+			const sum = grouped(total / 10 ** digits);
 			assert.match(
 				home,
-				/^(?:My deals(?: · |\s+)€100,000(?:\.00)?|(?:Meine Deals|Deal của tôi)(?: · |\s+)100\.000(?:,00)?\s€)$/m,
+				new RegExp(
+					`^(?:My deals|Meine Deals|Deal của tôi)(?: · |\\s+)€?${sum}(?:[.,]00)?(?:\\s[€₫])?$`,
+					"m",
+				),
 			);
 			await dealRow(edition.deals[33]);
 			let weighted = 0,
@@ -265,13 +319,14 @@ try {
 				weighted += (deal.amount_minor * deal.win_probability) / 100;
 				open += deal.amount_minor;
 			}
-			assert.equal(open, 10000000);
-			assert.equal(weighted, 5800000);
+			assert.equal(open, total);
+			assert.equal(weighted, expected[0] + expected[1]);
 			const offer = (await read("deals/" + keys.deal32 + "/offers")).data.find(
 				(o) => o.id === keys.offer32,
 			);
 			assert.equal(offer.language, edition.locale);
-			assert.equal(offer.net_minor, 4000000);
+			assert.equal(offer.net_minor, pipeline[0]);
+			assert.equal(offer.currency, currency);
 			const expires = new Date(edition.day + "T00:00:00Z");
 			expires.setUTCDate(expires.getUTCDate() + 15);
 			assert.equal(offer.valid_until, expires.toISOString().slice(0, 10));
@@ -285,12 +340,25 @@ try {
 				vi: "2 deal trong Sales",
 			}[edition.locale];
 			await visibleText(count).waitFor();
-			for (const amount of [
-				/^€?42[.,]000(?:\s*€)? (expected|erwartet|dự kiến)$/,
-				/^€?16[.,]000(?:\s*€)? (expected|erwartet|dự kiến)$/,
-			]) {
-				await visibleText(amount).waitFor();
+			for (const amount of expected) {
+				const figure = grouped(amount / 10 ** digits);
+				await visibleText(
+					new RegExp(
+						`^€?${figure}(?:\\s*[€₫])? (expected|erwartet|dự kiến)$`,
+					),
+				).waitFor();
 			}
+			const collided = await page.locator(".board-band").evaluateAll((bands) =>
+				bands.some((band) => {
+					const total = band.querySelector(".board-col-money");
+					const foot = band.querySelector(".board-band-foot");
+					if (!total || !foot) return false;
+					const a = total.getBoundingClientRect();
+					const b = foot.getBoundingClientRect();
+					return a.right > b.left && a.bottom > b.top && b.bottom > a.top;
+				}),
+			);
+			if (collided) throw new Error("A stage total runs into its expected amount");
 			await page.screenshot({ path: join(dir, "10-board.png") });
 		}
 		await api.post(app + "/v1/auth/logout", { data: {}, maxRedirects: 0 });

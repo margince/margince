@@ -108,7 +108,7 @@ func criterionMet(in Input, criterion ExitCriterion, cite CriterionCite) bool {
 	case kind == deals.CriterionCustom:
 		return true
 	case kind == deals.CriterionEventHeld:
-		return activity.Kind == "meeting"
+		return activity.Kind == "meeting" && activity.ShowsProgress
 	case kind.BuyerMilestone():
 		return activity.Kind == "email" && activity.Direction != "outbound"
 	}

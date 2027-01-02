@@ -28,7 +28,7 @@ import (
 func relinkAdmittedRow(ctx context.Context, tx pgx.Tx, id ids.ActivityID, in RelinkActivityInput, column string) (wrote, held bool, err error) {
 	// The relink target is a client-supplied reference (H1), and moving an
 	// activity onto it is an ATTACH: the record it lands on gains the activity.
-	project, err := lockDealRelink(ctx, tx, in)
+	project, err := lockRelinkReach(ctx, tx, in, id.UUID)
 	if err != nil {
 		return false, false, err
 	}

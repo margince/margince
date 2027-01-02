@@ -51,7 +51,7 @@ To reopen a won or lost deal in Margince, open it and choose **More actions** â†
 On **Board**, dragging a won or lost card onto an open column opens the same dialog, with that column's stage picked. Nothing moves until you press **Reopen**. A closed card dropped on the other closed column stays where it is. Reopening clears the close date and the exchange rate fixed at close, and the dialog does not say so. It needs permission to change the deal, and you cannot reopen an archived deal. Also called: undo a close, reopen a lost deal.
 
 ### How do I bring back a deal that went cold?
-A deal that went cold is still open unless someone closed it. Margince marks an open deal **stalled** after more than 60 days with no activity, and real activity brings it back. A meeting booked for later keeps the deal off stalled until it starts or is called off.
+A deal that went cold is still open unless someone closed it. Margince marks an open deal **stalled** after more than 60 days with no activity, and real activity brings it back. A meeting booked for later keeps the deal off stalled until it starts or is called off, if it [counts for the deal](deals-the-customer-supports.md#when-a-meeting-counts-for-a-deal).
 1. On **Deals**, open **Filters** and press the **Stalled** quick filter to find them.
 2. Open the deal and send a mail, or use **Log activity** for a call, meeting or note.
 3. If the buyer asked you to wait, edit the deal and set **Wait until** to a later date. The mark stays hidden until then.
@@ -252,7 +252,7 @@ explains.
 
 ## Stalled deals
 
-A deal in Margince is stalled when it is open and nothing has touched it for more than 60 days. The deal card then carries a **stalled** badge. "Touched" means real activity (a mail, a meeting, a note). Opening the record does not count. Nor does mail on a thread Margince holds as personal, or a row marked **Not about this deal**. At 60 days a deal is not yet stalled; past 60 it is.
+A deal in Margince is stalled when it is open and nothing has touched it for more than 60 days. The deal card then carries a **stalled** badge. "Touched" means real activity (a mail, a note, or a [meeting that counts](deals-the-customer-supports.md#when-a-meeting-counts-for-a-deal)). Opening the record does not count. Nor does mail on a thread Margince holds as personal, or a row marked **Not about this deal**. At 60 days a deal is not yet stalled; past 60 it is.
 
 Business mail limited to its participants still moves the deal's last activity date, even when you cannot open it. A conversation marked personal does not. **How it stands** explains this rule. Its date can differ from the newest message you can read in **History**.
 
@@ -262,9 +262,9 @@ A **wait until** date that is still to come hides the stalled mark, and the mark
 comes back on its own after that date. It does not hide a close date that has
 passed, which is a different thing and stays in view.
 
-The **Going cold** mark on the deal page shows after 30 days with no activity. A wait until date still to come, or a meeting booked for later, hides it as it hides the stalled mark. The overnight list of deals at risk leaves such a deal out too, unless something else is wrong with it.
+The **Going cold** mark on the deal page shows after 30 days with no activity. A wait until date still to come hides it as it hides the stalled mark. So does a [meeting that counts](deals-the-customer-supports.md#when-a-meeting-counts-for-a-deal) booked for later. The overnight list of deals at risk leaves such a deal out too, unless something else is wrong with it.
 
-Mail with a contact on the deal also keeps the deal off stalled, quiet and going cold. So does a call that reached them or a meeting that took place. This holds even when it sits on that contact but on no deal, as when they are on two open deals. Mail limited to its participants counts only when it is filed on the deal, and only by its date. A row marked **Not about this deal** does not count, nor does one the AI check was not sure belongs to this deal. When the row sits only on the contact, the deal's own last activity date stays where it was.
+Mail with a contact on the deal also keeps the deal off stalled, quiet and going cold. So does a call that reached them, or a [meeting that counts](deals-the-customer-supports.md#when-a-meeting-counts-for-a-deal). This holds even on that contact but on no deal, as when they are on two open deals. Mail limited to its participants counts only when filed on the deal, by its date. A row marked **Not about this deal** does not count, nor does one the AI check was not sure belongs to this deal. When the row sits only on the contact, the deal's own last activity date stays where it was.
 
 There is a second, shorter time: **19 days** with no activity makes a deal
 *quiet*. The morning screens notice that well before the deal reaches the 60

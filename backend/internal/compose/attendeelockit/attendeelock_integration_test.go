@@ -82,7 +82,8 @@ func newMeetingFixture(t *testing.T) *meetingFixture {
 		VALUES ('meeting', 'Review', 'held', $1, 'gcal:seed', 'connector:gcal') RETURNING id::text`, held))
 	e.WsExec(t, `INSERT INTO activity_participant (activity_id, user_id, address, address_domain_folded, role)
 		VALUES ($1, $2, 'rep@ourco.test', 'ourco.test', 'from'), ($1, NULL, 'colleague@ourco.test', 'ourco.test', 'attendee')`, f.meeting, e.AdminUser)
-	e.WsExec(t, `INSERT INTO activity_link (activity_id, entity_type, deal_id) VALUES ($1, 'deal', $2)`, f.meeting, dealID.UUID)
+	e.WsExec(t, `INSERT INTO activity_link (activity_id, entity_type, deal_id, deal_relevance, relevance_source)
+		VALUES ($1, 'deal', $2, 'relevant', 'human')`, f.meeting, dealID.UUID)
 	ev, err := e.Deals.RecordStageEvidence(e.Admin(), deals.EvidenceInput{
 		DealID: dealID, CriterionID: ids.From[ids.ExitCriterionKind](ids.UUID(criterion.Id)), SourceType: deals.SourceActivity,
 		SourceID: f.meeting, AuthorSide: deals.AuthorUnknown, Commitment: deals.CommitmentAgreed, ObservedAt: held,

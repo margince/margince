@@ -95,8 +95,8 @@ Once your account is confirmed, the company account answers what you send it. Th
 | A Telegram forward that names the customer | "Filed on" and the name of the contact |
 | A Telegram forward from a colleague | How to file a message |
 | A contact card or words of your own before the question comes | A note that says when the question comes. Reply to the question with the card |
-| A contact card or phone number that files the set | "Filed on" and the name of the contact, with the number of messages when there are several, and a link to the contact when the app's public address is set |
-| A contact card or phone number of a customer with a name you already know | The contacts with that name, to reply with a number or new |
+| A contact card, or on WhatsApp a phone number, that files the set | "Filed on" and the name of the contact, with the number of messages when there are several, and a link to the contact when the app's public address is set |
+| A contact card of a customer with a name you already know | The contacts with that name, to reply with a number or new |
 | A second reply to the same question, or a reply after you filed the set by hand | A note that it was already filed, and how to change it |
 | Words of your own while no question waits | How to file a message |
 | Words that are no answer, or a colleague's card, while a question waits | "Nothing was filed", and what to reply with instead. It comes for each such reply, up to three times for a set |

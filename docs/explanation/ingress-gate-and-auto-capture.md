@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: backend/pkg/extension/ingress.go backend/internal/compose/extingress.go backend/internal/modules/capture/birthdecision.go backend/internal/modules/capture/verdictinherit.go backend/internal/modules/capture/privatedocumentmarkers.go backend/internal/modules/capture/threadverdictdocuments.go backend/internal/modules/capture/threadmovehidden.go backend/internal/modules/capture/sink.go backend/internal/modules/capture/sinkensure.go backend/internal/modules/capture/sinkchannel.go backend/internal/modules/capture/pending.go backend/internal/modules/capture/transactional.go backend/internal/compose/captureverdict.go backend/internal/compose/capturejobs.go backend/internal/compose/heldcontactrelease.go -->
+<!-- describes: backend/internal/compose/datatask_logoheldthreads.go backend/internal/modules/capture/logoheldthreads.go backend/pkg/extension/ingress.go backend/internal/compose/extingress.go backend/internal/modules/capture/birthdecision.go backend/internal/modules/capture/verdictinherit.go backend/internal/modules/capture/privatedocumentmarkers.go backend/internal/modules/capture/threadverdictdocuments.go backend/internal/modules/capture/threadmovehidden.go backend/internal/modules/capture/sink.go backend/internal/modules/capture/sinkensure.go backend/internal/modules/capture/sinkchannel.go backend/internal/modules/capture/pending.go backend/internal/modules/capture/transactional.go backend/internal/compose/captureverdict.go backend/internal/compose/capturejobs.go backend/internal/compose/heldcontactrelease.go -->
 # The ingress gate, auto-capture, and the verdict engine
 
 What happens to a message **after** a connector pulled it from an outside provider, and before it
@@ -586,9 +586,9 @@ has a right to.
 | Job schedules and time limits | `backend/api/jobs.yaml` |
 | A connector to learn from | `extensions/openchannel/` |
 
-In a classified mailbox, captured image files also require a thread verdict. A file name cannot tell whether an image
-holds private details. The text reader cannot read images, so an image it cannot judge stays
-held for its owner to review. Capture does not record whether a stored image was inline.
+An image the text reader cannot judge holds its thread for the owner. Capture does not record whether it was inline, so size
+stands for it: a mail image under `InlineMailImageCeiling` is a signature logo and holds nothing. An SVG, an image of unknown
+size, one named as private or as a document and a chat image still hold. A data task opens older threads only logos held.
 
 A reopened thread keeps the message that caused the new question, even while its mailbox is shared
 or held. It stays pending without a model call until the mailbox is classified again.

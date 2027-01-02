@@ -76,6 +76,9 @@ type Activity struct {
 	ArrivedAt time.Time
 	Subject   string
 	Body      string
+	// ShowsProgress is relstrength.DealProgressSQL for the deal judged. A
+	// held event is met only by a meeting that has it.
+	ShowsProgress bool
 }
 
 // StageOption is one open stage after the deal's own.

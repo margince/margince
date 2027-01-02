@@ -327,18 +327,21 @@
   padding-block-end: 0;
 }
 .board-band {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  /* Two long figures, as in dong, do not fit one line of a stage. The expected
+     one then takes the next line instead of running into the total. */
+  display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   gap: var(--space-1) var(--space-3);
   padding-block-end: var(--space-2);
 }
 .board-band .board-col-notes {
-  grid-column: 1 / -1;
+  flex: 0 0 100%;
+  min-width: 0;
 }
 .board-band-foot {
-  justify-self: end;
-  min-width: 0;
+  margin-inline-start: auto;
+  max-inline-size: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

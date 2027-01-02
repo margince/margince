@@ -376,7 +376,8 @@ const (
 	// Raised by 5 for carryMissingLinksTx, which copies a calendar copy's record links onto its booking.
 	// Raised by 1 for phoneHolders, which lists who holds one number for the duplicate pass.
 	// Raised by 1 for withheldDealFields, which names withheld fields and returns no reference.
-	modulesTierUnscopedCeiling = 187
+	// dealsShownMovingBy and dealsWithClocksToMove count here too: they return no reference to a reader.
+	modulesTierUnscopedCeiling = 189
 )
 
 // modulesTierUnscopedReads names, per function, what bounds a module read that
@@ -402,6 +403,8 @@ var modulesTierUnscopedReads = gatekit.Waive(map[string]string{
 	"internal/modules/activities:carryMissingParticipantsTx": "copies a folded meeting copy's guests onto the meeting that stays, under a system job or a calendar sync; the contacts move between two rows of one meeting and none is returned",
 	"internal/modules/activities:copyEchoLinks":              "an echo's links are copied onto the human send that survives it, inside the fold's own transaction; the company, deal, lead and project ids move between link rows and none is returned",
 	"internal/modules/activities:lastTouchCandidateQuery":    "the quiet-account candidate scan, behind auth.RequireReadForReaders; the account arm groups by company to fold its last touch, and the reminder writer applies each record's scope before a card shows",
+	"internal/modules/activities:dealsShownMovingBy":         "a subquery of the quiet-reminder scan, completion and reopening; it narrows which touch counts, and no deal id is selected out to a reader",
+	"internal/modules/activities:dealsWithClocksToMove":      "reads the deals of the activities a filing change names, before the change admits each one, because a deal is locked before its activity; the ids only name row locks and clocks to refold, an activity the caller may not write still answers its own refusal, and no id leaves the module",
 	"internal/modules/activities:lockMeetingFacts":           "reads a meeting's participant contact ids only to hash them into the preparation's guest-list fingerprint; changeReadiness has already taken EnsureActivityContentVisibleLive on the meeting, and no id is returned",
 	"internal/modules/activities:reachableOnConversation":    "the reply goes to this conversation's counterparty: the links were visibility-checked when the anchor was read under EnsureActivityContentVisible, and each is re-checked when the reply's own links are inserted",
 	"internal/modules/activities:readPreparations":           "reads attendee contact ids only to hash them into the preparation fingerprint, for meetings the caller already read under the content clause; no id is returned",

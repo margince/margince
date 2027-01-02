@@ -114,30 +114,32 @@ func insertInheritedProject(ctx context.Context, tx pgx.Tx, id ids.ActivityID, p
 		id, project); err != nil {
 		return err
 	}
-	_, err := storekit.AuditWithEvidence(ctx, tx, "activity_relink", "activity", id.UUID, nil,
-		map[string]any{fieldEntityType: linkEntityProject, fieldEntityID: project}, inheritedProjectEvidence())
-	return err
+	if _, err := storekit.AuditWithEvidence(ctx, tx, "activity_relink", "activity", id.UUID, nil,
+		map[string]any{fieldEntityType: linkEntityProject, fieldEntityID: project}, inheritedProjectEvidence()); err != nil {
+		return err
+	}
+	return refreshMeetingDealClocks(ctx, tx, id)
 }
 
-// lockDealRelink resolves the project a relink onto a deal inherits, and
-// locks the deal and that project in one call before any attach probe runs.
-func lockDealRelink(ctx context.Context, tx pgx.Tx, in RelinkActivityInput) (ids.UUID, error) {
-	if in.EntityType != linkEntityDeal {
+// lockRelinkReach resolves the project a relink onto a deal inherits. It takes
+// the relink's clock locks before any attach probe or activity row lock.
+func lockRelinkReach(ctx context.Context, tx pgx.Tx, in RelinkActivityInput, activityIDs ...ids.UUID) (ids.UUID, error) {
+	var project ids.UUID
+	switch in.EntityType {
+	case linkEntityDeal:
+		var err error
+		if project, err = inheritedProjectOf(ctx, tx, []ActivityLinkInput{{EntityType: linkEntityDeal, EntityID: in.EntityID}}); err != nil {
+			return ids.Nil, err
+		}
+	case linkEntityProject:
+	default:
 		return ids.Nil, nil
 	}
-	project, err := inheritedProjectOf(ctx, tx, []ActivityLinkInput{{EntityType: linkEntityDeal, EntityID: in.EntityID}})
-	if err != nil {
-		return ids.Nil, err
-	}
-	return project, storekit.LockLastActivityTargets(ctx, tx, dealRelinkTargets(in.EntityID, project))
-}
-
-func dealRelinkTargets(deal, project ids.UUID) storekit.LastActivityTargets {
-	return linkLockTargets([]ActivityLinkInput{{EntityType: linkEntityDeal, EntityID: deal}}, project)
+	return project, lockFilingClocks(ctx, tx, in, project, activityIDs)
 }
 
 // fileRelinkedDealProject files an activity just relinked onto a deal under
-// the project lockDealRelink resolved, unless it already has a project.
+// the project lockRelinkReach resolved, unless it already has a project.
 func fileRelinkedDealProject(ctx context.Context, tx pgx.Tx, id ids.ActivityID, project ids.UUID) error {
 	if project.IsZero() {
 		return nil
@@ -192,6 +194,9 @@ func dropOrphanedInheritedProject(ctx context.Context, tx pgx.Tx, id ids.Activit
 	auditID, err := storekit.AuditWithEvidence(ctx, tx, "activity_relink", "activity", id.UUID,
 		relinkBefore(linkEntityProject, removed), map[string]any{fieldEntityType: linkEntityProject}, inheritedProjectEvidence())
 	if err != nil {
+		return false, err
+	}
+	if err := refreshMeetingDealClocks(ctx, tx, id); err != nil {
 		return false, err
 	}
 	return true, storekit.EmitEvent(ctx, tx, auditID, id.UUID, eventsapi.PublicEventActivityUpdated{

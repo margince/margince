@@ -296,6 +296,39 @@ func TestErasingTheContactThatGotTheAccountClearsItFromAForwardWaitingForAChoice
 	}, "whatsapp")
 }
 
+func TestErasingACustomerClearsOnlyTheChoicesOfTheirOwnAccount(t *testing.T) {
+	t.Parallel()
+	for name, tc := range map[string]struct {
+		network, scope string
+		kept           int
+	}{
+		"the same official account":      {"zalo", "88", 0},
+		"another official account":       {"zalo", "99", 1},
+		"a Zalo ID with no scope":        {"zalo", "", 0},
+		"the same business account":      {"whatsapp", "waba-1", 0},
+		"another business account":       {"whatsapp", "waba-2", 1},
+		"a WhatsApp phone with no scope": {"whatsapp", "", 0},
+	} {
+		t.Run(name, func(t *testing.T) {
+			eachClarifyNetwork(t, func(t *testing.T, c *clarifyCase) {
+				c.asColleagueWhoMayReadContacts()
+				c.namesake("COO", c.e.Rep1, "workspace", time.Hour)
+				c.asked("f1")
+				c.namedBy("r1")
+				gone := c.e.SeedID(t, `INSERT INTO contact (id, full_name, source, captured_by) VALUES ($1, 'Former Customer', 'manual', 'human:x')`)
+				wsExec(t, c.e, `INSERT INTO contact_channel_identity (contact_id, provider, channel_user_id, account_scope, source, captured_by)
+					VALUES ($1, $2, $3, $4, 'manual', 'human:x')`, gone, c.n.provider, c.n.customerID, tc.scope)
+				if err := compose.ComposedEraser(c.e.Pool, blobstore.NewMemory()).EraseContact(erasureCtx(c.e), gone, "subject request"); err != nil {
+					t.Fatalf("erasing the contact: %v", err)
+				}
+				if n := wsCount(t, c.e, `SELECT count(*) FROM raw_capture WHERE ask_choice_user IS NOT NULL`); n != tc.kept {
+					t.Fatalf("forwards still waiting for their contact = %d, want %d", n, tc.kept)
+				}
+			}, tc.network)
+		})
+	}
+}
+
 func TestAChoiceQuestionTheNetworkRefusedForNowIsSentAgain(t *testing.T) {
 	t.Parallel()
 	eachClarifyNetwork(t, func(t *testing.T, c *clarifyCase) {

@@ -2589,6 +2589,7 @@ export const en = {
   "systemJob.contact_share": "Contact share request",
   "systemJob.task_due_date": "Due date question",
   "systemJob.employer_change": "Employer change question",
+  "systemJob.deal_clock": "Deal activity date",
   "systemJob.deal_scout": "Deal Scout",
   "systemJob.deal_standing": "Deal standing",
   "systemJob.overnight": "Overnight pass",

@@ -184,16 +184,29 @@ func TestLabelsOfAnIgnoredAnswerAreNotFiled(t *testing.T) {
 }
 
 func TestALabelsOnlyAnswerIsRecordedOnlyWhenFiled(t *testing.T) {
-	changed := []HookChange{{Unit: "u", Reason: "vip", Declared: true, Result: HookChanged, Effect: EffectLabeled}}
+	label := ids.NewV7()
+	changed := []HookChange{{Unit: "u", Reason: "vip", Declared: true, Result: HookChanged, Effect: EffectLabeled, LabelIDs: []string{label.String()}}}
 	if got := chatFilingOf(changed, chatApplied{}); got != nil {
 		t.Errorf("filing = %+v, want none", got)
 	}
-	if got := chatFilingOf(changed, chatApplied{labeled: true}); got == nil || got.Result != EffectLabeled || got.Reason != "vip" {
+	if got := chatFilingOf(changed, chatApplied{labels: []ids.UUID{label}}); got == nil || got.Result != EffectLabeled || got.Reason != "vip" {
 		t.Errorf("filing = %+v, want labeled", got)
 	}
 	failed := slices.Concat(changed, []HookChange{{Unit: "b", Result: HookFailed}})
 	if got := chatFilingOf(failed, chatApplied{}); got == nil || got.Result != string(HookFailed) {
 		t.Errorf("filing = %+v, want the failure", got)
+	}
+}
+
+func TestAUnitWhoseLabelWasRefusedIsNotCreditedWithAnotherUnitsLabel(t *testing.T) {
+	filed := ids.NewV7()
+	labeled := func(unit string, label ids.UUID) HookChange {
+		return HookChange{Unit: unit, Reason: "vip", Declared: true, Result: HookChanged, Effect: EffectLabeled, LabelIDs: []string{label.String()}}
+	}
+	changes := []HookChange{labeled("filed", filed), labeled("refused", ids.NewV7())}
+	got := chatFilingOf(changes, chatApplied{labels: []ids.UUID{filed}})
+	if got == nil || got.Actor != "filed" || got.Result != EffectLabeled {
+		t.Errorf("filing = %+v, want the unit whose label was filed", got)
 	}
 }
 
