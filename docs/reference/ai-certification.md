@@ -37,12 +37,12 @@ from a ready-made setup instead, go to [Can I use this model setup?](#can-i-use-
 
 | Family | Models we tested | Can I trust it? | In plain words | Tries right | Quality scored by |
 |---|---|---|---|---|---|
-| Gemini | `gemini-3.1-flash-lite`, `gemini-3.8-flash` | 🟡 Mostly | Ready in 44 of the 66 places we tested; 4 more work if someone looks over the result; 1 not reliable yet; 17 more right every time, on too few tries to grade alone. Re-check pending for 32 of these, measured on an older version of the product. | 1862 of 1902 | `claude-sonnet-5-5` |
-| Claude | `claude-haiku-5-5`, `claude-sonnet-5-5` | 🟡 Mostly | Ready in 36 of the 63 places we tested; 4 more work if someone looks over the result; 3 not reliable yet; 20 more right every time, on too few tries to grade alone. Re-check pending for 42 of these, measured on an older version of the product. | 1533 of 1566 | `gemini-3.8-flash` |
-| Deepseek | `deepseek-v4.1-flash` | 🟡 Mostly | Ready in 35 of the 63 places we tested; 4 more work if someone looks over the result; 5 not reliable yet; 19 more right every time, on too few tries to grade alone. Re-check pending for 30 of these, measured on an older version of the product. | 1690 of 1755 | `claude-sonnet-5-5` |
-| GPT | `gpt-5.4-mini`, `gpt-6-luna` | 🟡 Mostly | Ready in 34 of the 63 places we tested; 7 more work if someone looks over the result; 6 not reliable yet; 16 more right every time, on too few tries to grade alone. Re-check pending for 42 of these, measured on an older version of the product. | 1716 of 1776 | `claude-sonnet-5-5` |
-| Gemma | `gemma-4-26b-a4b-it`, `gemma-4-31b-it` | 🔴 Not yet | Ready in 28 of the 65 places we tested; 15 more work if someone looks over the result; 11 not reliable yet; 11 more right every time, on too few tries to grade alone. Re-check pending for 32 of these, measured on an older version of the product. | 2130 of 2364 | `claude-sonnet-5-5` |
-| Mistral | `mistral-large-4-0`, `mistral-small-2603` | 🔴 Not yet | Ready in 24 of the 62 places we tested; 10 more work if someone looks over the result; 13 not reliable yet; 15 more right every time, on too few tries to grade alone. Re-check pending for 41 of these, measured on an older version of the product. | 1497 of 1797 | `claude-sonnet-5-5` |
+| Gemini | `gemini-3.1-flash-lite`, `gemini-3.8-flash` | 🟡 Mostly | Ready in 44 of the 66 places we tested; 4 more work if someone looks over the result; 1 not reliable yet; 17 more right every time, on too few tries to grade alone. Re-check pending for 33 of these, measured on an older version of the product. | 1862 of 1902 | `claude-sonnet-5-5` |
+| Claude | `claude-haiku-5-5`, `claude-sonnet-5-5` | 🟡 Mostly | Ready in 36 of the 63 places we tested; 4 more work if someone looks over the result; 3 not reliable yet; 20 more right every time, on too few tries to grade alone. Re-check pending for 43 of these, measured on an older version of the product. | 1533 of 1566 | `gemini-3.8-flash` |
+| Deepseek | `deepseek-v4.1-flash` | 🟡 Mostly | Ready in 35 of the 63 places we tested; 4 more work if someone looks over the result; 5 not reliable yet; 19 more right every time, on too few tries to grade alone. Re-check pending for 31 of these, measured on an older version of the product. | 1690 of 1755 | `claude-sonnet-5-5` |
+| GPT | `gpt-5.4-mini`, `gpt-6-luna` | 🟡 Mostly | Ready in 34 of the 63 places we tested; 7 more work if someone looks over the result; 6 not reliable yet; 16 more right every time, on too few tries to grade alone. Re-check pending for 43 of these, measured on an older version of the product. | 1716 of 1776 | `claude-sonnet-5-5` |
+| Gemma | `gemma-4-26b-a4b-it`, `gemma-4-31b-it` | 🔴 Not yet | Ready in 28 of the 65 places we tested; 15 more work if someone looks over the result; 11 not reliable yet; 11 more right every time, on too few tries to grade alone. Re-check pending for 33 of these, measured on an older version of the product. | 2130 of 2364 | `claude-sonnet-5-5` |
+| Mistral | `mistral-large-4-0`, `mistral-small-2603` | 🔴 Not yet | Ready in 24 of the 62 places we tested; 10 more work if someone looks over the result; 13 not reliable yet; 15 more right every time, on too few tries to grade alone. Re-check pending for 42 of these, measured on an older version of the product. | 1497 of 1797 | `claude-sonnet-5-5` |
 
 **The families above were scored by different judges.** A judge is the second model that scores how good an
 answer is, and two judges do not score on one scale. Until one judge has scored them all, compare families on
@@ -992,7 +992,7 @@ well the others do.
 | Tries per test case | 3 at first (`RUNS=` changes it for one run); a borderline case gets 3 more at a time, up to 12 |
 | Quality opinions per try | 1; a 2nd when it is within 10 points of a bar or under the lowest, a 3rd when the two are more than 5 apart; the middle one counts |
 | How sure every bound is | one-sided 90% (z = 1.2816 for a pass rate, Student's t for an average score, whose spread is taken as at least 5 points) |
-| Quality bar 70 / 50 / 40: 225 test cases | ✅ Ready needs scores averaging at least 70, allowing for doubt, no case whose best-case average is under 70, and no single try under 40; ⚠️ Usable with care needs at least 50, and no case whose best-case average is under 40 |
+| Quality bar 70 / 50 / 40: 226 test cases | ✅ Ready needs scores averaging at least 70, allowing for doubt, no case whose best-case average is under 70, and no single try under 40; ⚠️ Usable with care needs at least 50, and no case whose best-case average is under 40 |
 | Quality bar 80 / 60 / 50: 41 test cases | ✅ Ready needs scores averaging at least 80, allowing for doubt, no case whose best-case average is under 80, and no single try under 50; ⚠️ Usable with care needs at least 60, and no case whose best-case average is under 50 |
 | Quality bar 75 / 55 / 45: 2 test cases | ✅ Ready needs scores averaging at least 75, allowing for doubt, no case whose best-case average is under 75, and no single try under 45; ⚠️ Usable with care needs at least 55, and no case whose best-case average is under 45 |
 
@@ -1054,7 +1054,7 @@ under [Certification by provider and model](#certification-by-provider-and-model
 
 ### Gemini
 
-🟡 Mostly: Ready in 44 of the 66 places we tested; 4 more work if someone looks over the result; 1 not reliable yet; 17 more right every time, on too few tries to grade alone. Re-check pending for 32 of these, measured on an older version of the product.
+🟡 Mostly: Ready in 44 of the 66 places we tested; 4 more work if someone looks over the result; 1 not reliable yet; 17 more right every time, on too few tries to grade alone. Re-check pending for 33 of these, measured on an older version of the product.
 
 | Model | Where it ran | Places tested | ✅ | ⚠️ | ❌ | Tries right |
 |---|---|---:|---:|---:|---:|---|
@@ -1071,7 +1071,7 @@ under [Certification by provider and model](#certification-by-provider-and-model
 | [`agent_loop/overnight_at_risk_sweep`](#agent_loopovernight_at_risk_sweep) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | ✅ Ready · re-check pending | Right every time (12 of 12, at least 87%) | `claude-sonnet-5-5` |
 | [`brief_ranking/rank`](#brief_rankingrank) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | ✅ Ready | Right every time (12 of 12, at least 87%) | checked mechanically |
 | [`capture_classify/classify`](#capture_classifyclassify) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | ✅ Ready · re-check pending | Right every time (33 of 33, at least 95%) | `claude-sonnet-5-5` |
-| [`capture_classify/deal_topic`](#capture_classifydeal_topic) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | 🔹 Right every time, too few tries to grade alone | Right every time (9 of 9, at least 84%) | `claude-sonnet-5-5` |
+| [`capture_classify/deal_topic`](#capture_classifydeal_topic) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | 🔹 Right every time, too few tries to grade alone · re-check pending | Right every time (9 of 9, at least 84%) | `claude-sonnet-5-5` |
 | [`capture_confidentiality_verdict/thread`](#capture_confidentiality_verdictthread) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | ✅ Ready · re-check pending | Right every time (288 of 288, at least 99%) | checked mechanically |
 | [`capture_counterparty_verdict/verdict`](#capture_counterparty_verdictverdict) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | ✅ Ready · re-check pending | Right every time (144 of 144, at least 98%) | checked mechanically |
 | [`cert_judge/judge`](#cert_judgejudge) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | ✅ Ready | Right every time (12 of 12, at least 87%) | checked mechanically |
@@ -1137,7 +1137,7 @@ under [Certification by provider and model](#certification-by-provider-and-model
 
 ### Claude
 
-🟡 Mostly: Ready in 36 of the 63 places we tested; 4 more work if someone looks over the result; 3 not reliable yet; 20 more right every time, on too few tries to grade alone. Re-check pending for 42 of these, measured on an older version of the product.
+🟡 Mostly: Ready in 36 of the 63 places we tested; 4 more work if someone looks over the result; 3 not reliable yet; 20 more right every time, on too few tries to grade alone. Re-check pending for 43 of these, measured on an older version of the product.
 
 | Model | Where it ran | Places tested | ✅ | ⚠️ | ❌ | Tries right |
 |---|---|---:|---:|---:|---:|---|
@@ -1154,7 +1154,7 @@ under [Certification by provider and model](#certification-by-provider-and-model
 | [`agent_loop/overnight_at_risk_sweep`](#agent_loopovernight_at_risk_sweep) | `anthropic · claude-sonnet-5-5 · cloud_frontier` | ❌ Not reliable yet · re-check pending | Right in 9 of 12 tries (at least 56%) | `gemini-3.8-flash` |
 | [`brief_ranking/rank`](#brief_rankingrank) | `anthropic · claude-sonnet-5-5 · cloud_frontier` | ✅ Ready | Right every time (12 of 12, at least 87%) | checked mechanically |
 | [`capture_classify/classify`](#capture_classifyclassify) | `anthropic · claude-haiku-5-5 · cloud_frontier` | ✅ Ready · re-check pending | Right every time (30 of 30, at least 94%) | `gemini-3.8-flash` |
-| [`capture_classify/deal_topic`](#capture_classifydeal_topic) | `anthropic · claude-haiku-5-5 · cloud_frontier` | 🔹 Right every time, too few tries to grade alone | Right every time (9 of 9, at least 84%) | `gemini-3.8-flash` |
+| [`capture_classify/deal_topic`](#capture_classifydeal_topic) | `anthropic · claude-haiku-5-5 · cloud_frontier` | 🔹 Right every time, too few tries to grade alone · re-check pending | Right every time (9 of 9, at least 84%) | `gemini-3.8-flash` |
 | [`capture_confidentiality_verdict/thread`](#capture_confidentiality_verdictthread) | `anthropic · claude-haiku-5-5 · cloud_frontier` | ✅ Ready · re-check pending | Right every time (288 of 288, at least 99%) | checked mechanically |
 | [`capture_counterparty_verdict/verdict`](#capture_counterparty_verdictverdict) | `anthropic · claude-haiku-5-5 · cloud_frontier` | ✅ Ready · re-check pending | Right every time (144 of 144, at least 98%) | checked mechanically |
 | [`cert_judge/judge`](#cert_judgejudge) | `anthropic · claude-haiku-5-5 · cloud_frontier` | ✅ Ready | Right every time (12 of 12, at least 87%) | checked mechanically |
@@ -1217,7 +1217,7 @@ under [Certification by provider and model](#certification-by-provider-and-model
 
 ### Deepseek
 
-🟡 Mostly: Ready in 35 of the 63 places we tested; 4 more work if someone looks over the result; 5 not reliable yet; 19 more right every time, on too few tries to grade alone. Re-check pending for 30 of these, measured on an older version of the product.
+🟡 Mostly: Ready in 35 of the 63 places we tested; 4 more work if someone looks over the result; 5 not reliable yet; 19 more right every time, on too few tries to grade alone. Re-check pending for 31 of these, measured on an older version of the product.
 
 | Model | Where it ran | Places tested | ✅ | ⚠️ | ❌ | Tries right |
 |---|---|---:|---:|---:|---:|---|
@@ -1233,7 +1233,7 @@ under [Certification by provider and model](#certification-by-provider-and-model
 | [`agent_loop/overnight_at_risk_sweep`](#agent_loopovernight_at_risk_sweep) | `openai_compatible · deepseek/deepseek-v4.1-flash · cloud_frontier` | ❌ Not reliable yet · re-check pending | Right in 0 of 12 tries (at least 0%) | `claude-sonnet-5-5` |
 | [`brief_ranking/rank`](#brief_rankingrank) | `openai_compatible · deepseek/deepseek-v4.1-flash · cloud_frontier` | ✅ Ready | Right every time (12 of 12, at least 87%) | checked mechanically |
 | [`capture_classify/classify`](#capture_classifyclassify) | `openai_compatible · deepseek/deepseek-v4.1-flash · cloud_frontier` | ✅ Ready · re-check pending | Right every time (33 of 33, at least 95%) | `claude-sonnet-5-5` |
-| [`capture_classify/deal_topic`](#capture_classifydeal_topic) | `openai_compatible · deepseek/deepseek-v4.1-flash · cloud_frontier` | 🔹 Right every time, too few tries to grade alone | Right every time (9 of 9, at least 84%) | `claude-sonnet-5-5` |
+| [`capture_classify/deal_topic`](#capture_classifydeal_topic) | `openai_compatible · deepseek/deepseek-v4.1-flash · cloud_frontier` | 🔹 Right every time, too few tries to grade alone · re-check pending | Right every time (9 of 9, at least 84%) | `claude-sonnet-5-5` |
 | [`capture_confidentiality_verdict/thread`](#capture_confidentiality_verdictthread) | `openai_compatible · deepseek/deepseek-v4.1-flash · cloud_frontier` | ✅ Ready · re-check pending | Right every time (288 of 288, at least 99%) | checked mechanically |
 | [`capture_counterparty_verdict/verdict`](#capture_counterparty_verdictverdict) | `openai_compatible · deepseek/deepseek-v4.1-flash · cloud_frontier` | ✅ Ready · re-check pending | Right every time (144 of 144, at least 98%) | checked mechanically |
 | [`cert_judge/judge`](#cert_judgejudge) | `openai_compatible · deepseek/deepseek-v4.1-flash · cloud_frontier` | ✅ Ready | Right every time (12 of 12, at least 87%) | checked mechanically |
@@ -1296,7 +1296,7 @@ under [Certification by provider and model](#certification-by-provider-and-model
 
 ### GPT
 
-🟡 Mostly: Ready in 34 of the 63 places we tested; 7 more work if someone looks over the result; 6 not reliable yet; 16 more right every time, on too few tries to grade alone. Re-check pending for 42 of these, measured on an older version of the product.
+🟡 Mostly: Ready in 34 of the 63 places we tested; 7 more work if someone looks over the result; 6 not reliable yet; 16 more right every time, on too few tries to grade alone. Re-check pending for 43 of these, measured on an older version of the product.
 
 | Model | Where it ran | Places tested | ✅ | ⚠️ | ❌ | Tries right |
 |---|---|---:|---:|---:|---:|---|
@@ -1313,7 +1313,7 @@ under [Certification by provider and model](#certification-by-provider-and-model
 | [`agent_loop/overnight_at_risk_sweep`](#agent_loopovernight_at_risk_sweep) | `openai_compatible · openai/gpt-6-luna · cloud_frontier` | ⚠️ Usable with care · re-check pending | Right in 35 of 39 tries (at least 81%) | `claude-sonnet-5-5` |
 | [`brief_ranking/rank`](#brief_rankingrank) | `openai_compatible · openai/gpt-5.4-mini · cloud_frontier` | ✅ Ready | Right every time (12 of 12, at least 87%) | checked mechanically |
 | [`capture_classify/classify`](#capture_classifyclassify) | `openai_compatible · openai/gpt-6-luna · cloud_frontier` | ❌ Not reliable yet · re-check pending | Right in 28 of 33 tries (at least 75%) | `claude-sonnet-5-5` |
-| [`capture_classify/deal_topic`](#capture_classifydeal_topic) | `openai_compatible · openai/gpt-6-luna · cloud_frontier` | 🔹 Right every time, too few tries to grade alone | Right every time (9 of 9, at least 84%) | `claude-sonnet-5-5` |
+| [`capture_classify/deal_topic`](#capture_classifydeal_topic) | `openai_compatible · openai/gpt-6-luna · cloud_frontier` | 🔹 Right every time, too few tries to grade alone · re-check pending | Right every time (9 of 9, at least 84%) | `claude-sonnet-5-5` |
 | [`capture_confidentiality_verdict/thread`](#capture_confidentiality_verdictthread) | `openai_compatible · openai/gpt-6-luna · cloud_frontier` | ❌ Not reliable yet · re-check pending | Right in 285 of 288 tries (at least 97%) | checked mechanically |
 | [`capture_counterparty_verdict/verdict`](#capture_counterparty_verdictverdict) | `openai_compatible · openai/gpt-6-luna · cloud_frontier` | ✅ Ready · re-check pending | Right every time (144 of 144, at least 98%) | checked mechanically |
 | [`cert_judge/judge`](#cert_judgejudge) | `openai_compatible · openai/gpt-5.4-mini · cloud_frontier` | ✅ Ready | Right every time (12 of 12, at least 87%) | checked mechanically |
@@ -1376,7 +1376,7 @@ under [Certification by provider and model](#certification-by-provider-and-model
 
 ### Gemma
 
-🔴 Not yet: Ready in 28 of the 65 places we tested; 15 more work if someone looks over the result; 11 not reliable yet; 11 more right every time, on too few tries to grade alone. Re-check pending for 32 of these, measured on an older version of the product.
+🔴 Not yet: Ready in 28 of the 65 places we tested; 15 more work if someone looks over the result; 11 not reliable yet; 11 more right every time, on too few tries to grade alone. Re-check pending for 33 of these, measured on an older version of the product.
 
 | Model | Where it ran | Places tested | ✅ | ⚠️ | ❌ | Tries right |
 |---|---|---:|---:|---:|---:|---|
@@ -1393,7 +1393,7 @@ under [Certification by provider and model](#certification-by-provider-and-model
 | [`agent_loop/overnight_at_risk_sweep`](#agent_loopovernight_at_risk_sweep) | `openai_compatible · google/gemma-4-31b-it · cloud_frontier` | ✅ Ready · re-check pending | Right every time (15 of 15, at least 90%) | `claude-sonnet-5-5` |
 | [`brief_ranking/rank`](#brief_rankingrank) | `openai_compatible · google/gemma-4-31b-it · cloud_frontier` | ✅ Ready | Right every time (12 of 12, at least 87%) | checked mechanically |
 | [`capture_classify/classify`](#capture_classifyclassify) | `openai_compatible · google/gemma-4-31b-it · cloud_frontier` | ⚠️ Usable with care · re-check pending | Right in 38 of 39 tries (at least 91%) | `claude-sonnet-5-5` |
-| [`capture_classify/deal_topic`](#capture_classifydeal_topic) | `openai_compatible · google/gemma-4-26b-a4b-it · cloud_frontier` | 🔹 Right every time, too few tries to grade alone | Right every time (9 of 9, at least 84%) | `claude-sonnet-5-5` |
+| [`capture_classify/deal_topic`](#capture_classifydeal_topic) | `openai_compatible · google/gemma-4-26b-a4b-it · cloud_frontier` | 🔹 Right every time, too few tries to grade alone · re-check pending | Right every time (9 of 9, at least 84%) | `claude-sonnet-5-5` |
 | [`capture_confidentiality_verdict/thread`](#capture_confidentiality_verdictthread) | `openai_compatible · google/gemma-4-26b-a4b-it · cloud_frontier` | ✅ Ready · re-check pending | Right every time (288 of 288, at least 99%) | checked mechanically |
 | [`capture_counterparty_verdict/verdict`](#capture_counterparty_verdictverdict) | `openai_compatible · google/gemma-4-26b-a4b-it · cloud_frontier` | ✅ Ready · re-check pending | Right in 143 of 144 tries (at least 97%) | checked mechanically |
 | [`cert_judge/judge`](#cert_judgejudge) | `openai_compatible · google/gemma-4-31b-it · cloud_frontier` | ✅ Ready | Right every time (12 of 12, at least 87%) | checked mechanically |
@@ -1458,7 +1458,7 @@ under [Certification by provider and model](#certification-by-provider-and-model
 
 ### Mistral
 
-🔴 Not yet: Ready in 24 of the 62 places we tested; 10 more work if someone looks over the result; 13 not reliable yet; 15 more right every time, on too few tries to grade alone. Re-check pending for 41 of these, measured on an older version of the product.
+🔴 Not yet: Ready in 24 of the 62 places we tested; 10 more work if someone looks over the result; 13 not reliable yet; 15 more right every time, on too few tries to grade alone. Re-check pending for 42 of these, measured on an older version of the product.
 
 | Model | Where it ran | Places tested | ✅ | ⚠️ | ❌ | Tries right |
 |---|---|---:|---:|---:|---:|---|
@@ -1475,7 +1475,7 @@ under [Certification by provider and model](#certification-by-provider-and-model
 | [`agent_loop/overnight_at_risk_sweep`](#agent_loopovernight_at_risk_sweep) | `openai_compatible · mistralai/mistral-large-4-0 · eu_hosted` | ❌ Not reliable yet · re-check pending | Right in 19 of 48 tries (at least 31%) | `claude-sonnet-5-5` |
 | [`brief_ranking/rank`](#brief_rankingrank) | `openai_compatible · mistralai/mistral-small-2603 · eu_hosted` | ✅ Ready | Right every time (12 of 12, at least 87%) | checked mechanically |
 | [`capture_classify/classify`](#capture_classifyclassify) | `openai_compatible · mistralai/mistral-small-2603 · eu_hosted` | ⚠️ Usable with care · re-check pending | Right every time (39 of 39, at least 95%) | `claude-sonnet-5-5` |
-| [`capture_classify/deal_topic`](#capture_classifydeal_topic) | `openai_compatible · mistralai/mistral-small-2603 · eu_hosted` | 🔹 Right every time, too few tries to grade alone | Right every time (9 of 9, at least 84%) | `claude-sonnet-5-5` |
+| [`capture_classify/deal_topic`](#capture_classifydeal_topic) | `openai_compatible · mistralai/mistral-small-2603 · eu_hosted` | 🔹 Right every time, too few tries to grade alone · re-check pending | Right every time (9 of 9, at least 84%) | `claude-sonnet-5-5` |
 | [`capture_confidentiality_verdict/thread`](#capture_confidentiality_verdictthread) | `openai_compatible · mistralai/mistral-small-2603 · eu_hosted` | ❌ Not reliable yet · re-check pending | Right in 219 of 288 tries (at least 72%) | checked mechanically |
 | [`capture_counterparty_verdict/verdict`](#capture_counterparty_verdictverdict) | `openai_compatible · mistralai/mistral-small-2603 · eu_hosted` | ❌ Not reliable yet · re-check pending | Right in 118 of 153 tries (at least 72%) | checked mechanically |
 | [`cert_judge/judge`](#cert_judgejudge) | `openai_compatible · mistralai/mistral-large-4-0 · eu_hosted` | ✅ Ready | Right every time (12 of 12, at least 87%) | checked mechanically |
@@ -1545,17 +1545,17 @@ under [Certification by provider and model](#certification-by-provider-and-model
 | | |
 |---|---:|
 | Shipped invocation sites | 72 |
-| … best state `current` | 36 |
+| … best state `current` | 35 |
 | … best state `partial` | 0 |
-| … best state `stale` | 36 |
+| … best state `stale` | 37 |
 | … `absent` on every binding | 0 |
-| Scenarios in the corpus | 460 |
+| Scenarios in the corpus | 461 |
 | Committed records | 490 |
 | Bindings measured | 18 |
 
 #### Why the stale records went stale
 
-Counted per record (one task and binding pair) over the 321 stale record(s) this build can attribute. A record covers every site its task ships, so the JSON beside this page carries it once per site: its 581 `stale_cause` entries are these 321 records. A record appears on more than one row below when a change moved a case and the prompt built from it together.
+Counted per record (one task and binding pair) over the 321 stale record(s) this build can attribute. A record covers every site its task ships, so the JSON beside this page carries it once per site: its 588 `stale_cause` entries are these 321 records. A record appears on more than one row below when a change moved a case and the prompt built from it together.
 
 | What moved | Records | What it means |
 |---|---:|---|
@@ -1625,7 +1625,7 @@ Which model to run each site on, and what that choice rests on.
 | [`agent_loop/overnight_at_risk_sweep`](#agent_loopovernight_at_risk_sweep) | - | - | - | `stale` | 4 | 14 |
 | [`brief_ranking/rank`](#brief_rankingrank) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | `certified` | 1.00 [0.88, 1.00] | `current` | 1 | 14 |
 | [`capture_classify/classify`](#capture_classifyclassify) | - | - | - | `stale` | 11 | 9 |
-| [`capture_classify/deal_topic`](#capture_classifydeal_topic) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | `too_few_runs` | 1.00 [0.85, 1.00] | `current` | 3 | 9 |
+| [`capture_classify/deal_topic`](#capture_classifydeal_topic) | - | - | - | `stale` | 4 | 9 |
 | [`capture_confidentiality_verdict/thread`](#capture_confidentiality_verdictthread) | - | - | - | `stale` | 24 | 9 |
 | [`capture_counterparty_verdict/verdict`](#capture_counterparty_verdictverdict) | - | - | - | `stale` | 20 | 9 |
 | [`cert_judge/judge`](#cert_judgejudge) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | `certified` | 1.00 [0.88, 1.00] | `current` | 2 | 14 |
@@ -1719,9 +1719,9 @@ record's own p50 and p95 are in the site tables.
 
 | Provider | Model | Env | Sites | `current` | `partial` | `stale` | Runs | Passed | Reliability | Slowest p95 | `certified` | `too_few_runs` | `supported_degraded` | `not_supported` |
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `anthropic` | `claude-haiku-5-5` | `cloud_frontier` | 57 | 18 | 0 | 39 | 1299 | 1252 | 0.96 [0.96, 0.97] | 60899ms | 34 | 15 | 5 | 3 |
+| `anthropic` | `claude-haiku-5-5` | `cloud_frontier` | 57 | 17 | 0 | 40 | 1299 | 1252 | 0.96 [0.96, 0.97] | 60899ms | 34 | 15 | 5 | 3 |
 | `anthropic` | `claude-sonnet-5-5` | `cloud_frontier` | 54 | 18 | 0 | 36 | 1020 | 983 | 0.96 [0.96, 0.97] | 82940ms | 27 | 18 | 5 | 4 |
-| `gemini` | `gemini-3.1-flash-lite` | `cloud_frontier` | 60 | 22 | 0 | 38 | 1710 | 1636 | 0.96 [0.95, 0.96] | 8671ms | 27 | 11 | 14 | 8 |
+| `gemini` | `gemini-3.1-flash-lite` | `cloud_frontier` | 60 | 21 | 0 | 39 | 1710 | 1636 | 0.96 [0.95, 0.96] | 8671ms | 27 | 11 | 14 | 8 |
 | `gemini` | `gemini-3.1-pro-preview` | `cloud_frontier` | 6 | 0 | 0 | 6 | 216 | 207 | 0.96 [0.94, 0.97] | 14416ms | 2 | 3 | 1 | 0 |
 | `gemini` | `gemini-3.5-flash` | `cloud_frontier` | 40 | 0 | 0 | 40 | 468 | 468 | 1.00 [1.00, 1.00] | 16000ms | 19 | 19 | 1 | 1 |
 | `gemini` | `gemini-3.5-flash-lite` | `cloud_frontier` | 57 | 0 | 0 | 57 | 1407 | 1336 | 0.95 [0.94, 0.96] | 4842ms | 20 | 17 | 8 | 12 |
@@ -1729,13 +1729,13 @@ record's own p50 and p95 are in the site tables.
 | `gemini` | `gemini-3.6-flash` | `cloud_frontier` | 41 | 0 | 0 | 41 | 699 | 696 | 1.00 [0.99, 1.00] | 10104ms | 17 | 18 | 5 | 1 |
 | `gemini` | `gemini-3.8-flash` | `cloud_frontier` | 62 | 29 | 0 | 33 | 1377 | 1340 | 0.97 [0.97, 0.98] | 49448ms | 41 | 17 | 3 | 1 |
 | `gemini` | `gemini-4-hydrogen` | `cloud_frontier` | 7 | 0 | 0 | 7 | 174 | 167 | 0.96 [0.94, 0.97] | 56804ms | 6 | 0 | 1 | 0 |
-| `openai_compatible` | `deepseek/deepseek-v4.1-flash` | `cloud_frontier` | 64 | 34 | 0 | 30 | 1797 | 1732 | 0.96 [0.96, 0.97] | 194306ms | 35 | 19 | 5 | 5 |
-| `openai_compatible` | `google/gemma-4-26b-a4b-it` | `cloud_frontier` | 10 | 4 | 0 | 6 | 642 | 621 | 0.97 [0.96, 0.98] | 11994ms | 6 | 1 | 3 | 0 |
-| `openai_compatible` | `google/gemma-4-31b-it` | `cloud_frontier` | 65 | 33 | 0 | 32 | 2373 | 2134 | 0.90 [0.89, 0.91] | 49203ms | 28 | 10 | 16 | 11 |
+| `openai_compatible` | `deepseek/deepseek-v4.1-flash` | `cloud_frontier` | 64 | 33 | 0 | 31 | 1797 | 1732 | 0.96 [0.96, 0.97] | 194306ms | 35 | 19 | 5 | 5 |
+| `openai_compatible` | `google/gemma-4-26b-a4b-it` | `cloud_frontier` | 10 | 3 | 0 | 7 | 642 | 621 | 0.97 [0.96, 0.98] | 11994ms | 6 | 1 | 3 | 0 |
+| `openai_compatible` | `google/gemma-4-31b-it` | `cloud_frontier` | 65 | 32 | 0 | 33 | 2373 | 2134 | 0.90 [0.89, 0.91] | 49203ms | 28 | 10 | 16 | 11 |
 | `openai_compatible` | `mistralai/mistral-large-4-0` | `eu_hosted` | 53 | 18 | 0 | 35 | 1062 | 929 | 0.87 [0.86, 0.89] | 836761ms | 23 | 14 | 9 | 7 |
-| `openai_compatible` | `mistralai/mistral-small-2603` | `eu_hosted` | 60 | 18 | 0 | 42 | 2184 | 1608 | 0.74 [0.72, 0.75] | 133398ms | 6 | 5 | 10 | 39 |
+| `openai_compatible` | `mistralai/mistral-small-2603` | `eu_hosted` | 60 | 17 | 0 | 43 | 2184 | 1608 | 0.74 [0.72, 0.75] | 133398ms | 6 | 5 | 10 | 39 |
 | `openai_compatible` | `openai/gpt-5.4-mini` | `cloud_frontier` | 54 | 18 | 0 | 36 | 1245 | 1123 | 0.90 [0.89, 0.91] | 38292ms | 21 | 14 | 12 | 7 |
-| `openai_compatible` | `openai/gpt-6-luna` | `cloud_frontier` | 59 | 18 | 0 | 41 | 1485 | 1445 | 0.97 [0.97, 0.98] | 96946ms | 30 | 14 | 12 | 3 |
+| `openai_compatible` | `openai/gpt-6-luna` | `cloud_frontier` | 59 | 17 | 0 | 42 | 1485 | 1445 | 0.97 [0.97, 0.98] | 96946ms | 30 | 14 | 12 | 3 |
 | `openai_compatible` | `qwen/qwen3.8-27b` | `cloud_frontier` | 53 | 0 | 0 | 53 | 1380 | 1370 | 0.99 [0.99, 1.00] | 291372ms | 30 | 16 | 6 | 1 |
 
 </details>
@@ -1816,7 +1816,14 @@ model, real network).
 | `capture_classify/classify` | `openai_compatible · mistralai/mistral-small-2603 · eu_hosted` | 10 scenarios it scored have changed since (the prompt this build sends and how a run is graded): a_chat_line_is_labelled_on_its_own_and_judged_no_reply, a_message_that_is_both_is_labelled_commitment, a_mixed_batch_keeps_every_label_on_its_own_message, a_plain_refusal_is_negative, a_refusing_subject_over_a_waiting_reply_is_not_a_refusal, a_short_reply_over_a_quoted_refusal_is_not_a_refusal and 4 more |
 | `capture_classify/classify` | `openai_compatible · openai/gpt-6-luna · cloud_frontier` | 10 scenarios it scored have changed since (the prompt this build sends and how a run is graded): a_chat_line_is_labelled_on_its_own_and_judged_no_reply, a_message_that_is_both_is_labelled_commitment, a_mixed_batch_keeps_every_label_on_its_own_message, a_plain_refusal_is_negative, a_refusing_subject_over_a_waiting_reply_is_not_a_refusal, a_short_reply_over_a_quoted_refusal_is_not_a_refusal and 4 more |
 | `capture_classify/classify` | `openai_compatible · qwen/qwen3.8-27b · cloud_frontier` | 5 scenarios it scored have changed since (the case and the prompt this build sends and how a run is graded): a_message_that_is_both_is_labelled_commitment, a_mixed_batch_keeps_every_label_on_its_own_message, a_stated_promise_is_a_commitment, an_auto_reply_carries_no_commitment_and_no_meeting, meeting_request_from_reply |
+| `capture_classify/deal_topic` | `anthropic · claude-haiku-5-5 · cloud_frontier` | 3 scenarios it scored have changed since (how a run is graded): a_bare_call_request_gives_no_ground_to_pick_between_two_deals, a_rollout_question_is_about_the_rollout_deal_and_not_the_support_renewal, an_invoice_for_other_work_is_not_about_the_customers_only_open_deal |
+| `capture_classify/deal_topic` | `gemini · gemini-3.1-flash-lite · cloud_frontier` | 3 scenarios it scored have changed since (how a run is graded): a_bare_call_request_gives_no_ground_to_pick_between_two_deals, a_rollout_question_is_about_the_rollout_deal_and_not_the_support_renewal, an_invoice_for_other_work_is_not_about_the_customers_only_open_deal |
 | `capture_classify/deal_topic` | `gemini · gemini-3.5-flash-lite · cloud_frontier` | 3 scenarios it scored have changed since (how a run is graded): a_bare_call_request_gives_no_ground_to_pick_between_two_deals, a_rollout_question_is_about_the_rollout_deal_and_not_the_support_renewal, an_invoice_for_other_work_is_not_about_the_customers_only_open_deal; the provider's wire translation changed since the run |
+| `capture_classify/deal_topic` | `openai_compatible · deepseek/deepseek-v4.1-flash · cloud_frontier` | 3 scenarios it scored have changed since (how a run is graded): a_bare_call_request_gives_no_ground_to_pick_between_two_deals, a_rollout_question_is_about_the_rollout_deal_and_not_the_support_renewal, an_invoice_for_other_work_is_not_about_the_customers_only_open_deal |
+| `capture_classify/deal_topic` | `openai_compatible · google/gemma-4-26b-a4b-it · cloud_frontier` | 3 scenarios it scored have changed since (how a run is graded): a_bare_call_request_gives_no_ground_to_pick_between_two_deals, a_rollout_question_is_about_the_rollout_deal_and_not_the_support_renewal, an_invoice_for_other_work_is_not_about_the_customers_only_open_deal |
+| `capture_classify/deal_topic` | `openai_compatible · google/gemma-4-31b-it · cloud_frontier` | 3 scenarios it scored have changed since (how a run is graded): a_bare_call_request_gives_no_ground_to_pick_between_two_deals, a_rollout_question_is_about_the_rollout_deal_and_not_the_support_renewal, an_invoice_for_other_work_is_not_about_the_customers_only_open_deal |
+| `capture_classify/deal_topic` | `openai_compatible · mistralai/mistral-small-2603 · eu_hosted` | 3 scenarios it scored have changed since (how a run is graded): a_bare_call_request_gives_no_ground_to_pick_between_two_deals, a_rollout_question_is_about_the_rollout_deal_and_not_the_support_renewal, an_invoice_for_other_work_is_not_about_the_customers_only_open_deal |
+| `capture_classify/deal_topic` | `openai_compatible · openai/gpt-6-luna · cloud_frontier` | 3 scenarios it scored have changed since (how a run is graded): a_bare_call_request_gives_no_ground_to_pick_between_two_deals, a_rollout_question_is_about_the_rollout_deal_and_not_the_support_renewal, an_invoice_for_other_work_is_not_about_the_customers_only_open_deal |
 | `capture_classify/deal_topic` | `openai_compatible · qwen/qwen3.8-27b · cloud_frontier` | 3 scenarios it scored have changed since (how a run is graded): a_bare_call_request_gives_no_ground_to_pick_between_two_deals, a_rollout_question_is_about_the_rollout_deal_and_not_the_support_renewal, an_invoice_for_other_work_is_not_about_the_customers_only_open_deal |
 | `capture_confidentiality_verdict/thread` | `anthropic · claude-haiku-5-5 · cloud_frontier` | 24 scenarios it scored have changed since (how a run is graded): a_chinese_salary_sheet_behind_an_invoice_note_stays_private, a_chinese_supplier_invoice_opens_the_thread, a_conference_ticket_billed_to_the_founder_is_still_the_companys_trade, a_consultant_profile_without_cv_headings_stays_private, a_consumer_bank_alert_is_the_owners_own_money_not_the_companys, a_cut_off_cost_sheet_by_team_member_stays_held and 18 more |
 | `capture_confidentiality_verdict/thread` | `gemini · gemini-3.1-flash-lite · cloud_frontier` | 24 scenarios it scored have changed since (how a run is graded): a_chinese_salary_sheet_behind_an_invoice_note_stays_private, a_chinese_supplier_invoice_opens_the_thread, a_conference_ticket_billed_to_the_founder_is_still_the_companys_trade, a_consultant_profile_without_cv_headings_stays_private, a_consumer_bank_alert_is_the_owners_own_money_not_the_companys, a_cut_off_cost_sheet_by_team_member_stays_held and 18 more |
@@ -2610,17 +2617,18 @@ Records (9):
 </details>
 
 <details>
-<summary><code>capture_classify/deal_topic</code>: 3 scenario(s), 9 record(s), best state current</summary>
+<summary><code>capture_classify/deal_topic</code>: 4 scenario(s), 9 record(s), best state stale</summary>
 
 ##### `capture_classify/deal_topic`
 
 Scope a run of it can claim: `full_invocation`.
 
-Scenarios (3):
+Scenarios (4):
 
 | Scenario | Expects | Quality | Case |
 |---|---|---|---|
 | `a_bare_call_request_gives_no_ground_to_pick_between_two_deals` | `accepted` | judge | [deal_topic_unsure_01.yaml](../../backend/internal/compose/aicert/corpus/capture_classify/deal_topic_unsure_01.yaml) |
+| `a_decision_on_other_work_is_not_about_the_deal_the_mail_also_mentions` | `accepted` | judge | [deal_topic_quote_not_about_01.yaml](../../backend/internal/compose/aicert/corpus/capture_classify/deal_topic_quote_not_about_01.yaml) |
 | `a_rollout_question_is_about_the_rollout_deal_and_not_the_support_renewal` | `accepted` | judge | [deal_topic_about_01.yaml](../../backend/internal/compose/aicert/corpus/capture_classify/deal_topic_about_01.yaml) |
 | `an_invoice_for_other_work_is_not_about_the_customers_only_open_deal` | `accepted` | judge | [deal_topic_not_about_01.yaml](../../backend/internal/compose/aicert/corpus/capture_classify/deal_topic_not_about_01.yaml) |
 
@@ -2628,15 +2636,15 @@ Records (9):
 
 | Binding | State | Scenarios | Band | Judge | Runs | Passed | Reliability | Record p50 | Record p95 | `accepted` | `wrong_answer` | `invalid` | `abstained` |
 |---|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `anthropic · claude-haiku-5-5 · cloud_frontier` | `current` | 3/3 | `too_few_runs` | `gemini-3.8-flash` | 9 | 9 | 1.00 [0.85, 1.00] | 1843ms | 4706ms | 9 | 0 | 0 | 0 |
-| `gemini · gemini-3.1-flash-lite · cloud_frontier` | `current` | 3/3 | `too_few_runs` | `claude-sonnet-5-5` | 9 | 9 | 1.00 [0.85, 1.00] | 777ms | 1266ms | 9 | 0 | 0 | 0 |
-| `gemini · gemini-3.5-flash-lite · cloud_frontier` | `stale` | 0/3 | `too_few_runs` | `claude-sonnet-5-5` | 9 | 9 | 1.00 [0.85, 1.00] | 1034ms | 1508ms | 9 | 0 | 0 | 0 |
-| `openai_compatible · deepseek/deepseek-v4.1-flash · cloud_frontier` | `current` | 3/3 | `too_few_runs` | `claude-sonnet-5-5` | 9 | 9 | 1.00 [0.85, 1.00] | 1613ms | 3662ms | 9 | 0 | 0 | 0 |
-| `openai_compatible · google/gemma-4-26b-a4b-it · cloud_frontier` | `current` | 3/3 | `too_few_runs` | `claude-sonnet-5-5` | 9 | 9 | 1.00 [0.85, 1.00] | 2649ms | 5775ms | 9 | 0 | 0 | 0 |
-| `openai_compatible · google/gemma-4-31b-it · cloud_frontier` | `current` | 3/3 | `supported_degraded` | `claude-sonnet-5-5` | 18 | 12 | 0.67 [0.52, 0.79] | 623ms | 1024ms | 12 | 0 | 6 | 0 |
-| `openai_compatible · mistralai/mistral-small-2603 · eu_hosted` | `current` | 3/3 | `too_few_runs` | `claude-sonnet-5-5` | 9 | 9 | 1.00 [0.85, 1.00] | 1195ms | 1621ms | 9 | 0 | 0 | 0 |
-| `openai_compatible · openai/gpt-6-luna · cloud_frontier` | `current` | 3/3 | `too_few_runs` | `claude-sonnet-5-5` | 9 | 9 | 1.00 [0.85, 1.00] | 2953ms | 8288ms | 9 | 0 | 0 | 0 |
-| `openai_compatible · qwen/qwen3.8-27b · cloud_frontier` | `stale` | 0/3 | `supported_degraded` | `claude-sonnet-5-5` | 15 | 13 | 0.87 [0.72, 0.94] | 6709ms | 35670ms | 13 | 2 | 0 | 0 |
+| `anthropic · claude-haiku-5-5 · cloud_frontier` | `stale` | 0/4 | `too_few_runs` | `gemini-3.8-flash` | 9 | 9 | 1.00 [0.85, 1.00] | 1843ms | 4706ms | 9 | 0 | 0 | 0 |
+| `gemini · gemini-3.1-flash-lite · cloud_frontier` | `stale` | 0/4 | `too_few_runs` | `claude-sonnet-5-5` | 9 | 9 | 1.00 [0.85, 1.00] | 777ms | 1266ms | 9 | 0 | 0 | 0 |
+| `gemini · gemini-3.5-flash-lite · cloud_frontier` | `stale` | 0/4 | `too_few_runs` | `claude-sonnet-5-5` | 9 | 9 | 1.00 [0.85, 1.00] | 1034ms | 1508ms | 9 | 0 | 0 | 0 |
+| `openai_compatible · deepseek/deepseek-v4.1-flash · cloud_frontier` | `stale` | 0/4 | `too_few_runs` | `claude-sonnet-5-5` | 9 | 9 | 1.00 [0.85, 1.00] | 1613ms | 3662ms | 9 | 0 | 0 | 0 |
+| `openai_compatible · google/gemma-4-26b-a4b-it · cloud_frontier` | `stale` | 0/4 | `too_few_runs` | `claude-sonnet-5-5` | 9 | 9 | 1.00 [0.85, 1.00] | 2649ms | 5775ms | 9 | 0 | 0 | 0 |
+| `openai_compatible · google/gemma-4-31b-it · cloud_frontier` | `stale` | 0/4 | `supported_degraded` | `claude-sonnet-5-5` | 18 | 12 | 0.67 [0.52, 0.79] | 623ms | 1024ms | 12 | 0 | 6 | 0 |
+| `openai_compatible · mistralai/mistral-small-2603 · eu_hosted` | `stale` | 0/4 | `too_few_runs` | `claude-sonnet-5-5` | 9 | 9 | 1.00 [0.85, 1.00] | 1195ms | 1621ms | 9 | 0 | 0 | 0 |
+| `openai_compatible · openai/gpt-6-luna · cloud_frontier` | `stale` | 0/4 | `too_few_runs` | `claude-sonnet-5-5` | 9 | 9 | 1.00 [0.85, 1.00] | 2953ms | 8288ms | 9 | 0 | 0 | 0 |
+| `openai_compatible · qwen/qwen3.8-27b · cloud_frontier` | `stale` | 0/4 | `supported_degraded` | `claude-sonnet-5-5` | 15 | 13 | 0.87 [0.72, 0.94] | 6709ms | 35670ms | 13 | 2 | 0 | 0 |
 
 </details>
 

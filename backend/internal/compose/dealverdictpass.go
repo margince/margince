@@ -41,7 +41,7 @@ const dealVerdictBatch = 50
 
 // dealVerdictRulesVersion moves when the rules in dealverdict change what
 // they let through, so every deal is read again under the new rules.
-const dealVerdictRulesVersion = "4"
+const dealVerdictRulesVersion = "5"
 
 // verdictCorrections are the corrections a verdict may make, in a fixed order.
 var verdictCorrections = []string{
@@ -51,8 +51,10 @@ var verdictCorrections = []string{
 
 // dealVerdictPass reads due deals and applies what the rules let through.
 type dealVerdictPass struct {
-	pool      *pgxpool.Pool
-	brain     completer
+	pool  *pgxpool.Pool
+	brain completer
+	// topics is the deal topic lane. Without it no change can name its deal.
+	topics    completer
 	deals     *deals.Store
 	users     *identity.Service
 	notes     *activities.Store
@@ -61,9 +63,9 @@ type dealVerdictPass struct {
 	log       *slog.Logger
 }
 
-func newDealVerdictPass(pool *pgxpool.Pool, brain completer, log *slog.Logger) dealVerdictPass {
+func newDealVerdictPass(pool *pgxpool.Pool, brain, topics completer, log *slog.Logger) dealVerdictPass {
 	return dealVerdictPass{
-		pool: pool, brain: brain, log: log,
+		pool: pool, brain: brain, topics: topics, log: log,
 		deals: deals.NewStore(InstallationDB(pool), DealsInstallation()).
 			WithOwnDomains(ownDomainReader{store: capture.NewOwnDomainStore(InstallationDB(pool))}),
 		users:     IdentityService(pool),

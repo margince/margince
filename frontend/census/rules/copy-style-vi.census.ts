@@ -148,6 +148,72 @@ function vocabularyNeverCells(): string[] {
     .map((row) => row.split("|")[3] ?? "");
 }
 
+// A term's words may be split by a line break or a nonbreaking space.
+function spaced(term: string): string {
+  return escaped(term).replaceAll(" ", "\\s+");
+}
+
+// Words with a legitimate use are refused only where the English names the
+// concept. An exemption says why that key uses the word in its other sense.
+export const CONCEPT_WORDS: readonly Readonly<{
+  concept: string;
+  english: RegExp;
+  refused: RegExp;
+  exempt: Readonly<Record<string, string>>;
+}>[] = [
+  {
+    concept: "deal",
+    english: /\bdeals?\b/i,
+    refused: word(`${spaced("giao dịch")}|${spaced("cơ hội")}`),
+    exempt: {
+      "lead.segregation": "cơ hội is new business",
+      "common.duplicate.contactHolds": "cơ hội is new business",
+      "aiTask.name.deal_verdict": "cơ hội is the chance of winning",
+    },
+  },
+  {
+    concept: "pipeline",
+    english: /\bpipelines?\b/i,
+    refused: word(spaced("quy trình")),
+    exempt: {},
+  },
+  {
+    concept: "snooze",
+    english: /\bsnooz/i,
+    refused: word(spaced("để sau")),
+    exempt: {},
+  },
+  {
+    concept: "owner",
+    english: /\bown(?:s|ed|ers?|ership)?\b/i,
+    // Phụ trách alone is a verb; only as the whole label is it the old noun.
+    refused: new RegExp(
+      `${word(`${spaced("chủ sở hữu")}|${spaced("người sở hữu")}`).source}|^Phụ\\s+trách`,
+      "iu",
+    ),
+    exempt: {
+      "internalMail.sharedNoHistory": "a shared mailbox is not a record",
+      "create.addressErased": "a contact's own request",
+      "aiAccess.claude.adminLine": "a Claude team",
+      "connectors.tgbiz.ownerOpenHelp": "a Telegram account",
+      "addChannel.account.late": "a Telegram account",
+      "agentAllowances.writes.help": "a passport",
+      "agentAllowances.note.release": "a passport",
+      "agentUsage.stopped.writes": "a passport",
+    },
+  },
+  {
+    concept: "reindex",
+    english: /\bre-?index/i,
+    refused: word(`${spaced("lập chỉ mục")}|${spaced("lập lại chỉ mục")}`),
+    exempt: {
+      "knowledge.reindexingTitle": "document text is indexed again",
+      "knowledge.reindexing": "document text is indexed again",
+      "knowledge.reindexingBadge": "document text is indexed again",
+    },
+  },
+];
+
 function retiredWords(cells: readonly string[]): RegExp {
   const gated = cells.flatMap((cell) =>
     [...cell.matchAll(/`([^`]+)`/g)].map(([, retired]) => retired),
@@ -159,7 +225,7 @@ function retiredWords(cells: readonly string[]): RegExp {
     gated
       .map(
         (retired) =>
-          `${escaped(retired)}${/^[\x20-\x7e]+$/.test(retired) ? "s?" : ""}`,
+          `${spaced(retired)}${/^[\x20-\x7e]+$/.test(retired) ? "s?" : ""}`,
       )
       .join("|"),
   );
@@ -178,7 +244,7 @@ function keptCompounds(cells: readonly string[], retired: RegExp): RegExp {
   if (kept.length === 0) {
     throw new Error("the Vocabulary table keeps no compound of a retired word");
   }
-  return word(kept.map(escaped).join("|"), "giu");
+  return word(kept.map(spaced).join("|"), "giu");
 }
 
 // "của mình", "riêng mình" and "chỉ mình" can mean the speaker's own, which
@@ -200,6 +266,9 @@ function lettersOf(value: string): string {
       .match(/\p{L}+/gu) ?? []
   ).join(" ");
 }
+
+// The timeline's outgoing side, as the style page words it.
+const OUR_SIDE = { key: "standing.timeline.ours", value: "Mình gửi" };
 
 /** What the checks read besides the catalogs: who speaks and who reads. */
 export type Voices = Readonly<{
@@ -377,7 +446,9 @@ export function copyFindings(
     }),
     ...matching("never speaks as chúng ta or mình", word("chúng ta|mình"), {
       text: (value) => prose(value).replace(REFLEXIVE, " "),
-      exempt: ([, key]) => spokenByTheReader(key),
+      exempt: ([, key, value]) =>
+        (key === OUR_SIDE.key && value === OUR_SIDE.value) ||
+        spokenByTheReader(key),
       wording: true,
     }),
     ...matching(
@@ -417,6 +488,13 @@ export function copyFindings(
       text: (value) => withoutPaths(value).replace(ordinary, " "),
       wording: true,
     }),
+    ...CONCEPT_WORDS.flatMap(({ concept, english, refused, exempt }) =>
+      offenders(
+        `uses the old word for ${concept}`,
+        ([, key, value, source]) =>
+          english.test(source) && !(key in exempt) && refused.test(value),
+      ),
+    ),
     ...offenders("uses the retired word thua for a lost deal", ([, , value]) =>
       word("thua").test(value),
     ),

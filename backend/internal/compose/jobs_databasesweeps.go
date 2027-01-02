@@ -60,7 +60,7 @@ func addDatabaseOnlySweepJobs(
 	addDeclaredWorker[ReportScheduleSweepArgs](reg, &reportScheduleSweepWorker{pool: pool, now: time.Now, features: corefeatures.New(disabled)})
 	addDeclaredWorker[CloseDateSweepArgs](reg, &closeDateSweepWorker{
 		pool: pool, corrector: NewCloseDateCorrector(pool, log), closer: newSilentDealCloser(pool, log),
-		verdict: newDealVerdictPass(pool, verdictBrain, log),
+		verdict: newDealVerdictPass(pool, verdictBrain, topicBrain, log),
 	})
 	addDeclaredWorker[FollowUpReconcileArgs](reg, &followUpReconcileWorker{pool: pool, reconciler: NewFollowUpReconciler(pool, log)})
 	assuranceSweep := &assuranceSweepWorker{

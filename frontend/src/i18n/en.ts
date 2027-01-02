@@ -24261,6 +24261,11 @@ export const en = {
   "changes.check.why.no_rate": "no exchange rate for the currency",
   "changes.check.why.no_owner": "the owner left",
   "changes.check.why.stage_rules": "the stage’s exit criteria do not allow it",
+  "changes.check.why.other_deal": "the buyer’s words are about other work",
+  "changes.check.why.unclear_deal":
+    "the buyer’s words may be about another deal",
+  "changes.check.why.already_weighed": "that message already changed it once",
+  "changes.check.why.newer_message": "a newer message already changed it",
   "changes.check.why.other": "a rule held it back",
   "changes.check.source.mail": "mail",
   "changes.check.source.meetings": "meetings",

@@ -168,6 +168,11 @@ Margince leaves a value alone in these cases:
 - The price is not in the words of the message, or the words state another
   price.
 - The price is in another currency and no exchange rate is stored for it.
+- The customer's words are about other work. If the customer has more than one
+  open deal and the words do not say which one they mean, nothing changes.
+- The same message already moved the win probability once. Only new words from
+  the customer move it again.
+- A newer message from the customer already changed the value.
 - Something on the deal changed while Margince was reading it. The deal is
   read again the next night.
 
