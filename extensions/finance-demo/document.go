@@ -7,6 +7,7 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/go-pdf/fpdf"
@@ -69,9 +70,18 @@ func documentLines(invoice accounting.Invoice) []string {
 		lines = append(lines, "Due "+invoice.DueOn.Format("2006-01-02"))
 	}
 	return append(lines,
-		fmt.Sprintf("Total %s %d.%02d", invoice.Currency, invoice.GrossMinor/100, abs(invoice.GrossMinor%100)), // money-scale-exempt: the demo ledger issues only EUR, which has two decimals
+		"Total "+invoice.Currency+" "+printedAmount(invoice.Currency, invoice.GrossMinor),
 		"Generated demonstration data, not a real invoice.",
 	)
+}
+
+// printedAmount writes an amount in one of the two currencies this source issues.
+func printedAmount(currency string, minor int64) string {
+	scale := denominationFor(currency).minorPerUnit
+	if scale == 1 {
+		return strconv.FormatInt(minor, 10)
+	}
+	return fmt.Sprintf("%d.%02d", minor/scale, abs(minor%scale))
 }
 
 func abs(n int64) int64 {

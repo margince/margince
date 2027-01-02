@@ -9,6 +9,7 @@ from pathlib import Path
 from cast import synthetic_name
 from edition import LOCALES, build
 from guide import guide
+from localize import text_date
 from mail import inbox
 
 
@@ -24,27 +25,27 @@ def export(locale, day, folder, port=None, records=None):
     html = [
         f'<!doctype html><html lang="{locale}"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{title}</title>',
         "<style>body{max-width:870px;margin:auto;color:#113731;background:#f6f8f6;font:17px/1.55 system-ui;padding:4%}section{border-top:2px solid #286b55;margin:32px 0}a{color:#175a44;margin-right:1em}h1,h2{font-family:Georgia,serif}blockquote{border-left:4px solid #cca35d;margin:0;padding:12px}</style>",
-        f"<h1>{title} · {day}</h1>",
+        f"<h1>{title} · {text_date(day.isoformat(), locale)}</h1>",
     ]
     html.append("<p>" + tr(
-        "The records are fictional. Home recommendations require a connected model.|Die Daten sind fiktiv. Empfehlungen auf der Startseite erfordern ein verbundenes KI-Modell.|Dữ liệu là giả định. Cần kết nối mô hình để nhận đề xuất trên trang chủ."
+        "The records are fictional. Home recommendations require a connected model.|Die Daten sind fiktiv. Empfehlungen auf der Startseite erfordern ein verbundenes KI-Modell.|Đây là dữ liệu giả định. Cần kết nối mô hình AI để có đề xuất trên Trang chủ."
     ) + "</p>")
     link, checks = guide(data, folder, port, records)
     if records is not None:
-        html.append("<p>" + link("home", tr("Open Home|Startseite öffnen|Mở trang chủ")) + "</p>")
+        html.append("<p>" + link("home", tr("Open Home|Startseite öffnen|Mở Trang chủ")) + "</p>")
     html.extend(
         [
             "<p>"
-            + tr("Seller|Vertrieb|Nhân viên")
+            + tr("Seller|Vertrieb|Nhân viên kinh doanh")
             + " · seat0@lattice.example · "
             + link("deal0", data["deals"][0]["name"])
             + "</p>",
             "<p>"
             + tr("Forecast|Prognose|Dự báo")
             + " · seat10@lattice.example · "
-            + link("deal32", "€40,000")
+            + link("deal32", tr("€40,000|€40,000|1.000.000.000 đồng"))
             + " + "
-            + link("deal33", "€60,000")
+            + link("deal33", tr("€60,000|€60,000|1.500.000.000 đồng"))
             + "</p>",
             '<p><a href="documents/40.pdf">'
             + tr("Offer|Angebot|Báo giá")
@@ -63,7 +64,7 @@ def export(locale, day, folder, port=None, records=None):
     for s in data["stories"]:
         i = s["account"]
         account = data["accounts"][i]
-        name = synthetic_name(2400 + i)
+        name = synthetic_name(2400 + i, locale)
         transcript = tr("""Buyer: We need the {doc} before we can approve the order.
 Seller: I will send it on {a}.
 Buyer: Could you also separate delivery costs?
@@ -80,16 +81,16 @@ Kunde: Ich bestätige den Eingang am {c}.
 Vertrieb: Wann tagt der Ausschuss?
 Kunde: Am {d}. Vielleicht kommt ein zweiter Standort dazu.
 Vertrieb: Soll ich den gesondert anbieten?
-Kunde: Bitte warten Sie unsere Entscheidung ab.|Khách: Trước khi duyệt, chúng tôi cần tài liệu {doc}.
-Bán hàng: Tôi sẽ gửi vào {a}.
-Khách: Anh chị có thể tách phí giao hàng không?
-Bán hàng: Được, tôi sẽ gửi bảng chi tiết vào {b}.
-Khách: Tôi sẽ xác nhận đã nhận vào {c}.
+Kunde: Bitte warten Sie unsere Entscheidung ab.|Khách: Bên mình cần {doc} rồi mới duyệt đơn được.
+Bán hàng: Mình sẽ gửi vào ngày {a}.
+Khách: Phí giao hàng có tách riêng được không?
+Bán hàng: Được, mình gửi bảng chi tiết vào ngày {b}.
+Khách: Nhận được thì ngày {c} mình báo lại.
 Bán hàng: Khi nào hội đồng họp?
-Khách: Ngày {d}. Sau này có thể thêm cơ sở thứ hai.
-Bán hàng: Có cần báo giá riêng không?
-Khách: Xin đợi đến khi chúng tôi quyết định.""").format(
-            doc=s["document"], **{key: day + timedelta(days=n) for key, n in zip("abcd", [2, 3, 5, 8])}
+Khách: Ngày {d}. Sau này có thể bên mình thêm một cơ sở nữa.
+Bán hàng: Có cần báo giá riêng cho cơ sở đó không?
+Khách: Đợi bên mình quyết định đã.""").format(
+            doc=s["document"], **{key: text_date((day + timedelta(days=n)).isoformat(), locale) for key, n in zip("abcd", [2, 3, 5, 8])}
         )
         cards.append(dict(name=name, email="review@" + account["domain"], transcript=transcript))
         key = s["id"]

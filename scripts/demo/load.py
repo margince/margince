@@ -9,6 +9,8 @@ from pathlib import Path
 from urllib.parse import parse_qs
 
 from edition import build, zone
+from localize import CURRENCY
+from identities import first_last
 from mail import addresses, seller_seat, timestamp
 from portfolio import customer_words, populate
 
@@ -28,7 +30,7 @@ class Seed:
             raise SystemExit("Requires a disposable dev stack")
         if self.request("connectors")["data"]:
             raise SystemExit("Disconnect external sources first")
-        stamp = [locale, self.day.isoformat(), me["user"]["id"], "correspondence-v2"]
+        stamp = [locale, self.day.isoformat(), me["user"]["id"], "correspondence-v3"]
         self.path = folder / "records.jsonl"
         self.keys = {}
         if self.path.exists():
@@ -87,8 +89,20 @@ class Seed:
         except Exception as exc:
             raise RuntimeError(key) from exc
 
+    def settings(self, locale):
+        # Shared AI text takes the base language from its first run, and the currency
+        # locks once money has been converted against it.
+        if "settings" in self.keys:
+            return
+        change = dict(base_language=locale)
+        if CURRENCY[locale] != "EUR":
+            change["base_currency"] = CURRENCY[locale]
+        self.request("installation/settings", change, "PATCH")
+        self.save("settings", True)
+
     def load(self, data, password):
         k = self.keys
+        self.settings(data["locale"])
         if "profile" not in k:
             self.request(
                 "company",
@@ -145,8 +159,8 @@ class Seed:
                 dict(
                     full_name=c["full_name"],
                     title=c["title"],
-                    first_name=c["full_name"].split()[0],
-                    last_name=c["full_name"].split()[1],
+                    first_name=first_last(data["locale"], c["full_name"])[0],
+                    last_name=first_last(data["locale"], c["full_name"])[1],
                     owner_id=k[f"seat{c['account'] % 8}"],
                     company_id=k["account" + str(c["account"])],
                     emails=[dict(email=c["email"], is_primary=True)],
@@ -180,7 +194,7 @@ class Seed:
                 owner_id=self.owner(d["owner"]),
                 pipeline_id=pipe["id"],
                 stage_id=stages["Proposal" if terminal else d["stage"]],
-                currency="EUR",
+                currency=d["currency"],
                 amount_minor=d["amount_minor"],
                 source="api",
             )
@@ -274,7 +288,7 @@ class Seed:
             uid = self.keys[f"qualified{n}"]
             path = "contacts/" + uid
             contact = self.request(path)
-            first, last = lead["full_name"].split()
+            first, last = first_last(data["locale"], lead["full_name"])
             if contact["full_name"] != lead["full_name"]:
                 raise ValueError("Promotion linked a different contact")
             self.request(path, dict(first_name=first, last_name=last), "PATCH", contact["version"])
@@ -462,7 +476,7 @@ class Seed:
                     company_id=k["account" + str(d["account"])],
                     deal_id=k[f"deal{75 + n}"],
                     value_minor=d["amount_minor"],
-                    currency="EUR",
+                    currency=d["currency"],
                     starts_on=d["close"],
                 ),
             )
@@ -478,7 +492,7 @@ class Seed:
                 "offer" + str(n),
                 "deals/" + k[f"deal{n}"] + "/offers",
                 dict(
-                    currency="EUR",
+                    currency=d["currency"],
                     source="api",
                     buyer_company_id=k["account" + str(d["account"])],
                     language=data["locale"],

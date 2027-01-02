@@ -3,6 +3,8 @@
 from random import Random
 from unicodedata import normalize
 
+from identities import IDENTITIES, ROSTER
+
 GIVEN = """Mara Rafael Như Khoa Greta Salim Robin Jules Olivia Nils Tessa Kiara Yann
 Felix Hà Maya Emil Bruno Malin Chen René Maia Olga Huy Joris Lotte Eva Selma An
 Linus Deniz Minh Joana Ida Fabio Clara Kim Matteo Sofia Max Oskar Paolo Julie
@@ -47,12 +49,16 @@ FAMILIES = sorted({root + end for i, root in enumerate(STEMS) for end in (ENGLIS
 Random(71423).shuffle(FAMILIES)
 
 
-def synthetic_name(n):
+def synthetic_name(n, locale="en"):
+    if locale == "vi":
+        return ROSTER[n][0]
     return CAST.get(n, GIVEN[n % len(GIVEN)]) + " " + FAMILIES[n]
 
 
 def mailbox(name, account):
-    local = normalize("NFKD", name).encode("ascii", "ignore").decode().lower().replace(" ", ".")
+    local = IDENTITIES.get(name, {}).get("mailbox")
+    if not local:
+        local = normalize("NFKD", name).encode("ascii", "ignore").decode().lower().replace(" ", ".")
     return local + "@" + account["domain"]
 
 
@@ -100,6 +106,17 @@ SECTORS = [
 ]
 
 
+VIETNAMESE_STREETS = {
+    "Hà Nội": ["Trần Duy Hưng", "Lê Văn Lương", "Nguyễn Chí Thanh", "Kim Mã", "Xã Đàn", "Láng Hạ", "Duy Tân"],
+    "Đà Nẵng": ["Nguyễn Văn Linh", "Bạch Đằng", "Điện Biên Phủ", "Lê Duẩn", "Trần Phú", "Núi Thành"],
+    "Huế": ["Hùng Vương", "Lê Lợi", "Nguyễn Huệ", "Trần Hưng Đạo", "Bà Triệu"],
+    "Hải Phòng": ["Lạch Tray", "Lê Hồng Phong", "Trần Nguyên Hãn", "Tô Hiệu", "Văn Cao"],
+    "Cần Thơ": ["Mậu Thân", "Nguyễn Trãi", "Võ Văn Kiệt", "Nguyễn Văn Cừ", "Lý Tự Trọng"],
+    "Nha Trang": ["Lê Thánh Tôn", "Thái Nguyên", "Yersin", "Nguyễn Thiện Thuật", "Hoàng Hoa Thám"],
+    "TP.HCM": ["Nguyễn Thị Minh Khai", "Võ Văn Tần", "Cộng Hòa", "Nguyễn Văn Trỗi", "Xô Viết Nghệ Tĩnh"],
+}
+
+
 def profile(i, sector, brand, locale, tr):
     country, cities, street, suffix = {
         "de": (
@@ -114,20 +131,18 @@ def profile(i, sector, brand, locale, tr):
             "Larch Quay",
             "Ltd",
         ),
-        "vi": (
-            "VN",
-            ["Hà Nội", "Đà Nẵng", "Huế", "Hải Phòng", "Cần Thơ", "Nha Trang", "TP.HCM"],
-            "Đường Vịnh Mây",
-            "Co., Ltd.",
-        ),
+        "vi": ("VN", list(VIETNAMESE_STREETS), None, None),
     }[locale]
     city = cities[i % len(cities)]
     code, offering, market = SECTORS[sector]
     year = 1979 + (i * 13) % 42
+    if locale == "vi":
+        streets = VIETNAMESE_STREETS[city]
+        street = streets[i // len(cities) % len(streets)]
     address = f"{street} {i + 2}" if locale == "de" else f"{i + 2} {street}"
     return dict(
         code=code,
-        legal_name=f"{brand} {suffix}",
+        legal_name=f"Công ty TNHH {brand}" if locale == "vi" else f"{brand} {suffix}",
         size_band=["11-50", "51-200", "201-500", "501-1000", "1001-5000"][i % 5],
         address=dict(city=city, line1=address, country=country),
         description=tr(
