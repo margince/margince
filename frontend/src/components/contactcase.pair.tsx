@@ -6,7 +6,8 @@ import type { components } from "../api/schema";
 import { ActionRow } from "../design-system/actionrow";
 import { Button } from "../design-system/atoms";
 import { useToast } from "../design-system/toast";
-import { usePlural, useT } from "../i18n";
+import { formatNumber } from "../format/format";
+import { useLocale, usePlural, useT } from "../i18n";
 import type { MessageKey } from "../i18n/en";
 import {
   type PairDecisionFailure,
@@ -185,6 +186,7 @@ export function DismissAllPairs({
   onStale,
 }: Readonly<{ contactCase: ContactCase; onStale: () => void }>) {
   const plural = usePlural();
+  const { locale } = useLocale();
   const t = useT();
   const toast = useToast();
   const dismiss = useDedupeDismissals();
@@ -215,7 +217,7 @@ export function DismissAllPairs({
       }
     >
       {plural("contactCase.pair.notSameAll", open.length, {
-        count: String(open.length),
+        count: formatNumber(open.length, locale),
       })}
     </Button>
   );
