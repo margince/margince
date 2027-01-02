@@ -445,7 +445,7 @@ func dealProtectionSQL() string {
 	}
 	closeDate := lastWriter("expected_close_date", storekit.AuditForAUser("w"))
 	probability := lastWriter("win_probability_set_by", storekit.AuditForAUser("w"))
-	writtenForMember := lastWriter("win_probability_set_by", "w.on_behalf_of = $3")
+	writtenForMember := lastWriter("win_probability_set_by", "w.actor_type = 'agent' AND w.on_behalf_of = $3")
 	return `SELECT d.version,
 		       coalesce(CASE WHEN ` + closeDate + ` IS NULL THEN d.expected_close_date IS NOT NULL AND NOT d.close_date_provisional
 		                     ELSE ` + closeDate + ` AND (d.expected_close_date IS NULL OR NOT d.close_date_provisional) END, true),
