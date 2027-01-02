@@ -34,6 +34,8 @@ import (
 
 // assuranceSubjectsSQL is AssuranceSubjects' one read, held at package
 // level so the function stays within the length a reader holds at once.
+// Its next step counts a meeting of unknown status (MeetingAheadSQL), because an
+// imported one carries none.
 var assuranceSubjectsSQL = `
 		SELECT d.id, d.owner_id, d.amount_minor, d.currency,
 		       d.expected_close_date, d.close_date_provisional,
@@ -99,10 +101,6 @@ var assuranceSubjectsSQL = `
 		         WHERE al.deal_id = d.id
 		           AND a.archived_at IS NULL
 		           AND ((a.kind = 'task' AND a.is_done = false AND %[1]s)
-		                -- MeetingAheadSQL admits NULL, a meeting nothing has said
-		                -- is off. An imported one carries no status, and the strict form raised a
-		                -- "no next step" finding against a deal whose next step
-		                -- was in the rep's calendar.
 		                OR (a.kind = 'meeting' AND %[3]s))) AS has_next_step,
 		       EXISTS (SELECT 1
 		          FROM relationship r

@@ -2691,6 +2691,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "systemJob.contact_share": "Anfrage zum Teilen eines Kontakts",
   "systemJob.task_due_date": "Frage zum Fälligkeitsdatum",
   "systemJob.employer_change": "Frage zum Arbeitgeberwechsel",
+  "systemJob.deal_clock": "Datum der letzten Deal-Aktivität",
   "systemJob.deal_scout": "Deal Scout",
   "systemJob.deal_standing": "Dealstand",
   "systemJob.overnight": "Nächtlicher Durchlauf",

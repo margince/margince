@@ -18,10 +18,9 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/margince/margince/backend/internal/shared/kernel/relstrength"
-
 	"github.com/margince/margince/backend/internal/platform/owndomain"
 	"github.com/margince/margince/backend/internal/shared/kernel/meetingoutcome"
+	"github.com/margince/margince/backend/internal/shared/kernel/relstrength"
 )
 
 // AuthorSide is the Go spelling of deal_stage_evidence.author_side.

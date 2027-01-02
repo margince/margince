@@ -18,7 +18,6 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/dealclockrefold"
 	"github.com/margince/margince/backend/internal/compose/dealprivatemail"
 	"github.com/margince/margince/backend/internal/compose/dealverdict"
@@ -466,23 +465,26 @@ func TestAMeetingLoggedByHandShowsProgress(t *testing.T) {
 // delivers. The project capture lends it from that same deal link is not.
 func TestOnlyAProjectFiledForItselfScopesAMeeting(t *testing.T) {
 	t.Parallel()
-	for name, filedByHand := range map[string]bool{"filed by a colleague": true, "lent by the deal link": false} {
+	for name, filedByHand := range map[string]bool{"filed by a colleague": true, "lent by another deal's link": false} {
 		t.Run(name, func(t *testing.T) {
 			w := newDealEvidenceWorld(t)
 			company := ids.MustParse(w.e.WsScalar(t, `SELECT company_id::text FROM deal WHERE id = $1`, w.deal.UUID))
 			project := seedProject(w.e.Admin(), t, w.e, "Rollout", company, &w.e.Rep1).ID
-			if _, err := w.e.Deals.UpdateDeal(w.e.Admin(), w.deal, deals.UpdateDealInput{ProjectID: &project}); err != nil {
-				t.Fatal(err)
+			other := w.secondDeal(t)
+			for _, deal := range []ids.DealID{w.deal, other.deal} {
+				if _, err := w.e.Deals.UpdateDeal(w.e.Admin(), deal, deals.UpdateDealInput{ProjectID: &project}); err != nil {
+					t.Fatal(err)
+				}
 			}
 			past := w.now.AddDate(0, 0, -2)
-			id := w.entry(past, nil).CaptureThrough(t, w.e, compose.NewCaptureSink(w.e.Pool, compose.CaptureConfig{}))
+			id := w.meeting(t, "kickoff", past, false)
 			if filedByHand {
-				if _, err := w.e.Activities.RelinkActivity(w.e.Admin(), ids.From[ids.ActivityKind](id),
-					activities.RelinkActivityInput{EntityType: "project", EntityID: project.UUID, ReplaceExistingOfType: true}); err != nil {
-					t.Fatalf("filing the meeting on the project: %v", err)
+				w.file(w.e.Admin(), t, id, activities.RelinkActivityInput{EntityType: "project", EntityID: project.UUID})
+			} else {
+				w.file(w.e.Admin(), t, id, activities.RelinkActivityInput{EntityType: "deal", EntityID: other.deal.UUID})
+				if n := w.e.WsCount(t, `SELECT count(*) FROM activity_link WHERE activity_id = $1 AND project_id = $2`, id, project.UUID); n != 1 {
+					t.Fatalf("the deal link lent the meeting %d project links, so this case proves nothing", n)
 				}
-			} else if n := w.e.WsCount(t, `SELECT count(*) FROM activity_link WHERE activity_id = $1 AND project_id = $2`, id, project.UUID); n != 1 {
-				t.Fatalf("capture lent the meeting %d project links, so this case proves nothing", n)
 			}
 			if clock := w.dealClock(t); (clock != nil) != filedByHand {
 				t.Errorf("deal last_activity_at = %v, want counted=%v", clock, filedByHand)
@@ -519,9 +521,7 @@ func (w dealEvidenceWorld) seatTouch(t *testing.T) *time.Time {
 func TestASharedBuyerCarriesAMeetingToNoOtherDeal(t *testing.T) {
 	t.Parallel()
 	first := newDealEvidenceWorld(t)
-	company := ids.MustParse(first.e.WsScalar(t, `SELECT company_id::text FROM deal WHERE id = $1`, first.deal.UUID))
-	second := first
-	second.deal = seedRepDeal(t, first.e, ids.From[ids.CompanyKind](company), first.e.Rep1, "Support renewal")
+	second := first.secondDeal(t)
 	first.seat(t)
 	second.seat(t)
 	at := first.now.AddDate(0, 0, -9)
