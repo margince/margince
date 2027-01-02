@@ -256,23 +256,24 @@ func decideClose(
 		return decision, true
 	case !silenceHeld && silentReason(assessed.Reasons) && silentDays > threshold && daysSince(keptOpen, false, now, zone) > threshold: // keptOpen is a logged row's created_at, an instant
 		decision.code = deals.LossReasonWentSilent
-		decision.reason = silenceReason(silentDays, assessed.SilentDays, threshold)
-		decision.reasonCode, decision.reasonDays = silenceReasonParts(silentDays, assessed.SilentDays, threshold)
+		hidesDate := silentDays < assessed.SilentDays || after(facts.anyProgressAt, facts.sharedProgressAt)
+		decision.reason = silenceReason(silentDays, hidesDate, threshold)
+		decision.reasonCode, decision.reasonDays = silenceReasonParts(silentDays, hidesDate, threshold)
 		return decision, true
 	}
 	return closeDecision{}, false
 }
 
 // silenceReason names the silence the close was decided on. The reason reaches
-// every reader of the deal. When private mail is newer than all visible mail,
-// it names the threshold, not a day that private mail set.
-func silenceReason(silentDays, visibleDays, threshold int) string {
-	code, days := silenceReasonParts(silentDays, visibleDays, threshold)
+// every reader of the deal. When mail not every member may read set the day
+// (hidesDate), it names the threshold instead.
+func silenceReason(silentDays int, hidesDate bool, threshold int) string {
+	code, days := silenceReasonParts(silentDays, hidesDate, threshold)
 	return fmt.Sprintf(systemtext.Copy(code, textlang.English), days)
 }
 
-func silenceReasonParts(silentDays, visibleDays, threshold int) (string, int) {
-	if silentDays < visibleDays {
+func silenceReasonParts(silentDays int, hidesDate bool, threshold int) (string, int) {
+	if hidesDate {
 		return "deal.silent_threshold", threshold
 	}
 	return "deal.silent", silentDays

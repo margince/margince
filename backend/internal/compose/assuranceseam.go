@@ -334,10 +334,11 @@ func customerProgressAnyAudienceSQL(alias, evidence, asOf string) string {
 }
 
 // customerOrDealMeetingSQL is a meeting or call with a customer, or a meeting
-// recorded as held that names no customer. The caller has read it off the deal.
+// recorded as held that names no customer. A meeting only colleagues attended is
+// neither, whatever record it is filed on. The caller has read it off the deal.
 func customerOrDealMeetingSQL(alias string) string {
-	return "(" + activities.CustomerMeetingSQL(alias) + " OR (" + alias + ".kind = 'meeting' AND " + alias + ".meeting_status = 'held' AND NOT " +
-		activities.ColleaguesOnlyMeetingSQL(alias) + "))"
+	return "((" + activities.CustomerMeetingSQL(alias) + " OR (" + alias + ".kind = 'meeting' AND " + alias + ".meeting_status = 'held'))" +
+		" AND (" + alias + ".kind <> 'meeting' OR NOT " + activities.ColleaguesOnlyMeetingSQL(alias) + "))"
 }
 
 // dealMeetingAheadSQL is a meeting still to come that may defer or carry the

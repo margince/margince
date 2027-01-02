@@ -16,6 +16,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/modules/assurance"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/relstrength"
 )
 
 // sourceMail names the mailbox in coverage rows; the assurance store's CHECK
@@ -129,9 +130,10 @@ func mailCoverageByOwner(ctx context.Context, tx pgx.Tx, now time.Time) (map[ids
 // dealMailboxesSQL is the mail connections that delivered a deal's mail, as
 // text. A connection a capture_import row names in delivered_by reads
 // "<user>:<provider>:<generation>". An import that names none reads "<user>".
-// Mail of every audience counts, as for customer progress. The viability
-// fingerprint carries the list, so a mailbox that delivers the deal's mail later
-// makes the receipt stale.
+// Mail of every audience counts, as for customer progress. Mail judged personal
+// or unrelated is no evidence on the deal, so its mailbox decides nothing. The
+// viability fingerprint carries the list, so a mailbox that delivers the deal's
+// mail later makes the receipt stale.
 func dealMailboxesSQL(deal string) string {
 	return `ARRAY(SELECT DISTINCT ci.user_id::text || coalesce(':' || dm.mailbox, '')
 		          FROM capture_import ci
@@ -140,7 +142,7 @@ func dealMailboxesSQL(deal string) string {
 		          LEFT JOIN LATERAL unnest(ci.delivered_by) AS dm(mailbox) ON true
 		         WHERE mal.deal_id = ` + deal + `.id
 		           AND ma.kind = 'email' AND ci.user_id IS NOT NULL
-		           AND ma.archived_at IS NULL
+		           AND ma.archived_at IS NULL AND ` + relstrength.DealKeptOpenSQL("ma", "mal.deal_id") + `
 		         ORDER BY 1)`
 }
 

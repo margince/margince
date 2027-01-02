@@ -11,6 +11,7 @@ package compose
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"strings"
 	"testing"
 	"time"
@@ -21,6 +22,8 @@ import (
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/assurance"
 	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -70,7 +73,7 @@ func (c *closeLostEnv) writesPrivately(t *testing.T, at time.Time) ids.UUID {
 func TestPrivateCustomerMailEndsTheSilenceByItsDateAlone(t *testing.T) {
 	t.Parallel()
 	c := setupCloseLost(t)
-	c.writesPrivately(t, c.now.AddDate(0, 0, -3))
+	mail := c.writesPrivately(t, c.now.AddDate(0, 0, -3))
 
 	check, closing := c.silentDaysOf(t, c.silent)
 	if check != 3 || closing != 3 {
@@ -90,6 +93,9 @@ func TestPrivateCustomerMailEndsTheSilenceByItsDateAlone(t *testing.T) {
 		t.Fatal(err)
 	}
 	stranger := c.As(c.Rep2, []ids.UUID{c.Team1}, integration.AdminPerms)
+	if _, err := c.Activities.GetActivity(stranger, ids.From[ids.ActivityKind](mail), storekit.LiveOnly); !errors.Is(err, apperrors.ErrNotFound) {
+		t.Fatalf("the other member opens the private mail: %v", err)
+	}
 	deal, err := c.Deals.GetDeal(stranger, ids.From[ids.DealKind](c.silent), 0)
 	if err != nil {
 		t.Fatal(err)
@@ -99,32 +105,38 @@ func TestPrivateCustomerMailEndsTheSilenceByItsDateAlone(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if strings.Contains(string(raw), privateSubject) || strings.Contains(string(raw), c.buyer.String()) {
-			t.Errorf("%s discloses the private mail: %s", name, raw)
+		for _, secret := range []string{privateSubject, c.buyer.String(), mail.String(), "someone@customer.test"} {
+			if strings.Contains(string(raw), secret) {
+				t.Errorf("%s discloses %q of the private mail: %s", name, secret, raw)
+			}
 		}
 	}
 }
 
 func TestMailNobodyMayCountLeavesTheSilence(t *testing.T) {
 	t.Parallel()
-	for name, mark := range map[string]string{
-		"hidden":              `UPDATE activity SET hidden_at = now() WHERE id = $1`,
-		"restricted":          "",
-		"personal":            `UPDATE activity SET audience_reason = 'personal' WHERE id = $1`,
-		"not about this deal": `UPDATE activity_link SET deal_relevance = 'unrelated', relevance_source = 'human' WHERE activity_id = $1 AND deal_id IS NOT NULL`,
-		"sent by us":          `UPDATE activity SET direction = 'outbound' WHERE id = $1`,
+	for name, tc := range map[string]struct {
+		mark string
+		// closing differs where the close errs towards keeping the deal open.
+		closing int
+	}{
+		"hidden":              {`UPDATE activity SET hidden_at = now() WHERE id = $1`, 3},
+		"restricted":          {"", 3},
+		"personal":            {`UPDATE activity SET audience_reason = 'personal' WHERE id = $1`, 196},
+		"not about this deal": {`UPDATE activity_link SET deal_relevance = 'unrelated', relevance_source = 'human' WHERE activity_id = $1 AND deal_id IS NOT NULL`, 196},
+		"sent by us":          {`UPDATE activity SET direction = 'outbound' WHERE id = $1`, 196},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			c := setupCloseLost(t)
 			mail := c.writesPrivately(t, c.now.AddDate(0, 0, -3))
-			if mark == "" {
+			if tc.mark == "" {
 				restrict(t, c.Env, mail)
 			} else {
-				c.WsExec(t, mark, mail)
+				c.WsExec(t, tc.mark, mail)
 			}
-			if check, _ := c.silentDaysOf(t, c.silent); check != 196 {
-				t.Fatalf("the check reads %d silent days, want the 196 before the mail", check)
+			if check, closing := c.silentDaysOf(t, c.silent); check != 196 || closing != tc.closing {
+				t.Fatalf("the check reads %d silent days and the close %d, want 196 and %d", check, closing, tc.closing)
 			}
 		})
 	}
@@ -135,15 +147,18 @@ func TestAMeetingHeldOnTheDealAloneEndsTheSilence(t *testing.T) {
 	for name, tc := range map[string]struct {
 		status     string
 		colleagues int
-		outsider   bool
+		guest      string
+		onCompany  bool
 		want       int
 	}{
-		"held with nobody named":              {"held", 0, false, 2},
-		"held by one colleague":               {"held", 1, false, 2},
-		"held by colleagues with an outsider": {"held", 2, true, 2},
-		"held among colleagues":               {"held", 2, false, 196},
-		"canceled":                            {"canceled", 0, false, 196},
-		"never reported":                      {"", 0, false, 196},
+		"held with nobody named":                      {"held", 0, "", false, 2},
+		"held by one colleague":                       {"held", 1, "", false, 2},
+		"held by one colleague in a room":             {"held", 1, "room@resource.calendar.google.com", false, 2},
+		"held by colleagues with an outsider":         {"held", 2, "guest@buyer.test", false, 2},
+		"held among colleagues":                       {"held", 2, "", false, 196},
+		"held among colleagues on the buyers company": {"held", 2, "", true, 196},
+		"canceled":       {"canceled", 0, "", false, 196},
+		"never reported": {"", 0, "", false, 196},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
@@ -152,6 +167,10 @@ func TestAMeetingHeldOnTheDealAloneEndsTheSilence(t *testing.T) {
 			in := activities.LogActivityInput{
 				Kind: "meeting", Subject: &subject, OccurredAt: &at, Source: "manual",
 				Links: []activities.ActivityLinkInput{{EntityType: "deal", EntityID: c.silent}},
+			}
+			if tc.onCompany {
+				company := c.WsScalar(t, `SELECT company_id::text FROM deal WHERE id = $1`, c.silent)
+				in.Links = append(in.Links, activities.ActivityLinkInput{EntityType: "company", EntityID: ids.MustParse(company)})
 			}
 			if tc.status != "" {
 				in.MeetingStatus = &tc.status
@@ -164,8 +183,8 @@ func TestAMeetingHeldOnTheDealAloneEndsTheSilence(t *testing.T) {
 			for _, colleague := range []ids.UUID{c.Rep1, c.Rep2}[:tc.colleagues] {
 				c.WsExec(t, `INSERT INTO activity_participant (activity_id, role, user_id) VALUES ($1, 'attendee', $2)`, ids.UUID(meeting.Id), colleague)
 			}
-			if tc.outsider {
-				c.WsExec(t, `INSERT INTO activity_participant (activity_id, role, address) VALUES ($1, 'attendee', 'guest@buyer.test')`, ids.UUID(meeting.Id))
+			if tc.guest != "" {
+				c.WsExec(t, `INSERT INTO activity_participant (activity_id, role, address) VALUES ($1, 'attendee', $2)`, ids.UUID(meeting.Id), tc.guest)
 			}
 			check, closing := c.silentDaysOf(t, c.silent)
 			if check != tc.want || closing != tc.want {

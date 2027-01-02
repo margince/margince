@@ -30,6 +30,8 @@ type closeFacts struct {
 	// their participants may read included. Only the dates are read: a private
 	// reply keeps a deal open without its content reaching any report.
 	anyProgressAt *time.Time
+	// sharedProgressAt is anyProgressAt over what every member may read.
+	sharedProgressAt *time.Time
 	// anyProgressDateOnly says anyProgressAt names only a date.
 	anyProgressDateOnly bool
 	refusalAt           *time.Time
@@ -68,6 +70,8 @@ var closeFactsSQL = `
 	         WHERE al.deal_id = d.id AND a.archived_at IS NULL AND a.kind IN ('note', 'call', 'meeting')
 	           AND a.origin = $4 AND starts_with(a.captured_by, $5) AND a.created_at > u.undone_at),
 	       (SELECT max(a.occurred_at) FROM activity a JOIN activity_link al ON al.activity_id = a.id
+	         WHERE al.deal_id = d.id AND a.archived_at IS NULL AND %[1]s),
+	       (SELECT max(a.occurred_at) FILTER (WHERE %[5]s) FROM activity a JOIN activity_link al ON al.activity_id = a.id
 	         WHERE al.deal_id = d.id AND a.archived_at IS NULL AND %[1]s),
 	       (SELECT ` + occurredday.LatestPrecisionSQL("a", "") + ` FROM activity a JOIN activity_link al ON al.activity_id = a.id
 	         WHERE al.deal_id = d.id AND a.archived_at IS NULL AND %[1]s),
@@ -112,7 +116,7 @@ func closeFactsFor(
 func closeFactsRead(ctx context.Context, tx pgx.Tx, now time.Time, dealIDs []string) (map[string]closeFacts, error) {
 	keptOpen := relstrength.DealKeptOpenSQL("a", "al.deal_id")
 	query := fmt.Sprintf(closeFactsSQL, customerProgressAnyAudienceSQL("a", keptOpen, "$2"), customerRefusalAnyAudienceSQL("a", "al.deal_id", "$2"),
-		dealMeetingAheadSQL("a", keptOpen, "$2"), dealMailboxesSQL("d"))
+		dealMeetingAheadSQL("a", keptOpen, "$2"), dealMailboxesSQL("d"), visibleToAllSQL("a"))
 	rows, err := tx.Query(ctx, query, dealIDs, now, deals.CloseLostCorrection,
 		activities.OriginHuman, principal.HumanIDPrefix)
 	if err != nil {
@@ -125,7 +129,7 @@ func closeFactsRead(ctx context.Context, tx pgx.Tx, now time.Time, dealIDs []str
 		var f closeFacts
 		var refusal *ids.UUID
 		var progressPrecision *string
-		if err := rows.Scan(&deal, &f.undoneAt, &f.workedAt, &f.anyProgressAt, &progressPrecision, &refusal, &f.refusalAt,
+		if err := rows.Scan(&deal, &f.undoneAt, &f.workedAt, &f.anyProgressAt, &f.sharedProgressAt, &progressPrecision, &refusal, &f.refusalAt,
 			&f.waitUntil, &f.meetingAhead, &f.mailboxes); err != nil {
 			return nil, fmt.Errorf("compose: reading what keeps a deal open: %w", err)
 		}
