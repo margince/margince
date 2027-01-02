@@ -222,7 +222,7 @@ func TestTheDirectoryPublishesAUnitsOwnCredentialModel(t *testing.T) {
 }
 
 // A row an earlier build stamped must not keep its spelling on the screen.
-func TestTheDirectorySpellsAUnitsStoredLabelFromItsID(t *testing.T) {
+func TestBootSpellsARemovedUnitsStoredLabelFromItsID(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
 	ctx := context.Background()
@@ -236,6 +236,16 @@ func TestTheDirectorySpellsAUnitsStoredLabelFromItsID(t *testing.T) {
 	if _, err := integration.OwnerConn(t).Exec(ctx,
 		`UPDATE channel_provider SET label = 'Linkedin Chat' WHERE provider = 'linkedin_chat'`); err != nil {
 		t.Fatalf("stamping the earlier spelling: %v", err)
+	}
+	// The next boot no longer has the unit, and its sends still read the row.
+	composed = &Extensions{}
+	if err := reconcileComposedProviders(ctx, e.Pool, []string{capture.ProviderTelegram}, composed); err != nil {
+		t.Fatalf("reconciling without the unit: %v", err)
+	}
+	var stored string
+	if err := integration.OwnerConn(t).QueryRow(ctx,
+		`SELECT label FROM channel_provider WHERE provider = 'linkedin_chat'`).Scan(&stored); err != nil || stored != "LinkedIn Chat" {
+		t.Fatalf("stored label = %q, %v, want LinkedIn Chat", stored, err)
 	}
 	if err := LoadChannelProviderDirectory(ctx, e.Pool, composed); err != nil {
 		t.Fatalf("loading the directory: %v", err)

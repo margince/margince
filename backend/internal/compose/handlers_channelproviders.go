@@ -150,42 +150,12 @@ func publishedChannelProviders(registered []channelProviderFacts, sending map[st
 }
 
 // channelProviderDirectory adapts the boot snapshot to the agent surface's
-// seam. It reports the same entries the HTTP directory serves, by calling the
-// same shaping function — two surfaces answering one question two ways is
-// exactly the drift this arc has spent its budget removing.
-//
-// It drops `supplied_by`, which only narrows a person's picker: log_activity
-// accepts every listed provider. It also drops `attachments`, and the reason WAS a
-// budget: the core listing rode in every Surface-B prompt and sat a few hundred
-// tokens under a ceiling measured across the whole catalog, so the carriage
-// object plus the copy explaining it would have pushed the listing past it.
-//
-// THAT GROUND IS GONE (#2355). The listing is now bounded per declared agent,
-// and neither shipped agent attaches a channel tool at all — the field costs
-// them nothing, and the whole-catalog measurement has thousands of tokens of
-// room besides.
-//
-// The field stays dropped anyway, and the honest reason is smaller than the
-// budget was and firmer than "no agent is wired for it": THE CHANNEL SEND TOOL
-// CARRIES NO FILES. `send_message` takes an activity, a body and a consent
-// purpose, and there is no attachment argument on it or on any other verb this
-// surface offers — so `max_files` and `max_bytes_per_file` would state a bound
-// on something an agent cannot do.
-//
-// That is a stronger reason than the scheduled-agent menus, and it is stated
-// this way on purpose: an author who attached a channel tool to a scheduled
-// agent would satisfy the weaker reason and still be adding a field nothing can
-// read. The question becomes answerable when the send verb learns to carry a
-// file — see #1985, whose budget premise this supersedes.
-//
-// IT ALSO DROPS `capture_sources`, for the same reason and with the same shape
-// of consequence: a passport reading REST resolves a unit's `ext:` provenance and
-// the same passport's tool listing does not. Nothing is governed differently by
-// it — both surfaces are the one read-scope operation, and an id nothing resolves
-// falls back to itself — so what an agent loses is a display string, not an
-// answer. It is named here rather than left implicit because an unnamed
-// divergence is how the two surfaces come to disagree about something that
-// matters.
+// seam. It reports the entries the HTTP directory serves, through the same
+// shaping function, and drops three fields an agent cannot act on:
+//   - `supplied_by` only narrows a person's picker. log_activity accepts every
+//     listed provider.
+//   - `attachments` bounds files, and the channel send tool carries none.
+//   - `capture_sources` is display text. An id nothing resolves reads as itself.
 type channelProviderDirectory struct{ composed *Extensions }
 
 func (d channelProviderDirectory) ChannelProviders(context.Context) ([]agents.ChannelProviderEntry, error) {

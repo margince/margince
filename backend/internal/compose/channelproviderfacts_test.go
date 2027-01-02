@@ -11,6 +11,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 	"github.com/margince/margince/backend/pkg/extension"
 )
@@ -244,5 +245,27 @@ func TestTheDirectorySaysWhoSuppliesEachTransport(t *testing.T) {
 	want := map[string]string{"linkedin": "core", "linkedin_chat": "unit"}
 	if !maps.Equal(got, want) {
 		t.Errorf("supplied_by = %v, want %v", got, want)
+	}
+}
+
+func TestAMergePreviewNamesTheChannelAsTheDirectoryDoes(t *testing.T) {
+	for provider, want := range map[string]string{
+		"linkedin_chat": "LinkedIn Chat", "whatsapp_business": "WhatsApp Business", "zalo_oa": "Zalo",
+	} {
+		details, err := approvalPreviewReader{}.mergeLinkDetails(t.Context(), contacts.MergeSurvivorship{
+			ChannelIdentities: []contacts.MergeChannelIdentity{{Provider: provider, Account: "a"}},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		var got string
+		for _, detail := range details {
+			if detail.Field == "merge_channel_provider" {
+				got = detail.Value.Text
+			}
+		}
+		if got != want {
+			t.Errorf("%s reads %q, want %q", provider, got, want)
+		}
 	}
 }

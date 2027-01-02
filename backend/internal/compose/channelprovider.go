@@ -140,7 +140,7 @@ func reconcileComposedProviders(ctx context.Context, pool *pgxpool.Pool, provide
 				return err
 			}
 		}
-		return nil
+		return relabelUnitProviders(ctx, tx)
 	}); err != nil {
 		return err
 	}
@@ -231,6 +231,29 @@ func upsertChannelProvider(ctx context.Context, tx pgx.Tx, facts channelProvider
 	return nil
 }
 
+// relabelUnitProviders derives every unit's stored label again. The upsert
+// reaches only composed units, and a removed one is still named on old messages.
+func relabelUnitProviders(ctx context.Context, tx pgx.Tx) error {
+	rows, err := tx.Query(ctx, `SELECT provider, label FROM channel_provider WHERE transport = $1`, transportUnit)
+	if err != nil {
+		return err
+	}
+	stored, err := pgx.CollectRows(rows, pgx.RowToStructByPos[struct{ Provider, Label string }])
+	if err != nil {
+		return err
+	}
+	for _, row := range stored {
+		label := providerLabel(row.Provider)
+		if row.Label == label {
+			continue
+		}
+		if _, err := tx.Exec(ctx, `UPDATE channel_provider SET label = $2 WHERE provider = $1`, row.Provider, label); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // LoadChannelProviderDirectory fills the directory snapshot from the registry
 // table, and it runs for EVERY role that serves /v1 rather than as a side
 // effect of constructing the capture registry.
@@ -277,11 +300,6 @@ func LoadChannelProviderDirectory(ctx context.Context, pool *pgxpool.Pool, compo
 			if err := rows.Scan(&f.provider, &f.transport, &f.label,
 				&f.credentialModel, &f.suppliesTransport); err != nil {
 				return err
-			}
-			// This load runs before the boot reconcile, and a removed unit is never
-			// rewritten, so a unit's derived label is derived again here.
-			if f.transport == transportUnit {
-				f.label = providerLabel(f.provider)
 			}
 			registered = append(registered, f)
 		}
