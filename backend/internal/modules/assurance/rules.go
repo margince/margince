@@ -58,6 +58,8 @@ type Subject struct {
 	// evidence says are met. Zero for a stage that declares none. The scan's
 	// reader sets it; other readers leave it at zero.
 	UnmetExitCriteria int
+	// How many of them it says are met.
+	MetExitCriteria int
 	// Viability is the deals module's assessment of whether the customer still
 	// supports the deal. Nil where nobody assessed it, which raises nothing.
 	Viability *SubjectViability
@@ -420,15 +422,16 @@ func closeDayOn(closeDate *time.Time, loc *time.Location) time.Time {
 	return time.Date(closeDate.Year(), closeDate.Month(), closeDate.Day(), 0, 0, 0, 0, loc)
 }
 
-// A Likely deal in a stage whose own exit criteria are not met. A deal below
-// that is still working on them, which is what the stage is for.
+// A deal in a stage whose own exit criteria are only partly met, or a Likely
+// one that misses any. A deal that has met none and is not Likely is at the
+// start of its stage, where there is nothing to ask yet.
 //
 // Met means unrefuted evidence saying so. A criterion whose evidence was
 // contradicted later is unmet again, which is why the evidence carries a
 // refutation rather than being deleted.
 func stageExitUnmet() Rule {
 	return Rule{Type: TypeStageExitUnmet, Ask: func(_ time.Time, s Subject, _ Config) *Finding {
-		if !s.Likely || s.UnmetExitCriteria == 0 {
+		if s.UnmetExitCriteria == 0 || (!s.Likely && s.MetExitCriteria == 0) {
 			return nil
 		}
 		return &Finding{

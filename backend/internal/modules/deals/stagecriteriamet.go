@@ -31,7 +31,7 @@ func criterionMetOnDeal(ctx context.Context, tx pgx.Tx, deal ids.DealID, fact Cr
 	return err == nil, err
 }
 
-// UnmetCriteriaSQL is the statement UnmetRequiredCriteria runs. It is apart so
+// UnmetCriteriaSQL is the statement CountRequiredCriteria runs. It is apart so
 // the input check can be asked which tables it reads.
 func UnmetCriteriaSQL() string {
 	return `
@@ -43,9 +43,12 @@ func UnmetCriteriaSQL() string {
 		 WHERE d.id = ANY($1)`
 }
 
-// UnmetRequiredCriteria counts, for each of the deals, the required criteria of
-// its stage that are not met. A deal with none is absent.
-func UnmetRequiredCriteria(ctx context.Context, tx pgx.Tx, deals []ids.UUID) (map[ids.UUID]int, error) {
+// RequiredCriteria counts the required criteria of a deal's stage.
+type RequiredCriteria struct{ Met, Unmet int }
+
+// CountRequiredCriteria counts, for each of the deals, the required criteria of
+// its stage. A deal whose stage has none is absent.
+func CountRequiredCriteria(ctx context.Context, tx pgx.Tx, deals []ids.UUID) (map[ids.UUID]RequiredCriteria, error) {
 	rows, err := tx.Query(ctx, UnmetCriteriaSQL(), deals)
 	if err != nil {
 		return nil, fmt.Errorf("deals: reading which criteria are met: %w", err)
@@ -70,15 +73,19 @@ func UnmetRequiredCriteria(ctx context.Context, tx pgx.Tx, deals []ids.UUID) (ma
 			return nil, fmt.Errorf("deals: reading the legal review switch: %w", err)
 		}
 	}
-	unmet := map[ids.UUID]int{}
+	counts := map[ids.UUID]RequiredCriteria{}
 	for _, s := range read {
 		met, err := criterionMetOnDeal(ctx, tx, ids.From[ids.DealKind](s.deal), s.fact, legalOn)
 		if err != nil {
 			return nil, err
 		}
-		if !met {
-			unmet[s.deal]++
+		count := counts[s.deal]
+		if met {
+			count.Met++
+		} else {
+			count.Unmet++
 		}
+		counts[s.deal] = count
 	}
-	return unmet, nil
+	return counts, nil
 }

@@ -251,10 +251,10 @@ func assuranceEvidenceSubjects(
 	return subjects, nil
 }
 
-// countUnmetCriteria asks the deals module, so assurance and the deal's
-// checklist answer alike. Only the input check's rule reads the count, so the
+// countExitCriteria asks the deals module, so assurance and the deal's
+// checklist answer alike. Only the input check's rule reads the counts, so the
 // reads that only want a win chance or viability leave it out.
-func countUnmetCriteria(ctx context.Context, tx pgx.Tx, subjects []assurance.Subject) error {
+func countExitCriteria(ctx context.Context, tx pgx.Tx, subjects []assurance.Subject) error {
 	dealIDs := make([]ids.UUID, len(subjects))
 	for i, subject := range subjects {
 		id, err := ids.Parse(subject.DealID)
@@ -263,12 +263,13 @@ func countUnmetCriteria(ctx context.Context, tx pgx.Tx, subjects []assurance.Sub
 		}
 		dealIDs[i] = id
 	}
-	unmet, err := deals.UnmetRequiredCriteria(ctx, tx, dealIDs)
+	counts, err := deals.CountRequiredCriteria(ctx, tx, dealIDs)
 	if err != nil {
 		return err
 	}
 	for i := range subjects {
-		subjects[i].UnmetExitCriteria = unmet[dealIDs[i]]
+		count := counts[dealIDs[i]]
+		subjects[i].MetExitCriteria, subjects[i].UnmetExitCriteria = count.Met, count.Unmet
 	}
 	return nil
 }

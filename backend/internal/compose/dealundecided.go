@@ -87,14 +87,14 @@ func undecidedFactsFor(
 }
 
 // withInputCheckFacts sets what only the input check's rules read: each
-// subject's unmet exit criteria and its Undecided.
+// subject's exit criteria and its Undecided.
 func withInputCheckFacts(
 	ctx context.Context, tx pgx.Tx, asOf time.Time, coverage []assurance.SourceCoverage, subjects []assurance.Subject,
 ) ([]assurance.Subject, error) {
 	if len(subjects) == 0 {
 		return subjects, nil
 	}
-	if err := countUnmetCriteria(ctx, tx, subjects); err != nil {
+	if err := countExitCriteria(ctx, tx, subjects); err != nil {
 		return nil, err
 	}
 	rules, err := closeRulesAt(ctx, tx, asOf)
