@@ -101,6 +101,10 @@ func TestWordsAboutOtherWorkChangeNothingOnTheDeal(t *testing.T) {
 			topic: &quoteTopic{own: dealTopicAbout, rest: dealTopicAbout, confidence: 0.95}, beside: true,
 			want: everyOutcome("dropped:unclear_deal"),
 		},
+		"about this deal, with the other not ruled out": {
+			topic: &quoteTopic{own: dealTopicAbout, rest: dealTopicUnsure, confidence: 0.95}, beside: true,
+			want: everyOutcome("dropped:unclear_deal"),
+		},
 		"about this deal without confidence": {
 			topic: &quoteTopic{own: dealTopicAbout, confidence: 0.5}, want: everyOutcome("dropped:unclear_deal"),
 		},
@@ -184,6 +188,11 @@ func TestADealOpenedWhileTheWordsAreJudgedStopsTheWrite(t *testing.T) {
 	v.run(t)
 	if got := v.outcomes(t); got != everyOutcome(deals.VerdictDroppedMoved) {
 		t.Fatalf("outcomes = %s, want the whole write stopped", got)
+	}
+	// The deal's own records did not change, so only the receipt asks again.
+	if n := v.WsCount(t, `SELECT count(*) FROM assurance_deal_receipt WHERE deal_id = $1 AND verdict_next_due_at = $2::date + 1`,
+		v.deal, v.now); n != 1 {
+		t.Fatal("the stopped verdict is not due the next day")
 	}
 }
 

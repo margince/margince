@@ -34,10 +34,10 @@ type Passage struct {
 }
 
 // Passages lists what each change still standing rests on, once each.
-func Passages(state State, decisions []Decision) []Passage {
+func Passages(decisions []Decision) []Passage {
 	var out []Passage
 	for _, decision := range decisions {
-		for _, passage := range passagesOf(state, decision) {
+		for _, passage := range passagesOf(decision) {
 			if !slices.Contains(out, passage) {
 				out = append(out, passage)
 			}
@@ -51,7 +51,11 @@ func Passages(state State, decisions []Decision) []Passage {
 func SettleScope(state State, decisions []Decision, scopes map[Passage]Scope) []Decision {
 	out := slices.Clone(decisions)
 	for i, decision := range decisions {
-		if why := scopeDrop(passagesOf(state, decision), scopes); why != "" {
+		why := scopeDrop(passagesOf(decision), scopes)
+		if why == DroppedUnclearDeal && fixedByOffer(state, decision.Change) {
+			continue
+		}
+		if why != "" {
 			out[i].Outcome, out[i].Change = why, nil
 		}
 	}
@@ -72,18 +76,20 @@ func scopeDrop(passages []Passage, scopes map[Passage]Scope) string {
 	return why
 }
 
-// passagesOf is the words one change rests on. The price of an accepted offer
-// needs none: the offer is the deal's own record.
-func passagesOf(state State, decision Decision) []Passage {
+// fixedByOffer is the price of an accepted offer. The offer is the deal's own
+// record, so unclear words do not stop it. Words about other work still do.
+func fixedByOffer(state State, change *deals.VerdictChange) bool {
+	return change != nil && change.Correction == deals.VerdictAmountCorrection && state.AcceptedOffer != nil
+}
+
+// passagesOf is the words one change rests on.
+func passagesOf(decision Decision) []Passage {
 	change := decision.Change
 	if change == nil {
 		return nil
 	}
 	if change.Correction == deals.VerdictStageMoveCorrection {
 		return criteriaPassages(decision)
-	}
-	if change.Correction == deals.VerdictAmountCorrection && state.AcceptedOffer != nil {
-		return nil
 	}
 	quote := change.QuotedWords()
 	out := make([]Passage, 0, len(change.QuotedIn()))

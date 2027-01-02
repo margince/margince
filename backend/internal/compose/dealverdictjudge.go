@@ -298,7 +298,8 @@ func (p dealVerdictPass) record(
 			case deals.VerdictDroppedPaused, droppedNoOwner:
 				// Candidate selection excludes these deals until the block lifts.
 				verdict.NextDueAt = &read.in.Today
-			case deals.VerdictDroppedOwnerCannotEdit:
+			case deals.VerdictDroppedOwnerCannotEdit, deals.VerdictDroppedMoved:
+				// What moved may be another deal, which this deal's checksum leaves out.
 				next := read.in.Today.AddDate(0, 0, 1)
 				verdict.NextDueAt = &next
 			}

@@ -8,6 +8,7 @@ package dealverdict
 // evidence goes.
 
 import (
+	"slices"
 	"strings"
 	"time"
 
@@ -34,6 +35,7 @@ const (
 	DroppedUndoHold       = "dropped:undo_hold"
 	DroppedUnchanged      = "dropped:unchanged"
 	DroppedFutureCitation = "dropped:future_citation"
+	DroppedSuperseded     = "dropped:superseded"
 	DroppedAmountMismatch = "dropped:amount_not_quoted"
 	DroppedDateNotStated  = "dropped:date_not_in_evidence"
 	DroppedAboveStage     = "dropped:above_stage"
@@ -106,6 +108,9 @@ func decideOne(in Input, state State, action Action, rates Rates) (Decision, err
 	}
 	if len(quotedIn) > 0 {
 		change.Evidence[deals.QuotedActivitiesEvidenceKey] = quotedIn
+		if superseded(in, state.Weighed[correction], quotedIn) {
+			return drop(DroppedSuperseded)
+		}
 	}
 	var why string
 	var err error
@@ -175,12 +180,29 @@ func decideProbability(in Input, state State, action Action, change *deals.Verdi
 	if action.Probability > raiseCeiling(in) {
 		return DroppedAboveStage
 	}
-	if state.Weighed.Covers(change.QuotedIn()) {
+	if state.Weighed[change.Correction].Covers(change.QuotedIn()) {
 		return deals.VerdictDroppedWeighed
 	}
 	change.Evidence[deals.QuotedWordsEvidenceKey] = action.QuotedWords
 	change.Probability = action.Probability
 	return ""
+}
+
+// superseded reports whether the buyer wrote every quoted message before one
+// that already moved the field. An older word does not take a newer one back.
+func superseded(in Input, weighed deals.WeighedEvidence, quotedIn []string) bool {
+	known := in.activityByID()
+	newest := func(holds func(id string) bool) time.Time {
+		var at time.Time
+		for id, activity := range known {
+			if holds(id) && activity.OccurredAt.After(at) {
+				at = activity.OccurredAt
+			}
+		}
+		return at
+	}
+	quoted := newest(func(id string) bool { return slices.Contains(quotedIn, id) })
+	return newest(func(id string) bool { return weighed[id] }).After(quoted)
 }
 
 // raiseCeiling is the highest probability a raise may reach: the stage's own,

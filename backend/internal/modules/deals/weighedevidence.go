@@ -10,6 +10,7 @@ package deals
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/jackc/pgx/v5"
@@ -27,19 +28,15 @@ const (
 // VerdictDroppedWeighed is a probability whose evidence already moved it.
 const VerdictDroppedWeighed = "dropped:already_weighed"
 
-// WeighedEvidence names the messages a deal's earlier probability corrections
+// WeighedEvidence names the messages a deal's earlier corrections of one field
 // rested on.
 type WeighedEvidence map[string]bool
 
-// Covers reports whether every message that holds a change's words was
-// weighed before. Another excerpt of a weighed message is no news.
+// Covers reports whether a message that holds a change's words was weighed
+// before. Another excerpt of it is no news, nor is another message beside it
+// that repeats the same words.
 func (w WeighedEvidence) Covers(sources []string) bool {
-	for _, id := range sources {
-		if !w[id] {
-			return false
-		}
-	}
-	return len(sources) > 0
+	return slices.ContainsFunc(sources, func(id string) bool { return w[id] })
 }
 
 // QuoteKey is a quote without its case and spacing.
@@ -65,9 +62,9 @@ func (c VerdictChange) QuotedWords() string {
 	return quote
 }
 
-// ProbabilityEvidenceWeighed reads what the deal's probability corrections
-// rested on, in the caller's transaction.
-func ProbabilityEvidenceWeighed(ctx context.Context, tx pgx.Tx, deal ids.DealID) (WeighedEvidence, error) {
+// EvidenceWeighed reads what the deal's corrections of one kind rested on, in
+// the caller's transaction.
+func EvidenceWeighed(ctx context.Context, tx pgx.Tx, deal ids.DealID, correction string) (WeighedEvidence, error) {
 	rows, err := tx.Query(ctx, `
 		SELECT DISTINCT source.id
 		  FROM deal_correction c JOIN audit_log a ON a.id = c.audit_log_id
@@ -75,13 +72,13 @@ func ProbabilityEvidenceWeighed(ctx context.Context, tx pgx.Tx, deal ids.DealID)
 		                                     a.evidence->'`+CitedActivitiesEvidenceKey+`') AS ids) cited
 		 CROSS JOIN LATERAL jsonb_array_elements_text(
 		       CASE WHEN jsonb_typeof(cited.ids) = 'array' THEN cited.ids ELSE '[]' END) source(id)
-		 WHERE c.deal_id = $1 AND c.correction = $2`, deal, VerdictProbabilityCorrection)
+		 WHERE c.deal_id = $1 AND c.correction = $2`, deal, correction)
 	if err != nil {
-		return nil, fmt.Errorf("deals: reading what moved the probability before: %w", err)
+		return nil, fmt.Errorf("deals: reading what earlier corrections rested on: %w", err)
 	}
 	sources, err := pgx.CollectRows(rows, pgx.RowTo[string])
 	if err != nil {
-		return nil, fmt.Errorf("deals: reading what moved the probability before: %w", err)
+		return nil, fmt.Errorf("deals: reading what earlier corrections rested on: %w", err)
 	}
 	weighed := make(WeighedEvidence, len(sources))
 	for _, id := range sources {

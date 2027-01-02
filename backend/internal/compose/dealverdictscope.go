@@ -31,14 +31,16 @@ const dealScopeCompetitors = 20
 
 // competingDeal is another open deal the same message could be about.
 type competingDeal struct {
-	ID    ids.UUID `json:"id"`
-	Name  string   `json:"name"`
-	Filed bool     `json:"filed"`
+	ID      ids.UUID `json:"id"`
+	Name    string   `json:"name"`
+	Project string   `json:"project"`
+	Filed   bool     `json:"filed"`
 }
 
 // dealScopeFacts is what the record says about one activity's deal.
 type dealScopeFacts struct {
 	DealName  string          `json:"deal_name"`
+	Project   string          `json:"project"`
 	Relevance string          `json:"relevance"`
 	Others    []competingDeal `json:"others"`
 }
@@ -49,12 +51,13 @@ type dealScopeFacts struct {
 func readDealScopeFacts(ctx context.Context, tx pgx.Tx, deal, activity ids.UUID) (dealScopeFacts, error) {
 	var facts dealScopeFacts
 	if err := tx.QueryRow(ctx, `
-		SELECT d.name, coalesce(l.deal_relevance, '') FROM deal d JOIN activity_link l ON l.deal_id = d.id
-		 WHERE d.id = $1 AND l.activity_id = $2`, deal, activity).Scan(&facts.DealName, &facts.Relevance); err != nil {
+		SELECT d.name, coalesce(p.name, ''), coalesce(l.deal_relevance, '')
+		  FROM deal d JOIN activity_link l ON l.deal_id = d.id LEFT JOIN project p ON p.id = d.project_id
+		 WHERE d.id = $1 AND l.activity_id = $2`, deal, activity).Scan(&facts.DealName, &facts.Project, &facts.Relevance); err != nil {
 		return facts, fmt.Errorf("compose: reading the deal link a change rests on: %w", err)
 	}
 	rows, err := tx.Query(ctx, `
-		SELECT o.id, o.name, filed.here
+		SELECT o.id, o.name, coalesce((SELECT p.name FROM project p WHERE p.id = o.project_id), ''), filed.here
 		  FROM deal o JOIN deal d ON d.id = $1
 		 CROSS JOIN LATERAL (SELECT EXISTS (SELECT 1 FROM activity_link ol
 		          WHERE ol.activity_id = $2 AND ol.deal_id = o.id AND `+relstrength.DealLinkStandsSQL("ol")+`) AS here) filed
@@ -105,12 +108,17 @@ func (p dealVerdictPass) confirmScope(
 ) ([]dealverdict.Decision, map[string]string, error) {
 	scopes := map[dealverdict.Passage]dealverdict.Scope{}
 	digests := map[string]string{}
-	for _, passage := range dealverdict.Passages(state, decisions) {
+	for _, passage := range dealverdict.Passages(decisions) {
 		scope, digest, err := p.passageScope(ctx, deal, passage)
 		if err != nil {
 			return nil, nil, err
 		}
-		scopes[passage], digests[passage.ActivityID] = scope, digest
+		scopes[passage] = scope
+		// The write compares with the first reading, so a deal opened between
+		// two questions about one message stops it.
+		if _, read := digests[passage.ActivityID]; !read {
+			digests[passage.ActivityID] = digest
+		}
 	}
 	return dealverdict.SettleScope(state, decisions, scopes), digests, nil
 }
@@ -167,21 +175,23 @@ func judgePassage(
 	}
 }
 
-// scopeOf reads one answer. Words confidently about this deal alone pass.
-// Words about another deal, or confidently not about this one, belong
+// scopeOf reads one answer. Words confidently about this deal pass once every
+// other deal is confidently ruled out, as when capture files a mail, or the
+// record leaves no doubt. Words confidently not about this deal belong
 // elsewhere. Words that name no work pass where the record leaves no doubt.
 func scopeOf(results []dealTopicResult, deal ids.UUID, facts dealScopeFacts) dealverdict.Scope {
-	own, other := dealTopicResult{}, false
+	own, other, ruledOut := dealTopicResult{}, false, true
 	for _, r := range results {
 		if r.DealID == deal.String() {
 			own = r
-		} else if r.Verdict == dealTopicAbout {
-			other = true
+			continue
 		}
+		other = other || r.Verdict == dealTopicAbout
+		ruledOut = ruledOut && r.Verdict == dealTopicNotAbout && r.Confidence >= dealTopicConfidenceFloor
 	}
 	confident := own.Confidence >= dealTopicConfidenceFloor
 	switch {
-	case own.Verdict == dealTopicAbout && confident && !other:
+	case own.Verdict == dealTopicAbout && confident && (ruledOut || !other && facts.unsureIsThisDeal()):
 		return dealverdict.ScopeThisDeal
 	case own.Verdict == dealTopicNotAbout && confident:
 		return dealverdict.ScopeOtherDeal

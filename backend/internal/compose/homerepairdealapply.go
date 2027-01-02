@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"log/slog"
+	"maps"
 	"slices"
 
 	"github.com/jackc/pgx/v5"
@@ -116,6 +117,13 @@ func applyHomeRepairDeal(ctx context.Context, tx pgx.Tx, pool *pgxpool.Pool, exp
 	}
 	pass := newDealVerdictPass(pool, nil, nil, nil)
 	switched, err := ownerVerdictSwitches(ctx, tx, member)
+	if err != nil {
+		return false, err
+	}
+	holds, err := scopeHolds(ctx, tx, expected.ID, slices.Sorted(maps.Keys(plan.Scopes)), plan.Scopes)
+	if errors.Is(err, pgx.ErrNoRows) || err == nil && !holds {
+		return skip("deal_" + deals.VerdictDroppedMoved)
+	}
 	if err != nil {
 		return false, err
 	}

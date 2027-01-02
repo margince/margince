@@ -461,14 +461,70 @@ func TestTheSameMessageLowersTheProbabilityOnce(t *testing.T) {
 		outcomes = append(outcomes, decisions[0].Outcome)
 		if change := decisions[0].Change; change != nil {
 			in.Probability, state.Seen.Probability, state.Seen.ProbabilitySource = pct, &pct, &source
-			state.Weighed = deals.WeighedEvidence{}
+			weighed := deals.WeighedEvidence{}
+			state.Weighed = map[string]deals.WeighedEvidence{deals.VerdictProbabilityCorrection: weighed}
 			for _, id := range change.QuotedIn() {
-				state.Weighed[id] = true
+				weighed[id] = true
 			}
 		}
 	}
 	if want := []string{OutcomeApply, deals.VerdictDroppedWeighed, deals.VerdictDroppedWeighed}; !slices.Equal(outcomes, want) {
 		t.Fatalf("outcomes = %v, want %v", outcomes, want)
+	}
+}
+
+// buyerWrote adds a second message of the buyer's, an hour after the first.
+func buyerWrote(in Input, id, body string) Input {
+	later := in.Activities[0]
+	later.ID, later.Body = id, body
+	later.OccurredAt = later.OccurredAt.Add(time.Hour)
+	later.ArrivedAt = later.ArrivedAt.Add(time.Hour)
+	in.Activities = append(slices.Clone(in.Activities), later)
+	return in
+}
+
+func TestAMessageThatMovedTheProbabilityOutweighsOlderAndRepeatedWords(t *testing.T) {
+	words := "evaluating another supplier"
+	for name, tc := range map[string]struct {
+		weighed string
+		second  string
+		cites   []string
+		want    string
+	}{
+		"an older message first cited now": {weighed: "later", second: "The board approved it.", cites: []string{"mail"}, want: DroppedSuperseded},
+		"the same words in a second one":   {weighed: "mail", second: "As I said, we are evaluating another supplier.", cites: []string{"mail", "later"}, want: deals.VerdictDroppedWeighed},
+		"a newer message of its own":       {weighed: "mail", second: "We are still evaluating another supplier.", cites: []string{"later"}, want: OutcomeApply},
+	} {
+		t.Run(name, func(t *testing.T) {
+			in, state := guardInput(), guardState()
+			in.Activities[0].Body = "We are evaluating another supplier."
+			in.Activities[0].OccurredAt = in.Activities[0].OccurredAt.Add(-time.Hour)
+			in.Activities[0].ArrivedAt = in.Activities[0].ArrivedAt.Add(-time.Hour)
+			in = buyerWrote(in, "later", tc.second)
+			state.Weighed = map[string]deals.WeighedEvidence{deals.VerdictProbabilityCorrection: {tc.weighed: true}}
+			action := probabilityAction(20)
+			action.QuotedWords, action.Cited = words, tc.cites
+			got, err := Decide(in, state, Payload{Actions: []Action{action}}, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got[0].Outcome != tc.want {
+				t.Errorf("outcome = %q, want %q", got[0].Outcome, tc.want)
+			}
+		})
+	}
+}
+
+func TestAnAcceptedOfferStandsOnUnclearWordsOnly(t *testing.T) {
+	change := &deals.VerdictChange{Correction: deals.VerdictAmountCorrection, Evidence: map[string]any{
+		deals.QuotedActivitiesEvidenceKey: []string{"mail"}, deals.QuotedWordsEvidenceKey: "we accept",
+	}}
+	decisions := []Decision{{Outcome: OutcomeApply, Change: change}}
+	state := State{AcceptedOffer: &Offer{NetMinor: 1, Currency: "EUR", Accepted: true}}
+	for scope, want := range map[Scope]string{ScopeUnclear: OutcomeApply, ScopeThisDeal: OutcomeApply, ScopeOtherDeal: DroppedOtherDeal} {
+		if got := SettleScope(state, decisions, map[Passage]Scope{Passages(decisions)[0]: scope})[0].Outcome; got != want {
+			t.Errorf("scope %d = %q, want %q", scope, got, want)
+		}
 	}
 }
 
@@ -480,7 +536,7 @@ func TestAChangeNobodyPlacedOnTheDealIsDropped(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	passages := Passages(state, decisions)
+	passages := Passages(decisions)
 	if len(passages) != 1 {
 		t.Fatalf("passages to place = %v, want the quoted approval", passages)
 	}

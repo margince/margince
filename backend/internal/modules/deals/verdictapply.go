@@ -306,7 +306,7 @@ func (s *Store) applyVerdictChange(
 		}
 	}
 	if change.Correction == VerdictProbabilityCorrection {
-		weighed, err := ProbabilityEvidenceWeighed(ctx, tx, in.DealID)
+		weighed, err := EvidenceWeighed(ctx, tx, in.DealID, VerdictProbabilityCorrection)
 		if err != nil {
 			return "", ids.Nil, err
 		}
