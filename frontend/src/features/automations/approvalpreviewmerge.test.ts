@@ -64,6 +64,25 @@ it.each(LOCALES)(
   },
 );
 
+it("names a channel an older server sent as a raw id", () => {
+  const rows = commercialPreviewDisplay(
+    {
+      version: 2,
+      state: "ready",
+      reviewer_reason: "",
+      changes: [],
+      details: [
+        {
+          field: "merge_channel_provider",
+          value: { kind: "text", text: "zalo_oa" },
+        },
+      ],
+    },
+    (key) => translate("en", key),
+  );
+  expect(rows.map((row) => row.value)).toContain("Zalo");
+});
+
 it("refuses to guess the meaning of a newer merge run state", () => {
   const rows = commercialPreviewDisplay(
     {

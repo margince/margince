@@ -161,16 +161,21 @@ func colleagueParticipantSQL(provedIdentities, contactScope string) string {
 }
 
 // ColleaguesOnlyMeetingSQL holds for a meeting whose known attendees are two or
-// more colleagues and nobody else. A room is no attendee. A mailbox only a
-// provider proved for a seat reads as outside, which keeps the meeting counting.
-// alias is a compile-time identifier.
+// more colleagues and nobody else. A room is no attendee, nor is a guest who
+// declined. A mailbox only a provider proved for a seat reads as outside, which
+// keeps the meeting counting. alias is a compile-time identifier.
 func ColleaguesOnlyMeetingSQL(alias string) string {
 	room := "ap.user_id IS NULL AND " + calendarResourceParticipantSQL(scopeUnbounded)
 	outside := outsideParticipantSQL(calendarResourceParticipantSQL(scopeUnbounded), colleagueParticipantSQL("", scopeUnbounded),
 		scopeUnbounded, scopeUnbounded, scopeUnbounded)
-	return `((SELECT count(DISTINCT coalesce(ap.user_id::text, ap.contact_id::text, lower(ap.address))) FILTER (WHERE NOT coalesce(` + room + `, false)) >= 2
-	              AND NOT coalesce(bool_or(` + outside + `), false)
-	            FROM activity_participant ap WHERE ap.activity_id = ` + alias + `.id AND ` + auth.ParticipantStandsSQL("ap", alias) + `))`
+	// OFFSET 0 keeps the planner from copying the outside test into each aggregate.
+	return `(SELECT count(DISTINCT roster.who) FILTER (WHERE NOT roster.room AND NOT roster.outside) >= 2
+	              AND NOT coalesce(bool_or(roster.outside AND NOT roster.declined), false)
+	            FROM (SELECT coalesce(ap.user_id::text, ap.contact_id::text, lower(ap.address)) AS who,
+	                         ap.response IS NOT DISTINCT FROM 'declined' AS declined,
+	                         coalesce(` + room + `, false) AS room, coalesce(` + outside + `, false) AS outside
+	                    FROM activity_participant ap WHERE ap.activity_id = ` + alias + `.id AND ` + auth.ParticipantStandsSQL("ap", alias) + `
+	                  OFFSET 0) roster)`
 }
 
 // outsideParticipantSQL holds when participant row ap is a guest: no seat, room,

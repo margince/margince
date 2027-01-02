@@ -11,8 +11,10 @@ not keep the deal open. A meeting marked private in your calendar still counts.
 
 Customer mail that only its participants can read counts by its date alone. A
 colleague can see that the customer replied three days ago, but not who wrote or
-what. Hidden mail does not count. A meeting recorded as held on the deal
-counts even with no contact on it. One where only colleagues took part does not.
+what. Hidden mail does not count in this check, but it can still keep Margince
+from closing the deal. A meeting recorded as held on the deal counts even with
+no contact on it. It does not count when it lists two or more colleagues and
+nobody else. A guest who declined does not change that.
 
 Margince asks nobody to review such a deal. It closes the deal itself, as
 below, and you can undo that.

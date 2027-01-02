@@ -211,6 +211,11 @@ describe("useChannelProviderOptions", () => {
       wrapper: wrapper(),
     });
 
-    await waitFor(() => expect(result.current).toHaveLength(2));
+    await waitFor(() =>
+      expect(result.current).toEqual([
+        { value: "linkedin", label: "LinkedIn" },
+        { value: "openchannel", label: "Openchannel" },
+      ]),
+    );
   });
 });
