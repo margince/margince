@@ -1277,6 +1277,8 @@ datatask_liftedagentcalls.go
 datatask_linkedaudit_integration_test.go
 datatask_linkedinidentity.go
 datatask_linkedinidentity_integration_test.go
+datatask_logoheldthreads.go
+datatask_logoheldthreads_integration_test.go
 datatask_lossreasonmappings.go
 datatask_machineaddress.go
 datatask_machineaddress_integration_test.go
@@ -3103,6 +3105,7 @@ signalsummarywords_test.go
 signaturecompletion_integration_test.go
 signatureemployment_integration_test.go
 signaturelogo.go
+signaturelogo_integration_test.go
 signaturelogo_test.go
 signaturephonerecurrence_integration_test.go
 signaturepreviewimages.go

@@ -120,6 +120,17 @@ func (e *ConfidentialityVerdictEngine) WithObjectStore(blob blobstore.Store) *Co
 	return &out
 }
 
+// heldWithoutAModel names the kind a thread is held as with no model asked.
+func heldWithoutAModel(row capture.PendingThread) (string, bool) {
+	switch {
+	case isPersonnelWithoutAModel(row):
+		return confidentialityPersonnel, true
+	case row.HasSigningLink():
+		return confidentialityExplicitlyMar, true
+	}
+	return "", false
+}
+
 // isPersonnelWithoutAModel says whether the thread is personnel by a rule. The
 // body or a document lists staff with amounts, or a document is a CV by its
 // text or name. Or a file the verdict did not read, an image or a scan among
