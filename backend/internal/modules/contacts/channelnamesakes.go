@@ -26,8 +26,8 @@ var ErrChosenContactGone = errors.New("contacts: the chosen contact is archived"
 
 // ChannelNamesakes lists the live contacts the caller may see whose name the
 // name-collision lane pairs with name, the last active first and at most limit.
-// It is empty when the account already names a contact, because the ensure files
-// there without asking.
+// It is empty when the account already names a contact, since the ensure files
+// there without asking. It is empty for an erased account too, so none is kept.
 func (s *Store) ChannelNamesakes(ctx context.Context, identity connector.ChannelIdentity, name string, limit int) ([]ids.ContactID, error) {
 	if err := auth.Require(ctx, entityContact, principal.ActionRead); err != nil {
 		if errors.Is(err, apperrors.ErrPermissionDenied) {
@@ -38,6 +38,10 @@ func (s *Store) ChannelNamesakes(ctx context.Context, identity connector.Channel
 	in := EnsureChannelCounterpartyInput{Identity: identity, DisplayName: name, ReviewNameCollision: true}
 	var found []ids.ContactID
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
+		suppressed, err := s.channelSubjectSuppressed(ctx, tx, in)
+		if err != nil || suppressed {
+			return err
+		}
 		candidate := channelCandidate(in, channelCounterpartyName(name, identity))
 		candidate.AllRivals = true
 		match, err := DedupeContact(ctx, tx, candidate)

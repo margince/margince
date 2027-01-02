@@ -7,6 +7,7 @@ package capture
 
 import (
 	"net/http"
+	"strings"
 	"testing"
 	"time"
 
@@ -82,15 +83,63 @@ func TestAReplyToASettledQuestionIsToldSoAndLeavesTheNextQuestionWaiting(t *test
 		wsExec(t, c.e, `DELETE FROM contact_channel_identity WHERE channel_user_id = $1`, c.n.customerID)
 		b := c.asked("f2")
 		c.namedBy("r3")
+		sent := len(c.n.provider2.messages())
 		c.used("r4", choose, "2", nil)
 		if !c.held(b) {
 			t.Fatal("a reply to the settled question filed the next set")
 		}
 		c.sweep()
-		if c.lastSent() == oneAnnaWeber {
-			t.Fatal("the reply to the settled question was not answered")
+		if len(c.n.provider2.messages()) != sent+1 || !strings.HasPrefix(c.lastSent(), "This was already filed") {
+			t.Fatalf("after a reply to the settled question = %q, want it told the set was filed", c.lastSent())
 		}
 	}, "whatsapp", "telegram")
+}
+
+func TestAnUnquotedNumberWithTwoSetsWaitingForAChoiceFilesNeitherAndListsThem(t *testing.T) {
+	t.Parallel()
+	eachClarifyNetwork(t, func(t *testing.T, c *clarifyCase) {
+		c.asColleagueWhoMayReadContacts()
+		c.namesake("COO", c.e.Rep1, "workspace", time.Hour)
+		a := c.asked("f1")
+		choose := c.namedBy("r1")
+		b := c.asked("f2")
+		c.namedBy("r2")
+		c.used("r3", "", "1", nil)
+		if !c.held(a) || !c.held(b) {
+			t.Fatal("an unquoted number filed one of two sets waiting for a choice")
+		}
+		c.sweep()
+		if !strings.HasPrefix(c.lastSent(), "Several sets of forwarded messages are waiting") {
+			t.Fatalf("after an unquoted number = %q, want the list of the waiting sets", c.lastSent())
+		}
+		c.used("r4", choose, "1", nil)
+		if c.held(a) || !c.held(b) {
+			t.Fatal("the quoted number did not file its own set alone")
+		}
+	}, "whatsapp", "telegram")
+}
+
+func TestAnErasedCustomerIsNeverKeptOnAForwardAsTheOneToChooseFor(t *testing.T) {
+	t.Parallel()
+	eachClarifyNetwork(t, func(t *testing.T, c *clarifyCase) {
+		c.asColleagueWhoMayReadContacts()
+		c.namesake("COO", c.e.Rep1, "workspace", time.Hour)
+		gone := c.e.SeedID(c.t, `INSERT INTO contact (id, full_name, source, captured_by) VALUES ($1, 'Former Customer', 'manual', 'human:x')`)
+		wsExec(t, c.e, `INSERT INTO contact_channel_identity (contact_id, provider, channel_user_id, source, captured_by)
+			VALUES ($1, $2, $3, 'manual', 'human:x')`, gone, c.n.provider, c.n.customerID)
+		if err := compose.ComposedEraser(c.e.Pool, blobstore.NewMemory()).EraseContact(erasureCtx(c.e), gone, "subject request"); err != nil {
+			t.Fatalf("erasing the contact: %v", err)
+		}
+		c.asked("f1")
+		c.used("r1", c.n.askID(1), "[contacts]", c.n.card)
+		c.sweep()
+		if n := wsCount(t, c.e, `SELECT count(*) FROM raw_capture WHERE ask_choice_user IS NOT NULL OR ask_choice_name IS NOT NULL`); n != 0 {
+			t.Fatal("a forward kept the erased customer's account and name for a choice")
+		}
+		if c.lastSent() == oneAnnaWeber {
+			t.Fatal("the colleague was asked to choose a contact for an erased customer")
+		}
+	}, "whatsapp")
 }
 
 func TestErasingTheContactThatGotTheAccountClearsItFromAForwardWaitingForAChoice(t *testing.T) {

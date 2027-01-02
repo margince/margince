@@ -128,11 +128,20 @@ func (s *Sink) consumeChoice(ctx context.Context, binding connector.ChatBinding,
 	if binding.Provider == zalo.Provider && !anyQuoted(waiting) {
 		return false, nil
 	}
-	batch := chosenBatch(waiting)
+	// Unquoted, a number could answer any of several waiting sets, so the member
+	// is asked which set they mean, as for the first question.
+	if !anyQuoted(waiting) && severalBatches(waiting) {
+		return true, s.askWhichBatch(ctx, binding, msg, member)
+	}
+	return true, s.answerChoice(ctx, binding, msg, member, chosenBatch(waiting))
+}
+
+// answerChoice applies the member's reply to the one batch it answers.
+func (s *Sink) answerChoice(ctx context.Context, binding connector.ChatBinding, msg connector.ChatMessage, member ids.UUID, batch []choiceForward) error {
 	first := batch[0]
 	// A reply to a question whose list was replaced since reads no number from it.
 	if !first.quoted && first.staleQuote {
-		return true, s.askAgain(ctx, binding, msg, member, batch, first.contacts)
+		return s.askAgain(ctx, binding, msg, member, batch, first.contacts)
 	}
 	customer := customerIdentity(binding, first.customer)
 	pick, fresh := parseChoice(msg.Body, len(first.contacts))
@@ -141,16 +150,16 @@ func (s *Sink) consumeChoice(ctx context.Context, binding connector.ChatBinding,
 		filed, alike, err := s.fileOnPick(ctx, binding, msg, member, batch, customer, first.contacts[pick-1])
 		switch {
 		case filed || err != nil:
-			return filed, err
+			return err
 		case len(alike) > 0:
-			return true, s.askAgain(ctx, binding, msg, member, batch, alike)
+			return s.askAgain(ctx, binding, msg, member, batch, alike)
 		}
 		fresh, filing = true, answerFiling{}
 	}
 	if fresh {
-		return true, s.fileAnswered(ctx, binding, msg, member, askedOf(batch), customer, first.name, filing)
+		return s.fileAnswered(ctx, binding, msg, member, askedOf(batch), customer, first.name, filing)
 	}
-	return true, s.askAgain(ctx, binding, msg, member, batch, nil)
+	return s.askAgain(ctx, binding, msg, member, batch, nil)
 }
 
 // fileOnPick files the batch on the contact the member picked. When the pick
@@ -234,7 +243,11 @@ func anyQuoted(waiting []choiceForward) bool {
 	return slices.ContainsFunc(waiting, func(f choiceForward) bool { return f.quoted || f.staleQuote })
 }
 
-// chosenBatch is the batch whose question the reply quotes, else the newest.
+func severalBatches(waiting []choiceForward) bool {
+	return slices.ContainsFunc(waiting, func(f choiceForward) bool { return f.batch != waiting[0].batch })
+}
+
+// chosenBatch is the batch whose question the reply quotes, else the only one.
 func chosenBatch(waiting []choiceForward) []choiceForward {
 	batch := waiting[0].batch
 	if i := slices.IndexFunc(waiting, func(f choiceForward) bool { return f.quoted }); i >= 0 {
