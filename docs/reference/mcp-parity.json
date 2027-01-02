@@ -11,18 +11,18 @@
       "covered": 72,
       "sign_in": 1,
       "no_signed_in_user": 0,
-      "web_app_calls": 1077,
+      "web_app_calls": 1079,
       "web_app_calls_open": 800,
       "web_app_calls_ask_first": 113,
       "web_app_calls_pending": 0,
-      "web_app_calls_security": 222,
+      "web_app_calls_security": 224,
       "web_app_calls_covered": 54,
       "parity_signed_in_percent": 73.7,
-      "parity_web_app_percent": 74.2
+      "parity_web_app_percent": 74.1
     },
     "open_with_no_web_app_call_found": 100,
-    "parity_web_app_counting_covered_percent": 79.2,
-    "parity_web_app_once_pending_is_open_percent": 79.2
+    "parity_web_app_counting_covered_percent": 79.1,
+    "parity_web_app_once_pending_is_open_percent": 79.1
   },
   "web_app_scan": {
     "computed_calls_no_path_was_found_for": []
@@ -1177,14 +1177,14 @@
       "covered": 1,
       "sign_in": 0,
       "no_signed_in_user": 0,
-      "web_app_calls": 159,
+      "web_app_calls": 161,
       "web_app_calls_open": 116,
       "web_app_calls_ask_first": 32,
       "web_app_calls_pending": 0,
-      "web_app_calls_security": 42,
+      "web_app_calls_security": 44,
       "web_app_calls_covered": 1,
       "parity_signed_in_percent": 69.8,
-      "parity_web_app_percent": 72.9,
+      "parity_web_app_percent": 72,
       "areas": [
         {
           "key": "pipelines",
@@ -1377,14 +1377,14 @@
           "covered": 0,
           "sign_in": 0,
           "no_signed_in_user": 0,
-          "web_app_calls": 29,
+          "web_app_calls": 31,
           "web_app_calls_open": 20,
           "web_app_calls_ask_first": 2,
           "web_app_calls_pending": 0,
-          "web_app_calls_security": 9,
+          "web_app_calls_security": 11,
           "web_app_calls_covered": 0,
           "parity_signed_in_percent": 65.6,
-          "parity_web_app_percent": 68.9
+          "parity_web_app_percent": 64.5
         },
         {
           "key": "capture_rules",
@@ -3537,6 +3537,7 @@
       "group": "admin_settings",
       "area": "ai_models",
       "state": "security",
+      "web_app": "direct",
       "rep_passes": false,
       "decided_by": "grant_checks",
       "refused_by": "ai_routing:read"
@@ -3551,6 +3552,7 @@
       "group": "admin_settings",
       "area": "ai_models",
       "state": "security",
+      "web_app": "direct",
       "rep_passes": false,
       "decided_by": "grant_checks",
       "refused_by": "ai_routing:update"

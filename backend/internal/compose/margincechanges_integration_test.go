@@ -278,8 +278,32 @@ func TestAnOwnerWhoseAmountIsMaskedSeesTheChangeButNoAmount(t *testing.T) {
 		t.Fatal(err)
 	}
 	if amount.BeforeAmount != nil || amount.AfterAmount != nil ||
-		strings.Contains(string(amount.Evidence), "45000") || strings.Contains(string(amount.Evidence), "quoted") || strings.Contains(string(wire), "45,000") || strings.Contains(string(wire), "45000") {
-		t.Fatalf("masked owner's amount change = %s (evidence %s), want no amount anywhere", wire, amount.Evidence)
+		strings.Contains(string(wire), "45,000") || strings.Contains(string(wire), "45000") {
+		t.Fatalf("masked owner's amount change = %s, want no amount anywhere", wire)
+	}
+	for _, row := range rows {
+		v.wantNoQuotedAmount(t, row)
+	}
+}
+
+// wantNoQuotedAmount fails on any evidence that states the amount or the
+// buyer's words. Naming the message that holds them is allowed.
+func (v *dealVerdictEnv) wantNoQuotedAmount(t *testing.T, row deals.CorrectionReceipt) {
+	t.Helper()
+	if strings.Contains(string(row.Evidence), "45,000") || strings.Contains(string(row.Evidence), "45000") {
+		t.Errorf("%s evidence = %s, want no amount", row.Correction, row.Evidence)
+	}
+	var evidence map[string]json.RawMessage
+	if err := json.Unmarshal(row.Evidence, &evidence); err != nil {
+		t.Fatal(err)
+	}
+	for key, value := range evidence {
+		if !strings.HasPrefix(key, "quoted") {
+			continue
+		}
+		if key != deals.QuotedActivitiesEvidenceKey || string(value) != `["`+v.note+`"]` {
+			t.Errorf("%s evidence has %s = %s, want only the quoted message's id", row.Correction, key, value)
+		}
 	}
 }
 
@@ -462,7 +486,7 @@ func (l bundleLane) Complete(ctx context.Context, req model.Request) (model.Resp
 func setupBundle(t *testing.T) *stageMoveEnv {
 	t.Helper()
 	v := setupStageMove(t)
-	v.pass = newDealVerdictPass(v.Pool, dealVerdictRefs(t, bundleLane{move: v.move, date: v.lane.date}), slog.New(slog.DiscardHandler))
+	v.pass = newDealVerdictPass(v.Pool, dealVerdictRefs(t, bundleLane{move: v.move, date: v.lane.date}), aboutEveryQuote, slog.New(slog.DiscardHandler))
 	v.pass.now = func() time.Time { return v.now.Add(time.Minute) }
 	v.run(t)
 	if n := v.WsCount(t, `SELECT count(*) FROM deal_correction WHERE deal_id = $1`, v.deal); n != 3 {

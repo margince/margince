@@ -5244,7 +5244,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Die monatliche Rundung ändert die Summe um {difference}. Bestätigen speichert diese Summe.",
   "revenue.title": "Umsatz nach Monat",
   "revenue.basis":
-    "Gewonnene Deals zählen voll. Offene Deals werden nach ihrer Phasenwahrscheinlichkeit gewichtet. Zahlungen folgen den Produktpositionen, in der Basiswährung.",
+    "Gewonnene Deals zählen voll. Offene Deals werden mit ihrer eigenen Gewinnchance gewichtet, wie auf der Deal-Seite und in der Prognose. Zahlungen folgen den Produktpositionen, in der Basiswährung.",
   "revenue.from": "Erster Monat",
   "revenue.to": "Letzter Monat",
   "revenue.csv": "CSV herunterladen",
@@ -17974,6 +17974,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "{unit} hat darum gebeten, sie nur unter einem bestehenden Kontakt abzulegen",
   "captureActivity.filing.ext.held":
     "{unit} hat darum gebeten, sie zurückzuhalten",
+  "captureActivity.filing.ext.labeled":
+    "{unit} hat dem Kontakt Tags hinzugefügt",
   "captureActivity.outcome.deferred_capped": "Nicht geplant",
   "captureActivity.outcome.deferred_sent":
     "Zur Prüfung der Absendeadresse gesendet",
@@ -20203,6 +20205,16 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "aiInstructions.title": "Deine Anweisungen für die Mail-Entscheidung",
   "aiInstructions.help":
     "Ergänze die Standardentscheidung um eigene Worte. Diese gelten nur für dein Postfach. Diese ändern nie das Antwortformat, eine Sicherheitsregel oder wer eine Mail lesen darf.",
+  "aiInstructions.workspaceTitle":
+    "Anweisungen des Unternehmens für die Mail-Entscheidung",
+  "aiInstructions.workspaceHelp":
+    "Firmenanweisungen für jedes Postfach. Die eigenen eines Mitglieds gelten bei demselben Punkt zuerst.",
+  "aiInstructions.workspaceTextLabel": "Anweisungen des Unternehmens",
+  "aiInstructions.workspaceHint":
+    "Bis zu 600 Zeichen. Löschen setzt auch die E-Mail-Typen unten zurück.",
+  "aiInstructions.workspaceChoices":
+    "Wähle, wie jeder E-Mail-Typ für dein Unternehmen zählt. Bei „Margince entscheidet“ wird jede Mail einzeln beurteilt.",
+  "aiInstructions.workspaceClear": "Firmenanweisungen löschen",
   "aiInstructions.textLabel": "Deine Anweisungen",
   "aiInstructions.textHint":
     "Bis zu 600 Zeichen. Die Mailarten unten gelten auch bei leerem Text.",
@@ -20220,7 +20232,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "aiInstructions.draftFailed":
     "Deine Anweisungen konnten nicht gespeichert werden",
   "aiInstructions.changed": "Zuletzt geändert {when}",
-  "aiInstructions.neverChanged": "Noch nicht geändert",
+  "aiInstructions.neverChanged": "Nichts gespeichert",
   "aiInstructions.save": "Speichern",
   "aiInstructions.clear": "Meine Anweisungen löschen",
   "aiInstructions.saved": "Anweisungen gespeichert",
@@ -24731,6 +24743,14 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "changes.check.why.no_owner": "das zuständige Mitglied ist gegangen",
   "changes.check.why.stage_rules":
     "die Ausstiegskriterien der Phase erlauben es nicht",
+  "changes.check.why.other_deal":
+    "die Worte des Kunden betreffen etwas anderes",
+  "changes.check.why.unclear_deal":
+    "die Worte des Kunden könnten einen anderen Deal betreffen",
+  "changes.check.why.already_weighed":
+    "diese Nachricht hat sie schon einmal geändert",
+  "changes.check.why.newer_message":
+    "eine neuere Nachricht hat sie schon geändert",
   "changes.check.why.other": "eine Regel hat es verhindert",
   "changes.check.source.mail": "E-Mails",
   "changes.check.source.meetings": "Termine",

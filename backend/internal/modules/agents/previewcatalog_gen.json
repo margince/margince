@@ -52629,7 +52629,7 @@
     "more":
      "more",
     "moved_by_owner":
-     "Phụ trách đã chuyển",
+     "Người phụ trách đã chuyển",
     "name":
      "Tên",
     "name_source":
@@ -52701,7 +52701,7 @@
     "owed_verdict_ruleset":
      "Phiên bản quy tắc yêu cầu",
     "owner_id":
-     "Người chịu trách nhiệm",
+     "Người phụ trách",
     "page":
      "page",
     "parent_company_id":
@@ -52817,7 +52817,7 @@
     "promotion_deal_name":
      "Tên deal mới",
     "promotion_deal_owner":
-     "Người chịu trách nhiệm deal mới",
+     "Người phụ trách deal mới",
     "promotion_duplicate_candidate":
      "Liên hệ có thể trùng cần xem xét",
     "promotion_evidence":
@@ -53089,9 +53089,9 @@
     "sla_breached_at":
      "Quá hạn phản hồi lúc",
     "snoozed_intent":
-     "Thao tác đã hoãn",
+     "Thao tác đã tạm hoãn",
     "snoozed_until":
-     "Hoãn đến",
+     "Tạm hoãn đến",
     "social":
      "Hồ sơ mạng xã hội",
     "source":
@@ -63603,7 +63603,7 @@
     "merge_profile_field/text/merged_into_id":
      "Đã gộp vào",
     "merge_profile_field/text/moved_by_owner":
-     "Phụ trách đã chuyển",
+     "Người phụ trách đã chuyển",
     "merge_profile_field/text/name":
      "Tên",
     "merge_profile_field/text/name_source":
@@ -63643,7 +63643,7 @@
     "merge_profile_field/text/owed_verdict_ruleset":
      "Phiên bản quy tắc yêu cầu",
     "merge_profile_field/text/owner_id":
-     "Người chịu trách nhiệm",
+     "Người phụ trách",
     "merge_profile_field/text/parent_company_id":
      "Công ty mẹ",
     "merge_profile_field/text/participant_addresses_not_lowercase":
@@ -63805,9 +63805,9 @@
     "merge_profile_field/text/sla_breached_at":
      "Quá hạn phản hồi lúc",
     "merge_profile_field/text/snoozed_intent":
-     "Thao tác đã hoãn",
+     "Thao tác đã tạm hoãn",
     "merge_profile_field/text/snoozed_until":
-     "Hoãn đến",
+     "Tạm hoãn đến",
     "merge_profile_field/text/social":
      "Hồ sơ mạng xã hội",
     "merge_profile_field/text/social.linkedin":
@@ -64311,7 +64311,7 @@
     "merge_profile_field/lifecycle/merged_into_id":
      "Đã gộp vào",
     "merge_profile_field/lifecycle/moved_by_owner":
-     "Phụ trách đã chuyển",
+     "Người phụ trách đã chuyển",
     "merge_profile_field/lifecycle/name":
      "Tên",
     "merge_profile_field/lifecycle/name_source":
@@ -64351,7 +64351,7 @@
     "merge_profile_field/lifecycle/owed_verdict_ruleset":
      "Phiên bản quy tắc yêu cầu",
     "merge_profile_field/lifecycle/owner_id":
-     "Người chịu trách nhiệm",
+     "Người phụ trách",
     "merge_profile_field/lifecycle/parent_company_id":
      "Công ty mẹ",
     "merge_profile_field/lifecycle/participant_addresses_not_lowercase":
@@ -64513,9 +64513,9 @@
     "merge_profile_field/lifecycle/sla_breached_at":
      "Quá hạn phản hồi lúc",
     "merge_profile_field/lifecycle/snoozed_intent":
-     "Thao tác đã hoãn",
+     "Thao tác đã tạm hoãn",
     "merge_profile_field/lifecycle/snoozed_until":
-     "Hoãn đến",
+     "Tạm hoãn đến",
     "merge_profile_field/lifecycle/social":
      "Hồ sơ mạng xã hội",
     "merge_profile_field/lifecycle/social.linkedin":

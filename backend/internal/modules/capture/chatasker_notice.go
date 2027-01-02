@@ -15,6 +15,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/platform/mailcopy"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/pendingforward"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
@@ -44,7 +45,7 @@ func (a *ChatAsker) sendNotices(ctx context.Context) error {
 	var due []dueNotice
 	if err := a.DB.Tx(ctx, func(tx pgx.Tx) error {
 		rows, err := tx.Query(ctx, `SELECT id, member_id, connection_id, channel_provider, kind, activity_id, written_at
-			FROM capture_chat_notice WHERE claimed_at IS NULL ORDER BY id LIMIT $1`, noticeScanLimit)
+			FROM capture_chat_notice WHERE claimed_at IS NULL AND (send_next_at IS NULL OR send_next_at <= now()) ORDER BY id LIMIT $1`, noticeScanLimit)
 		if err != nil {
 			return fmt.Errorf("capture: reading the answers owed to members: %w", err)
 		}
@@ -96,25 +97,38 @@ func (a *ChatAsker) answerMember(ctx context.Context, owed []dueNotice) error {
 	if connector.AllowChannelSend(connector.PurposeClarification, first.provider, "", connector.SendStanding{RecipientIsVerifiedMember: verified}) != nil {
 		return failed
 	}
-	byText := map[string][]ids.UUID{}
+	byMessage := map[string][]ids.UUID{}
+	textOf := map[string]string{}
+	asks := map[string]bool{}
 	var order []string
 	for _, n := range ready {
 		text := texts[n.id]
 		// An early note whose question went out, or whose set was filed, is claimed
-		// and dropped: it would promise a question that is not coming.
-		if pastReplyWindow(n.provider, n.wrote, a.Now()) || (n.kind == noticeEarly && !coming) {
+		// and dropped: it would promise a question that is not coming. So is a
+		// choice whose set was filed, which words as empty.
+		if text == "" || pastReplyWindow(n.provider, n.wrote, a.Now()) || (n.kind == noticeEarly && !coming) {
 			continue
 		}
-		if _, seen := byText[text]; !seen {
-			order = append(order, text)
+		// A choice question's message id names its batch for the reply, so two
+		// batches never share one message, even when their questions read the same.
+		message := text
+		if n.asks() {
+			message = n.id.String()
 		}
-		byText[text] = append(byText[text], n.id)
+		if _, seen := byMessage[message]; !seen {
+			order = append(order, message)
+			textOf[message], asks[message] = text, n.asks()
+		}
+		byMessage[message] = append(byMessage[message], n.id)
 	}
-	for _, text := range order {
-		failed = errors.Join(failed, a.sendNotice(ctx, first, account, text, byText[text]))
+	for _, message := range order {
+		failed = errors.Join(failed, a.sendNotice(ctx, first, account, textOf[message], byMessage[message], asks[message]))
 	}
 	return failed
 }
+
+// asks says the notice asks which contact a batch's customer is.
+func (n dueNotice) asks() bool { return n.kind == noticeChoose || n.kind == noticeRechoose }
 
 // earlyNoteHolds says the question an early note among owed promises is still to
 // come. A group with no early note needs no read.
@@ -177,10 +191,15 @@ func (a *ChatAsker) claimNotices(ctx context.Context, owed []dueNotice) ([]dueNo
 	return mine, nil
 }
 
-func (a *ChatAsker) sendNotice(ctx context.Context, to dueNotice, account MemberAccount, text string, notices []ids.UUID) error {
+// sendNotice sends one text. A question whose held set waits on its answer is
+// sent again after a refusal the network gave for sure.
+func (a *ChatAsker) sendNotice(ctx context.Context, to dueNotice, account MemberAccount, text string, notices []ids.UUID, asks bool) error {
 	receipt, err := a.send(ctx, to.provider, to.account(), account, text, "notice:"+notices[0].String(), 0)
 	if err != nil {
 		a.Log.WarnContext(ctx, "capture: an answer to a member was not delivered", "err", err)
+		if asks && sendRefusedForNow(err) {
+			return a.releaseNotices(ctx, notices, err)
+		}
 		return nil
 	}
 	if receipt.ProviderMessageID == "" {
@@ -206,6 +225,8 @@ func (a *ChatAsker) noticeText(ctx context.Context, locale string, n dueNotice) 
 		return words.guide, nil
 	case noticeEarly:
 		return questionComing(words, n.provider, words.early), nil
+	case noticeChoose, noticeRechoose:
+		return a.choiceText(ctx, words, n)
 	}
 	filed, contact, err := a.filedOn(ctx, n.forward)
 	if err != nil {
@@ -220,7 +241,27 @@ func (a *ChatAsker) noticeText(ctx context.Context, locale string, n dueNotice) 
 			return "", fmt.Errorf("capture: reading the name a member's messages are filed on: %w", err)
 		}
 	}
-	return filedText(words, n.kind, name, filed), nil
+	link := ""
+	if name != "" {
+		link = a.contactLink(contact)
+	}
+	if n.kind == noticeKept {
+		return withLink(filedText(words, noticeFiled, name, filed)+" "+keptText(words, n.provider), link), nil
+	}
+	return withLink(filedText(words, n.kind, name, filed), link), nil
+}
+
+// contactLink is the contact's page in the app, empty with no app address.
+func (a *ChatAsker) contactLink(contact ids.UUID) string {
+	return mailcopy.Destination(a.PublicBaseURL, mailcopy.RecordFragment("contact", contact.String()))
+}
+
+// withLink puts a link on the line after text, so chat apps show it whole.
+func withLink(text, link string) string {
+	if link == "" {
+		return text
+	}
+	return text + "\n" + link
 }
 
 // filedOn counts the messages of the set a forward belongs to that are filed on a
@@ -302,4 +343,33 @@ func (a *ChatAsker) sendAck(ctx context.Context, run []heldForward) error {
 		return nil
 	}
 	return a.rememberSent(ctx, raws, last.provider, last.thread, receipt)
+}
+
+// sendRefusedForNow says the network refused a send for certain, for a cause a
+// later try can outlast.
+func sendRefusedForNow(err error) bool {
+	return !errors.Is(err, connector.ErrSendOutcomeUnknown) && !errors.Is(err, connector.ErrOutsideReplyWindow) &&
+		!errors.Is(err, connector.ErrRecipientUnreachable)
+}
+
+// releaseNotices gives refused questions back to a later sweep, after the pause
+// a question about forwards waits, and never past its number of tries.
+func (a *ChatAsker) releaseNotices(ctx context.Context, notices []ids.UUID, sendErr error) error {
+	retryAfter := time.Duration(0)
+	if limited, ok := errors.AsType[*connector.RateLimitedError](sendErr); ok {
+		retryAfter = limited.RetryAfter
+	}
+	return a.DB.Tx(ctx, func(tx pgx.Tx) error {
+		tag, err := tx.Exec(ctx, `UPDATE capture_chat_notice SET claimed_at = NULL, send_attempts = send_attempts + 1,
+			send_next_at = now() + make_interval(secs => greatest($4::float8, least($2::float8, $3::float8 * power(2, send_attempts))))
+			 WHERE id = ANY($1) AND send_attempts + 1 < $5`,
+			notices, clarifyRetryCap.Seconds(), clarifyRetryBase.Seconds(), retryAfter.Seconds(), clarifyMaxAttempts)
+		if err != nil {
+			return fmt.Errorf("capture: giving a refused question back for another try: %w", err)
+		}
+		if tag.RowsAffected() == 0 {
+			a.Log.WarnContext(ctx, "capture: a question about a contact was refused on its last try")
+		}
+		return nil
+	})
 }

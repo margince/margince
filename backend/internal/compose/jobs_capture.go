@@ -210,6 +210,7 @@ func addCapturePipelineJobs(reg *jobRegistry, pool *pgxpool.Pool, cfg JobRunnerC
 	addDeclaredWorker[CaptureTraceSweepArgs](reg, &captureTraceSweepWorker{pool: pool, purger: NewCapturePurger(pool, NewRetentionServiceFor(InstallationDB(pool), cfg.Blobstore, log))})
 	addDeclaredWorker[ChatClarificationSweepArgs](reg, &chatClarificationSweepWorker{sweep: chatclarify.Sweep{
 		Pool: pool, Rbac: installedRbacObjects(), Senders: chatclarify.SendersOf(cfg.SendRegistry, cfg.ChannelVault), Now: time.Now, Log: log,
+		PublicBaseURL: cfg.SendOrigin.PublicBaseURL,
 	}})
 	if cfg.ChannelVault != nil {
 		addDeclaredWorker[ChannelCredentialReapArgs](reg, &channelCredentialReapWorker{pass: channelcredentialreap.Pass{

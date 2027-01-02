@@ -8,6 +8,7 @@ package compose
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"maps"
 	"strconv"
 	"testing"
@@ -16,6 +17,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/dealchange"
 	"github.com/margince/margince/backend/internal/compose/integration"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/deals"
@@ -164,6 +166,54 @@ func TestAReviewedDealRerunKeepsWhatAMemberSetOrCleared(t *testing.T) {
 	if _, tasks := r.preview(t, r.Rep1); len(tasks) != 1 || !writesNothing(tasks) {
 		t.Fatalf("a member's clear was not protected: %+v", tasks)
 	}
+}
+
+func TestAReviewedDealRerunKeepsAProbabilityAnotherOwnersAgentWrote(t *testing.T) {
+	t.Parallel()
+	r := setupDealReview(t)
+	r.run(t)
+	if got := r.field(t, "win_probability_set_by"); got != "margince" {
+		t.Fatalf("probability set by %q, want the nightly reading's value", got)
+	}
+	protected := func(member ids.UUID) bool {
+		var facts dealReviewFacts
+		err := database.WithTx(r.Admin(), r.Pool, func(tx pgx.Tx) error {
+			var err error
+			facts, err = readDealReviewFactsTx(r.Admin(), tx, r.deal, member, dealVerdictRead{})
+			return err
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return facts.ProbabilityHuman
+	}
+	if protected(r.Rep1) {
+		t.Error("the owner's own agent value was protected from the owner")
+	}
+	if !protected(r.Rep2) {
+		t.Error("a value another owner's agent wrote was open to a different owner")
+	}
+	// After a reassignment the new owner's review keeps the old owner's agent value, through activation too.
+	r.WsExec(t, `UPDATE deal SET owner_id = @other WHERE id = @id`, pgx.NamedArgs{"id": r.deal, "other": r.Rep2})
+	review, tasks := r.preview(t, r.Rep2)
+	for _, task := range tasks {
+		for _, c := range derefCorrections(dealCorrectionsWire(task)) {
+			if c.Applies && c.Correction == identityapi.HomeRepairCorrectionCorrection(deals.VerdictProbabilityCorrection) {
+				t.Fatalf("the new owner's review would rewrite the old owner's agent probability: %+v", task)
+			}
+		}
+	}
+	t.Logf("activation after the reassignment: %v", r.activate(t, review))
+	if got := r.field(t, "win_probability_set_by"); got != "margince" {
+		t.Fatalf("probability set by %q after the new owner's review, want it untouched", got)
+	}
+}
+
+func derefCorrections(shown *[]identityapi.HomeRepairCorrection) []identityapi.HomeRepairCorrection {
+	if shown == nil {
+		return nil
+	}
+	return *shown
 }
 
 func TestAReviewedDealRerunReadsOnlyTheMembersOwnDeals(t *testing.T) {
@@ -351,5 +401,28 @@ func TestAnAmountCardNamingTheCurrencyWritesBoth(t *testing.T) {
 	}
 	if got := r.field(t, "amount_minor"); got != "1200" {
 		t.Fatalf("amount %s after approval, want 1200", got)
+	}
+}
+
+func TestAReviewedDealCorrectionRollsBackWithItsDataTaskBatch(t *testing.T) {
+	t.Parallel()
+	r := setupDealReview(t)
+	_, tasks := r.preview(t, r.Rep1)
+	if len(tasks) != 1 || tasks[0].Action != repairCorrectDeal {
+		t.Fatalf("tasks %+v, want one correction", tasks)
+	}
+	failed := errors.New("a later item in the batch failed")
+	err := InstallationDB(r.Pool).Tx(r.operator, func(tx pgx.Tx) error {
+		wrote, err := applyHomeRepairDeal(r.operator, tx, r.Pool, tasks[0], datatask.Activation{RuleVersion: "test"}, ids.NewV7())
+		if err != nil || !wrote {
+			t.Fatalf("wrote=%v err=%v, want the correction written", wrote, err)
+		}
+		return failed
+	})
+	if !errors.Is(err, failed) {
+		t.Fatalf("batch error %v", err)
+	}
+	if got := r.field(t, "expected_close_date") + "/" + r.field(t, "win_probability_override") + "/" + r.field(t, "win_probability_set_by"); got != "//" {
+		t.Fatalf("correction %q survived the batch rollback", got)
 	}
 }

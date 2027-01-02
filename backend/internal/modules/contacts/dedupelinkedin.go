@@ -97,7 +97,7 @@ func fileLinkedInTwins(ctx context.Context, tx pgx.Tx, contact ids.ContactID, ha
 	// The cap comes after the pairs the queue already holds. A profile held by
 	// more than dedupeRivalLimit contacts reaches the later ones on a later pass.
 	holders, err = newRivals(ctx, tx, entityContact, &contact.UUID, holders,
-		func(h holder) ids.UUID { return h.id.UUID })
+		func(h holder) ids.UUID { return h.id.UUID }, dedupeRivalLimit)
 	if err != nil {
 		return 0, err
 	}

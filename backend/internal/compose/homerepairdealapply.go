@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"log/slog"
+	"maps"
 	"slices"
 
 	"github.com/jackc/pgx/v5"
@@ -17,6 +18,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/dealverdict"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/datatask"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -59,7 +61,7 @@ func validateHomeRepairDealTx(ctx context.Context, tx pgx.Tx, expected homeRepai
 			return apperrors.ErrInvalidArgument
 		}
 	}
-	facts, err := readDealReviewFactsTx(ctx, tx, expected.ID, dealVerdictRead{checksum: checksum, state: dealverdict.State{Seen: plan.Seen}})
+	facts, err := readDealReviewFactsTx(ctx, tx, expected.ID, member, dealVerdictRead{checksum: checksum, state: dealverdict.State{Seen: plan.Seen}})
 	if err != nil {
 		return err
 	}
@@ -114,8 +116,15 @@ func applyHomeRepairDeal(ctx context.Context, tx pgx.Tx, pool *pgxpool.Pool, exp
 	if err != nil {
 		return false, err
 	}
-	pass := newDealVerdictPass(pool, nil, nil)
+	pass := newDealVerdictPass(pool, nil, nil, nil)
 	switched, err := ownerVerdictSwitches(ctx, tx, member)
+	if err != nil {
+		return false, err
+	}
+	holds, err := scopeHolds(ctx, tx, expected.ID, slices.Sorted(maps.Keys(plan.Scopes)), plan.Scopes)
+	if errors.Is(err, pgx.ErrNoRows) || err == nil && !holds {
+		return skip("deal_" + deals.VerdictDroppedMoved)
+	}
 	if err != nil {
 		return false, err
 	}
@@ -133,7 +142,7 @@ func applyHomeRepairDeal(ctx context.Context, tx pgx.Tx, pool *pgxpool.Pool, exp
 	case err != nil && !wrote:
 		return false, err
 	case err != nil:
-		// The direct write has committed on its own, so the cards wait for the nightly reading.
+		// The direct write stays in the batch and the failed savepoint is gone, so the cards wait for the nightly reading.
 		slog.WarnContext(ctx, "deal cards were not staged after the direct write", "deal", expected.ID, "error", err)
 		return true, nil
 	case wrote || staged:
@@ -151,11 +160,22 @@ func applyDealChanges(
 	ctx context.Context, tx pgx.Tx, pass dealVerdictPass, member ids.UUID, expected homeRepairTaskRef,
 	plan reviewedDealPlan, switched map[string]bool, changes []deals.VerdictChange,
 ) (wrote bool, dropped, skipReason string, err error) {
-	read := dealVerdictRead{checksum: expected.Snapshot, state: dealverdict.State{Seen: plan.Seen, SwitchedOn: switched}}
+	read := dealVerdictRead{checksum: expected.Snapshot, scopes: plan.Scopes, state: dealverdict.State{Seen: plan.Seen, SwitchedOn: switched}}
 	if err := tx.QueryRow(ctx, `SELECT count(*) FROM offer o WHERE o.deal_id = $1 AND o.archived_at IS NULL AND o.accepted_at IS NOT NULL`, expected.ID).Scan(&read.acceptedOffers); err != nil {
 		return false, "", "", err
 	}
-	outcomes, _, err := pass.applyAsOwner(ctx, verdictCandidate{deal: expected.ID, owner: member, switched: switched}, read, changes)
+	// Joined to the batch transaction, so a later failure in the batch rolls this write back with it. The
+	// savepoint keeps a refused write, such as a missing timeline right, from leaving a half-applied correction.
+	var outcomes []string
+	var applyErr error
+	err = database.WithSavepoint(database.WithHeldTx(ctx, tx), func(c context.Context) error {
+		outcomes, _, applyErr = pass.applyAsOwner(c, verdictCandidate{deal: expected.ID, owner: member, switched: switched}, read, changes)
+		return applyErr
+	})
+	// A different error than the apply's own means the savepoint cleanup failed, which is never a skip.
+	if err != nil && err != applyErr {
+		return false, "", "", err
+	}
 	if replySkippable(err) {
 		return false, "", classificationSkipReason(err), nil
 	}

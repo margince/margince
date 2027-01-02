@@ -53,6 +53,8 @@ type reviewedDealPlan struct {
 	Seen     deals.VerdictValues `json:"seen"`
 	Changes  []dealPlanChange    `json:"changes,omitempty"`
 	Proposed []dealProposal      `json:"proposed,omitempty"`
+	// Scopes lets activation ask whether the deals weighed are still the same.
+	Scopes map[string]string `json:"scopes,omitempty"`
 }
 
 // dealPlanChange is one close date or probability change to write.
@@ -63,6 +65,7 @@ type dealPlanChange struct {
 	Basis         string    `json:"basis"`
 	QuotedWords   string    `json:"quoted_words,omitempty"`
 	Cited         []string  `json:"cited"`
+	QuotedIn      []string  `json:"quoted_in,omitempty"`
 	NewestCitedAt time.Time `json:"newest_cited_at"`
 }
 
@@ -93,6 +96,8 @@ type dealReviewFacts struct {
 type dealOutcome struct {
 	Reason    string
 	Decisions []dealverdict.Decision
+	// Scopes names, per judged activity, the deals its words were weighed against.
+	Scopes map[string]string
 }
 
 // planDealDecisions sorts the model's corrections into what the run writes and
@@ -138,6 +143,7 @@ func homeRepairDealRef(id ids.UUID, f dealReviewFacts, o dealOutcome) homeRepair
 		return item
 	}
 	plan, protected := planDealDecisions(f, o.Decisions)
+	plan.Scopes = o.Scopes
 	switch {
 	case len(plan.Changes) > 0:
 		item.Action, item.Reason = repairCorrectDeal, reasonDealCorrections
@@ -164,7 +170,8 @@ func homeRepairDealRef(id ids.UUID, f dealReviewFacts, o dealOutcome) homeRepair
 func planChangeOf(change deals.VerdictChange) dealPlanChange {
 	out := dealPlanChange{Correction: change.Correction, Cited: change.Cited(), NewestCitedAt: change.NewestCitedAt}
 	out.Basis, _ = change.Evidence["basis"].(string)
-	out.QuotedWords, _ = change.Evidence["quoted_words"].(string)
+	out.QuotedWords, _ = change.Evidence[deals.QuotedWordsEvidenceKey].(string)
+	out.QuotedIn, _ = change.Evidence[deals.QuotedActivitiesEvidenceKey].([]string)
 	if change.Correction == deals.VerdictCloseDateCorrection {
 		out.CloseDate = change.CloseDate.Format(time.DateOnly)
 	} else {
@@ -211,7 +218,10 @@ func (c dealPlanChange) verdictChange() (deals.VerdictChange, error) {
 		Evidence: map[string]any{"basis": c.Basis, deals.CitedActivitiesEvidenceKey: c.Cited},
 	}
 	if c.QuotedWords != "" {
-		change.Evidence["quoted_words"] = c.QuotedWords
+		change.Evidence[deals.QuotedWordsEvidenceKey] = c.QuotedWords
+	}
+	if len(c.QuotedIn) > 0 {
+		change.Evidence[deals.QuotedActivitiesEvidenceKey] = c.QuotedIn
 	}
 	if c.CloseDate != "" {
 		date, err := time.Parse(time.DateOnly, c.CloseDate)
@@ -249,7 +259,7 @@ func (p dealVerdictPass) previewHomeRepairDeals(
 	reviewed := homeRepairScope{Tasks: make([]homeRepairTaskRef, 0, len(picked)), Configuration: &config}
 	paused := false
 	for _, id := range picked {
-		ref, stop, err := p.previewDeal(ctx, id, switched, night, paused)
+		ref, stop, err := p.previewDeal(ctx, id, member, switched, night, paused)
 		if err != nil {
 			return datatask.ReviewRequest{}, err
 		}
@@ -271,7 +281,7 @@ func (p dealVerdictPass) previewHomeRepairDeals(
 // previewDeal reads one deal and asks the model about it. stop reports that
 // the budget or an unbound lane ended the preview; later deals stay unattempted.
 func (p dealVerdictPass) previewDeal(
-	ctx context.Context, id ids.UUID, switched map[string]bool, night verdictNight, paused bool,
+	ctx context.Context, id, member ids.UUID, switched map[string]bool, night verdictNight, paused bool,
 ) (homeRepairTaskRef, bool, error) {
 	var read dealVerdictRead
 	var facts dealReviewFacts
@@ -280,7 +290,7 @@ func (p dealVerdictPass) previewDeal(
 		if read, err = readDealVerdict(ctx, tx, id, nil, night.today, night.at); err != nil {
 			return err
 		}
-		facts, err = readDealReviewFactsTx(ctx, tx, id, read)
+		facts, err = readDealReviewFactsTx(ctx, tx, id, member, read)
 		return err
 	})
 	if err != nil {
@@ -305,8 +315,11 @@ func (p dealVerdictPass) previewDeal(
 	if reason != "" {
 		return ref(dealOutcome{Reason: reason}), false, nil
 	}
-	decisions, err := p.decide(ctx, read, payload, night.at)
-	return ref(dealOutcome{Decisions: decisions}), false, err
+	decisions, judged, err := p.decide(ctx, id, read, payload, night.at)
+	if reason, stop, hard := dealAskReason(ctx, err); reason != "" || hard != nil {
+		return ref(dealOutcome{Reason: reason}), stop, hard
+	}
+	return ref(dealOutcome{Decisions: decisions, Scopes: judged}), false, nil
 }
 
 // parseDealAnswer reads the model's answer; an unreadable one is the deal's own reason.
@@ -370,9 +383,10 @@ func reviewedDealIDsTx(ctx context.Context, tx pgx.Tx, member, after ids.UUID, s
 // readDealReviewFactsTx reads the version and what protects each field. The
 // last audit row that wrote a field decides: a member's protects it, even when
 // they cleared the field. With no row at all, an empty field is unprotected.
-func readDealReviewFactsTx(ctx context.Context, tx pgx.Tx, id ids.UUID, read dealVerdictRead) (dealReviewFacts, error) {
+// A probability Margince wrote is open only when it wrote it for member.
+func readDealReviewFactsTx(ctx context.Context, tx pgx.Tx, id, member ids.UUID, read dealVerdictRead) (dealReviewFacts, error) {
 	facts := dealReviewFacts{Snapshot: read.checksum, Seen: read.state.Seen}
-	err := tx.QueryRow(ctx, dealProtectionSQL(), id, string(deals.SourceMargince)).
+	err := tx.QueryRow(ctx, dealProtectionSQL(), id, string(deals.SourceMargince), member).
 		Scan(&facts.Version, &facts.CloseDateHuman, &facts.ProbabilityHuman)
 	if err != nil {
 		return facts, fmt.Errorf("compose: reading what protects a deal's fields: %w", err)
@@ -389,7 +403,7 @@ func (h dataTaskHandlers) previewDeals(ctx context.Context, after ids.UUID, scop
 	if err != nil {
 		return datatask.ReviewRequest{}, err
 	}
-	pass := newDealVerdictPass(h.pool, h.dealBrain, slog.Default())
+	pass := newDealVerdictPass(h.pool, h.dealBrain, h.replyBrain, slog.Default())
 	pass.now = func() time.Time { return h.now().UTC() }
 	return pass.previewHomeRepairDeals(ctx, member, after, scope, limit, h.now(), config)
 }
@@ -438,15 +452,17 @@ func dealCorrectionsWire(task homeRepairTaskRef) *[]identityapi.HomeRepairCorrec
 // row that wrote a field decides, so a member's clear stays protected even when
 // the provisional flag is still set. An unknown answer counts as protected.
 func dealProtectionSQL() string {
-	lastWriterIsUser := func(field string) string {
-		return `(SELECT ` + storekit.AuditForAUser("w") + ` FROM audit_log w WHERE w.entity_type = 'deal' AND w.entity_id = d.id
+	lastWriter := func(field, selected string) string {
+		return `(SELECT ` + selected + ` FROM audit_log w WHERE w.entity_type = 'deal' AND w.entity_id = d.id
 		          AND w.after ? '` + field + `' ORDER BY w.occurred_at DESC, w.id DESC LIMIT 1)`
 	}
-	closeDate, probability := lastWriterIsUser("expected_close_date"), lastWriterIsUser("win_probability_set_by")
+	closeDate := lastWriter("expected_close_date", storekit.AuditForAUser("w"))
+	probability := lastWriter("win_probability_set_by", storekit.AuditForAUser("w"))
+	writtenForMember := lastWriter("win_probability_set_by", "w.actor_type = 'agent' AND w.on_behalf_of = $3")
 	return `SELECT d.version,
 		       coalesce(CASE WHEN ` + closeDate + ` IS NULL THEN d.expected_close_date IS NOT NULL AND NOT d.close_date_provisional
 		                     ELSE ` + closeDate + ` AND (d.expected_close_date IS NULL OR NOT d.close_date_provisional) END, true),
-		       NOT coalesce(d.win_probability_set_by IS NOT DISTINCT FROM $2
+		       NOT coalesce((d.win_probability_set_by IS NOT DISTINCT FROM $2 AND ` + writtenForMember + `)
 		                    OR (d.win_probability_set_by IS NULL AND NOT coalesce(` + probability + `, false)), false)
 		  FROM deal d WHERE d.id = $1`
 }

@@ -8,6 +8,7 @@ package dealverdict
 // evidence goes.
 
 import (
+	"slices"
 	"strings"
 	"time"
 
@@ -34,6 +35,7 @@ const (
 	DroppedUndoHold       = "dropped:undo_hold"
 	DroppedUnchanged      = "dropped:unchanged"
 	DroppedFutureCitation = "dropped:future_citation"
+	DroppedSuperseded     = "dropped:superseded"
 	DroppedAmountMismatch = "dropped:amount_not_quoted"
 	DroppedDateNotStated  = "dropped:date_not_in_evidence"
 	DroppedAboveStage     = "dropped:above_stage"
@@ -87,9 +89,10 @@ func decideOne(in Input, state State, action Action, rates Rates) (Decision, err
 	}
 	// A later message about another topic cannot renew an old quote.
 	var newest time.Time
+	var quotedIn []string
 	if action.Kind == KindSetAmount || action.Kind == KindSetProbability {
 		var found bool
-		newest, found = buyerQuoteTime(in, action.Cited, action.QuotedWords)
+		newest, quotedIn, found = buyerQuoteTime(in, action.Cited, action.QuotedWords)
 		if !found {
 			return drop(DroppedQuoteNotFound)
 		}
@@ -102,6 +105,12 @@ func decideOne(in Input, state State, action Action, rates Rates) (Decision, err
 	change := deals.VerdictChange{
 		Correction: correction, NewestCitedAt: newest,
 		Evidence: map[string]any{"basis": action.Reason, deals.CitedActivitiesEvidenceKey: action.Cited},
+	}
+	if len(quotedIn) > 0 {
+		change.Evidence[deals.QuotedActivitiesEvidenceKey] = quotedIn
+		if superseded(in, state.Weighed[correction], quotedIn) {
+			return drop(DroppedSuperseded)
+		}
 	}
 	var why string
 	var err error
@@ -150,7 +159,7 @@ func decideCloseDate(in Input, state State, action Action, change *deals.Verdict
 	if quote == "" {
 		return DroppedDateNotStated
 	}
-	change.Evidence["quoted_words"] = quote
+	change.Evidence[deals.QuotedWordsEvidenceKey] = quote
 	if state.Seen.CloseDate != nil && state.Seen.CloseDate.Format(time.DateOnly) == action.Date &&
 		!state.Seen.Provisional {
 		return DroppedUnchanged
@@ -171,9 +180,29 @@ func decideProbability(in Input, state State, action Action, change *deals.Verdi
 	if action.Probability > raiseCeiling(in) {
 		return DroppedAboveStage
 	}
-	change.Evidence["quoted_words"] = action.QuotedWords
+	if state.Weighed[change.Correction].Covers(change.QuotedIn()) {
+		return deals.VerdictDroppedWeighed
+	}
+	change.Evidence[deals.QuotedWordsEvidenceKey] = action.QuotedWords
 	change.Probability = action.Probability
 	return ""
+}
+
+// superseded reports whether the buyer wrote every quoted message before one
+// that already moved the field. An older word does not take a newer one back.
+func superseded(in Input, weighed deals.WeighedEvidence, quotedIn []string) bool {
+	known := in.activityByID()
+	newest := func(holds func(id string) bool) time.Time {
+		var at time.Time
+		for id, activity := range known {
+			if holds(id) && activity.OccurredAt.After(at) {
+				at = activity.OccurredAt
+			}
+		}
+		return at
+	}
+	quoted := newest(func(id string) bool { return slices.Contains(quotedIn, id) })
+	return newest(func(id string) bool { return weighed[id] }).After(quoted)
 }
 
 // raiseCeiling is the highest probability a raise may reach: the stage's own,
@@ -215,14 +244,14 @@ func citesTheFuture(in Input, cited []string) bool {
 // quoteFound reports whether the quoted words appear in one cited activity,
 // ignoring case and spacing.
 func quoteFound(in Input, cited []string, quote string) bool {
-	want := normalize(quote)
+	want := deals.QuoteKey(quote)
 	if want == "" {
 		return false
 	}
 	known := in.activityByID()
 	for _, id := range cited {
 		activity, ok := known[id]
-		if ok && strings.Contains(normalize(activity.Subject+"\n"+activity.Body), want) {
+		if ok && strings.Contains(deals.QuoteKey(activity.Subject+"\n"+activity.Body), want) {
 			return true
 		}
 	}
@@ -233,31 +262,30 @@ func buyerMail(a Activity) bool {
 	return a.Kind == string(commonapi.ActivityKindEmail) && a.Direction == string(commonapi.ActivityDirectionInbound) && !a.FromOurSide
 }
 
-func buyerQuoteTime(in Input, cited []string, quote string) (time.Time, bool) {
-	want := normalize(quote)
+// buyerQuoteTime is when the buyer last wrote the quoted words, and every
+// cited message that holds them.
+func buyerQuoteTime(in Input, cited []string, quote string) (time.Time, []string, bool) {
+	want := deals.QuoteKey(quote)
 	if want == "" {
-		return time.Time{}, false
+		return time.Time{}, nil, false
 	}
 	var latest time.Time
-	found := false
+	var holding []string
 	known := in.activityByID()
 	for _, id := range cited {
 		a := known[id]
-		if a.AuthenticatedInbound && buyerMail(a) && strings.Contains(normalize(textlang.OwnWords(a.Body)), want) {
+		if a.AuthenticatedInbound && buyerMail(a) && strings.Contains(deals.QuoteKey(textlang.OwnWords(a.Body)), want) {
 			at := a.ArrivedAt
 			if a.OccurredAt.Before(at) {
 				at = a.OccurredAt
 			}
-			if !found || at.After(latest) {
-				latest, found = at, true
+			if len(holding) == 0 || at.After(latest) {
+				latest = at
 			}
+			holding = append(holding, id)
 		}
 	}
-	return latest, found
-}
-
-func normalize(text string) string {
-	return strings.ToLower(strings.Join(strings.Fields(text), " "))
+	return latest, holding, len(holding) > 0
 }
 
 func correctionOf(kind string) string {

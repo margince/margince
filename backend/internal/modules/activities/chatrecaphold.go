@@ -43,8 +43,8 @@ func (s *Store) HoldChatSummaryTx(ctx context.Context, tx pgx.Tx, id ids.Activit
 	if err != nil {
 		return fmt.Errorf("activities: reading the recap to hold: %w", err)
 	}
-	before := map[string]any{"audience": stored, "audience_reason": storedReason}
-	after := map[string]any{"audience": "selected", "audience_reason": auth.RecapHeldReason}
+	before := map[string]any{auditFieldAudience: stored, auditFieldAudienceReason: storedReason}
+	after := map[string]any{auditFieldAudience: audienceSelected, auditFieldAudienceReason: auth.RecapHeldReason}
 	if err := moveRecapAudienceTx(ctx, tx, id, version, after); err != nil {
 		return err
 	}

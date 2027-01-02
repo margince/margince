@@ -160,17 +160,41 @@ func colleagueParticipantSQL(provedIdentities, contactScope string) string {
 		auth.TrustedOwnDomainsFoldedSQL, ownAddress, workforce.ActivatableMemberSQL("u"), seatAddress, ownContact, seatContact, contactScope)
 }
 
+// ColleaguesOnlyMeetingSQL holds for a meeting whose known attendees are two or
+// more colleagues and nobody else. A room is no attendee, nor is a guest who
+// declined. A mailbox only a provider proved for a seat reads as outside, which
+// keeps the meeting counting. alias is a compile-time identifier.
+func ColleaguesOnlyMeetingSQL(alias string) string {
+	room := "ap.user_id IS NULL AND " + calendarResourceParticipantSQL(scopeUnbounded)
+	outside := outsideParticipantSQL(calendarResourceParticipantSQL(scopeUnbounded), colleagueParticipantSQL("", scopeUnbounded),
+		scopeUnbounded, scopeUnbounded, scopeUnbounded)
+	// OFFSET 0 keeps the planner from copying the outside test into each aggregate.
+	return `(SELECT count(DISTINCT roster.who) FILTER (WHERE NOT roster.room AND NOT roster.outside) >= 2
+	              AND NOT coalesce(bool_or(roster.outside AND NOT roster.declined), false)
+	            FROM (SELECT coalesce(ap.user_id::text, ap.contact_id::text, lower(ap.address)) AS who,
+	                         ap.response IS NOT DISTINCT FROM 'declined' AS declined,
+	                         coalesce(` + room + `, false) AS room, coalesce(` + outside + `, false) AS outside
+	                    FROM activity_participant ap WHERE ap.activity_id = ` + alias + `.id AND ` + auth.ParticipantStandsSQL("ap", alias) + `
+	                  OFFSET 0) roster)`
+}
+
+// outsideParticipantSQL holds when participant row ap is a guest: no seat, room,
+// colleague or employee of the own company. Each scope bounds what it may read.
+func outsideParticipantSQL(resource, colleague, companyScope, contactScope, edgeScope string) string {
+	return `(ap.user_id IS NULL AND NOT ` + resource + ` AND NOT ` + colleague + `
+       AND NOT EXISTS (SELECT 1 FROM relationship emp
+           JOIN company co ON co.id = emp.company_id AND co.is_anchor AND co.archived_at IS NULL AND ` + companyScope + `
+           JOIN contact cs ON cs.id = emp.contact_id AND ` + contactScope + `
+          WHERE emp.contact_id = ap.contact_id AND emp.kind = 'employment' AND emp.archived_at IS NULL
+            AND ` + employment.IsCurrentSQL("emp.ended_at") + ` AND ` + edgeScope + `))`
+}
+
 // Unknown guests keep a meeting in the customer lane; known resources cannot establish an outside party.
 // Contact evidence is scoped to the reader.
 var outsidePartySQL = `((NOT EXISTS (SELECT 1 FROM activity_participant roster
      WHERE roster.activity_id = a.id AND roster.user_id IS NULL))
  OR EXISTS (SELECT 1 FROM activity_participant ap
-     WHERE ap.activity_id = a.id AND ap.user_id IS NULL AND NOT %[1]s AND NOT %[2]s
-       AND NOT EXISTS (SELECT 1 FROM relationship emp
-           JOIN company co ON co.id = emp.company_id AND co.is_anchor AND co.archived_at IS NULL AND %[3]s
-           JOIN contact cs ON cs.id = emp.contact_id AND %[4]s
-          WHERE emp.contact_id = ap.contact_id AND emp.kind = 'employment' AND emp.archived_at IS NULL
-            AND %[5]s AND %[6]s)))`
+     WHERE ap.activity_id = a.id AND %s))`
 
 // outsidePartyClause renders outsidePartySQL for this reader, inside the
 // transaction that reads the seats' proved mailboxes.
@@ -188,8 +212,8 @@ func outsidePartyClause(ctx context.Context, tx pgx.Tx) func(arg func(any) int) 
 		if err != nil {
 			return "", err
 		}
-		return storekit.SQLf(outsidePartySQL, calendarResourceParticipantSQL(contactScope), colleagueParticipantSQL(proved, contactScope),
-			companyScope, contactScope, employment.IsCurrentSQL("emp.ended_at"), edgeScope), nil
+		return storekit.SQLf(outsidePartySQL, outsideParticipantSQL(calendarResourceParticipantSQL(contactScope),
+			colleagueParticipantSQL(proved, contactScope), companyScope, contactScope, edgeScope)), nil
 	}
 }
 

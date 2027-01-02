@@ -205,8 +205,10 @@ func TestOnlyAHumanWhoMayChangeCaptureSettingsReleasesAHeldRecap(t *testing.T) {
 	if err := e.release(t, e.capturer); !errors.Is(err, apperrors.ErrPermissionDenied) {
 		t.Fatalf("a member without the right released it: %v", err)
 	}
-	agent := principal.WithActor(context.Background(), principal.Principal{Type: principal.PrincipalAgent, ID: "agent:x", UserID: e.admin,
-		Permissions: principal.Permissions{Objects: map[string]principal.ObjectGrant{"capture_settings": {Read: true, Update: true}}}})
+	agent := principal.WithActor(context.Background(), principal.Principal{
+		Type: principal.PrincipalAgent, ID: "agent:x", UserID: e.admin,
+		Permissions: principal.Permissions{Objects: map[string]principal.ObjectGrant{"capture_settings": {Read: true, Update: true}}},
+	})
 	if err := e.store().ReleaseHeldChatSummary(agent, ids.ActivityID{UUID: e.note}); !errors.Is(err, apperrors.ErrPermissionDenied) {
 		t.Fatalf("an agent released it: %v", err)
 	}

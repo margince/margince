@@ -1299,6 +1299,8 @@ public.provider_run_category.category document
 public.provider_run_category.provider document
 public.provider_run_reservation.pool document
 public.raw_capture.ask_message_ids exempt system-written thread-qualified provider message keys for clarification questions, with legacy unqualified ids; a guard would serialize each whole row
+public.raw_capture.ask_choice_name exempt system-written name from a contact card a colleague sent, cut to maxChoiceNameRunes before it is stored; a guard would serialize each whole row
+public.raw_capture.ask_choice_user exempt system-written account id or phone digits of the customer a colleague named, as the network spells them; a guard would serialize each whole row
 public.raw_capture.channel_subjects exempt system-written rows on the write path of every change or capture; a guard would serialize each whole row
 public.raw_capture.parts_slim_outcome exempt system-written rows on the write path of every change or capture; a guard would serialize each whole row
 public.raw_capture.source_id exempt system-written rows on the write path of every change or capture; a guard would serialize each whole row

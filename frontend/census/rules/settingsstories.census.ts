@@ -54,7 +54,8 @@ const ACROSS_PAGE_STORIES = new Set([
 // line directly below this one (pinned-count.ts says why).
 // The email signature dialog has a story file beside its row's.
 // The access preview, the model price table, the dialog that removes a currency and the outgoing mail fields each have one.
-export const SETTINGS_STORY_COUNT = 351;
+// The company mail-notes card has a story file beside the member's.
+export const SETTINGS_STORY_COUNT = 352;
 
 // Read off Storybook's own globs, so a new kind of story file joins the corpus.
 const mainPath = join(frontendRoot, ".storybook", "main.ts");

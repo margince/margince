@@ -12,6 +12,7 @@ package compose
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"time"
 
@@ -23,6 +24,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 // newCounterpartyStore builds the contacts store every counterparty-creation path
@@ -182,6 +184,14 @@ func (p contactsEnsurer) EnsureChannelCounterparty(ctx context.Context, in captu
 			return p.store.EnsureHeldChannelCounterparty(ctx, in, activities.SeparateForwardTx)
 		}
 	}
+	var chooser *principal.Principal
+	if !in.Chosen.IsZero() {
+		member, err := p.chooserOf(ctx, in.ChosenBy)
+		if err != nil {
+			return capture.EnsureOutcome{}, err
+		}
+		chooser = &member
+	}
 	res, err := ensure(ctx, contacts.EnsureChannelCounterpartyInput{
 		Identity:            in.Identity,
 		DisplayName:         in.DisplayName,
@@ -191,9 +201,16 @@ func (p contactsEnsurer) EnsureChannelCounterparty(ctx context.Context, in captu
 		CapturedBy:          in.CapturedBy,
 		LinkOnly:            in.LinkOnly,
 		ReviewNameCollision: in.ReviewNameCollision,
+		Chosen:              ids.From[ids.ContactKind](in.Chosen),
+		BindChosen:          in.BindChosen,
+		Decided:             in.Decided,
+		ChosenBy:            chooser,
 	})
 	if errors.Is(err, contacts.ErrActivityNotHeld) {
 		return capture.EnsureOutcome{}, capture.ErrHeldForwardGone
+	}
+	if errors.Is(err, contacts.ErrChosenContactGone) {
+		return capture.EnsureOutcome{}, capture.ErrChosenContactGone
 	}
 	if errors.Is(err, contacts.ErrCounterpartyIsSeat) {
 		return capture.EnsureOutcome{}, nil
@@ -213,10 +230,8 @@ func (p contactsEnsurer) EnsureChannelCounterparty(ctx context.Context, in captu
 	if res.Conflict != nil {
 		p.raiseIdentityConflict(ctx, *res.Conflict, in.Source, in.CapturedBy)
 	}
-	if len(in.LabelIDs) > 0 && !res.ContactID.IsZero() {
-		p.fileChatLabels(ctx, res.ContactID, in.LabelIDs)
-	}
-	return capture.EnsureOutcome{ContactCreated: res.ContactCreated, ContactID: res.ContactID.UUID}, nil
+	labeled := len(in.LabelIDs) > 0 && !res.ContactID.IsZero() && p.fileChatLabels(ctx, res.ContactID, in.LabelIDs)
+	return capture.EnsureOutcome{ContactCreated: res.ContactCreated, ContactID: res.ContactID.UUID, IdentityWithheld: res.IdentityWithheld, Labeled: labeled}, nil
 }
 
 // raiseIdentityConflict is the D8 identity-review half of routing (design
@@ -237,4 +252,21 @@ func (p contactsEnsurer) raiseIdentityConflict(ctx context.Context, conflict con
 			"routed_to", conflict.RoutedTo.String(), "routed_lane", conflict.RoutedLane,
 			"rival", conflict.Rival.String(), "rival_lane", conflict.RivalLane, "err", err)
 	}
+}
+
+// chooserOf is the member who picked the contact a filing names, with their own
+// rights. A member who has left picks nothing.
+func (p contactsEnsurer) chooserOf(ctx context.Context, member ids.UUID) (principal.Principal, error) {
+	var chooser principal.Principal
+	var live bool
+	if err := database.WithTx(ctx, p.pool, func(tx pgx.Tx) (err error) {
+		chooser, live, err = memberPrincipalTx(ctx, tx, member)
+		return err
+	}); err != nil {
+		return principal.Principal{}, fmt.Errorf("compose: reading the rights of the colleague who chose a contact: %w", err)
+	}
+	if !live {
+		return principal.Principal{}, capture.ErrChosenContactGone
+	}
+	return chooser, nil
 }

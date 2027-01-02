@@ -5156,7 +5156,7 @@ export const en = {
     "Monthly rounding changes the total by {difference}. Confirming saves this total.",
   "revenue.title": "Revenue by month",
   "revenue.basis":
-    "Won deals count in full. Open deals use their stage probability. Payments follow the product lines, in the base currency.",
+    "Won deals count in full. Open deals use their own win chance, as on the deal page and in the forecast. Payments follow the product lines, in the base currency.",
   "revenue.from": "First month",
   "revenue.to": "Last month",
   "revenue.csv": "Download CSV",
@@ -17754,6 +17754,7 @@ export const en = {
   "captureActivity.filing.ext.link_only":
     "{unit} asked to file it under an existing contact only",
   "captureActivity.filing.ext.held": "{unit} asked to hold it",
+  "captureActivity.filing.ext.labeled": "{unit} tagged its sender",
   "captureActivity.outcome.deferred_capped": "Not queued",
   "captureActivity.outcome.deferred_sent": "Sent for a sender check",
   "captureActivity.resolution.pending": "Still waiting",
@@ -19906,6 +19907,15 @@ export const en = {
   "aiInstructions.title": "Your notes for mail decisions",
   "aiInstructions.help":
     "Add your own notes on top of the standard mail decision. They apply to your mailbox only. They never change the answer format, a safety rule or who may read a mail.",
+  "aiInstructions.workspaceTitle": "Company notes for mail decisions",
+  "aiInstructions.workspaceHelp":
+    "Company notes for every mailbox; a member’s own notes win on a shared point.",
+  "aiInstructions.workspaceTextLabel": "Company notes",
+  "aiInstructions.workspaceHint":
+    "Up to 600 characters; Clear resets the kinds below too.",
+  "aiInstructions.workspaceChoices":
+    "Choose how each kind of mail counts for your company. With “Margince decides”, each mail is judged on its own.",
+  "aiInstructions.workspaceClear": "Clear company notes",
   "aiInstructions.textLabel": "Your notes",
   "aiInstructions.textHint":
     "Up to 600 characters. The kinds below still apply when this is empty.",
@@ -19922,7 +19932,7 @@ export const en = {
   "aiInstructions.draftCleared": "Notes cleared",
   "aiInstructions.draftFailed": "Your notes could not be saved",
   "aiInstructions.changed": "Last changed {when}",
-  "aiInstructions.neverChanged": "Not changed yet",
+  "aiInstructions.neverChanged": "Nothing saved",
   "aiInstructions.save": "Save",
   "aiInstructions.clear": "Clear my notes",
   "aiInstructions.saved": "Notes saved",
@@ -24260,6 +24270,11 @@ export const en = {
   "changes.check.why.no_rate": "no exchange rate for the currency",
   "changes.check.why.no_owner": "the owner left",
   "changes.check.why.stage_rules": "the stage’s exit criteria do not allow it",
+  "changes.check.why.other_deal": "the buyer’s words are about other work",
+  "changes.check.why.unclear_deal":
+    "the buyer’s words may be about another deal",
+  "changes.check.why.already_weighed": "that message already changed it once",
+  "changes.check.why.newer_message": "a newer message already changed it",
   "changes.check.why.other": "a rule held it back",
   "changes.check.source.mail": "mail",
   "changes.check.source.meetings": "meetings",
