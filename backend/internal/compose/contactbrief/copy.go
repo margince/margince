@@ -100,32 +100,32 @@ var floor = briefPhrases{
 	AnsweredAfterADay: phrase{
 		En: "They answered after a day of silence.",
 		De: "Nach einem Tag ohne Kontakt kam eine Antwort.",
-		Vi: "Họ đã trả lời sau một ngày im lặng.",
+		Vi: "Họ đã trả lời sau một ngày chưa liên lạc.",
 	},
 	AnsweredAfterDays: phrase{
 		En: "They answered after %d days of silence.",
 		De: "Nach %d Tagen ohne Kontakt kam eine Antwort.",
-		Vi: "Họ đã trả lời sau %d ngày im lặng.",
+		Vi: "Họ đã trả lời sau %d ngày chưa liên lạc.",
 	},
 	AnsweredAfterLong: phrase{
 		En: "They answered after a long silence.",
 		De: "Nach langer Zeit ohne Kontakt kam eine Antwort.",
-		Vi: "Họ đã trả lời sau một thời gian dài im lặng.",
+		Vi: "Họ đã trả lời sau một thời gian dài chưa liên lạc.",
 	},
 	QuietForADay: phrase{
 		En: "This relationship has been quiet for a day.",
 		De: "Diese Beziehung ist seit einem Tag ruhig.",
-		Vi: "Mối quan hệ này đã im ắng một ngày.",
+		Vi: "Mối quan hệ này đã một ngày chưa liên lạc.",
 	},
 	QuietForDays: phrase{
 		En: "This relationship has been quiet for %d days.",
 		De: "Diese Beziehung ist seit %d Tagen ruhig.",
-		Vi: "Mối quan hệ này đã im ắng %d ngày.",
+		Vi: "Mối quan hệ này đã %d ngày chưa liên lạc.",
 	},
 	GoneQuiet: phrase{
 		En: "This relationship has gone quiet.",
 		De: "Diese Beziehung ist ruhig geworden.",
-		Vi: "Mối quan hệ này đã trở nên im ắng.",
+		Vi: "Mối quan hệ này đã lâu chưa liên lạc.",
 	},
 	BandMoved: phrase{
 		En: "The relationship moved from %s to %s.",

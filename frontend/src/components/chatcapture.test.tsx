@@ -94,9 +94,19 @@ function stubServer(
       if (pathname === "/v1/channel-providers") {
         return json({
           data: [
+            // Listed first, so a picker that offers it would default to it.
+            {
+              provider: "linkedin_chat",
+              label: "LinkedIn Chat",
+              supplied_by: "unit",
+              credential_model: "per_member",
+              supplies_transport: false,
+              attachments: { max_bytes: 1, max_count: 1 },
+            },
             {
               provider: "whatsapp",
               label: "WhatsApp",
+              supplied_by: "core",
               credential_model: "workspace_bot",
               supplies_transport: false,
               attachments: { max_bytes: 1, max_count: 1 },
@@ -264,6 +274,17 @@ describe("capturing a chat from a screenshot", () => {
     await user.click(await fileButton());
     await waitFor(() => expect(filings(sent)).toHaveLength(1));
     expect(filedBody(sent)).toBe("Lena asked about Thursday.");
+  });
+
+  it("offers the built-in chat apps only", async () => {
+    stubServer(DONE);
+    show();
+    const user = await pickScreenshot();
+
+    await user.click(await screen.findByLabelText(en["chatCapture.channel"]));
+    expect(
+      screen.getAllByRole("option").map((option) => option.textContent),
+    ).toEqual(["WhatsApp"]);
   });
 
   it("says why there is no text and still files the screenshot", async () => {

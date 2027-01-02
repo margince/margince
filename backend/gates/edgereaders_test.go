@@ -150,6 +150,7 @@ var predicateEdgeReads = gatekit.Waive(map[string]string{
 // than the disclosure this change fixes: the sweep's correctness depends on
 // seeing every edge, and it runs as the system principal precisely so it does.
 var lifecycleEdgeReads = gatekit.Waive(map[string]string{
+	"internal/compose/dealverdictscope.go:readDealScopeFacts":                           "the open deals one cited message could also be about, for the nightly verdict under the close-date pass's system principal, and again under the deal row lock inside ApplyVerdict. Names and projects reach the topic check only; a hash of them is what the write compares, and no deal or seat reaches a reader",
 	"internal/compose/dealseats/candidates.go:companyStaff":                             "the deal seats consumer joins current employment to find the deal company's staff under the deal seats consumer's system principal (system:deal_seats). No edge is selected; only matched contact ids leave, to the stakeholder writer",
 	"internal/compose/dealseats/candidates.go:participants":                             "the deal seats consumer joins current employment to keep the participants who work at the deal's company, under the deal seats consumer's system principal (system:deal_seats). No edge is selected; only contact ids leave",
 	"internal/compose/dealseats/write.go:seat":                                          "the seat write asks which contacts ever held a stakeholder edge on the deal, archived ones included, so a removed contact is never added back. Only contact ids leave, to the stakeholder writer",
@@ -242,6 +243,7 @@ var deferredEdgeReads = gatekit.Waive(map[string]string{})
 // calleeGatedEdgeReads: a fragment whose every runner takes the edge gate by a
 // path the census cannot follow, such as a storekit.Field value.
 var calleeGatedEdgeReads = gatekit.Waive(map[string]string{
+	"internal/modules/activities/meetingwith.go:outsideParticipantSQL":                      "whether a meeting participant is a guest, neither a seat nor employed at the own company. Only a boolean leaves it. outsidePartyClause passes the reader's own scopes, and ColleaguesOnlyMeetingSQL is the deal check, which takes only the date of a held meeting from it",
 	"internal/platform/auth/relationshipanchor.go:relationshipAnchorsOf":                    "reads only edges RelationshipVisibleSubset already admitted, to ask write authority over each anchor. The caller asks the object grant first, and no endpoint leaves the package",
 	"internal/modules/activities/transcriptrequest.go:requestedDeal":                        "tests only whether the asking buyer is a stakeholder of one of the deals the call is filed on, to choose between them. A boolean leaves it, never an edge. FileTranscriptRequestTx asks auth.Require for activity create first, under the system principal of the transcript reading.",
 	"internal/modules/contacts/employmentreplacementundo.go:archiveEmploymentReplacementTx": "Undo selects a replacement identity, then visibleRelationship rechecks its edge scope before any human-edit decision. archiveRelationshipTx enforces write authority and liveness; no edge row is returned.",
