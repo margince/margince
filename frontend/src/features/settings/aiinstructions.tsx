@@ -213,7 +213,18 @@ function InstructionForm({
         <Button
           variant="ghost"
           pending={save.isPending}
-          onClick={() => save.mutate({ instruction: "" })}
+          onClick={() =>
+            save.mutate(
+              { instruction: "" },
+              {
+                onSuccess: () => {
+                  setText("");
+                  setBusiness([]);
+                  setNotBusiness([]);
+                },
+              },
+            )
+          }
         >
           {t(
             shared

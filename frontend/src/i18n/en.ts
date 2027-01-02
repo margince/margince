@@ -19911,7 +19911,7 @@ export const en = {
     "Company notes for every mailbox; a member’s own notes win on a shared point.",
   "aiInstructions.workspaceTextLabel": "Company notes",
   "aiInstructions.workspaceHint":
-    "Up to 600 characters; the kinds below still apply when this is empty.",
+    "Up to 600 characters; Clear resets the kinds below too.",
   "aiInstructions.workspaceChoices":
     "Choose how each kind of mail counts for your company. With “Margince decides”, each mail is judged on its own.",
   "aiInstructions.workspaceClear": "Clear company notes",
@@ -19931,7 +19931,7 @@ export const en = {
   "aiInstructions.draftCleared": "Notes cleared",
   "aiInstructions.draftFailed": "Your notes could not be saved",
   "aiInstructions.changed": "Last changed {when}",
-  "aiInstructions.neverChanged": "Not changed yet",
+  "aiInstructions.neverChanged": "Nothing saved",
   "aiInstructions.save": "Save",
   "aiInstructions.clear": "Clear my notes",
   "aiInstructions.saved": "Notes saved",

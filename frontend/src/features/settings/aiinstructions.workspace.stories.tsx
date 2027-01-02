@@ -12,7 +12,7 @@ import {
 import { AiWorkspaceInstructionsPanel } from "./aiinstructions";
 
 const meta: Meta<typeof AiWorkspaceInstructionsPanel> = {
-  title: "Settings/AI/Tasks/Company notes for mail decisions",
+  title: "Settings/AI/AI models/Company notes for mail decisions",
   component: AiWorkspaceInstructionsPanel,
 };
 export default meta;
@@ -51,4 +51,9 @@ export const WorkspaceNotes: Story = {
       </StoryProviders>
     );
   },
+};
+
+export const WorkspaceNotesDark: Story = {
+  ...WorkspaceNotes,
+  globals: { theme: "dark" },
 };

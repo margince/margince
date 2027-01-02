@@ -359,7 +359,7 @@ it("saves the workspace notes through the workspace endpoint", async () => {
   ).toBeInTheDocument();
 });
 
-it.each([["read"], ["update"]])(
+it.each<["read" | "update"]>([["read"], ["update"]])(
   "hides the workspace card from a member holding only the %s grant",
   async (grant) => {
     let asked = false;

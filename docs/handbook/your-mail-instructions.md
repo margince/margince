@@ -14,7 +14,7 @@ Write a short note of up to 600 characters, for example "the weekly vendor bulle
 Not sure what to write? Under **Examples to start from** the card shows four notes. **Add** puts one on a new line in your text, and never replaces what you wrote. Change it as you like: it is your own note now. Nothing is saved until you press **Save**. **Add** is locked when your text already has that example, or when the example does not fit in the 600 characters.
 
 The AI does not see the address a mail came from. Describe what the mail is about, not who sent it.
-Press **Save**. **Clear my notes** removes them again. The card shows when you last changed them.
+Press **Save**. **Clear my notes** removes them again. While notes are saved, the card shows when you last changed them.
 
 A rule applies only when the mail matches. For example, if you exclude marketing newsletters, a customer asking for approval still gets through. A request or promise can still count as work even in a kind of mail you exclude. You can exclude mail on a private subject, such as pay. That changes only your own work list, never who may read the mail.
 
@@ -55,4 +55,4 @@ Margince reads these notes when you press **Polish**, **Shorter**, **Warmer**, *
 <!-- opens: settings/models -->
 An admin who can read and change AI settings also finds a **Company notes for mail decisions** card under Settings → **AI** → **Tasks**. It works like your own card, without the examples: a note of up to 600 characters and a choice for each kind of mail.
 
-The company notes apply to every mailbox and come before each member's own notes, so a member's matching note wins on the same point. They never change the answer format, a check or who may read a mail. **Clear company notes** removes them again. The card shows when they were last changed.
+The company notes apply to every mailbox and come before each member's own notes, so a member's matching note wins on the same point. They never change the answer format, a check or who may read a mail. **Clear company notes** removes them again. Clearing also resets the choice for each kind of mail. While notes are saved, the card shows when they were last changed.
