@@ -586,9 +586,9 @@ has a right to.
 | Job schedules and time limits | `backend/api/jobs.yaml` |
 | A connector to learn from | `extensions/openchannel/` |
 
-An image the text reader cannot judge holds its thread for the owner. Capture does not record whether it was inline, so
-size stands for it: a mail image under `InlineMailImageCeiling` is a signature logo and holds nothing. One of unknown
-size, one named as private and a chat image still hold. A data task opens older threads only logos kept private.
+An image the text reader cannot judge holds its thread for the owner. Capture does not record whether it was inline, so size
+stands for it: a mail image under `InlineMailImageCeiling` is a signature logo and holds nothing. An SVG, an image of unknown
+size, one named as private or as a document and a chat image still hold. A data task opens older threads only logos held.
 
 A reopened thread keeps the message that caused the new question, even while its mailbox is shared
 or held. It stays pending without a model call until the mailbox is classified again.

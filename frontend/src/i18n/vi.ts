@@ -2606,7 +2606,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "systemJob.contact_share": "Yêu cầu chia sẻ liên hệ",
   "systemJob.task_due_date": "Câu hỏi về hạn",
   "systemJob.employer_change": "Câu hỏi về đổi nơi làm việc",
-  "systemJob.deal_clock": "Ngày hoạt động của deal",
+  "systemJob.deal_clock": "Ngày hoạt động gần nhất của deal",
   "systemJob.deal_scout": "Trinh sát deal",
   "systemJob.deal_standing": "Tình trạng deal",
   "systemJob.overnight": "Lượt chạy qua đêm",
