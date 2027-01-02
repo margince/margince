@@ -189,7 +189,7 @@ export const CONCEPT_WORDS: readonly Readonly<{
     // Phụ trách alone is a verb; only as the whole label is it the old noun.
     refused: new RegExp(
       `${word(`${spaced("chủ sở hữu")}|${spaced("người sở hữu")}`).source}|^Phụ\\s+trách`,
-      "u",
+      "iu",
     ),
     exempt: {
       "internalMail.sharedNoHistory": "a shared mailbox is not a record",

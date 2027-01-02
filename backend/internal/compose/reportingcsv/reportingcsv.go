@@ -26,7 +26,7 @@ var Labels = map[string]langcopy.Phrase{
 	"status":             {En: "Status", De: "Status", Vi: "Trạng thái"},
 	"target":             {En: "Goal", De: "Ziel", Vi: "Mục tiêu"},
 	"landing":            {En: "Expected landing", De: "Erwartetes Ergebnis", Vi: "Kết quả dự kiến"},
-	"won":                {En: "Won", De: "Gewonnen", Vi: "Đã thắng"},
+	"won":                {En: "Won", De: "Gewonnen", Vi: "Thắng"},
 	"gap":                {En: "Gap to goal", De: "Abstand zum Ziel", Vi: "Chênh lệch so với mục tiêu"},
 	"remaining":          {En: "Left to win", De: "Noch zu gewinnen", Vi: "Còn phải thắng"},
 	"open_pipeline":      {En: "Open pipeline", De: "Offene Pipeline", Vi: "Pipeline đang mở"},

@@ -107,6 +107,7 @@ var ownerSnapshot = styleSnapshot{
 		`follow-up`,
 		`chào giá`,
 		`ngày đóng`,
+		`đã thắng`,
 		`file`,
 		`website`,
 		`server`,

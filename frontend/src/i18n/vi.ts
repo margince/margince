@@ -1865,9 +1865,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "reporting.compare.colleague_withheldBody":
     "Hiệu suất cá nhân đang tắt, và ngoài bạn chỉ có một đồng nghiệp tạo nên các số liệu này. Chọn một nhóm lớn hơn hoặc cả công ty.",
   "reporting.compare.call_below_won":
-    "Ước tính của quản lý thấp hơn doanh số đã thắng",
+    "Ước tính của quản lý thấp hơn doanh số đã chốt",
   "reporting.compare.call_below_wonBody":
-    "Ước tính cho thấy quý kết thúc thấp hơn doanh số đã thắng, nên không hiển thị khoảng cách hay độ phủ. Cập nhật ước tính để so sánh.",
+    "Ước tính cho thấy quý kết thúc thấp hơn doanh số đã chốt, nên không hiển thị khoảng cách hay độ phủ. Cập nhật ước tính để so sánh.",
   "reporting.compare.apply.period": "Xem quý này",
   "reporting.compare.apply.scope": "Xem một nhóm",
   "reporting.compare.apply.pipeline": "Xem tất cả pipeline",
@@ -1881,7 +1881,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "reporting.compare.basis.weighted": "pipeline có trọng số",
   "reporting.compare.basis.manager_call": "ước tính của quản lý",
   "reporting.compare.remaining": "Còn phải thắng",
-  "reporting.compare.remainingBasis": "Đã thắng {won} trên {target}",
+  "reporting.compare.remainingBasis": "Đã chốt {won} trên {target}",
   "reporting.compare.reached": "Đã đạt mục tiêu",
   "reporting.compare.coverageAll": "Độ phủ, deal dự kiến chốt trong quý này",
   "reporting.compare.coverageBasis":
@@ -1948,7 +1948,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "reporting.cohortEmpty": "Không có deal nào vào giai đoạn trong kỳ này.",
   "reporting.cohortNoArrivals": "Không có lead nào đến trong kỳ này.",
   "reporting.cohortOutcome.advanced": "Giai đoạn sau",
-  "reporting.cohortOutcome.won": "Đã thắng",
+  "reporting.cohortOutcome.won": "Thắng",
   "reporting.cohortOutcome.lost": "Thất bại",
   "reporting.cohortOutcome.regressed": "Đã lùi lại",
   "reporting.cohortOutcome.left_pipeline": "Pipeline khác",
@@ -2539,7 +2539,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "magic.why.forecast_date":
     "Ước tính chưa được xác nhận; không có cơ sở đã ghi lại phù hợp để hiển thị.",
   "magic.why.forecast_date_basis":
-    "Ước tính chưa được xác nhận từ {sample_count} deal đã thắng: trung vị {median_days} ngày mỗi giai đoạn, còn {remaining_stages} giai đoạn.",
+    "Ước tính chưa được xác nhận từ {sample_count} deal đã chốt: trung vị {median_days} ngày mỗi giai đoạn, còn {remaining_stages} giai đoạn.",
   "magic.undescribed": "Hoạt động chưa được mô tả",
   "theme.toDark": "Giao diện tối",
   "theme.toLight": "Giao diện sáng",
@@ -3421,10 +3421,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "board.chance": "{percent} khả năng",
   "board.chanceTip":
     "Khả năng thắng thông thường ở giai đoạn này. Mỗi deal có thể có khả năng riêng.",
-  "board.won": "Đã thắng",
+  "board.won": "Thắng",
   "board.lost": "Đã thất bại",
-  "board.wonCount_one": "{count} deal đã thắng",
-  "board.wonCount_other": "{count} deal đã thắng",
+  "board.wonCount_one": "{count} deal đã chốt",
+  "board.wonCount_other": "{count} deal đã chốt",
   "board.lostCount_one": "{count} deal đã thất bại",
   "board.lostCount_other": "{count} deal đã thất bại",
   "deal.card.moreContacts_one": "thêm 1 liên hệ",
@@ -7407,7 +7407,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "deal.commercialContext": "Bối cảnh thương mại",
 
   "deal.closedAmountKept":
-    "Deal đã thắng hoặc thất bại giữ nguyên giá. Hãy mở lại deal trước khi gỡ giá.",
+    "Deal đã chốt hoặc thất bại giữ nguyên giá. Hãy mở lại deal trước khi gỡ giá.",
   "deal.arrFromOffer": "ARR theo báo giá đã được chấp nhận",
   "deal.brief": "Tóm tắt deal",
   "deal.briefHint": "Nhu cầu khách hàng, phạm vi và kết quả mong muốn.",
@@ -7607,7 +7607,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "deals.bulkStagePick": "Chọn giai đoạn",
   "deals.bulkMove": "Chuyển",
   "deals.closedNoBulk":
-    "Deal đã thắng hoặc đã thất bại không nằm trong thay đổi hàng loạt.",
+    "Deal đã chốt hoặc đã thất bại không nằm trong thay đổi hàng loạt.",
   "deals.archivedNoBulk":
     "Deal trong kho lưu trữ không nằm trong thay đổi hàng loạt.",
   "bulk.archivedNoBulk":
@@ -7747,7 +7747,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "bulk.stateStageUnnamed": "Một giai đoạn",
   "bulk.reason.no_change_stage": "Đã ở giai đoạn này",
   "bulk.refusal.deal_closed":
-    "Deal đã thắng hoặc thất bại được chuyển riêng từng cái",
+    "Deal đã chốt hoặc thất bại được chuyển riêng từng cái",
   "bulk.refusal.stage_not_in_pipeline": "Giai đoạn thuộc pipeline khác",
   "worklist.bulk.selectAll_one": "Chọn {count} việc đang hiển thị",
   "worklist.bulk.selectAll_other": "Chọn {count} việc đang hiển thị",
@@ -10015,7 +10015,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "analytics.accounts.engagedSeats": "Liên hệ gắn bó",
   "analytics.accounts.seatsOf": "{engaged} trên {named}",
   "analytics.accounts.openDeals": "Deal đang mở",
-  "analytics.accounts.wonDeal": "Deal đã thắng",
+  "analytics.accounts.wonDeal": "Deal đã chốt",
   "analytics.accounts.lastExchange": "Trao đổi gần nhất",
   "analytics.accounts.never": "Chưa bao giờ",
   "analytics.accounts.daysAgo": "{date}, {days} ngày trước",
@@ -10025,7 +10025,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "analytics.accounts.factStage": "Deal đang ở giai đoạn {stage}.",
   "analytics.accounts.factOpen_one": "{count} deal đang mở ở công ty này.",
   "analytics.accounts.factOpen_other": "{count} deal đang mở ở công ty này.",
-  "analytics.accounts.factWon": "{deal} đã thắng vào {date}.",
+  "analytics.accounts.factWon": "{deal} đã chốt vào {date}.",
   "analytics.accounts.factInbound": "Họ viết lần cuối: {date}.",
   "analytics.accounts.factOutbound": "Bạn viết lần cuối: {date}.",
   // The Questions section: a question composed from the seat's own analytics
@@ -18939,7 +18939,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "forecast.accuracy.fewDeals_one": "{count} deal, quá ít để nêu tỷ lệ",
   "forecast.accuracy.fewDeals_other": "{count} deal, quá ít để nêu tỷ lệ",
   "forecast.accuracy.landings":
-    "Các quý đã kết thúc: dự báo nói gì bốn tuần trước khi hết quý so với số đã thắng.",
+    "Các quý đã kết thúc: dự báo nói gì bốn tuần trước khi hết quý so với số đã chốt.",
   "forecast.accuracy.landing": "Dự báo {said}, thắng {landed}",
   "forecast.accuracy.saidOn": "Dự báo ngày {date}",
   "forecast.landingSection": "Điểm kết thúc kỳ này",
@@ -23452,7 +23452,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "project.standing.event.due": "hạn {date}",
   "project.standing.event.lastUpdate": "{date} · cập nhật gần nhất",
   "project.more.contacts": "Công ty và liên hệ",
-  "project.wonDealValue": "Giá trị deal đã thắng",
+  "project.wonDealValue": "Giá trị deal đã chốt",
   "project.deals.openAt": "Đang mở · {stage}",
   "project.deals.wonOn": "Thắng ngày {date}",
   "project.deals.lostOn": "Thất bại ngày {date}",
@@ -26238,11 +26238,11 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "analytics.overview.chartTabs": "Biểu đồ",
   "analytics.lead.share": "{percent}% mục tiêu",
   "analytics.lead.meter":
-    "Đã thắng {won} và {landing} tính theo {basis}, trên mục tiêu {target}",
+    "Đã chốt {won} và {landing} tính theo {basis}, trên mục tiêu {target}",
   "analytics.lead.meterUnknown":
-    "Đã thắng {won} và dự kiến {landing}, trên mục tiêu {target}",
-  "analytics.hero.chart.won": "Doanh số đã thắng trong kỳ",
-  "analytics.hero.key.won": "Doanh số đã thắng",
+    "Đã chốt {won} và dự kiến {landing}, trên mục tiêu {target}",
+  "analytics.hero.chart.won": "Doanh số đã chốt trong kỳ",
+  "analytics.hero.key.won": "Doanh số đã chốt",
   "analytics.hero.key.goal": "Mục tiêu",
   "analytics.hero.openForecast": "Mở dự báo",
   "analytics.outlook.valuedCount": "Định giá {included}/{eligible}",
@@ -26258,7 +26258,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "analytics.assessment.evidenceTitle": "Đánh giá dựa trên điều gì",
   "analytics.decisions.title": "Quyết định từ lần xem xét trước",
   "analytics.decisions.purpose":
-    "Mỗi quyết định là một việc cần làm trên deal, do một người phụ trách, với ngày xem lại. Hoàn thành ghi nhận công việc, không phải một deal đã thắng.",
+    "Mỗi quyết định là một việc cần làm trên deal, do một người phụ trách, với ngày xem lại. Hoàn thành ghi nhận công việc, không phải một deal đã chốt.",
   "analytics.decisions.record": "Ghi quyết định",
   "analytics.decisions.review": "Xem lại các quyết định",
   "analytics.decisions.none": "Chưa ghi quyết định nào.",
@@ -27706,7 +27706,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "mcpApps.fc.title": "Dự báo",
   "mcpApps.fc.period": "{from} đến {to}",
   "mcpApps.fc.weighted": "đã tính trọng số",
-  "mcpApps.fc.sentence": "{won} đã thắng và {open} còn mở, trên {deals}.",
+  "mcpApps.fc.sentence": "{won} đã chốt và {open} còn mở, trên {deals}.",
   "mcpApps.fc.likely": "Có khả năng",
   "mcpApps.fc.open": "Đang mở",
   "mcpApps.fc.scopeLimited":
@@ -27928,7 +27928,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "daily.moved.work": "Công việc gần đây",
   "daily.moved.title": "Những gì bạn đã đẩy tiến",
   "daily.moved.advanced": "Đã tiến thêm",
-  "daily.moved.won": "Đã thắng",
+  "daily.moved.won": "Thắng",
   "daily.moved.qualified": "Đã đủ điều kiện",
   "daily.deals.total_one": "{priced} trong {count} có giá trị · {amount}",
   "daily.deals.total_other": "{priced} trong {count} có giá trị · {amount}",

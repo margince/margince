@@ -277,7 +277,7 @@ one that does stays plain, held by the reviewer in the sense its row gives.
 | Follow-up | việc tiếp theo; the verb follow up is liên hệ lại | `follow-up`; theo dõi for a follow-up (it is watch) |
 | Priced offer, quote | báo giá | `chào giá` |
 | Close date; a closed deal, won or lost; close as an outcome | ngày chốt (ngày chốt dự kiến); đã đóng; kết thúc | `ngày đóng` (ngày đóng cửa keeps it); chốt for a deal closed won or lost |
-| A won deal, won value; the outcome pair; win rate | đã chốt (deal đã chốt, doanh số đã chốt); Thắng / Thất bại as the outcome or stage-type label; tỷ lệ thắng | đã thắng for a won deal or amount |
+| A won deal, won value; the outcome pair; win rate | đã chốt (deal đã chốt, doanh số đã chốt); Thắng / Thất bại as the outcome or stage-type label; tỷ lệ thắng | `đã thắng` |
 | File | tệp | `file` |
 | Website | trang web | `website` |
 | Server | máy chủ | `server` |

@@ -55,7 +55,7 @@ var Definitions = map[commonapi.ReportingMetricID]langcopy.Phrase{
 	"bookings_won": {
 		En: "The total value of deals won with a close date in the period you picked, credited to the deal's current owner. Example: a €10,000 deal marked won on 12 March counts in March, even if its expected close date was in April.",
 		De: "Der Gesamtwert der gewonnenen Deals mit einem Abschlussdatum im gewählten Zeitraum, gutgeschrieben der Person, die den Deal jetzt verantwortet. Beispiel: Ein Deal über 10.000 €, gewonnen am 12. März, zählt im März, auch wenn der erwartete Abschluss im April lag.",
-		Vi: "Tổng giá trị các deal đã thắng có ngày chốt trong khoảng thời gian bạn chọn, tính cho người đang phụ trách deal. Ví dụ: deal 10.000 € thắng ngày 12.03 được tính vào tháng 3, kể cả khi ngày chốt dự kiến là tháng 4.",
+		Vi: "Tổng giá trị các deal đã chốt có ngày chốt trong khoảng thời gian bạn chọn, tính cho người đang phụ trách deal. Ví dụ: deal 10.000 € thắng ngày 12.03 được tính vào tháng 3, kể cả khi ngày chốt dự kiến là tháng 4.",
 	},
 	"closed_win_rate": {
 		En: "Of the deals won or lost with a close date in the period you picked, the share that was won, credited to the deal's current owner. Example: 6 deals won and 4 lost in March give a win rate of 60%.",
@@ -90,7 +90,7 @@ var Definitions = map[commonapi.ReportingMetricID]langcopy.Phrase{
 	"forecast_landing": {
 		En: "Where this fiscal quarter is expected to finish, meaning the deals already won this quarter plus the open deals the projection basis adds. Example: €40,000 won so far plus €25,000 in committed deals with confirmed close dates give a landing of €65,000.",
 		De: "Wo dieses Geschäftsquartal voraussichtlich endet, also die in diesem Quartal gewonnenen Deals plus die offenen Deals, die die Grundlage der Hochrechnung hinzunimmt. Beispiel: 40.000 € bereits gewonnen plus 25.000 € aus Commit-Deals mit bestätigtem Abschlussdatum ergeben ein erwartetes Ergebnis von 65.000 €.",
-		Vi: "Con số quý tài chính này dự kiến đạt được, gồm các deal đã thắng trong quý cộng với các deal đang mở mà cơ sở tính dự kiến cộng vào. Ví dụ: đã thắng 40.000 € cộng 25.000 € từ các deal Commit có ngày chốt đã xác nhận cho kết quả dự kiến 65.000 €.",
+		Vi: "Con số quý tài chính này dự kiến đạt được, gồm các deal đã chốt trong quý cộng với các deal đang mở mà cơ sở tính dự kiến cộng vào. Ví dụ: đã chốt 40.000 € cộng 25.000 € từ các deal Commit có ngày chốt đã xác nhận cho kết quả dự kiến 65.000 €.",
 	},
 	"leads_created": {
 		En: "The number of leads that came in during the period you picked, counted on the day each was created and credited to the lead's current owner. Example: a lead created on 2 May counts once in May, even after it is qualified or disqualified.",
@@ -140,7 +140,7 @@ var Definitions = map[commonapi.ReportingMetricID]langcopy.Phrase{
 	"stage_conversion": {
 		En: "Of the deals that entered a stage during the period you picked, the share that next moved to a later stage or was won, out of those that have left the stage since. Deals still in the stage are shown apart and never count as lost. Example: 10 deals entered Demo in May, 4 moved on, 1 was won, 3 were lost and 2 are still in Demo, so Demo shows 5 of 8.",
 		De: "Von den Deals, die im gewählten Zeitraum in eine Phase gekommen sind, der Anteil derer, die danach in eine spätere Phase gewechselt sind oder gewonnen wurden, gemessen an denen, die die Phase seitdem verlassen haben. Deals, die noch in der Phase sind, stehen getrennt und zählen nie als verloren. Beispiel: Im Mai kommen 10 Deals in die Phase Demo, 4 gehen weiter, 1 wird gewonnen, 3 gehen verloren und 2 sind noch in Demo, also zeigt Demo 5 von 8.",
-		Vi: "Trong các deal vào một giai đoạn trong khoảng thời gian bạn chọn, phần deal sau đó sang giai đoạn sau hoặc đã thắng, trên số deal đã rời giai đoạn đó. Deal vẫn còn trong giai đoạn được hiển thị riêng và không bao giờ bị tính là thua. Ví dụ: tháng 5 có 10 deal vào giai đoạn Demo, 4 deal đi tiếp, 1 deal thắng, 3 deal thua và 2 deal vẫn ở Demo, nên Demo hiển thị 5 trên 8.",
+		Vi: "Trong các deal vào một giai đoạn trong khoảng thời gian bạn chọn, phần deal sau đó sang giai đoạn sau hoặc đã chốt, trên số deal đã rời giai đoạn đó. Deal vẫn còn trong giai đoạn được hiển thị riêng và không bao giờ bị tính là thua. Ví dụ: tháng 5 có 10 deal vào giai đoạn Demo, 4 deal đi tiếp, 1 deal thắng, 3 deal thua và 2 deal vẫn ở Demo, nên Demo hiển thị 5 trên 8.",
 	},
 	"lead_cohort_outcomes": {
 		En: "Of the leads that arrived during the period you picked, the share since qualified or handed on and accepted, out of those that reached an outcome; leads still open are shown apart and never count as lost. Example: 20 leads arrived in May, 3 were handed on and accepted, 4 qualified, 5 disqualified and 8 are still open, so May shows 7 of 12.",
@@ -160,7 +160,7 @@ var Definitions = map[commonapi.ReportingMetricID]langcopy.Phrase{
 	"bookings_mix": {
 		En: "The value of deals won in the period you picked, split by what each product sold is: software, implementation or other, with the part of a deal no product carries shown as unallocated. The split reads the accepted offer's lines, or the products set by hand on the deal. Example: a €10,000 deal won in May with €7,000 of software and €3,000 of implementation on its accepted offer counts €7,000 under software and €3,000 under implementation.",
 		De: "Der Wert der im gewählten Zeitraum gewonnenen Deals, aufgeteilt danach, was jedes verkaufte Produkt ist: Software, Umsetzung oder Sonstiges. Der Teil eines Deals, der keinem Produkt zugeordnet ist, steht als nicht zugeordnet. Die Aufteilung liest die Positionen des angenommenen Angebots oder die am Deal von Hand gesetzten Produkte. Beispiel: Ein im Mai gewonnener Deal über 10.000 € mit 7.000 € Software und 3.000 € Umsetzung im angenommenen Angebot zählt 7.000 € unter Software und 3.000 € unter Umsetzung.",
-		Vi: "Giá trị các deal đã thắng trong khoảng thời gian bạn chọn, chia theo loại của từng sản phẩm đã bán: phần mềm, triển khai hoặc khác; phần của deal không gắn với sản phẩm nào hiển thị là chưa phân bổ. Việc chia đọc từ các dòng của báo giá đã chấp nhận, hoặc từ các sản phẩm đặt thủ công trên deal. Ví dụ: deal 10.000 € thắng vào tháng 5 với 7.000 € phần mềm và 3.000 € triển khai trong báo giá đã chấp nhận được tính 7.000 € vào phần mềm và 3.000 € vào triển khai.",
+		Vi: "Giá trị các deal đã chốt trong khoảng thời gian bạn chọn, chia theo loại của từng sản phẩm đã bán: phần mềm, triển khai hoặc khác; phần của deal không gắn với sản phẩm nào hiển thị là chưa phân bổ. Việc chia đọc từ các dòng của báo giá đã chấp nhận, hoặc từ các sản phẩm đặt thủ công trên deal. Ví dụ: deal 10.000 € thắng vào tháng 5 với 7.000 € phần mềm và 3.000 € triển khai trong báo giá đã chấp nhận được tính 7.000 € vào phần mềm và 3.000 € vào triển khai.",
 	},
 	"qualified_opportunities_created": {
 		En: "The number of distinct deals that entered a qualifying stage of the reporting framework during the period you picked, each counted once. With a sales initiative chosen, only the deals a member lead was promoted into after the launch count: membership says a deal belongs, never that the effort made it. Example: 12 deals reached Qualification in May, so May shows 12.",
@@ -198,7 +198,7 @@ var Attribution = map[commonapi.ReportingMetricID]langcopy.Phrase{
 	"closed_win_rate": {
 		En: "Credit goes to the deal's current owner and pipeline; a reopened deal counts again only once it is won or lost anew.",
 		De: "Gutgeschrieben wird der aktuell verantwortlichen Person und der aktuellen Pipeline des Deals; ein wiedereröffneter Deal zählt erst wieder, wenn er erneut gewonnen oder verloren ist.",
-		Vi: "Kết quả tính cho người đang phụ trách và pipeline hiện tại của deal; deal được mở lại chỉ được tính lại khi đã thắng hoặc thua lần nữa.",
+		Vi: "Kết quả tính cho người đang phụ trách và pipeline hiện tại của deal; deal được mở lại chỉ được tính lại khi đã chốt hoặc thua lần nữa.",
 	},
 	"open_pipeline": {
 		En: "Credit goes to the deal's current owner and pipeline, as they are at the moment the figure is read.",
@@ -331,7 +331,7 @@ var Incomplete = map[commonapi.ReportingMetricID]langcopy.Phrase{
 	"bookings_won": {
 		En: "Only deals you may see are counted; a won deal with no amount, or with no exchange rate into the reporting currency, adds nothing and marks the figure as partial.",
 		De: "Gezählt werden nur Deals, die du sehen darfst; ein gewonnener Deal ohne Betrag oder ohne Wechselkurs in die Berichtswährung fließt nicht in den Wert ein, und die Zahl gilt dann als unvollständig.",
-		Vi: "Chỉ tính các deal bạn được phép xem; deal đã thắng không có giá trị hoặc không có tỷ giá sang đồng tiền báo cáo sẽ không được cộng vào và số liệu được đánh dấu là độ phủ một phần.",
+		Vi: "Chỉ tính các deal bạn được phép xem; deal đã chốt không có giá trị hoặc không có tỷ giá sang đồng tiền báo cáo sẽ không được cộng vào và số liệu được đánh dấu là độ phủ một phần.",
 	},
 	"closed_win_rate": {
 		En: "No rate is shown when fewer than 5 deals closed in the period, or when details of some of them are hidden from you.",
@@ -436,7 +436,7 @@ var Incomplete = map[commonapi.ReportingMetricID]langcopy.Phrase{
 	"bookings_mix": {
 		En: "Only deals you may see are counted; a won deal with no accepted offer and no products set by hand counts whole as unallocated, an allocation in another currency than the deal's has no value, and a deal whose amount is unknown adds nothing.",
 		De: "Gezählt werden nur Deals, die du sehen darfst; ein gewonnener Deal ohne angenommenes Angebot und ohne von Hand gesetzte Produkte zählt ganz als nicht zugeordnet, eine Zuordnung in einer anderen Währung als der des Deals hat keinen Wert, und ein Deal ohne bekannten Betrag trägt nichts bei.",
-		Vi: "Chỉ tính các deal bạn được phép xem; deal đã thắng không có báo giá được chấp nhận và không có sản phẩm đặt thủ công được tính toàn bộ là chưa phân bổ, phân bổ bằng loại tiền khác với deal không có giá trị, và deal không rõ số tiền không đóng góp gì.",
+		Vi: "Chỉ tính các deal bạn được phép xem; deal đã chốt không có báo giá được chấp nhận và không có sản phẩm đặt thủ công được tính toàn bộ là chưa phân bổ, phân bổ bằng loại tiền khác với deal không có giá trị, và deal không rõ số tiền không đóng góp gì.",
 	},
 	"qualified_opportunities_created": {
 		En: "Only deals you may see are counted; nothing counts before qualifying stages were set up, and a deal whose qualifying entry was reversed is left out.",
