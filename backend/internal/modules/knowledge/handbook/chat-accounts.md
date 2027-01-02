@@ -54,6 +54,15 @@ Margince asks in the same chat, from the same company account.
 5. Margince finds the customer's contact, or creates it, and files every message of the set on it. The account tells you, for example: "Filed 3 messages on Anna Weber."
 6. You are recorded as the one who passed them on.
 
+### What if I know more than one contact with that name?
+When no contact holds the customer's number or account yet, but contacts you may see have the same name, Margince asks which one it is before it files anything or creates a contact. For example: "I know 1 contact with this name: Anna Weber, COO at Example Ltd. Is it them? Reply 1, or NEW for a new contact." With several, it lists up to 5, numbered, the last active first. Each line holds the name, job title and company, and a link to the contact in Margince.
+
+- Reply with a number to file every message of the set on that contact. Margince also adds the customer's number or account to it, so their next forwarded message is filed without a question.
+- Reply **NEW** to create a new contact. No duplicate review is queued, because you decided. **NEU** and **MỚI** work too.
+- Any other reply repeats the choices once. If you never answer, the messages wait and are deleted after 7 days, as with an unanswered question.
+
+If you may see the contact you chose but not change it, the messages are filed there without the number or account, and the account says so. A contact archived since the question is not used. Contacts you may not see are never listed. If all of them are hidden from you, Margince creates the contact as before.
+
 Send messages from one customer at a time. Wait for that question before sending another customer's messages.
 
 The question, your reply and any copy of them that the network sends back are not customer messages. They never show in a customer's history and never create a contact. Margince deletes the stored copies once it has used them.
@@ -80,7 +89,8 @@ Once your account is confirmed, the company account answers what you send it. Th
 | A Telegram forward that names the customer | "Filed on" and the name of the contact |
 | A Telegram forward from a colleague | How to file a message |
 | A contact card or words of your own before the question comes | A note that says when the question comes. Reply to the question with the card |
-| A contact card or phone number that files the set | "Filed on" and the name of the contact, with the number of messages when there are several |
+| A contact card or phone number that files the set | "Filed on" and the name of the contact, with the number of messages when there are several, and a link to the contact |
+| A contact card or phone number of a customer with a name you already know | The contacts with that name, to reply with a number or NEW |
 | A second reply to the same question, or a reply after you filed the set by hand | A note that it was already filed, and how to change it |
 | Words of your own while no question waits | How to file a message |
 | Words that are no answer, or a colleague's card, while a question waits | "Nothing was filed", and what to reply with instead. It comes for each such reply, up to three times for a set |
@@ -89,7 +99,7 @@ If the question comes before the note about a new set, you get the question only
 
 Some answers come at most three times each in an hour. They are how to file a message, the note that a set was already filed, and the list of sets.
 
-The account names a contact only if you may read that contact in Margince. If you may not, or the messages are not on one contact, it says they are filed and names nobody.
+The account names a contact, and links it in Margince, only if you may read that contact there. If you may not, or the messages are not on one contact, it says they are filed and names nobody.
 
 To change where a message is filed, find it in **History**. Open **More actions** on it and choose **File under another record…**.
 

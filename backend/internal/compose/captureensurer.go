@@ -191,9 +191,15 @@ func (p contactsEnsurer) EnsureChannelCounterparty(ctx context.Context, in captu
 		CapturedBy:          in.CapturedBy,
 		LinkOnly:            in.LinkOnly,
 		ReviewNameCollision: in.ReviewNameCollision,
+		Chosen:              ids.From[ids.ContactKind](in.Chosen),
+		BindChosen:          in.BindChosen,
+		Decided:             in.Decided,
 	})
 	if errors.Is(err, contacts.ErrActivityNotHeld) {
 		return capture.EnsureOutcome{}, capture.ErrHeldForwardGone
+	}
+	if errors.Is(err, contacts.ErrChosenContactGone) {
+		return capture.EnsureOutcome{}, capture.ErrChosenContactGone
 	}
 	if errors.Is(err, contacts.ErrCounterpartyIsSeat) {
 		return capture.EnsureOutcome{}, nil

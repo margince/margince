@@ -51,6 +51,13 @@ type EnsureChannelCounterpartyInput struct {
 	// and creates none.
 	LinkOnly            bool
 	ReviewNameCollision bool
+	// Chosen is the contact a colleague picked for an account nothing is bound to.
+	// An account bound since still wins. BindChosen saves the account on Chosen.
+	Chosen     ids.ContactID
+	BindChosen bool
+	// Decided says a colleague chose a new contact over its namesakes, so no
+	// review pair is filed for them.
+	Decided bool
 }
 
 // EnsureChannelCounterpartyResult reports what the ensure did. It carries no
@@ -71,6 +78,8 @@ type EnsureChannelCounterpartyResult struct {
 	// happened; raising the identity review is the caller's job precisely so
 	// a failure to raise it can never fail this ensure.
 	Conflict *LaneConflict
+	// IdentityWithheld says the message is filed on Chosen without the account.
+	IdentityWithheld bool
 }
 
 // EnsureChannelCounterparty resolves-or-creates the contact behind one inbound
@@ -140,6 +149,9 @@ func (s *Store) ensureChannelCounterpartyTx(ctx context.Context, tx pgx.Tx, in E
 	}
 	if res.Unresolved {
 		return res, nil
+	}
+	if res.IdentityWithheld {
+		return res, s.linkActivityToContact(ctx, tx, in.ActivityID, res.ContactID)
 	}
 	if !res.LeadID.IsZero() {
 		allowed, err := mayReadLead(ctx)
@@ -220,6 +232,9 @@ func (s *Store) resolveChannelContact(ctx context.Context, tx pgx.Tx, in EnsureC
 		return nil
 	}
 
+	if !in.Chosen.IsZero() {
+		return settleChosenContact(ctx, tx, in, res)
+	}
 	if in.LinkOnly {
 		res.Unresolved = true
 		return nil
@@ -357,7 +372,7 @@ func (s *Store) recordChannelDedupeCandidate(ctx context.Context, tx pgx.Tx, in 
 			RoutedTo: id, Rival: match.ContactID, RoutedLane: laneChannelIdentity, RivalLane: lanePhone,
 		}, in.Source, in.CapturedBy)
 	}
-	if match.Decision != DecisionFuzzyReview && match.Decision != DecisionNameCollisionReview {
+	if in.Decided || (match.Decision != DecisionFuzzyReview && match.Decision != DecisionNameCollisionReview) {
 		return false, nil
 	}
 	var incumbentName string

@@ -1,0 +1,290 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package capture
+
+// A colleague who names a customer sharing a name with contacts they may see is
+// asked which one it is. The reply picks one by number, or asks for a new one.
+// Nothing is filed and no contact is made before that reply.
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strconv"
+	"strings"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/pendingforward"
+	"github.com/margince/margince/backend/internal/shared/kernel/textcut"
+	"github.com/margince/margince/backend/internal/shared/ports/connector"
+)
+
+// maxChoices bounds the contacts one question lists, and maxChoiceNameRunes
+// the card's name kept while the colleague chooses.
+const (
+	maxChoices         = 5
+	maxChoiceNameRunes = 200
+)
+
+// ErrChosenContactGone answers a filing on a contact archived since it was
+// chosen. Nothing was filed, and the colleague is asked again.
+var ErrChosenContactGone = errors.New("capture: the chosen contact is archived")
+
+// ContactChoices answers, with one member's own rights, which contacts the
+// customer an answer names could be.
+type ContactChoices interface {
+	// Namesakes lists the contacts the member may see that are named alike, the
+	// last active first. It is empty when a contact already holds the account.
+	Namesakes(ctx context.Context, member ids.UUID, customer connector.ChannelIdentity, name string, limit int) ([]ids.UUID, error)
+	// Chosen is the live contact the member's pick stands for now, zero when it
+	// is archived or hidden from them. editable says they may change it.
+	Chosen(ctx context.Context, member, contact ids.UUID) (settled ids.UUID, editable bool, err error)
+}
+
+// WithContactChoices returns a copy that asks which contact a namesake answer
+// means. A sink with none files every answer on the contact the ensure finds.
+func (s *Sink) WithContactChoices(choices ContactChoices) *Sink {
+	c := *s
+	c.choices = choices
+	return &c
+}
+
+// answerFiling is what a colleague decided about the customer they named. The
+// zero value lets the ensure find or make the contact, as for no question.
+type answerFiling struct {
+	chosen  ids.UUID
+	bind    bool
+	decided bool
+}
+
+func (f answerFiling) withheld() bool { return !f.chosen.IsZero() && !f.bind }
+
+func (s *Sink) namesakes(ctx context.Context, member ids.UUID, customer connector.ChannelIdentity, name string) ([]ids.UUID, error) {
+	if s.choices == nil {
+		return nil, nil
+	}
+	alike, err := s.choices.Namesakes(ctx, member, customer, name, maxChoices)
+	if err != nil {
+		return nil, fmt.Errorf("capture: listing the contacts named like the customer: %w", err)
+	}
+	return alike, nil
+}
+
+// askWhichContact keeps the customer on the batch's held forwards and notes the
+// question the member is owed, then uses up the answer. A redelivered answer
+// changes nothing.
+func (s *Sink) askWhichContact(ctx context.Context, binding connector.ChatBinding, msg connector.ChatMessage, member ids.UUID,
+	batch []askedMessage, customer connector.ChannelIdentity, name string, alike []ids.UUID,
+) error {
+	return s.db.Tx(ctx, func(tx pgx.Tx) error {
+		noted, err := noteNoticeTx(ctx, tx, binding, msg, owedNotice{member: member, kind: noticeChoose, forward: batch[0].activity})
+		if err != nil {
+			return err
+		}
+		if noted {
+			if _, err := tx.Exec(ctx, `UPDATE raw_capture r SET ask_choice_user = $2, ask_choice_name = $3, ask_choice_contacts = $4, ask_choice_retold_at = NULL
+				  FROM activity a WHERE a.raw_capture_id = r.id AND a.id = ANY($1) AND `+pendingforward.Predicate("a"),
+				activitiesOf(batch), customer.ChannelUserID, textcut.Runes(name, maxChoiceNameRunes), alike); err != nil {
+				return fmt.Errorf("capture: keeping the contacts a member chooses between: %w", err)
+			}
+		}
+		return deleteReply(ctx, tx, msg.StoredOriginal)
+	})
+}
+
+// choiceForward is one held forward of a batch waiting for its contact.
+type choiceForward struct {
+	askedMessage
+	customer, name string
+	contacts       []ids.UUID
+	retold, quoted bool
+}
+
+// consumeChoice takes a member's reply to the question which contact is meant.
+// A number files the batch there, and a word for new files it on a new contact.
+// Anything else repeats the choices once. It reports false when no choice waits.
+func (s *Sink) consumeChoice(ctx context.Context, binding connector.ChatBinding, msg connector.ChatMessage) (bool, error) {
+	if s.choices == nil {
+		return false, nil
+	}
+	var member ids.UUID
+	var waiting []choiceForward
+	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
+		var isMember bool
+		var err error
+		member, isMember, err = s.members.MemberOf(ctx, tx, binding.Provider, binding.AccountScope, msg.Counterparty.UserID)
+		if err != nil || !isMember {
+			return err
+		}
+		waiting, err = waitingChoicesTx(ctx, tx, member, binding, msg)
+		return err
+	})
+	if err != nil || len(waiting) == 0 {
+		return false, err
+	}
+	batch := chosenBatch(waiting)
+	first := batch[0]
+	customer := customerIdentity(binding, first.customer)
+	pick, fresh := parseChoice(msg.Body, len(first.contacts))
+	filing := answerFiling{decided: true}
+	if pick > 0 {
+		if filing.chosen, filing.bind, err = s.choices.Chosen(ctx, member, first.contacts[pick-1]); err != nil {
+			return false, fmt.Errorf("capture: checking the contact a member chose: %w", err)
+		}
+	}
+	if pick > 0 && filing.chosen.IsZero() {
+		// The pick went away since the question. With no namesake left to offer,
+		// the answer files as if none had been there.
+		alike, err := s.namesakes(ctx, member, customer, first.name)
+		if err != nil {
+			return false, err
+		}
+		if len(alike) == 0 {
+			fresh, filing = true, answerFiling{}
+		}
+	}
+	if fresh || !filing.chosen.IsZero() {
+		err := s.fileAnswered(ctx, binding, msg, member, askedOf(batch), customer, first.name, filing)
+		if !errors.Is(err, ErrChosenContactGone) {
+			return true, err
+		}
+	}
+	return true, s.askAgain(ctx, binding, msg, member, batch)
+}
+
+// askAgain repeats the choices once, then uses up the reply.
+func (s *Sink) askAgain(ctx context.Context, binding connector.ChatBinding, msg connector.ChatMessage, member ids.UUID, batch []choiceForward) error {
+	return s.db.Tx(ctx, func(tx pgx.Tx) error {
+		tag, err := tx.Exec(ctx, `UPDATE raw_capture r SET ask_choice_retold_at = now() FROM activity a
+			 WHERE a.raw_capture_id = r.id AND a.id = ANY($1) AND r.ask_choice_retold_at IS NULL AND `+pendingforward.Predicate("a"),
+			activitiesOf(askedOf(batch)))
+		if err != nil {
+			return fmt.Errorf("capture: noting that the choices were repeated: %w", err)
+		}
+		if tag.RowsAffected() > 0 {
+			if _, err := noteNoticeTx(ctx, tx, binding, msg, owedNotice{member: member, kind: noticeRechoose, forward: batch[0].activity}); err != nil {
+				return err
+			}
+		}
+		return deleteReply(ctx, tx, msg.StoredOriginal)
+	})
+}
+
+// waitingChoicesTx lists the held forwards of one member in one chat whose
+// contact is still to be chosen, the newest question first.
+func waitingChoicesTx(ctx context.Context, tx pgx.Tx, member ids.UUID, binding connector.ChatBinding, msg connector.ChatMessage) ([]choiceForward, error) {
+	quoted := ""
+	if msg.ReplyToID != "" {
+		quoted = chatMessageID(binding.Provider, msg.ReplyToID)
+	}
+	rows, err := tx.Query(ctx, `
+		SELECT r.ask_batch_id, a.id, a.captured_by, coalesce(a.source, ''), r.ask_choice_user, coalesce(r.ask_choice_name, ''),
+		       r.ask_choice_contacts, r.ask_choice_retold_at IS NOT NULL,
+		       EXISTS (SELECT 1 FROM capture_chat_notice n JOIN activity told ON told.id = n.activity_id
+		                 JOIN raw_capture told_raw ON told_raw.id = told.raw_capture_id
+		                WHERE told_raw.ask_batch_id = r.ask_batch_id AND n.message_id = @quoted AND n.kind IN ('choose', 'rechoose'))
+		  FROM raw_capture r JOIN activity a ON a.raw_capture_id = r.id
+		 WHERE `+pendingforward.Predicate("a")+` AND r.held_by = @member AND r.held_connection IS NOT DISTINCT FROM @connection
+		   AND r.ask_choice_user IS NOT NULL AND starts_with(a.source_id, @chat)
+		 ORDER BY coalesce(r.ask_sent_at, r.ask_claimed_at) DESC, a.id`, pgx.StrictNamedArgs{
+		"member": member, "connection": nullable(binding.Connection), sqlArgChat: chatSourcePrefix(binding, msg), "quoted": quoted,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("capture: reading the forwards waiting for their contact: %w", err)
+	}
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (f choiceForward, err error) {
+		err = row.Scan(&f.batch, &f.activity, &f.capturedBy, &f.source, &f.customer, &f.name, &f.contacts, &f.retold, &f.quoted)
+		f.pending = true
+		return f, err
+	})
+}
+
+// chosenBatch is the batch whose question the reply quotes, else the newest.
+func chosenBatch(waiting []choiceForward) []choiceForward {
+	batch := waiting[0].batch
+	for _, f := range waiting {
+		if f.quoted {
+			batch = f.batch
+			break
+		}
+	}
+	var out []choiceForward
+	for _, f := range waiting {
+		if f.batch == batch {
+			out = append(out, f)
+		}
+	}
+	return out
+}
+
+// freshWords are the replies that ask for a new contact, in each language the
+// question is written in.
+var freshWords = []string{"new", "neu", "mới", "moi"}
+
+// parseChoice reads a reply to the question: the number of one of count
+// contacts, or a word for a new one. Anything else is neither.
+func parseChoice(body string, count int) (pick int, fresh bool) {
+	reply := strings.ToLower(strings.TrimRight(strings.TrimSpace(body), ".!"))
+	for _, word := range freshWords {
+		if reply == word {
+			return 0, true
+		}
+	}
+	if n, err := strconv.Atoi(reply); err == nil && n >= 1 && n <= count {
+		return n, false
+	}
+	return 0, false
+}
+
+func askedOf(batch []choiceForward) []askedMessage {
+	out := make([]askedMessage, 0, len(batch))
+	for _, f := range batch {
+		out = append(out, f.askedMessage)
+	}
+	return out
+}
+
+func activitiesOf(batch []askedMessage) []ids.UUID {
+	out := make([]ids.UUID, 0, len(batch))
+	for _, m := range batch {
+		out = append(out, m.activity)
+	}
+	return out
+}
+
+// choiceText words the question which contact a batch's customer is. A batch
+// filed since, or whose contacts are all hidden from the member now, words as
+// empty, and its question is dropped.
+func (a *ChatAsker) choiceText(ctx context.Context, words clarifyWords, n dueNotice) (string, error) {
+	if n.forward == nil || a.Names == nil {
+		return "", nil
+	}
+	var name string
+	var contacts []ids.UUID
+	err := a.DB.Tx(ctx, func(tx pgx.Tx) error {
+		err := tx.QueryRow(ctx, `SELECT coalesce(r.ask_choice_name, ''), r.ask_choice_contacts FROM activity a JOIN raw_capture r ON r.id = a.raw_capture_id
+			WHERE `+pendingforward.Predicate("a")+` AND a.id = $1 AND r.ask_choice_user IS NOT NULL`, *n.forward).Scan(&name, &contacts)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil
+		}
+		return err
+	})
+	if err != nil || len(contacts) == 0 {
+		return "", wrapChoiceErr(err)
+	}
+	seen, err := a.Names.Choices(ctx, n.member, contacts)
+	if err != nil {
+		return "", wrapChoiceErr(err)
+	}
+	return chooseQuestion(words, n.kind == noticeRechoose, name, contacts, seen, a.contactLink), nil
+}
+
+func wrapChoiceErr(err error) error {
+	if err == nil {
+		return nil
+	}
+	return fmt.Errorf("capture: reading the contacts a member chooses between: %w", err)
+}

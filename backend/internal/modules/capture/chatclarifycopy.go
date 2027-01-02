@@ -14,6 +14,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/modules/capture/whatsapp"
 	"github.com/margince/margince/backend/internal/shared/kernel/draftfloor"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/textcut"
 )
 
@@ -40,6 +41,13 @@ type clarifyWords struct {
 	// filed and settled name the contact. The plain ones are for a member who may
 	// not read it, or for messages on no single contact.
 	filed, filedMany, filedPlain, filedPlainMany, settled, settledPlain string
+	// chooseOne and chooseMany ask which known contact wrote the messages, and
+	// chooseTail ends the list. chooseAgain opens the one repeat after a reply
+	// that chose nothing. detail joins a contact's job title and company.
+	chooseOne, chooseMany, chooseTail, chooseAgain, detail string
+	// keptNumber and keptAccount follow a filing on a contact the colleague may
+	// not change: the customer's number or account was not added to it.
+	keptNumber, keptAccount string
 }
 
 var clarifyCatalog = map[string]clarifyWords{
@@ -67,6 +75,13 @@ var clarifyCatalog = map[string]clarifyWords{
 		filedPlainMany: "Filed %d messages in Margince.",
 		settled:        "This was already filed on %s. To change it, open the message in Margince and use \"File under another record\".",
 		settledPlain:   "This was already filed. To change it, open the message in Margince and use \"File under another record\".",
+		chooseOne:      "I know 1 contact with this name: %s. Is it them? Reply 1, or NEW for a new contact.",
+		chooseMany:     "I know %d contacts named %s:",
+		chooseTail:     "Reply with the number of the one who wrote the messages, or NEW for a new contact.",
+		chooseAgain:    "Please answer with one of these.",
+		detail:         "%s at %s",
+		keptNumber:     "You may not change this contact, so the number was not added to it.",
+		keptAccount:    "You may not change this contact, so their chat account was not added to it.",
 	},
 	"de": {
 		whoOne:        "Von wem ist die Nachricht, die du weitergeleitet hast?",
@@ -92,6 +107,13 @@ var clarifyCatalog = map[string]clarifyWords{
 		filedPlainMany: "%d Nachrichten in Margince abgelegt.",
 		settled:        "Das ist schon bei %s abgelegt. Zum Ändern öffne die Nachricht in Margince und wähle „Unter einem anderen Datensatz ablegen“.",
 		settledPlain:   "Das ist schon abgelegt. Zum Ändern öffne die Nachricht in Margince und wähle „Unter einem anderen Datensatz ablegen“.",
+		chooseOne:      "Ich kenne 1 Kontakt mit diesem Namen: %s. Ist er es? Antworte mit 1 oder NEU für einen neuen Kontakt.",
+		chooseMany:     "Ich kenne %d Kontakte mit dem Namen %s:",
+		chooseTail:     "Antworte mit der Nummer des Kontakts, der die Nachrichten geschrieben hat, oder mit NEU für einen neuen Kontakt.",
+		chooseAgain:    "Bitte antworte mit einer dieser Möglichkeiten.",
+		detail:         "%s bei %s",
+		keptNumber:     "Du darfst diesen Kontakt nicht ändern, deshalb wurde die Nummer nicht hinzugefügt.",
+		keptAccount:    "Du darfst diesen Kontakt nicht ändern, deshalb wurde das Chat-Konto nicht hinzugefügt.",
 	},
 	"vi": {
 		whoOne:        "Ai đã viết tin nhắn bạn chuyển tiếp?",
@@ -117,6 +139,13 @@ var clarifyCatalog = map[string]clarifyWords{
 		filedPlainMany: "Đã lưu %d tin nhắn vào Margince.",
 		settled:        "Tin này đã được lưu vào hồ sơ của %s. Để thay đổi, hãy mở tin nhắn trong Margince và chọn “Lưu vào hồ sơ khác”.",
 		settledPlain:   "Tin này đã được lưu. Để thay đổi, hãy mở tin nhắn trong Margince và chọn “Lưu vào hồ sơ khác”.",
+		chooseOne:      "Tôi biết 1 liên hệ có tên này: %s. Có phải người này không? Trả lời 1, hoặc MỚI để tạo liên hệ mới.",
+		chooseMany:     "Tôi biết %d liên hệ tên %s:",
+		chooseTail:     "Trả lời bằng số của người đã viết các tin nhắn, hoặc MỚI để tạo liên hệ mới.",
+		chooseAgain:    "Vui lòng trả lời bằng một trong các lựa chọn sau.",
+		detail:         "%s tại %s",
+		keptNumber:     "Bạn không có quyền sửa liên hệ này, nên số điện thoại chưa được thêm vào.",
+		keptAccount:    "Bạn không có quyền sửa liên hệ này, nên tài khoản chat chưa được thêm vào.",
 	},
 }
 
@@ -223,4 +252,56 @@ func followUpQuestion(locale string, items []pickItem) string {
 // the message for its reader.
 func excerptOf(body string) string {
 	return textcut.RunesMarked(draftfloor.NameLine(body), maxExcerptRunes, "…")
+}
+
+// ContactChoice is how one contact reads to the colleague choosing among them.
+type ContactChoice struct {
+	Name, Title, Company string
+}
+
+// choiceLine is a contact's name, then its job title and company as far as known.
+func choiceLine(words clarifyWords, c ContactChoice) string {
+	title, company := excerptOf(c.Title), excerptOf(c.Company)
+	detail := title + company
+	if title != "" && company != "" {
+		detail = fmt.Sprintf(words.detail, title, company)
+	}
+	if detail == "" {
+		return excerptOf(c.Name)
+	}
+	return excerptOf(c.Name) + ", " + detail
+}
+
+// chooseQuestion asks which of the contacts named alike wrote the messages. Each
+// keeps the number it was first given, so a reply means the same contact after
+// one is hidden from the colleague. It is empty when no contact is left to name.
+func chooseQuestion(words clarifyWords, again bool, name string, contacts []ids.UUID, seen map[ids.UUID]ContactChoice, link func(ids.UUID) string) string {
+	var lines []string
+	for i, id := range contacts {
+		if c, ok := seen[id]; ok {
+			lines = append(lines, withLink(fmt.Sprintf("%d. %s", i+1, choiceLine(words, c)), link(id)))
+		}
+	}
+	var question string
+	switch {
+	case len(lines) == 0:
+		return ""
+	case len(contacts) == 1:
+		question = withLink(fmt.Sprintf(words.chooseOne, choiceLine(words, seen[contacts[0]])), link(contacts[0]))
+	default:
+		question = strings.Join(append(append([]string{fmt.Sprintf(words.chooseMany, len(contacts), excerptOf(name))}, lines...), words.chooseTail), "\n")
+	}
+	if again {
+		return words.chooseAgain + "\n" + question
+	}
+	return question
+}
+
+// keptText says the customer's account was not added to a contact the colleague
+// may not change.
+func keptText(words clarifyWords, provider string) string {
+	if phoneAnswers(provider) {
+		return words.keptNumber
+	}
+	return words.keptAccount
 }

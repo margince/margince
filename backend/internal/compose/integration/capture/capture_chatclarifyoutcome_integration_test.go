@@ -9,11 +9,10 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
-	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration"
 	capturemod "github.com/margince/margince/backend/internal/modules/capture"
-	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/database"
 )
 
@@ -41,13 +40,12 @@ func TestAnArchivedCompanysDueClarificationsSendNothing(t *testing.T) {
 	})
 }
 
-func TestAHeldForwardFiledOnANewCustomerQueuesTheSameNameForReview(t *testing.T) {
+// A namesake the colleague may not see is never offered to them, so the answer
+// files on a new contact and the pair waits for a review by someone who may.
+func TestAHeldForwardFiledOnANewCustomerQueuesAHiddenNamesakeForReview(t *testing.T) {
 	t.Parallel()
 	eachClarifyNetwork(t, func(t *testing.T, c *clarifyCase) {
-		store := contacts.NewStore(compose.InstallationDB(c.e.Pool))
-		if _, err := store.CreateContact(c.e.AsFullUser(), contacts.CreateContactInput{FullName: c.n.card.DisplayName, Source: "manual"}); err != nil {
-			t.Fatal(err)
-		}
+		c.asColleagueWhoMayReadContacts().namesake("", c.e.Rep3, "owner", time.Hour)
 		a := c.forward("f1", "price for 20 seats?")
 		c.settle(a)
 		c.sweep()

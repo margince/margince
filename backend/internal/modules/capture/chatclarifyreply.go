@@ -69,6 +69,11 @@ func (s *Sink) HandleClarification(ctx context.Context, binding connector.ChatBi
 			return answered, err
 		}
 	}
+	if msg.SharedContact == nil {
+		if chose, err := s.consumeChoice(ctx, binding, msg); err != nil || chose {
+			return chose, err
+		}
+	}
 	if binding.Provider == zalo.Provider && msg.SharedContact == nil {
 		quoted, err := s.quotesClarification(ctx, binding, msg)
 		if err != nil || !quoted {
@@ -253,7 +258,14 @@ func (s *Sink) consumeAnswer(ctx context.Context, binding connector.ChatBinding,
 	if colleague {
 		return true, s.refuseColleagueAnswer(ctx, binding, msg, member)
 	}
-	return true, s.fileAnswered(ctx, binding, msg, member, target, identity, name)
+	alike, err := s.namesakes(ctx, member, identity, name)
+	if err != nil {
+		return false, err
+	}
+	if len(alike) > 0 {
+		return true, s.askWhichContact(ctx, binding, msg, member, target, identity, name, alike)
+	}
+	return true, s.fileAnswered(ctx, binding, msg, member, target, identity, name, answerFiling{})
 }
 
 // consumeLateAnswer uses up an answer to a batch filed already. One that quotes
@@ -404,9 +416,9 @@ func (s *Sink) askWhichBatch(ctx context.Context, binding connector.ChatBinding,
 // names, as the member who forwarded them, then uses up the answer. A message
 // that expired or that the member filed by hand since it was read is left alone.
 // An answer with nothing left to file is used up all the same, since the
-// forwards it answers are gone.
+// forwards it answers are gone. filing is what the member chose, if asked.
 func (s *Sink) fileAnswered(ctx context.Context, binding connector.ChatBinding, msg connector.ChatMessage, member ids.UUID, batch []askedMessage,
-	identity connector.ChannelIdentity, name string,
+	identity connector.ChannelIdentity, name string, filing answerFiling,
 ) error {
 	ctx, err := memberActing(ctx, binding, member)
 	if err != nil {
@@ -423,9 +435,15 @@ func (s *Sink) fileAnswered(ctx context.Context, binding connector.ChatBinding, 
 		}
 		_, err := s.channelEnsurer.EnsureChannelCounterparty(ctx, EnsureChannelRequest{
 			Identity: identity, DisplayName: name, ActivityID: m.activity, Source: m.source, CapturedBy: m.capturedBy, RequireHeld: true,
-			ReviewNameCollision: true,
+			ReviewNameCollision: !filing.decided, Chosen: filing.chosen, BindChosen: filing.bind, Decided: filing.decided,
 		})
 		if errors.Is(err, ErrHeldForwardGone) {
+			continue
+		}
+		if errors.Is(err, ErrChosenContactGone) {
+			if len(ensured) == 0 {
+				return err
+			}
 			continue
 		}
 		if err != nil {
@@ -434,8 +452,13 @@ func (s *Sink) fileAnswered(ctx context.Context, binding connector.ChatBinding, 
 		ensured = append(ensured, m.activity)
 	}
 	return s.db.Tx(ctx, func(tx pgx.Tx) error {
-		if err := noteAnswerTx(ctx, tx, binding, msg, member, batch, ensured); err != nil {
+		if err := noteAnswerTx(ctx, tx, binding, msg, member, batch, ensured, filing.withheld()); err != nil {
 			return err
+		}
+		// The customer a choice was kept for is no longer needed once it is filed.
+		if _, err := tx.Exec(ctx, `UPDATE raw_capture r SET ask_choice_user = NULL, ask_choice_name = NULL, ask_choice_contacts = NULL
+			  FROM activity a WHERE a.raw_capture_id = r.id AND a.id = ANY($1) AND r.ask_choice_user IS NOT NULL`, activitiesOf(batch)); err != nil {
+			return fmt.Errorf("capture: forgetting the customer a choice was kept for: %w", err)
 		}
 		return deleteReply(ctx, tx, msg.StoredOriginal)
 	})

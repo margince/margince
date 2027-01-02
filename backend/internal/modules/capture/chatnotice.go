@@ -38,6 +38,14 @@ const (
 	// noticeHint: the reply to a question filed nothing. The hint sweep sends the
 	// reminder; this row is the reply's receipt.
 	noticeHint chatNoticeKind = "hint"
+	// noticeChoose: the customer an answer named shares a name with contacts the
+	// member may see, so they are asked which one it is. noticeRechoose repeats
+	// the choices once, after a reply that chose nothing.
+	noticeChoose   chatNoticeKind = "choose"
+	noticeRechoose chatNoticeKind = "rechoose"
+	// noticeKept: filed on the chosen contact, which the member may not change,
+	// so the customer's account was not added to it.
+	noticeKept chatNoticeKind = "kept"
 )
 
 // carriedNotices are claimed when recorded, because another sweep sends them.
@@ -151,8 +159,11 @@ func questionComingTx(ctx context.Context, tx pgx.Tx, provider string, member, c
 }
 
 // noteAnswerTx records what became of an answer meant for batch. One that names
-// someone no record may be made for leaves ensured unfiled.
-func noteAnswerTx(ctx context.Context, tx pgx.Tx, binding connector.ChatBinding, msg connector.ChatMessage, member ids.UUID, batch []askedMessage, ensured []ids.UUID) error {
+// someone no record may be made for leaves ensured unfiled. withheld says the
+// customer's account was not added to the contact the member chose.
+func noteAnswerTx(ctx context.Context, tx pgx.Tx, binding connector.ChatBinding, msg connector.ChatMessage, member ids.UUID, batch []askedMessage, ensured []ids.UUID,
+	withheld bool,
+) error {
 	owed := owedNotice{member: member, kind: noticeSettled, forward: batch[0].activity}
 	if len(ensured) > 0 {
 		var filed *ids.UUID
@@ -164,6 +175,9 @@ func noteAnswerTx(ctx context.Context, tx pgx.Tx, binding connector.ChatBinding,
 			return noteHintOwedTx(ctx, tx, binding, msg, member)
 		}
 		owed.kind, owed.forward = noticeFiled, *filed
+		if withheld {
+			owed.kind = noticeKept
+		}
 	}
 	_, err := noteNoticeTx(ctx, tx, binding, msg, owed)
 	return err

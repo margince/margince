@@ -372,3 +372,4 @@
 1798555130_home_quote_version.up.sql | * | installs triggers on offers and their lines without updating any existing record
 1798558558_home_text_bounds.up.sql | * | installs the two text guards on each new Home table without changing existing rows
 1798582803_advice_follows_its_reader.up.sql | home_advice_revision | the update empties saved advice, which no released caller writes, so the set is empty
+1798858221_a_forward_waits_for_the_contact_its_colleague_chooses.down.sql | capture_chat_notice | only notes of the kinds choose, rechoose and kept are removed, and every note is deleted with the held forward it answers once that forward's window of days has passed, so the table holds a few days of answers

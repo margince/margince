@@ -15,6 +15,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/platform/mailcopy"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/pendingforward"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
@@ -101,8 +102,9 @@ func (a *ChatAsker) answerMember(ctx context.Context, owed []dueNotice) error {
 	for _, n := range ready {
 		text := texts[n.id]
 		// An early note whose question went out, or whose set was filed, is claimed
-		// and dropped: it would promise a question that is not coming.
-		if pastReplyWindow(n.provider, n.wrote, a.Now()) || (n.kind == noticeEarly && !coming) {
+		// and dropped: it would promise a question that is not coming. So is a
+		// choice whose set was filed, which words as empty.
+		if text == "" || pastReplyWindow(n.provider, n.wrote, a.Now()) || (n.kind == noticeEarly && !coming) {
 			continue
 		}
 		if _, seen := byText[text]; !seen {
@@ -206,6 +208,8 @@ func (a *ChatAsker) noticeText(ctx context.Context, locale string, n dueNotice) 
 		return words.guide, nil
 	case noticeEarly:
 		return questionComing(words, n.provider, words.early), nil
+	case noticeChoose, noticeRechoose:
+		return a.choiceText(ctx, words, n)
 	}
 	filed, contact, err := a.filedOn(ctx, n.forward)
 	if err != nil {
@@ -220,7 +224,27 @@ func (a *ChatAsker) noticeText(ctx context.Context, locale string, n dueNotice) 
 			return "", fmt.Errorf("capture: reading the name a member's messages are filed on: %w", err)
 		}
 	}
-	return filedText(words, n.kind, name, filed), nil
+	link := ""
+	if name != "" {
+		link = a.contactLink(contact)
+	}
+	if n.kind == noticeKept {
+		return withLink(filedText(words, noticeFiled, name, filed)+" "+keptText(words, n.provider), link), nil
+	}
+	return withLink(filedText(words, n.kind, name, filed), link), nil
+}
+
+// contactLink is the contact's page in the app, empty with no app address.
+func (a *ChatAsker) contactLink(contact ids.UUID) string {
+	return mailcopy.Destination(a.PublicBaseURL, mailcopy.RecordFragment("contact", contact.String()))
+}
+
+// withLink puts a link on the line after text, so chat apps show it whole.
+func withLink(text, link string) string {
+	if link == "" {
+		return text
+	}
+	return text + "\n" + link
 }
 
 // filedOn counts the messages of the set a forward belongs to that are filed on a

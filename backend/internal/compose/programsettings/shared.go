@@ -57,7 +57,7 @@ var (
 	})
 	PublicBaseURL = config.Define(config.Spec[string]{
 		Key: "public_base_url", Env: "MARGINCE_PUBLIC_BASE_URL", Flag: "public-base-url", Type: config.String, Roles: both,
-		Doc: "External scheme and host for the links a buyer sees and for the OAuth callback; required to send mail.",
+		Doc: "External scheme and host for the links a buyer sees, the contact links in chat replies to colleagues and the OAuth callback; required to send mail.",
 	})
 	WebhookKey = config.Define(config.Spec[string]{
 		Key: "webhook_key", Env: "MARGINCE_WEBHOOK_KEY", Flag: "webhook-key", Type: config.String, Secret: true, Roles: both,
