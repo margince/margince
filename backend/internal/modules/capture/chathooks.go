@@ -169,13 +169,22 @@ const (
 	EffectRenamed  = "renamed"
 	EffectLinkOnly = "link_only"
 	EffectHeld     = "held"
-	// EffectLabeled is a labels-only answer, shown only when a label was filed.
+	// EffectLabeled is a labels-only answer, shown only when one of its labels was filed.
 	EffectLabeled = "labeled"
 )
 
 // chatApplied is what core did with a hook's answer. A rename is stored only on
 // a contact the message created, and a hold needs a seat that imported it.
-type chatApplied struct{ named, held, labeled bool }
+type chatApplied struct {
+	named, held bool
+	labels      []ids.UUID
+}
+
+// filedLabelOf is whether a label this answer added was filed. Another unit's
+// filed label says nothing about it.
+func (a chatApplied) filedLabelOf(c HookChange) bool {
+	return slices.ContainsFunc(parseLabelIDs(c.LabelIDs), func(id ids.UUID) bool { return slices.Contains(a.labels, id) })
+}
 
 // chatFilingOf is the answer Settings > Capture shows for a chat message. A
 // failed hook outranks a refused answer, and a refused answer outranks a change.
@@ -185,7 +194,7 @@ type chatApplied struct{ named, held, labeled bool }
 func chatFilingOf(changes []HookChange, applied chatApplied) *Filing {
 	var pick *HookChange
 	changes = slices.DeleteFunc(slices.Clone(changes), func(c HookChange) bool {
-		return c.Result == HookChanged && c.Effect == EffectLabeled && !applied.labeled
+		return c.Result == HookChanged && c.Effect == EffectLabeled && !applied.filedLabelOf(c)
 	})
 	rank := func(c HookChange) int {
 		return map[HookResult]int{HookFailed: 3, HookIgnored: 2, HookChanged: 1}[c.Result]

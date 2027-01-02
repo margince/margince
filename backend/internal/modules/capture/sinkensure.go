@@ -34,8 +34,8 @@ type CounterpartyEnsurer interface {
 // guess credits it with every other connection's captures.
 type EnsureOutcome struct {
 	ContactCreated bool
-	// Labeled reports that a chat hook's label was filed on the contact.
-	Labeled bool
+	// LabelsFiled are the chat hooks' labels that were filed on the contact.
+	LabelsFiled []ids.UUID
 	// ContactID is the row that was created, and it is what makes the count a
 	// count. The ledger is keyed on it, so writing the same creation twice
 	// writes it once — which is what lets the write be RETRIED, where an

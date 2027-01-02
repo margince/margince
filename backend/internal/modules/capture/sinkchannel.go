@@ -293,7 +293,9 @@ func (s *Sink) ensureChannelCounterparty(ctx context.Context, rec connector.Norm
 	}
 	outcome, err := s.channelEnsurer.EnsureChannelCounterparty(ctx, req)
 	applied.named = err == nil && outcome.ContactCreated
-	applied.labeled = err == nil && outcome.Labeled
+	if err == nil {
+		applied.labels = outcome.LabelsFiled
+	}
 	s.recordChatFiling(ctx, ref.ID, changes, applied)
 	if err != nil {
 		s.logEnsureFault(ctx, rec, err)
