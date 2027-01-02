@@ -55,4 +55,4 @@ Margince reads these notes when you press **Polish**, **Shorter**, **Warmer**, *
 <!-- opens: settings/models/tasks -->
 An admin with the right to change AI settings also finds a **Company notes for mail decisions** card under Settings → **AI** → **Tasks**. It works like your own card, without the examples: a note of up to 600 characters and a choice for each kind of mail.
 
-The company notes apply to every mailbox and come before each member's own notes, so a member's matching note wins on the same point. They never change the answer format, a safety rule or who may read a mail. **Clear company notes** removes them again. The card shows when they were last changed.
+The company notes apply to every mailbox and come before each member's own notes, so a member's matching note wins on the same point. They never change the answer format, a check or who may read a mail. **Clear company notes** removes them again. The card shows when they were last changed.
