@@ -96,8 +96,10 @@ one reader, over all plans. Use a new database when a new plan would go over tha
 
 1. For a local test, use the fake provider. For a paid comparison the second
    router needs a current Home grade for `Gemini Helium`. The grade covers the
-   live review and a [panel case](../../backend/internal/compose/aicert/corpus/home_review/widget_delivery_check.yaml)
-   that asks about a delivery date. Use its own endpoint
+   live review and panel cases for a
+   [delivery date](../../backend/internal/compose/aicert/corpus/home_review/widget_delivery_check.yaml)
+   and an [address](../../backend/internal/compose/aicert/corpus/home_review/widget_address_check.yaml).
+   Use the model’s own endpoint
    and a tier the Home task serves. If the grade is missing, leave the paid
    comparison off. The [model check](../../backend/internal/modules/ai/homebudget.go)
    runs before the router can send a request.
