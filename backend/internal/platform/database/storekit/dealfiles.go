@@ -29,9 +29,15 @@ func ListedMailFileSQL(file string) string {
 // chat message has no inline parts, so each image on one was chosen to be sent.
 func notInlineMailImageSQL(file string) string {
 	return fmt.Sprintf(`NOT (COALESCE(%[1]s.content_type, '') LIKE 'image/%%' AND COALESCE(%[1]s.byte_size, 0) < %[2]d
-		AND %[1]s.source <> '%[3]s'
+		AND %[3]s)`, file, InlineMailImageCeiling, CapturedMailPartSQL(file))
+}
+
+// CapturedMailPartSQL is true when file arrived as a part of a mail, so it can
+// be an inline image. A chat message's file and an upload were each chosen.
+func CapturedMailPartSQL(file string) string {
+	return fmt.Sprintf(`(%[1]s.source <> '%[2]s'
 		AND EXISTS (SELECT 1 FROM activity inline_mail WHERE inline_mail.id = %[1]s.entity_id AND inline_mail.kind = 'email'))`,
-		file, InlineMailImageCeiling, UploadSource)
+		file, UploadSource)
 }
 
 // notCalendarPayloadSQL is true unless file is the calendar part of an

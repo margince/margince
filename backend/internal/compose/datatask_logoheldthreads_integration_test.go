@@ -1,0 +1,231 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+//go:build integration
+
+package compose
+
+import (
+	"context"
+	"errors"
+	"log/slog"
+	"testing"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/modules/capture"
+	"github.com/margince/margince/backend/internal/platform/blobstore"
+	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
+	"github.com/margince/margince/backend/internal/platform/datatask"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+)
+
+// heldForALogo is a thread as the verdict left it while every image held it:
+// an ordinary answer resolved to unsure through the engine's own writer.
+type heldForALogo struct {
+	mail, reply, question ids.UUID
+}
+
+type logoCase struct {
+	key, subject string
+	kind         string
+	confidence   float64
+	files        []threadFile
+	replyFiles   []threadFile
+	// after changes the stored state the way a later act would.
+	after string
+}
+
+func seedHeldForALogo(t *testing.T, e *integration.Env, blob blobstore.Store, c logoCase) heldForALogo {
+	t.Helper()
+	subject := c.subject
+	if subject == "" {
+		subject = "Review"
+	}
+	out := heldForALogo{mail: seedHeldThreadMail(t, e, c.key, "client@example.test", subject)}
+	for _, f := range c.files {
+		e.CaptureMailFile(t, blob, out.mail, f.name, f.mime, f.body)
+	}
+	out.question = seedThreadQuestion(t, e, c.key, out.mail)
+	out.reply = seedHeldThreadMail(t, e, c.key, "client@example.test", "Re: "+subject)
+	for _, f := range c.replyFiles {
+		e.CaptureMailFile(t, blob, out.reply, f.name, f.mime, f.body)
+	}
+	engine := NewConfidentialityVerdictEngine(e.Pool, &alwaysOrdinaryBrain{}, slog.Default())
+	ctx := engine.workspaceCtx(context.Background())
+	claimed, err := engine.threads.ClaimDue(ctx, 1)
+	if err != nil || len(claimed) != 1 || claimed[0].ID != out.question {
+		t.Fatalf("claiming %s: %v %v", c.key, claimed, err)
+	}
+	kind, confidence := c.kind, c.confidence
+	if kind == "" {
+		kind = confidentialityOrdinary
+	}
+	if confidence == 0 {
+		confidence = .95
+	}
+	if err := engine.apply(ctx, claimed[0], capture.VerdictUnsure, kind, confidence); err != nil {
+		t.Fatalf("resolving %s: %v", c.key, err)
+	}
+	if c.after != "" {
+		if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+			_, err := tx.Exec(context.Background(), c.after, pgx.NamedArgs{"mail": out.mail, "question": out.question, "user": e.Rep1})
+			return err
+		}); err != nil {
+			t.Fatalf("changing %s: %v", c.key, err)
+		}
+	}
+	return out
+}
+
+func estimateLogoHeld(ctx context.Context, t *testing.T, e *integration.Env) int64 {
+	t.Helper()
+	return estimateThreadHolds(ctx, t, e, logoHeldThreadsDataTask(e.Pool))
+}
+
+func TestTheLogoTaskOpensThreadsALogoAloneHeldAndRunsOnce(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	blob := blobstore.NewMemory()
+	ctx := principal.SystemActing(revisionContext(t), "system:datatask-test")
+	logo := []threadFile{mailLogo}
+	opens := seedHeldForALogo(t, e, blob, logoCase{key: "opens", files: logo, replyFiles: logo})
+	held := map[string]logoCase{
+		"image at the ceiling": {files: []threadFile{mailLogo, {"photo.png", "image/png", pngOfSize(storekit.InlineMailImageCeiling)}}},
+		"private image name":   {files: []threadFile{mailLogo, {"invoice.png", "image/png", pngOfSize(900)}}},
+		"another file":         {files: []threadFile{mailLogo, {"offer.pdf", "application/pdf", []byte("%PDF-1.4 broken")}}},
+		"a reply's document":   {files: logo, replyFiles: []threadFile{{"plan.csv", "text/plain", []byte("Plan,March\n")}}},
+		"no logo at all":       {},
+		"sensitive":            {files: logo, kind: confidentialityPersonnel},
+		"below the floor":      {files: logo, confidence: .5},
+		"marked confidential":  {files: logo, subject: "Confidential: review"},
+		"signing link": {files: logo, after: `UPDATE activity
+			SET body = 'https://app.hellosign.com/t/0a1b2c3d4e5f' WHERE id = @mail`},
+		"cut mail":      {files: logo, after: `UPDATE activity SET body_completeness = 'partial' WHERE id = @mail`},
+		"long mail":     {files: logo, after: `UPDATE activity SET body = repeat('x ', 12000) WHERE id = @mail`},
+		"withheld file": {files: logo, after: `UPDATE attachment SET bytes_withheld = true, storage_key = '' WHERE activity_id = @mail`},
+		"owner kept it": {files: logo, after: `UPDATE capture_thread_verdict SET status = 'held_by_owner' WHERE id = @question`},
+		"owner shared":  {files: logo, after: `UPDATE capture_thread_verdict SET status = 'shared_by_owner' WHERE id = @question`},
+	}
+	seeded := map[string]heldForALogo{}
+	for name, c := range held {
+		c.key = name
+		seeded[name] = seedHeldForALogo(t, e, blob, c)
+	}
+	for _, id := range []ids.UUID{opens.mail, opens.reply} {
+		if got := activityAudience(t, e, id); got != "participants" {
+			t.Fatalf("a seeded message is %q, want participants", got)
+		}
+	}
+
+	task := logoHeldThreadsDataTask(e.Pool)
+	task.Steps[0].Limit, task.Steps[0].MinLimit = 2, 1
+	runMachineAddressTask(ctx, t, e, task)
+
+	if got := threadStatus(t, e, opens.question); got == capture.VerdictUnsure {
+		t.Fatalf("the logo-only thread is still %q", got)
+	}
+	if got := activityAudience(t, e, opens.mail); got != "workspace" {
+		t.Fatalf("the judged mail is %q, want workspace", got)
+	}
+	// Under revision checks a reply is read by its own check, never by the task.
+	if got := activityAudience(t, e, opens.reply); got != "participants" {
+		t.Fatalf("the unread reply is %q, want participants", got)
+	}
+	for name, s := range seeded {
+		for _, id := range []ids.UUID{s.mail, s.reply} {
+			if got := activityAudience(t, e, id); got != "participants" {
+				t.Errorf("%s: a message is %q, want participants", name, got)
+			}
+		}
+	}
+	audits := func() int {
+		return e.WsCount(t, `SELECT count(*) FROM audit_log WHERE entity_type = 'activity' AND entity_id = $1`, opens.mail)
+	}
+	before := audits()
+	if before == 0 || e.WsCount(t, `SELECT count(*) FROM event_outbox WHERE envelope->'entity'->>'id' = $1::text`, opens.mail) == 0 {
+		t.Fatal("the opening wrote no audit row or no event")
+	}
+
+	// A replay from the start, as a lost cursor gives, changes nothing.
+	if err := database.WithTx(datatask.Acting(ctx, task.ID), e.Pool, func(tx pgx.Tx) error {
+		out, err := task.Steps[0].Batch(datatask.Acting(ctx, task.ID), tx, datatask.BatchIn{Limit: 100})
+		if out.Changed != 0 {
+			t.Errorf("the replay changed %d threads", out.Changed)
+		}
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if after := audits(); after != before {
+		t.Fatalf("a second run raised the audit rows from %d to %d", before, after)
+	}
+}
+
+func TestTheLogoTaskLeavesAMailboxThatNowHoldsEverything(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	blob := blobstore.NewMemory()
+	ctx := principal.SystemActing(e.Admin(), "system:datatask-test")
+	s := seedHeldForALogo(t, e, blob, logoCase{
+		key: "posture", files: []threadFile{mailLogo},
+		after: `UPDATE capture_connection SET mail_posture = 'held' WHERE user_id = @user`,
+	})
+	if got := estimateLogoHeld(ctx, t, e); got != 0 {
+		t.Fatalf("estimate = %d, want 0", got)
+	}
+	runMachineAddressTask(ctx, t, e, logoHeldThreadsDataTask(e.Pool))
+	if got := activityAudience(t, e, s.mail); got != "participants" {
+		t.Fatalf("the mail is %q, want participants", got)
+	}
+}
+
+// Without revision checks a verdict covers the replies of a seen sender too.
+func TestTheLogoTaskOpensTheRepliesAVerdictWouldHaveCovered(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	blob := blobstore.NewMemory()
+	ctx := principal.SystemActing(withoutRevisionChecks(t), "system:datatask-test")
+	s := seedHeldForALogo(t, e, blob, logoCase{key: "covered", files: []threadFile{mailLogo}, replyFiles: []threadFile{mailLogo}})
+	runMachineAddressTask(ctx, t, e, logoHeldThreadsDataTask(e.Pool))
+	for _, id := range []ids.UUID{s.mail, s.reply} {
+		if got := activityAudience(t, e, id); got != "workspace" {
+			t.Errorf("a message is %q, want workspace", got)
+		}
+	}
+}
+
+func TestTheLogoTaskRollsBackWhollyAndRefusesABadCursor(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	blob := blobstore.NewMemory()
+	s := seedHeldForALogo(t, e, blob, logoCase{key: "rollback", files: []threadFile{mailLogo}})
+	task := logoHeldThreadsDataTask(e.Pool)
+	ctx := datatask.Acting(principal.SystemActing(revisionContext(t), "system:datatask-test"), task.ID)
+	aborted := errors.New("the ledger write failed")
+	err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
+		out, err := task.Steps[0].Batch(ctx, tx, datatask.BatchIn{Limit: 10})
+		if err != nil {
+			return err
+		}
+		if out.Changed != 1 {
+			t.Errorf("the batch changed %d threads, want 1", out.Changed)
+		}
+		return aborted
+	})
+	if !errors.Is(err, aborted) {
+		t.Fatalf("batch = %v", err)
+	}
+	if got, audience := threadStatus(t, e, s.question), activityAudience(t, e, s.mail); got != capture.VerdictUnsure || audience != "participants" {
+		t.Fatalf("after the rollback the thread is %q and the mail %q", got, audience)
+	}
+	if err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
+		_, err := task.Steps[0].Batch(ctx, tx, datatask.BatchIn{Limit: 10, Cursor: []byte(`"not an id"`)})
+		return err
+	}); err == nil {
+		t.Fatal("a malformed cursor was accepted")
+	}
+}

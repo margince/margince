@@ -23,6 +23,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/blobstore"
 	"github.com/margince/margince/backend/internal/platform/config"
 	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/testdb"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -416,7 +417,7 @@ func TestMailRevisionAttachmentBoundaries(t *testing.T) {
 		{"folded private note", "invite.ics", "text/plain", []byte(calendar + "COMMENT:Minh Tran | Senior devel\r\n oper | 2450" + end), capture.VerdictHeld},
 		{"nested file", "invite.ics", "text/plain", []byte(calendar + "ATTACH:another.pdf" + end), capture.VerdictUnsure},
 		{"too much PDF text", "proposal.pdf", "application/pdf", longPDF.Bytes(), capture.VerdictUnsure},
-		{"image", "photo.png", "image/png", []byte("unread"), capture.VerdictUnsure},
+		{"image", "photo.png", "image/png", make([]byte, storekit.InlineMailImageCeiling), capture.VerdictUnsure},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			e := integration.Setup(t)

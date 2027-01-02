@@ -1,0 +1,260 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package capture
+
+// Threads an ordinary answer left closed because the mail carried a signature
+// logo. The data task that opens them asks no model, so a thread opens only
+// when the stored facts leave the logo as the sole reason. Any doubt holds.
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"slices"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
+	"github.com/margince/margince/backend/internal/platform/datatask"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+	"github.com/margince/margince/backend/internal/shared/kernel/threadverdict"
+)
+
+// logoHeldSQL selects the questions worth inspecting: unsure on a confident
+// opening answer, about a classified mailbox's mail that has a small image.
+var logoHeldSQL = `
+	  FROM capture_thread_verdict v
+	 WHERE v.status = @unsure AND v.kind = @opening
+	   AND v.confidence >= @floor::numeric AND v.confidence <= 1
+	   AND EXISTS (SELECT 1 FROM capture_connection c
+	                WHERE c.user_id = v.user_id AND c.mail_posture = @classified)
+	   AND EXISTS (SELECT 1 FROM attachment logo
+	                WHERE logo.entity_type = 'activity' AND logo.entity_id = v.first_activity_id
+	                  AND logo.content_type LIKE 'image/%' AND logo.byte_size > 0 AND logo.byte_size < @ceiling)`
+
+// LogoHeldRule is the classifier's opening answer, which the caller owns.
+type LogoHeldRule struct {
+	Kind  string
+	Floor float64
+	// Fits says whether the model can have read the whole of this mail.
+	Fits func(context.Context, PendingThread) bool
+}
+
+func (r LogoHeldRule) args() pgx.NamedArgs {
+	return pgx.NamedArgs{
+		"unsure": VerdictUnsure, "opening": r.Kind, "floor": r.Floor,
+		"classified": PostureClassified, "ceiling": storekit.InlineMailImageCeiling,
+	}
+}
+
+// LogoHeldThread names one seat's question to inspect.
+type LogoHeldThread struct {
+	ID        ids.UUID
+	ThreadKey string
+	UserID    ids.UUID
+}
+
+// EstimateLogoHeldThreads counts the questions the data task would inspect.
+func EstimateLogoHeldThreads(
+	rule LogoHeldRule,
+) func(context.Context, datatask.Querier, int64) (int64, bool, error) {
+	return func(ctx context.Context, q datatask.Querier, maximum int64) (int64, bool, error) {
+		if err := auth.Require(ctx, "data_task", principal.ActionRead); err != nil {
+			return 0, false, err
+		}
+		args := rule.args()
+		args["cap"] = maximum + 1
+		var count int64
+		err := q.QueryRow(ctx, `SELECT count(*) FROM (SELECT v.id `+logoHeldSQL+` LIMIT @cap) candidates`, args).Scan(&count)
+		if err != nil {
+			return 0, false, fmt.Errorf("capture: counting threads held for a logo: %w", err)
+		}
+		return min(count, maximum), count > maximum, nil
+	}
+}
+
+// LogoHeldThreadsTx pages the candidate questions after `after`, by id.
+func LogoHeldThreadsTx(
+	ctx context.Context, tx pgx.Tx, rule LogoHeldRule, after ids.UUID, limit int,
+) ([]LogoHeldThread, error) {
+	args := rule.args()
+	args["after"], args["page_size"] = after, limit
+	rows, err := tx.Query(ctx, `SELECT v.id, v.thread_key, v.user_id `+logoHeldSQL+`
+	   AND v.id > @after ORDER BY v.id LIMIT @page_size`, args)
+	if err != nil {
+		return nil, fmt.Errorf("capture: paging threads held for a logo: %w", err)
+	}
+	out, err := pgx.CollectRows(rows, pgx.RowToStructByPos[LogoHeldThread])
+	if err != nil {
+		return nil, fmt.Errorf("capture: paging threads held for a logo: %w", err)
+	}
+	return out, nil
+}
+
+// logoThreadMessage is one of the seat's messages on a candidate thread.
+type logoThreadMessage struct {
+	id                                  ids.UUID
+	kind, subject, body                 string
+	posture                             string
+	barred, restricted, reviewable, old bool
+}
+
+// OpenLogoHeldThreadTx clears one candidate when signature logos were the sole
+// reason it stayed closed, and answers the messages whose audience to
+// recompute. The caller holds the thread's key locks.
+func (s *ThreadVerdictStore) OpenLogoHeldThreadTx(
+	ctx context.Context, tx pgx.Tx, rule LogoHeldRule, candidate LogoHeldThread,
+) ([]ids.UUID, error) {
+	if err := auth.RequireSystem(ctx); err != nil {
+		return nil, err
+	}
+	if err := LockThreadHoldTx(ctx, tx, candidate.ThreadKey); err != nil {
+		return nil, err
+	}
+	args := rule.args()
+	args["id"], args["thread"] = candidate.ID, candidate.ThreadKey
+	var judged ids.UUID
+	var seen []string
+	err := tx.QueryRow(ctx, `SELECT v.first_activity_id, v.seen_addresses `+logoHeldSQL+`
+	   AND v.id = @id AND v.thread_key = @thread FOR UPDATE OF v`, args).Scan(&judged, &seen)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("capture: locking a thread held for a logo: %w", err)
+	}
+	messages, err := logoThreadMessagesTx(ctx, tx, candidate)
+	if err != nil || len(messages) > threadSiblingBatch {
+		return nil, err
+	}
+	sole, err := onlyLogosHeldTx(ctx, tx, rule, judged, messages)
+	if err != nil || !sole {
+		return nil, err
+	}
+	return s.openLogoHeldTx(ctx, tx, rule, candidate, judged, seen, messages)
+}
+
+// logoThreadMessagesTx reads and locks the seat's messages on the thread. The
+// row lock also holds off new files through their activity foreign key.
+func logoThreadMessagesTx(ctx context.Context, tx pgx.Tx, candidate LogoHeldThread) ([]logoThreadMessage, error) {
+	rows, err := tx.Query(ctx, `
+		SELECT a.id, a.kind, coalesce(a.subject, ''), coalesce(a.body, ''), coalesce(i.posture_at_import, ''),
+		       `+barredMailSQL("a")+`, a.restricted_at IS NOT NULL, (`+reviewableMailSQL()+`), a.archived_at IS NOT NULL
+		  FROM activity a
+		  JOIN capture_import i ON i.activity_id = a.id AND i.user_id = $2
+		 WHERE a.thread_key = $1
+		 ORDER BY a.id
+		 LIMIT $3
+		   FOR UPDATE OF a`, candidate.ThreadKey, candidate.UserID, threadSiblingBatch+1)
+	if err != nil {
+		return nil, fmt.Errorf("capture: reading a thread held for a logo: %w", err)
+	}
+	out, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (logoThreadMessage, error) {
+		var m logoThreadMessage
+		err := r.Scan(&m.id, &m.kind, &m.subject, &m.body, &m.posture,
+			&m.barred, &m.restricted, &m.reviewable, &m.old)
+		return m, err
+	})
+	if err != nil {
+		return nil, fmt.Errorf("capture: reading a thread held for a logo: %w", err)
+	}
+	return out, nil
+}
+
+// onlyLogosHeldTx says whether nothing but signature logos can have kept the
+// judged mail closed, over every message of the thread.
+func onlyLogosHeldTx(
+	ctx context.Context, tx pgx.Tx, rule LogoHeldRule, judged ids.UUID, messages []logoThreadMessage,
+) (bool, error) {
+	at := slices.IndexFunc(messages, func(m logoThreadMessage) bool { return m.id == judged })
+	if at < 0 {
+		return false, nil
+	}
+	first := messages[at]
+	if first.old || first.posture != PostureClassified || CheckMailRevisions(ctx) && !first.reviewable {
+		return false, nil
+	}
+	activities := make([]ids.UUID, 0, len(messages))
+	for _, m := range messages {
+		if m.kind != kindEmail || m.barred || m.restricted ||
+			ExplicitlyConfidential(m.subject) || containsSigningLink(m.subject, m.body) {
+			return false, nil
+		}
+		activities = append(activities, m.id)
+	}
+	names, logos, err := threadLogosTx(ctx, tx, activities, judged)
+	if err != nil || !logos {
+		return false, err
+	}
+	return rule.Fits(ctx, PendingThread{
+		ActivityID: judged, Subject: first.subject, Body: first.body, Attachments: names,
+	}), nil
+}
+
+// threadLogosTx answers whether every file of the messages is a stored, live
+// signature logo and the judged message has one, and names the judged files.
+// A file that is gone, withheld or anything else may have held the thread.
+func threadLogosTx(ctx context.Context, tx pgx.Tx, activities []ids.UUID, judged ids.UUID) ([]string, bool, error) {
+	rows, err := tx.Query(ctx, `
+		SELECT at.entity_id, at.filename, coalesce(at.content_type, ''), coalesce(at.byte_size, 0),
+		       `+storekit.CapturedMailPartSQL("at")+`,
+		       at.archived_at IS NULL AND at.storage_key <> '' AND NOT at.bytes_withheld
+		  FROM attachment at
+		 WHERE at.entity_type = 'activity' AND at.entity_id = ANY($1)
+		 ORDER BY at.filename, at.id`, activities)
+	if err != nil {
+		return nil, false, fmt.Errorf("capture: reading a thread's files: %w", err)
+	}
+	defer rows.Close()
+	var names []string
+	for rows.Next() {
+		var on ids.UUID
+		var f ThreadDocument
+		var live bool
+		if err := rows.Scan(&on, &f.Filename, &f.ContentType, &f.ByteSize, &f.InMail, &live); err != nil {
+			return nil, false, fmt.Errorf("capture: reading a thread's files: %w", err)
+		}
+		if !live || !f.signatureLogo() {
+			return nil, false, nil
+		}
+		if on == judged {
+			names = append(names, f.Filename)
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return nil, false, fmt.Errorf("capture: reading a thread's files: %w", err)
+	}
+	return names, len(names) > 0, nil
+}
+
+// openLogoHeldTx puts the thread back where its answer found it and applies
+// that answer through the same writer a verdict pass uses.
+func (s *ThreadVerdictStore) openLogoHeldTx(
+	ctx context.Context, tx pgx.Tx, rule LogoHeldRule, candidate LogoHeldThread,
+	judged ids.UUID, seen []string, messages []logoThreadMessage,
+) ([]ids.UUID, error) {
+	activities := make([]ids.UUID, 0, len(messages))
+	for _, m := range messages {
+		activities = append(activities, m.id)
+	}
+	if _, err := tx.Exec(ctx, `
+		UPDATE capture_import SET verdict_status = $3, verdict_reason = NULL
+		 WHERE user_id = $1 AND activity_id = ANY($2) AND verdict_status = $4`,
+		candidate.UserID, activities, VerdictPending, VerdictUnsure); err != nil {
+		return nil, fmt.Errorf("capture: reopening the messages held for a logo: %w", err)
+	}
+	if _, err := tx.Exec(ctx, `
+		UPDATE capture_thread_verdict
+		   SET status = $2, resolved_at = now(), reader_refreshed_at = NULL, updated_at = now()
+		 WHERE id = $1`, candidate.ID, threadverdict.Cleared); err != nil {
+		return nil, fmt.Errorf("capture: clearing a thread held for a logo: %w", err)
+	}
+	row := PendingThread{ThreadKey: candidate.ThreadKey, UserID: candidate.UserID, ActivityID: judged}
+	if _, err := s.RecordOutcomeOnRowTx(ctx, tx, row, VerdictCleared, rule.Kind, seen); err != nil {
+		return nil, err
+	}
+	return activities, nil
+}

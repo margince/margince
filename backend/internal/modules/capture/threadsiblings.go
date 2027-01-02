@@ -67,6 +67,27 @@ func (s *ThreadVerdictStore) RecordOutcomeOnRowTx(
 	return s.RecordOutcomeOnWholeThreadTx(ctx, tx, row.ThreadKey, row.UserID, status, kind, seen)
 }
 
+// RecordOutcomeTx stamps only the judged message, for the seat whose verdict it
+// is. The kind travels as the row's reason, so a held message says why.
+func (s *ThreadVerdictStore) RecordOutcomeTx(
+	ctx context.Context, tx pgx.Tx, row PendingThread, status, kind string,
+) error {
+	if row.ActivityID == ids.Nil {
+		// The message was erased while the question stood. The verdict is still
+		// worth recording on the ledger for the threads that inherit from it.
+		return nil
+	}
+	_, err := tx.Exec(ctx, `
+		UPDATE capture_import
+		   SET verdict_status = $3, verdict_reason = NULLIF($4, '')
+		 WHERE activity_id = $1 AND user_id = $2`,
+		row.ActivityID, row.UserID, status, rowReasonForKind(kind))
+	if err != nil {
+		return fmt.Errorf("capture: recording a thread verdict on its import row: %w", err)
+	}
+	return nil
+}
+
 // RecordOutcomeOnThreadTx stamps this seat's verdict onto the messages of the
 // thread it had already imported. An opening verdict takes the undecided ones.
 // A closing verdict (ClosesOpenMessages) also takes the ones already opened.
