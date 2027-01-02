@@ -8960,6 +8960,7 @@ public.last_activity_of_deal(did uuid) secdef=false cfg=- acl=-
  JOIN capture_thread_verdict thread_hold ON thread_hold.user_id=thread_hold_import.user_id
  AND thread_hold.thread_key=a.thread_key
  WHERE thread_hold_import.activity_id=a.id AND thread_hold.kind = 'personal' AND thread_hold.status IN ('held', 'held_by_owner', 'unsure'))) AND NOT EXISTS (SELECT 1 FROM activity_link judged WHERE judged.activity_id = a.id AND judged.deal_id = l.deal_id AND judged.deal_relevance IN ('unrelated', 'uncertain')))
+     AND (a.kind <> 'meeting' OR meeting_about_deal(a.id, l.deal_id))
      AND a.origin NOT IN ('system_remediation', 'system_notice')
      AND (a.kind IN ('email','message','meeting','call','note') AND ((a.kind <> 'meeting' OR ((a.meeting_status IS NULL OR a.meeting_status IN ('booked','held')) AND (a.occurred_at <= greatest(now(), ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC')) AND (a.occurred_precision = 'day' AND a.occurred_at < ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC') OR a.occurred_precision = 'instant' AND a.occurred_at <= now())))) AND (a.kind <> 'call' OR (a.call_outcome IS NULL OR a.call_outcome IN ('reached','put_through')))) AND NOT (a.kind = 'note' AND (a.origin = 'agent' OR starts_with(coalesce(a.captured_by, ''), 'agent:'))) AND NOT (a.kind = 'email' AND a.bulk_mail_attested) AND ((a.kind = 'meeting' AND (a.occurred_at <= greatest(now(), ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC')) AND (a.occurred_precision = 'day' AND a.occurred_at < ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC') OR a.occurred_precision = 'instant' AND a.occurred_at <= now()))) OR (a.kind <> 'meeting' AND (a.occurred_at <= greatest(now(), ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC')) AND (a.occurred_precision = 'day' OR a.occurred_at <= now())))))
    WHERE l.deal_id = did
@@ -8973,6 +8974,7 @@ public.last_activity_of_deal_activity(aid uuid, did uuid) secdef=false cfg=- acl
  JOIN capture_thread_verdict thread_hold ON thread_hold.user_id=thread_hold_import.user_id
  AND thread_hold.thread_key=a.thread_key
  WHERE thread_hold_import.activity_id=a.id AND thread_hold.kind = 'personal' AND thread_hold.status IN ('held', 'held_by_owner', 'unsure'))) AND NOT EXISTS (SELECT 1 FROM activity_link judged WHERE judged.activity_id = a.id AND judged.deal_id = l.deal_id AND judged.deal_relevance IN ('unrelated', 'uncertain')))
+     AND (a.kind <> 'meeting' OR meeting_about_deal(a.id, l.deal_id))
      AND a.origin NOT IN ('system_remediation', 'system_notice')
      AND (a.kind IN ('email','message','meeting','call','note') AND ((a.kind <> 'meeting' OR ((a.meeting_status IS NULL OR a.meeting_status IN ('booked','held')) AND (a.occurred_at <= greatest(now(), ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC')) AND (a.occurred_precision = 'day' AND a.occurred_at < ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC') OR a.occurred_precision = 'instant' AND a.occurred_at <= now())))) AND (a.kind <> 'call' OR (a.call_outcome IS NULL OR a.call_outcome IN ('reached','put_through')))) AND NOT (a.kind = 'note' AND (a.origin = 'agent' OR starts_with(coalesce(a.captured_by, ''), 'agent:'))) AND NOT (a.kind = 'email' AND a.bulk_mail_attested) AND ((a.kind = 'meeting' AND (a.occurred_at <= greatest(now(), ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC')) AND (a.occurred_precision = 'day' AND a.occurred_at < ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC') OR a.occurred_precision = 'instant' AND a.occurred_at <= now()))) OR (a.kind <> 'meeting' AND (a.occurred_at <= greatest(now(), ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC')) AND (a.occurred_precision = 'day' OR a.occurred_at <= now())))))
    WHERE l.activity_id = aid AND l.deal_id = did
@@ -9657,6 +9659,29 @@ public.maskable_field.object text NOT NULL gen=- def=-
 public.maskable_field.text_bound_insert CREATE TRIGGER text_bound_insert AFTER INSERT ON public.maskable_field FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL::jsonb, '{"field": 20000, "object": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"field":20000,"object":20000}')
 public.maskable_field.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE ON public.maskable_field FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"field": 20000, "object": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"field":20000,"object":20000}')
 public.maskable_field_pkey CREATE UNIQUE INDEX maskable_field_pkey ON public.maskable_field USING btree (object, field)
+public.meeting_about_deal(aid uuid, did uuid) secdef=false cfg=- acl=- 
+  SELECT EXISTS (SELECT 1 FROM activity a WHERE a.id = aid AND (a.captured_by LIKE 'human:%' OR a.captured_by LIKE 'agent:%')
+    AND (EXISTS (SELECT 1 FROM activity_link own WHERE own.activity_id = aid AND own.deal_id = did)
+      OR NOT EXISTS (SELECT 1 FROM activity_link own WHERE own.activity_id = aid AND own.deal_id IS NOT NULL)))
+  OR EXISTS (SELECT 1 FROM activity_link r WHERE r.activity_id = aid AND r.deal_id = did AND r.deal_relevance = 'relevant')
+  OR (EXISTS (SELECT 1 FROM audit_log h WHERE h.entity_type = 'activity' AND h.entity_id = aid AND h.action = 'activity_relink'
+	   AND (h.after->>'entity_type' = 'deal' OR h.before->>'entity_type' = 'deal')
+	   AND h.actor_type IN ('human', 'agent') AND coalesce(h.after->>'entity_id', h.before->>'entity_id') = (did)::text AND h.after->>'entity_id' = (did)::text
+	   AND NOT coalesce((h.after->>'declined')::boolean, false) AND NOT EXISTS (SELECT 1 FROM audit_log n WHERE n.entity_type = 'activity' AND n.entity_id = aid AND n.action = 'activity_relink'
+	   AND (n.after->>'entity_type' = 'deal' OR n.before->>'entity_type' = 'deal')
+	   AND n.actor_type IN ('human', 'agent')
+	   AND coalesce(n.after->>'entity_id', n.before->>'entity_id') = coalesce(h.after->>'entity_id', h.before->>'entity_id') AND n.id > h.id) AND NOT EXISTS (SELECT 1 FROM audit_log moved WHERE moved.entity_type = 'activity' AND moved.entity_id = aid AND moved.action = 'activity_relink'
+	   AND (moved.after->>'entity_type' = 'deal' OR moved.before->>'entity_type' = 'deal')
+	   AND moved.actor_type IN ('human', 'agent')
+	   AND moved.before->'entity_ids' ? (did)::text AND moved.id > h.id))
+	 OR EXISTS (SELECT 1 FROM activity_link marked WHERE marked.activity_id = aid
+	   AND marked.entity_type = 'deal' AND marked.deal_id = did AND marked.relevance_source = 'human'))
+  OR EXISTS (SELECT 1 FROM activity_link pl JOIN deal d ON d.project_id = pl.project_id
+    WHERE pl.activity_id = aid AND pl.entity_type = 'project' AND d.id = did AND NOT coalesce((SELECT coalesce(m.evidence->>'project_rung', '') = 'deal' FROM audit_log m
+	   WHERE m.entity_type = 'activity' AND m.entity_id = aid AND m.action = 'activity_relink'
+	     AND m.after->>'entity_type' = 'project' AND m.after->>'entity_id' = (pl.project_id)::text
+	   ORDER BY m.id DESC LIMIT 1), false))
+
 public.meeting_calendar_episode acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.meeting_calendar_episode.episode uuid NOT NULL gen=- def=-
 public.meeting_calendar_episode.host_user_id uuid NOT NULL gen=- def=-

@@ -58,8 +58,8 @@ WITH co AS (
   SELECT s.pipeline_id, s.id, co.id, 'Refold deal', 'manual', 'test' FROM s, co RETURNING id
 ), m AS (
   INSERT INTO activity (kind, subject, occurred_at, meeting_status, source, captured_by)
-  VALUES ('meeting', 'Held', $1, 'held', 'manual', 'test'),
-         ('meeting', 'Called off', $2, 'canceled', 'manual', 'test')
+  VALUES ('meeting', 'Held', $1, 'held', 'manual', 'human:' || gen_random_uuid()),
+         ('meeting', 'Called off', $2, 'canceled', 'manual', 'human:' || gen_random_uuid())
   RETURNING id
 ), ld AS (
   INSERT INTO activity_link (activity_id, entity_type, deal_id) SELECT m.id, 'deal', d.id FROM m, d

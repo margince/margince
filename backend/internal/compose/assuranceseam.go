@@ -34,6 +34,8 @@ import (
 
 // assuranceSubjectsSQL is AssuranceSubjects' one read, held at package
 // level so the function stays within the length a reader holds at once.
+// Its next step counts a meeting of unknown status (MeetingAheadSQL), because an
+// imported one carries none.
 var assuranceSubjectsSQL = `
 		SELECT d.id, d.owner_id, d.amount_minor, d.currency,
 		       d.expected_close_date, d.close_date_provisional,
@@ -99,10 +101,6 @@ var assuranceSubjectsSQL = `
 		         WHERE al.deal_id = d.id
 		           AND a.archived_at IS NULL
 		           AND ((a.kind = 'task' AND a.is_done = false AND %[1]s)
-		                -- MeetingAheadSQL admits NULL, a meeting nothing has said
-		                -- is off. An imported one carries no status, and the strict form raised a
-		                -- "no next step" finding against a deal whose next step
-		                -- was in the rep's calendar.
 		                OR (a.kind = 'meeting' AND %[3]s))) AS has_next_step,
 		       EXISTS (SELECT 1
 		          FROM relationship r
@@ -120,7 +118,7 @@ var assuranceSubjectsSQL = `
 		               AND e.deal_id = d.id
 		               AND e.met
 		               AND e.refuted_at IS NULL
-		               AND %[5]s)) AS unmet_exit_criteria,
+		               AND %[5]s AND %[14]s)) AS unmet_exit_criteria,
 		       %[11]s AS mail_boxes
 		FROM deal d
 		LEFT JOIN stage s ON s.id = d.stage_id
@@ -316,7 +314,7 @@ func scanAssuranceSubject(
 // every message from before the verdict existed is unjudged. Mail only its
 // participants may read counts too, so only the date may leave this read.
 func customerProgressSQL(alias, deal, asOf string) string {
-	return "(" + auth.ActivityReadableClause(alias) + " AND " + customerProgressAnyAudienceSQL(alias, relstrength.DealEvidenceSQL(alias, deal), asOf) + ")"
+	return "(" + auth.ActivityReadableClause(alias) + " AND " + customerProgressAnyAudienceSQL(alias, relstrength.DealProgressSQL(alias, deal), asOf) + ")"
 }
 
 // customerProgressAnyAudienceSQL is customerProgressSQL under the evidence clause
@@ -339,7 +337,9 @@ func customerOrDealMeetingSQL(alias string) string {
 }
 
 // dealMeetingAheadSQL is a meeting still to come that may defer or carry the
-// deal, under the evidence clause given. A personal meeting is neither.
+// deal, under the evidence clause given. A personal meeting is neither. The
+// close passes relstrength.DealKeptOpenSQL, so a meeting nobody judged still
+// holds back an automatic loss.
 func dealMeetingAheadSQL(alias, evidence, asOf string) string {
 	return "(" + relstrength.MeetingAheadSQL(alias, asOf) + " AND " + evidence + ")"
 }
@@ -389,12 +389,12 @@ func assuranceSubjectsQuery(now time.Time, identities string, only []ids.UUID, a
 	humanTask := activities.CurrentTaskClauseToLineOnly("a", now, identities, arg) +
 		" AND a.origin <> '" + activities.OriginSystemRemediation + "'"
 	return fmt.Sprintf(assuranceSubjectsSQL, humanTask,
-		customerProgressSQL("a", "al.deal_id", "$2"), dealMeetingAheadSQL("a", relstrength.DealEvidenceSQL("a", "al.deal_id"), "$2"),
+		customerProgressSQL("a", "al.deal_id", "$2"), dealMeetingAheadSQL("a", relstrength.DealProgressSQL("a", "al.deal_id"), "$2"),
 		viabilityFingerprintSQL("d"), deals.SettlingEvidenceSQL("c", "e"), customerRefusalSQL("a", "al.deal_id", "$2"), visibleToAllSQL("a"),
 		earlierAnswerSQL("d", "$2", arg), onlyDealSQL(only, arg),
 		// A date an import moved is the source system's history, not a push.
 		storekit.AuditNotFromAnImport("au"), dealMailboxesSQL("d"), dealseat.CurrentSQL("r"),
-		dealrole.RecordedSQL("r.role"))
+		dealrole.RecordedSQL("r.role"), deals.MeetingEvidenceStandsSQL("e"))
 }
 
 // onlyDealSQL narrows the read to the deals in only, or not at all when only is

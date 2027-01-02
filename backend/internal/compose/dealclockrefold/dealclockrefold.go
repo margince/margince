@@ -40,6 +40,17 @@ func PersonalMeetingsTask() datatask.Task {
 	}
 }
 
+// MeetingScopeTask refolds the deal clocks stored before a meeting needed
+// scope evidence to move one (relstrength.DealProgressSQL).
+func MeetingScopeTask() datatask.Task {
+	return datatask.Task{
+		ID: "core/1798871433_unscoped_meetings_leave_the_deal_clock", Version: 1,
+		Title:    systemtext.Literal("datatask.title.core.1798871433_unscoped_meetings_leave_the_deal_clock"),
+		Requires: []string{"core/1798871433"},
+		Steps:    []datatask.Step{refoldStep()},
+	}
+}
+
 // refoldStep walks the deals by id and refolds each stored clock that no longer
 // matches its folded value. A refolded deal leaves the selection.
 func refoldStep() datatask.Step {

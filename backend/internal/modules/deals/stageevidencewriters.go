@@ -29,6 +29,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/owndomain"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/relstrength"
 )
 
 // DeterministicClaim is one record-derived observation, before the criterion
@@ -69,9 +70,18 @@ func WholeSpan(lines int) []int32 {
 // already settled — a signature, a confirmation, a meeting that happened —
 // and telling a proposal from an agreement is a reading task, which is the
 // model's half of this ledger and not this file's.
+//
+// A meeting nothing says is about the deal settles nothing
+// (relstrength.DealProgressSQL). A later mark or relink is judged again.
 func (s *Store) RecordDeterministicEvidence(
 	ctx context.Context, claim DeterministicClaim,
 ) (int, error) {
+	if claim.Kind == CriterionEventHeld && claim.SourceType == SourceActivity {
+		shows, err := s.showsProgress(ctx, claim.DealID, claim.SourceID)
+		if err != nil || !shows {
+			return 0, err
+		}
+	}
 	criteria, err := s.criteriaOfKind(ctx, claim.DealID, claim.Kind, claim.ObservedAt)
 	if err != nil {
 		return 0, err
@@ -96,6 +106,19 @@ func (s *Store) RecordDeterministicEvidence(
 		written++
 	}
 	return written, nil
+}
+
+// showsProgress reports whether the activity may show the deal moving.
+func (s *Store) showsProgress(ctx context.Context, deal ids.DealID, activity ids.UUID) (bool, error) {
+	var shows bool
+	err := s.Tx(ctx, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM activity a
+			 WHERE a.id = $2 AND `+relstrength.DealProgressSQL("a", "$1::uuid")+`)`, deal, activity).Scan(&shows)
+	})
+	if err != nil {
+		return false, fmt.Errorf("deals: reading whether a meeting is about the deal: %w", err)
+	}
+	return shows, nil
 }
 
 // criteriaOfKind answers the live criteria of one kind on the stage the deal
@@ -235,9 +258,9 @@ type ActivityAuthorship struct {
 }
 
 // ReadActivityAuthorship answers what the evidence rules need to know about
-// one activity — which deal it reaches, when it happened, whether it carries a
-// transcript, who was on it and which side wrote it — or ErrNotFound when it
-// reaches no deal.
+// one activity: its deal, time, transcript, participants and author side. It
+// answers ErrNotFound when the activity reaches no deal. A meeting reaches only a deal it may show moving
+// (relstrength.DealProgressSQL). Of several deals the lowest id answers.
 //
 // It takes the own-domain reader rather than leaving the caller to judge the
 // sides, because both judgements it makes need the same list and reading it
@@ -285,8 +308,10 @@ func ReadActivityAuthorship(
 		       END
 		  FROM activity a
 		  JOIN activity_link l ON l.activity_id = a.id AND l.deal_id IS NOT NULL
-		 WHERE a.id = $%[1]d AND a.archived_at IS NULL%[3]s`,
-		idPos, markerPos, scope), args...).Scan(&out.DealID, &direction,
+		 WHERE a.id = $%[1]d AND a.archived_at IS NULL%[3]s
+		   AND (a.kind <> 'meeting' OR %[4]s)
+		 ORDER BY l.deal_id LIMIT 1`,
+		idPos, markerPos, scope, relstrength.DealProgressSQL("a", "l.deal_id")), args...).Scan(&out.DealID, &direction,
 		&out.OccurredAt, &out.DateOnly, &meetingStatus, &out.Kind, &out.HasTranscript,
 		&out.TranscriptLines)
 	if errors.Is(err, pgx.ErrNoRows) {

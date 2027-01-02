@@ -6,7 +6,8 @@ package relstrength
 import "github.com/margince/margince/backend/internal/shared/kernel/threadverdict"
 
 // The judgements a deal link carries in activity_link.deal_relevance. A link
-// nobody judged holds NULL, and it counts.
+// nobody judged holds NULL. It is evidence, but shows progress for a meeting
+// only with other scope (DealProgressSQL).
 const (
 	DealRelevant  = "relevant"
 	DealUnrelated = "unrelated"
@@ -26,6 +27,15 @@ const (
 // deal clock's migration carries this text.
 func DealEvidenceSQL(activity, deal string) string {
 	return evidenceRefusingMarks(activity, deal, "'"+DealUnrelated+"', '"+DealUncertain+"'")
+}
+
+// DealProgressSQL is the evidence that shows deal moving: DealEvidenceSQL, and
+// for a meeting also meeting_about_deal. A shared contact or an attendance is
+// not enough, and neither is a link nobody judged. The database function holds
+// that half of the rule, so that the deal clock and every statement ask one text.
+func DealProgressSQL(activity, deal string) string {
+	return "(" + DealEvidenceSQL(activity, deal) + " AND (" + activity + ".kind <> '" + kindMeeting +
+		"' OR meeting_about_deal(" + activity + ".id, " + deal + ")))"
 }
 
 // DealKeptOpenSQL is DealEvidenceSQL that still admits a link the classifier
