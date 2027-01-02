@@ -172,8 +172,7 @@ To create a deal in Margince, open **Deals** in the sidebar and choose **New dea
 2. Pick a **Currency** (required) and press a **Stage** (required; only open stages are offered).
    The form opens on your base currency. Type a code or a name, such as "dong", to find another. Each stage shows its usual win rate. The line under the stages says what that rate makes of the amount you typed.
 3. You may fill **Company**, **Total we bill over the whole contract** and **Project** (offered once a company is chosen).
-   For **Expected close**, pick a date. Or press **End of this month**, **End of next month** or **End of next quarter**.
-   The **Owner** is you, marked "(you)", until you pick a colleague. **Acquisition source**, partner details and **Work starts on** wait under **More details**.
+   For **Expected close**, pick a date. Or press **End of this month**, **End of next month** or **End of next quarter**. The **Owner** is you, marked "(you)", until you pick a colleague. **Acquisition source**, partner details and **Work starts on** wait under **More details**.
 4. Choose **Create**. If a required field is empty, Create says so under it and takes you to the first one.
 The currency is saved only when you also enter a value.
 Also called: new opportunity, add a deal, open a deal.
@@ -197,21 +196,23 @@ Also called: update an opportunity, rename a deal, change deal details.
 ### How do I change a deal's value or currency?
 The **Total we bill over the whole contract** is our revenue before tax. For a referral, enter only our share. The client’s full cost can go in the description. **Work starts on** records the first day of the work. See [When billing is asked](deal-billing.md#when-does-margince-ask-for-a-deals-billing).
 
-To change a deal's value or currency, press **Edit** in the **About** section of the deal's details, change them and choose **Save**.
-Value and currency go together: a value with no currency is refused, and so is a currency with no value. A new currency keeps the figures as typed and converts nothing; to remove an open deal's price, empty **Total we bill over the whole contract**.
-The recurring value may come from an accepted offer. Then the row reads **Expected ARR**, "comes from the accepted offer and is not edited here"; accepting another offer replaces it.
+To change a deal's value or currency, press **Edit** in the **About** section of the deal's details, change them and choose **Save**. Value and currency go together: a value with no currency is refused, and so is a currency with no value. A new currency keeps the figures as typed and converts nothing; to remove an open deal's price, empty **Total we bill over the whole contract**. The recurring value may come from an accepted offer. Then the row reads **Expected ARR**, "comes from the accepted offer and is not edited here"; accepting another offer replaces it.
 Also called: change the amount, update deal size, switch to dollars.
 
 ### How do I change a deal's expected close date?
 To change when a deal is expected to close, open the deal and press **Edit** in the **About** section of its details. Pick the date under **Expected close** and press **Save**. On a closed deal, use **More actions** → **Edit details** and press **Expected close**. On the **Board** view, an open deal's card has **Change close date** in its **…** menu.
 
-An open deal cannot get a date in the past: "an open deal cannot claim a close date in the past; pick today or later". A closed deal keeps its dates open to edits, past ones included.
-To hold a deal until a date without moving its close date, set **Wait until** instead. The card at the top of the deal's **Overview** reads **On hold** until that day, and **Follow-up overdue** from that day on.
+An open deal cannot get a date in the past: "an open deal cannot claim a close date in the past; pick today or later". A closed deal keeps its dates open to edits, past ones included. To hold a deal until a date without moving its close date, set **Wait until** instead. The card at the top of the deal's **Overview** reads **On hold** until that day, and **Follow-up overdue** from that day on.
 Also called: push the close date, change closing date, slip a deal.
 
+### Why did Margince change or question a close date?
+Each night Margince may estimate a missing or past date from how long won deals spent in each stage. An estimate is marked as not confirmed, and stays out of **Likely** until you **Save** a date. Margince never makes a date that you typed or the buyer named any earlier. It changes only its own estimate, and only one further off than a deal may stay quiet. That is 120 days unless your company changed it. **Undo** puts the old date back, and Margince does not make that change again.
+
+Margince makes no second estimate when the customer has not written, called or had a meeting with you since the first. The same holds when the customer has said no since. It asks the deal's owner once, and a new owner once more, and names the past date. Set the date the customer agreed to, or close the deal.
+Also called: estimated close date, date not confirmed, close date in 2029, missed estimate.
+
 ### How do I change a deal's company or project?
-To change the company or project of a deal in Margince, open the deal and choose **More actions** → **Edit details**, then press **Company**. Pick the **Company**, then a **Project** of that company, and choose **Save**.
-A deal and its project must belong to the same company. The **Project** field offers only that company's projects, and empties when you change the company.
+To change the company or project of a deal in Margince, open the deal and choose **More actions** → **Edit details**, then press **Company**. Pick the **Company**, then a **Project** of that company, and choose **Save**. A deal and its project must belong to the same company. The **Project** field offers only that company's projects, and empties when you change the company.
 
 **New project…** creates one on the chosen company; without a company it says "Select the deal’s company first. A project belongs to a company."
 Margince refuses to move a deal to another company while contracts filed on it name the old company. Move or end those contracts first, then change the company.
@@ -220,8 +221,7 @@ Also called: move a deal to another account, attach a deal to a project.
 ### How do I change the owner of a deal?
 To reassign a deal to a colleague in Margince, open the deal and press **Edit** in the **People** section of its details. Pick the colleague in the dialog and press **Save**. On the **Board** view, open the card's **…** menu, choose **Change owner** and pick the colleague; that pick saves at once.
 
-To reassign many, switch **Deals** to **Table** and tick them. Use **Choose owner** → **Assign owner** in the bulk bar, then **Change owner**.
-The new owner must be "an active colleague you may assign work to". That is any active colleague on a full seat, not an agent, even one whose records you cannot change. You may reassign only a deal you may change, or one with no owner.
+To reassign many, switch **Deals** to **Table** and tick them. Use **Choose owner** → **Assign owner** in the bulk bar, then **Change owner**. The new owner must be "an active colleague you may assign work to". That is any active colleague on a full seat, not an agent, even one whose records you cannot change. You may reassign only a deal you may change, or one with no owner.
 Also called: hand over a deal, change deal owner, transfer an opportunity.
 
 ### Can I edit a closed or archived deal?

@@ -174,3 +174,9 @@ func UnmarshalCloseDateCorrection(raw json.RawMessage) (CloseDateCorrection, err
 	}
 	return c, nil
 }
+
+// BuyerProgressReader answers whether the customer moved a deal after an
+// instant. Compose fills it: this module may not query mail and meetings.
+type BuyerProgressReader interface {
+	CustomerMovedSince(ctx context.Context, tx pgx.Tx, dealID ids.DealID, since, now time.Time) (bool, error)
+}

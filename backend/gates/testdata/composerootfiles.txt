@@ -864,6 +864,7 @@ closedatememory_integration_test.go
 closedateoverlap_integration_test.go
 closedateownerwindow_integration_test.go
 closedatepace_integration_test.go
+closedateprovenance_integration_test.go
 closedatestability_integration_test.go
 closedsetrefusalbudget_test.go
 closingmail_integration_test.go

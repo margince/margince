@@ -2,7 +2,12 @@ import { expect, it } from "vitest";
 import { browserZone } from "../format/timezone";
 import { LOCALES, translate } from "../i18n";
 import { automaticDateReceipt } from "../testing/worklist.receiptreview.fixtures";
-import { headlineUnder, receiptBasis, receiptSummary } from "./receiptcopy";
+import {
+  headlineUnder,
+  receiptBasis,
+  receiptHeadline,
+  receiptSummary,
+} from "./receiptcopy";
 
 it.each(LOCALES)(
   "does not repeat unverified historical forecast prose in %s",
@@ -261,3 +266,24 @@ it.each([
   );
   expect(result).toBe(expected);
 });
+
+it.each(LOCALES)(
+  "says a missed estimate was missed, not that confidence changed, in %s",
+  (locale) => {
+    const receipt = {
+      id: "receipt",
+      source: "correction" as const,
+      kind: "close_date_correction",
+      summary: 'Close date missed on "Acme"',
+      headline: 'Close date missed on "Acme"',
+      occurred_at: "2026-09-13T08:00:00Z",
+    };
+    const t = (
+      key: Parameters<typeof translate>[1],
+      values?: Record<string, string>,
+    ) => translate(locale, key, values);
+    const missed = t("home.receipt.dateMissed");
+    expect(receiptHeadline(receipt, t, locale, browserZone())).toBe(missed);
+    expect(receiptSummary(receipt, t, locale, browserZone())).toBe(missed);
+  },
+);

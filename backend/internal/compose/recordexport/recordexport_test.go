@@ -32,7 +32,7 @@ func fromJSON(record map[string]json.RawMessage, target string) string {
 
 func TestTheFileEndsWithTheIDAndLeavesOutWhatNoRecordCarries(t *testing.T) {
 	got := ExportedTargets("deal", []string{"name", "contact_ref", "amount"})
-	if want := []string{"name", "amount", "id"}; !slices.Equal(got, want) {
+	if want := []string{"name", "amount", "close_date_provisional", "id"}; !slices.Equal(got, want) {
 		t.Errorf("targets = %v, want %v: a stakeholder edge is no column of the deal", got, want)
 	}
 	if got := ExportedTargets("contact", []string{"author", "email"}); !slices.Equal(got, []string{"email", "id"}) {

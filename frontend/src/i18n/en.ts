@@ -2392,6 +2392,7 @@ export const en = {
     "Close date from what the customer said: {before} → {after}",
   "home.receipt.verdictDateReverted":
     "Undone: close date back to {before} (was {after})",
+  "home.receipt.dateMissed": "Close date missed",
   "home.receipt.confidence": "Updated forecast confidence",
   "home.receipt.forecast": "Probability changed",
   "home.task.yours": "Your task: {action}",

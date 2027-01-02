@@ -53,6 +53,9 @@ const (
 	CloseDateMissing          CloseDateFlag = "missing"
 	CloseDateUnrealisticSoon  CloseDateFlag = "unrealistic_soon"
 	CloseDateUnrealisticStale CloseDateFlag = "unrealistic_stale"
+	// CloseDateBeyondHorizon is a machine estimate further out than an
+	// estimate may now reach.
+	CloseDateBeyondHorizon CloseDateFlag = "estimate_beyond_horizon"
 )
 
 // CloseDateAction is the A6 hybrid tier chosen for a flagged deal.
@@ -93,6 +96,11 @@ type CloseDateInput struct {
 	// lost. A guess further out would keep it off the overdue views for longer
 	// than a silent deal may stay open.
 	EstimateHorizonDays int
+
+	Provenance DateProvenance
+	// CustomerMoved: the customer moved the deal after the estimate was set.
+	// Read only for an expired machine estimate.
+	CustomerMoved bool
 }
 
 // CloseDateHygiene is the §11 per-deal output.
@@ -109,6 +117,12 @@ type CloseDateHygiene struct {
 	// Downgrade: the deal has gone quiet; its owner is asked whether it is
 	// still alive instead of the date being pushed optimistically forward.
 	Downgrade bool
+	// MissedEstimate: an estimate ran out with nothing from the customer. No
+	// new date is written, and the owner is asked once.
+	MissedEstimate bool
+	// OnCustomerProgress: an expired estimate is replaced only because the
+	// customer moved the deal, so the write reads that again.
+	OnCustomerProgress bool
 }
 
 // CloseDateAssessment evaluates §11 for one deal at one instant. "Today"
@@ -135,6 +149,12 @@ func CloseDateAssessment(in CloseDateInput, now time.Time, workspaceTZ *time.Loc
 		if findings.overdue {
 			out.Flags = append(out.Flags, CloseDateOverdue)
 		}
+		// A pause is the customer's own timing, so it is left to stand.
+		findings.beyondHorizon = in.Provenance == CloseDateMachineEstimated && !findings.paused &&
+			expected.After(today.AddDate(0, 0, max(7, in.EstimateHorizonDays)))
+		if findings.beyondHorizon {
+			out.Flags = append(out.Flags, CloseDateBeyondHorizon)
+		}
 		// The soon window judges a CLAIMED FUTURE date; a past one already
 		// reads overdue — §11's own worked example treats an overdue
 		// early-stage (20%) deal as clear_overdue, i.e. the 🟢 tier.
@@ -156,9 +176,18 @@ func CloseDateAssessment(in CloseDateInput, now time.Time, workspaceTZ *time.Loc
 		return out
 	}
 
+	if findings.overdue && in.Provenance == CloseDateMachineEstimated && !in.CustomerMoved {
+		missed := dateOnly(*in.ExpectedClose)
+		out.ProposedClose, out.Action = &missed, CloseDateActionDowngradeAndReview
+		out.Downgrade, out.MissedEstimate = true, true
+		return out
+	}
+
+	out.OnCustomerProgress = findings.overdue && in.Provenance == CloseDateMachineEstimated
+
 	var proposed time.Time
 	// Quietness changes confidence, not an already recorded future date.
-	if in.ExpectedClose != nil && !findings.overdue {
+	if in.ExpectedClose != nil && !findings.overdue && !findings.beyondHorizon {
 		proposed = dateOnly(*in.ExpectedClose)
 	} else {
 		proposed = proposedCloseDate(today, in.RemainingOpenStages, in.StageVelocityDays, in.EstimateHorizonDays)
@@ -170,7 +199,7 @@ func CloseDateAssessment(in CloseDateInput, now time.Time, workspaceTZ *time.Loc
 	out.Action = closeDateAction(findings, in, CloseDateAutoApplyEnabled)
 	out.Downgrade = out.Action == CloseDateActionDowngradeAndReview
 	// Only a replacement is an estimate; retaining a human date cannot make it provisional.
-	out.Provisional = findings.overdue || findings.missing
+	out.Provisional = findings.overdue || findings.missing || findings.beyondHorizon
 	return out
 }
 
@@ -181,6 +210,7 @@ type closeDateFindings struct {
 	overdue         bool
 	missing         bool
 	unrealisticSoon bool
+	beyondHorizon   bool
 }
 
 // closeDateAction is the DECISIONS A6 hybrid policy fold, parameterized

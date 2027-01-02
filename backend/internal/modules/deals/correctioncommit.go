@@ -33,8 +33,11 @@ type correctionWrite struct {
 // lock. It answers the correction row's id. The close-date sweep and the
 // nightly verdict both write through it.
 func commitCorrection(ctx context.Context, tx pgx.Tx, lock storekit.RowLock, w correctionWrite) (ids.UUID, error) {
-	if err := applyDealPatchLocked(ctx, tx, w.patch, lock); err != nil {
-		return ids.Nil, fmt.Errorf("apply %s patch: %w", w.correction, err)
+	// A review of a missed estimate asks a question and moves no field.
+	if !w.patch.Empty() {
+		if err := applyDealPatchLocked(ctx, tx, w.patch, lock); err != nil {
+			return ids.Nil, fmt.Errorf("apply %s patch: %w", w.correction, err)
+		}
 	}
 	auditID, err := storekit.AuditWithEvidence(
 		ctx, tx, "update", "deal", w.deal.UUID, w.patch.Before(), w.patch.After(), w.auditEvidence)

@@ -346,6 +346,30 @@ func customerProgressAnyAudienceSQL(alias, evidence, asOf string) string {
 		customerOrDealMeetingSQL(alias) + " AND " + occurredday.MeetingTookPlaceSQL(alias, asOf) + ")))"
 }
 
+// buyerProgressReader answers the deals module's BuyerProgressReader with the
+// forecast check's own reading of the customer moving a deal. A later refusal
+// cancels what came before it.
+type buyerProgressReader struct{}
+
+func (buyerProgressReader) CustomerMovedSince(ctx context.Context, tx pgx.Tx, dealID ids.DealID, since, now time.Time) (bool, error) {
+	var moved bool
+	err := tx.QueryRow(ctx, `
+		SELECT EXISTS (SELECT 1 FROM activity a JOIN activity_link al ON al.activity_id = a.id
+		                WHERE al.deal_id = $1 AND a.archived_at IS NULL
+		                  AND `+occurredday.FromSQL("a", "$2::timestamptz")+`
+		                  AND `+customerProgressSQL("a", "al.deal_id", "$3")+`
+		                  AND NOT EXISTS (SELECT 1 FROM activity refusal
+		                                    JOIN activity_link rl ON rl.activity_id = refusal.id
+		                                   WHERE rl.deal_id = al.deal_id AND refusal.archived_at IS NULL
+		                                     AND `+occurredday.AnswersSQL("refusal", "a")+`
+		                                     AND `+customerRefusalSQL("refusal", "rl.deal_id", "$3")+`))`,
+		dealID, since, now).Scan(&moved)
+	if err != nil {
+		return false, fmt.Errorf("compose: reading whether the customer moved the deal: %w", err)
+	}
+	return moved, nil
+}
+
 // customerOrDealMeetingSQL is a meeting or call with a customer, or a meeting
 // recorded as held that names no customer. A meeting only colleagues attended is
 // neither, whatever record it is filed on. The caller has read it off the deal.

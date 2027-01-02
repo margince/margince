@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"slices"
 
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/deals"
 )
 
@@ -47,6 +48,9 @@ func correctionReceiptOfKind(c deals.CorrectionReceipt) Receipt {
 		return verdictReceipt(c)
 	}
 	summary := fmt.Sprintf("Updated close-date confidence on %q", c.DealName)
+	if len(c.Fields) == 0 {
+		summary = fmt.Sprintf("Close date missed on %q", c.DealName)
+	}
 	if slices.Contains(c.Fields, "expected_close_date") {
 		summary = fmt.Sprintf("Changed the close date on %q: %s → %s", c.DealName, correctionDate(c.BeforeClose), correctionDate(c.AfterClose))
 	}
@@ -63,9 +67,15 @@ func correctionReceiptOfKind(c deals.CorrectionReceipt) Receipt {
 	if c.Correction == deals.VerdictCloseDateCorrection {
 		kind = c.Correction
 	}
+	// A missed estimate moved nothing, and values that say neither date nor
+	// probability changed would be worded as a confidence change.
+	var values *commonapi.CloseDateChange
+	if len(c.Fields) > 0 {
+		values = CorrectionValues(c)
+	}
 	return Receipt{
 		ID:              c.AuditLogID,
-		CloseDateChange: CorrectionValues(c),
+		CloseDateChange: values,
 		Kind:            kind,
 		Summary:         summary,
 		Headline:        headline,

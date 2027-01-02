@@ -44,6 +44,7 @@ type CloseDateCorrector struct {
 	db       *database.DB
 	policy   CorrectionPolicy
 	reviewer QuietReviewReader
+	progress BuyerProgressReader
 	log      *slog.Logger
 	// now is the corrector's clock, and SetClock overrides it. The proposed
 	// date is computed from "today", so only this lets a test run TOMORROW's pass.
@@ -57,10 +58,10 @@ type CloseDateCorrector struct {
 // policy that says whose deals it may correct unasked, and the seam that
 // answers which zone its dates are computed in.
 func NewCloseDateCorrector(db *database.DB, policy CorrectionPolicy, reviewer QuietReviewReader,
-	log *slog.Logger, inst Installation,
+	progress BuyerProgressReader, log *slog.Logger, inst Installation,
 ) *CloseDateCorrector {
 	return &CloseDateCorrector{
-		db: db, policy: policy, reviewer: reviewer, log: log,
+		db: db, policy: policy, reviewer: reviewer, progress: progress, log: log,
 		now: time.Now, installation: inst.orRefusing(),
 	}
 }
@@ -110,6 +111,9 @@ type closeDateCandidate struct {
 	// horizonDays is the SilentCloseDays the assessment capped its estimate
 	// at. The write asks the setting again.
 	horizonDays int
+	written     dateWriter
+	// restsOnProgress is CloseDateHygiene.OnCustomerProgress for this write.
+	restsOnProgress bool
 }
 
 // winProbability is the candidate's effective probability and its source.
@@ -240,9 +244,26 @@ func (c *CloseDateCorrector) settleMember(
 		}
 		velocities[cand.pipelineID] = velocity
 	}
-	probability, _ := cand.winProbability()
 	cand.horizonDays = bounds.horizonDays
-	hygiene := CloseDateAssessment(CloseDateInput{
+	hygiene, err := c.assess(ctx, cand, velocity, bounds, now, loc)
+	if err != nil {
+		return "", fmt.Errorf("close-date assessment of %s: %w", cand.id, err)
+	}
+	// The outcome is what correct did. A tier that wrote nothing settles as
+	// checked, so the run never counts a correction that reached no deal.
+	outcome, err := c.correct(ctx, cand, hygiene, velocity, now, loc, runID)
+	if err != nil {
+		return "", fmt.Errorf("close-date correction on %s: %w", cand.id, err)
+	}
+	return outcome, nil
+}
+
+// assess judges one candidate. The sweep and the preview share it.
+func (c *CloseDateCorrector) assess(
+	ctx context.Context, cand closeDateCandidate, pace closeDatePace, bounds closeDateBounds, now time.Time, loc *time.Location,
+) (CloseDateHygiene, error) {
+	probability, _ := cand.winProbability()
+	in := CloseDateInput{
 		Status:              string(DealOpen),
 		ExpectedClose:       cand.expectedClose,
 		CreatedAt:           cand.createdAt,
@@ -253,18 +274,21 @@ func (c *CloseDateCorrector) settleMember(
 		StageWinProbability: cand.stageProbability,
 		RemainingOpenStages: cand.remainingOpen,
 		Likely:              probability >= bounds.likelyThreshold,
-		StageVelocityDays:   velocity.days,
-		EstimateHorizonDays: cand.horizonDays,
-	}, now, loc)
-	// The outcome is whatever correct actually DID — see closeDateOutcome. A
-	// tier that decided to act and then wrote nothing (the switch off, or the
-	// deal already holding what it proposed) settles as checked, so the run's
-	// counters never claim a correction that did not reach a deal.
-	outcome, err := c.correct(ctx, cand, hygiene, velocity, now, loc, runID)
-	if err != nil {
-		return "", fmt.Errorf("close-date correction on %s: %w", cand.id, err)
+		StageVelocityDays:   pace.days,
+		EstimateHorizonDays: bounds.horizonDays,
+		Provenance:          closeDateProvenance(cand.provisional, cand.expectedClose, cand.written),
 	}
-	return outcome, nil
+	if in.Provenance == CloseDateMachineEstimated && cand.written.at != nil && cand.expectedClose != nil &&
+		CloseIsOverdue(*cand.expectedClose, now, loc) {
+		if err := c.db.Tx(ctx, func(tx pgx.Tx) error {
+			var err error
+			in.CustomerMoved, err = c.progress.CustomerMovedSince(ctx, tx, cand.id, *cand.written.at, now)
+			return err
+		}); err != nil {
+			return CloseDateHygiene{}, fmt.Errorf("deals: reading the customer's progress: %w", err)
+		}
+	}
+	return CloseDateAssessment(in, now, loc), nil
 }
 
 // closeDateBounds are the settings one pass reads once and judges every deal by.
@@ -325,7 +349,7 @@ func (c *CloseDateCorrector) stageVelocityDays(ctx context.Context, pipelineID i
 // Returns the row's post-write version and whether a domain write actually
 // happened — the caller records the latter in the run's ledger, because a tier
 // that decided to correct and then wrote nothing must not be counted as one.
-func (c *CloseDateCorrector) apply(ctx context.Context, cand closeDateCandidate, correction string, evidence CorrectionEvidence, runID ids.UUID, build func(*storekit.Patch, lockedDeal), extra map[string]any) (bool, error) {
+func (c *CloseDateCorrector) apply(ctx context.Context, cand closeDateCandidate, correction string, evidence CorrectionEvidence, runID ids.UUID, build func(*storekit.Patch, lockedDeal), extra map[string]any, missed bool) (bool, error) {
 	var version int64
 	var wrote bool
 	err := c.db.Tx(ctx, func(tx pgx.Tx) error {
@@ -362,19 +386,26 @@ func (c *CloseDateCorrector) apply(ctx context.Context, cand closeDateCandidate,
 		if same, err := cand.stillAssessed(ctx, tx, row); err != nil || !same {
 			return err
 		}
+		if stands, err := c.evidenceStands(ctx, tx, cand); err != nil || !stands {
+			return err
+		}
 		// The kill switch is read here rather than once per pass. An operator
 		// who switches maintenance off mid-sweep stops the next deal's write.
 		// A halted write is not a failure; the pass carries on assessing.
-		on, err := config.StoredApplyTx(ctx, tx, config.Bound(ctx), MaintenanceWritesEnabled)
+		on, err := maintenanceMayWrite(ctx, tx)
 		if err != nil {
-			return fmt.Errorf("read whether deal maintenance may write: %w", err)
+			return err
 		}
 		if !on {
 			return nil
 		}
 		patch := storekit.NewPatch()
 		build(patch, row)
-		if patch.Empty() {
+		if missed {
+			if asked, err := missedEstimateAsked(ctx, tx, cand.id, evidence.StandingCloseDate, cand.ownerID); err != nil || asked {
+				return err
+			}
+		} else if patch.Empty() {
 			// The tier fired but the deal already holds everything it proposes —
 			// a quiet deal re-flagged on a night its velocity date has not moved.
 			// There is no write to make, and no audit row or event to raise about

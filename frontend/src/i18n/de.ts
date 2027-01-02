@@ -2496,6 +2496,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "home.receipt.verdictDate": "Abschlussdatum laut Kunde: {before} → {after}",
   "home.receipt.verdictDateReverted":
     "Rückgängig gemacht: Abschlussdatum wieder {before} (zuvor {after})",
+  "home.receipt.dateMissed": "Abschlussdatum verpasst",
   "home.receipt.confidence": "Prognosesicherheit aktualisiert",
   "home.receipt.forecast": "Abschlusschance geändert",
   "home.task.yours": "Deine Aufgabe: {action}",
