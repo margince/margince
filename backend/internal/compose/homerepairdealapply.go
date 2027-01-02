@@ -158,21 +158,15 @@ func applyDealChanges(
 	}
 	// Joined to the batch transaction, so a later failure in the batch rolls this write back with it. The
 	// savepoint keeps a refused write, such as a missing timeline right, from leaving a half-applied correction.
-	savepoint, err := tx.Begin(ctx)
-	if err != nil {
-		return false, "", "", err
+	var outcomes []string
+	err = database.WithSavepoint(database.WithHeldTx(ctx, tx), func(c context.Context) (applyErr error) {
+		outcomes, _, applyErr = pass.applyAsOwner(c, verdictCandidate{deal: expected.ID, owner: member, switched: switched}, read, changes)
+		return applyErr
+	})
+	if replySkippable(err) {
+		return false, "", classificationSkipReason(err), nil
 	}
-	outcomes, _, err := pass.applyAsOwner(database.WithHeldTx(ctx, savepoint), verdictCandidate{deal: expected.ID, owner: member, switched: switched}, read, changes)
 	if err != nil {
-		if rollback := savepoint.Rollback(ctx); rollback != nil {
-			return false, "", "", errors.Join(err, rollback)
-		}
-		if replySkippable(err) {
-			return false, "", classificationSkipReason(err), nil
-		}
-		return false, "", "", err
-	}
-	if err := savepoint.Commit(ctx); err != nil {
 		return false, "", "", err
 	}
 	if slices.Contains(outcomes, deals.VerdictApplied) {
