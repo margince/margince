@@ -1619,6 +1619,7 @@ extensiontools.go
 extensiontools_test.go
 extensiontx.go
 extfinancesource.go
+extfinancesource_integration_test.go
 extfinancesource_test.go
 exthome.go
 exthome_test.go

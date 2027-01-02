@@ -2,6 +2,7 @@
 
 from conversations import BRIEFINGS, QUESTIONS
 from edition import LOCALES
+from localize import text_date
 
 
 def brief(data, deal):
@@ -13,10 +14,10 @@ def brief(data, deal):
     name = data["contacts"][i]["full_name"]
     if i == 40:
         text = tr(
-            "Two inspection units including installation. Support is optional. Supply a dimensioned drawing.|Zwei Prüfeinheiten einschließlich Montage. Support ist optional. Eine bemaßte Zeichnung gehört zum Lieferumfang.|Hai thiết bị kiểm tra đã gồm lắp đặt. Hỗ trợ tùy chọn. Cần gửi bản vẽ có kích thước."
+            "Two inspection units including installation. Support is optional. Supply a dimensioned drawing.|Zwei Prüfeinheiten einschließlich Montage. Support ist optional. Eine bemaßte Zeichnung gehört zum Lieferumfang.|Hai thiết bị kiểm tra, đã gồm lắp đặt. Hỗ trợ là tùy chọn. Cần gửi kèm bản vẽ có kích thước."
         )
     elif 41 <= i <= 45:
-        text = tr(BRIEFINGS[i - 41][1]).format(date=next_day(data["day"], i - 41))
+        text = tr(BRIEFINGS[i - 41][1]).format(date=text_date(next_day(data["day"], i - 41), data["locale"]))
     elif i < 40 and deal["stage"] != "Won":
         text = data["stories"][i]["message"]
     else:

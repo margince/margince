@@ -20,6 +20,9 @@ import "time"
 type Connection struct {
 	ID          string
 	ConnectedAt time.Time
+	// BaseCurrency is the installation's reporting currency, set on a ledger or
+	// document read so a generated source can bill in it. Empty otherwise.
+	BaseCurrency string
 }
 
 // Customer is one entry in the source's customer directory: what an

@@ -7,6 +7,7 @@ import (
 	"context"
 	"fmt"
 	"reflect"
+	"strings"
 	"testing"
 	"time"
 
@@ -231,5 +232,40 @@ func TestOnlyAnUnpaidUndisputedInvoiceStatesReminders(t *testing.T) {
 	})
 	if reminded == 0 {
 		t.Fatal("no generated invoice states a reminder; the company warning never shows a dunning level")
+	}
+}
+
+// A dong installation is billed in whole dong. Every other one keeps the euro
+// ledger, figure for figure.
+func TestTheLedgerFollowsADongBaseCurrencyOnly(t *testing.T) {
+	conn := accounting.Connection{ID: "conn-1", ConnectedAt: epoch}
+	euros := ledgerAt(t, conn.ID, epoch, "DEMO-0007")
+	for _, base := range []string{"EUR", "USD", "VND"} {
+		conn.BaseCurrency = base
+		ledger, err := invoicesFor(context.Background(), nil, conn, "DEMO-0007")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if base != "VND" {
+			if !reflect.DeepEqual(ledger, euros) {
+				t.Errorf("%s: the ledger differs from the euro one", base)
+			}
+			continue
+		}
+		for n, invoice := range ledger.Invoices[:invoiceCount] {
+			want := euros.Invoices[n].NetMinor / 100 * 25_000 // money-scale-exempt: euro cents to whole euros
+			if invoice.Currency != "VND" || invoice.NetMinor != want || invoice.TaxMinor != want/10 {
+				t.Fatalf("invoice %s is %s %d, want VND %d", invoice.Number, invoice.Currency, invoice.NetMinor, want)
+			}
+		}
+		for _, payment := range ledger.Payments {
+			if payment.Currency != "VND" {
+				t.Errorf("payment %s is in %s", payment.ExternalID, payment.Currency)
+			}
+		}
+		page := strings.Join(documentLines(ledger.Invoices[0]), "\n")
+		if want := fmt.Sprintf("Total VND %d\n", ledger.Invoices[0].GrossMinor); !strings.Contains(page, want) {
+			t.Errorf("the page lacks %q:\n%s", want, page)
+		}
 	}
 }
