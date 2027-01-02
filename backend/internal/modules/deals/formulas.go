@@ -52,7 +52,7 @@ func IdleSinceSQL(alias, instant string) string {
 // SeatTouchSQL is the newest exchange at instant with a contact seated on the
 // deal, wherever it was filed, or NULL: the seatTouch IsQuietFor takes.
 func SeatTouchSQL(alias, instant string) string {
-	return "(SELECT max(seat_touch.occurred_at) " + seatTouchesSQL(alias, instant) + ")"
+	return "(SELECT max(touch.occurred_at) " + seatTouchesSQL(alias, instant) + ")"
 }
 
 // seatTouchesSQL is the `FROM` and `WHERE` of the exchanges with the deal's seats
@@ -66,12 +66,12 @@ func seatTouchesSQL(alias, instant string) string {
 	}
 	return `FROM relationship seat
 		JOIN activity_link seat_link ON seat_link.contact_id = seat.contact_id
-		JOIN activity seat_touch ON seat_touch.id = seat_link.activity_id
+		JOIN activity touch ON touch.id = seat_link.activity_id
 		WHERE seat.deal_id = ` + deal + `.id AND ` + dealseat.CurrentAtSQL("seat", instant) + `
-		  AND seat_touch.archived_at IS NULL AND ` + auth.ActivityReadableClause("seat_touch") + `
-		  AND ` + auth.WorkspaceAudienceSQL("seat_touch") + `
-		  AND ` + relstrength.InteractionCountsAtSQL("seat_touch", instant) + `
-		  AND ` + relstrength.DealProgressSQL("seat_touch", deal+".id")
+		  AND touch.archived_at IS NULL AND ` + auth.ActivityReadableClause("touch") + `
+		  AND ` + auth.WorkspaceAudienceSQL("touch") + `
+		  AND ` + relstrength.InteractionCountsAtSQL("touch", instant) + `
+		  AND ` + relstrength.DealProgressSQL("touch", deal+".id")
 }
 
 // IsQuietFor is IsStalled with the idle window named by the caller. Every rule
@@ -134,7 +134,7 @@ func quietAtSQL(alias string, days int, instant string) string {
 	return fmt.Sprintf(`(%[1]sstatus = 'open'
 		AND %[2]s < %[3]s
 		AND NOT EXISTS (SELECT 1 %[4]s
-		  AND seat_touch.occurred_at >= %[3]s) -- occurred_at raw: IsQuietFor measures the same stored instant
+		  AND touch.occurred_at >= %[3]s) -- occurred_at raw: IsQuietFor measures the same stored instant
 		AND NOT %[5]s)`,
 		columnPrefix(alias), idlebase.SQL(alias), bound, seatTouchesSQL(alias, instant), QuietSuppressedSQL(alias, instant))
 }

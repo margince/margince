@@ -22,6 +22,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -31,9 +32,20 @@ import (
 // secondDeal is another open deal of the same company, with the same rep.
 func (w dealEvidenceWorld) secondDeal(t *testing.T) dealEvidenceWorld {
 	t.Helper()
-	company := ids.MustParse(w.e.WsScalar(t, `SELECT company_id::text FROM deal WHERE id = $1`, w.deal.UUID))
+	first, err := w.e.Deals.GetDeal(w.e.Admin(), w.deal, storekit.LiveOnly)
+	if err != nil {
+		t.Fatal(err)
+	}
+	company, owner := ids.From[ids.CompanyKind](ids.UUID(*first.CompanyId)), ids.From[ids.UserKind](w.e.Rep1)
+	deal, err := w.e.Deals.CreateDeal(w.e.Admin(), deals.CreateDealInput{
+		Name: "Support renewal", PipelineID: ids.From[ids.PipelineKind](ids.UUID(*first.PipelineId)),
+		StageID: ids.From[ids.StageKind](ids.UUID(*first.StageId)), CompanyID: &company, OwnerID: &owner, Source: "manual",
+	})
+	if err != nil {
+		t.Fatalf("creating the second deal: %v", err)
+	}
 	second := w
-	second.deal = seedRepDeal(t, w.e, ids.From[ids.CompanyKind](company), w.e.Rep1, "Support renewal")
+	second.deal = ids.From[ids.DealKind](ids.UUID(deal.Id))
 	return second
 }
 
