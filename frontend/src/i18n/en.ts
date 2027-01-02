@@ -24389,7 +24389,7 @@ export const en = {
   "changes.closing.why.mail_still_filing":
     "Margince is still filing older mail from the deal’s contacts",
   "changes.closing.why.silence_too_short":
-    "The customer has not been silent long enough",
+    "The customer has not been silent long enough, or a message only its participants can see keeps the deal open",
   "changes.closing.dated.customer_waiting":
     "The customer asked you to wait until {date}",
   "changes.closing.dated.answered_earlier":

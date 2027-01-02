@@ -133,7 +133,7 @@ func closeBlocker(assessed *assurance.SubjectViability, facts closeFacts, rules 
 }
 
 // requestStanding names why a request holds the deal. One not every member may
-// read is not named: the card then says only that the silence is too short.
+// read is not named: the card's undated silence text covers both cases.
 func (f closeFacts) requestStanding(named closeReason) closeStanding {
 	if f.requestPrivate {
 		return closeStanding{reason: closeSilenceTooShort}

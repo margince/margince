@@ -24195,7 +24195,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "changes.closing.why.mail_still_filing":
     "Margince vẫn đang gắn email cũ của các liên hệ vào deal",
   "changes.closing.why.silence_too_short":
-    "Khách hàng chưa ngừng phản hồi đủ lâu",
+    "Khách hàng chưa ngừng phản hồi đủ lâu, hoặc một tin nhắn chỉ các bên tham gia xem được đang giữ deal mở",
   "changes.closing.dated.customer_waiting":
     "Khách hàng đề nghị bạn chờ đến {date}",
   "changes.closing.dated.answered_earlier":

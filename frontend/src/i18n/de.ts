@@ -24874,7 +24874,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "changes.closing.why.mail_still_filing":
     "Margince ordnet noch ältere E-Mails der Kontakte zu",
   "changes.closing.why.silence_too_short":
-    "Der Kunde schweigt noch nicht lange genug",
+    "Der Kunde schweigt noch nicht lange genug, oder eine Nachricht, die nur die Beteiligten sehen, hält den Deal offen",
   "changes.closing.dated.customer_waiting":
     "Der Kunde hat gebeten, bis {date} zu warten",
   "changes.closing.dated.answered_earlier":
