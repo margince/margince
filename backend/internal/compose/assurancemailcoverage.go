@@ -131,10 +131,8 @@ func mailCoverageByOwner(ctx context.Context, tx pgx.Tx, now time.Time) (map[ids
 // dealMailboxesSQL is the mail connections that delivered a deal's mail, as
 // text. A connection a capture_import row names in delivered_by reads
 // "<user>:<provider>:<generation>". An import that names none reads "<user>".
-// Mail of every audience counts, as for customer progress, and hidden or
-// restricted mail does not. Mail judged personal or unrelated is no evidence on
-// the deal, so its mailbox decides nothing. The viability fingerprint carries the
-// list, so a mailbox that delivers the deal's mail later makes the receipt stale.
+// Private mail counts, as for customer progress. Hidden, restricted, personal and
+// unrelated mail does not. The viability fingerprint carries the list.
 func dealMailboxesSQL(deal string) string {
 	return dealMailboxesWhereSQL(deal, " AND "+auth.ActivityReadableClause("ma"))
 }
