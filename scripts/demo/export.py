@@ -32,7 +32,7 @@ def export(locale, day, folder, port=None, records=None):
     ) + "</p>")
     link, checks = guide(data, folder, port, records)
     if records is not None:
-        html.append("<p>" + link("home", tr("Open Home|Startseite öffnen|Mở trang chủ")) + "</p>")
+        html.append("<p>" + link("home", tr("Open Home|Startseite öffnen|Mở Trang chủ")) + "</p>")
     html.extend(
         [
             "<p>"
