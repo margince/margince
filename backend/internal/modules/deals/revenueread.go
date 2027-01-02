@@ -88,7 +88,7 @@ func (s *Store) revenueWindow(ctx context.Context, tx pgx.Tx, from, to *time.Tim
 	return start, count, base, nil
 }
 
-func readRevenueDeals(ctx context.Context, tx pgx.Tx, population RevenuePopulation) ([]revenueDeal, error) {
+func (s *Store) readRevenueDeals(ctx context.Context, tx pgx.Tx, population RevenuePopulation) ([]revenueDeal, error) {
 	if err := auth.Require(ctx, dealTaggableType, principal.ActionRead); err != nil {
 		return nil, err
 	}
@@ -136,9 +136,13 @@ func readRevenueDeals(ctx context.Context, tx pgx.Tx, population RevenuePopulati
 	if maskedStart {
 		withheldStart = "NOT (" + readableStart + ")"
 	}
+	chance, err := s.revenueChanceSQL(ctx, tx, arg)
+	if err != nil {
+		return nil, err
+	}
 	rows, err := tx.Query(ctx, fmt.Sprintf(`SELECT d.id,d.name,d.status,%s,%s,%s,coalesce(d.currency,''),d.fx_rate_to_base,coalesce(%s,0),%s
  FROM deal d
- WHERE d.archived_at IS NULL AND d.status IN ('open','won') AND %s ORDER BY d.name,d.id`, start, closeDay, amount, WinProbabilitySQL("d"), withheldStart, scope), args...)
+ WHERE d.archived_at IS NULL AND d.status IN ('open','won') AND %s ORDER BY d.name,d.id`, start, closeDay, amount, chance, withheldStart, scope), args...)
 	if err != nil {
 		return nil, err
 	}
@@ -147,4 +151,13 @@ func readRevenueDeals(ctx context.Context, tx pgx.Tx, population RevenuePopulati
 		err := row.Scan(&d.ID, &d.Name, &d.Status, &d.Start, &d.Close, &d.Amount, &d.Currency, &d.Rate, &d.Probability, &d.StartWithheld)
 		return d, err
 	})
+}
+
+// revenueChanceSQL is the win chance the deal page and the forecast show. A
+// store with no reader keeps the stored probability, as stampWinChances does.
+func (s *Store) revenueChanceSQL(ctx context.Context, tx pgx.Tx, arg func(any) int) (string, error) {
+	if s.winChanceSQL == nil {
+		return WinProbabilitySQL("d"), nil
+	}
+	return s.winChanceSQL(ctx, tx, s.clock(), "d", arg)
 }
