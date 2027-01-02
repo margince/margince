@@ -330,7 +330,6 @@ func TestExtensionInventoryNamesAUnitsChatHooks(t *testing.T) {
 	}
 }
 
-// A unit with only a birth hold still says it can hold, and lists the chat reads.
 func TestExtensionInventoryNamesABirthHoldOnlyUnit(t *testing.T) {
 	t.Parallel()
 	hold := func(_ context.Context, _ extension.ChatView, who extension.ChatCounterparty) (extension.ChatCounterparty, error) {

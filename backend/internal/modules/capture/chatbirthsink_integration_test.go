@@ -142,6 +142,35 @@ func TestTheBirthHookNeverSeesAHeldMessageAndNoHoldLeavesItOpen(t *testing.T) {
 	}
 }
 
+// A message whose roster holds a restricted contact never reaches the hook,
+// though its sender is unrestricted: the text would leave the workspace.
+func TestTheBirthHookNeverSeesAMessageWithARestrictedParticipant(t *testing.T) {
+	t.Parallel()
+	run := newBirthHookRun(t, true)
+	var contact ids.UUID
+	if err := run.pool.QueryRow(run.ctx, `
+		INSERT INTO contact (full_name, visibility, source, captured_by)
+		VALUES ('Bea Demo', 'workspace', 'manual', 'human:test') RETURNING id`).Scan(&contact); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := run.pool.Exec(run.ctx, `INSERT INTO contact_email (contact_id, email, is_primary, source, captured_by) VALUES ($1, 'bea@restricted.example', true, 'test', 'human:test')`, contact); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := run.pool.Exec(run.ctx, `
+		INSERT INTO communication_suppression (contact_id, kind, source, captured_by, decided_by_level)
+		VALUES ($1, 'processing_restriction', 'test', 'human:test', 'subject')`, contact); err != nil {
+		t.Fatal(err)
+	}
+	rec := birthChatRecord("group-1", PostureShared)
+	rec.Participants = []connector.MessageParticipant{{Email: "bea@restricted.example", Role: "to"}}
+	if _, err := run.sink.Upsert(run.ctx, rec); err != nil {
+		t.Fatal(err)
+	}
+	if n := len(run.views()); n != 0 {
+		t.Errorf("the hook saw %d messages with a restricted participant, want none", n)
+	}
+}
+
 // A hold write that fails after a seat imported the message rolls back alone.
 // The savepoint leaves the capture's transaction usable and the import row
 // without the burst the failed hold had placed.

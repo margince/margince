@@ -27,13 +27,13 @@ import (
 // for a failed, ignored or empty answer. It also reports false, without asking,
 // for a message the birth decision does not leave open to the workspace. So the
 // hook never sees a message that core would hide from a colleague.
-func (s *Sink) birthChatHold(ctx context.Context, tx pgx.Tx, rec connector.NormalizedRecord, fields ActivityFields, birth birthDecision) bool {
+func (s *Sink) birthChatHold(ctx context.Context, tx pgx.Tx, id ids.ActivityID, rec connector.NormalizedRecord, fields ActivityFields, birth birthDecision) bool {
 	h := s.chatHooks
 	if fields.Kind != ChatMessageKind || h.BirthHold == nil || h.BirthActive == nil || !h.BirthActive() {
 		return false
 	}
 	sender := rec.Counterparty.ChannelIdentity
-	if !s.openAtBirth(ctx, tx, fields, sender, birth) {
+	if !s.openAtBirth(ctx, tx, id, fields, sender, birth) {
 		return false
 	}
 	view := ChatView{
@@ -53,8 +53,8 @@ func (s *Sink) birthChatHold(ctx context.Context, tx pgx.Tx, rec connector.Norma
 }
 
 // openAtBirth is whether the message would be born open to the whole workspace
-// and its sender is not restricted, the same bar openChatText sets afterwards.
-func (s *Sink) openAtBirth(ctx context.Context, tx pgx.Tx, fields ActivityFields, sender connector.ChannelIdentity, birth birthDecision) bool {
+// and no participant is restricted, the same bar openChatText sets afterwards.
+func (s *Sink) openAtBirth(ctx context.Context, tx pgx.Tx, id ids.ActivityID, fields ActivityFields, sender connector.ChannelIdentity, birth birthDecision) bool {
 	if audience, _ := birth.bornAudience(); audience != audienceWorkspace ||
 		ExplicitlyConfidential(fields.Subject) || ExplicitlyConfidential(fields.Body) {
 		return false
@@ -70,8 +70,9 @@ func (s *Sink) openAtBirth(ctx context.Context, tx pgx.Tx, fields ActivityFields
 		   WHERE sender.archived_at IS NULL
 		     AND ((sender.provider = $1 AND sender.channel_user_id = $2)
 		       OR (sender.provider = $3 AND sender.channel_user_id = $4))
-		     AND `+auth.ContactRestrictedSQL("sender.contact_id")+`)`,
-		sender.Provider, sender.ChannelUserID, alias.Provider, alias.ChannelUserID).Scan(&restricted)
+		     AND `+auth.ContactRestrictedSQL("sender.contact_id")+`)
+		OR (SELECT `+auth.ActivityRestrictedSQL("a.id")+` FROM activity a WHERE a.id = $5)`,
+		sender.Provider, sender.ChannelUserID, alias.Provider, alias.ChannelUserID, id).Scan(&restricted)
 	return err == nil && !restricted
 }
 

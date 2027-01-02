@@ -130,7 +130,7 @@ func (s *Sink) captureActivity(ctx context.Context, tx pgx.Tx, rec connector.Nor
 	}
 	// Asked only for a row this capture inserted, under the insert lock, so a
 	// replay or a message another door filed never reaches the hook.
-	if s.birthChatHold(ctx, tx, rec, fields, birth) && holdBornChatTx(ctx, tx, id) {
+	if s.birthChatHold(ctx, tx, id, rec, fields, birth) && holdBornChatTx(ctx, tx, id) {
 		// A held message creates no contact and files no label, as for the later hook.
 		decision.linkOnly, decision.held = true, true
 	}
