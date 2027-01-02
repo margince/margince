@@ -26913,6 +26913,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "contactCase.notAllowed.tooLarge":
     "Diese Gruppe ist zu groß, um sie auf einmal zusammenzuführen. Entscheide die Paare unten einzeln.",
   "contactCase.pair.notSame": "Nicht dieselbe Person",
+  "contactCase.pair.notSameAll_one": "Nicht dieselbe Person: {count} Paar",
+  "contactCase.pair.notSameAll_other": "Nicht dieselbe Person: alle {count} Paare",
   "contactCase.pair.mergeTwo": "Diese zwei zusammenführen",
   "contactCase.pair.keep": "{name} behalten",
   "contactCase.pair.refused":

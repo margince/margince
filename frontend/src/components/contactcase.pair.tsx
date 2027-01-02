@@ -6,11 +6,13 @@ import type { components } from "../api/schema";
 import { ActionRow } from "../design-system/actionrow";
 import { Button } from "../design-system/atoms";
 import { useToast } from "../design-system/toast";
-import { useT } from "../i18n";
+import { formatNumber } from "../format/format";
+import { useLocale, usePlural, useT } from "../i18n";
 import type { MessageKey } from "../i18n/en";
 import {
   type PairDecisionFailure,
   pairDecisionFailure,
+  useDedupeDismissals,
   useDedupeDisposition,
   useDedupeUndo,
 } from "../lib/dedupe.queries";
@@ -175,5 +177,48 @@ export function PairActions({
         </Button>
       )}
     </ActionRow>
+  );
+}
+
+/** One step for every open pair of the case this reader may dismiss. */
+export function DismissAllPairs({
+  contactCase,
+  onStale,
+}: Readonly<{ contactCase: ContactCase; onStale: () => void }>) {
+  const plural = usePlural();
+  const { locale } = useLocale();
+  const t = useT();
+  const toast = useToast();
+  const dismiss = useDedupeDismissals();
+  const open = contactCase.edges.filter(
+    (edge) => edge.status === "open" && edge.can_dismiss,
+  );
+  if (open.length < 2) return null;
+  return (
+    <Button
+      pending={dismiss.isPending}
+      onClick={() =>
+        dismiss.mutate(
+          { ids: open.map((edge) => edge.pair_id) },
+          {
+            onError: (error) => {
+              const failure = pairDecisionFailure(error);
+              if (failure === "settled") {
+                onStale();
+                return;
+              }
+              toast.show(t(labelFor(FAILURE_MESSAGES, failure)), {
+                tone: "danger",
+                sticky: failure === "refused",
+              });
+            },
+          },
+        )
+      }
+    >
+      {plural("contactCase.pair.notSameAll", open.length, {
+        count: formatNumber(open.length, locale),
+      })}
+    </Button>
   );
 }

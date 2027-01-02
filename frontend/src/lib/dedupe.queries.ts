@@ -120,6 +120,21 @@ export function useDedupeDisposition() {
   });
 }
 
+/** Saying "not the same" to several pairs at once; the server dismisses all or none. */
+export function useDedupeDismissals() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: { ids: readonly string[] }) => {
+      unwrap(
+        await api.POST("/dedupe/candidates/dismissals", {
+          body: { candidate_ids: [...input.ids] },
+        }),
+      );
+    },
+    onSuccess: () => invalidatePairReads(queryClient),
+  });
+}
+
 /** Re-opening a dismissed pair, so it is asked about again. */
 export function useDedupeUndo() {
   const queryClient = useQueryClient();

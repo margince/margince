@@ -101,6 +101,42 @@ func (s *Store) DisposeDedupeCandidate(ctx context.Context, id ids.UUID, disposi
 	return s.GetDedupeCandidate(ctx, id)
 }
 
+// DismissDedupeCandidates dismisses several open pairs in one transaction.
+// Each pair is admitted and audited as DisposeDedupeCandidate does it.
+// A refusal on any pair leaves all of them open.
+func (s *Store) DismissDedupeCandidates(ctx context.Context, candidateIDs []ids.UUID) error {
+	if err := auth.RequireActingForAHuman(ctx, "a dedupe pair is decided"); err != nil {
+		return err
+	}
+	actor, _ := principal.Actor(ctx)
+	sorted := sortedUUIDs(candidateIDs...)
+	rows := make([]DedupeCandidateRow, 0, len(sorted))
+	for _, id := range sorted {
+		row, err := s.GetDedupeCandidate(ctx, id)
+		if err != nil {
+			return err
+		}
+		if err := requireDedupeWrite(ctx, row.EntityType); err != nil {
+			return err
+		}
+		if row.Disposition != dispositionOpen {
+			return errAlreadyDisposed(row.Disposition)
+		}
+		rows = append(rows, row)
+	}
+	return s.db.Tx(ctx, func(tx pgx.Tx) error {
+		for _, row := range rows {
+			if err := admitPairDecision(ctx, tx, row); err != nil {
+				return err
+			}
+			if err := setDedupeDispositionTx(ctx, tx, row.ID, dispositionNotDuplicate, actor.UserID); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
 // disposeMerge is the merge arm: validate the winner, then mark and merge in
 // ONE transaction — the CAS on open (so a concurrent decision cannot
 // double-merge) and the merge itself commit together or not at all.

@@ -2585,6 +2585,10 @@ func (stubs) ListDedupeCandidates(w nethttp.ResponseWriter, r *nethttp.Request, 
 	httperr.NotImplemented(w, r, "ListDedupeCandidates")
 }
 
+func (stubs) DismissDedupeCandidates(w nethttp.ResponseWriter, r *nethttp.Request) {
+	httperr.NotImplemented(w, r, "DismissDedupeCandidates")
+}
+
 func (stubs) GetDedupeCandidate(w nethttp.ResponseWriter, r *nethttp.Request, id openapi_types.UUID) {
 	httperr.NotImplemented(w, r, "GetDedupeCandidate")
 }

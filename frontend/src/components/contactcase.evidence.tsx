@@ -8,7 +8,7 @@ import { Eyebrow } from "../design-system/eyebrow";
 import { useT } from "../i18n";
 import type { MessageKey } from "../i18n/en";
 import { labelFor } from "../lib/labelfor";
-import { mayDecidePair, PairActions } from "./contactcase.pair";
+import { DismissAllPairs, mayDecidePair, PairActions } from "./contactcase.pair";
 import type { ContactCase, ContactCaseOutcome } from "./contactcase.queries";
 import { memberLabel } from "./contactcase.selection";
 
@@ -57,6 +57,7 @@ export function CaseEvidence({
     <section className="contactcase-section">
       <Eyebrow as="h3">{t("contactCase.evidence.title")}</Eyebrow>
       <p className="t-caption">{t("contactCase.evidence.hint")}</p>
+      <DismissAllPairs contactCase={contactCase} onStale={onStale} />
       <ul className="contactcase-list">
         {contactCase.edges.map((edge) => (
           <li key={edge.pair_id} className="contactcase-edge">

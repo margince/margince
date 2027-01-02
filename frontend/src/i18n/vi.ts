@@ -26177,6 +26177,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "contactCase.notAllowed.tooLarge":
     "Nhóm này quá lớn để gộp một lần. Xử lý từng cặp ở bên dưới.",
   "contactCase.pair.notSame": "Không phải cùng một người",
+  "contactCase.pair.notSameAll_one": "Không phải cùng một người: cả {count} cặp",
+  "contactCase.pair.notSameAll_other": "Không phải cùng một người: cả {count} cặp",
   "contactCase.pair.mergeTwo": "Gộp hai liên hệ này",
   "contactCase.pair.keep": "Giữ {name}",
   "contactCase.pair.refused":

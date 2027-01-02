@@ -1963,6 +1963,9 @@ type ServerInterface interface {
 	// The dedupe review queue, confidence-sorted.
 	// (GET /dedupe/candidates)
 	ListDedupeCandidates(w http.ResponseWriter, r *http.Request, params contactsapi.ListDedupeCandidatesParams)
+	// Dismiss a group of open pairs at once ("Not the same" for every pair of a case).
+	// (POST /dedupe/candidates/dismissals)
+	DismissDedupeCandidates(w http.ResponseWriter, r *http.Request)
 	// One candidate with its full detection-time evidence.
 	// (GET /dedupe/candidates/{id})
 	GetDedupeCandidate(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
@@ -7673,6 +7676,12 @@ func (_ Unimplemented) GetDealWinEvidence(w http.ResponseWriter, r *http.Request
 // The dedupe review queue, confidence-sorted.
 // (GET /dedupe/candidates)
 func (_ Unimplemented) ListDedupeCandidates(w http.ResponseWriter, r *http.Request, params contactsapi.ListDedupeCandidatesParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Dismiss a group of open pairs at once ("Not the same" for every pair of a case).
+// (POST /dedupe/candidates/dismissals)
+func (_ Unimplemented) DismissDedupeCandidates(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -40548,6 +40557,28 @@ func (siw *ServerInterfaceWrapper) ListDedupeCandidates(w http.ResponseWriter, r
 	handler.ServeHTTP(w, r)
 }
 
+// DismissDedupeCandidates operation middleware
+func (siw *ServerInterfaceWrapper) DismissDedupeCandidates(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	ctx = context.WithValue(ctx, BearerAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DismissDedupeCandidates(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetDedupeCandidate operation middleware
 func (siw *ServerInterfaceWrapper) GetDedupeCandidate(w http.ResponseWriter, r *http.Request) {
 
@@ -69124,6 +69155,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/dedupe/candidates", wrapper.ListDedupeCandidates)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/dedupe/candidates/dismissals", wrapper.DismissDedupeCandidates)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/dedupe/candidates/{id}", wrapper.GetDedupeCandidate)

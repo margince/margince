@@ -928,6 +928,7 @@ var Declared = map[string][]string{
 	"POST /v1/deals/{id}/progress":                                             {},
 	"POST /v1/deals/{id}/role-proposals":                                       {},
 	"POST /v1/deals/{id}/stage-progressions/{approvalId}/revert":               {},
+	"POST /v1/dedupe/candidates/dismissals":                                    {},
 	"POST /v1/dedupe/candidates/{id}/disposition":                              {},
 	"POST /v1/dedupe/candidates/{id}/undo":                                     {},
 	"POST /v1/dedupe/contact-cases/{contact_id}/merge":                         {},
