@@ -199,13 +199,13 @@ func jsBody(pattern string) (string, error) {
 // An ASCII retired word is an English loan, which may take an English plural.
 var printable = regexp.MustCompile(`^[\x20-\x7e]+$`)
 
-// vocabulary reads the retired words as copy-style-vi.census.ts does, and keeps
-// the compounds that hold one of them.
 // spaced lets a line break or a nonbreaking space split a term's words.
 func spaced(term string) string {
 	return strings.ReplaceAll(regexp.QuoteMeta(term), " ", `[\s\p{Z}]+`)
 }
 
+// vocabulary reads the retired words as copy-style-vi.census.ts does, and keeps
+// the compounds that hold one of them.
 func vocabulary(words, kept []string) (retired, ordinary *regexp.Regexp, err error) {
 	if len(words) == 0 {
 		return nil, nil, errors.New("no Vietnamese word is retired")

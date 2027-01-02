@@ -193,7 +193,7 @@ export const CONCEPT_WORDS: readonly Readonly<{
     ),
     exempt: {
       "internalMail.sharedNoHistory": "a shared mailbox is not a record",
-      "create.addressErased": "the data subject's own request",
+      "create.addressErased": "a contact's own request",
       "aiAccess.claude.adminLine": "a Claude team",
       "connectors.tgbiz.ownerOpenHelp": "a Telegram account",
       "addChannel.account.late": "a Telegram account",
