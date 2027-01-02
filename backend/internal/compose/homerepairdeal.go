@@ -449,7 +449,7 @@ func dealProtectionSQL() string {
 	return `SELECT d.version,
 		       coalesce(CASE WHEN ` + closeDate + ` IS NULL THEN d.expected_close_date IS NOT NULL AND NOT d.close_date_provisional
 		                     ELSE ` + closeDate + ` AND (d.expected_close_date IS NULL OR NOT d.close_date_provisional) END, true),
-		       NOT coalesce((d.win_probability_set_by IS NOT DISTINCT FROM $2 AND `+writtenForMember+`)
+		       NOT coalesce((d.win_probability_set_by IS NOT DISTINCT FROM $2 AND ` + writtenForMember + `)
 		                    OR (d.win_probability_set_by IS NULL AND NOT coalesce(` + probability + `, false)), false)
 		  FROM deal d WHERE d.id = $1`
 }
