@@ -183,10 +183,13 @@ func TestLabelsOfAnIgnoredAnswerAreNotFiled(t *testing.T) {
 	}
 }
 
-func TestALabelsOnlyAnswerRecordsNoSettingsFiling(t *testing.T) {
+func TestALabelsOnlyAnswerIsRecordedOnlyWhenFiled(t *testing.T) {
 	changed := []HookChange{{Unit: "u", Reason: "vip", Declared: true, Result: HookChanged, Effect: EffectLabeled}}
 	if got := chatFilingOf(changed, chatApplied{}); got != nil {
 		t.Errorf("filing = %+v, want none", got)
+	}
+	if got := chatFilingOf(changed, chatApplied{labeled: true}); got == nil || got.Result != EffectLabeled || got.Reason != "vip" {
+		t.Errorf("filing = %+v, want labeled", got)
 	}
 	failed := slices.Concat(changed, []HookChange{{Unit: "b", Result: HookFailed}})
 	if got := chatFilingOf(failed, chatApplied{}); got == nil || got.Result != string(HookFailed) {
