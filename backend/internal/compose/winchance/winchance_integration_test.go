@@ -6,9 +6,9 @@
 package winchance_test
 
 // A deal has one win chance, the number forecasting.ResolveWinChance gives.
-// Nine readers show or weight it. They are the deal read, list, facts list and
+// Ten readers show or weight it. They are the deal read, list, facts list and
 // write reply, the worklist figures, the Home queue, the forecast, the report
-// table and assurance. The probability filter and a saved list select by it. A
+// table, revenue by month and assurance. The probability filter and a saved list select by it. A
 // quiet deal is halved while too few closed deals show what quiet does. After
 // that the learned effect moves it. The accuracy view reads frozen forecasts.
 
@@ -26,6 +26,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/briefs"
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/winchance"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/assurance"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/forecasting"
@@ -144,10 +145,22 @@ func (f *fixture) close(deal ids.DealID, to ids.UUID) {
 	f.at = f.at.Add(time.Hour)
 }
 
+// bill gives the deal one payment in its first month, which revenue by month spreads.
+func (f *fixture) bill(deal ids.DealID) {
+	f.t.Helper()
+	if _, err := f.store.AddDealLine(f.writer, deal, deals.AddDealLineInput{
+		ReplaceEstimate: true, Currency: new("EUR"), Description: new("Rollout"), Quantity: new("1"), UnitPriceMinor: new(int64(1_000_000)),
+		BillingModel: new(deals.BillingOneTime), BillsInMonth: new(1),
+	}); err != nil {
+		f.t.Fatal(err)
+	}
+}
+
 // quietDeal is an open deal due today that nobody has spoken to for 80 days.
 func (f *fixture) quietDeal(today time.Time) ids.DealID {
 	f.t.Helper()
 	deal := f.deal(f.env.Rep1, 1_000_000, &today)
+	f.bill(deal)
 	quiet := today.AddDate(0, 0, -80)
 	if _, err := f.owner.Exec(context.Background(), `UPDATE deal SET created_at = $2, last_activity_at = $2 WHERE id = $1`, deal.UUID, quiet); err != nil {
 		f.t.Fatal(err)
@@ -194,6 +207,7 @@ func (f *fixture) chances(deal ids.DealID, today time.Time) map[string]int {
 		f.t.Fatal(err)
 	}
 	out["write reply"] = *echoed.WinProbability
+	out["revenue by month"] = f.revenueChance(deal, today)
 	engine := compose.WinChanceEngine()
 	ranked, err := briefs.NewBriefEngine(f.env.Pool, f.env.Contacts).WithWinChances(engine.WinChances).Rank(f.reader, today)
 	if err != nil {
@@ -234,10 +248,32 @@ func (f *fixture) chances(deal ids.DealID, today time.Time) map[string]int {
 	return out
 }
 
+// revenueChance is the percentage revenue by month weights the deal's one
+// payment with.
+func (f *fixture) revenueChance(deal ids.DealID, today time.Time) int {
+	f.t.Helper()
+	everyDeal := func(context.Context, pgx.Tx, func(any) int) (string, error) { return "", nil }
+	open := func(context.Context, pgx.Tx, reportsapi.RevenueByMonth) error { return nil }
+	report, err := f.store.RevenueByMonth(f.reader, &today, &today, everyDeal, open)
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	for _, row := range report.Rows {
+		if ids.UUID(row.DealId) == deal.UUID && row.AmountMinor != nil {
+			return int(row.Amounts[0] * 100 / *row.AmountMinor)
+		}
+	}
+	f.t.Fatalf("revenue by month does not spread the deal: %+v", report)
+	return 0
+}
+
+// chanceSurfaces is how many readers chances asks.
+const chanceSurfaces = 10
+
 func requireOneChance(t *testing.T, chances map[string]int, want int) {
 	t.Helper()
-	if len(chances) != 9 {
-		t.Fatalf("read the chance through %d surfaces, want 9: %v", len(chances), chances)
+	if len(chances) != chanceSurfaces {
+		t.Fatalf("read the chance through %d surfaces, want %d: %v", len(chances), chanceSurfaces, chances)
 	}
 	for surface, got := range chances {
 		if got != want {

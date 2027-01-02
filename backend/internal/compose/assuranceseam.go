@@ -314,22 +314,30 @@ func scanAssuranceSubject(
 // a message a contact on it wrote, or a call or meeting with them that kept us
 // in touch (relstrength.HadContactSQL). A past meeting counts with no outcome.
 // Our own mail, a task, a field edit and a machine's mail never count. Nor do a
-// message not every member may read, or a refusal. An unjudged message counts,
-// because every message from before the verdict existed is unjudged.
+// refusal and a hidden or restricted message. An unjudged message counts, because
+// every message from before the verdict existed is unjudged. Mail only its
+// participants may read counts too, so only the date may leave this read.
 func customerProgressSQL(alias, deal, asOf string) string {
-	return "(" + visibleToAllSQL(alias) + " AND " + customerProgressAnyAudienceSQL(alias, relstrength.DealEvidenceSQL(alias, deal), asOf) + ")"
+	return "(" + auth.ActivityReadableClause(alias) + " AND " + customerProgressAnyAudienceSQL(alias, relstrength.DealEvidenceSQL(alias, deal), asOf) + ")"
 }
 
-// customerProgressAnyAudienceSQL is customerProgressSQL over every message,
-// those only their participants may read included, under the evidence clause
-// given. Only its date may be used.
+// customerProgressAnyAudienceSQL is customerProgressSQL under the evidence clause
+// given, hidden and restricted messages included: a close errs towards keeping
+// the deal. Only its date may be used.
 func customerProgressAnyAudienceSQL(alias, evidence, asOf string) string {
 	return "(" + evidence + " AND " + relstrength.DirectionClockSQL(alias, asOf) +
 		" AND ((" + customerWroteSQL(alias) + " AND " +
 		alias + ".reply_verdict IS DISTINCT FROM '" + activities.ReplyVerdictNegative + "' AND " +
 		occurredday.BegunSQL(alias, asOf) + ") OR (" + alias + ".kind IN ('meeting', 'call') AND " +
 		relstrength.HadContactSQL(alias, asOf) + " AND " +
-		activities.CustomerMeetingSQL(alias) + " AND " + occurredday.MeetingTookPlaceSQL(alias, asOf) + ")))"
+		customerOrDealMeetingSQL(alias) + " AND " + occurredday.MeetingTookPlaceSQL(alias, asOf) + ")))"
+}
+
+// customerOrDealMeetingSQL is a meeting or call with a customer, or a meeting
+// recorded as held that names no customer. The caller has read it off the deal.
+func customerOrDealMeetingSQL(alias string) string {
+	return "(" + activities.CustomerMeetingSQL(alias) + " OR (" + alias + ".kind = 'meeting' AND " + alias + ".meeting_status = 'held' AND NOT " +
+		activities.ColleaguesOnlyMeetingSQL(alias) + "))"
 }
 
 // dealMeetingAheadSQL is a meeting still to come that may defer or carry the

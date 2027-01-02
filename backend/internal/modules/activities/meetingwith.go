@@ -160,6 +160,15 @@ func colleagueParticipantSQL(provedIdentities, contactScope string) string {
 		auth.TrustedOwnDomainsFoldedSQL, ownAddress, workforce.ActivatableMemberSQL("u"), seatAddress, ownContact, seatContact, contactScope)
 }
 
+// ColleaguesOnlyMeetingSQL holds for a meeting whose known attendees are two or
+// more colleagues and nobody else. alias is a compile-time identifier.
+func ColleaguesOnlyMeetingSQL(alias string) string {
+	outside := "ap.user_id IS NULL AND NOT " + calendarResourceParticipantSQL(scopeUnbounded) + " AND NOT " + colleagueParticipantSQL("", scopeUnbounded)
+	return `((SELECT count(DISTINCT coalesce(ap.user_id::text, ap.contact_id::text, lower(ap.address))) >= 2
+	              AND NOT coalesce(bool_or(` + outside + `), false)
+	            FROM activity_participant ap WHERE ap.activity_id = ` + alias + `.id))`
+}
+
 // Unknown guests keep a meeting in the customer lane; known resources cannot establish an outside party.
 // Contact evidence is scoped to the reader.
 var outsidePartySQL = `((NOT EXISTS (SELECT 1 FROM activity_participant roster

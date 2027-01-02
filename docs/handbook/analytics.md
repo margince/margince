@@ -277,7 +277,7 @@ add nothing to the totals above."
 ### How do I see revenue by billing month?
 Open **Analytics** and choose **Revenue by month**. Forecast also links to this report. Choose the first and last month, or keep the next 12 months. Each deal has a row and each month has a column, with totals below. The report follows Forecast's owner and team choice and your permission to read amounts.
 
-Won deals count in full. Open deals use their stage's probability. A recurring line bills on its agreed payment dates. A one-time line bills in its **Billed in month**, or month 1 when empty.
+Won deals count in full. Open deals use their own win chance, the one the deal page and Forecast show. A recurring line bills on its agreed payment dates. A one-time line bills in its **Billed in month**, or month 1 when empty.
 
 An open deal without a work start uses its expected close month and says **Start not set, close date used**. Deals without lines, a start or complete billing appear under **Cannot be spread**. If you can edit the deal, choose **Billing is not filled in yet** to enter its product lines. No amount is guessed into a month. The table uses the base currency and the same currency conversion rules as Forecast. Choose **Download CSV** for the table and its **Cannot be spread** rows.
 

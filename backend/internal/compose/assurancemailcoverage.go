@@ -129,21 +129,10 @@ func mailCoverageByOwner(ctx context.Context, tx pgx.Tx, now time.Time) (map[ids
 // dealMailboxesSQL is the mail connections that delivered a deal's mail, as
 // text. A connection a capture_import row names in delivered_by reads
 // "<user>:<provider>:<generation>". An import that names none reads "<user>".
-// Only mail every member may read counts, as for customer progress, so every
-// reader computes the same list. The viability fingerprint carries it, so a
-// mailbox that delivers the deal's mail later makes the receipt stale.
+// Mail of every audience counts, as for customer progress. The viability
+// fingerprint carries the list, so a mailbox that delivers the deal's mail later
+// makes the receipt stale.
 func dealMailboxesSQL(deal string) string {
-	return dealMailboxesWhereSQL(deal, " AND "+visibleToAllSQL("ma"))
-}
-
-// dealMailboxesAnyAudienceSQL is dealMailboxesSQL over mail of every audience.
-// A close counts private customer mail, so it needs the mailboxes that carried
-// it read too.
-func dealMailboxesAnyAudienceSQL(deal string) string {
-	return dealMailboxesWhereSQL(deal, "")
-}
-
-func dealMailboxesWhereSQL(deal, audience string) string {
 	return `ARRAY(SELECT DISTINCT ci.user_id::text || coalesce(':' || dm.mailbox, '')
 		          FROM capture_import ci
 		          JOIN activity ma ON ma.id = ci.activity_id
@@ -151,7 +140,7 @@ func dealMailboxesWhereSQL(deal, audience string) string {
 		          LEFT JOIN LATERAL unnest(ci.delivered_by) AS dm(mailbox) ON true
 		         WHERE mal.deal_id = ` + deal + `.id
 		           AND ma.kind = 'email' AND ci.user_id IS NOT NULL
-		           AND ma.archived_at IS NULL` + audience + `
+		           AND ma.archived_at IS NULL
 		         ORDER BY 1)`
 }
 
