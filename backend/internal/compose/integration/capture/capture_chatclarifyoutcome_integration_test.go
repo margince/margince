@@ -40,8 +40,8 @@ func TestAnArchivedCompanysDueClarificationsSendNothing(t *testing.T) {
 	})
 }
 
-// A namesake the colleague may not see is never offered to them, so the answer
-// files on a new contact and the pair waits for a review by someone who may.
+// A namesake the colleague may not see is never offered to them. The answer
+// files on a new contact, and the pair waits for a review by someone who may.
 func TestAHeldForwardFiledOnANewCustomerQueuesAHiddenNamesakeForReview(t *testing.T) {
 	t.Parallel()
 	eachClarifyNetwork(t, func(t *testing.T, c *clarifyCase) {

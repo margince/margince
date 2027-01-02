@@ -10828,6 +10828,7 @@ public.raw_capture acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/m
 public.raw_capture.ask_acked_at timestamp with time zone gen=- def=-
 public.raw_capture.ask_attempts smallint NOT NULL gen=- def=0
 public.raw_capture.ask_batch_id uuid gen=- def=-
+public.raw_capture.ask_choice_at timestamp with time zone gen=- def=-
 public.raw_capture.ask_choice_contacts uuid[] gen=- def=-
 public.raw_capture.ask_choice_name text gen=- def=-
 public.raw_capture.ask_choice_retold_at timestamp with time zone gen=- def=-

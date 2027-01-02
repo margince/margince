@@ -305,8 +305,8 @@ func (a *ChatAsker) choiceText(ctx context.Context, words clarifyWords, n dueNot
 	return question, nil
 }
 
-// forgetChoice drops a choice none of whose contacts the member may see now, so
-// the set waits for their answer again and a new card files as with no namesake.
+// forgetChoice drops a choice none of whose contacts the member may see now. The
+// set then waits for their answer again, and a new card files as with no namesake.
 func (a *ChatAsker) forgetChoice(ctx context.Context, forward ids.UUID) error {
 	return a.DB.Tx(ctx, func(tx pgx.Tx) error {
 		_, err := tx.Exec(ctx, `UPDATE raw_capture r SET ask_choice_user = NULL, ask_choice_name = NULL, ask_choice_contacts = NULL, ask_choice_at = NULL

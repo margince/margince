@@ -1063,7 +1063,7 @@ The 27 tables owned by `capture`, as the migrations build them. [Back to the ent
 
 ## raw_capture
 
-28 columns · primary key `(id)` · referenced by 2 foreign keys
+29 columns · primary key `(id)` · referenced by 2 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
@@ -1071,6 +1071,7 @@ The 27 tables owned by `capture`, as the migrations build them. [Back to the ent
 | `ask_acked_at` | `timestamp with time zone` |  |  |
 | `ask_attempts` | `smallint`, default `0` | yes |  |
 | `ask_batch_id` | `uuid` |  |  |
+| `ask_choice_at` | `timestamp with time zone` |  |  |
 | `ask_choice_contacts` | `uuid[]` |  |  |
 | `ask_choice_name` | `text` |  |  |
 | `ask_choice_retold_at` | `timestamp with time zone` |  |  |

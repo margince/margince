@@ -34,8 +34,7 @@ var ErrChatMessageConsumed = fmt.Errorf("capture: the message answers or echoes 
 // caller skips the forward.
 var ErrHeldForwardGone = errors.New("capture: the forward is no longer held")
 
-// clarificationHandler is implemented by a Sink that can recognise a question's
-// answer or echo.
+// clarificationHandler is a Sink that recognises a question's answer or echo.
 type clarificationHandler interface {
 	HandleClarification(ctx context.Context, binding connector.ChatBinding, msg connector.ChatMessage) (bool, error)
 }

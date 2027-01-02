@@ -97,6 +97,7 @@ const (
 // the probe is actually deciding, because that is always the answer: the probe
 // is not this mutation's own row gate.
 var readAuthorityOnAWritePath = gatekit.Waive(map[string]string{
+	"internal/modules/contacts:ChosenContact":                 "Asks whether a member may see the contact they picked, so a hidden one is never filed on. It changes no contact; whether they may save an account on it is asked separately through EnsureWritable.",
 	"internal/modules/deals:attachStageMedian":                "Reads a statistic of other won deals into the response only. The caller holds the write gate on the current deal.",
 	"internal/modules/contacts:callerScopeClause":             "the company name search behind a link suggestion adds the caller's row scope to a read-only candidate query, so a hidden company never appears; it changes no company",
 	"internal/modules/activities:withOvernightEvidence":       "The returning activity is enriched after a write. The deal is read only to verify the task filing and owner, and the operation never changes the deal.",
