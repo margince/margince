@@ -225,11 +225,8 @@ func (e *ConfidentialityVerdictEngine) judgeOne(
 	if err != nil {
 		return err
 	}
-	if isPersonnelWithoutAModel(read) {
-		return e.apply(ctx, row, capture.VerdictHeld, confidentialityPersonnel, 1)
-	}
-	if read.HasSigningLink() {
-		return e.apply(ctx, read, capture.VerdictHeld, confidentialityExplicitlyMar, 1)
+	if kind, held := heldWithoutAModel(read); held {
+		return e.apply(ctx, read, capture.VerdictHeld, kind, 1)
 	}
 	if e.threads.ReleaseIfHidden(ctx, row) {
 		return capture.ErrReleasedHidden

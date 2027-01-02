@@ -111,15 +111,16 @@ func inheritedVerdictTx(ctx context.Context, tx pgx.Tx, rec connector.Normalized
 	return "", nil
 }
 
-// recordCarriesDocument says whether an arriving message carries a document,
-// by the rule the claim reads documents by.
+// recordCarriesDocument says whether an arriving mail carries a document, by
+// the rule the claim reads documents by. Only mail asks this.
 func recordCarriesDocument(rec connector.NormalizedRecord) bool {
+	files := make([]ThreadDocument, 0, len(rec.Parts))
 	for _, part := range rec.Parts {
-		if IsThreadDocument(part.Filename, part.ContentType) {
-			return true
-		}
+		files = append(files, ThreadDocument{
+			Filename: part.Filename, ContentType: part.ContentType, ByteSize: int64(len(part.Body)), InMail: true,
+		})
 	}
-	return false
+	return hasThreadDocument(files)
 }
 
 // senderWasSeen answers whether this message's author is one of the addresses

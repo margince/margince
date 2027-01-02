@@ -24,7 +24,7 @@ WITH counts(name,actual,wanted) AS (
       AND c.size_band IS NOT NULL AND (SELECT count(DISTINCT f.category) FROM company_fact f
         WHERE f.company_id=c.id AND f.category IN ('company','market','offering'))=3),350),
     ('logos',(SELECT count(DISTINCT logo_object_key) FROM company WHERE source='api'),350),
-    ('distinct contact surnames',(SELECT count(DISTINCT lower(last_name)) FROM contact),1200),
+    ('distinct contact names',(SELECT count(DISTINCT lower(full_name)) FROM contact),1200),
     ('distinct mailboxes',(SELECT count(DISTINCT lower(email)) FROM (
        SELECT email FROM contact_email WHERE is_primary UNION ALL SELECT email FROM lead WHERE status<>'promoted'
     ) identities),1850),

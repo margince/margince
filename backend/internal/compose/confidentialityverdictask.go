@@ -249,6 +249,10 @@ func (e *ConfidentialityVerdictEngine) fitsReviewWindow(row capture.PendingThrea
 	if window <= 0 {
 		return true
 	}
+	return confidentialityRequestBytes(row) <= window
+}
+
+func confidentialityRequestBytes(row capture.PendingThread) int {
 	req := confidentialityRequest(row)
-	return len(req.System)+len(req.Messages[0].Content)+len(req.ResponseSchema) <= window
+	return len(req.System) + len(req.Messages[0].Content) + len(req.ResponseSchema)
 }

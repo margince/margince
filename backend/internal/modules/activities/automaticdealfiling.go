@@ -160,6 +160,11 @@ func unlinkRecordedTx(
 	if err != nil {
 		return false, err
 	}
+	if entityType == linkEntityProject {
+		if err := refreshMeetingDealClocks(ctx, tx, id); err != nil {
+			return false, err
+		}
+	}
 	return removed, storekit.EmitEvent(ctx, tx, auditID, id.UUID, eventsapi.PublicEventActivityUpdated{
 		ChangedFields: relinkedChangedFields(entityType, target),
 	})

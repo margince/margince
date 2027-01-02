@@ -101,8 +101,12 @@ func TestACanceledCalendarMeetingLeavesTheDealClock(t *testing.T) {
 		Event: "evt-clock-review", At: f.now.AddDate(0, 0, -2),
 		Links: []datasource.EntityRef{{Type: "deal", ID: deal}},
 	}
-	review.Capture(t, f.e)
-	assertClock(t, f.dealClock(t, deal), review.At, "a captured meeting nobody called off is the newest activity")
+	captured := review.Capture(t, f.e)
+	assertClock(t, f.dealClock(t, deal), heldAt, "a captured meeting nothing says is about the deal must not move its clock")
+	if _, err := f.e.Activities.SetDealRelevance(f.e.Admin(), ids.From[ids.ActivityKind](captured), deal, "relevant"); err != nil {
+		t.Fatalf("marking the meeting as about the deal: %v", err)
+	}
+	assertClock(t, f.dealClock(t, deal), review.At, "a captured meeting about the deal is its newest activity")
 
 	review.Cancel(t, f.e)
 	assertClock(t, f.dealClock(t, deal), heldAt, "a canceled meeting must not keep the deal looking recently active")

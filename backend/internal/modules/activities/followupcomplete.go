@@ -97,14 +97,15 @@ func (s *Store) CompleteQuietRemindersReachedBy(ctx context.Context, activityID 
 			            AND landed.occurred_at > coalesce(%[5]s, '-infinity') -- occurred_at raw: past the reminder's anchor, a window's lower edge
 			            )
 			AND EXISTS (SELECT 1 FROM activity_link l WHERE l.activity_id = a.id AND (
-			      l.deal_id IN (SELECT t.deal_id FROM activity_link t WHERE t.activity_id = $%[1]d)
+			      l.deal_id IN (%[6]s)
 			   OR l.contact_id IN (SELECT t.contact_id FROM activity_link t WHERE t.activity_id = $%[1]d)
 			   OR l.company_id IN (SELECT reach.company_id FROM (%[4]s) reach
 			                       WHERE reach.activity_id = $%[1]d)))`,
 		landed, arg(provenance.EngineReminderSources()),
 		genuineEngagement("landed", arg(systemTaskSources), arg(systemCapturedBy), arg(systemCapturedByPattern)),
 		CompanyReachSet(),
-		reminderAnchor("a", arg(provenance.ReminderAnchorSeparator)))
+		reminderAnchor("a", arg(provenance.ReminderAnchorSeparator)),
+		dealsShownMovingBy(storekit.SQLf("$%d", landed)))
 	return s.completeOpenSystemTasks(ctx, where, arg, &args)
 }
 
@@ -141,13 +142,14 @@ func (s *Store) ReopenQuietRemindersStillQuietAround(
 			    SELECT 1 FROM activity touch
 			     JOIN activity_link tl ON tl.activity_id = touch.id
 			     JOIN activity_link al ON al.activity_id = a.id
-			      AND (al.deal_id = tl.deal_id OR al.contact_id = tl.contact_id
+			      AND (al.deal_id IN (%[5]s) OR al.contact_id = tl.contact_id
 			           OR al.company_id = tl.company_id)
 			     WHERE %[3]s AND touch.occurred_at > coalesce(%[4]s, '-infinity') -- occurred_at raw: past the reminder's anchor, a window's lower edge
 			)`,
 		arg(provenance.EngineReminderSources()), sameRecord,
 		genuineEngagement("touch", arg(systemTaskSources), arg(systemCapturedBy), arg(systemCapturedByPattern)),
-		reminderAnchor("a", arg(provenance.ReminderAnchorSeparator)))
+		reminderAnchor("a", arg(provenance.ReminderAnchorSeparator)),
+		dealsShownMovingBy("touch.id"))
 	return s.flipSystemTasks(ctx, where, arg, &args, true)
 }
 

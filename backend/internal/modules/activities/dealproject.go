@@ -114,9 +114,11 @@ func insertInheritedProject(ctx context.Context, tx pgx.Tx, id ids.ActivityID, p
 		id, project); err != nil {
 		return err
 	}
-	_, err := storekit.AuditWithEvidence(ctx, tx, "activity_relink", "activity", id.UUID, nil,
-		map[string]any{fieldEntityType: linkEntityProject, fieldEntityID: project}, inheritedProjectEvidence())
-	return err
+	if _, err := storekit.AuditWithEvidence(ctx, tx, "activity_relink", "activity", id.UUID, nil,
+		map[string]any{fieldEntityType: linkEntityProject, fieldEntityID: project}, inheritedProjectEvidence()); err != nil {
+		return err
+	}
+	return refreshMeetingDealClocks(ctx, tx, id)
 }
 
 // lockDealRelink resolves the project a relink onto a deal inherits, and
@@ -192,6 +194,9 @@ func dropOrphanedInheritedProject(ctx context.Context, tx pgx.Tx, id ids.Activit
 	auditID, err := storekit.AuditWithEvidence(ctx, tx, "activity_relink", "activity", id.UUID,
 		relinkBefore(linkEntityProject, removed), map[string]any{fieldEntityType: linkEntityProject}, inheritedProjectEvidence())
 	if err != nil {
+		return false, err
+	}
+	if err := refreshMeetingDealClocks(ctx, tx, id); err != nil {
 		return false, err
 	}
 	return true, storekit.EmitEvent(ctx, tx, auditID, id.UUID, eventsapi.PublicEventActivityUpdated{

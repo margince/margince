@@ -96,7 +96,7 @@ func TestEveryActivityReadInsideAReportExpressionIsBounded(t *testing.T) {
 				// The stored clock's own fold, which says only whether the newest
 				// entry is a date. Every kind the clock counts feeds it. A seat
 				// touch walks one deal's stakeholders by contact index and answers yes or no.
-				if m[1] == "clock_row" || m[1] == "la" || m[1] == "seat_touch" {
+				if m[1] == "clock_row" || m[1] == "la" || m[1] == "touch" {
 					continue
 				}
 				if !kindBoundFor(expr, m[1]) {

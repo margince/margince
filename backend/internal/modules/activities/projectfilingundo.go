@@ -233,6 +233,9 @@ func recordProjectFilingUndone(ctx context.Context, tx pgx.Tx, id ids.ActivityID
 	if err != nil {
 		return err
 	}
+	if err := refreshMeetingDealClocks(ctx, tx, id); err != nil {
+		return err
+	}
 	undone := true
 	return storekit.EmitEvent(ctx, tx, auditID, id.UUID, eventsapi.PublicEventActivityUpdated{
 		ChangedFields: eventsapi.PublicEventActivityChangedFields{ProjectFilingUndone: &undone},

@@ -29,10 +29,26 @@ const (
 	cadenceDays         = 14
 	creditNoteDelayDays = 14
 	paymentTermDays     = 30
-	vatPercent          = 19
 	amountFloor         = 800
 	amountSpread        = 9000
 )
+
+// denomination is the money a demo ledger is written in.
+type denomination struct {
+	currency string
+	// minorPerUnit and perEuro turn the shared whole-euro draw into minor units.
+	minorPerUnit, perEuro int64
+	vatPercent            int64
+}
+
+// denominationFor follows an installation that reports in dong, so its demo
+// invoices need no conversion rate. Every other one is billed in euros.
+func denominationFor(baseCurrency string) denomination {
+	if baseCurrency == "VND" {
+		return denomination{currency: "VND", minorPerUnit: 1, perEuro: 25_000, vatPercent: 10}
+	}
+	return denomination{currency: "EUR", minorPerUnit: 100, perEuro: 1, vatPercent: 19}
+}
 
 // archetype is how a customer pays. Three, because the card's purpose is
 // telling them apart.
@@ -64,7 +80,7 @@ func generate(conn accounting.Connection, customerID string) (accounting.Ledger,
 	// the same ledger on every run, and nothing here is a secret.
 	rng := rand.New(rand.NewPCG(seedFor(conn.ID, customerID)))
 	kind := archetypes[rng.IntN(len(archetypes))]
-	const currency = "EUR"
+	money := denominationFor(conn.BaseCurrency)
 
 	var out accounting.Ledger
 	// Oldest first, so the open tail is the recent end.
@@ -76,13 +92,11 @@ func generate(conn accounting.Connection, customerID string) (accounting.Ledger,
 			Number:     fmt.Sprintf("INV-%s-%03d", issued.Format("2006"), invoiceCount-period),
 			IssuedOn:   issued,
 			DueOn:      &due,
-			Currency:   currency,
+			Currency:   money.currency,
 		}
-		// The ledger is all EUR, the literal above, so whole euros become cents
-		// by a fixed hundred.
-		net := int64(rng.IntN(amountSpread)+amountFloor) * 100
+		net := int64(rng.IntN(amountSpread)+amountFloor) * money.perEuro * money.minorPerUnit
 		invoice.NetMinor = net
-		invoice.TaxMinor = net * vatPercent / 100 // money-scale-exempt: a percentage, not a unit scale
+		invoice.TaxMinor = net * money.vatPercent / 100 // money-scale-exempt: a percentage, not a unit scale
 		invoice.GrossMinor = invoice.NetMinor + invoice.TaxMinor
 
 		if period >= kind.openTail {
@@ -95,7 +109,7 @@ func generate(conn accounting.Connection, customerID string) (accounting.Ledger,
 				ExternalID:        invoice.ExternalID + "-PMT",
 				InvoiceExternalID: invoice.ExternalID,
 				PaidAt:            *invoice.FullyPaidAt,
-				Currency:          currency,
+				Currency:          money.currency,
 				AmountMinor:       invoice.GrossMinor,
 			})
 		}

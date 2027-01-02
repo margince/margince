@@ -13,7 +13,11 @@ import (
 	"fmt"
 	"sort"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/margince/margince/backend/internal/modules/finance"
+	"github.com/margince/margince/backend/internal/modules/identity"
+	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 	"github.com/margince/margince/backend/pkg/extension"
@@ -90,9 +94,13 @@ func (p unitFinanceProvider) Customers(ctx context.Context) ([]accounting.Custom
 }
 
 func (p unitFinanceProvider) InvoicesFor(ctx context.Context, externalCustomerID string) (accounting.Ledger, error) {
+	conn, err := p.billingConnection(ctx)
+	if err != nil {
+		return accounting.Ledger{}, err
+	}
 	rt := financeRuntimeFor(ctx, p.unit, p.version, p.via(), p.deps)
 	defer rt.release()
-	ledger, err := p.source.InvoicesFor(ctx, rt, p.conn, externalCustomerID)
+	ledger, err := p.source.InvoicesFor(ctx, rt, conn, externalCustomerID)
 	if err != nil {
 		return accounting.Ledger{}, fmt.Errorf("extension %q: ledger of %s: %w", p.unit, p.source.Provider, unitOutage(err))
 	}
@@ -103,13 +111,35 @@ func (p unitFinanceProvider) InvoiceDocument(ctx context.Context, externalInvoic
 	if p.source.InvoiceDocument == nil {
 		return accounting.Document{}, fmt.Errorf("%w: %s serves no invoice documents", apperrors.ErrUnsupportedBySoR, p.source.Provider)
 	}
+	conn, err := p.billingConnection(ctx)
+	if err != nil {
+		return accounting.Document{}, err
+	}
 	rt := financeRuntimeFor(ctx, p.unit, p.version, p.via(), p.deps)
 	defer rt.release()
-	document, err := p.source.InvoiceDocument(ctx, rt, p.conn, externalInvoiceID)
+	document, err := p.source.InvoiceDocument(ctx, rt, conn, externalInvoiceID)
 	if err != nil {
 		return accounting.Document{}, fmt.Errorf("extension %q: document of %s: %w", p.unit, p.source.Provider, unitOutage(err))
 	}
 	return document, nil
+}
+
+// billingConnection adds the base currency as it stands at this call. It asks
+// no settings grant: reading an invoice is its own right. A composition without
+// a database has none to state.
+func (p unitFinanceProvider) billingConnection(ctx context.Context) (accounting.Connection, error) {
+	conn := p.conn
+	if p.deps.pool == nil {
+		return conn, nil
+	}
+	err := database.WithTx(ctx, p.deps.pool, func(tx pgx.Tx) (err error) {
+		conn.BaseCurrency, err = identity.BaseCurrencyAppliedTx(ctx, tx)
+		return err
+	})
+	if err != nil {
+		return conn, fmt.Errorf("read the base currency for %s: %w", p.source.Provider, err)
+	}
+	return conn, nil
 }
 
 // unitOutage carries a unit's vendor outage onto the connector seam's shared

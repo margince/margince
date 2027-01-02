@@ -23,6 +23,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
@@ -352,7 +353,7 @@ func TestAnUnreadableImageCannotBeOpenedByAConfidentAnswer(t *testing.T) {
 		name, media string
 		raw         []byte
 	}{
-		{"image001.png", "image/png", picture.Bytes()},
+		{"image001.png", "image/png", append(picture.Bytes(), make([]byte, storekit.InlineMailImageCeiling)...)},
 		{"diagram.svg", "image/svg+xml", []byte(`<svg xmlns="http://www.w3.org/2000/svg"><text>Demo picture</text></svg>`)},
 	} {
 		t.Run(file.name, func(t *testing.T) {

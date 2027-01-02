@@ -92,11 +92,11 @@ func (s *Store) readProgressionCriteria(
 		                   %s AS source_missing
 		              FROM deal_stage_evidence ev
 		             WHERE ev.criterion_id = c.id AND ev.deal_id = $2
-		               AND ev.refuted_at IS NULL AND ev.met
+		               AND ev.refuted_at IS NULL AND ev.met AND %s
 		        ) v
 		  ) e ON true
 		 WHERE c.stage_id = $1 AND c.archived_at IS NULL
-		 ORDER BY c."position"`, missing), args...)
+		 ORDER BY c."position"`, missing, MeetingEvidenceStandsSQL("ev")), args...)
 	if err != nil {
 		return nil, fmt.Errorf("read the stage's criteria and their evidence: %w", err)
 	}

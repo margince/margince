@@ -43,6 +43,19 @@ export const OpenStage: Story = {
   args: { money: stage({}), label: "Open value" },
 };
 
+// Two figures too long for one line: the expected one takes the next.
+export const LongFigures: Story = {
+  args: {
+    label: "Open value",
+    money: stage({
+      currency: "VND",
+      rawMinor: 1_500_000_000,
+      weightedMinor: 1_050_000_000,
+      probabilityPct: 70,
+    }),
+  },
+};
+
 // Deals left out, named under the figures; the rates' day is in the tip.
 export const WithNotes: Story = {
   args: {

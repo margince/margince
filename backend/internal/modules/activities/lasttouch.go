@@ -90,6 +90,7 @@ func lastTouchCandidateQuery(mailbox *OwnerMailbox, providersPos int, scope *qui
 				FROM activity_link al
 				JOIN genuine g ON g.id = al.activity_id
 				WHERE al.entity_type <> '%[2]s'
+				  AND (al.deal_id IS NULL OR al.deal_id IN (%[9]s))
 				GROUP BY al.entity_type, %[1]s
 			), accounts AS (
 				SELECT '%[2]s' AS entity_type,
@@ -121,7 +122,16 @@ func lastTouchCandidateQuery(mailbox *OwnerMailbox, providersPos int, scope *qui
 		eligibility,
 		reminder,
 		mailbox.ownerMailboxUnseen("la.owner_id", providersPos),
-		mailbox.ownerMailboxUnseen(quietRecordOwner(), providersPos), count)
+		mailbox.ownerMailboxUnseen(quietRecordOwner(), providersPos), count,
+		dealsShownMovingBy("g.id"))
+}
+
+// dealsShownMovingBy selects the deals of one activity that it may show moving.
+// A deal's quiet reminder counts only such a touch. The scan, the completion
+// and the reopening all ask it, so a meeting about something else ends nothing.
+func dealsShownMovingBy(activityID string) string {
+	return `SELECT shown.deal_id FROM activity_link shown JOIN activity said ON said.id = shown.activity_id
+		WHERE said.id = ` + activityID + ` AND shown.deal_id IS NOT NULL AND ` + relstrength.DealProgressSQL("said", "shown.deal_id")
 }
 
 // lastTouchEligibility is the per-type live-work test, and the collapse that

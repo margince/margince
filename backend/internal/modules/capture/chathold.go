@@ -121,8 +121,8 @@ func narrowHeldChatTx(ctx context.Context, tx pgx.Tx, id ids.ActivityID) error {
 		id, audienceParticipants, audienceReasonVerdict); err != nil {
 		return fmt.Errorf("capture: holding a chat message an extension holds: %w", err)
 	}
-	before := map[string]any{"audience": stored, "audience_reason": ""}
-	after := map[string]any{"audience": audienceParticipants, "audience_reason": audienceReasonVerdict}
+	before := map[string]any{auditedAudience: stored, auditedAudienceReason: ""}
+	after := map[string]any{auditedAudience: audienceParticipants, auditedAudienceReason: audienceReasonVerdict}
 	changedBefore, changedAfter := storekit.ChangedColumns(before, after)
 	auditID, err := storekit.Audit(ctx, tx, "update", "activity", id.UUID, changedBefore, changedAfter)
 	if err != nil {

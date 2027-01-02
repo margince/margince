@@ -2,41 +2,50 @@
 
 from datetime import date, timedelta
 
-from conversations import BRIEFINGS, QUESTIONS, lead_mail
+from conversations import (
+    BRIEFINGS,
+    EXCHANGE_VARIANTS,
+    QUESTIONS,
+    SECTOR_VARIANTS,
+    exchange,
+    lead_mail,
+)
 from edition import LOCALES, next_workday
+from localize import major_units, text_amount, text_date
+from identities import address
 from work import WORK
 
 COUNTS = {"email": 6000, "message": 800, "meeting": 450, "call": 250, "task": 700 + len(WORK), "note": 600}
 
 SUBJECTS = {
-    "meeting": "Review scope|Umfang besprechen|Thảo luận phạm vi",
+    "meeting": "Review scope|Umfang besprechen|Trao đổi phạm vi",
     "email": "Delivery schedule|Lieferplan|Lịch giao hàng",
-    "message": "Site access|Zutritt|Quyền vào cơ sở",
+    "message": "Site access|Zutritt|Đăng ký ra vào",
     "task": "Confirm delivery|Lieferung bestätigen|Xác nhận giao hàng",
-    "call": "Review the trial|Test besprechen|Trao đổi thử nghiệm",
-    "note": "Procurement review|Einkaufsprüfung|Đánh giá mua hàng",
+    "call": "Review the trial|Test besprechen|Trao đổi về đợt thử nghiệm",
+    "note": "Procurement review|Einkaufsprüfung|Xem lại việc mua hàng",
 }
 
 EXCHANGES = [
     (
         "Two locations|Zwei Standorte|Hai cơ sở",
-        "Can we split delivery between our sites?|Können Sie an beide Standorte liefern?|Có thể giao hàng đến hai cơ sở không?",
-        "Yes. Please send the addresses.|Ja. Bitte schicken Sie die Adressen.|Được. Xin gửi địa chỉ.",
+        "Can we split delivery between our sites?|Können Sie an beide Standorte liefern?|Bên mình nhận hàng ở hai cơ sở được không?",
+        "Yes. Please send the addresses.|Ja. Bitte schicken Sie die Adressen.|Được. Nhờ gửi địa chỉ của cả hai nơi.",
     ),
     (
-        "Site access|Zutritt|Quyền vào cơ sở",
-        "Our team needs a list of prerequisites.|Unser Team braucht die Voraussetzungen.|Nhóm cần danh sách yêu cầu.",
-        "We need site access for two engineers.|Zwei Techniker benötigen Zutritt.|Hai kỹ sư cần quyền vào cơ sở.",
+        "Site access|Zutritt|Đăng ký ra vào",
+        "Our team needs a list of prerequisites.|Unser Team braucht die Voraussetzungen.|Bên mình cần danh sách những thứ phải chuẩn bị trước.",
+        "We need site access for two engineers.|Zwei Techniker benötigen Zutritt.|Hai kỹ sư bên em cần đăng ký ra vào văn phòng.",
     ),
     (
         "Support costs|Supportkosten|Phí hỗ trợ",
-        "Please separate the support costs.|Bitte den Support getrennt ausweisen.|Xin tách chi phí hỗ trợ.",
-        "Support appears on the last line.|Support steht in der letzten Zeile.|Chi phí hỗ trợ ở dòng cuối.",
+        "Please separate the support costs.|Bitte den Support getrennt ausweisen.|Nhờ tách riêng phí hỗ trợ trong báo giá.",
+        "Support appears on the last line.|Support steht in der letzten Zeile.|Chi phí hỗ trợ nằm ở dòng cuối của báo giá.",
     ),
     (
         "First team|Erstes Team|Nhóm đầu tiên",
-        "Could we start with one team?|Können wir mit einem Team starten?|Ta có thể bắt đầu với một nhóm không?",
-        "Yes, the second team can join later.|Ja, das zweite Team kann später folgen.|Được, nhóm thứ hai có thể tham gia sau.",
+        "Could we start with one team?|Können wir mit einem Team starten?|Bên mình làm trước với một nhóm được không?",
+        "Yes, the second team can join later.|Ja, das zweite Team kann später folgen.|Được, nhóm thứ hai tham gia sau cũng được.",
     ),
 ]
 
@@ -61,8 +70,16 @@ def _events(data, replay):
     def at(days):
         return (day + timedelta(days=days)).isoformat()
 
+    locale = data["locale"]
+
     def tr(s):
-        return s.split("|")[LOCALES.index(data["locale"])]
+        return s.split("|")[LOCALES.index(locale)]
+
+    def shown(days):
+        return text_date(at(days), locale)
+
+    def asked(sector, k):
+        return exchange(locale, tr, *QUESTIONS[sector], SECTOR_VARIANTS[sector], k)
 
     def activity(kind, n, account, days, body, outbound=False, subject=None):
         return dict(
@@ -80,9 +97,9 @@ def _events(data, replay):
             # Keep the dispatch and bulletin out of the subscription and hiring deals.
             account = {1: 58, 2: 59}[i]
             text = tr(
-                "Thanks, the annual subscription terms are clear.|Danke, die Konditionen für das Jahresabo sind klar.|Cảm ơn, tôi đã hiểu các điều khoản của gói thuê bao năm."
+                "Thanks, the annual subscription terms are clear.|Danke, die Konditionen für das Jahresabo sind klar.|Cảm ơn, mình đã nắm được điều khoản của gói thuê bao năm."
                 if i == 1
-                else "Both engineers have confirmed the interviews. Thank you.|Beide Ingenieure haben die Gespräche bestätigt. Vielen Dank.|Cả hai kỹ sư đã xác nhận lịch phỏng vấn. Cảm ơn bạn."
+                else "Both engineers have confirmed the interviews. Thank you.|Beide Ingenieure haben die Gespräche bestätigt. Vielen Dank.|Cả hai kỹ sư đã xác nhận lịch phỏng vấn. Cảm ơn anh chị."
             )
             yield activity(
                 "email", i, account, -1, text + "\n\n" + data["contacts"][account]["full_name"],
@@ -112,6 +129,8 @@ def _events(data, replay):
             i == 7,
             tr(topics[0 if i == 7 else i]),
         )
+        if i == 7 and locale == "vi":
+            row["body"] = f"Chào {address(locale, data['contacts'][40]['full_name'])},\n\n" + body
         yield dict(row, thread=7 if i == 0 else i)
     if replay:
         return
@@ -120,6 +139,8 @@ def _events(data, replay):
         row = activity("email", 8 + i, i, -83 if quiet else -2, story["message"], quiet, story["title"])
         if i % 5 == 0:
             row["lead"] = i // 5
+        if quiet and locale == "vi":
+            row["body"] = f"Chào {address(locale, data['contacts'][i]['full_name'])},\n\n" + row["body"]
         if not quiet:
             sender = data["leads"][i // 5] if i % 5 == 0 else data["contacts"][i]
             row["body"] += "\n\n" + sender["full_name"]
@@ -135,22 +156,22 @@ def _events(data, replay):
             )
     promises = {
         2: (
-            "Send Noa the annual subscription quote|Noa das Jahresangebot schicken|Gửi báo giá thuê bao năm cho Noa",
-            "Noa needs the price for 25 seats before the call on {date}. Include the annual total of €9,500.|Noa braucht vor dem Gespräch am {date} den Preis für 25 Plätze. Den Jahrespreis von 9.500 € angeben.|Noa cần giá cho 25 người dùng trước cuộc gọi ngày {date}. Ghi rõ tổng phí năm là 9.500 €.",
+            "Send Noa the annual subscription quote|Noa das Jahresangebot schicken|Gửi chị Hà báo giá thuê bao năm",
+            "Noa needs the price for 25 seats before the call on {date}. Include the annual total of €9,500.|Noa braucht vor dem Gespräch am {date} den Preis für 25 Plätze. Den Jahrespreis von 9.500 € angeben.|Chị Hà cần giá cho 25 người dùng trước cuộc gọi ngày {date}. Ghi rõ tổng phí một năm là 237.500.000 đồng.",
         ),
         3: (
-            "Confirm the interview dates with Luca|Interviewtermine mit Luca bestätigen|Xác nhận lịch phỏng vấn với Luca",
-            "Ask Luca which two engineers can join the first interviews.|Luca fragen, welche zwei Ingenieure bei den ersten Gesprächen dabei sein können.|Hỏi Luca hai kỹ sư nào có thể tham gia vòng phỏng vấn đầu tiên.",
+            "Confirm the interview dates with Luca|Interviewtermine mit Luca bestätigen|Xác nhận lịch phỏng vấn với anh Huy",
+            "Ask Luca which two engineers can join the first interviews.|Luca fragen, welche zwei Ingenieure bei den ersten Gesprächen dabei sein können.|Hỏi anh Huy hai kỹ sư nào tham gia được vòng phỏng vấn đầu tiên.",
         ),
         4: (
-            "Send Lena the pilot scope|Lena den Pilotumfang schicken|Gửi phạm vi thử nghiệm cho Lena",
-            "List the credit checks included in the pilot and mark the exclusions.|Enthaltene Bonitätsprüfungen und Ausnahmen im Pilotprojekt aufführen.|Liệt kê các bước kiểm tra tín dụng trong thử nghiệm và các ngoại lệ.",
+            "Send Lena the pilot scope|Lena den Pilotumfang schicken|Gửi chị Linh phạm vi thử nghiệm",
+            "List the credit checks included in the pilot and mark the exclusions.|Enthaltene Bonitätsprüfungen und Ausnahmen im Pilotprojekt aufführen.|Liệt kê các bước thẩm định tín dụng trong đợt thử nghiệm và các trường hợp loại trừ.",
         ),
     }
     for i in range(8):
         if i in promises:
             subject, body = promises[i]
-            task = activity("task", i, 40 + i, i - 2, tr(body).format(date=at(i-1)), subject=tr(subject))
+            task = activity("task", i, 40 + i, i - 2, tr(body).format(date=shown(i - 1)), subject=tr(subject))
             yield dict(task, assignee="admin", task_type="reply")
             continue
         if i == 1:
@@ -161,9 +182,9 @@ def _events(data, replay):
                     41,
                     1,
                     tr(
-                        "Confirm the deployment lead internally.|Intern die technische Leitung für den Start klären.|Xác nhận người phụ trách kỹ thuật nội bộ."
+                        "Confirm the deployment lead internally.|Intern die technische Leitung für den Start klären.|Chốt trong nội bộ ai phụ trách kỹ thuật."
                     ),
-                    subject=tr("Migration staffing|Besetzung für die Migration|Nhân sự chuyển đổi"),
+                    subject=tr("Migration staffing|Besetzung für die Migration|Nhân sự cho đợt chuyển đổi"),
                 ),
                 assignee=1,
                 task_type="do",
@@ -196,6 +217,13 @@ def _events(data, replay):
     for lead in data["leads"]:
         key = lead["account"], lead["full_name"].split()[0]
         greetings[key] = greetings.get(key, 0) + 1
+
+    def greeted(account, name):
+        if locale == "vi":
+            return "Chào " + address(locale, name)
+        first = name.split()[0]
+        return tr("Hello |Hallo |") + (name if greetings.get((account, first), 0) > 1 else first)
+
     n = 48
     for lead, age, lines in lead_mail(data, tr, at):
         buyer = data["leads"][lead]
@@ -206,14 +234,14 @@ def _events(data, replay):
         for offset, (outbound, text) in enumerate(lines):
             name = buyer["full_name"]
             body = (
-                tr("Hello |Hallo |Chào ")
-                + (name if greetings[account, name.split()[0]] > 1 else name.split()[0])
+                greeted(account, name)
                 + ",\n\n"
                 + text
                 + "\n\n"
-                + company["address"]["city"]
+                # Given names repeat in Vietnamese, so the company is what tells two mails apart.
+                + (company["display_name"] if locale == "vi" else company["address"]["city"])
                 + " · "
-                + company["product"]
+                + (company["address"]["city"] if locale == "vi" else company["product"])
                 if outbound
                 else text + "\n\n" + name
             )
@@ -225,12 +253,12 @@ def _events(data, replay):
     for account, (title, request) in enumerate(BRIEFINGS, 41):
         name = data["contacts"][account]["full_name"]
         day_offset = account - 41
-        body = tr(request).format(date=at(day_offset))
+        body = tr(request).format(date=shown(day_offset))
         yield activity("email", n, account, -3, body + "\n\n" + name, subject=tr(title))
         n += 1
         if day_offset:
             task = next(e for e in WORK if e[1] == f"account{account}") if account != 42 else None
-            agenda = tr(task[-1] if task else promises[2][1])
+            agenda = tr(task[-1]) if task else tr(promises[2][1]).format(date=shown(day_offset))
             yield activity(
                 "meeting", 7 + day_offset, account, day_offset, agenda, subject=tr(title) + " · " + name
             )
@@ -246,15 +274,16 @@ def _events(data, replay):
         account = deal["account"]
         text = (
             tr(
-                "We confirm the order for {amount} EUR.|Wir bestätigen den Auftrag über {amount} EUR.|Chúng tôi xác nhận đơn hàng trị giá {amount} EUR."
+                "We confirm the order for {amount} EUR.|Wir bestätigen den Auftrag über {amount} EUR.|Bên mình xác nhận đặt đơn hàng trị giá {amount} đồng."
             )
             if deal["stage"] == "Won"
             else tr(
-                "The price of {amount} EUR exceeds our budget. We have cancelled the purchase.|{amount} EUR liegen über unserem Budget. Wir haben die Bestellung abgesagt.|Mức {amount} EUR vượt ngân sách. Chúng tôi đã hủy kế hoạch mua."
+                "The price of {amount} EUR exceeds our budget. We have cancelled the purchase.|{amount} EUR liegen über unserem Budget. Wir haben die Bestellung abgesagt.|Mức {amount} đồng vượt ngân sách. Bên mình đã hủy kế hoạch mua."
             )
         )
+        amount = text_amount(major_units(deal["amount_minor"], deal["currency"]), locale)
         body = (
-            text.format(amount=deal["amount_minor"] // 100) + "\n\n" + data["contacts"][account]["full_name"]
+            text.format(amount=amount) + "\n\n" + data["contacts"][account]["full_name"]
         )
         yield dict(activity("email", n, account, -age - 1, body, subject=deal["name"]), deal=index)
         n += 1
@@ -275,25 +304,30 @@ def _events(data, replay):
         account = buyer["account"]
         company = data["accounts"][account]
         age = before_decision(account, c) + pair // len(contacts) * 50
-        rounds = [(None, *QUESTIONS[company["sector"]]), *EXCHANGES]
-        title, question, answer = rounds[
+        sector = company["sector"]
+        rounds = [
+            (None, *QUESTIONS[sector], SECTOR_VARIANTS[sector]),
+            *((*row, variants) for row, variants in zip(EXCHANGES, EXCHANGE_VARIANTS)),
+        ]
+        title, question, answer, variants = rounds[
             (pair // len(contacts) + (0 if c < 350 else 1 if c < 700 else 2)) % len(rounds)
         ]
+        question, answer = exchange(locale, tr, question, answer, variants, c + pair)
         outbound = j % 2 == 1
         name = buyer["full_name"]
         qty = 4 + pair * 7 % 53
         topic = tr(title) if title else company["product"]
-        subject = topic + " · " + company["display_name"] + " · " + at(-age)
-        text = tr(answer if outbound else question).format(qty=qty)
+        subject = topic + " · " + company["display_name"] + " · " + shown(-age)
+        text = (answer if outbound else question).format(qty=qty)
+        greeting = "Chào " + address(locale, name) if locale == "vi" else tr("Hello |Hallo |") + name.split()[0]
         body = (
-            tr("Hello |Hallo |Chào ")
-            + name.split()[0]
+            greeting
             + ",\n\n"
             + text
             + "\n\n"
             + company["display_name"]
             + " · "
-            + at(-age)
+            + shown(-age)
             if outbound
             else text + "\n\n" + name + "\n" + company["display_name"]
         )
@@ -324,11 +358,11 @@ def _events(data, replay):
                     continue
                 title, _ = BRIEFINGS[j]
                 updates = [
-                    "The first site still needs a technical lead.|Für den ersten Standort fehlt noch die technische Leitung.|Cơ sở đầu tiên vẫn thiếu trưởng nhóm kỹ thuật.",
+                    "The first site still needs a technical lead.|Für den ersten Standort fehlt noch die technische Leitung.|Cơ sở đầu tiên vẫn chưa có trưởng nhóm kỹ thuật.",
                     "All 25 seats need editing access.|Alle 25 Nutzer brauchen Schreibrechte.|Cả 25 người đều cần quyền chỉnh sửa.",
-                    "Both engineers need German at B2 level.|Beide müssen Deutsch auf B2-Niveau sprechen.|Cả hai kỹ sư cần tiếng Đức trình độ B2.",
-                    "We can only use anonymised files.|Wir dürfen nur anonymisierte Daten verwenden.|Chỉ được dùng tệp ẩn danh.",
-                    "Our receiving dock closes at 15:00.|Unsere Warenannahme schließt um 15 Uhr.|Kho nhận hàng đóng lúc 15 giờ.",
+                    "Both engineers need German at B2 level.|Beide müssen Deutsch auf B2-Niveau sprechen.|Cả hai kỹ sư đều cần tiếng Đức trình độ B2.",
+                    "We can only use anonymised files.|Wir dürfen nur anonymisierte Daten verwenden.|Bên mình chỉ được dùng tệp đã ẩn danh.",
+                    "Our receiving dock closes at 15:00.|Unsere Warenannahme schließt um 15 Uhr.|Kho nhận hàng bên mình đóng cửa lúc 15 giờ.",
                 ]
                 yield activity(kind, j, 41 + j, -2, tr(updates[j]), subject=tr(title))
                 continue
@@ -338,7 +372,7 @@ def _events(data, replay):
             buyer = contacts[c]
             account = buyer["account"]
             company = data["accounts"][account]
-            question, answer = [tr(line).format(qty=4 + c * 7 % 53) for line in QUESTIONS[company["sector"]]]
+            question, answer = [line.format(qty=4 + c * 7 % 53) for line in asked(company["sector"], c)]
             age = before_decision(account, c)
             name = buyer["full_name"]
             city = company["address"]["city"]
@@ -348,24 +382,24 @@ def _events(data, replay):
                 age += 3
                 replies = [
                     (
-                        "Is {day} good for a meeting in {city} about {topic}?|Passt der {day} für ein Gespräch in {city} zum Thema „{topic}“?|Mình bàn về {topic} tại {city} ngày {day} được không?",
-                        "Yes, {name}. I'll bring the cost breakdown for {topic}.|Gerne, {name}. Ich bringe die Kostenaufstellung für {topic} mit.|Được, {name}. Tôi sẽ mang bảng chi phí cho {topic}.",
+                        "Is {day} good for a meeting in {city} about {topic}?|Passt der {day} für ein Gespräch in {city} zum Thema „{topic}“?|Ngày {day} mình gặp ở {city} bàn về {topic} được không?",
+                        "Yes, {name}. I'll bring the cost breakdown for {topic}.|Gerne, {name}. Ich bringe die Kostenaufstellung für {topic} mit.|Được {name}. Mình sẽ mang theo bảng chi phí cho {topic}.",
                     ),
                     (
-                        "Can our buying team join the {topic} discussion on {day}?|Kann unser Einkauf am {day} beim Thema „{topic}“ dabei sein?|Bộ phận thu mua tham gia buổi họp về {topic} ngày {day} được không?",
-                        "Of course, {name}. I'll reserve the larger room in {city}.|Klar, {name}. Ich reserviere den großen Raum in {city}.|Được, {name}. Tôi sẽ đặt phòng lớn ở {city}.",
+                        "Can our buying team join the {topic} discussion on {day}?|Kann unser Einkauf am {day} beim Thema „{topic}“ dabei sein?|Bộ phận thu mua tham gia cuộc họp về {topic} ngày {day} được không?",
+                        "Of course, {name}. I'll reserve the larger room in {city}.|Klar, {name}. Ich reserviere den großen Raum in {city}.|Được chứ {name}. Mình sẽ đặt phòng lớn ở {city}.",
                     ),
                     (
-                        "Please include the trial costs when we meet on {day} in {city}.|Bitte am {day} in {city} auch die Testkosten mitbringen.|Vui lòng mang theo chi phí thử nghiệm khi gặp ở {city} ngày {day}.",
-                        "Will do, {name}. The figures for {topic} are ready.|Mache ich, {name}. Die Zahlen für {topic} sind fertig.|Được, {name}. Đã có số liệu cho {topic}.",
+                        "Please include the trial costs when we meet on {day} in {city}.|Bitte am {day} in {city} auch die Testkosten mitbringen.|Hôm gặp ở {city} ngày {day}, nhờ mang theo cả chi phí thử nghiệm.",
+                        "Will do, {name}. The figures for {topic} are ready.|Mache ich, {name}. Die Zahlen für {topic} sind fertig.|Vâng {name}, số liệu cho {topic} đã có sẵn.",
                     ),
                     (
-                        "Could you come to our {city} office on {day}? We need to settle the scope for {topic}.|Können Sie am {day} zu uns nach {city} kommen? Es geht um den Umfang für {topic}.|Ngày {day} anh chị đến văn phòng {city} để chốt phạm vi {topic} được không?",
-                        "Yes, {name}. I'll be at reception in {city} ten minutes early.|Ja, {name}. Ich bin zehn Minuten vorher am Empfang in {city}.|Được, {name}. Tôi sẽ đến quầy lễ tân ở {city} sớm mười phút.",
+                        "Could you come to our {city} office on {day}? We need to settle the scope for {topic}.|Können Sie am {day} zu uns nach {city} kommen? Es geht um den Umfang für {topic}.|Ngày {day} anh chị qua văn phòng ở {city} để chốt phạm vi {topic} được không?",
+                        "Yes, {name}. I'll be at reception in {city} ten minutes early.|Ja, {name}. Ich bin zehn Minuten vorher am Empfang in {city}.|Được {name}. Mình sẽ có mặt ở quầy lễ tân tại {city} sớm mười phút.",
                     ),
                 ]
                 body = tr(replies[sequence % len(replies)][int(outbound)]).format(
-                    name=name.split()[0], city=city, topic=company["product"], day=at(-age + 2)
+                    name=address(locale, name), city=city, topic=company["product"], day=shown(-age + 2)
                 )
             elif kind == "meeting":
                 age += 1
@@ -377,7 +411,7 @@ def _events(data, replay):
                         + name
                         + ": "
                         + tr(
-                            "Please document that for our team in {city}.|Bitte halten Sie das für unser Team in {city} fest.|Vui lòng ghi lại cho nhóm tại {city}."
+                            "Please document that for our team in {city}.|Bitte halten Sie das für unser Team in {city} fest.|Nhờ ghi lại nội dung này cho nhóm ở {city}."
                         ).format(city=city)
                     )
                     body += (
@@ -385,14 +419,14 @@ def _events(data, replay):
                         + speaker
                         + ": "
                         + tr(
-                            "I'll send the details on {day}.|Ich schicke die Details am {day}.|Tôi sẽ gửi chi tiết vào {day}."
-                        ).format(day=at(-age + 2))
+                            "I'll send the details on {day}.|Ich schicke die Details am {day}.|Mình sẽ gửi chi tiết vào ngày {day}."
+                        ).format(day=shown(-age + 2))
                     )
             elif kind == "call":
                 age += 2
                 body = (
                     tr(
-                        "{name} confirmed the agenda for {city}. First question: |{name} hat die Agenda für {city} bestätigt. Erste Frage: |{name} đã xác nhận nội dung trao đổi tại {city}. Câu hỏi đầu tiên: "
+                        "{name} confirmed the agenda for {city}. First question: |{name} hat die Agenda für {city} bestätigt. Erste Frage: |{name} đã xác nhận nội dung trao đổi ở {city}. Câu hỏi đầu tiên: "
                     ).format(name=name, city=city)
                     + question
                 )
@@ -415,7 +449,7 @@ def _events(data, replay):
                     + tr("Confirmed with |Geklärt mit |Đã xác nhận với ")
                     + name
                     + " · "
-                    + at(-age + 1)
+                    + shown(-age + 1)
                 )
                 subject = tr("Answer |Rückfrage von |Phản hồi ") + name + " · " + company["product"]
             yield dict(

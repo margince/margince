@@ -10,16 +10,21 @@ const model = JSON.parse(await readFile(join(dir, "edition.json"), "utf8"));
 const language = ["en", "de", "vi"].indexOf(model.locale);
 if (language < 0) throw Error("Unsupported language");
 const tr = (words) => words.split("|")[language];
+// API fields stay ISO; only a Vietnamese document writes the day first.
+const shown = (iso) =>
+	model.locale === "vi" ? iso.split("-").reverse().join("/") : iso;
 const days = (offset) => {
 	const date = new Date(model.day + "T12:00:00Z");
 	date.setUTCDate(date.getUTCDate() + offset);
-	return date.toISOString().slice(0, 10);
+	return shown(date.toISOString().slice(0, 10));
 };
-const money = (cents) =>
-	new Intl.NumberFormat(model.locale, {
-		style: "currency",
-		currency: "EUR",
-	}).format(cents / 100);
+const currency = model.deals[0].currency;
+const format = new Intl.NumberFormat(model.locale, {
+	style: "currency",
+	currency,
+});
+const money = (minor) =>
+	format.format(minor / 10 ** format.resolvedOptions().maximumFractionDigits);
 async function logo(page, company, i) {
 	const domain = company.domain;
 	if (!/^[a-z]+\.example$/.test(domain)) throw Error("Invalid brand");
@@ -51,10 +56,21 @@ async function logo(page, company, i) {
 			ctx.fillStyle = "white";
 			ctx.font = "bold 54px sans-serif";
 			ctx.textAlign = "center";
-			ctx.fillText(name.slice(0, 2).toUpperCase(), 0, 19);
+			ctx.fillText(name.toUpperCase(), 0, 19);
 			return canvas.toDataURL().split(",")[1];
 		},
-		{ i, name: company.display_name },
+		// Vietnamese names open with the business type, so the mark takes the brand's initials.
+		{
+			i,
+			name:
+				model.locale === "vi"
+					? company.display_name
+							.split(" ")
+							.slice(-3)
+							.map((word) => word[0])
+							.join("")
+					: company.display_name.slice(0, 2),
+		},
 	);
 	await writeFile(
 		join(dir, "logos", domain + ".png"),
@@ -112,18 +128,19 @@ try {
 			model.contacts[i].title + " · " + model.contacts[i].full_name,
 			model.contacts[i].email,
 		];
-		if (deal) body.push(deal.name, money(deal.amount_minor), deal.close);
+		if (deal)
+			body.push(deal.name, money(deal.amount_minor), shown(deal.close));
 		if (i === 40) {
 			title = tr("Offer|Angebot|Báo giá");
 			body = [
 				tr("Inspection units|Prüfeinheiten|Thiết bị kiểm tra") +
 					"   2 × " +
-					money(1800000),
+					money(model.products[0].unit_price_minor),
 				tr(
 					"Installation for both lines|Montage beider Linien|Lắp đặt cả hai dây chuyền",
 				) +
 					"   " +
-					money(400000),
+					money(model.products[16].unit_price_minor),
 				tr("Net total|Nettobetrag|Tổng trước thuế") +
 					"   " +
 					money(deal.amount_minor),
@@ -137,7 +154,7 @@ try {
 			"LATTICE VALE  /  " + company.display_name,
 			title,
 			body.join("\n\n"),
-			mark + "  ·  " + model.day,
+			mark + "  ·  " + shown(model.day),
 		);
 		await page.pdf({
 			path: join(dir, "documents", i + ".pdf"),
