@@ -29,16 +29,15 @@ export function useChannelProviders(enabled = true) {
   });
 }
 
-// useChannelProviderOptions lists every registered transport as a choice a
-// member can pick, for a form that records which one carried a conversation.
+// useChannelProviderOptions lists the built-in chat apps a member can pick by
+// hand. A server that sends no `supplied_by` gets its whole list offered.
 export function useChannelProviderOptions(
   enabled = true,
 ): { value: string; label: string }[] {
   const directory = useChannelProviders(enabled);
-  return (directory.data?.data ?? []).map((entry) => ({
-    value: entry.provider,
-    label: entry.label,
-  }));
+  return (directory.data?.data ?? [])
+    .filter((entry) => (entry.supplied_by ?? "core") === "core")
+    .map((entry) => ({ value: entry.provider, label: entry.label }));
 }
 
 // useProviderLabel returns a function that names a transport for a human.

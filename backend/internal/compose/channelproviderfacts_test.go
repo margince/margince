@@ -7,8 +7,11 @@ package compose
 // binary composed.
 
 import (
+	"maps"
+	"strings"
 	"testing"
 
+	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 	"github.com/margince/margince/backend/pkg/extension"
 )
@@ -203,5 +206,66 @@ func TestSuppliesTransportComesFromTheComposedSenderAndNotFromTheRegistryRow(t *
 	}
 	if published[0].Label != "Mine Chat" {
 		t.Errorf("label = %q, want the row's own", published[0].Label)
+	}
+}
+
+// A brand keeps its spelling inside a longer id, on either separator.
+func TestAUnitIdSpellsACoreBrandAsTheCoreDoes(t *testing.T) {
+	for _, brand := range coreProviderLabels {
+		word := strings.ToLower(brand)
+		for _, id := range []string{word + "_chat", word + "-chat", "my_" + word} {
+			if got := providerLabel(id); !strings.Contains(got, brand) {
+				t.Errorf("providerLabel(%q) = %q, want the brand spelled %q", id, got, brand)
+			}
+		}
+	}
+	if got := providerLabel("linkedin_chat"); got != "LinkedIn Chat" {
+		t.Errorf("providerLabel(linkedin_chat) = %q, want %q", got, "LinkedIn Chat")
+	}
+}
+
+// A picker can only leave an extension's channel out if the directory says so.
+func TestTheDirectorySaysWhoSuppliesEachTransport(t *testing.T) {
+	units, err := unitChannelFacts([]extension.Extension{{
+		Name:     "probe-unit",
+		Channels: []extension.Channel{{Provider: "linkedin_chat", CredentialModel: extension.CredentialPerMember}},
+	}}, map[string]bool{"linkedin": true})
+	if err != nil {
+		t.Fatalf("unitChannelFacts: %v", err)
+	}
+	registered := append(channelProviderFactsFor([]string{"linkedin"}, nil), units...)
+
+	got := map[string]string{}
+	for _, entry := range publishedChannelProviders(registered, nil) {
+		if entry.SuppliedBy == nil {
+			t.Fatalf("%q is published without supplied_by", entry.Provider)
+		}
+		got[entry.Provider] = string(*entry.SuppliedBy)
+	}
+	want := map[string]string{"linkedin": "core", "linkedin_chat": "unit"}
+	if !maps.Equal(got, want) {
+		t.Errorf("supplied_by = %v, want %v", got, want)
+	}
+}
+
+func TestAMergePreviewNamesTheChannelAsTheDirectoryDoes(t *testing.T) {
+	for provider, want := range map[string]string{
+		"linkedin_chat": "LinkedIn Chat", "whatsapp_business": "WhatsApp Business", "zalo_oa": "Zalo",
+	} {
+		details, err := approvalPreviewReader{}.mergeLinkDetails(t.Context(), contacts.MergeSurvivorship{
+			ChannelIdentities: []contacts.MergeChannelIdentity{{Provider: provider, Account: "a"}},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		var got string
+		for _, detail := range details {
+			if detail.Field == "merge_channel_provider" {
+				got = detail.Value.Text
+			}
+		}
+		if got != want {
+			t.Errorf("%s reads %q, want %q", provider, got, want)
+		}
 	}
 }

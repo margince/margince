@@ -9,6 +9,7 @@ package compose
 
 import (
 	"github.com/margince/margince/backend/internal/modules/activities"
+	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/relstrength"
 )
 
@@ -35,7 +36,7 @@ func viabilityFingerprintSQL(deal string) string {
 		                                   WHERE fpc.activity_id = ANY (array_agg(fa.id))
 		                                     AND fpc.contact_id IS NOT NULL)))
 		   FROM activity_link fl JOIN activity fa ON fa.id = fl.activity_id
-		  WHERE fl.deal_id = ` + deal + `.id AND fa.archived_at IS NULL AND ` + visibleToAllSQL("fa") + ` AND ` +
+		  WHERE fl.deal_id = ` + deal + `.id AND fa.archived_at IS NULL AND ` + auth.ActivityReadableClause("fa") + ` AND ` +
 		relstrength.OriginIsEngagementSQL("fa") + `),
 		array_to_string(` + dealMailboxesSQL(deal) + `, ',')))`
 }

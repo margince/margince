@@ -21,7 +21,7 @@ import (
 )
 
 func (s *Store) fillRevenue(ctx context.Context, tx pgx.Tx, from time.Time, count int, population RevenuePopulation, out *reportsapi.RevenueByMonth) error {
-	deals, err := readRevenueDeals(ctx, tx, population)
+	deals, err := s.readRevenueDeals(ctx, tx, population)
 	if err != nil {
 		return err
 	}
