@@ -258,7 +258,7 @@ def _events(data, replay):
         n += 1
         if day_offset:
             task = next(e for e in WORK if e[1] == f"account{account}") if account != 42 else None
-            agenda = tr(task[-1] if task else promises[2][1])
+            agenda = tr(task[-1]) if task else tr(promises[2][1]).format(date=shown(day_offset))
             yield activity(
                 "meeting", 7 + day_offset, account, day_offset, agenda, subject=tr(title) + " · " + name
             )

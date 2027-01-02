@@ -35,6 +35,8 @@ class Editions(unittest.TestCase):
                     self.assertEqual(events["task711"]["day"], "2028-03-06")
                     self.assertIn(text_date(events["task711"]["day"], locale), events["email7"]["body"])
                     self.assertIn(text_date(events["meeting8"]["day"], locale), events["task2"]["body"])
+                    unfilled = [name for name, e in events.items() if "{date}" in (e["subject"] or "") + (e["body"] or "")]
+                    self.assertEqual([], unfilled)
                     for task, mail in ((710, 0), (712, 1128), (2, 1129), (705, 1130), (706, 1131)):
                         request = events[f"email{mail}"]
                         self.assertFalse(request["outbound"])

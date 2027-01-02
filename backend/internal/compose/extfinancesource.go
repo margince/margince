@@ -16,6 +16,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/modules/finance"
+	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
@@ -123,15 +124,16 @@ func (p unitFinanceProvider) InvoiceDocument(ctx context.Context, externalInvoic
 	return document, nil
 }
 
-// billingConnection adds the base currency as it stands at this call. A
-// composition without a database has none to state.
+// billingConnection adds the base currency as it stands at this call. It asks
+// no settings grant: reading an invoice is its own right. A composition without
+// a database has none to state.
 func (p unitFinanceProvider) billingConnection(ctx context.Context) (accounting.Connection, error) {
 	conn := p.conn
 	if p.deps.pool == nil {
 		return conn, nil
 	}
 	err := database.WithTx(ctx, p.deps.pool, func(tx pgx.Tx) (err error) {
-		conn.BaseCurrency, err = DealsInstallation().BaseCurrency(ctx, tx)
+		conn.BaseCurrency, err = identity.BaseCurrencyAppliedTx(ctx, tx)
 		return err
 	})
 	if err != nil {
