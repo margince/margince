@@ -149,7 +149,7 @@ tasks:
     execution_mode: background
     status: shipped
     subject_restriction: honour
-    sites: [owed]
+    sites: [{name: owed, overridable: true}]
     company_context: none
     no_payload: true
     doc: "Whether an unanswered inbound message actually asks its recipient side for something — asks_us or informs_us. The waiting queue can prove somebody wrote and nobody replied; it cannot tell a question from a report, a receipt or a monthly statement, which is most of what a rep wanted to know. Judged over what SURVIVES the queue's own rules rather than over all unjudged mail, so the pass costs one call per ten messages a rep would otherwise have read. The prompt carries the recipient line and whether a calendar part came with it, because a report sent to a desk address with the reader merely copied reads exactly like a direct request without them. Below the confidence floor after a solo re-ask the message stays UNJUDGED, and unjudged is a real answer: the queue ranks such a row exactly as it did before this pass existed, so there is never a reason to guess. An informs_us verdict ends the obligation and hides the row from the queue, never deletes or archives it, and every row it hides is counted and listed under its own figure in /worklist/hidden. It never outranks a human: a request somebody accepted stays owed whatever the verdict says. The figure is what keeps this safe: this is one model call's opinion about a customer's mail, so a wrong verdict has to be visible to the lead who reads that figure. No cost_unit, and the omission is a decision rather than a gap: cost_unit names a task the connect-time backfill prices, and this pass deliberately does not run at backfill. Its candidates are the LIVE waiting queue, so judging a mailbox's history would spend a call per message on years of mail nobody will ever be shown — the hourly pass reaches everything the queue can surface, and reaches it when a rep is actually looking at it."
@@ -161,7 +161,7 @@ tasks:
     execution_mode: background
     status: shipped
     subject_restriction: honour
-    sites: [request_settle]
+    sites: [{name: request_settle, overridable: true}]
     company_context: none
     no_payload: true
     doc: "Whether OUR OWN reply settled the request an inbound message made — settled, still_owed or unsure. owed_verdict answers a question about one message from that message alone, so a request answered within the hour still reads as owed a week later; this is the second question, asked of the THREAD, and only askable once the workspace has written back. The candidates are requests we have since answered: our attested reply on the thread, our attested mail to the sender with the same subject, or a logged call or held meeting with the sender's contact — the answers the needs-reply check recognises. A conversation nobody has answered is never judged here and costs nothing; the off-thread answers reach the prompt marked as such, a call's or meeting's notes as its text. A REPLY IS EVIDENCE AND NOT AN ANSWER: 'thanks, I will check' is a reply that discharges nothing, which is exactly why this is a model reading of what our words did rather than a SQL test for whether words exist. A settled verdict completes the reminder the owed pass filed, through the ordinary activity writer, so it carries the audit row and the event a human ticking the box carries; still_owed may sharpen a MACHINE-FILED, undated reminder to name what is actually outstanding, and never touches a task a human accepted, dated or reopened. Below the confidence floor the verdict is unsure, which is a real answer: the request stays owed exactly as it was before this pass existed, and the watermark advances so the same thread is not re-asked until somebody writes again. No cost_unit, for owed_verdict's reason: the candidates are live requests rather than mailbox history, so the pass deliberately does not run at backfill."
@@ -237,7 +237,7 @@ tasks:
     execution_mode: background
     status: shipped
     subject_restriction: honour
-    sites: [criteria]
+    sites: [{name: criteria, overridable: true}]
     company_context: none
     no_payload: true
     doc: "Read a deal's stage exit criteria against what the buyer actually wrote or said, each claim citing the span it was read from. Floor 0.7; below it the claim is dropped, never guessed. The reply names a CRITERION and never a stage: what follows from a settled criterion is the policy function's call, not the reader's. A claim our own side authored can never settle a criterion about what the buyer did — the ledger refuses it at the write — and terms_accepted has no deterministic writer at all, so this site is its only source."
@@ -249,7 +249,7 @@ tasks:
     execution_mode: background
     status: shipped
     subject_restriction: honour
-    sites: [next_steps]
+    sites: [{name: next_steps, overridable: true}]
     company_context: none
     doc: "the reading of next steps and commitments out of a meeting transcript, each citing the 1-based transcript lines it was read from. A reading at 0.7 or above is firm. From 0.3 up to just under 0.7 it is a tentative promise, such as \"I will try\", kept and marked tentative. A colleague's tentative promise always stages for a human (approval kind commitment_task) and never becomes a task by itself. A customer's tentative promise follows the customer rule below, and its follow-up is marked tentative. Below 0.3 it is dropped, never guessed, and a transcript stating none yields no proposal at all. Each commitment goes through the shared commitment rule: a customer's promise is filed on their contact and never becomes a task, and a new one stages a follow-up for the member who logged the meeting, titled \"Follow up if <promise> has not arrived\" and due the day after the promised day; nobody responsible means no follow-up. A named colleague's firm promise read at or above 0.85 becomes their task directly, marked as the reader's; anything else stages for a human (approval kind commitment_task). The same call writes a short summary onto the meeting: key points and next steps in the language the meeting was held in, each citing the transcript lines it was read from. A summary citing a line the transcript lacks is dropped, the meeting keeps its earlier summary, and the reading says so; the proposals still count."
 

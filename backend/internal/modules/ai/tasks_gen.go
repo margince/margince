@@ -217,7 +217,7 @@ const (
 // TaskContractHash is the sha256 of api/ai-tasks.yaml at generation
 // time: a build fingerprint the cert runner can compare against a
 // freshly hashed contract file to catch a stale generated table.
-const TaskContractHash = "d9de315ff79abd432e89d11f6bfe4a782ccf5a0d110306b34cd9d422cfe9ab61"
+const TaskContractHash = "10351f5ab4f6f68270a4f811272e3fbb1b1c2dffae3f67e7bc65458756c62201"
 
 // AllTasks returns every contract task, sorted — the completeness
 // check a certification run walks to prove it covers every routed
@@ -551,7 +551,7 @@ var taskSites = map[Task][]Site{
 		{Name: "draft", Kind: "one_shot"},
 	},
 	TaskOwedVerdict: {
-		{Name: "owed", Kind: "one_shot"},
+		{Name: "owed", Kind: "one_shot", Overridable: true},
 	},
 	TaskProposeRoles: {
 		{Name: "committee", Kind: "one_shot"},
@@ -572,7 +572,7 @@ var taskSites = map[Task][]Site{
 		{Name: "sales_goal_months", Kind: "one_shot"},
 	},
 	TaskRequestSettlement: {
-		{Name: "request_settle", Kind: "one_shot"},
+		{Name: "request_settle", Kind: "one_shot", Overridable: true},
 	},
 	TaskRewrite: {
 		{Name: "rewrite", Kind: "one_shot"},
@@ -591,7 +591,7 @@ var taskSites = map[Task][]Site{
 		{Name: "triage", Kind: "one_shot"},
 	},
 	TaskStageEvidenceExtract: {
-		{Name: "criteria", Kind: "one_shot"},
+		{Name: "criteria", Kind: "one_shot", Overridable: true},
 	},
 	TaskSummarize: {
 		{Name: "company_brief", Kind: "one_shot"},
@@ -608,7 +608,7 @@ var taskSites = map[Task][]Site{
 		{Name: "interest", Kind: "one_shot", Overridable: true},
 	},
 	TaskTranscriptPropose: {
-		{Name: "next_steps", Kind: "one_shot"},
+		{Name: "next_steps", Kind: "one_shot", Overridable: true},
 	},
 	TaskVoiceBuild: {
 		{Name: "derive", Kind: "one_shot"},

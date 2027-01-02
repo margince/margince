@@ -147,6 +147,10 @@ func (p transcriptPayload) proposals() []proposedStep {
 // retry would ask the same question of the same text and get the same answer.
 var errRefusedTranscript = errors.New("compose: the reading could not be used")
 
+// transcriptSite is the contract site this request is built for. A unit may
+// override its system text, so the request names it.
+const transcriptSite = "next_steps"
+
 // transcriptRequest builds the model call for one transcript.
 //
 // It is a PURE function of the lines so the certification case can issue the
@@ -189,6 +193,7 @@ func transcriptRequest(meeting ids.UUID, lines []string, meetingDay string, lang
 
 	prompt.WriteString("\n" + commitmentMeaningInstruction + "\n" + transcriptsummary.Instruction() + "\n" + meetingprofile.Instruction())
 	return model.Request{
+		Site:           transcriptSite,
 		System:         transcriptSystemFor(fence, lang),
 		Messages:       []model.Message{{Role: chatRoleUser, Content: prompt.String()}},
 		MaxTokens:      ai.ReasoningOutputMaxTokens,

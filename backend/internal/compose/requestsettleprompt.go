@@ -119,6 +119,10 @@ type settlePayload struct {
 	Results []settleResult `json:"results"` // settleResultsKey
 }
 
+// settleSite is the contract site this request is built for. A unit may
+// override its system text, so the request names it.
+const settleSite = "request_settle"
+
 // settleRequest builds the ONE model call that judges one batch.
 //
 // A pure function of the batch, so the certification lane issues the request
@@ -156,6 +160,7 @@ func settleRequest(batch []settleCandidate) model.Request {
 		`"confidence" is your own certainty in the verdict, from 0 to 1. ` + settleRemainingEvidence)
 
 	return model.Request{
+		Site:           settleSite,
 		System:         settleSystemFor(fence),
 		Messages:       []model.Message{{Role: chatRoleUser, Content: prompt.String()}},
 		MaxTokens:      ai.ReasoningOutputMaxTokens,

@@ -191,6 +191,10 @@ func (p stageEvidencePayload) claims() []stageEvidenceClaim {
 	return *p.Claims
 }
 
+// stageEvidenceSite is the contract site this request is built for. A unit may
+// override its system text, so the request names it.
+const stageEvidenceSite = "criteria"
+
 // stageEvidenceRequest builds the model call for one deal's criteria.
 //
 // A PURE function of the criteria and spans, so the certification case can
@@ -241,6 +245,7 @@ func stageEvidenceRequest(
 		maxStageEvidenceClaims, maxStageEvidenceCitedLines, maxStageEvidenceQuote)
 
 	return model.Request{
+		Site:           stageEvidenceSite,
 		System:         stageEvidenceSystemFor(fence, lang),
 		Messages:       []model.Message{{Role: chatRoleUser, Content: prompt.String()}},
 		MaxTokens:      ai.ReasoningOutputMaxTokens,
