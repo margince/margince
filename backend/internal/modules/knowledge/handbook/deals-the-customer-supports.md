@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: backend/internal/modules/deals/viability.go backend/internal/modules/assurance/rules.go backend/internal/compose/assurancebundle.go backend/internal/compose/viabilitytasks/viabilitytasks.go backend/internal/compose/dealcloselost.go backend/internal/compose/dealcloserule.go backend/internal/compose/margincereview.go frontend/src/features/deals/deal360/dealmarginceline.tsx backend/internal/compose/dealclosefacts.go backend/internal/compose/captureclassify.go backend/internal/modules/deals/closelost.go backend/internal/compose/dealverdictpass.go backend/internal/compose/dealverdict/guards.go backend/internal/modules/deals/verdictapply.go backend/internal/modules/deals/dealrevive.go backend/internal/compose/dealscoutrevive.go backend/internal/compose/margincecheck.go backend/internal/modules/deals/ownerless.go backend/internal/modules/deals/changemoves.go backend/internal/compose/dealstatus/ourreply.go frontend/src/features/deals/deal360/dealverdict.ts backend/internal/modules/activities/dealrelevance.go frontend/src/components/dealdecline.tsx backend/internal/modules/deals/closereoffer.go backend/internal/compose/jobs_dealbackfill.go backend/internal/modules/deals/proposalstage.go backend/internal/modules/assurance/duplicatemotion.go -->
+<!-- describes: backend/internal/modules/deals/viability.go backend/internal/modules/assurance/rules.go backend/internal/compose/assurancebundle.go backend/internal/compose/viabilitytasks/viabilitytasks.go backend/internal/compose/dealcloselost.go backend/internal/compose/dealcloserule.go backend/internal/compose/margincereview.go frontend/src/features/deals/deal360/dealmarginceline.tsx backend/internal/compose/dealclosefacts.go backend/internal/compose/captureclassify.go backend/internal/modules/deals/closelost.go backend/internal/compose/dealverdictpass.go backend/internal/compose/dealverdict/guards.go backend/internal/modules/deals/verdictapply.go backend/internal/modules/deals/dealrevive.go backend/internal/compose/dealscoutrevive.go backend/internal/compose/margincecheck.go backend/internal/modules/deals/ownerless.go backend/internal/modules/deals/changemoves.go backend/internal/compose/dealstatus/ourreply.go frontend/src/features/deals/deal360/dealverdict.ts backend/internal/modules/activities/dealrelevance.go frontend/src/components/dealdecline.tsx backend/internal/modules/deals/closereoffer.go backend/internal/compose/jobs_dealbackfill.go backend/internal/modules/deals/proposalstage.go backend/internal/modules/assurance/duplicatemotion.go backend/internal/modules/assurance/undecided.go backend/internal/compose/dealundecided.go -->
 # Deals the customer still supports
 
 The nightly check asks one more thing of every open deal: has the customer said
@@ -16,7 +16,8 @@ counts even with no contact on it. One where only colleagues took part does not.
 A meeting counts only as the next section says.
 
 Margince asks nobody to review such a deal. It closes the deal itself, as
-below, and you can undo that.
+below, and you can undo that. A deal it will not close can come to you as
+[a decision](#deals-that-need-your-decision).
 
 ## When a meeting counts for a deal
 
@@ -147,6 +148,35 @@ A customer's request on a deal stays open after you reply. A reply such as "Than
 
 **Team reply owed** does not show then, and History no longer marks the request **Needs reply**. If Margince found that the request still asks for something, the deal quotes it. If you may change the request's reminder, the top card on the deal's **Overview** offers **Done**, which marks it done and closes the request. A new message from the customer on that thread makes it your move again. A deal that has gone quiet still says so first.
 Also called: already answered, reply sent, close the reminder.
+
+## Deals that need your decision
+
+Some open deals keep counting in the forecast, and no rule will settle them. The
+nightly check names such a deal **Deal needs a decision** and gives one reason.
+When more than one fits, you see the first in this list:
+
+- The customer said no, but later contact or work keeps the deal open.
+- No customer has answered or met, and nothing has progressed for more than 60
+  days.
+- The latest offer expired more than 60 days ago, with no customer progress
+  since.
+- The customer has said nothing for longer than the limit above, and the owner
+  turned automatic closing off.
+
+Your own notes and mail are not customer progress. A pilot, competing suppliers,
+a missing price or a low win probability raise nothing on their own. Margince
+also raises nothing while a wait, a planned meeting, an owed reply or a legal
+hold stands. Incomplete mail raises nothing either.
+
+The check shows the reason, the owner, the review date and the weighted value the
+deal has in the forecast. **Keep the deal open** asks why and hides the check
+until the answer expires. **Decide later** asks for a date, and one task reminds
+you after it. **Mark lost** closes the deal as usual.
+
+A deal that no customer ever answered also offers **Move back to** the first
+stage of its pipeline. You can undo that move, and the history stays. Margince
+never moves or closes such a deal for you. The check clears by itself when its
+reason ends, for example when the customer writes again.
 
 ## When the customer names a date, a price or a decision
 
