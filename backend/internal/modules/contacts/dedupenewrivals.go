@@ -13,10 +13,10 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-// newRivals keeps the best dedupeRivalLimit rivals the queue holds no pair
-// with yet. A re-check names its subject, and a rival already paired with it,
-// open or decided, would only be a no-op filing. Taking the cap after that
-// keeps five dismissed look-alikes from hiding a real duplicate ranked sixth.
+// newRivals keeps the best limit rivals the queue holds no pair with yet. A
+// re-check names its subject, and a rival already paired with it, open or
+// decided, would only be a no-op filing. Taking the cap after that keeps
+// dismissed look-alikes from hiding a real duplicate ranked below them.
 // A create names no subject, so nothing is paired with it yet.
 func newRivals[T any](ctx context.Context, tx pgx.Tx, entityType string, subject *ids.UUID,
 	ranked []T, rivalOf func(T) ids.UUID, limit int,
